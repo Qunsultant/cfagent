@@ -27,6 +27,7 @@
 import { deliverGatedSlack } from "../services/gatedSlackDelivery";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
@@ -474,6 +475,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             createdAt: new Date().toISOString(),
           },
           resolveIaaaTenant({ IAAA_TENANT_ID: (ctx.env as { IAAA_TENANT_ID?: string } | null | undefined)?.IAAA_TENANT_ID }),
+resolvePlatformId((ctx.env as { PLATFORM_ID?: string } | null | undefined)?.PLATFORM_ID),
           Date.now(),
         );
       } catch (outcomeErr) {

@@ -144,6 +144,7 @@ export async function moveSubscriptionToVersion(
     const updated = await subs.moveSubscriptionToVersion(subscriptionId, toVersionId);
     await products.recordMove({
       bulkMoveId: input.bulkMoveId ?? null,
+      tenantId: subscription.tenantId,
       userId: subscription.userId,
       productId: target.productId,
       fromVersionId: subscription.planId,
@@ -200,6 +201,7 @@ export async function setAccountSegment(
   const heldPlan = live ? await subs.getPlan(live.planId) : null;
   const updated = await store.setAccountSegment(userId, segment);
   await products.recordMove({
+    tenantId: account.tenantId,
     userId,
     productId: heldPlan?.productId ?? null,
     fromVersionId: heldPlan?.id ?? null,

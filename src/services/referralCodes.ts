@@ -159,6 +159,10 @@ export async function issueReferralCode(
     referrerUserId: string | null;
     tenantScope: string | null;
     nowMs: number;
+    /** S1 (#6115, item 4) — the issuer's tenant. Optional: the D1
+     * adapter resolves it from the users master by issuerLogin
+     * when the caller does not supply it; passed through when set. */
+    tenantId?: string;
   },
 ): Promise<{ code: PublicReferralCode; plaintext: string }> {
   const kind = assertReferralCodeKind(input.kind);
@@ -178,6 +182,7 @@ export async function issueReferralCode(
     referrerUserId: referrer,
     tenantScope: input.tenantScope,
     nowMs: input.nowMs,
+    ...(input.tenantId !== undefined ? { tenantId: input.tenantId } : {}),
   });
   return { code: publicCodeView(code), plaintext };
 }

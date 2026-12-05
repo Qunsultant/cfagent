@@ -130,9 +130,19 @@ export class InMemoryReferralCodeAdapter implements ReferralCodeStore {
     referrerUserId: string | null;
     tenantScope: string | null;
     nowMs: number;
+    tenantId?: string;
   }): Promise<{ code: ReferralCode; plaintext: string }> {
     const referrer = assertReferrerForKind(input.kind, input.referrerUserId);
     if (!input.issuerLogin.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    // S1 (#6115, item 4) — the in-memory store has no profile
+    // store to resolve the issuer's tenant from, so the caller
+    // must supply it; a code without a tenant is refused, never
+    // recorded tenant-less. (The D1 adapter resolves it from the
+    // users master when the caller does not supply it.)
+    if (!input.tenantId || !input.tenantId.trim()) {
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID");
+    }
+    const tenantId = input.tenantId.trim();
     const expiresAtMs =
       input.rule.expiryDays === null ? null : input.nowMs + input.rule.expiryDays * 86_400_000;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -149,6 +159,7 @@ export class InMemoryReferralCodeAdapter implements ReferralCodeStore {
         kind: input.kind,
         issuerLogin: input.issuerLogin,
         issuerKind: input.issuerKind,
+        tenantId,
         referrerUserId: referrer,
         tenantScope: input.tenantScope,
         runs: input.rule.runsPerCode,

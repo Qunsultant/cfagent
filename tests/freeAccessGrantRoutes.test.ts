@@ -54,6 +54,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 function setup(envOverrides: Record<string, unknown> = {}) {
@@ -207,16 +226,18 @@ describe("POST /free-access/grant (#3247)", () => {
     expect(body.replaced.revokedAtMs).not.toBeNull();
     expect(body.granted.kind).toBe("limited");
     const calls = (ctx.audit as any).mock.calls as unknown[][];
-    // #5611 (G-9): this fixture's store is unmigrated, so the operator
-    // gate reports the degrade first; the business sequence is revoked
-    // then granted, with the degrade notice ahead of both.
-    expect(calls).toHaveLength(3);
-    expect(calls[0][0]).toBe("payments.store_operator_read_failed");
-    const business = calls.filter((call) => call[0] !== "payments.store_operator_read_failed");
-    expect(business).toHaveLength(2);
-    expect(business[0][0]).toBe("commercial.free_access.revoked");
-    expect(business[0][2]).toMatchObject({ userId: "u1", tenantId: "t1", revokedBy: "op1", kind: "lifetime" });
-    expect(business[1][0]).toBe("commercial.free_access.granted");
+    // S1 (#6115): the account-creation request applies
+    // ALL_MIGRATIONS through ensureSubscriptionSchema — including
+    // 0032, which creates agent_store_operators — so the operator
+    // gate reads fine and reports no degrade. (Before S1 the
+    // fixture's store was unmigrated and the gate reported the
+    // degrade first; the degrade itself is covered by
+    // tests/operator_degrade_audit_5611.test.ts.) The business
+    // sequence is revoked then granted, with nothing ahead of it.
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0]).toBe("commercial.free_access.revoked");
+    expect(calls[0][2]).toMatchObject({ userId: "u1", tenantId: "t1", revokedBy: "op1", kind: "lifetime" });
+    expect(calls[1][0]).toBe("commercial.free_access.granted");
   });
 
   it("401 without a verified login, 403 for a non-operator", async () => {
@@ -349,13 +370,16 @@ describe("GET /free-access (#3247)", () => {
     const operator = await call(ctx, "GET", `${READ}?userId=u1`, "op1");
     expect(operator?.status).toBe(200);
     expect(await bodyOf(operator)).toEqual(selfBody);
-    // #5611 (G-9): the read itself writes no business audit. The one
-    // call is the degrade notice: this fixture's store is unmigrated,
-    // so the operator gate on the op1 read reports it once.
+    // #5611 (G-9): the read itself writes no audit at all. S1
+    // (#6115): the account-creation request applies ALL_MIGRATIONS
+    // through ensureSubscriptionSchema — including 0032, which
+    // creates agent_store_operators — so the operator gate on the
+    // op1 read finds the store readable and reports no degrade.
+    // (Before S1 the fixture's store was unmigrated and the one
+    // call was the degrade notice; the degrade itself is covered
+    // by tests/operator_degrade_audit_5611.test.ts.)
     const calls = (ctx.audit as any).mock.calls as unknown[][];
-    expect(calls).toHaveLength(1);
-    expect(calls[0][0]).toBe("payments.store_operator_read_failed");
-    expect(calls.filter((call) => call[0] !== "payments.store_operator_read_failed")).toHaveLength(0);
+    expect(calls).toHaveLength(0);
   });
 
   it("401 without a verified login, 400 without userId, 403 for another non-operator login", async () => {

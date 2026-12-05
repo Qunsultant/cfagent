@@ -74,7 +74,13 @@ export type FeatureFlag =
   // intents (nlq.execute's scheduling plans). Defaults: chat ON
   // (the default channel, listed first), NLQ OFF (secondary).
   | "schedule_chat"
-  | "schedule_nlq";
+  | "schedule_nlq"
+  // Issue #6115 (S1 referential spine): the D1 FK-enforcement gate.
+  // Default OFF (fail-closed): flag OFF = the pragma is never issued
+  // and writes behave exactly as today; flag ON = `PRAGMA
+  // foreign_keys = ON` once per D1 session, so the 53 REFERENCES of
+  // migration 0109 are enforced. Reversible: flip OFF to roll back.
+  | "d1_fk_enforcement";
 
 export const DEFAULT_MONETIZATION_FLAG_VALUE = false;
 
@@ -134,6 +140,10 @@ export const ALL_FEATURE_FLAGS: readonly FeatureFlag[] = [
   // FeatureFlagPort; no second flag mechanism.
   "schedule_chat",
   "schedule_nlq",
+  // Issue #6115 (S1 referential spine): the D1 FK-enforcement gate.
+  // Default OFF; evaluated through the FeatureFlagPort like every
+  // other flag (see the type comment above).
+  "d1_fk_enforcement",
 ] as const;
 
 /**

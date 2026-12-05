@@ -12,6 +12,7 @@
  * to match.
  */
 import {
+  foreignKey,
   integer,
   primaryKey,
   real,
@@ -48,7 +49,17 @@ export const agentChains = sqliteTable("agent_chains", {
   provenanceWriter: text("provenance_writer").notNull(),
   provenanceSourceDo: text("provenance_source_do").notNull(),
   provenanceSourceVersion: text("provenance_source_version").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_chains_chain",
+      columns: [table.tenantId, table.chainId],
+      foreignColumns: [agentChainIdentities.tenantId, agentChainIdentities.chainId],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /** Projection of a synthesized schedule (slice 1, issue #1651). */
 /**
@@ -254,7 +265,17 @@ export const agentChainAudit = sqliteTable("agent_chain_audit", {
   provenanceWriter: text("provenance_writer").notNull(),
   provenanceSourceDo: text("provenance_source_do").notNull(),
   provenanceSourceVersion: text("provenance_source_version").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_chain_audit_chain",
+      columns: [table.tenantId, table.chainId],
+      foreignColumns: [agentChainIdentities.tenantId, agentChainIdentities.chainId],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Issue #6837 (#6803 Sessions family) — the Sessions state family
@@ -748,6 +769,94 @@ export const iaaaUserQuotas = sqliteTable(
  * deleteCanonicalReport. Column names match migration 0004
  * exactly; the test pins the two together.
  */
+/**
+ * S1 referential spine (#6115, migration 0109) — the identity masters.
+ * These are the parents the §1b FKs point at. `platforms` holds the one
+ * row per deployment platform (seeded from the PLATFORM_ID env);
+ * `tenants` the real + personal tenants (`kind` CHECK lives in the DDL —
+ * Drizzle does not model CHECKs); `users` is login-keyed, PRIMARY KEY
+ * (tenant_id, user_login), with internal_user_id the IdP-stable id (the
+ * table-level UNIQUE (tenant_id, internal_user_id) lives in the DDL
+ * only, like the rules table's UNIQUE). The chain/report identity
+ * masters hold one row per chain/report ever; version rows FK to them.
+ * `product_versions` is the Q-b union master (price catalogue +
+ * runs-pack versions + subscription plans as rows; plans stay the live
+ * plan master in agent_subscription_plans). Every table carries an ISO
+ * 8601 UTC TEXT (`created_at`), per Q3 — not epoch-ms.
+ */
+export const platforms = sqliteTable("platforms", {
+  id: text("id").primaryKey(),
+  displayName: text("display_name"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const tenants = sqliteTable("tenants", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  displayName: text("display_name"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const users = sqliteTable(
+  "users",
+  {
+    tenantId: text("tenant_id").notNull(),
+    userLogin: text("user_login").notNull(),
+    internalUserId: text("internal_user_id").notNull(),
+    displayName: text("display_name"),
+    email: text("email"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.tenantId, table.userLogin],
+    }),
+  ],
+);
+
+export const agentChainIdentities = sqliteTable(
+  "agent_chain_identities",
+  {
+    tenantId: text("tenant_id").notNull(),
+    chainId: text("chain_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.tenantId, table.chainId],
+    }),
+  ],
+);
+
+export const agentReportIdentities = sqliteTable(
+  "agent_report_identities",
+  {
+    tenantId: text("tenant_id").notNull(),
+    reportId: text("report_id").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.tenantId, table.reportId],
+    }),
+  ],
+);
+
+export const productVersions = sqliteTable("product_versions", {
+  id: text("id").primaryKey(),
+  productId: text("product_id").notNull(),
+  family: text("family").notNull(),
+  segment: text("segment").notNull(),
+  version: text("version"),
+  runs: integer("runs"),
+  priceUSD: real("price_usd"),
+  effectiveFrom: text("effective_from"),
+  effectiveTo: text("effective_to"),
+  approvalStatus: text("approval_status"),
+  active: integer("active"),
+  createdAt: text("created_at").notNull(),
+});
+
 export const agentReports = sqliteTable(
   "agent_reports",
   {
@@ -795,6 +904,20 @@ export const agentReports = sqliteTable(
     primaryKey({
       columns: [table.tenantId, table.reportId, table.version],
     }),
+    foreignKey({
+      name: "fk_agent_reports_user",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+    foreignKey({
+      name: "fk_agent_reports_report",
+      columns: [table.tenantId, table.reportId],
+      foreignColumns: [agentReportIdentities.tenantId, agentReportIdentities.reportId],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
   ],
 );
 
@@ -887,6 +1010,20 @@ export const agentThesisRealizations = sqliteTable(
     primaryKey({
       columns: [table.tenantId, table.outcomeId],
     }),
+    foreignKey({
+      name: "fk_agent_thesis_realizations_chain",
+      columns: [table.tenantId, table.chainId],
+      foreignColumns: [agentChainIdentities.tenantId, agentChainIdentities.chainId],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+    foreignKey({
+      name: "fk_agent_thesis_realizations_report",
+      columns: [table.tenantId, table.reportId],
+      foreignColumns: [agentReportIdentities.tenantId, agentReportIdentities.reportId],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
   ],
 );
 
@@ -1199,8 +1336,8 @@ export const agentCreditClaims = sqliteTable("agent_credit_claims", {
   family: text("family").notNull(),
   amountUSD: real("amount_usd").notNull(),
   /** Issue #3289: the product/version/price of the charge this claim reverses (migration 0058). NULL on legacy claims. */
-  productId: text("product_id"),
-  versionId: text("version_id"),
+  productId: text("product_id").references(() => agentProducts.id),
+  versionId: text("version_id").references(() => productVersions.id),
   priceUSD: real("price_usd"),
   createdAtMs: integer("created_at_ms").notNull(),
 });
@@ -1222,7 +1359,7 @@ export const agentPaidSubmissions = sqliteTable("agent_paid_submissions", {
 
 /** One-time redemption of a credit claim: the PK makes a second redemption impossible. */
 export const agentCreditRedemptions = sqliteTable("agent_credit_redemptions", {
-  creditRunId: text("credit_run_id").primaryKey(),
+  creditRunId: text("credit_run_id").primaryKey().references(() => agentCreditClaims.creditRunId),
   redeemedByRunId: text("redeemed_by_run_id").notNull(),
   redeemedAtMs: integer("redeemed_at_ms").notNull(),
 });
@@ -1268,7 +1405,7 @@ export const agentRefunds = sqliteTable("agent_refunds", {
   tenantId: text("tenant_id").notNull(),
   userId: text("user_id").notNull(),
   originalPaymentRef: text("original_payment_ref").notNull(),
-  subscriptionId: text("subscription_id"),
+  subscriptionId: text("subscription_id").references(() => agentSubscriptions.id),
   paymentIntentId: text("payment_intent_id"),
   family: text("family"),
   originalAmountUSD: real("original_amount_usd").notNull(),
@@ -1283,13 +1420,23 @@ export const agentRefunds = sqliteTable("agent_refunds", {
   entitlementConsequence: text("entitlement_consequence"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_refunds_user",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 export const agentSubscriptions = sqliteTable("agent_subscriptions", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
   tenantId: text("tenant_id").notNull(),
-  planId: text("plan_id").notNull(),
+  planId: text("plan_id").notNull().references(() => agentSubscriptionPlans.id),
   provider: text("provider").notNull(),
   providerPaymentRef: text("provider_payment_ref").notNull(),
   stripeSessionId: text("stripe_session_id"),
@@ -1302,7 +1449,17 @@ export const agentSubscriptions = sqliteTable("agent_subscriptions", {
   canceledAtMs: integer("canceled_at_ms"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_subscriptions_user",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Commercial product bundles (#2781, Monetization Phase 2.15)
@@ -1339,7 +1496,7 @@ export const agentBundlePurchases = sqliteTable("agent_bundle_purchases", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
   tenantId: text("tenant_id").notNull(),
-  bundleId: text("bundle_id").notNull(),
+  bundleId: text("bundle_id").notNull().references(() => agentProductBundles.id),
   provider: text("provider").notNull(),
   providerPaymentRef: text("provider_payment_ref").notNull(),
   stripeSessionId: text("stripe_session_id"),
@@ -1352,7 +1509,17 @@ export const agentBundlePurchases = sqliteTable("agent_bundle_purchases", {
   canceledAtMs: integer("canceled_at_ms"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_bundle_purchases_user",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Per-member-product entitlements under a bundle purchase
@@ -1365,17 +1532,27 @@ export const agentBundlePurchases = sqliteTable("agent_bundle_purchases", {
  */
 export const agentBundleEntitlements = sqliteTable("agent_bundle_entitlements", {
   id: text("id").primaryKey(),
-  bundlePurchaseId: text("bundle_purchase_id").notNull(),
+  bundlePurchaseId: text("bundle_purchase_id").notNull().references(() => agentBundlePurchases.id),
   userId: text("user_id").notNull(),
   tenantId: text("tenant_id").notNull(),
-  productId: text("product_id").notNull(),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
   includedRuns: integer("included_runs").notNull(),
   periodStartMs: integer("period_start_ms").notNull(),
   periodEndMs: integer("period_end_ms").notNull(),
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_bundle_entitlements_user",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Billing policy (#2202, sub-issue of #2020, implementation
@@ -1477,7 +1654,7 @@ export const agentJournalAccounts = sqliteTable("agent_journal_accounts", {
 export const agentJournalEntries = sqliteTable("agent_journal_entries", {
   id: text("id").primaryKey(),
   transactionRef: text("transaction_ref").notNull(),
-  accountCode: text("account_code").notNull(),
+  accountCode: text("account_code").notNull().references(() => agentJournalAccounts.code),
   debitUSD: real("debit_usd").notNull(),
   creditUSD: real("credit_usd").notNull(),
   currency: text("currency").notNull(),
@@ -1485,8 +1662,8 @@ export const agentJournalEntries = sqliteTable("agent_journal_entries", {
   runRequestId: text("run_request_id").notNull(),
   family: text("family").notNull(),
   /** Issue #3289: per-charge product/version/price recording (migration 0058). NULL on legacy rows; the mapping layer requires them for new per-run events. */
-  productId: text("product_id"),
-  versionId: text("version_id"),
+  productId: text("product_id").references(() => agentProducts.id),
+  versionId: text("version_id").references(() => productVersions.id),
   priceUSD: real("price_usd"),
   createdAtMs: integer("created_at_ms").notNull(),
 });
@@ -1537,8 +1714,8 @@ export const agentNativeLedgerRows = sqliteTable("agent_native_ledger_rows", {
   family: text("family").notNull(),
   runRequestId: text("run_request_id").notNull(),
   /** Issue #3289: per-charge product/version/price recording (migration 0058). NULL on legacy rows; the price is the charge price. */
-  productId: text("product_id"),
-  versionId: text("version_id"),
+  productId: text("product_id").references(() => agentProducts.id),
+  versionId: text("version_id").references(() => productVersions.id),
   priceUSD: real("price_usd"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -1607,7 +1784,24 @@ export const agentReferralEarnings = sqliteTable("agent_referral_earnings", {
   vestedAtMs: integer("vested_at_ms").notNull(),
   redeemedByRunId: text("redeemed_by_run_id"),
   redeemedAtMs: integer("redeemed_at_ms"),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_referral_earnings_referrer",
+      columns: [table.tenantId, table.referrerUserId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+    foreignKey({
+      name: "fk_agent_referral_earnings_referred",
+      columns: [table.tenantId, table.referredUserId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Referrer→referred attribution rows (#2657, migration 0031). One row per
@@ -1742,14 +1936,15 @@ export const agentSubscriptionPlans = sqliteTable("agent_subscription_plans", {
   updatedAtMs: integer("updated_at_ms").notNull(),
   // Product versions (#3289, migration 0058): the plan row IS
   // the version. productId is the product it belongs to;
-  // segment is the market it is sellable to (default "default");
+  // segment is the market it is sellable to (S1 drops the
+  // "default" default — writers supply it; the vocabulary + CHECK land in S7);
   // version is the per-product per-segment number from 1;
   // effectiveFromMs/effectiveToMs are the launch window
   // (effectiveToMs null = open-ended); billingPeriod is
   // monthly|annual; featuresJson is a display-only JSON array;
   // stripePriceId is the Stripe Price object for this version.
-  productId: text("product_id").notNull().default(""),
-  segment: text("segment").notNull().default("default"),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
+  segment: text("segment").notNull(),
   version: integer("version").notNull().default(1),
   effectiveFromMs: integer("effective_from_ms").notNull().default(0),
   effectiveToMs: integer("effective_to_ms"),
@@ -1928,8 +2123,8 @@ export const agentRunsPackDrafts = sqliteTable("agent_runs_pack_drafts", {
   userLogin: text("user_login").notNull(),
   tenantId: text("tenant_id").notNull(),
   email: text("email").notNull(),
-  versionId: text("version_id").notNull(),
-  productId: text("product_id").notNull(),
+  versionId: text("version_id").notNull().references(() => productVersions.id),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
   runs: integer("runs").notNull(),
   priceUSD: real("price_usd").notNull(),
   rail: text("rail").notNull(),
@@ -1968,7 +2163,7 @@ export const agentFreeAccessGrants = sqliteTable("agent_free_access_grants", {
  */
 export const agentReferralCodeRules = sqliteTable("agent_referral_code_rules", {
   id: text("id").primaryKey(),
-  productId: text("product_id").notNull(),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
   issuer: text("issuer").notNull(),
   runsPerCode: integer("runs_per_code").notNull(),
   reusable: integer("reusable").notNull(),
@@ -1993,10 +2188,11 @@ export const agentReferralCodes = sqliteTable("agent_referral_codes", {
   id: text("id").primaryKey(),
   codeHash: text("code_hash").notNull().unique(),
   displayPrefix: text("display_prefix").notNull(),
-  ruleId: text("rule_id").notNull(),
-  productId: text("product_id").notNull(),
+  ruleId: text("rule_id").notNull().references(() => agentReferralCodeRules.id),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
   kind: text("kind").notNull(),
   issuerLogin: text("issuer_login").notNull(),
+  tenantId: text("tenant_id").notNull(),
   issuerKind: text("issuer_kind").notNull(),
   referrerUserId: text("referrer_user_id"),
   tenantScope: text("tenant_scope"),
@@ -2006,7 +2202,24 @@ export const agentReferralCodes = sqliteTable("agent_referral_codes", {
   revokedAtMs: integer("revoked_at_ms"),
   redemptionCount: integer("redemption_count").notNull().default(0),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_referral_codes_issuer",
+      columns: [table.tenantId, table.issuerLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+    foreignKey({
+      name: "fk_agent_referral_codes_referrer",
+      columns: [table.tenantId, table.referrerUserId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Code redemptions (#3307 slice 1, migration 0066): one row per
@@ -2016,10 +2229,10 @@ export const agentReferralCodes = sqliteTable("agent_referral_codes", {
  */
 export const agentCodeRedemptions = sqliteTable("agent_code_redemptions", {
   id: text("id").primaryKey(),
-  codeId: text("code_id").notNull(),
+  codeId: text("code_id").notNull().references(() => agentReferralCodes.id),
   redeemerLogin: text("redeemer_login").notNull(),
   redeemerTenantId: text("redeemer_tenant_id").notNull(),
-  productId: text("product_id").notNull(),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
   runsGranted: integer("runs_granted").notNull(),
   attributionWritten: integer("attribution_written").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
@@ -2064,16 +2277,27 @@ export const agentCodeRunBalances = sqliteTable("agent_code_run_balances", {
  */
 export const agentVersionMoves = sqliteTable("agent_version_moves", {
   id: text("id").primaryKey(),
-  bulkMoveId: text("bulk_move_id"),
+  bulkMoveId: text("bulk_move_id").references(() => agentBulkMoves.id),
   userId: text("user_id").notNull(),
-  productId: text("product_id"),
-  fromVersionId: text("from_version_id"),
-  toVersionId: text("to_version_id"),
+  tenantId: text("tenant_id").notNull(),
+  productId: text("product_id").references(() => agentProducts.id),
+  fromVersionId: text("from_version_id").references(() => productVersions.id),
+  toVersionId: text("to_version_id").references(() => productVersions.id),
   segment: text("segment").notNull(),
   movedBy: text("moved_by").notNull(),
   reason: text("reason"),
   movedAtMs: integer("moved_at_ms").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_version_moves_user",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Bulk-move summaries (#3289 §3.8, migration 0058): one row per
@@ -2083,7 +2307,7 @@ export const agentVersionMoves = sqliteTable("agent_version_moves", {
  */
 export const agentBulkMoves = sqliteTable("agent_bulk_moves", {
   id: text("id").primaryKey(),
-  productId: text("product_id").notNull(),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
   segmentScope: text("segment_scope"),
   targetVersionIdsJson: text("target_version_ids_json").notNull(),
   movedBy: text("moved_by").notNull(),
@@ -2170,7 +2394,7 @@ export const agentProposals = sqliteTable("agent_proposals", {
 
 export const agentProposalTransitions = sqliteTable("agent_proposal_transitions", {
   id: text("id").primaryKey(),
-  proposalId: text("proposal_id").notNull(),
+  proposalId: text("proposal_id").notNull().references(() => agentProposals.id),
   fromState: text("from_state"),
   toState: text("to_state").notNull(),
   actor: text("actor").notNull(),
@@ -2243,8 +2467,8 @@ export const agentDataProviderRoutes = sqliteTable(
   "agent_data_provider_routes",
   {
     capability: text("capability").primaryKey(),
-    primaryProviderId: text("primary_provider_id").notNull(),
-    gapFillProviderId: text("gap_fill_provider_id"),
+    primaryProviderId: text("primary_provider_id").notNull().references(() => agentDataProviders.id),
+    gapFillProviderId: text("gap_fill_provider_id").references(() => agentDataProviders.id),
     minTier: text("min_tier").notNull().default("freemium"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
@@ -2253,7 +2477,7 @@ export const agentDataProviderRoutes = sqliteTable(
 
 export const agentDataCaptures = sqliteTable("agent_data_captures", {
   id: text("id").primaryKey(),
-  providerId: text("provider_id").notNull(),
+  providerId: text("provider_id").notNull().references(() => agentDataProviders.id),
   capability: text("capability").notNull(),
   requestParamsJson: text("request_params_json").notNull().default("{}"),
   runId: text("run_id").notNull(),
@@ -2271,7 +2495,17 @@ export const agentDataCaptures = sqliteTable("agent_data_captures", {
   failureKind: text("failure_kind"),
   failureMessage: text("failure_message"),
   createdAt: text("created_at").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_agent_data_captures_user",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 
 /**
@@ -2723,7 +2957,7 @@ export const jobStageEvents = sqliteTable("job_stage_events", {
   eventKey: text("event_key").notNull().unique(),
   claimKey: text("claim_key").notNull(),
   runId: text("run_id").notNull(),
-  jobId: text("job_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
   stageId: text("stage_id").notNull(),
   unitId: text("unit_id"),
   action: text("action").notNull(),
@@ -2743,7 +2977,7 @@ export const jobStageEvents = sqliteTable("job_stage_events", {
 export const jobRunRecords = sqliteTable("job_run_records", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   system: text("system").notNull(),
-  jobId: text("job_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
   operation: text("operation").notNull(),
   started: text("started").notNull(),
   finished: text("finished").notNull(),
@@ -2763,21 +2997,21 @@ export const jobRunRecords = sqliteTable("job_run_records", {
   dataProviderId: text("data_provider_id"),
   mode: text("mode"),
   modeSource: text("mode_source"),
-  /** Issue #6099 — the owning tenant of a projected row (null = engine-written, never projected). */
-  tenantId: text("tenant_id"),
+  /** Issue #6099 — the owning tenant of a projected row (null = engine-written, never projected).
+   *  S1 FK-spine column (#6115): REFERENCES tenants(id); NOT NULL from migration 0109. */
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   /** Issue #6101 — the platform the run executed on (Q7; null =
-   *  pre-cutover row, never backfilled). FK-spine column: references
-   *  the platform identity, but no platform master table exists yet
-   *  (#6427) — the REFERENCES constraint waits on the masters. */
-  platformId: text("platform_id"),
+   *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
+   *  REFERENCES platforms(id); NOT NULL from migration 0109. */
+  platformId: text("platform_id").notNull().references(() => platforms.id),
   /** Issue #6101 — the user the run executed for (Q7; null =
-   *  pre-cutover row, never backfilled). FK-spine column: references
-   *  the user identity; no users master table exists yet (#6427). */
+   *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
+   *  (tenant_id, user_id) REFERENCES users(tenant_id, user_login). */
   userId: text("user_id"),
   /** Issue #6101 — the session the run executed in (Q7; null =
-   *  pre-cutover row, never backfilled). FK-spine column: references
-   *  the session identity; #6131 owns the session store. */
-  sessionId: text("session_id"),
+   *  pre-cutover row, never backfilled). S1 FK-spine column (#6115):
+   *  REFERENCES iaaa_sessions(id) (the session master, migration 0096). */
+  sessionId: text("session_id").references(() => iaaaSessions.id),
   /** Issue #6101 — the correlation id carried with the run (Q8;
    *  plain column, stamped nowhere else; null = no correlation). */
   correlationId: text("correlation_id"),
@@ -2816,7 +3050,17 @@ export const jobRunRecords = sqliteTable("job_run_records", {
   detail: text("detail"),
   descriptor: text("descriptor"),
   artifactRefsJson: text("artifact_refs_json"),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_job_run_records_user",
+      columns: [table.tenantId, table.userId],
+      foreignColumns: [users.tenantId, users.userLogin],
+    })
+      .onDelete("no action")
+      .onUpdate("no action"),
+  ],
+);
 
 /**
  * Issue #4116 — the D1 projection of the DO mas_async_jobs ledger.
@@ -2851,6 +3095,8 @@ export const agentAsyncJobs = sqliteTable("agent_async_jobs", {
   channel: text("channel"),
   notBefore: text("not_before"),
   stage: text("stage"),
+  /** S1 (#6115, item 5) — a per-submission correlation UUID minted by
+   *  the queue, NOT a chain identity: no FK is declared on this column. */
   chainId: text("chain_id"),
   stuckAlertedAt: text("stuck_alerted_at"),
   trigger: text("trigger"),
@@ -2858,7 +3104,21 @@ export const agentAsyncJobs = sqliteTable("agent_async_jobs", {
   scheduleId: text("schedule_id"),
   lastActivityAt: text("last_activity_at"),
   projectedAtMs: integer("projected_at_ms").notNull(),
-});
+}, (table) => [
+  // S1 (#6115, row 28) — the self-FK is table-level, not a column
+  // `.references()`: the column form references the table variable
+  // inside its own initializer and tsc rejects it (TS7022); the
+  // callback's `table` parameter names the same columns without
+  // the self-reference. The emitted DDL is the same named
+  // CONSTRAINT the 0109 migration declares.
+  foreignKey({
+    name: "fk_agent_async_jobs_parent_job_id",
+    columns: [table.parentJobId],
+    foreignColumns: [table.jobId],
+  })
+    .onDelete("no action")
+    .onUpdate("no action"),
+]);
 
 /**
  * Issue #3185 (bridge slice) — the D1 mirror of usage_events: the

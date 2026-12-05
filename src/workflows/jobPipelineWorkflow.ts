@@ -45,6 +45,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../data/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
 import { createJobPipelineMessaging } from "../messaging/createJobPipelineMessaging";
 import {
   buildDataProviderPorts,
@@ -360,13 +361,20 @@ export function createJobPipelineWorkflowDeps(
     opts?.userLogin,
     opts?.feedJobConfig,
   );
-  const runRecords = new D1JobRunRecordStore(createD1JobRunRecordDb(db));
+  const runRecords = new D1JobRunRecordStore(createD1JobRunRecordDb(db, env));
+  // S1 (#6115, §4) — the engine's records carry no tenant/platform;
+  // the attribution (resolveLedgerAttribution, always total) fills
+  // both before the store write, so the NOT NULL columns are never
+  // null. A direct store.record here would stamp nulls and violate.
+  const runAttribution = resolveLedgerAttribution(env);
   const messaging = createJobPipelineMessaging(env);
   const envStrings = envStringsFromEnv(env);
   return {
     stores,
     runRecorder: {
-      recordRun: (record) => runRecords.record(record),
+      recordRun: async (record) => {
+        await recordLedgerRunD1(runRecords, record, runAttribution);
+      },
       listRuns: (jobId, limit) => runRecords.listByJob(jobId, limit),
       latestRun: (jobId) => runRecords.latestByJob(jobId),
     },
