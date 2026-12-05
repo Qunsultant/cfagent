@@ -132,8 +132,11 @@ async function main() {
       () => npm(["run", "test:pins"]),
       () => nodeScript("scripts/ci/validate-quarantine.mjs"),
       () => npm(["run", "build"]),
-      () => npm(["run", "deploy", "--", "--dry-run", "--outdir", join(temporaryDirectory, "wrangler-dry-run")]),
-      () => nodeScript("scripts/measure-startup.mjs", ["--out", join(temporaryDirectory, "startup-measurement.json")]),
+      // #7198: the deploy dry run and the startup measurement are NOT run
+      // here. CI's fast-gates job already proves the deployable Worker bundle
+      // and enforces the startup size budget (baseline + 5%) on the same PR
+      // head, so the local copies are pure duplication. Local preflight keeps
+      // only the gates that verify the author's head before the PR exists.
     ];
 
     for (const gate of fastGates) {
