@@ -26,11 +26,28 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
     expect(preflight).toContain('"scripts/ci/policy_gate.py"');
     expect(preflight).toContain("readPullRequest(prNumber)");
     expect(preflight).toContain('"scripts/ci/validate-quarantine.mjs"');
-    expect(preflight).toContain('"scripts/measure-startup.mjs"');
     expect(preflight).toContain("config.coverageShardCount");
     expect(preflight).toContain("--shard=${shard}/${config.coverageShardCount}");
     expect(preflight).toContain("Preflight requires Node");
     expect(preflight).toContain("no automatic retries");
+  });
+
+  it("runs only what CI does not: deploy dry-run and startup measurement live in CI, not local preflight (#7198)", () => {
+    // Removed from local preflight (#7198): CI's fast-gates job already proves
+    // the deployable Worker bundle and enforces the startup size budget on the
+    // same PR head, so the local copies are pure duplication.
+    expect(preflight).not.toContain("measure-startup");
+    expect(preflight).not.toContain("--dry-run");
+    expect(preflight).not.toContain('"run", "deploy"');
+    // The kept local gates are still present: the author's pre-PR verification.
+    expect(preflight).toContain('npm(["run", "typecheck"])');
+    expect(preflight).toContain('npm(["run", "test:pins"])');
+    expect(preflight).toContain('npm(["run", "build"])');
+    expect(preflight).toContain("aggregate-coverage.mjs");
+    // CI still enforces both removed checks — the budget check is not a
+    // duplicate to delete, it stays exactly where it is.
+    expect(ci).toContain("npx wrangler deploy --dry-run --outdir /tmp/wrangler-dry-run");
+    expect(ci).toContain("node scripts/measure-startup.mjs --out startup-measurement.json");
   });
 
   it("publishes actionable failing test names and bounded error details", () => {
