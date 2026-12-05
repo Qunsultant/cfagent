@@ -82,7 +82,7 @@ describe("parseStockScreenRequest delivery envelope (#2545)", () => {
   });
 
   it("a legacy body without delivery fields parses to the legacy shape", () => {
-    const parsed = parseStockScreenRequest({ universe: "TECH", limit: 10 });
+    const parsed = parseStockScreenRequest({ universe: "NASDAQ100", limit: 10 });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.pushToSlack).toBeUndefined();

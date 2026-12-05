@@ -15,6 +15,8 @@ import {
   type ScreeningAssetClass,
 } from "./screeningAdapters";
 import { useTenantProviders, type TenantProvidersState } from "./tenantProviders";
+import { axisOptions, universeOptions, withLegacyValue } from "./vocabularyOptions";
+import { defaultUniverseId } from "../config/defaultUniverse";
 import {
   buildPaidScreenBody,
   isBrokerUnavailableError,
@@ -400,7 +402,9 @@ export function StockHub({
   // StockScreenerFilter. The panel reads only its seven managed keys.)
   const [lastSentStockFilters, setLastSentStockFilters] = useState<Record<string, unknown> | null>(null);
   // Issue #261: manual run result for the unified ScreenerResultsView.
-  const [universe, setUniverse] = useState("TECH");
+  // Issue #6683: the default is the vocabulary default (nasdaq100), not
+  // TECH — TECH is a sector, not a universe (#5515).
+  const [universe, setUniverse] = useState<string>(defaultUniverseId());
   const [sector, setSector] = useState("ALL");
   const [minScore, setMinScore] = useState("");
   const [shardedResults, setShardedResults] = useState<any[]>([]);
@@ -1388,25 +1392,28 @@ export function StockHub({
                 disabled={!providerSupportsFilter(activeProvider, assetClass, "price-range")}
                 hint={providerSupportsFilter(activeProvider, assetClass, "price-range") ? undefined : `Not supported by ${activeProvider?.label ?? "this provider"}`} />
               <Select label="Universe" value={universe} onChange={(event) => setUniverse(event.target.value)} title="Index/ETF universe to screen">
-                <option value="TECH">Technology (discovery)</option>
-                <option value="NASDAQ100">Nasdaq-100</option>
-                <option value="SP100">S&P 100</option>
-                <option value="SP500">S&P 500</option>
-                <option value="RUSSELL2000">Russell 2000</option>
-                <option value="ETF">ETFs</option>
-                <option value="LEV_ETF">Leveraged ETFs</option>
-                <option value="ALL">All (auto-sharded, parallel)</option>
+                {/* Issue #6683: the options come from the whole-set vocabulary
+                    (#5515) via the standard picker (#5965) — TECH is a sector,
+                    not a universe, so it is never offered. A stored TECH value
+                    stays visible as a legacy row, never silently blanked. */}
+                {withLegacyValue(universeOptions("screener"), universe).map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </Select>
               <Select label="Sector" value={sector} onChange={(event) => setSector(event.target.value)} title="Industry sector filter">
+                {/* Issue #6683: the sectors come from the whole-set vocabulary
+                    (#5515) via the standard picker (#5965) — the 11 GICS
+                    sector-* ids. "ALL" is the wildcard, not a registry value,
+                    so it stays an explicit option and is not passed to the
+                    picker (which would otherwise list it as a legacy row). */}
                 <option value="ALL">All Sectors</option>
-                <option value="Technology">Technology</option>
-                <option value="Semiconductors">Semiconductors</option>
-                <option value="Financial">Financial / Banking</option>
-                <option value="Healthcare">Healthcare / Biotech</option>
-                <option value="Consumer Discretionary">Consumer Discretionary</option>
-                <option value="Communication Services">Communication Services</option>
-                <option value="Energy">Energy</option>
-                <option value="Industrials">Industrials</option>
+                {axisOptions("sector", sector === "ALL" ? undefined : sector).map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </Select>
               <TextInput label="Min Score (0–100)"
                 type="number"

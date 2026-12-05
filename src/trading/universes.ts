@@ -14,7 +14,6 @@ import type { NasdaqStockListing } from "../services/nasdaqListings";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
 
 export type UniverseId =
-  | "TECH"
   | "NASDAQ100"
   | "SP100"
   | "SP500"
@@ -36,13 +35,6 @@ export interface UniverseDef {
 function buildUniverses(): Record<UniverseId, UniverseDef> {
   const d = DEFAULT_SCREENER_CONFIG.universes.defaultMaxSymbols;
   return {
-  TECH: {
-    id: "TECH",
-    name: "Technology",
-    description: "Tech-keyword discovery (current default)",
-    defaultMaxSymbols: d.TECH,
-    shardable: false,
-  },
   NASDAQ100: {
     id: "NASDAQ100",
     name: "Nasdaq-100",
@@ -203,16 +195,6 @@ export function resolveUniverse(
   const u = config.universes;
   const sorted = [...allListings].sort(byMarketCapDesc);
   switch (id) {
-    case "TECH": {
-      // Keyword discovery (existing behavior, kept for compat).
-      const keywords = [
-        "tech", "software", "semiconductor", "computer", "internet",
-        "data", "cloud", "cyber", "chip",
-      ];
-      return allListings.filter((l) =>
-        keywords.some((k) => l.companyName.toLowerCase().includes(k))
-      );
-    }
     case "NASDAQ100":
       return sorted
         .filter((l) => String(l.exchange || "").toUpperCase() === "NASDAQ")

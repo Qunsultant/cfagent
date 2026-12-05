@@ -11,6 +11,7 @@ import type { StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeQ
 import type { IMarketScreener } from "./interfaces";
 import { type NasdaqStockListing } from "../services/nasdaqListings";
 import { acquireUniverse, type NasdaqUniverseSeam } from "./screenerPipeline";
+import { SECTOR_GICS_NAME, type SectorId } from "../data/sectorIds";
 
 import {
   CURATED_STOCK_UNIVERSE,
@@ -312,7 +313,13 @@ export class DynamicMarketScreener implements IMarketScreener {
       // Issue #919: "ALL" (any case) means no sector filter — treat as wildcard.
       const sectorLower = (filter.sector || "").toLowerCase().trim();
       if (filter.sector && sectorLower !== "all" && sectorLower !== "any") {
-        const sec = filter.sector.toLowerCase().trim();
+        // Issue #6683: the picker submits sector-* ids (#5515); the
+        // name-based matching below compares against GICS display names,
+        // so resolve a sector-* id to its GICS name first. A legacy name
+        // passes through unchanged.
+        const rawSector = filter.sector.toLowerCase().trim();
+        const sec =
+          SECTOR_GICS_NAME[rawSector as SectorId]?.toLowerCase().trim() ?? rawSector;
         const effectiveSector = resolveStockSector(stock.symbol, stock.companyName, stock.sector);
         stock.sector = effectiveSector;
         // Issue #950: no sector data means no sector verdict — pass, never reject.

@@ -27,6 +27,7 @@ import {
   ROUTE_SCHEMA_NAMES,
   routeComponentSchemas,
 } from "../src/api/routeSchemas";
+import { screenerUniverseSpellings } from "../src/config/vocabulary";
 import { buildOpenApiSpec } from "../src/security/openapiSpec";
 
 const EXPECTED_NAMES = Object.keys(expected).sort();
@@ -136,5 +137,23 @@ describe("route schemas generated from zod (#7056)", () => {
         `hand-written component literal ${name} still in openapiSpec.ts`,
       ).toBe(false);
     }
+  });
+
+  it("StockScreenRequest rejects TECH as a universe (#6683): it is a sector, not a universe (#5515)", () => {
+    const schema = ROUTE_SCHEMAS["StockScreenRequest"];
+    // TECH is refused by the schema — the API can never accept it again.
+    expect(schema.safeParse({ universe: "TECH" }).success).toBe(false);
+    // Every vocabulary screener universe is accepted.
+    for (const value of screenerUniverseSpellings()) {
+      expect(schema.safeParse({ universe: value }).success, `universe ${value}`).toBe(true);
+    }
+    // The generated component's enum IS the vocabulary's screener
+    // spellings — the schema is derived from the registry, so the API
+    // can never drift from the picker again.
+    const generated = routeComponentSchemas()["StockScreenRequest"] as {
+      properties: { universe: { enum: string[] } };
+    };
+    expect(generated.properties.universe.enum).toEqual(screenerUniverseSpellings());
+    expect(generated.properties.universe.enum).not.toContain("TECH");
   });
 });

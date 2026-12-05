@@ -190,8 +190,8 @@ describe("#5516 run-level defaults are externalized", () => {
     expect(() => defaultStockScreenProvider()).toThrow(new RegExp(STOCK_SCREEN_PROVIDERS.join(", ")));
   });
 
-  it("D7 the registry keeps TECH selectable — it is just never a default", () => {
-    expect(Object.prototype.hasOwnProperty.call(UNIVERSES, "TECH")).toBe(true);
+  it("D7 the registry no longer holds TECH — it is a sector, not a universe (#6683)", () => {
+    expect(Object.prototype.hasOwnProperty.call(UNIVERSES, "TECH")).toBe(false);
     expect(vocabularyDefaults().universe).not.toBe("tech");
   });
 });
