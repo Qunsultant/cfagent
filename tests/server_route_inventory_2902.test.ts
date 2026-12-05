@@ -913,13 +913,15 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
     // Statuses measured on clean main 57364bdb before the move: the read
     // routes 401 via their handlers (session null); the admin-pattern
     // writes reach their own gates instead of the /api/* fallthrough
-    // (chains/reconcile hits the unbound DO stub -> 500; jobs/reconcile,
-    // retention/purge and reports/seed-canonical hit the unbound-AgentDB
-    // check -> 503). A dropped route would 401 at the fallthrough, so
-    // these values pin the dispatch, not just the auth.
+    // (chains/reconcile 401s at the session gate since #6935 slice 6
+    // D7 removed the unbound DO stub — it now reconciles Worker-side
+    // over D1; jobs/reconcile, retention/purge and
+    // reports/seed-canonical hit the unbound-AgentDB check -> 503).
+    // A dropped route would 401 at the fallthrough, so these values
+    // pin the dispatch, not just the auth.
     const expected: Array<[string, number]> = [
       ["/api/chains/status", 401],
-      ["/api/chains/reconcile", 500],
+      ["/api/chains/reconcile", 401],
       ["/api/jobs/history", 401],
       ["/api/traces", 401],
       ["/api/agents/registry", 401],
