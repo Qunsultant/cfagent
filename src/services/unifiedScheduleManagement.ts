@@ -42,8 +42,9 @@ import type {
   UnifiedScheduleState,
 } from "../data/unifiedSchedulePorts";
 import { TICKER_PUSH_CALLBACK } from "../agents/tickerAgentName";
-import { carryScheduleProvenance, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
+import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, HEARTBEAT_ALARM_ORIGIN, provenanceFromPayload, stampScheduleProvenance, systemProvenance } from "./consolidatedScheduling";
 import type { ScheduleProvenance } from "../schedule";
+import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import { isBuiltinScheduledGoalId } from "../config/builtinScheduledGoals";
 import {
   jobCatalogueEntryForCallback,
@@ -399,6 +400,18 @@ export function resolveScheduleSource(input: ScheduleSourceInput): ScheduleSourc
       agent: "OrchestratorAgent",
     };
   }
+  // Issue #6861 slice 1 — the heartbeat alarm: the onCron callback
+  // is armed only by ensureHeartbeatAlarm, so the callback IS the
+  // job identity. The row reads System / onCron / heartbeat alarm
+  // whether or not its payload carries the stamp — the live row
+  // armed with an empty payload reads the same source as a newly
+  // armed row, whose payload carries the system stamp for the same
+  // origin. This is the sweep-alarm rule's idiom (the callback
+  // names the duty), not a fabricated source: no other arming path
+  // uses this callback.
+  if (callback === HEARTBEAT_ALARM_CALLBACK) {
+    return { kind: "system", job: HEARTBEAT_ALARM_CALLBACK, origin: HEARTBEAT_ALARM_ORIGIN };
+  }
   // A worker duty: deployment config, state disabled while Worker crons are OFF (#4112).
   if (input.kind === "worker-duty") {
     return { kind: "worker-duty", job: input.id, origin: "Worker cron (disabled)" };
@@ -428,6 +441,29 @@ export function resolveScheduleSource(input: ScheduleSourceInput): ScheduleSourc
   }
   // No provenance, no structural rule: not recorded, never invented.
   return { kind: "unknown", job: catalogueJob ?? callback ?? input.id, origin: "not recorded" };
+}
+
+/**
+ * Issue #6861 slice 1 — the one schedule-creation path, enforced.
+ * Resolve a new row's source and refuse it when it cannot be
+ * recorded: a row whose source resolves to Unknown, or whose
+ * origin is "not recorded", cannot be created — the Schedules home
+ * would have nothing honest to show for it. Callers pass the same
+ * shape the list item derives from (`unifiedRecordToListItem` and
+ * the legacy-alarm branch below), so the enforcement and the
+ * display can never disagree: a row that passes here is a row the
+ * home shows with a kind, a job identity, and an arming origin.
+ * Legacy rows already stored without a source are untouched —
+ * this refuses creation, it never rewrites history.
+ */
+export function requireScheduleSource(input: ScheduleSourceInput): ScheduleSource {
+  const source = resolveScheduleSource(input);
+  if (source.kind === "unknown" || source.origin === "not recorded") {
+    throw new Error(
+      `Schedule creation requires a recorded source (kind + job identity + arming origin) for '${input.id}': the row would read Unknown on the Schedules home. Pass a provenance stamp (user/agent/system) or create through a path whose kind names the job (seeded goal, workflow stage, pipeline job).`,
+    );
+  }
+  return source;
 }
 
 /**
@@ -795,6 +831,20 @@ export function pausedScreenScheduleToRecord(
   input: PausedScreenScheduleInput,
   nowIso: string,
 ): UnifiedScheduleRecord {
+  // Issue #6861 slice 1 — one schedule-creation path: the id comes
+  // from the one ID helper and the row is refused when it carries
+  // no recordable source (a row with no source cannot be created).
+  // Production callers already stamp provenance before this call
+  // (the REST create route stamps the user stamp; the executor
+  // stamps the agent stamp), so the enforcement locks in what
+  // they do — it does not add a new stamping step here.
+  const id = generateScheduleId();
+  requireScheduleSource({
+    id,
+    kind: "screen",
+    callback: input.callback,
+    payload: input.payload,
+  });
   const definition: Record<string, unknown> = {
     type: input.type,
     callback: input.callback,
@@ -809,7 +859,7 @@ export function pausedScreenScheduleToRecord(
       : {}),
   };
   return {
-    id: crypto.randomUUID(),
+    id,
     kind: "screen",
     state: "paused",
     callback: input.callback,
@@ -843,9 +893,23 @@ export function pausedWorkflowStageScheduleToRecord(
   input: PausedWorkflowStageScheduleInput,
   nowIso: string,
 ): UnifiedScheduleRecord {
+  // Issue #6861 slice 1 — one schedule-creation path, as above:
+  // the id comes from the one ID helper and the row is refused
+  // when it carries no recordable source. The workflow rule names
+  // the kind and job from the jobId; the origin still needs the
+  // provenance the creator threads through the firing payload
+  // (the executor and the REST stage-create route both stamp it).
+  const id = generateScheduleId();
+  requireScheduleSource({
+    id,
+    kind: "workflow-stage",
+    callback: input.callback,
+    payload: input.payload,
+    jobId: input.jobId,
+  });
   const payload = (input.payload ?? {}) as Record<string, unknown>;
   return {
-    id: crypto.randomUUID(),
+    id,
     kind: "workflow-stage",
     state: "paused",
     callback: input.callback,
@@ -1705,6 +1769,21 @@ export async function createWorkflowStageSchedule(
   // fire until an explicit resume re-arms it (resumeUnifiedSchedule
   // is the only activation). The record carries the full definition,
   // so resume arms exactly what creation recorded.
+  // Issue #6861 slice 1 — the one creation path: a stage create
+  // names its owner, and the owner is the recorded source when no
+  // provenance was supplied (the addGoal actor precedent). A payload
+  // that already carries provenance keeps it — the stamp helper
+  // never overwrites, so the route's agent stamp wins over the
+  // derived user stamp. With neither an owner nor provenance the
+  // payload passes through unchanged and the builder refuses the
+  // row, rather than stamping a source nobody named.
+  const payload =
+    typeof input.ownerLogin === "string" && input.ownerLogin.trim()
+      ? stampScheduleProvenance(
+          input.payload ?? {},
+          buildScheduleProvenance({ origin: "user", createdBy: input.ownerLogin }),
+        )
+      : input.payload;
   const record = pausedWorkflowStageScheduleToRecord(
     {
       jobId: input.jobId,
@@ -1712,7 +1791,7 @@ export async function createWorkflowStageSchedule(
       stageId: input.stageId,
       callback: input.callback,
       timing: input.timing,
-      payload: input.payload,
+      payload,
       ownerLogin: input.ownerLogin ?? null,
     },
     nowIso,

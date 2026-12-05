@@ -196,6 +196,8 @@ function testGoal(overrides: Record<string, unknown> = {}) {
     operation: "test.op",
     budgetCents: 1,
     enabled: true,
+    // #6861 slice 1: goal creation needs its recorded source.
+    actor: "test-user",
     ...overrides,
   };
 }

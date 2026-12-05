@@ -85,9 +85,11 @@ import { renderChannelText } from "../outcomes/outcomeAspects";
 import {
   buildGoalScheduleAuditEvent,
   buildLedgerLinkage,
+  HEARTBEAT_ALARM_ORIGIN,
   isDue,
   postGoalScheduleAuditEvent,
   provenanceFromPayload,
+  stampScheduleProvenance,
   systemProvenance,
   zonedDateParts,
   type GoalScheduleAuditEvent,
@@ -4017,6 +4019,13 @@ export class ScheduledAgent extends PortThink {
    * `scheduleEvery` is itself idempotent, so calling this from
    * `onStart` is safe. Refuses a non-positive interval instead of
    * arming a broken alarm.
+   * Issue #6861 slice 1 — the arm carries its source: the payload
+   * is stamped with the system provenance for the heartbeat alarm
+   * (kind `system`, job `onCron`, origin "heartbeat alarm"), so a
+   * newly armed row never reads Unknown on the Schedules home. The
+   * live row armed before this stamp keeps its empty payload; it
+   * reads the same source through the `onCron` rule in
+   * `resolveScheduleSource`, which names the callback's job.
    */
   async ensureHeartbeatAlarm(
     intervalSeconds: number,
@@ -4039,10 +4048,14 @@ export class ScheduledAgent extends PortThink {
         await this.cancelSchedule(schedule.id);
       }
     }
+    const heartbeatPayload = stampScheduleProvenance(
+      {},
+      systemProvenance(HEARTBEAT_ALARM_ORIGIN),
+    );
     await this.scheduleEvery(
       intervalSeconds,
       HEARTBEAT_ALARM_CALLBACK,
-      {},
+      heartbeatPayload,
     );
     return { armed: true, alreadyArmed: false };
   }

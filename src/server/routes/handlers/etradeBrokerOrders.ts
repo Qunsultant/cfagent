@@ -15,6 +15,7 @@
 import type { TradingMode } from "../../../config/modeSwitch";
 import { ETradeSlackTradingService, decodeOrderPriceSource, type NormalizedTimeInForce } from "../../../trading";
 import { BrowserService } from "../../../services/browserAgent";
+import { buildScheduleProvenance, stampScheduleProvenance } from "../../../services/consolidatedScheduling";
 import { orderPayloadHash } from "./orderPayloadHash";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { PolicyVerdict } from "../../../services/riskPolicyEngine";
@@ -145,8 +146,17 @@ export async function completeEtradeOrderPreview(args: {
   }
 
   // Schedule a 15-minute expiration timer (900 seconds) for this draft
+  // Issue #6861 slice 1 — the expiry arm carries its source: the
+  // draft belongs to the signed-in user, so the payload is stamped
+  // with the user provenance for that login. Without the stamp the
+  // alarm row reads Unknown on the Schedules home (the expiry arm
+  // is the one direct SDK arm outside the unified creators).
   try {
-    const expSchedule = await ctx.schedule(900, "expireStaleOrderDraft", { orderId: preview.orderId, userLogin });
+    const expiryPayload = stampScheduleProvenance(
+      { orderId: preview.orderId, userLogin },
+      buildScheduleProvenance({ origin: "user", createdBy: userLogin }),
+    );
+    const expSchedule = await ctx.schedule(900, "expireStaleOrderDraft", expiryPayload);
     if (expSchedule?.id) {
       preview.expirationScheduleId = expSchedule.id;
       preview.expiresAt = new Date(Date.now() + 900 * 1000).toISOString();

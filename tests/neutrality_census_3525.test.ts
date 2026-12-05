@@ -1127,6 +1127,13 @@ function measure(): Map<string, number> {
  * regenerated explorer file's own rows shrink or hold
  * (restEndpointsData.ts etrade 35 -> 30, alpaca 4, yahoo 3).
  * Baseline totals move 1455/11629 -> 1461/11692.
+ * Baseline update (#6861 slice 1, 2026-12-05): the scheduler
+ * census register names two provider-route files by their paths,
+ * so the register carries one etrade row of two lines —
+ * dispositioned INTEGRATION (data-bearing identifiers, not
+ * framing: the gate measures the exact paths, and neutralizing
+ * them would falsify the register). 1 new row
+ * (schedulerCensus.ts/etrade 2).
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1358,7 +1365,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/platformKnowledge.ts", "etrade", 51],
   ["src/services/platformKnowledge.ts", "yahoo", 12],
   ["src/trading/interfaces.ts", "etrade", 2],
-  // ---- INTEGRATION (713 rows / 7523 lines) ----
+  // ---- INTEGRATION (714 rows / 7525 lines) ----
+  // #6861 slice 1: the scheduler census register names two
+  // provider-route files by their paths (INTEGRATION — data-bearing
+  // identifiers, not framing: the gate measures the exact paths,
+  // and neutralizing them would falsify the register).
+  ["src/agents/orchestrator/schedulerCensus.ts", "etrade", 2],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],

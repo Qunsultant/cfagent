@@ -91,6 +91,8 @@ describe("ScheduledAgent think-fleet migration (#1956)", () => {
       cron: "0 6 * * *",
       operation: "search.query",
       budgetCents: 500,
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(goal.id).toBe("think-fleet-probe");
     // #6503 — isolate the probe goal before triggering: addGoal
