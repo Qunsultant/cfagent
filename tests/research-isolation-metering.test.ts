@@ -99,9 +99,9 @@ describe("#584 report isolation (EP-003)", () => {
 });
 
 describe("#584 usage metering (EP-009)", () => {
-  it("records a research run usage event attributed to the user", () => {
+  it("records a research run usage event attributed to the user", async () => {
     const sql = new MockSqlStorage();
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "alice",
       runId: "run-1",
       category: "research_run",
@@ -115,15 +115,15 @@ describe("#584 usage metering (EP-009)", () => {
     expect(events[0].tenantId).toBe("tenant-a");
   });
 
-  it("usage events are scoped per user", () => {
+  it("usage events are scoped per user", async () => {
     const sql = new MockSqlStorage();
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "alice",
       runId: "run-1",
       category: "research_run",
       tenantId: "tenant-a",
     });
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "bob",
       runId: "run-2",
       category: "research_evaluation",
@@ -134,28 +134,28 @@ describe("#584 usage metering (EP-009)", () => {
     expect(listUsageEvents(sql, "carol").length).toBe(0);
   });
 
-  it("usage events are scoped per tenant, and an absent stamp matches no tenant (issue #3185)", () => {
+  it("usage events are scoped per tenant, and an absent stamp matches no tenant (issue #3185)", async () => {
     const sql = new MockSqlStorage();
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "alice",
       runId: "run-1",
       category: "research_run",
       tenantId: "tenant-a",
     });
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "alice",
       runId: "run-2",
       category: "research_evaluation",
       tenantId: "tenant-a",
     });
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "bob",
       runId: "run-3",
       category: "research_run",
       tenantId: "tenant-b",
     });
     // No tenantId: legacy / unattributed — visible by login, invisible by tenant.
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "carol",
       runId: "run-4",
       category: "research_run",
@@ -175,7 +175,7 @@ describe("#584 usage metering (EP-009)", () => {
     // The sync recordUsageEvent site carries no env and never calls
     // the live hook — the row exists only in this instance until
     // the sweep projects it.
-    recordUsageEvent(sql, {
+    await recordUsageEvent(sql, {
       userLogin: "alice",
       runId: "run-eval-1",
       category: "research_evaluation",

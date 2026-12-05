@@ -408,7 +408,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(5);
   });
 
-  it("P11 research: namespaces and keys are exactly 10", () => {
+  it("P11 research: namespaces and keys are exactly 11", () => {
     // - src/a2a/resolution.ts:86 — `research:${login}` (DO namespace)
     // - src/agents/orchestrator.ts:948 — `research:${login}` (DO stub)
     // - src/server/routes/platform.ts:205 — `research:${userLogin}`
@@ -429,6 +429,12 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   dispatched under, not a new mint; the step needs ctx.jobId and
     //   the canonical id is `research:<runId>`. Count moves 9 -> 10
     //   with this site.)
+    // - src/agents/research-agent.ts:1380 — `research:${login}` (#7225 /
+    //   #7169 D1-primary: the sourceInstance provenance label on the
+    //   recordUsageEvent call — the D1 mirror row names its origin; it
+    //   reuses the existing `research:<login>` address, mints no new
+    //   research id, same kind as the :1102 bridge site. Count moves
+    //   10 -> 11 with this site.)
     // One prose mention — a backtick inside a `"..."` MCP tool
     // description string, not a template and not a mint:
     // - src/mcps/openaimp/researchJobCommands.ts:41
@@ -436,7 +442,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`research:/g),
       "research: templates: a new one is a new research-id mint outside the leaf",
-    ).toBe(10);
+    ).toBe(11);
   });
 
   it("P12 saga- family is exactly 7", () => {

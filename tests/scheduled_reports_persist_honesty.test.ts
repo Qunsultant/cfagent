@@ -388,7 +388,7 @@ describe("issue #876 — persist seams surface the real error", () => {
     expect(String(failed?.fields.error ?? "")).toMatch(/agent_reports|SQLITE_FULL/);
   });
 
-  it("recordUsageEvent failure is logged before returning null", () => {
+  it("recordUsageEvent failure is logged before returning null", async () => {
     const throwingSql = {
       exec: (query: string): Iterable<unknown> => {
         if (/INSERT\s+INTO\s+usage_events/i.test(query)) {
@@ -398,7 +398,7 @@ describe("issue #876 — persist seams surface the real error", () => {
       },
     } as unknown as SqlStorage;
     expect(
-      recordUsageEvent(throwingSql, {
+      await recordUsageEvent(throwingSql, {
         userLogin: "trader1",
         runId: "run-1",
         category: "research_run",

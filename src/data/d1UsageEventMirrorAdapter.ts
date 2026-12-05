@@ -192,6 +192,22 @@ export class D1UsageEventMirrorAdapter {
     return rows.map(toMirrorRow);
   }
 
+  /**
+   * Issue #6935 (slice 6, D9) — all mirror rows, oldest first
+   * (createdAt ASC, id ASC): the D1-source sweep's drain order, so
+   * a limit-bounded call makes oldest-first progress and a second
+   * call resumes past the rows the first repaired. `listAll()` is
+   * left untouched (its DESC order is what the MCP merge reads).
+   */
+  async listAllOldestFirst(): Promise<MirrorUsageEventRow[]> {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(agentUsageEvents)
+      .orderBy(agentUsageEvents.createdAt, agentUsageEvents.id);
+    return rows.map(toMirrorRow);
+  }
+
   async countByUser(userLogin: string): Promise<number> {
     await this.ensure();
     const rows = await this.db

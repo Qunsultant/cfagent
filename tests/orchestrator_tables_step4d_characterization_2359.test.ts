@@ -748,21 +748,21 @@ describe("characterization 4d [seam]: canonical report store", () => {
     expect((await getScheduledReportById(env, aliceId))?.title).toBe("Daily screen");
   });
 
-  it("usage metering round-trips per tenant and refuses bad input", () => {
+  it("usage metering round-trips per tenant and refuses bad input", async () => {
     const sql = seamSql();
-    const id = recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", detail: { n: 1 }, tenantId: "tenant-a" });
+    const id = await recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", detail: { n: 1 }, tenantId: "tenant-a" });
     expect(id).toMatch(/^use_/);
-    recordUsageEvent(sql, { userLogin: "bob", runId: "run-2", category: "research_evaluation", tenantId: "tenant-b" });
+    await recordUsageEvent(sql, { userLogin: "bob", runId: "run-2", category: "research_evaluation", tenantId: "tenant-b" });
     expect(listUsageEvents(sql, "alice").map((e) => e.category)).toEqual(["research_run"]);
     expect(listUsageEvents(sql, "alice")[0].runId).toBe("run-1");
     expect(listUsageEvents(sql, "alice")[0].tenantId).toBe("tenant-a");
-    expect(recordUsageEvent(sql, { userLogin: "", runId: "r", category: "c" })).toBeNull();
+    expect(await recordUsageEvent(sql, { userLogin: "", runId: "r", category: "c" })).toBeNull();
     // Issue #3185: the tenant read is the same rows, tenant-scoped.
     expect(listUsageEventsByTenant(sql, "tenant-a").map((e) => e.runId)).toEqual(["run-1"]);
     expect(listUsageEventsByTenant(sql, "tenant-b").map((e) => e.runId)).toEqual(["run-2"]);
   });
 
-  it("a legacy usage_events table without tenant_id upgrades in place, legacy rows stay NULL (issue #3185)", () => {
+  it("a legacy usage_events table without tenant_id upgrades in place, legacy rows stay NULL (issue #3185)", async () => {
     const sql = seamSql();
     // The pre-#3185 shape: no tenant_id column at all.
     sql.exec(`CREATE TABLE IF NOT EXISTS usage_events (
@@ -783,7 +783,7 @@ describe("characterization 4d [seam]: canonical report store", () => {
       null,
     );
     // The ensure path probes and ALTERs the column in place.
-    const stamped = recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a" });
+    const stamped = await recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a" });
     expect(stamped).toMatch(/^use_/);
     const events = listUsageEvents(sql, "alice");
     // Newest first: the stamped row, then the legacy row.
@@ -795,7 +795,7 @@ describe("characterization 4d [seam]: canonical report store", () => {
     expect(cols.map((c) => String(c.name))).toContain("tenant_id");
   });
 
-  it("retention prune + DSAR delete/count on the DO usage-event store (#3185 bridge)", () => {
+  it("retention prune + DSAR delete/count on the DO usage-event store (#3185 bridge)", async () => {
     const sql = seamSql();
     const store = new DoSqliteUsageEventStore(sql);
     const seed = (id: string, login: string, createdAt: string) =>
@@ -805,7 +805,7 @@ describe("characterization 4d [seam]: canonical report store", () => {
       );
     // ensureSchema via a first record, then direct seeds with
     // controlled timestamps (the store's prune is 365d).
-    recordUsageEvent(sql, { userLogin: "alice", runId: "run-seed", category: "research_run", tenantId: "tenant-a" });
+    await recordUsageEvent(sql, { userLogin: "alice", runId: "run-seed", category: "research_run", tenantId: "tenant-a" });
     seed("use_old_alice", "alice", "2025-01-01T00:00:00.000Z");
     seed("use_new_alice", "alice", "2026-11-01T00:00:00.000Z");
     seed("use_old_bob", "bob", "2025-01-01T00:00:00.000Z");
