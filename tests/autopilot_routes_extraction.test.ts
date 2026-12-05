@@ -74,8 +74,8 @@ const baseCtx = (overrides: Partial<AutopilotRouteDeps> = {}): AutopilotRouteDep
   ({
     ensureTables: () => makeSql({}),
     audit: vi.fn(),
-    getAutopilotState: () => ({ ...state0 }),
-    writeAutopilotState: vi.fn((patch: Record<string, unknown>) => ({ ...state0, ...patch })),
+    getAutopilotState: async () => ({ ...state0 }),
+    writeAutopilotState: vi.fn(async (patch: Record<string, unknown>) => ({ ...state0, ...patch })),
     evaluateAndRecordAutopilotVerdict: vi.fn(async () => ({
       verdict: { verdictId: "v1", passed: true, executionAllowed: true, intents: { symbol: "AAPL", action: "BUY", quantity: 10 } },
       attestation: { signature: "sig", keyId: "k1" },

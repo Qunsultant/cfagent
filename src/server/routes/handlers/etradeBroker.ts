@@ -144,9 +144,9 @@ export interface EtradeBrokerRouteDeps {
    *  Reuses AutopilotRouteDeps's member (incl. the #5100 `binding` param) — #2943 cap. */
   evaluateAndRecordAutopilotVerdict?: AutopilotRouteDeps["evaluateAndRecordAutopilotVerdict"];
   /** Autopilot state (owner: OrchestratorAgent - was `this.getAutopilotState()`). */
-  getAutopilotState(): { running: boolean };
+  getAutopilotState(): Promise<{ running: boolean }>;
   /** Autopilot order counter (owner: OrchestratorAgent - was `this.incrementAutopilotOrdersToday()`). */
-  incrementAutopilotOrdersToday(): void;
+  incrementAutopilotOrdersToday(): Promise<void>;
   /** SDK scheduler (owner: OrchestratorAgent - was `this.schedule`). */
   schedule(when: number, callback: string, payload: any): Promise<Schedule>;
   /** SDK schedule cancellation (owner: OrchestratorAgent - was `this.cancelSchedule`). */

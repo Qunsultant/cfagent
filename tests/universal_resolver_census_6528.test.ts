@@ -531,6 +531,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMs", "standalone", 1, "CANONICAL"],
   ["src/config/heartbeatWatchdog.ts", "resolveHeartbeatWatchdogStaleAfterMsFrom", "standalone", 1, "CANONICAL"],
   ["src/config/ibkr.ts", "resolveIbkrMcpUrl", "standalone", 1, "CANONICAL"],
+  ["src/config/inMemoryProcessingMode.ts", "resolveInMemoryMode", "standalone", 1, "CANONICAL"],
   ["src/config/jobDefinitionCatalog.ts", "resolveJobDefinitionSpec", "standalone", 1, "CANONICAL"],
   ["src/config/jobDefinitionCatalog.ts", "resolveNumberField", "standalone", 1, "CANONICAL"],
   ["src/config/jobDefinitionCatalog.ts", "resolveParameter", "standalone", 1, "CANONICAL"],
@@ -1500,11 +1501,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
     //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
     //  #7146 moves 641 → 642 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
-    //  Merged 639 → 643 (main +3, #7174 +1); #7221 adds ONE new row
-    //  (`resolveTradesInMemoryEnabled`, the trades in-memory mode resolver), for 644.
-    //  Implied copies at the seeded total: 644 − 318 = 326 … 644 − 283 = 361
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(326);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(361);
+    //  #7221 adds resolveTradesInMemoryEnabled; #7223 adds resolveInMemoryMode.
+    //  Implied copies at the seeded total: 645 − 318 = 327 … 645 − 283 = 362.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(327);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(362);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1565,12 +1565,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(644);
+    expect(baselineTotal).toBe(645);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(610);
+    expect(byKind.get("standalone")).toBe(611);
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

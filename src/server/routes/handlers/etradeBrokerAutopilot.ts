@@ -91,7 +91,7 @@ export async function evaluateAutopilotExecutionVerdict(
       orderId,
       error: policyErr instanceof Error ? policyErr.message : String(policyErr),
     });
-    if (ctx.getAutopilotState().running) {
+    if ((await ctx.getAutopilotState()).running) {
       return {
         verdict,
         response: Response.json(
