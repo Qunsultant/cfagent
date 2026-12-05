@@ -3,14 +3,19 @@
  * usage-events projection (the ORM carrier's write helper,
  * mirroring postRunLedgerBestEffort).
  *
- * The DO table stays authoritative; D1 is the projection. A post
- * failure must NEVER fail the DO write, the submission, or the
- * run: this helper catches every projection error, logs it loudly,
- * and resolves. Callers pass the DO row; the helper is
- * flag-agnostic — unlike the run ledger, the usage projection has
- * no per-tenant carrier config: the mirror is the tenant reader,
- * so a tenant that never configures carriers still gets its rows
- * projected (the carrier table gates the run ledger only).
+ * Issue #6935 (slice 6, D9) — D1 is the record now: this helper is
+ * the D1-primary write path, and its callers gate on `posted`
+ * (the meter route and the paid gates refuse when it reports
+ * false). The DO table is a cache, written after a successful
+ * post. A post failure must NEVER throw: this helper catches every
+ * projection error, logs it loudly, and resolves — the CALLER
+ * decides whether the failure refuses (gates) or falls through
+ * (recordUsageEvent, the sweep). Callers pass the DO row; the
+ * helper is flag-agnostic — unlike the run ledger, the usage
+ * projection has no per-tenant carrier config: the mirror is the
+ * tenant reader, so a tenant that never configures carriers still
+ * gets its rows projected (the carrier table gates the run ledger
+ * only).
  *
  * "posted" means the D1 row is current after this call — a fresh
  * projection OR an already-current row both count. Only unbound

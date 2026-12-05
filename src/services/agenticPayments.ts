@@ -75,7 +75,7 @@ import {
   type MeteredGateOptions,
 } from "./meteredPaymentGate";
 import { resolveAccountTenantId } from "./accountTenant";
-import { projectUsageEventBestEffort } from "./usageEventProjectionHooks";
+import { postUsageEventBestEffort } from "./usageEventProjectionPosting";
 import type { StoreTier } from "../data/commercialPorts";
 import {
   createBucketPorts,
@@ -711,23 +711,33 @@ export class ETradeAgenticPaymentService {
       // the row stays unattributed (NULL, never invented).
       tenantId: null,
     });
-    try {
-      meter.ensureSchema();
-      meter.insertEvent(meteredEvent);
-    } catch (err) {
+    // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
+    // meter record and the gate. A failed post refuses (503) and
+    // releases the tx hash, exactly as a DO meter failure did.
+    // The DO insert below is cache maintenance: best-effort,
+    // never a gate. An already-current row (a retried serve of
+    // the same receipt) posts cleanly and serves — the D1 post
+    // is idempotent, where the DO insert threw.
+    const posted = await postUsageEventBestEffort(this.env, meteredEvent, Date.now());
+    if (!posted.posted) {
       structuredLog.error("agenticPayments.metered_gate_usage_meter_failed", {
-        message: `[payments] metered gate refused ${resource}: usage meter failed: ${err instanceof Error ? err.message : String(err)}`,
+        message: `[payments] metered gate refused ${resource}: usage meter failed (${posted.skipped ?? "unknown"}).`,
         resource,
-        error: err instanceof Error ? err.message : String(err),
+        error: posted.skipped ?? "D1-primary write refused",
       });
       if (verification.receipt.txHash) await this.releaseTxHash(verification.receipt.txHash);
       return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
     }
-    // Issue #3185 (bridge slice): project the row into the D1
-    // mirror. Best-effort, never a gate condition — outside the
-    // refusal try, so a hook failure never refuses a verified,
-    // metered payment (the reconcile sweep backstops it).
-    await projectUsageEventBestEffort({ env: this.env, row: meteredEvent });
+    try {
+      meter.ensureSchema();
+      meter.insertEvent(meteredEvent);
+    } catch (err) {
+      structuredLog.error("agenticPayments.metered_gate_usage_cache_failed", {
+        message: `[payments] metered gate ${resource}: DO cache write failed; D1 row is the record.`,
+        resource,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
 
     // Issue #2522: tier-decision audit. Best-effort, NEVER a gate
     // condition: the meter row above is the authoritative per-call
@@ -842,21 +852,29 @@ export class ETradeAgenticPaymentService {
       tier: "Subscribed",
       tenantId,
     });
+    // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
+    // meter record and the gate. A failed post refuses (503),
+    // exactly as a DO meter failure did. The DO insert below is
+    // cache maintenance: best-effort, never a gate.
+    const coveredPosted = await postUsageEventBestEffort(this.env, coveredEvent, Date.now());
+    if (!coveredPosted.posted) {
+      structuredLog.error("agenticPayments.covered_call_usage_meter_failed", {
+        message: `[payments] covered call refused ${resource}: usage meter failed (${coveredPosted.skipped ?? "unknown"}).`,
+        resource,
+        error: coveredPosted.skipped ?? "D1-primary write refused",
+      });
+      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the covered result was not served. Retry the call.");
+    }
     try {
       meter.ensureSchema();
       meter.insertEvent(coveredEvent);
     } catch (err) {
-      structuredLog.error("agenticPayments.covered_call_usage_meter_failed", {
-        message: `[payments] covered call refused ${resource}: usage meter failed: ${err instanceof Error ? err.message : String(err)}`,
+      structuredLog.error("agenticPayments.covered_call_usage_cache_failed", {
+        message: `[payments] covered call ${resource}: DO cache write failed; D1 row is the record.`,
         resource,
         error: err instanceof Error ? err.message : String(err),
       });
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the covered result was not served. Retry the call.");
     }
-    // Issue #3185 (bridge slice): project the row into the D1
-    // mirror — best-effort, never a gate condition (outside the
-    // refusal try; the reconcile sweep backstops a miss).
-    await projectUsageEventBestEffort({ env: this.env, row: coveredEvent });
 
     // Issue #2522: tier-decision audit. Best-effort, NEVER a gate
     // condition — same posture as the paid path.
@@ -1042,21 +1060,29 @@ export class ETradeAgenticPaymentService {
       // the row stays unattributed (NULL, never invented).
       tenantId: null,
     });
+    // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
+    // meter record and the gate. A failed post refuses (503),
+    // exactly as a DO meter failure did. The DO insert below is
+    // cache maintenance: best-effort, never a gate.
+    const mppPosted = await postUsageEventBestEffort(this.env, mppEvent, Date.now());
+    if (!mppPosted.posted) {
+      structuredLog.error("agenticPayments.mpp_metered_gate_usage_meter_failed", {
+        message: `[payments] metered gate refused ${resource}: usage meter failed (${mppPosted.skipped ?? "unknown"}).`,
+        resource,
+        error: mppPosted.skipped ?? "D1-primary write refused",
+      });
+      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
+    }
     try {
       meter.ensureSchema();
       meter.insertEvent(mppEvent);
     } catch (err) {
-      structuredLog.error("agenticPayments.mpp_metered_gate_usage_meter_failed", {
-        message: `[payments] metered gate refused ${resource}: usage meter failed: ${err instanceof Error ? err.message : String(err)}`,
+      structuredLog.error("agenticPayments.mpp_metered_gate_usage_cache_failed", {
+        message: `[payments] metered gate ${resource}: DO cache write failed; D1 row is the record.`,
         resource,
         error: err instanceof Error ? err.message : String(err),
       });
-      return meteredGateRefusal(503, "MeteringUnavailable", "The usage meter failed; the paid result was not served. Retry the payment.");
     }
-    // Issue #3185 (bridge slice): project the row into the D1
-    // mirror — best-effort, never a gate condition (outside the
-    // refusal try; the reconcile sweep backstops a miss).
-    await projectUsageEventBestEffort({ env: this.env, row: mppEvent });
 
     // Issue #2522: tier-decision audit, same rule as the x402
     // branch — best-effort, never a gate condition.
