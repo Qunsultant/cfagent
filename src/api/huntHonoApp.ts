@@ -640,7 +640,8 @@ async function huntDocsGate(
  * chanfana document inline (huntScalarDocument), so it documents
  * the hunt's routes and nothing else. The Worker mount claims the
  * path before the generic /api/* fallthrough, exactly like the
- * hunt's API routes; Swagger UI is untouched.
+ * hunt's API routes; the platform-wide Swagger UI is retired by
+ * #6801 (Scalar serves /api/docs now).
  *
  * The gate is registered with `use`, not on the GET route: Hono
  * matches path + method, so a POST to a GET-only route would hit

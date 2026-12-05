@@ -3193,6 +3193,16 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/restEndpointOverlay.ts", "etrade", 31],
   ["src/client/restEndpointOverlay.ts", "alpaca", 4],
   ["src/client/restEndpointOverlay.ts", "yahoo", 3],
+  // #6801 INTEGRATION: the Scalar docs slice names the serving provider in
+  // route inventory data — the /api/etrade route prefix in the new docs
+  // app's family-tag table (src/api/platformDocsApp.ts) and in the API
+  // domains document's Trading row (docs/architecture/application/
+  // api-domains.md) — not platform framing; removing either would falsify
+  // the inventory. The conceptual model's Broker Account prose was
+  // neutralized in the same PR (no brand name). Totals move
+  // 1590/12792 -> 1592/12794.
+  ["src/api/platformDocsApp.ts", "etrade", 1],
+  ["docs/architecture/application/api-domains.md", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -37,7 +37,8 @@ import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
-import { buildOpenApiSpec, SWAGGER_UI_HTML } from "../../security/openapiSpec";
+import { buildOpenApiSpec } from "../../security/openapiSpec";
+import { handlePlatformDocsRoutes } from "../../api/platformDocsApp";
 import { fetchStaticAsset } from "../../security/staticAssets";
 import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "../../security/authOutcome";
 import { validateReturnTarget } from "../../security/returnTarget";
@@ -154,9 +155,9 @@ export async function handleCoreLateRoutes(
     const structuredLog = createStructuredLogger(createObservabilitySink(env), {
       component: "server/routes/core",
     });
-    // --- OpenAPI + Swagger spike (issue #1024 Phase 1) ---
+    // --- OpenAPI spec + Scalar docs (issue #1024 Phase 1; #6801 retires Swagger) ---
     // GET /openapi.json serves the generated spec; GET /api/docs serves
-    // the Swagger UI page against it. PROVISIONAL gating: both routes
+    // the Scalar API Reference against it. PROVISIONAL gating: both routes
     // require an authenticated session (unauthenticated → 401). The
     // #1024 design decision on docs exposure is still open; this
     // session gate is the safe spike default, not the final decision.
@@ -173,9 +174,9 @@ export async function handleCoreLateRoutes(
       if (path === "/openapi.json") {
         return Response.json(buildOpenApiSpec());
       }
-      return new Response(SWAGGER_UI_HTML, {
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      const docsResponse = await handlePlatformDocsRoutes(request, env, path);
+      // Unreachable in practice: the docs app claims every GET /api/docs.
+      return docsResponse ?? new Response("Not found", { status: 404 });
     }
 
     // Issue #6731 — the Opportunity Hunt Hono app (Worker) claims the

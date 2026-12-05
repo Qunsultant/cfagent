@@ -1,5 +1,6 @@
 /**
- * OpenAPI + Swagger spike (issue #1024 Phase 1 — no framework change).
+ * OpenAPI spec (issue #1024 Phase 1 — no framework change; Scalar docs
+ * since #6801, Swagger retired).
  *
  * Generates an OpenAPI 3.x document from the IAAA-UI API catalog
  * (src/client/iaaaEndpointCatalog.ts), which is static code knowledge
@@ -802,15 +803,15 @@ export function buildOpenApiSpec(): Record<string, unknown> {
   };
   paths["/api/docs"] = {
     description:
-      "Swagger UI page for trying the API against /openapi.json. Requires an " +
+      "Scalar API Reference page for browsing the API against /openapi.json. Requires an " +
       "authenticated session (provisional spike gating; the #1024 docs-exposure " +
       "decision is still open).",
     get: {
-      description: `${docsEntry?.authNote ?? "Requires an authenticated session."}\n\nServes the Swagger UI HTML page.`,
+      description: `${docsEntry?.authNote ?? "Requires an authenticated session."}\n\nServes the Scalar API Reference page.`,
       security: [{ sessionCookie: [] }],
       responses: {
         "200": {
-          description: "Swagger UI HTML page (loads Swagger UI from CDN).",
+          description: "Scalar API Reference page (rendered by @scalar/hono-api-reference from the generated spec).",
           content: { "text/html": { schema: { type: "string" } } },
         },
         "401": errorResponse,
@@ -825,7 +826,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       title: "ai-search-agent",
       version: "1.0.0",
       description:
-        "OpenAPI + Swagger spike (issue #1024 Phase 1). Spec generated from the " +
+        "OpenAPI spec (issue #1024 Phase 1; Scalar docs since #6801). Spec generated from the " +
         "IAAA-UI API catalog; generated schemas cover the pilot set " +
         "(/api/me, /health, /api/iaaa/overview) and the stock set " +
         "(#2860 Factor 13: /api/market-data/screen, /api/reports, " +
@@ -849,8 +850,8 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           name: "session_id",
           description:
             "Worker session cookie (src/security/session.ts COOKIE_NAME). " +
-            "Same-origin requests from the Swagger UI page carry it automatically " +
-            "when withCredentials is enabled (see SWAGGER_UI_HTML).",
+            "Same-origin try-it requests from the Scalar docs page carry it automatically " +
+            "(the page renders the spec inline).",
         },
       },
       schemas: {
@@ -868,42 +869,3 @@ export function buildOpenApiSpec(): Record<string, unknown> {
     },
   };
 }
-
-/**
- * Swagger UI page for GET /api/docs. Swagger UI itself loads from CDN
- * (no new dependency, nothing vendored). The worker sets no
- * Content-Security-Policy (verified by grep over src/ at spike time),
- * so CDN loading is not blocked by a worker CSP; if a CSP is added
- * later, cdn.jsdelivr.net must be allowlisted for scripts, styles,
- * and fonts, or the page breaks — recorded as a spike finding.
- *
- * withCredentials is enabled so the session cookie (same-origin) is
- * carried on /openapi.json fetches and on try-it requests; without a
- * live session the try-it console gets 401s, which is the correct
- * fail-closed behavior for the provisional gating.
- */
-export const SWAGGER_UI_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ai-search-agent API docs (spike)</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
-</head>
-<body>
-<div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
-<script>
-window.onload = function () {
-  SwaggerUIBundle({
-    url: "/openapi.json",
-    dom_id: "#swagger-ui",
-    withCredentials: true,
-    presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
-  });
-};
-</script>
-</body>
-</html>
-`;

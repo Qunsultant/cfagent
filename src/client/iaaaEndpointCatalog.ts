@@ -1186,7 +1186,7 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session",
-    authNote: "Provisional spike gating (#1024 Phase 1): requires an authenticated session; unauthenticated returns 401; non-GET returns 405. Serves Swagger UI HTML against /openapi.json.",
+    authNote: "Provisional spike gating (#1024 Phase 1): requires an authenticated session; unauthenticated returns 401; non-GET returns 405. Serves the Scalar API reference against /openapi.json.",
     source: "src/server.ts branch: path === /api/docs",
   },
   {
