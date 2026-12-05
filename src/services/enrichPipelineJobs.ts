@@ -61,9 +61,9 @@ import {
 } from "./generatePipelineJobs";
 // SupraDoc #7152 — the ONE generate.apply handler. The composition
 // registers it (not the legacy registerGenerateStep): a step naming
-// a generateJobId delegates to the legacy handler through
-// deps.legacy (the compat path, preserving the generated-dataset
-// contract); a type-only step runs the SupraDoc engine.
+// a generateJobId runs the generate-job contract through the engine
+// (#7174 — no delegation, no compat path); a type-only step runs the
+// SupraDoc engine directly.
 import { registerSupraDocGenerateStep } from "../supra/supradoc/generateApply";
 import {
   registerStoreStep,
@@ -639,19 +639,20 @@ export function createPipelineStepRegistry(
   registerEnrichStep(registry, enrichDeps);
   if (analyzeDeps) registerAnalyzeStep(registry, analyzeDeps);
   if (analyzeDeps) registerScreenerAnalyzeStep(registry, analyzeDeps);
-  // SupraDoc #7152 — the ONE generate.apply registration. The
-  // legacy handler is the compat implementation behind it
-  // (deps.legacy): generate-job steps delegate to runGenerateJob
-  // and keep the generated-dataset contract; type-only steps run
-  // the SupraDoc engine; the writer rides generateDeps
-  // (supraDocWriter, env-bound by the host's generate-step deps
-  // builder) so the engine path stores its canonical row + blobs.
+  // SupraDoc #7152 — the ONE generate.apply registration (#7174:
+  // the generate-job contract lives in the engine; there is no
+  // legacy delegation — every generate-job step runs the engine,
+  // and the writer rides generateDeps (supraDocWriter, env-bound
+  // by the host's generate-step deps builder) so the engine path
+  // stores its canonical row + blobs. The generated store rides
+  // along so the engine path persists the GeneratedDatasetArtifact
+  // the merged status view reads.
   if (generateDeps)
     registerSupraDocGenerateStep(registry, {
       registry: generateDeps.registry,
       analyzedStore: generateDeps.analyzedStore,
+      generatedStore: generateDeps.generatedStore,
       shardsFor: generateDeps.shardsFor,
-      legacy: generateDeps,
       ...(generateDeps.supraDocWriter
         ? { writer: generateDeps.supraDocWriter }
         : {}),

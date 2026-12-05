@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 639 fails;
+ *  - the resolver definition total above its baselined 640 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -309,6 +309,15 @@
  * carry no rows: they are section builders calling the family
  * resolvers, not resolver definitions.
  * Disposition: CANONICAL — one composer, one home.
+ * Issue #7174 (2026-12-04) moves the baseline 639 → 640 with ONE new
+ * row: `resolveGenerateJobType` (`src/supra/supradoc/registry.ts`,
+ * standalone, CANONICAL) — the single home for a NEW question no
+ * existing resolver answers (which SupraDoc type a generate job's
+ * report kinds resolve to — the #7174 kind→type mapping; the mapping
+ * itself is data, GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE, and the
+ * resolver is its lookup plus the fail-hard refusal for unmapped,
+ * empty, or ambiguous kinds). Disposition: CANONICAL — one question,
+ * one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -587,6 +596,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/registry.ts", "resolveGenerateJobType", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
@@ -1432,7 +1442,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 639 − 317 = 322 … 639 − 282 = 357
+    // Implied copies at the seeded total: 640 − 317 = 323 … 640 − 282 = 358
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1457,8 +1467,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  + the env-only twin `resolveSchemaMigrationModeFromEnv`); the registry slice then moves
     //  637 → 636 by retiring the env-only twin `resolveScreenerNdGateFromEnv`; the composer slice
     //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(321);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(356);
+    //  #7174 moves 639 → 640 with ONE new row (`resolveGenerateJobType`, the generate-job
+    //  kind→type resolver).
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1519,12 +1531,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(639);
+    expect(baselineTotal).toBe(640);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(606);
+    expect(byKind.get("standalone")).toBe(607);
     expect(byKind.get("class-method")).toBe(19);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

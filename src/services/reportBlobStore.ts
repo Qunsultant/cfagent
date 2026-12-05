@@ -45,7 +45,8 @@ interface ReportPdfMeta {
   base64?: string;
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
+/** Bytes → base64 (the generateJobs renderer's idiom, shared). */
+export function bytesToBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {

@@ -515,7 +515,27 @@ function documentMissing(
   );
 }
 
-const pdfRenderer: SupraDocFormatRenderer = async (content) => {
+const pdfRenderer: SupraDocFormatRenderer = async (content, request) => {
+  // #7174 — the pdf dispatch (NOT a fallback): the input shape
+  // determines the renderer up front. A family run result renders
+  // the bespoke PDF; a document model (the generate-job path, which
+  // carries no family result) renders the document PDF via
+  // renderReportFormat (the content model's stated contract: the
+  // document renders json/markdown/csv/pdf/xlsx). No render is
+  // attempted and then substituted — when neither input is present
+  // the bespoke thunk refuses by name (SUPRADOC_NO_FAMILY_RESULT)
+  // and that refusal stands; the engine records the pdf outcome
+  // failed, never a silent substitute. Owner rule 2026-12-04
+  // (DECIDED): SupraDoc has no fallbacks — this is the one renderer
+  // selection, not a fallback.
+  const result = request.result ?? request.analyzedArtifact;
+  if (FAMILY_RESULT_GUARDS[request.type](result)) {
+    const { bytes, fileName } = await content.renderPdf();
+    return { body: bytes, contentType: "application/pdf", fileName };
+  }
+  if (content.document) return renderDocumentFormat(content, request, "pdf");
+  // Neither input: let the bespoke thunk refuse by name — its guard
+  // names the missing family result.
   const { bytes, fileName } = await content.renderPdf();
   return { body: bytes, contentType: "application/pdf", fileName };
 };
