@@ -222,9 +222,10 @@ export async function recordLoginCount(
 export async function getUserLoginCounts(
   env: Env,
   internalUserId: string,
+  nowMs: number = Date.now(),
 ): Promise<UserLoginCounts | null> {
   const d1 = d1SessionFamilyPorts(env);
-  return d1.loginCounts.get(internalUserId);
+  return d1.loginCounts.get(internalUserId, nowMs);
 }
 
 /** Membership store for this env. Memberships have moved to D1 (#7036). */
