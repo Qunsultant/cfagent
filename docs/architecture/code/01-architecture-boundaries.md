@@ -116,3 +116,36 @@ lowercase extensions). Port interfaces contain no Queue binding types, no
 provider options, and no provider error shapes.
 **Status.** DOCUMENTED — ADR 0003, Decision M1.
 **Conformance at `9925ead8`.** Not mechanically measured.
+
+## A11 — Portable core, thin platform shell, WASM as a target
+
+**Definition.** The codebase is three layers and only the outer one knows
+the platform (ADR 0043). (a) The portable core — services, domain logic,
+MCP tool implementations, API handlers — talks only to ports it defines
+(`KvLike`, `AuditPort`, `ClockPort`, `CryptoPort`, `QueuePort`,
+`SecretPort`, `HttpPort`); it never imports a platform module, never touches
+`env`, never calls a platform API directly, never does I/O except through a
+port. (b) Thin platform adapters — one per port per platform — implement a
+port by translating to that platform and contain no business logic. (c) A
+thin composition root per platform — one small entrypoint that only wires
+bindings → adapters → core services and exposes the transport. Services
+talk to each other over HTTP/JSON and MCP/JSON-RPC only — never over a
+platform's private mechanism — and API payloads are plain JSON with no
+platform types on the wire. WASM is a target for the core: core code must
+be WASM-friendly (no platform I/O, no Node-only or Workers-only APIs in
+core). All new code is built in this shape from the first commit; existing
+code migrates gradually, slice by slice, through the normal code path — no
+big-bang rewrite. No DO use is permanent: a Durable Object is just code, so
+anything it does can be done outside it (single-writer via D1 transactions
+or a lock, storage in D1, alarms via scheduled jobs or Workflows, WebSocket
+handling in a long-lived service). Agent chat currently runs in DOs (the
+Agents SDK expects a DO host); that is a current implementation choice,
+not a law, and it is movable when the SDK constraint is resolved or the
+chat host is reimplemented outside DO.
+**Status.** DOCUMENTED — ADR 0043. ENFORCEMENT PENDING: a boundary census
+test (same shape as the neutrality census #3525) fails the build when core
+code imports a platform module; it lands with the ADR's implementation PR
+and until then review enforces the boundary.
+**Conformance at `9925ead8`.** Not mechanically measured; the D1 adapters
+already carry zero Cloudflare imports and the Security Hub is already
+consumed over HTTP (#6803).

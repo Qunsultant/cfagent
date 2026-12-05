@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-05 — #7214 deprecates the ReportAssetAgent class (decides #7153)
+
+- File: `src/agents/report-asset-agent.ts` (class `ReportAssetAgent`; DO binding `REPORT_ASSET_AGENT` stays)
+- Date: 2026-12-05
+- Reason: Issue #7214 (sub of #5109), deciding #7153 (deprecate). The SupraDoc engine now owns generation and the one SupraDoc fetch owns reads; the class keeps reasoning only in name, but its service surface was already deprecated in place by #7152. The class itself is deprecated in place per gitops §22 — `@deprecated` with successor, frozen, no new consumers. The binding stays: binding removal is a separate sequenced decision after the data question is settled, never part of this slice.
+- Replacement: SupraDoc engine (`src/supra/supradoc/engine.ts`, `generate.apply`) for generation; the one SupraDoc fetch (`src/supra/supradoc/fetch.ts`, R2-direct by key) for reads; the D1 read projection (`agentdb.reports.list`) for canonical-asset listing.
+- Consumers at deprecation: the READ surface is live — MCP `meshDoorCommands` (`listReportAssetsViaDoor` / `getReportAssetViaDoor`, `src/mcps/openaimp/meshDoorCommands.ts`), the A2A door (`report-asset`, `src/a2a/resolution.ts`, operations `report_asset.generate` / `report_asset.get` / `report_asset.list`), and the chat-turn door (`list_report_assets` / `get_report_asset`). All three are frozen with the class (annotated `@deprecated`, no new callers). The GENERATE surface (`generateAsset` / `generateAssetOutcome`) has zero production callers (deprecated by #7152).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-03 — #7152 SupraDoc vocab + consolidation deprecations
 
 - Vocabularies: the legacy generate-job kind names

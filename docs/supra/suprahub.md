@@ -12,7 +12,7 @@ hierarchy §1 and layer matrix §2.1). SupraHub itself is not a capability.
 - **Platform list and naming** from the user (recorded in `~/MEMORY.md`, 2026-12-02).
 - **Repo layout** in §4 read from main the same day (GitHub contents API for `/` and `/src`, `wrangler.jsonc`).
 - **Revision 2026-12-02:** no-dash naming rule applied to every identifier (directories, workers, bindings, routes); cloud-agnostic and technology-agnostic principle added (cloud-native, API-native, MCP-native, AI-native; composition over portable contracts — HTTP API, MCP, events — resolved through SupraReg; Cloudflare service bindings are a same-cloud optimization only, never the contract); `src/supra/` restructured to hold all 29 ownable capability implementations plus the SupraWay pattern catalogue (previously the five substrate capabilities only); new §6 Metrics (capabilities to hubs and hubs to capabilities, both directions), expanded §5 composition entry (thin router over portable contracts, client shell, orchestrator pattern), new §7 Planes (decided 2026-12-02: five planes, observability in the control plane), new §8 Considerations, new §9 World-class platforms (from the 2026-12-02 research report). **Addition 2026-12-02:** new §10 Requirements (13 requirements, REQ-1…REQ-13, synthesized from §9 only) and new §11 SupraWay catalogue (16 ways, SW-1…SW-16 — 11 per requirement area plus 5 per substrate capability, drafted 2026-12-02), with the REQ↔SW mapping in both directions. **SupraWay reclassified in this revision:** it is the pattern catalogue, not an ownable capability — removed from the ownership table, §3A/§3B, and the assigned count. **Ownership decisions ruled 2026-12-02:** SupraSim → InvHub (simulation is part of the investment strategy lifecycle; SecHub's SupraAud keeps the verdict), SupraRec → WisHub (the ledger contract follows the data store, not the engine), SupraBox → InvHub (the sandbox's main use is evaluation in the investment pipeline; SupraBox is sandboxing, not research), SupraWay catalogue stewarded by OrgHub (operating-model design steward, not a capability owner). **29 of 29 ownable capabilities assigned; zero unassigned.** (SupraDoc,
-TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibility, customization, enhancement, and plug-ins — the four terms defined distinctly with their mechanisms, plus the what-else-to-consider list; whether plug-ins are first party only or open to partners is left open (Open questions 3), as is plug-in ownership (Open questions 4). **Revision 2026-12-02:** SupraBox → InvHub (decided; ownership re-derived everywhere — TekHub 8, InvHub 4); observability now includes performance profiling (Pyroscope from Grafana as the example); public route shape decided — one subdomain per hub; five named SupraWays drafted, one per substrate capability (SW-12…SW-16); SupraHub's own Clean Core grading defined (levels A–D, §10). **Addition 2026-12-02:** new §13 Personas — CX/UX/DX classification per hub (a hub can serve more than one persona; ExpHub as the shell serves all three) plus six additional personas (end customers, tenant administrators, auditors and regulators, AI agents, support and customer success, service accounts and integrations). **Addition 2026-12-02:** new §14 Further considerations — a platform of platforms, especially an agentic one (14 considerations; 1 covered, 8 partially covered, 5 open). **Addition 2026-12-02:** new §15 System quality attributes — portability, interoperability, extensibility as first-class (§15.1); the common subsets recorded verbatim (RASUI, FURPS, Agility, RASR, ACID, RAMS, Dependability) with SupraHub landings (§15.2); 36 further attributes grounded one line each (§15.3); source https://en.wikipedia.org/wiki/List_of_system_quality_attributes. **Addition 2026-12-02:** new §15.4 Alignment with ISO/IEC 9126 and the non-functional requirement taxonomy — 6 characteristics + 27 sub-characteristics mapped (15 full, 10 partial, 2 gaps: maturity, attractiveness); 25010 succession noted (9126 replaced by ISO/IEC 25010:2011); NFR execution/evolution split, four common classifications, and the measurement rule mapped; sources https://en.wikipedia.org/wiki/ISO/IEC_9126 and https://en.wikipedia.org/wiki/Non-functional_requirement. **Addition 2026-12-02:** new §16 Self-service — platform engineering and the agentic equivalent (§16.1 maps the discipline to SupraHub: the IDP is SupraHub itself with TekHub as the platform team, SupraReg/SupraExp/SupraVia as the self-service surface, SupraSet/SupraFlo/SupraSec as the machinery, and the named SupraWays as the golden paths; §16.2 defines the agentic equivalent — an agent that discovers in SupraReg, is decided by SupraSec policy, carries a scoped SupraWho context, runs in SupraBox where untrusted, and delivers through SupraPub, with humans approving only the exceptions); source https://en.wikipedia.org/wiki/Platform_engineering. **Addition 2026-12-02:** new §17 Agentic goals and skills — S.M.A.R.T. agentic goals (§17.1, five letters each grounded in SupraHub, validated at registration and judged at completion) and skills used by PortThink agents (§17.2; "PortThink agent" is PROPOSED terminology, flagged for confirmation — the doc does not name PortThinkWorkflow anywhere else; skills are versioned artifacts recorded in SupraRec as provenance, distinct from SupraSyn tools; RSIHub stewards the skill catalogue, grounded in platforms.md §3 and §3A). **Addition 2026-12-02:** seven Mermaid diagrams (GitHub renders Mermaid natively): (1) hub ↔ capability ownership in §3; (2) multi-worker composition in §5 after §5.1; (3) a run's journey in §5 after §5.3; (4) the five planes in §7; (5) how a customer product is composed at the end of §5; (6) agent self-service in §16 after §16.2; (7) the agentic goal loop in §17 after §17.1. **Revision 2026-12-02:** directory change deferred — §4 states explicitly that the target structure is the target for the hub-by-hub migration, not the current state (no directory change now; build the capabilities, remove redundancies/duplications, build one of everything, make it work; platforming decisions later); Open question 2 records the hub-by-hub ruling with "which hub first" still open.
+TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibility, customization, enhancement, and plug-ins — the four terms defined distinctly with their mechanisms, plus the what-else-to-consider list; whether plug-ins are first party only or open to partners is left open (Open questions 3), as is plug-in ownership (Open questions 4). **Revision 2026-12-02:** SupraBox → InvHub (decided; ownership re-derived everywhere — TekHub 8, InvHub 4); observability now includes performance profiling (Pyroscope from Grafana as the example); public route shape decided — one subdomain per hub; five named SupraWays drafted, one per substrate capability (SW-12…SW-16); SupraHub's own Clean Core grading defined (levels A–D, §10). **Addition 2026-12-02:** new §13 Personas — CX/UX/DX classification per hub (a hub can serve more than one persona; ExpHub as the shell serves all three) plus six additional personas (end customers, tenant administrators, auditors and regulators, AI agents, support and customer success, service accounts and integrations). **Addition 2026-12-02:** new §14 Further considerations — a platform of platforms, especially an agentic one (14 considerations; 1 covered, 8 partially covered, 5 open). **Addition 2026-12-02:** new §15 System quality attributes — portability, interoperability, extensibility as first-class (§15.1); the common subsets recorded verbatim (RASUI, FURPS, Agility, RASR, ACID, RAMS, Dependability) with SupraHub landings (§15.2); 36 further attributes grounded one line each (§15.3); source https://en.wikipedia.org/wiki/List_of_system_quality_attributes. **Addition 2026-12-02:** new §15.4 Alignment with ISO/IEC 9126 and the non-functional requirement taxonomy — 6 characteristics + 27 sub-characteristics mapped (15 full, 10 partial, 2 gaps: maturity, attractiveness); 25010 succession noted (9126 replaced by ISO/IEC 25010:2011); NFR execution/evolution split, four common classifications, and the measurement rule mapped; sources https://en.wikipedia.org/wiki/ISO/IEC_9126 and https://en.wikipedia.org/wiki/Non-functional_requirement. **Addition 2026-12-02:** new §16 Self-service — platform engineering and the agentic equivalent (§16.1 maps the discipline to SupraHub: the IDP is SupraHub itself with TekHub as the platform team, SupraReg/SupraExp/SupraVia as the self-service surface, SupraSet/SupraFlo/SupraSec as the machinery, and the named SupraWays as the golden paths; §16.2 defines the agentic equivalent — an agent that discovers in SupraReg, is decided by SupraSec policy, carries a scoped SupraWho context, runs in SupraBox where untrusted, and delivers through SupraPub, with humans approving only the exceptions); source https://en.wikipedia.org/wiki/Platform_engineering. **Addition 2026-12-02:** new §17 Agentic goals and skills — S.M.A.R.T. agentic goals (§17.1, five letters each grounded in SupraHub, validated at registration and judged at completion) and skills used by PortThink agents (§17.2; "PortThink agent" is PROPOSED terminology, flagged for confirmation — the doc does not name PortThinkWorkflow anywhere else; skills are versioned artifacts recorded in SupraRec as provenance, distinct from SupraSyn tools; RSIHub stewards the skill catalogue, grounded in platforms.md §3 and §3A). **Addition 2026-12-02:** seven Mermaid diagrams (GitHub renders Mermaid natively): (1) hub ↔ capability ownership in §3; (2) multi-worker composition in §5 after §5.1; (3) a run's journey in §5 after §5.3; (4) the five planes in §7; (5) how a customer product is composed at the end of §5; (6) agent self-service in §16 after §16.2; (7) the agentic goal loop in §17 after §17.1. **Revision 2026-12-02:** directory change deferred — §4 states explicitly that the target structure is the target for the hub-by-hub migration, not the current state (no directory change now; build the capabilities, remove redundancies/duplications, build one of everything, make it work; platforming decisions later); Open question 2 records the hub-by-hub ruling with "which hub first" still open. **Addition 2026-12-04:** new §2.2 (four platform-wide shared capabilities beyond the five substrate capabilities: SupraPub, SupraPay, SupraVia, SupraSku — consumed through ports), new §3C (capability groups by function), new §4 Principle 6 (module resolution: one barrel per capability, one alias map, one registry in SupraReg, enforced by lint); five proposed SupraWays in supraway.md (Isolate, Consume, Compose, Unify, Reside — unnumbered; SW-19+ numbering is a follow-up decision). Granularity ruled logical (user, 2026-12-04): a platform/capability is one logical unit that may deploy across one or many physical workers; "one Worker per hub" is the physical deployment shape, not a logical constraint.
 
 ## Naming convention
 
@@ -66,6 +66,31 @@ Governing rule (supralab.md §1.1): every capability change is full-stack and pl
 ### 2.1 SupraWay catalogue steward — OrgHub (decided 2026-12-02)
 
 SupraWay is the catalogue of named operating patterns — not a capability, not ownable, with no implementation to own. **Decided 2026-12-02: OrgHub stewards the catalogue**, as the operating-model design steward — enterprise operating-model design is the CEO platform's framework. This is stewardship of the pattern list, not ownership of a capability: SupraWay remains reclassified as the catalogue, not an ownable capability. Each individual pattern is owned by the hub or hubs whose capabilities it combines — pattern ownership follows the capabilities, not the catalogue.
+
+### 2.2 Platform-wide shared capabilities — consumed through ports
+
+Beyond the five substrate capabilities (§2), four more are consumed by
+every platform through ports — no platform builds its own ledger, registry,
+config, identity, delivery, payment leg, routing, or product catalog:
+
+| Capability | Shared role |
+|---|---|
+| SupraPub | The one delivery/publishing path for run outputs. |
+| SupraPay | The one payment leg. |
+| SupraVia | The one routing/ingress discipline: named doors. |
+| SupraSku | The one product catalog. |
+
+Rule: a platform consumes these through their port contracts only. A local
+copy, parallel implementation, or second ledger/registry/config/door/context
+path is drift even when it works (supralab.md §1.1).
+
+Portability: the same port-first shape governs all code, not just these
+capabilities. ADR 0043 (portable core, thin platform shell, WASM as a
+target) states it: a portable core over ports, thin platform adapters, a
+thin composition root per platform, services interoperating over HTTP/JSON
+and MCP/JSON-RPC. No DO use is permanent — a Durable Object is just code,
+so anything it does can be done outside it. All new code is built in this
+shape; existing code migrates gradually to it.
 
 ## 3. Hub ↔ capability mapping
 
@@ -227,6 +252,22 @@ flowchart TD
 
 *Figure: hub ↔ capability ownership.*
 
+### 3C. Per function: capability groups
+
+- Orchestration: SupraFlo, SupraTik, SupraQue
+- Data: SupraTap
+- Research: SupraBox, SupraSim, SupraRes
+- RSI: SupraKno, SupraAud, SupraSyn (not available as a controlled
+  capability today)
+- Live: SupraExe, SupraCap
+- Safety: SupraPre, SupraLin, SupraSec
+- Platform: SupraExp, SupraRec, SupraSet, SupraReg, SupraPub, SupraWho,
+  SupraPay, SupraVia, SupraSku, SupraDoc
+- Commercial: SupraRev, SupraSoc, SupraSub, SupraMkt
+
+29 ownable capabilities. SupraWay is the pattern catalogue (§2.1), not a
+capability, and is not counted here.
+
 ### 3.1 Generalization vs specialization
 
 Every piece of work on a job is one of two kinds, and every issue says which:
@@ -346,6 +387,20 @@ Each `src/platforms/<hub>/` holds **only that hub's domain code**: its routes/do
 3. **Each hub directory carries its own worker config.** One hub = one deployable Worker.
 4. **No duplication.** A second registry, config path, ledger, door, context carrier, or payment path is drift (supralab.md §1.1), even when it works.
 5. **Migration is incremental.** The current `src/` is domain-mixed; a hub's domain code moves into its directory and capability code into `src/supra/<capability>/` when that hub's worker is cut over. The single Worker keeps serving until its last hub moves. Migration sequencing: hub-by-hub, after the capabilities are built once and deduped (decided 2026-12-02, see Open question 2); which hub is cut over first is still open.
+6. **No code addresses a file by its path.** Code addresses a stable
+   logical name; one registry maps names to files. Move or rename a file,
+   and exactly one registry entry changes — zero consumer changes.
+   - One public surface per capability: the `index.ts` barrel is the only
+     importable entry (standard capability layout, above).
+   - One alias map: `tsconfig` paths (`@supra/flo`, `@supra/tik`, …).
+     All cross-boundary imports use aliases, never relative paths.
+   - One registry: SupraReg holds the name → module binding, wired in a
+     single composition root. The port (interface) is defined once; which
+     file implements it is a registry entry, not something importers know.
+   - Forbidden: deep relative imports (`../../../`), importing another
+     capability's internals, hardcoding paths in routes or config.
+     Enforced by lint, not by discipline.
+   - Config for the map and the registry lives in SupraSet.
 
 ## 5. Multi-worker composition — how the hubs compose into SupraHub
 

@@ -1,0 +1,460 @@
+--- v0001 0001_agent_governance [catalogue]: 2 statements
+    [CREATE TABLE] agent_governance: CREATE TABLE IF NOT EXISTS agent_governance ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, scope TEXT NOT NULL, scope_id TEXT, state TEXT NOT NULL, set_by TEXT
+    [CREATE INDEX] agent_governance_tenant_scope_idx: CREATE INDEX IF NOT EXISTS agent_governance_tenant_scope_idx ON agent_governance (tenant_id, scope, scope_id, set_at_ms DESC)
+--- v0002 0002_agent_chains_schedules [catalogue]: 4 statements
+    [CREATE TABLE] agent_chains: CREATE TABLE IF NOT EXISTS agent_chains ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, chain_id TEXT NOT NULL, version INTEGER NOT 
+    [CREATE INDEX] agent_chains_tenant_chain_idx: CREATE INDEX IF NOT EXISTS agent_chains_tenant_chain_idx ON agent_chains (tenant_id, chain_id, version DESC)
+    [CREATE TABLE] agent_synthesized_schedules: CREATE TABLE IF NOT EXISTS agent_synthesized_schedules ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, schedule_id TEXT NOT NULL, ch
+    [CREATE INDEX] agent_synthesized_schedules_tenant_schedule_idx: CREATE INDEX IF NOT EXISTS agent_synthesized_schedules_tenant_schedule_idx ON agent_synthesized_schedules (tenant_id, schedule_id, version DESC)
+--- v0003 0003_agent_shard_jobs [catalogue]: 1 statements
+    [CREATE TABLE] agent_shard_jobs: CREATE TABLE IF NOT EXISTS agent_shard_jobs ( tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, chain_id TEXT NOT NULL, job_key TEXT NOT NULL, version INTEGE
+--- v0004 0004_agent_audit_reports [catalogue]: 5 statements
+    [CREATE TABLE] agent_chain_audit: CREATE TABLE IF NOT EXISTS agent_chain_audit ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, chain_id TEXT, event_kind TEXT NOT NULL
+    [CREATE INDEX] agent_chain_audit_tenant_chain_idx: CREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_chain_idx ON agent_chain_audit (tenant_id, chain_id, occurred_at_ms DESC)
+    [CREATE INDEX] agent_chain_audit_tenant_kind_idx: CREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_kind_idx ON agent_chain_audit (tenant_id, event_kind, occurred_at_ms DESC)
+    [CREATE TABLE] agent_reports: CREATE TABLE IF NOT EXISTS agent_reports ( tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, report_id TEXT NOT NULL, run_id TEXT NOT NULL, generation_id TEX
+    [CREATE INDEX] agent_reports_tenant_report_idx: CREATE INDEX IF NOT EXISTS agent_reports_tenant_report_idx ON agent_reports (tenant_id, report_id, version DESC)
+--- v0005 0005_agent_market_graph [catalogue]: 4 statements
+    [CREATE TABLE] agent_market_nodes: CREATE TABLE IF NOT EXISTS agent_market_nodes ( tenant_id TEXT NOT NULL, node_type TEXT NOT NULL, node_key TEXT NOT NULL, label TEXT NOT NULL, created_at_ms INT
+    [CREATE INDEX] agent_market_nodes_tenant_type_idx: CREATE INDEX IF NOT EXISTS agent_market_nodes_tenant_type_idx ON agent_market_nodes (tenant_id, node_type, node_key)
+    [CREATE TABLE] agent_market_edges: CREATE TABLE IF NOT EXISTS agent_market_edges ( tenant_id TEXT NOT NULL, from_type TEXT NOT NULL, from_key TEXT NOT NULL, relation TEXT NOT NULL, to_type TEXT N
+    [CREATE INDEX] agent_market_edges_tenant_from_idx: CREATE INDEX IF NOT EXISTS agent_market_edges_tenant_from_idx ON agent_market_edges (tenant_id, from_type, from_key, relation)
+--- v0006 0006_agent_telemetry_calibration [catalogue]: 5 statements
+    [CREATE TABLE] agent_thesis_realizations: CREATE TABLE IF NOT EXISTS agent_thesis_realizations ( tenant_id TEXT NOT NULL, outcome_id TEXT NOT NULL, thesis TEXT NOT NULL, agent_key TEXT NOT NULL, structu
+    [CREATE INDEX] agent_thesis_realizations_tenant_evaluated_idx: CREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_evaluated_idx ON agent_thesis_realizations (tenant_id, evaluated_at_ms DESC)
+    [CREATE INDEX] agent_thesis_realizations_tenant_thesis_idx: CREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_thesis_idx ON agent_thesis_realizations (tenant_id, thesis)
+    [CREATE TABLE] agent_calibration_decisions: CREATE TABLE IF NOT EXISTS agent_calibration_decisions ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, actor_key TEXT NOT NULL, prompt_key TEXT NOT NULL, dimens
+    [CREATE INDEX] agent_calibration_decisions_tenant_actor_prompt_idx: CREATE INDEX IF NOT EXISTS agent_calibration_decisions_tenant_actor_prompt_idx ON agent_calibration_decisions (tenant_id, actor_key, prompt_key, status)
+--- v0007 0007_commercial_store [catalogue]: 5 statements
+    [CREATE TABLE] agent_commercial_accounts: CREATE TABLE IF NOT EXISTS agent_commercial_accounts ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, tier TEXT NOT NULL, credits_usd REAL NOT NULL, included_run
+    [CREATE TABLE] agent_tenant_settings: CREATE TABLE IF NOT EXISTS agent_tenant_settings ( tenant_id TEXT PRIMARY KEY, ads_enabled INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_credit_claims: CREATE TABLE IF NOT EXISTS agent_credit_claims ( credit_run_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, family TEXT NOT NULL, amount_usd REAL NOT NULL, created_
+    [CREATE INDEX] agent_credit_claims_user_family_created_idx: CREATE INDEX IF NOT EXISTS agent_credit_claims_user_family_created_idx ON agent_credit_claims (user_id, family, created_at_ms)
+    [CREATE TABLE] agent_credit_redemptions: CREATE TABLE IF NOT EXISTS agent_credit_redemptions ( credit_run_id TEXT PRIMARY KEY, redeemed_by_run_id TEXT NOT NULL, redeemed_at_ms INTEGER NOT NULL )
+--- v0008 0008_subscriptions [catalogue]: 5 statements
+    [CREATE TABLE] agent_subscriptions: CREATE TABLE IF NOT EXISTS agent_subscriptions ( id TEXT PRIMARY KEY, user_id TEXT NOT NULL, tenant_id TEXT NOT NULL, plan_id TEXT NOT NULL, provider TEXT NOT N
+    [CREATE UNIQUE] agent_subscriptions_payment_ref_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_payment_ref_idx ON agent_subscriptions (provider_payment_ref)
+    [CREATE INDEX] agent_subscriptions_user_created_idx: CREATE INDEX IF NOT EXISTS agent_subscriptions_user_created_idx ON agent_subscriptions (user_id, created_at_ms)
+    [CREATE TABLE] agent_subscription_plans: CREATE TABLE IF NOT EXISTS agent_subscription_plans ( id TEXT PRIMARY KEY, name TEXT NOT NULL, price_usd REAL NOT NULL, period_days INTEGER NOT NULL, included_r
+    [ALTER TABLE] agent_commercial_accounts: ALTER TABLE agent_commercial_accounts ADD COLUMN tier_source TEXT
+--- v0009 0009_journal [catalogue]: 4 statements
+    [CREATE TABLE] agent_journal_accounts: CREATE TABLE IF NOT EXISTS agent_journal_accounts ( code TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, created_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_journal_entries: CREATE TABLE IF NOT EXISTS agent_journal_entries ( id TEXT PRIMARY KEY, transaction_ref TEXT NOT NULL, account_code TEXT NOT NULL, debit_usd REAL NOT NULL, cred
+    [CREATE INDEX] agent_journal_entries_tenant_account_idx: CREATE INDEX IF NOT EXISTS agent_journal_entries_tenant_account_idx ON agent_journal_entries (tenant_id, account_code)
+    [CREATE INDEX] agent_journal_entries_ref_idx: CREATE INDEX IF NOT EXISTS agent_journal_entries_ref_idx ON agent_journal_entries (transaction_ref)
+--- v0010 0010_paid_submissions [catalogue]: 1 statements
+    [CREATE TABLE] agent_paid_submissions: CREATE TABLE IF NOT EXISTS agent_paid_submissions ( workflow_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, run_request_id TEXT NOT NULL, created_at_ms INTEGER NOT
+--- v0011 0011_price_catalogue [catalogue]: 1 statements
+    [CREATE TABLE] agent_price_catalogue: CREATE TABLE IF NOT EXISTS agent_price_catalogue ( family TEXT PRIMARY KEY, price_usd REAL NOT NULL, updated_at_ms INTEGER NOT NULL )
+--- v0012 0012_native_ledger [catalogue]: 4 statements
+    [CREATE TABLE] agent_native_ledger_rows: CREATE TABLE IF NOT EXISTS agent_native_ledger_rows ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, action TEXT NOT NULL, amount_usd REAL NOT NULL, currency TE
+    [CREATE UNIQUE] agent_native_ledger_rows_session_action_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_native_ledger_rows_session_action_idx ON agent_native_ledger_rows (session_id, action)
+    [CREATE INDEX] agent_native_ledger_rows_tenant_idx: CREATE INDEX IF NOT EXISTS agent_native_ledger_rows_tenant_idx ON agent_native_ledger_rows (tenant_id)
+    [CREATE INDEX] agent_native_ledger_rows_run_idx: CREATE INDEX IF NOT EXISTS agent_native_ledger_rows_run_idx ON agent_native_ledger_rows (run_request_id)
+--- v0013 0013_subscription_stripe_ids [catalogue]: 2 statements
+    [ALTER TABLE] agent_subscriptions: ALTER TABLE agent_subscriptions ADD COLUMN stripe_session_id TEXT
+    [ALTER TABLE] agent_subscriptions: ALTER TABLE agent_subscriptions ADD COLUMN stripe_payment_intent_id TEXT
+--- v0014 0014_billing [catalogue]: 4 statements
+    [CREATE TABLE] agent_billing_policy: CREATE TABLE IF NOT EXISTS agent_billing_policy ( key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at_ms INTEGER NOT NULL )
+    [ALTER TABLE] agent_subscriptions: ALTER TABLE agent_subscriptions ADD COLUMN provider_subscription_id TEXT
+    [ALTER TABLE] agent_subscriptions: ALTER TABLE agent_subscriptions ADD COLUMN provider_status TEXT
+    [CREATE UNIQUE] agent_subscriptions_provider_subscription_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_provider_subscription_idx ON agent_subscriptions (provider_subscription_id)
+--- v0015 0015_lifecycle_referral [catalogue]: 7 statements
+    [CREATE TABLE] agent_referral_rules: CREATE TABLE IF NOT EXISTS agent_referral_rules ( id TEXT PRIMARY KEY, earn_amount_usd REAL NOT NULL, vesting_delay_ms INTEGER NOT NULL, redemption_scope TEXT N
+    [INSERT OR] agent_referral_rules: INSERT OR IGNORE INTO agent_referral_rules (id, earn_amount_usd, vesting_delay_ms, redemption_scope, updated_at_ms) VALUES ('default', 0.5, 604800000, 'pay-per-
+    [CREATE TABLE] agent_referral_earnings: CREATE TABLE IF NOT EXISTS agent_referral_earnings ( id TEXT PRIMARY KEY, referrer_user_id TEXT NOT NULL, referred_user_id TEXT NOT NULL, tenant_id TEXT NOT NUL
+    [CREATE UNIQUE] agent_referral_earnings_referred_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_referral_earnings_referred_idx ON agent_referral_earnings (referred_user_id)
+    [CREATE INDEX] agent_referral_earnings_referrer_idx: CREATE INDEX IF NOT EXISTS agent_referral_earnings_referrer_idx ON agent_referral_earnings (referrer_user_id, earned_at_ms)
+    [CREATE TABLE] agent_notification_preferences: CREATE TABLE IF NOT EXISTS agent_notification_preferences ( user_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, digest_enabled INTEGER NOT NULL, welcome_enabled 
+    [CREATE TABLE] agent_digest_sends: CREATE TABLE IF NOT EXISTS agent_digest_sends ( user_id TEXT NOT NULL, day TEXT NOT NULL, sent_at_ms INTEGER NOT NULL, PRIMARY KEY (user_id, day) )
+--- v0016 0016_audit_policy [catalogue]: 5 statements
+    [CREATE TABLE] agent_audit_policy_actions: CREATE TABLE IF NOT EXISTS agent_audit_policy_actions ( action TEXT PRIMARY KEY, block_on_audit_failure INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_audit_policy_settings: CREATE TABLE IF NOT EXISTS agent_audit_policy_settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_audit_chain: CREATE TABLE IF NOT EXISTS agent_audit_chain ( id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, sequence INTEGER NOT NULL, action TEXT NOT NULL, payload_hash TEXT 
+    [CREATE INDEX] agent_audit_chain_tenant_seq_idx: CREATE INDEX IF NOT EXISTS agent_audit_chain_tenant_seq_idx ON agent_audit_chain (tenant_id, sequence)
+    [CREATE INDEX] agent_audit_chain_tenant_created_idx: CREATE INDEX IF NOT EXISTS agent_audit_chain_tenant_created_idx ON agent_audit_chain (tenant_id, created_at_ms)
+--- v0017 0017_intelligence_substrate [catalogue]: 11 statements
+    [CREATE TABLE] agent_trace_records: CREATE TABLE IF NOT EXISTS agent_trace_records ( id TEXT PRIMARY KEY, correlation_id TEXT NOT NULL, causation_id TEXT, acting_agent TEXT NOT NULL, principal TEX
+    [CREATE INDEX] agent_trace_records_correlation_idx: CREATE INDEX IF NOT EXISTS agent_trace_records_correlation_idx ON agent_trace_records (correlation_id, occurred_at_ms)
+    [CREATE INDEX] agent_trace_records_agent_idx: CREATE INDEX IF NOT EXISTS agent_trace_records_agent_idx ON agent_trace_records (acting_agent, occurred_at_ms DESC)
+    [CREATE TABLE] agent_proposals: CREATE TABLE IF NOT EXISTS agent_proposals ( id TEXT PRIMARY KEY, title TEXT NOT NULL, summary TEXT NOT NULL, proposer_agent TEXT NOT NULL, principal TEXT NOT N
+    [CREATE INDEX] agent_proposals_state_idx: CREATE INDEX IF NOT EXISTS agent_proposals_state_idx ON agent_proposals (state, updated_at_ms DESC)
+    [CREATE TABLE] agent_proposal_transitions: CREATE TABLE IF NOT EXISTS agent_proposal_transitions ( id TEXT PRIMARY KEY, proposal_id TEXT NOT NULL, from_state TEXT, to_state TEXT NOT NULL, actor TEXT NOT 
+    [CREATE INDEX] agent_proposal_transitions_proposal_idx: CREATE INDEX IF NOT EXISTS agent_proposal_transitions_proposal_idx ON agent_proposal_transitions (proposal_id, created_at_ms)
+    [CREATE TABLE] agent_fleet_registry: CREATE TABLE IF NOT EXISTS agent_fleet_registry ( agent_key TEXT PRIMARY KEY, class_name TEXT NOT NULL, binding TEXT NOT NULL, instance_scheme TEXT NOT NULL, mi
+    [CREATE TABLE] agent_conformance_cells: CREATE TABLE IF NOT EXISTS agent_conformance_cells ( agent_key TEXT NOT NULL, dimension TEXT NOT NULL, status TEXT NOT NULL, reference TEXT, updated_at_ms INTEG
+    [CREATE TABLE] agent_work_item_events: CREATE TABLE IF NOT EXISTS agent_work_item_events ( source TEXT NOT NULL, external_id TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL, actor TEXT, occurr
+    [CREATE INDEX] agent_work_item_events_kind_idx: CREATE INDEX IF NOT EXISTS agent_work_item_events_kind_idx ON agent_work_item_events (kind, occurred_at_ms DESC)
+--- v0018 0018_refunds [catalogue]: 2 statements
+    [CREATE TABLE] agent_refund_policy: CREATE TABLE IF NOT EXISTS agent_refund_policy ( id TEXT PRIMARY KEY, window_days INTEGER NOT NULL, approver TEXT NOT NULL, allow_partial INTEGER NOT NULL, subs
+    [CREATE TABLE] agent_refunds: CREATE TABLE IF NOT EXISTS agent_refunds ( id TEXT PRIMARY KEY, kind TEXT NOT NULL, rail TEXT NOT NULL, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL, original
+--- v0019 0019_data_provider_platform [catalogue]: 6 statements
+    [CREATE TABLE] agent_data_providers: CREATE TABLE IF NOT EXISTS agent_data_providers ( id TEXT PRIMARY KEY, adapter_kind TEXT NOT NULL, lifecycle_state TEXT NOT NULL, enabled INTEGER NOT NULL DEFAU
+    [CREATE INDEX] agent_data_providers_precedence_idx: CREATE INDEX IF NOT EXISTS agent_data_providers_precedence_idx ON agent_data_providers (precedence)
+    [CREATE TABLE] agent_data_provider_routes: CREATE TABLE IF NOT EXISTS agent_data_provider_routes ( capability TEXT PRIMARY KEY, primary_provider_id TEXT NOT NULL, gap_fill_provider_id TEXT, min_tier TEXT
+    [CREATE TABLE] agent_data_captures: CREATE TABLE IF NOT EXISTS agent_data_captures ( id TEXT PRIMARY KEY, provider_id TEXT NOT NULL, capability TEXT NOT NULL, request_params_json TEXT NOT NULL DEF
+    [CREATE INDEX] agent_data_captures_run_idx: CREATE INDEX IF NOT EXISTS agent_data_captures_run_idx ON agent_data_captures (tenant_id, run_id)
+    [CREATE INDEX] agent_data_captures_provider_idx: CREATE INDEX IF NOT EXISTS agent_data_captures_provider_idx ON agent_data_captures (tenant_id, provider_id)
+--- v0020 0020_iv_history [catalogue]: 2 statements
+    [CREATE TABLE] agent_iv_history: CREATE TABLE IF NOT EXISTS agent_iv_history ( symbol TEXT NOT NULL, date TEXT NOT NULL, atm_iv REAL NOT NULL, spot REAL NOT NULL, expiry_date TEXT NOT NULL, dte
+    [CREATE INDEX] agent_iv_history_symbol_date_idx: CREATE INDEX IF NOT EXISTS agent_iv_history_symbol_date_idx ON agent_iv_history (symbol, date DESC)
+--- v0021 0021_marketplace [catalogue]: 4 statements
+    [CREATE TABLE] agent_categories: CREATE TABLE IF NOT EXISTS agent_categories ( id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL, description TEXT NOT NULL, icon TEXT NOT NULL, is_act
+    [CREATE TABLE] agent_referrals: CREATE TABLE IF NOT EXISTS agent_referrals ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, category TEXT NOT NULL, rewa
+    [CREATE TABLE] agent_ads: CREATE TABLE IF NOT EXISTS agent_ads ( id TEXT PRIMARY KEY, title TEXT NOT NULL, tagline TEXT NOT NULL, sponsor TEXT NOT NULL, badge TEXT NOT NULL, url TEXT NOT
+    [CREATE TABLE] agent_external_ads: CREATE TABLE IF NOT EXISTS agent_external_ads ( id TEXT PRIMARY KEY, name TEXT NOT NULL, network TEXT NOT NULL, placement TEXT NOT NULL, title TEXT NOT NULL, ta
+--- v0022 0022_d1_regularization [catalogue]: 5 statements
+    [CREATE TABLE] quote_source_setting: CREATE TABLE IF NOT EXISTS quote_source_setting ( id INTEGER PRIMARY KEY CHECK (id = 1), source TEXT NOT NULL, updated_at INTEGER NOT NULL )
+    [CREATE TABLE] resource_sql_ops: CREATE TABLE IF NOT EXISTS resource_sql_ops ( ts_ms INTEGER NOT NULL, ns TEXT NOT NULL, op TEXT NOT NULL, rows_read INTEGER NOT NULL, rows_written INTEGER NOT N
+    [CREATE TABLE] resource_daily_rollups: CREATE TABLE IF NOT EXISTS resource_daily_rollups ( day TEXT NOT NULL, ns TEXT NOT NULL, op TEXT NOT NULL, caller TEXT NOT NULL, trigger TEXT NOT NULL, ops INTE
+    [CREATE TABLE] resource_alert_state: CREATE TABLE IF NOT EXISTS resource_alert_state ( budget TEXT NOT NULL, day TEXT NOT NULL, alerted_at INTEGER NOT NULL, delivered INTEGER NOT NULL, note TEXT, P
+    [CREATE TABLE] resource_comparison_reports: CREATE TABLE IF NOT EXISTS resource_comparison_reports ( day TEXT PRIMARY KEY, generated_at INTEGER NOT NULL, report_json TEXT NOT NULL )
+--- v0023 0023_agent_mesh_trace_hops [catalogue]: 2 statements
+    [CREATE TABLE] agent_mesh_trace_hops: CREATE TABLE IF NOT EXISTS agent_mesh_trace_hops ( trace_id TEXT NOT NULL, span_id TEXT NOT NULL, parent_span_id TEXT, kind TEXT NOT NULL, operation TEXT NOT NU
+    [CREATE INDEX] agent_mesh_trace_hops_trace_idx: CREATE INDEX IF NOT EXISTS agent_mesh_trace_hops_trace_idx ON agent_mesh_trace_hops (trace_id, timestamp_ms)
+--- v0024 0024_agent_mesh_eval_results [catalogue]: 2 statements
+    [CREATE TABLE] agent_mesh_eval_results: CREATE TABLE IF NOT EXISTS agent_mesh_eval_results ( run_id TEXT NOT NULL, task_id TEXT NOT NULL, door TEXT NOT NULL, class_name TEXT NOT NULL, seq INTEGER NOT 
+    [CREATE INDEX] agent_mesh_eval_results_task_idx: CREATE INDEX IF NOT EXISTS agent_mesh_eval_results_task_idx ON agent_mesh_eval_results (task_id, started_at_ms)
+--- v0025 0025_agent_mesh_proposals [catalogue]: 3 statements
+    [CREATE TABLE] agent_mesh_proposals: CREATE TABLE IF NOT EXISTS agent_mesh_proposals ( id TEXT PRIMARY KEY, signal_key TEXT NOT NULL, title TEXT NOT NULL, problem TEXT NOT NULL, proposed_change TEX
+    [CREATE INDEX] agent_mesh_proposals_signal_idx: CREATE INDEX IF NOT EXISTS agent_mesh_proposals_signal_idx ON agent_mesh_proposals (signal_key, created_at_ms)
+    [CREATE INDEX] agent_mesh_proposals_state_idx: CREATE INDEX IF NOT EXISTS agent_mesh_proposals_state_idx ON agent_mesh_proposals (state, created_at_ms)
+--- v0028 0028_tenant_providers [catalogue]: 2 statements
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN data_provider_id TEXT NOT NULL DEFAULT 'etrade'
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN broker_id TEXT NOT NULL DEFAULT 'etrade'
+--- v0030 0030_billing_customers [catalogue]: 1 statements
+    [CREATE TABLE] agent_billing_customers: CREATE TABLE IF NOT EXISTS agent_billing_customers ( user_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, stripe_customer_id TEXT NOT NULL, created_at_ms INTEGER 
+--- v0031 0031_referral_attribution [catalogue]: 2 statements
+    [CREATE TABLE] agent_referral_attributions: CREATE TABLE IF NOT EXISTS agent_referral_attributions ( referred_user_id TEXT PRIMARY KEY, referrer_user_id TEXT NOT NULL, tenant_id TEXT NOT NULL, source TEXT
+    [CREATE INDEX] agent_referral_attributions_referrer_idx: CREATE INDEX IF NOT EXISTS agent_referral_attributions_referrer_idx ON agent_referral_attributions (referrer_user_id, created_at_ms)
+--- v0032 0032_store_operators [catalogue]: 1 statements
+    [CREATE TABLE] agent_store_operators: CREATE TABLE IF NOT EXISTS agent_store_operators ( login TEXT PRIMARY KEY, added_by TEXT NOT NULL, added_at_ms INTEGER NOT NULL )
+--- v0033 0033_dead_letter_store [catalogue]: 2 statements
+    [CREATE TABLE] agent_dead_letter_records: CREATE TABLE IF NOT EXISTS agent_dead_letter_records ( id TEXT PRIMARY KEY, queue TEXT NOT NULL, reason TEXT NOT NULL, message_id TEXT, run_id TEXT, unit_id TEX
+    [CREATE TABLE] dlq_depth_state: CREATE TABLE IF NOT EXISTS dlq_depth_state ( id TEXT PRIMARY KEY, alerted_at_ms INTEGER, depth_at_alert INTEGER, claim_token TEXT )
+--- v0035 0035_digest_pass [catalogue]: 2 statements
+    [CREATE TABLE] agent_digest_subscriber_emails: CREATE TABLE IF NOT EXISTS agent_digest_subscriber_emails ( user_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, email TEXT NOT NULL, updated_at_ms INTEGER NOT NU
+    [CREATE TABLE] agent_digest_pass_days: CREATE TABLE IF NOT EXISTS agent_digest_pass_days ( day TEXT PRIMARY KEY, ran_at_ms INTEGER NOT NULL )
+--- v0026 0026_tenant_auto_refresh [catalogue]: 2 statements
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN auto_refresh_enabled INTEGER NOT NULL DEFAULT 0
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN auto_refresh_interval_s INTEGER NOT NULL DEFAULT 15
+--- v0027 0027_price_catalogue_approval [catalogue]: 3 statements
+    [ALTER TABLE] agent_price_catalogue: ALTER TABLE agent_price_catalogue ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'proposed'
+    [ALTER TABLE] agent_price_catalogue: ALTER TABLE agent_price_catalogue ADD COLUMN approved_by TEXT
+    [ALTER TABLE] agent_price_catalogue: ALTER TABLE agent_price_catalogue ADD COLUMN approved_at_ms INTEGER
+--- v0029 0029_proof_redemptions [catalogue]: 1 statements
+    [CREATE TABLE] agent_payment_proof_redemptions: CREATE TABLE IF NOT EXISTS agent_payment_proof_redemptions ( redemption_key TEXT PRIMARY KEY, run_request_id TEXT NOT NULL, rail TEXT NOT NULL, payer TEXT, rede
+--- v0034 0034_breaker_state [catalogue]: 2 statements
+    [CREATE TABLE] agent_breaker_state: CREATE TABLE IF NOT EXISTS agent_breaker_state ( provider_id TEXT PRIMARY KEY, state TEXT NOT NULL, consecutive_failures INTEGER NOT NULL, opened_at_ms INTEGER,
+    [CREATE TABLE] breaker_trip_alerts: CREATE TABLE IF NOT EXISTS breaker_trip_alerts ( transition_id TEXT PRIMARY KEY, alerted_at_ms INTEGER, claim_token TEXT )
+--- v0036 0036_refund_policy_approval [catalogue]: 3 statements
+    [ALTER TABLE] agent_refund_policy: ALTER TABLE agent_refund_policy ADD COLUMN approved_kinds TEXT NOT NULL DEFAULT '[]'
+    [ALTER TABLE] agent_refund_policy: ALTER TABLE agent_refund_policy ADD COLUMN approved_by TEXT
+    [ALTER TABLE] agent_refund_policy: ALTER TABLE agent_refund_policy ADD COLUMN approved_at_ms INTEGER
+--- v0037 0037_cfpay_channel [catalogue]: 2 statements
+    [CREATE TABLE] agent_cfpay_channel_purchases: CREATE TABLE IF NOT EXISTS agent_cfpay_channel_purchases ( id TEXT PRIMARY KEY, user_login TEXT NOT NULL, tenant_id TEXT NOT NULL, email TEXT NOT NULL, family T
+    [CREATE INDEX] idx_cfpay_channel_user: CREATE INDEX IF NOT EXISTS idx_cfpay_channel_user ON agent_cfpay_channel_purchases (user_login)
+--- v0038 0038_agent_shard_jobs_workflow_run_id [catalogue]: 1 statements
+    [ALTER TABLE] agent_shard_jobs: ALTER TABLE agent_shard_jobs ADD COLUMN workflow_run_id TEXT
+--- v0039 0039_tenant_channels [catalogue]: 1 statements
+    [CREATE TABLE] agent_tenant_channels: CREATE TABLE IF NOT EXISTS agent_tenant_channels ( tenant_id TEXT PRIMARY KEY, email_enabled INTEGER NOT NULL DEFAULT 1, slack_enabled INTEGER NOT NULL DEFAULT 
+--- v0040 0040_unlimited_free_grant [catalogue]: 3 statements
+    [ALTER TABLE] agent_commercial_accounts: ALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_granted_by TEXT
+    [ALTER TABLE] agent_commercial_accounts: ALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_reason TEXT
+    [ALTER TABLE] agent_commercial_accounts: ALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_expires_at_ms INTEGER
+--- v0041 0041_plan_trial_days [catalogue]: 1 statements
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN trial_days INTEGER
+--- v0042 0042_onboarding_state [catalogue]: 1 statements
+    [CREATE TABLE] agent_onboarding_state: CREATE TABLE IF NOT EXISTS agent_onboarding_state ( user_login TEXT PRIMARY KEY, tenant_id TEXT, current_step INTEGER NOT NULL DEFAULT 1, completed_at_ms INTEGE
+--- v0043 0043_free_run_counter [catalogue]: 2 statements
+    [CREATE TABLE] agent_free_run_allowances: CREATE TABLE IF NOT EXISTS agent_free_run_allowances ( family TEXT PRIMARY KEY, runs INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_free_run_counts: CREATE TABLE IF NOT EXISTS agent_free_run_counts ( user_login TEXT NOT NULL, family TEXT NOT NULL, month TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, updated
+--- v0044 0044_free_run_allowance_seed [catalogue]: 1 statements
+    [INSERT OR] agent_free_run_allowances: INSERT OR IGNORE INTO agent_free_run_allowances (family, runs, updated_at_ms) VALUES ('stock', 10, 0), ('goal', 10, 0), ('options', 10, 0), ('strategy', 10, 0)
+--- v0045 0045_iv_history_broker [catalogue]: 1 statements
+    [ALTER TABLE] agent_iv_history: ALTER TABLE agent_iv_history ADD COLUMN broker TEXT NOT NULL DEFAULT 'etrade'
+--- v0046 0046_job_pipeline [catalogue]: 4 statements
+    [CREATE TABLE] job_pipeline_definitions: CREATE TABLE IF NOT EXISTS job_pipeline_definitions ( job_id TEXT PRIMARY KEY, name TEXT NOT NULL, definition_json TEXT NOT NULL, version INTEGER NOT NULL, upda
+    [CREATE TABLE] job_pipeline_instances: CREATE TABLE IF NOT EXISTS job_pipeline_instances ( job_id TEXT PRIMARY KEY, state TEXT NOT NULL, desired_state TEXT NOT NULL, current_run_id TEXT, run_started_
+    [CREATE TABLE] job_pipeline_artifacts: CREATE TABLE IF NOT EXISTS job_pipeline_artifacts ( id TEXT PRIMARY KEY, run_id TEXT NOT NULL, artifact_key TEXT NOT NULL, value_json TEXT NOT NULL )
+    [CREATE INDEX] idx_job_pipeline_artifacts_run: CREATE INDEX IF NOT EXISTS idx_job_pipeline_artifacts_run ON job_pipeline_artifacts (run_id, artifact_key)
+--- v0047 0047_job_run_records [catalogue]: 2 statements
+    [CREATE TABLE] job_run_records: CREATE TABLE IF NOT EXISTS job_run_records ( id INTEGER PRIMARY KEY AUTOINCREMENT, system TEXT NOT NULL, job_id TEXT NOT NULL, operation TEXT NOT NULL, started 
+    [CREATE INDEX] job_run_records_job_idx: CREATE INDEX IF NOT EXISTS job_run_records_job_idx ON job_run_records (job_id, started DESC, id DESC)
+--- v0049 0049_plan_price_approval [catalogue]: 4 statements
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'proposed'
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN approved_by TEXT
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN approved_at_ms INTEGER
+    [UPDATE AGENT_SUBSCRIPTION_PLANS] agent_subscription_plans: UPDATE agent_subscription_plans SET approval_status = 'approved' WHERE approval_status = 'proposed'
+--- v0048 0048_top_up_drafts [catalogue]: 2 statements
+    [CREATE TABLE] agent_top_up_drafts: CREATE TABLE IF NOT EXISTS agent_top_up_drafts ( id TEXT PRIMARY KEY, user_login TEXT NOT NULL, tenant_id TEXT NOT NULL, email TEXT NOT NULL, amount_usd REAL NO
+    [CREATE INDEX] idx_top_up_user: CREATE INDEX IF NOT EXISTS idx_top_up_user ON agent_top_up_drafts (user_login)
+--- v0050 0050_user_profiles [catalogue]: 2 statements
+    [CREATE TABLE] agent_user_profiles: CREATE TABLE IF NOT EXISTS agent_user_profiles ( user_login TEXT PRIMARY KEY, display_name TEXT, phone TEXT, updated_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_profile_idempotency_keys: CREATE TABLE IF NOT EXISTS agent_profile_idempotency_keys ( idempotency_key TEXT PRIMARY KEY, user_login TEXT NOT NULL, created_at_ms INTEGER NOT NULL )
+--- v0051 0051_job_enriched_datasets [catalogue]: 2 statements
+    [CREATE TABLE] job_enriched_datasets: CREATE TABLE IF NOT EXISTS job_enriched_datasets ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL, feed_job_id TEXT NOT NULL, source_id TEX
+    [CREATE INDEX] idx_job_enriched_datasets_job: CREATE INDEX IF NOT EXISTS idx_job_enriched_datasets_job ON job_enriched_datasets (job_id, created_at DESC, id DESC)
+--- v0052 0052_job_analyzed_datasets [catalogue]: 2 statements
+    [CREATE TABLE] job_analyzed_datasets: CREATE TABLE IF NOT EXISTS job_analyzed_datasets ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL, enrich_job_id TEXT NOT NULL, source_id T
+    [CREATE INDEX] idx_job_analyzed_datasets_job: CREATE INDEX IF NOT EXISTS idx_job_analyzed_datasets_job ON job_analyzed_datasets (job_id, created_at DESC, id DESC)
+--- v0054 0054_approved_free_quota [catalogue]: 3 statements
+    [CREATE TABLE] agent_approved_free_quotas: CREATE TABLE IF NOT EXISTS agent_approved_free_quotas ( family TEXT PRIMARY KEY, cap_runs INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL, updated_by TEXT )
+    [CREATE TABLE] agent_approved_free_quota_counts: CREATE TABLE IF NOT EXISTS agent_approved_free_quota_counts ( tenant_id TEXT NOT NULL, user_login TEXT NOT NULL, family TEXT NOT NULL, period TEXT NOT NULL, use
+    [CREATE TABLE] agent_approved_free_quota_settings: CREATE TABLE IF NOT EXISTS agent_approved_free_quota_settings ( id TEXT PRIMARY KEY, window_kind TEXT NOT NULL, at_limit_action TEXT NOT NULL, updated_at_ms INT
+--- v0055 0055_approved_free_quota_seed [catalogue]: 2 statements
+    [INSERT OR] agent_approved_free_quotas: INSERT OR IGNORE INTO agent_approved_free_quotas (family, cap_runs, updated_at_ms, updated_by) VALUES ('stock', 10, 0, NULL), ('goal', 10, 0, NULL), ('options',
+    [INSERT OR] agent_approved_free_quota_settings: INSERT OR IGNORE INTO agent_approved_free_quota_settings (id, window_kind, at_limit_action, updated_at_ms, updated_by) VALUES ('default', 'month', 'upgrade_or_b
+--- v0056 0056_job_generated_datasets [catalogue]: 2 statements
+    [CREATE TABLE] job_generated_datasets: CREATE TABLE IF NOT EXISTS job_generated_datasets ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL, analyze_job_id TEXT NOT NULL, source_id
+    [CREATE INDEX] idx_job_generated_datasets_job: CREATE INDEX IF NOT EXISTS idx_job_generated_datasets_job ON job_generated_datasets (job_id, created_at DESC, id DESC)
+--- v0057 0057_job_delivery_datasets [catalogue]: 2 statements
+    [CREATE TABLE] job_delivery_datasets: CREATE TABLE IF NOT EXISTS job_delivery_datasets ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL, generate_job_id TEXT NOT NULL, source_id
+    [CREATE INDEX] idx_job_delivery_datasets_job: CREATE INDEX IF NOT EXISTS idx_job_delivery_datasets_job ON job_delivery_datasets (job_id, created_at DESC, id DESC)
+--- v0061 0061_job_pipeline_run_schedule_id [catalogue]: 1 statements
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_schedule_id TEXT
+--- v0065 0065_job_pipeline_run_async_job_id [catalogue]: 1 statements
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_async_job_id TEXT
+--- v0067 0067_job_pipeline_run_workflow_instance_id [catalogue]: 1 statements
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_workflow_instance_id TEXT
+--- v0068 0068_user_profile_email [catalogue]: 1 statements
+    [ALTER TABLE] agent_user_profiles: ALTER TABLE agent_user_profiles ADD COLUMN email TEXT
+--- v0069 0069_referral_expiry [catalogue]: 1 statements
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN expiry_period_ms INTEGER NOT NULL DEFAULT 7776000000
+--- v0070 0070_otel_config_overrides [catalogue]: 1 statements
+    [CREATE TABLE] otel_config_overrides: CREATE TABLE IF NOT EXISTS otel_config_overrides ( config_key TEXT NOT NULL, value_json TEXT, version INTEGER NOT NULL, updated_by TEXT NOT NULL, updated_at_ms 
+--- v0071 0071_job_pipeline_run_kind [catalogue]: 2 statements
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_kind TEXT
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_origin_id TEXT
+--- v0072 0072_job_run_records_run_kind [catalogue]: 2 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN kind TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN origin_run_id TEXT
+--- v0073 0073_job_run_records_recent_idx [catalogue]: 1 statements
+    [CREATE INDEX] job_run_records_recent_idx: CREATE INDEX IF NOT EXISTS job_run_records_recent_idx ON job_run_records (started DESC, id DESC)
+--- v0074 0074_job_pipeline_definition_versions [catalogue]: 2 statements
+    [CREATE TABLE] job_pipeline_definition_versions: CREATE TABLE IF NOT EXISTS job_pipeline_definition_versions ( id TEXT PRIMARY KEY, job_id TEXT NOT NULL, version INTEGER NOT NULL, definition_json TEXT NOT NULL
+    [INSERT OR] job_pipeline_definition_versions: INSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) SELECT job_id || ':' || version, job_id, version, defi
+--- v0075 0075_job_instance_definition_version [catalogue]: 1 statements
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_definition_version INTEGER
+--- v0076 0076_job_run_definition_version [catalogue]: 1 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN definition_version INTEGER
+--- v0077 0077_usage_events_mirror [catalogue]: 3 statements
+    [CREATE TABLE] agent_usage_events: CREATE TABLE IF NOT EXISTS agent_usage_events ( id TEXT PRIMARY KEY, user_login TEXT NOT NULL, run_id TEXT NOT NULL, category TEXT NOT NULL, created_at TEXT NOT
+    [CREATE INDEX] agent_usage_events_tenant_idx: CREATE INDEX IF NOT EXISTS agent_usage_events_tenant_idx ON agent_usage_events (tenant_id, created_at DESC)
+    [CREATE INDEX] agent_usage_events_user_idx: CREATE INDEX IF NOT EXISTS agent_usage_events_user_idx ON agent_usage_events (user_login, created_at DESC)
+--- v0078 0078_tenant_turn_step_timeout [catalogue]: 1 statements
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN turn_step_timeout_ms INTEGER
+--- v0079 0079_tenant_slo_thresholds [catalogue]: 2 statements
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN slo_uptime_target_ratio REAL
+    [ALTER TABLE] agent_tenant_settings: ALTER TABLE agent_tenant_settings ADD COLUMN slo_p95_latency_max_ms INTEGER
+--- v0080 0080_screener_task_entries [catalogue]: 1 statements
+    [CREATE TABLE] agent_screener_task_entries: CREATE TABLE IF NOT EXISTS agent_screener_task_entries ( key TEXT PRIMARY KEY, value TEXT NOT NULL )
+--- v0081 0081_job_run_records_projection [catalogue]: 3 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN tenant_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN projected_at_ms INTEGER
+    [CREATE UNIQUE] job_run_records_identity_idx: CREATE UNIQUE INDEX IF NOT EXISTS job_run_records_identity_idx ON job_run_records (job_id, started, finished)
+--- v0083 0083_job_stage_events [catalogue]: 2 statements
+    [CREATE TABLE] job_stage_events: CREATE TABLE IF NOT EXISTS job_stage_events ( id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE, claim_key TEXT NOT NULL, run_id TEXT NOT NUL
+    [CREATE UNIQUE] job_stage_events_run_stage_idx: CREATE UNIQUE INDEX IF NOT EXISTS job_stage_events_run_stage_idx ON job_stage_events (run_id, stage_id)
+--- v0084 0084_job_run_records_binding [catalogue]: 5 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN account_type TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN account_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN binding_scope TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN binding_source TEXT
+    [CREATE INDEX] job_run_records_binding_idx: CREATE INDEX IF NOT EXISTS job_run_records_binding_idx ON job_run_records (account_id, started DESC, id DESC)
+--- v0085 0085_nav_presets [catalogue]: 4 statements
+    [CREATE TABLE] agent_nav_presets: CREATE TABLE IF NOT EXISTS agent_nav_presets ( id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, map_json TEXT NOT NULL, created_at_ms INTEGER NOT
+    [CREATE UNIQUE] agent_nav_presets_user_name_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_nav_presets_user_name_idx ON agent_nav_presets (user_id, name)
+    [CREATE INDEX] agent_nav_presets_user_idx: CREATE INDEX IF NOT EXISTS agent_nav_presets_user_idx ON agent_nav_presets (user_id, updated_at_ms DESC)
+    [CREATE TABLE] agent_nav_preset_state: CREATE TABLE IF NOT EXISTS agent_nav_preset_state ( user_id TEXT PRIMARY KEY, active_preset_id TEXT, map_json TEXT, updated_at_ms INTEGER NOT NULL )
+--- v0087 0087_nav_admin_config [catalogue]: 4 statements
+    [CREATE TABLE] agent_nav_tenant_allowances: CREATE TABLE IF NOT EXISTS agent_nav_tenant_allowances ( tenant_id TEXT PRIMARY KEY, allowed_ids_json TEXT NOT NULL, updated_at_ms INTEGER NOT NULL, updated_by 
+    [CREATE TABLE] agent_nav_user_allowlists: CREATE TABLE IF NOT EXISTS agent_nav_user_allowlists ( user_id TEXT PRIMARY KEY, tenant_id TEXT, allowed_ids_json TEXT NOT NULL, saved_presets_allowed INTEGER N
+    [CREATE INDEX] agent_nav_user_allowlists_tenant_idx: CREATE INDEX IF NOT EXISTS agent_nav_user_allowlists_tenant_idx ON agent_nav_user_allowlists (tenant_id)
+    [CREATE TABLE] agent_nav_persona_defaults: CREATE TABLE IF NOT EXISTS agent_nav_persona_defaults ( persona TEXT PRIMARY KEY, preset_key TEXT NOT NULL, updated_at_ms INTEGER NOT NULL, updated_by TEXT NOT 
+--- v0088 0088_idp_attributes_profile [catalogue]: 6 statements
+    [ALTER TABLE] agent_user_profiles: ALTER TABLE agent_user_profiles RENAME TO agent_user_profiles_legacy
+    [CREATE TABLE] agent_user_profiles: CREATE TABLE agent_user_profiles ( user_login TEXT NOT NULL, display_name TEXT, phone TEXT, email TEXT, updated_at_ms INTEGER NOT NULL, internal_user_id TEXT, t
+    [INSERT INTO] agent_user_profiles: INSERT INTO agent_user_profiles (user_login, display_name, phone, email, updated_at_ms, internal_user_id, tenant_id, idp_issuer, idp_attributes_json, provenance
+    [DROP TABLE] agent_user_profiles_legacy: DROP TABLE agent_user_profiles_legacy
+    [CREATE UNIQUE] agent_user_profiles_login_tenant_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_user_profiles_login_tenant_idx ON agent_user_profiles (user_login, tenant_id)
+    [CREATE TABLE] agent_identity_attribute_index: CREATE TABLE IF NOT EXISTS agent_identity_attribute_index ( tenant_id TEXT NOT NULL, attribute_name TEXT NOT NULL, attribute_value_normalized TEXT NOT NULL, int
+--- v0089 0089_mas_events [catalogue]: 7 statements
+    [CREATE TABLE] mas_events: CREATE TABLE IF NOT EXISTS mas_events ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL, agent TEXT NOT NULL, payload TEXT NOT NULL, created_a
+    [CREATE INDEX] idx_mas_events_created: CREATE INDEX IF NOT EXISTS idx_mas_events_created ON mas_events(created_at, id)
+    [CREATE INDEX] idx_mas_events_session_type: CREATE INDEX IF NOT EXISTS idx_mas_events_session_type ON mas_events(session_id, type, created_at DESC)
+    [CREATE INDEX] idx_mas_events_tenant_created: CREATE INDEX IF NOT EXISTS idx_mas_events_tenant_created ON mas_events(tenant_id, created_at DESC)
+    [CREATE INDEX] idx_mas_events_principal_created: CREATE INDEX IF NOT EXISTS idx_mas_events_principal_created ON mas_events(principal_id, created_at DESC)
+    [CREATE INDEX] idx_mas_events_type_created: CREATE INDEX IF NOT EXISTS idx_mas_events_type_created ON mas_events(type, created_at DESC)
+    [CREATE INDEX] idx_mas_events_correlation: CREATE INDEX IF NOT EXISTS idx_mas_events_correlation ON mas_events(correlation_id)
+--- v0090 0090_job_instance_run_provenance [catalogue]: 1 statements
+    [ALTER TABLE] job_pipeline_instances: ALTER TABLE job_pipeline_instances ADD COLUMN run_provenance_json TEXT
+--- v0091 0091_job_run_record_provenance [catalogue]: 4 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN broker_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN data_provider_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN mode TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN mode_source TEXT
+--- v0092 0092_unified_schedules_d1 [catalogue]: 5 statements
+    [CREATE TABLE] unified_schedules: CREATE TABLE IF NOT EXISTS unified_schedules ( id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT NOT NULL, callback TEXT, operation TEXT, definition_json TEXT
+    [CREATE INDEX] unified_schedules_kind_idx: CREATE INDEX IF NOT EXISTS unified_schedules_kind_idx ON unified_schedules (kind, created_at ASC, id ASC)
+    [CREATE INDEX] unified_schedules_state_idx: CREATE INDEX IF NOT EXISTS unified_schedules_state_idx ON unified_schedules (state, created_at ASC, id ASC)
+    [CREATE INDEX] unified_schedules_created_idx: CREATE INDEX IF NOT EXISTS unified_schedules_created_idx ON unified_schedules (created_at ASC, id ASC)
+    [INSERT OR] unified_schedules: INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, u
+--- v0093 0093_job_run_record_identities [catalogue]: 6 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN platform_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN user_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN session_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN correlation_id TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN trace_id TEXT
+    [DROP TABLE] IF: DROP TABLE IF EXISTS agent_tenant_projection_carriers
+--- v0094 0094_strategy_catalog [catalogue]: 6 statements
+    [CREATE TABLE] strategies: CREATE TABLE IF NOT EXISTS strategies ( id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, definition_json TEXT NOT NULL, gates_
+    [CREATE INDEX] strategies_kind_status_idx: CREATE INDEX IF NOT EXISTS strategies_kind_status_idx ON strategies (kind, status, created_at ASC, id ASC)
+    [CREATE TABLE] strategy_versions: CREATE TABLE IF NOT EXISTS strategy_versions ( strategy_id TEXT NOT NULL, version INTEGER NOT NULL, definition_json TEXT NOT NULL, gates_json TEXT NOT NULL, sta
+    [CREATE TABLE] strategy_usage: CREATE TABLE IF NOT EXISTS strategy_usage ( strategy_id TEXT NOT NULL, strategy_version INTEGER NOT NULL, run_ref TEXT NOT NULL, tenant_id TEXT, used_at TEXT NO
+    [CREATE INDEX] strategy_usage_run_ref_idx: CREATE INDEX IF NOT EXISTS strategy_usage_run_ref_idx ON strategy_usage (run_ref, strategy_id)
+    [CREATE INDEX] strategy_usage_strategy_used_idx: CREATE INDEX IF NOT EXISTS strategy_usage_strategy_used_idx ON strategy_usage (strategy_id, used_at ASC)
+--- v0082 0082_referral_trial_extension [catalogue]: 9 statements
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN extension_days INTEGER NOT NULL DEFAULT 7
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN referred_trial_days INTEGER NOT NULL DEFAULT 14
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN max_extensions_per_day INTEGER NOT NULL DEFAULT 3
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN max_extensions_per_month INTEGER NOT NULL DEFAULT 10
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN referral_trial_plan_id TEXT
+    [ALTER TABLE] agent_referral_rules: ALTER TABLE agent_referral_rules ADD COLUMN share_message_template TEXT NOT NULL DEFAULT 'Join me on OpenAIMP — sign up with my link and get a {trialDays}-day f
+    [CREATE TABLE] agent_referral_trial_extensions: CREATE TABLE IF NOT EXISTS agent_referral_trial_extensions ( id TEXT PRIMARY KEY, referrer_user_id TEXT NOT NULL, referred_user_id TEXT NOT NULL, tenant_id TEXT
+    [CREATE INDEX] agent_referral_trial_extensions_referrer_idx: CREATE INDEX IF NOT EXISTS agent_referral_trial_extensions_referrer_idx ON agent_referral_trial_extensions (referrer_user_id, granted_at_ms)
+    [CREATE INDEX] agent_referral_trial_extensions_referred_idx: CREATE INDEX IF NOT EXISTS agent_referral_trial_extensions_referred_idx ON agent_referral_trial_extensions (referred_user_id)
+--- v0086 0086_job_run_records_outcome_facts [catalogue]: 9 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN coded_error TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN origin TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN scanned INTEGER
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN matched INTEGER
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN delivery_states_json TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN pdf_key TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN xlsx_key TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN csv_key TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN report_url TEXT
+--- v0058 0058_product_versions [catalogue]: 31 statements
+    [CREATE TABLE] agent_products: CREATE TABLE IF NOT EXISTS agent_products ( id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, description TEXT, created_at_ms INTEGER NOT NULL, updat
+    [INSERT OR] agent_products: INSERT OR IGNORE INTO agent_products (id, name, kind, description, created_at_ms, updated_at_ms) VALUES ('prod-per-run-stock', 'stock', 'per_run', NULL, 0, 0), 
+    [INSERT OR] agent_products: INSERT OR IGNORE INTO agent_products (id, name, kind, description, created_at_ms, updated_at_ms) SELECT 'prod-sub-' || lower(replace(trim(name), ' ', '-')), MIN
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN product_id TEXT NOT NULL DEFAULT ''
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN segment TEXT NOT NULL DEFAULT 'default'
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN effective_from_ms INTEGER NOT NULL DEFAULT 0
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN effective_to_ms INTEGER
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN billing_period TEXT NOT NULL DEFAULT 'monthly'
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN features_json TEXT
+    [ALTER TABLE] agent_subscription_plans: ALTER TABLE agent_subscription_plans ADD COLUMN stripe_price_id TEXT
+    [UPDATE AGENT_SUBSCRIPTION_PLANS] agent_subscription_plans: UPDATE agent_subscription_plans SET product_id = 'prod-sub-' || lower(replace(trim(name), ' ', '-')), segment = 'default', version = ( SELECT COUNT(*) FROM agen
+    [CREATE UNIQUE] agent_subscription_plans_product_segment_version_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_subscription_plans_product_segment_version_idx ON agent_subscription_plans (product_id, segment, version)
+    [ALTER TABLE] agent_price_catalogue: ALTER TABLE agent_price_catalogue RENAME TO agent_price_catalogue_legacy
+    [CREATE TABLE] agent_price_catalogue: CREATE TABLE agent_price_catalogue ( id TEXT PRIMARY KEY, family TEXT NOT NULL, price_usd REAL NOT NULL, updated_at_ms INTEGER NOT NULL, approval_status TEXT NO
+    [INSERT INTO] agent_price_catalogue: INSERT INTO agent_price_catalogue (id, family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms, product_id, segment, version, effective_f
+    [DROP TABLE] agent_price_catalogue_legacy: DROP TABLE agent_price_catalogue_legacy
+    [CREATE UNIQUE] agent_price_catalogue_product_segment_version_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_price_catalogue_product_segment_version_idx ON agent_price_catalogue (product_id, segment, version)
+    [ALTER TABLE] agent_commercial_accounts: ALTER TABLE agent_commercial_accounts ADD COLUMN segment TEXT NOT NULL DEFAULT 'default'
+    [ALTER TABLE] agent_journal_entries: ALTER TABLE agent_journal_entries ADD COLUMN product_id TEXT
+    [ALTER TABLE] agent_journal_entries: ALTER TABLE agent_journal_entries ADD COLUMN version_id TEXT
+    [ALTER TABLE] agent_journal_entries: ALTER TABLE agent_journal_entries ADD COLUMN price_usd REAL
+    [ALTER TABLE] agent_native_ledger_rows: ALTER TABLE agent_native_ledger_rows ADD COLUMN product_id TEXT
+    [ALTER TABLE] agent_native_ledger_rows: ALTER TABLE agent_native_ledger_rows ADD COLUMN version_id TEXT
+    [ALTER TABLE] agent_native_ledger_rows: ALTER TABLE agent_native_ledger_rows ADD COLUMN price_usd REAL
+    [ALTER TABLE] agent_credit_claims: ALTER TABLE agent_credit_claims ADD COLUMN product_id TEXT
+    [ALTER TABLE] agent_credit_claims: ALTER TABLE agent_credit_claims ADD COLUMN version_id TEXT
+    [ALTER TABLE] agent_credit_claims: ALTER TABLE agent_credit_claims ADD COLUMN price_usd REAL
+    [CREATE TABLE] agent_version_moves: CREATE TABLE IF NOT EXISTS agent_version_moves ( id TEXT PRIMARY KEY, bulk_move_id TEXT, user_id TEXT NOT NULL, product_id TEXT, from_version_id TEXT, to_versio
+    [CREATE UNIQUE] agent_version_moves_bulk_user_idx: CREATE UNIQUE INDEX IF NOT EXISTS agent_version_moves_bulk_user_idx ON agent_version_moves (bulk_move_id, user_id)
+    [CREATE TABLE] agent_bulk_moves: CREATE TABLE IF NOT EXISTS agent_bulk_moves ( id TEXT PRIMARY KEY, product_id TEXT NOT NULL, segment_scope TEXT, target_version_ids_json TEXT NOT NULL, moved_by
+--- v0059 0059_run_ledger [catalogue]: 3 statements
+    [CREATE TABLE] agent_async_jobs: CREATE TABLE IF NOT EXISTS agent_async_jobs ( job_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, session_id TEXT NOT NULL, capability TEXT NOT NULL, display_name
+    [CREATE INDEX] agent_async_jobs_tenant_idx: CREATE INDEX IF NOT EXISTS agent_async_jobs_tenant_idx ON agent_async_jobs (tenant_id, created_at DESC)
+    [ALTER TABLE] agent_reports: ALTER TABLE agent_reports ADD COLUMN linked_job_run_id TEXT
+--- v0060 0060_run_ledger_owner [catalogue]: 3 statements
+    [ALTER TABLE] agent_reports: ALTER TABLE agent_reports ADD COLUMN user_login TEXT
+    [ALTER TABLE] agent_reports: ALTER TABLE agent_reports ADD COLUMN body_r2_key TEXT
+    [CREATE INDEX] agent_reports_tenant_user_idx: CREATE INDEX IF NOT EXISTS agent_reports_tenant_user_idx ON agent_reports (tenant_id, user_login, created_at_ms DESC)
+--- v0062 0062_offer_suppressions_rank [catalogue]: 3 statements
+    [CREATE TABLE] agent_offer_suppressions: CREATE TABLE IF NOT EXISTS agent_offer_suppressions ( login TEXT NOT NULL, trigger TEXT NOT NULL, suppressed_until_ms INTEGER NOT NULL, dismissed_at_ms INTEGER 
+    [ALTER TABLE] agent_products: ALTER TABLE agent_products ADD COLUMN rank INTEGER
+    [UPDATE AGENT_PRODUCTS] agent_products: UPDATE agent_products SET rank = 1 WHERE id = 'prod-free'
+--- v0063 0063_runs_packs [catalogue]: 3 statements
+    [CREATE TABLE] agent_runs_pack_versions: CREATE TABLE IF NOT EXISTS agent_runs_pack_versions ( id TEXT PRIMARY KEY, product_id TEXT NOT NULL, version INTEGER NOT NULL, segment TEXT NOT NULL, runs INTEG
+    [CREATE TABLE] agent_runs_pack_balances: CREATE TABLE IF NOT EXISTS agent_runs_pack_balances ( login TEXT PRIMARY KEY, runs_remaining INTEGER NOT NULL DEFAULT 0, updated_at_ms INTEGER NOT NULL )
+    [CREATE TABLE] agent_runs_pack_drafts: CREATE TABLE IF NOT EXISTS agent_runs_pack_drafts ( id TEXT PRIMARY KEY, user_login TEXT NOT NULL, tenant_id TEXT NOT NULL, email TEXT NOT NULL, version_id TEXT
+--- v0064 0064_free_access_grants [catalogue]: 2 statements
+    [CREATE TABLE] agent_free_access_grants: CREATE TABLE IF NOT EXISTS agent_free_access_grants ( id TEXT PRIMARY KEY, login TEXT NOT NULL, kind TEXT NOT NULL, granted_by TEXT NOT NULL, granted_at_ms INTE
+    [CREATE INDEX] agent_free_access_grants_login_idx: CREATE INDEX IF NOT EXISTS agent_free_access_grants_login_idx ON agent_free_access_grants (login)
+--- v0066 0066_referral_codes [catalogue]: 10 statements
+    [CREATE TABLE] agent_referral_code_rules: CREATE TABLE IF NOT EXISTS agent_referral_code_rules ( id TEXT PRIMARY KEY, product_id TEXT NOT NULL, issuer TEXT NOT NULL, runs_per_code INTEGER NOT NULL, reus
+    [CREATE TABLE] agent_referral_codes: CREATE TABLE IF NOT EXISTS agent_referral_codes ( id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, display_prefix TEXT NOT NULL, rule_id TEXT NOT NULL, prod
+    [CREATE INDEX] agent_referral_codes_rule_idx: CREATE INDEX IF NOT EXISTS agent_referral_codes_rule_idx ON agent_referral_codes (rule_id)
+    [CREATE INDEX] agent_referral_codes_issuer_idx: CREATE INDEX IF NOT EXISTS agent_referral_codes_issuer_idx ON agent_referral_codes (issuer_login)
+    [CREATE TABLE] agent_code_redemptions: CREATE TABLE IF NOT EXISTS agent_code_redemptions ( id TEXT PRIMARY KEY, code_id TEXT NOT NULL, redeemer_login TEXT NOT NULL, redeemer_tenant_id TEXT NOT NULL, 
+    [CREATE INDEX] agent_code_redemptions_code_login_idx: CREATE INDEX IF NOT EXISTS agent_code_redemptions_code_login_idx ON agent_code_redemptions (code_id, redeemer_login)
+    [CREATE INDEX] agent_code_redemptions_login_idx: CREATE INDEX IF NOT EXISTS agent_code_redemptions_login_idx ON agent_code_redemptions (redeemer_login, created_at_ms)
+    [CREATE TABLE] agent_code_redemption_counts: CREATE TABLE IF NOT EXISTS agent_code_redemption_counts ( code_id TEXT NOT NULL, redeemer_login TEXT NOT NULL, redemption_count INTEGER NOT NULL DEFAULT 0, upda
+    [CREATE TABLE] agent_code_run_balances: CREATE TABLE IF NOT EXISTS agent_code_run_balances ( login TEXT PRIMARY KEY, runs_remaining INTEGER NOT NULL DEFAULT 0, updated_at_ms INTEGER NOT NULL )
+    [INSERT OR] agent_referral_code_rules: INSERT OR IGNORE INTO agent_referral_code_rules (id, product_id, issuer, runs_per_code, reusable, expiry_days, attribution_mode, max_redemptions_per_code, max_r
+--- v0053 0053_product_bundles [catalogue]: 6 statements
+    [CREATE TABLE] agent_product_bundles: CREATE TABLE IF NOT EXISTS agent_product_bundles ( id TEXT PRIMARY KEY, name TEXT NOT NULL, member_product_ids TEXT NOT NULL, price_usd REAL NOT NULL, period_da
+    [CREATE TABLE] agent_bundle_purchases: CREATE TABLE IF NOT EXISTS agent_bundle_purchases ( id TEXT PRIMARY KEY, user_id TEXT NOT NULL, tenant_id TEXT NOT NULL, bundle_id TEXT NOT NULL, provider TEXT 
+    [CREATE TABLE] agent_bundle_entitlements: CREATE TABLE IF NOT EXISTS agent_bundle_entitlements ( id TEXT PRIMARY KEY, bundle_purchase_id TEXT NOT NULL, user_id TEXT NOT NULL, tenant_id TEXT NOT NULL, pr
+    [CREATE INDEX] idx_bundle_purchases_user: CREATE INDEX IF NOT EXISTS idx_bundle_purchases_user ON agent_bundle_purchases (user_id)
+    [CREATE INDEX] idx_bundle_entitlements_user: CREATE INDEX IF NOT EXISTS idx_bundle_entitlements_user ON agent_bundle_entitlements (user_id)
+    [CREATE INDEX] idx_bundle_entitlements_purchase: CREATE INDEX IF NOT EXISTS idx_bundle_entitlements_purchase ON agent_bundle_entitlements (bundle_purchase_id)
+--- v0095 0095_mcp_settings_and_jobs [catalogue]: 4 statements
+    [CREATE TABLE] agent_mcp_settings: CREATE TABLE IF NOT EXISTS agent_mcp_settings ( scope_id TEXT NOT NULL, setting_key TEXT NOT NULL, setting_value TEXT NOT NULL, updated_at_ms INTEGER NOT NULL, 
+    [CREATE TABLE] agent_mcp_jobs: CREATE TABLE IF NOT EXISTS agent_mcp_jobs ( id TEXT PRIMARY KEY, owner_login TEXT NOT NULL, tenant_id TEXT, receipt_hash TEXT, capability TEXT NOT NULL, tool_na
+    [CREATE INDEX] agent_mcp_jobs_owner_created_idx: CREATE INDEX IF NOT EXISTS agent_mcp_jobs_owner_created_idx ON agent_mcp_jobs (owner_login, created_at_ms DESC)
+    [CREATE INDEX] agent_mcp_jobs_receipt_created_idx: CREATE INDEX IF NOT EXISTS agent_mcp_jobs_receipt_created_idx ON agent_mcp_jobs (receipt_hash, created_at_ms DESC)
+--- v0096 0096_iaaa_sessions [catalogue]: 7 statements
+    [CREATE TABLE] iaaa_sessions: CREATE TABLE IF NOT EXISTS iaaa_sessions ( id TEXT PRIMARY KEY, internal_user_id TEXT, tenant_id TEXT, provider_issuer TEXT, provider_subject TEXT, login TEXT, 
+    [CREATE INDEX] iaaa_sessions_internal_user_id_idx: CREATE INDEX IF NOT EXISTS iaaa_sessions_internal_user_id_idx ON iaaa_sessions (internal_user_id)
+    [CREATE TABLE] iaaa_identity_bindings: CREATE TABLE IF NOT EXISTS iaaa_identity_bindings ( issuer TEXT NOT NULL, subject TEXT NOT NULL, internal_user_id TEXT NOT NULL, created_at_ms INTEGER NOT NULL,
+    [CREATE INDEX] iaaa_identity_bindings_internal_user_id_idx: CREATE INDEX IF NOT EXISTS iaaa_identity_bindings_internal_user_id_idx ON iaaa_identity_bindings (internal_user_id)
+    [CREATE TABLE] iaaa_identity_aliases: CREATE TABLE IF NOT EXISTS iaaa_identity_aliases ( alias_key TEXT PRIMARY KEY, internal_user_id TEXT NOT NULL, kind TEXT NOT NULL, created_at_ms INTEGER NOT NUL
+    [CREATE INDEX] iaaa_identity_aliases_internal_user_id_idx: CREATE INDEX IF NOT EXISTS iaaa_identity_aliases_internal_user_id_idx ON iaaa_identity_aliases (internal_user_id)
+    [CREATE TABLE] iaaa_user_login_counts: CREATE TABLE IF NOT EXISTS iaaa_user_login_counts ( internal_user_id TEXT PRIMARY KEY, total_logins INTEGER NOT NULL, total_sessions INTEGER NOT NULL, active_se
+--- v0097 0097_workflow_claims_and_quota [catalogue]: 4 statements
+    [CREATE TABLE] mas_delivery_claims: CREATE TABLE IF NOT EXISTS mas_delivery_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)
+    [CREATE TABLE] user_request_quota_charges: CREATE TABLE IF NOT EXISTS user_request_quota_charges ( tenant_id TEXT NOT NULL, user_login TEXT NOT NULL, window_kind TEXT NOT NULL, window_key TEXT NOT NULL, 
+    [CREATE TABLE] user_request_quota_overrides: CREATE TABLE IF NOT EXISTS user_request_quota_overrides ( id TEXT NOT NULL PRIMARY KEY, tenant_id TEXT NOT NULL, user_login TEXT NOT NULL, window_kind TEXT NOT 
+    [CREATE INDEX] user_request_quota_overrides_scope_idx: CREATE INDEX IF NOT EXISTS user_request_quota_overrides_scope_idx ON user_request_quota_overrides (tenant_id, user_login, window_kind, window_key)
+--- v0098 0098_account_bindings_d1 [catalogue]: 2 statements
+    [CREATE TABLE] account_bindings: CREATE TABLE IF NOT EXISTS account_bindings ( user_login TEXT NOT NULL, broker TEXT NOT NULL, mode TEXT NOT NULL, account_type TEXT NOT NULL, scope TEXT NOT NUL
+    [CREATE TABLE] account_binding_registries: CREATE TABLE IF NOT EXISTS account_binding_registries ( user_login TEXT PRIMARY KEY, registry_json TEXT NOT NULL, updated_at_ms INTEGER NOT NULL, updated_by TEX
+--- v0099 0099_opportunity_scans [catalogue]: 2 statements
+    [CREATE TABLE] mas_opportunity_scans: CREATE TABLE IF NOT EXISTS mas_opportunity_scans ( id TEXT PRIMARY KEY, generated_at TEXT NOT NULL, mode TEXT NOT NULL, model_version TEXT NOT NULL, user_login 
+    [CREATE INDEX] idx_mas_opportunity_scans_generated_at: CREATE INDEX IF NOT EXISTS idx_mas_opportunity_scans_generated_at ON mas_opportunity_scans (generated_at DESC)
+--- v0100 0100_discovery_runs [catalogue]: 2 statements
+    [CREATE TABLE] mas_discovery_runs: CREATE TABLE IF NOT EXISTS mas_discovery_runs ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, status TEXT NOT NULL, user_login TEXT, summary_json TEXT NOT NULL
+    [CREATE INDEX] idx_mas_discovery_runs_created_at: CREATE INDEX IF NOT EXISTS idx_mas_discovery_runs_created_at ON mas_discovery_runs (created_at DESC)
+--- v0101 0101_iaaa_memberships [catalogue]: 4 statements
+    [CREATE TABLE] iaaa_memberships: CREATE TABLE IF NOT EXISTS iaaa_memberships ( id TEXT PRIMARY KEY, internal_user_id TEXT NOT NULL, tenant_id TEXT NOT NULL, role TEXT NOT NULL, status TEXT NOT 
+    [CREATE INDEX] iaaa_memberships_internal_user_id_idx: CREATE INDEX IF NOT EXISTS iaaa_memberships_internal_user_id_idx ON iaaa_memberships (internal_user_id)
+    [CREATE INDEX] iaaa_memberships_tenant_id_idx: CREATE INDEX IF NOT EXISTS iaaa_memberships_tenant_id_idx ON iaaa_memberships (tenant_id)
+    [CREATE TABLE] iaaa_genesis_markers: CREATE TABLE IF NOT EXISTS iaaa_genesis_markers ( tenant_id TEXT NOT NULL, internal_user_id TEXT NOT NULL, granted_to TEXT NOT NULL, roles TEXT NOT NULL, claime
+--- v0102 0102_hunt_run_record_rules_bars [catalogue]: 3 statements
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN rules_json TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT
+    [ALTER TABLE] job_run_records: ALTER TABLE job_run_records ADD COLUMN bars_stale INTEGER
+--- v0103 0103_feed_job_config [catalogue]: 3 statements
+    [CREATE TABLE] agent_feed_job_config: CREATE TABLE IF NOT EXISTS agent_feed_job_config ( key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at_ms INTEGER NOT NULL )
+    [UPDATE UNIFIED_SCHEDULES] unified_schedules: UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-wikipedia'
+    [UPDATE UNIFIED_SCHEDULES] unified_schedules: UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-holdings'
+--- v0104 0104_iaaa_audit_events [catalogue]: 4 statements
+    [CREATE TABLE] iaaa_audit_events: CREATE TABLE IF NOT EXISTS iaaa_audit_events ( seq INTEGER PRIMARY KEY, event_json TEXT NOT NULL, prev_hash TEXT, event_hash TEXT NOT NULL, created_at_ms INTEGE
+    [CREATE INDEX] iaaa_audit_events_tenant_id_idx: CREATE INDEX IF NOT EXISTS iaaa_audit_events_tenant_id_idx ON iaaa_audit_events (tenant_id)
+    [CREATE INDEX] iaaa_audit_events_actor_id_idx: CREATE INDEX IF NOT EXISTS iaaa_audit_events_actor_id_idx ON iaaa_audit_events (actor_id)
+    [CREATE INDEX] iaaa_audit_events_action_idx: CREATE INDEX IF NOT EXISTS iaaa_audit_events_action_idx ON iaaa_audit_events (action)
+--- v0105 0105_iaaa_credentials [catalogue]: 9 statements
+    [CREATE TABLE] iaaa_service_tokens: CREATE TABLE IF NOT EXISTS iaaa_service_tokens ( id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, tenant_id TEXT, service_login TEXT NOT NULL, service_internal_us
+    [CREATE INDEX] iaaa_service_tokens_token_hash_idx: CREATE INDEX IF NOT EXISTS iaaa_service_tokens_token_hash_idx ON iaaa_service_tokens (token_hash)
+    [CREATE INDEX] iaaa_service_tokens_tenant_id_idx: CREATE INDEX IF NOT EXISTS iaaa_service_tokens_tenant_id_idx ON iaaa_service_tokens (tenant_id)
+    [CREATE TABLE] iaaa_api_keys: CREATE TABLE IF NOT EXISTS iaaa_api_keys ( id TEXT PRIMARY KEY, key_hash TEXT NOT NULL, internal_user_id TEXT NOT NULL, tenant_id TEXT, expires_at_ms INTEGER, s
+    [CREATE INDEX] iaaa_api_keys_key_hash_idx: CREATE INDEX IF NOT EXISTS iaaa_api_keys_key_hash_idx ON iaaa_api_keys (key_hash)
+    [CREATE INDEX] iaaa_api_keys_internal_user_id_idx: CREATE INDEX IF NOT EXISTS iaaa_api_keys_internal_user_id_idx ON iaaa_api_keys (internal_user_id)
+    [CREATE TABLE] iaaa_broker_tokens: CREATE TABLE IF NOT EXISTS iaaa_broker_tokens ( id TEXT PRIMARY KEY, internal_user_id TEXT, broker TEXT NOT NULL, token_set_json TEXT NOT NULL, expires_at_ms IN
+    [CREATE INDEX] iaaa_broker_tokens_internal_user_id_idx: CREATE INDEX IF NOT EXISTS iaaa_broker_tokens_internal_user_id_idx ON iaaa_broker_tokens (internal_user_id)
+    [CREATE TABLE] iaaa_agent_access: CREATE TABLE IF NOT EXISTS iaaa_agent_access ( agent_id TEXT PRIMARY KEY, grants_json TEXT NOT NULL, delegation_json TEXT NOT NULL, status TEXT NOT NULL, create
