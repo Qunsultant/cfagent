@@ -37,6 +37,7 @@ import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import type { JobPipelineControl } from "./jobPipelineEngine";
 import {
   createBuiltinStepRegistry,
+  directStepContextFields,
   JobStepRegistry,
   type JobStepContext,
 } from "./jobPipelineSteps";
@@ -714,6 +715,7 @@ async function runGoalStockLegOnGenericNodes(args: {
     now: ctx.now,
     trigger: ctx.trigger,
     runKind: ctx.runKind,
+    ...directStepContextFields("direct"),
   };
   const feed = await registry.resolve("feed.pull")({
     ...base,
@@ -861,6 +863,7 @@ async function runGoalOptionsLegOnEngineNodes(args: {
     now: ctx.now,
     trigger: ctx.trigger,
     runKind: ctx.runKind,
+    ...directStepContextFields("direct"),
   };
   let input: unknown;
   try {
@@ -998,6 +1001,7 @@ export async function runGoalScreenComposition(args: {
     now: ctx.now,
     trigger: ctx.trigger,
     runKind: ctx.runKind,
+    ...directStepContextFields("direct"),
   };
   let input: unknown = prior;
   let output: unknown;

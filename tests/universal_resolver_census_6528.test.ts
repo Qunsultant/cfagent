@@ -818,6 +818,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/etradeExecutionGate.ts", "resolveEtradeAuthorizerDid", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/config/stepExecutionPolicy.ts", "resolveStepExecutionConfig", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
   ["src/services/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
@@ -1499,10 +1500,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
     //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
     //  #7146 moves 641 → 642 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
-    //  Merged 639 → 643 (main +3, #7174 +1). Implied copies at the seeded total:
-    //  643 − 318 = 325 … 643 − 283 = 360
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(325);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(360);
+    //  Merged 639 → 643 (main +3, #7174 +1).
+    //  #5781 moves 643 → 644 with ONE new row (`resolveStepExecutionConfig`, the platform-wide per-step config resolver replacing the payment-only mapping).
+    //  Implied copies at the seeded total: 644 − 318 = 326 … 644 − 283 = 361
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(326);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(361);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1563,12 +1565,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(643);
+    expect(baselineTotal).toBe(644);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(609);
+    expect(byKind.get("standalone")).toBe(610); // #5781: + resolveStepExecutionConfig
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
