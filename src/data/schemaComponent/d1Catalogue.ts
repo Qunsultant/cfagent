@@ -29,6 +29,7 @@
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
  * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 schema entries (1 table + 2 indexes), 566 → 569.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7223 adds migration 0111's 3 schema entries (2 tables + 1 index), 566 → 569.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -7201,6 +7202,25 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   binding_scope TEXT,
   binding_source TEXT,
   created_at TEXT NOT NULL,
+    // Issue #7223 (#6935 S7 pre-work) — the autopilot envelope on D1
+    // (migration 0111). Same columns as the DO table mas_autopilot
+    // (key, value, updated_at); the table starts EMPTY: no rows are
+    // seeded, copied, or backfilled from the DO store.
+    //
+    // CUTOVER EDGE (named): on first D1 cutover the live autopilot
+    // envelope resets to defaults — kill switch OFF, limits default,
+    // ordersToday 0, peakEquity null, running false — because the D1
+    // row does not exist yet. The operator must verify/re-apply the
+    // envelope after deploy; until then an autonomous copilot steers
+    // HITL (orchestrator.ts reads apState.running/killSwitch every
+    // turn). New state writes here natively via the D1 adapter, and
+    // old DO rows stay where they are, vacated, never authoritative.
+    code: "schema.d1.mas_autopilot.create_table",
+    plane: "d1",
+    table: "mas_autopilot",
+    statement: `CREATE TABLE IF NOT EXISTS mas_autopilot (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
   updated_at TEXT NOT NULL
 )`,
     kind: "schema",
@@ -7214,6 +7234,45 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     table: "mas_trades",
     index: "mas_trades_created_at_idx",
     statement: `CREATE INDEX IF NOT EXISTS mas_trades_created_at_idx ON mas_trades (created_at DESC)`,
+    // Issue #7223 (#6935 S7 pre-work) — the signed policy-verdict
+    // ledger on D1 (migration 0111). Same 26 columns as the DO table
+    // mas_policy_verdicts, binding columns included (broker,
+    // account_type, account_id, binding_scope, binding_source — the
+    // DO table gains them via remainder-catalogue ALTERs; the D1
+    // table carries them from creation). The table starts EMPTY: no
+    // rows are seeded, copied, or backfilled — the control center
+    // shows no recent verdicts until new evaluations record.
+    code: "schema.d1.mas_policy_verdicts.create_table",
+    plane: "d1",
+    table: "mas_policy_verdicts",
+    statement: `CREATE TABLE IF NOT EXISTS mas_policy_verdicts (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  action TEXT NOT NULL,
+  quantity REAL NOT NULL,
+  notional REAL,
+  mode TEXT NOT NULL,
+  dry_run INTEGER NOT NULL DEFAULT 0,
+  passed INTEGER NOT NULL,
+  execution_allowed INTEGER NOT NULL,
+  requires_approval INTEGER NOT NULL,
+  binding_rule TEXT,
+  detail TEXT NOT NULL,
+  limits_json TEXT NOT NULL,
+  projections_json TEXT NOT NULL,
+  findings_json TEXT NOT NULL,
+  signature TEXT NOT NULL,
+  signing_key_id TEXT NOT NULL,
+  proposer_did TEXT NOT NULL,
+  authorizer_did TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  broker TEXT,
+  account_type TEXT,
+  account_id TEXT,
+  binding_scope TEXT,
+  binding_source TEXT
+)`,
     kind: "schema",
     form: "literal",
   },
@@ -7226,6 +7285,14 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     table: "mas_trades",
     index: "mas_trades_status_idx",
     statement: `CREATE INDEX IF NOT EXISTS mas_trades_status_idx ON mas_trades (status, created_at DESC)`,
+    // Issue #7223 (#6935 S7 pre-work) — the verdict ledger's
+    // created-at index (migration 0111): the control-center
+    // newest-first read (listRecent) orders by created_at.
+    code: "schema.d1.mas_policy_verdicts.create_index_idx_mas_policy_verdicts_created",
+    plane: "d1",
+    table: "mas_policy_verdicts",
+    index: "idx_mas_policy_verdicts_created",
+    statement: `CREATE INDEX IF NOT EXISTS idx_mas_policy_verdicts_created ON mas_policy_verdicts (created_at DESC)`,
     kind: "schema",
     form: "literal",
   },
@@ -8079,6 +8146,13 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.mas_trades.create_table",
     "schema.d1.mas_trades.create_index_mas_trades_created_at_idx",
     "schema.d1.mas_trades.create_index_mas_trades_status_idx",
+  // Issue #7223 (#6935 S7 pre-work) — the autopilot envelope +
+  // signed policy-verdict ledger on D1 (2 tables + 1 index):
+  // 3 statements.
+  111: [
+    "schema.d1.mas_autopilot.create_table",
+    "schema.d1.mas_policy_verdicts.create_table",
+    "schema.d1.mas_policy_verdicts.create_index_idx_mas_policy_verdicts_created",
   ],
 };
 

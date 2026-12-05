@@ -3120,6 +3120,56 @@ export const agentReportConfirmations = sqliteTable("mas_report_confirmations", 
 });
 
 /**
+ * Issue #7223 (#6935 S7 pre-work, migration 0111) — the D1 home of
+ * the autopilot envelope (`mas_autopilot`, same columns as the DO
+ * table). One server-owned KV row: the envelope (running, kill
+ * switch, limits, daily order budget, peak equity) as a JSON blob.
+ * The table starts EMPTY: no backfill — on first D1 cutover the live
+ * envelope resets to defaults until the operator re-applies it.
+ */
+export const agentAutopilotState = sqliteTable("mas_autopilot", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/**
+ * Issue #7223 (#6935 S7 pre-work, migration 0111) — the D1 home of
+ * the signed policy-verdict ledger (`mas_policy_verdicts`, same 26
+ * columns as the DO table, binding columns included). Append-only.
+ * The table starts EMPTY: no backfill — the control center shows no
+ * recent verdicts until new evaluations record.
+ */
+export const agentPolicyVerdicts = sqliteTable("mas_policy_verdicts", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  symbol: text("symbol").notNull(),
+  action: text("action").notNull(),
+  quantity: real("quantity").notNull(),
+  notional: real("notional"),
+  mode: text("mode").notNull(),
+  dryRun: integer("dry_run").notNull().default(0),
+  passed: integer("passed").notNull(),
+  executionAllowed: integer("execution_allowed").notNull(),
+  requiresApproval: integer("requires_approval").notNull(),
+  bindingRule: text("binding_rule"),
+  detail: text("detail").notNull(),
+  limitsJson: text("limits_json").notNull(),
+  projectionsJson: text("projections_json").notNull(),
+  findingsJson: text("findings_json").notNull(),
+  signature: text("signature").notNull(),
+  signingKeyId: text("signing_key_id").notNull(),
+  proposerDid: text("proposer_did").notNull(),
+  authorizerDid: text("authorizer_did").notNull(),
+  createdAt: text("created_at").notNull(),
+  broker: text("broker"),
+  accountType: text("account_type"),
+  accountId: text("account_id"),
+  bindingScope: text("binding_scope"),
+  bindingSource: text("binding_source"),
+});
+
+/**
  * Issue #4116 — the D1 projection of the DO mas_async_jobs ledger.
  * One row per async job (natural key job_id), mirroring the DO
  * columns the Workflow Runs read consumes, plus the tenant that

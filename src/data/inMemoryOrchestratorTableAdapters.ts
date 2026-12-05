@@ -8,6 +8,18 @@
  * sweep's strict cutoff comparison, newest-first orderings
  * (with insertion order breaking timestamp ties, matching
  * the DO's rowid order for equal keys).
+ *
+ * Issue #7224 (CORRECTED 2026-12-05 ~08:46 EST, Mars): the
+ * in-memory adapters stay part of production code under src/,
+ * as the ports' in-memory implementation — what changes is how
+ * they are SELECTED. They are selected ONLY through the
+ * externalized in-memory-mode managed setting (see
+ * src/config/inMemoryProcessingMode.ts), OFF by default, read
+ * only by the composition root (src/data/createAutopilotPorts.ts
+ * for these two ports). No code path may select them silently
+ * or by default; an unbound store with the mode off fails
+ * closed (or falls back to the real store via the #6609 lever),
+ * never to in-memory.
  */
 import type {
   AutopilotStatePort,
@@ -25,11 +37,11 @@ import type {
 
 export class InMemoryAutopilotStateStore implements AutopilotStatePort {
   private readonly values = new Map<string, string>();
-  ensureSchema(): void {}
-  getValue(key: string): string | null {
+  async ensureSchema(): Promise<void> {}
+  async getValue(key: string): Promise<string | null> {
     return this.values.get(key) ?? null;
   }
-  putValue(key: string, value: string): void {
+  async putValue(key: string, value: string): Promise<void> {
     this.values.set(key, value);
   }
 }
@@ -41,14 +53,14 @@ interface StoredVerdict extends PolicyVerdictInsert {
 export class InMemoryPolicyVerdictStore implements PolicyVerdictPort {
   private readonly rows: StoredVerdict[] = [];
   private seq = 0;
-  ensureSchema(): void {}
-  insertVerdict(row: PolicyVerdictInsert): void {
+  async ensureSchema(): Promise<void> {}
+  async insertVerdict(row: PolicyVerdictInsert): Promise<void> {
     if (this.rows.some((r) => r.id === row.id)) {
       throw new Error(`UNIQUE constraint failed: mas_policy_verdicts.id`);
     }
     this.rows.push({ ...row, seq: this.seq++ });
   }
-  listRecent(limit: number): PolicyVerdictRecentRow[] {
+  async listRecent(limit: number): Promise<PolicyVerdictRecentRow[]> {
     return [...this.rows]
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.seq - a.seq))
       .slice(0, limit)

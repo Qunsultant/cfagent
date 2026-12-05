@@ -2081,6 +2081,18 @@ export const MIGRATION_0110_REPORT_CONFIRMATIONS: DataMigration = {
 export const MIGRATION_0111_TRADES: DataMigration = {
   version: 111,
   name: "0111_trades",
+/**
+ * Issue #7223 (#6935 S7 pre-work) — the D1 home of the autopilot
+ * envelope (mas_autopilot) and the signed policy-verdict ledger
+ * (mas_policy_verdicts). Both tables start EMPTY: no backfill from
+ * the DO store. CUTOVER EDGE: the live autopilot envelope resets to
+ * defaults on first D1 cutover (kill switch OFF, limits default,
+ * ordersToday 0, peakEquity null, running false) — the operator must
+ * verify/re-apply the envelope after deploy.
+ */
+export const MIGRATION_0111_AUTOPILOT_HOME: DataMigration = {
+  version: 111,
+  name: "0111_autopilot_home",
   sql: d1MigrationSql(111),
 };
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
@@ -2194,6 +2206,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0109_D1_REFERENTIAL_SPINE,
   MIGRATION_0110_REPORT_CONFIRMATIONS,
   MIGRATION_0111_TRADES,
+  MIGRATION_0111_AUTOPILOT_HOME,
 ];
 
 function splitStatements(sqlText: string): string[] {

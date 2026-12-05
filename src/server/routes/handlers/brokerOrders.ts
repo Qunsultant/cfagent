@@ -559,7 +559,7 @@ export async function handleBrokerOrderRoutes(
           // which account the refused execution belonged to.
           ...accountBindingAuditFields(resolvedBinding),
         });
-        if (ctx.getAutopilotState().running) {
+        if ((await ctx.getAutopilotState()).running) {
           return Response.json(
             { error: "Autopilot policy check could not be completed; refusing to execute while autopilot is running." },
             { status: 503 },

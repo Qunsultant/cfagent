@@ -25,7 +25,7 @@
 
 import type { TradingMode } from "../../../config/modeSwitch";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
+import { createAutopilotPorts } from "../../../data/createAutopilotPorts";
 import type { AgentName, Env } from "../../../types";
 import type { SqlStorage } from "../../../orm";
 import {
@@ -70,8 +70,8 @@ export interface AutopilotRouteDeps {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  getAutopilotState(): AutopilotState;
-  writeAutopilotState(patch: Record<string, unknown>): AutopilotState;
+  getAutopilotState(): Promise<AutopilotState>;
+  writeAutopilotState(patch: Record<string, unknown>): Promise<AutopilotState>;
   /** Policy-verdict pipeline (owner: OrchestratorAgent). Never inlined here. */
   evaluateAndRecordAutopilotVerdict(params: {
     userLogin: string;
@@ -110,14 +110,14 @@ export async function handleAutopilotRoutes(
   // ---------------------------------------------------------------------
   if (path.endsWith("/autopilot") && request.method === "GET") {
     try {
-      const state = deps.getAutopilotState();
+      const state = await deps.getAutopilotState();
       let recentVerdicts: Array<Record<string, unknown>> = [];
       try {
-        // Issue #2359 (#1976 step 4d): the read serves through
-        // the policy-verdict port (same projection, same
-        // newest-first order) instead of raw SQL.
-        recentVerdicts = createOrchestratorTablePorts((deps.ensureTables?.() as any) as never)
-          .verdicts.listRecent(25) as unknown as Array<Record<string, unknown>>;
+        // Issue #7223: the read serves through the D1-first
+        // autopilot ports (same projection, same newest-first
+        // order) instead of the DO-only family root.
+        recentVerdicts = (await createAutopilotPorts(deps.env ?? {}, (deps.ensureTables?.() as any) as never)
+          .verdicts.listRecent(25)) as unknown as Array<Record<string, unknown>>;
       } catch {
         recentVerdicts = [];
       }
@@ -165,7 +165,7 @@ export async function handleAutopilotRoutes(
       if (typeof body.running !== "boolean") {
         return Response.json({ error: "running (boolean) is required" }, { status: 400 });
       }
-      const next = deps.writeAutopilotState({ running: body.running });
+      const next = await deps.writeAutopilotState({ running: body.running });
       deps.audit("autopilot.state_changed", "trading", {
         running: next.running,
         by: request.headers.get("x-user-login") || sessionId || "unknown",
@@ -183,7 +183,7 @@ export async function handleAutopilotRoutes(
       const reason = active
         ? String(body.reason || "Emergency stop from the autopilot control center").slice(0, 200)
         : null;
-      const next = deps.writeAutopilotState({ killSwitch: active, killSwitchReason: reason });
+      const next = await deps.writeAutopilotState({ killSwitch: active, killSwitchReason: reason });
       deps.audit("autopilot.kill_switch", "trading", { active, reason });
       return Response.json(next);
     } catch (err) {
@@ -195,7 +195,7 @@ export async function handleAutopilotRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const limits = normalizeAutopilotLimits(body?.limits ?? body);
-      const next = deps.writeAutopilotState({ limits });
+      const next = await deps.writeAutopilotState({ limits });
       deps.audit("autopilot.limits_updated", "trading", { limits });
       return Response.json(next);
     } catch (err) {

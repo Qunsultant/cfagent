@@ -23,7 +23,7 @@ import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
 } from "../../services/stockCopilotLedger";
-import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
+import { createAutopilotPorts } from "../../data/createAutopilotPorts";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import {
   createStockCopilotActivityPort,
@@ -281,19 +281,29 @@ function normalizeDoorAutopilotLimits(
   };
 }
 
-function readDoorAutopilotRaw(sql: StockCopilotStoreSqlExecutor): Record<string, unknown> {
+async function readDoorAutopilotRaw(
+  env: Env,
+  sql: StockCopilotStoreSqlExecutor,
+): Promise<Record<string, unknown>> {
   try {
-    const port = createOrchestratorTablePorts(sql as never).autopilot;
-    port.ensureSchema();
-    const raw = port.getValue(AUTOPILOT_DOOR_STATE_KEY);
+    // Issue #7223: the door reads the SAME envelope row as the
+    // OrchestratorAgent (AUTOPILOT_DOOR_STATE_KEY is autopilot_state_v1),
+    // so it resolves through the D1-first autopilot ports — the door
+    // and the agent must see the same envelope after cutover.
+    const port = createAutopilotPorts(env, sql as never).autopilot;
+    await port.ensureSchema();
+    const raw = await port.getValue(AUTOPILOT_DOOR_STATE_KEY);
     return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
   } catch {
     return {};
   }
 }
 
-export function readDoorAutopilotSnapshot(sql: StockCopilotStoreSqlExecutor): StockCopilotAutopilotSnapshot {
-  const raw = readDoorAutopilotRaw(sql);
+export async function readDoorAutopilotSnapshot(
+  env: Env,
+  sql: StockCopilotStoreSqlExecutor,
+): Promise<StockCopilotAutopilotSnapshot> {
+  const raw = await readDoorAutopilotRaw(env, sql);
   const today = new Date().toISOString().slice(0, 10);
   const storedDate = typeof raw.ordersDate === "string" ? raw.ordersDate : today;
   const running = Boolean(raw.running);
@@ -309,12 +319,13 @@ export function readDoorAutopilotSnapshot(sql: StockCopilotStoreSqlExecutor): St
   };
 }
 
-function writeDoorAutopilotState(
+async function writeDoorAutopilotState(
+  env: Env,
   sql: StockCopilotStoreSqlExecutor,
   patch: Record<string, unknown>,
-): StockCopilotAutopilotSnapshot {
-  const raw = readDoorAutopilotRaw(sql);
-  const current = readDoorAutopilotSnapshot(sql);
+): Promise<StockCopilotAutopilotSnapshot> {
+  const raw = await readDoorAutopilotRaw(env, sql);
+  const current = await readDoorAutopilotSnapshot(env, sql);
   const updatedAt = new Date().toISOString();
   const next = {
     ...raw,
@@ -328,9 +339,9 @@ function writeDoorAutopilotState(
     updatedAt,
   };
   try {
-    const port = createOrchestratorTablePorts(sql as never).autopilot;
-    port.ensureSchema();
-    port.putValue(AUTOPILOT_DOOR_STATE_KEY, JSON.stringify(next), updatedAt);
+    const port = createAutopilotPorts(env, sql as never).autopilot;
+    await port.ensureSchema();
+    await port.putValue(AUTOPILOT_DOOR_STATE_KEY, JSON.stringify(next), updatedAt);
   } catch {
     // Best-effort persistence when mock SQL is used in unit tests
   }
@@ -347,18 +358,19 @@ function writeDoorAutopilotState(
   };
 }
 
-export function resolveCopilotChatExecutionMode(opts: {
+export async function resolveCopilotChatExecutionMode(opts: {
   readSettingRaw?: ((key: string) => string | null) | undefined;
   env?: Partial<Env>;
   sql?: StockCopilotStoreSqlExecutor;
   autopilotRunning?: boolean;
-}): CopilotChatExecutionMode {
+}): Promise<CopilotChatExecutionMode> {
   const settingVal = opts.readSettingRaw?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY)?.trim().toLowerCase();
   if (settingVal === "autonomous" || settingVal === "hitl") {
     return settingVal;
   }
   if (opts.sql) {
-    const raw = readDoorAutopilotRaw(opts.sql);
+    // Issue #7223: the door envelope read is async now (D1-first ports).
+    const raw = await readDoorAutopilotRaw((opts.env ?? {}) as Env, opts.sql);
     if (raw.chatExecutionMode === "autonomous" || raw.chatExecutionMode === "hitl") {
       return raw.chatExecutionMode;
     }
@@ -566,8 +578,8 @@ export async function getStockCopilotStatusViaDoor(
     env: deps.env,
   });
   const rsiMode = rsiModeState.effective;
-  const autopilot = readDoorAutopilotSnapshot(deps.sql);
-  const copilotExecutionMode = resolveCopilotChatExecutionMode({
+  const autopilot = await readDoorAutopilotSnapshot(deps.env, deps.sql);
+  const copilotExecutionMode = await resolveCopilotChatExecutionMode({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
     sql: deps.sql,
@@ -781,7 +793,7 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (typeof input.autopilotRunning === "boolean") {
-    writeDoorAutopilotState(deps.sql, { running: input.autopilotRunning });
+    await writeDoorAutopilotState(deps.env, deps.sql, { running: input.autopilotRunning });
     if (typeof input.paused !== "boolean") {
       control.setControl({
         userLogin: login,
@@ -800,7 +812,7 @@ export async function controlStockCopilotViaDoor(
     const reason = input.killSwitch
       ? String(input.killSwitchReason || "Emergency stop triggered via Stock Copilot chat").slice(0, 200)
       : null;
-    writeDoorAutopilotState(deps.sql, {
+    await writeDoorAutopilotState(deps.env, deps.sql, {
       killSwitch: input.killSwitch,
       killSwitchReason: reason,
     });
@@ -820,12 +832,12 @@ export async function controlStockCopilotViaDoor(
   }
 
   if (input.autopilotLimits !== undefined && typeof input.autopilotLimits === "object" && input.autopilotLimits !== null) {
-    const currentSnap = readDoorAutopilotSnapshot(deps.sql);
+    const currentSnap = await readDoorAutopilotSnapshot(deps.env, deps.sql);
     const mergedLimits = normalizeDoorAutopilotLimits({
       ...currentSnap.limits,
       ...input.autopilotLimits,
     });
-    writeDoorAutopilotState(deps.sql, { limits: mergedLimits });
+    await writeDoorAutopilotState(deps.env, deps.sql, { limits: mergedLimits });
     deps.audit?.("stock_copilot.control_autopilot_limits_via_door", "orchestrator", {
       userLogin: login,
       limits: mergedLimits,
@@ -834,7 +846,7 @@ export async function controlStockCopilotViaDoor(
 
   if (input.copilotExecutionMode === "hitl" || input.copilotExecutionMode === "autonomous") {
     deps.writeSetting?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, input.copilotExecutionMode);
-    writeDoorAutopilotState(deps.sql, { chatExecutionMode: input.copilotExecutionMode });
+    await writeDoorAutopilotState(deps.env, deps.sql, { chatExecutionMode: input.copilotExecutionMode });
     deps.audit?.("stock_copilot.control_chat_execution_mode_via_door", "orchestrator", {
       userLogin: login,
       copilotExecutionMode: input.copilotExecutionMode,
@@ -871,8 +883,8 @@ export async function controlStockCopilotViaDoor(
     env: deps.env,
   });
   const pauseUntil = deps.readSettingRaw?.("stock_copilot:pause_until") ?? null;
-  const autopilot = readDoorAutopilotSnapshot(deps.sql);
-  const copilotExecutionMode = resolveCopilotChatExecutionMode({
+  const autopilot = await readDoorAutopilotSnapshot(deps.env, deps.sql);
+  const copilotExecutionMode = await resolveCopilotChatExecutionMode({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
     sql: deps.sql,
