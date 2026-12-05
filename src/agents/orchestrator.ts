@@ -2979,8 +2979,10 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/autopilot.ts (openNotionalForSymbol);
-  private openNotionalForSymbol(symbol: string): number | null {
-    return openNotionalForSymbol(undefined, undefined, this.autopilotContext(), symbol);
+  // async since #7221 — the notional reads the D1 trades home
+  // through the port, scoped by the caller's session key + login.
+  private async openNotionalForSymbol(symbol: string, sessionId: string, userLogin: string): Promise<number | null> {
+    return openNotionalForSymbol(undefined, undefined, this.autopilotContext(), symbol, sessionId, userLogin);
   }
 
   // Issue #992: extracted to ./orchestrator/autopilot.ts (evaluateAndRecordAutopilotVerdict);
