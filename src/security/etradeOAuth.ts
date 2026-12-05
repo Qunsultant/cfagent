@@ -353,16 +353,18 @@ export async function listTokenFamilyEntries(
 /**
  * Issue #2436 (#1976 step 5e): the #1245 renewal single-flight
  * CLAIM — the named ClaimPort's consume contract (Q-6). The
- * claim is not token storage (5c's ruling): it stays on the DO
- * ClaimPort (src/data/createBucketPorts.ts) BY DESIGN, in
- * every composition — D1 has no atomic compare-and-swap, and
- * the single-flight needs the DO consume op's atomicity.
- * (The flag-off direct funnel claim is gone in #7126; the
- * bucket-ports claim is the same DO, same bucket, same key,
- * same value, same TTL.) The outcomes stay the caller's,
- * distinctly: "duplicate" → serve the tokens already read;
- * "unavailable" → fail OPEN to the pre-#1245 behaviour
- * (renewETradeAccessToken).
+ * claim is not token storage (5c's ruling): it moved to the
+ * D1 ClaimPort (src/data/createBucketPorts.ts, #7195) — D1's
+ * atomic primitive is batch() through the transaction
+ * aspect (src/aspects/transactionAspect.ts), and the claim
+ * is one batch unit (DELETE any expired claim, then INSERT
+ * ... ON CONFLICT DO NOTHING), so two concurrent renewals
+ * cannot both win. (The flag-off direct funnel claim is
+ * gone in #7126; the bucket-ports claim is the same D1
+ * table, same bucket, same key, same value, same TTL.)
+ * The outcomes stay the caller's, distinctly: "duplicate"
+ * → serve the tokens already read; "unavailable" → fail
+ * OPEN to the pre-#1245 behaviour (renewETradeAccessToken).
  */
 async function claimRenewalLock(
   env: Env,
@@ -952,7 +954,7 @@ export async function renewETradeAccessToken(
   // 23:00 cron, the manual renew trigger, the preflight, and on-auth
   // renewal all enter here; two overlapping renewals would present
   // the same stored pair upstream and race their writes. The claim
-  // rides the SessionStore DO's atomic consume op (120s TTL).
+  // rides the D1 ClaimPort's atomic batch() (120s TTL, #7195).
   const lockKey = `etrade:renew-lock:${envConfig.name}:${userLogin.toLowerCase()}`;
   const claim = await claimRenewalLock(env, lockKey);
   if (claim === "duplicate") {

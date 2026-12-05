@@ -38,6 +38,7 @@
  */
 import {
   createBucketPorts,
+  d1ClaimPortFromEnv,
   isBucketPortsEnabled,
 } from "../data/createBucketPorts";
 import {
@@ -96,10 +97,11 @@ export async function registerDraftOwner(
   // Issue #2436 (#1976 step 5e): the registration claim is
   // the named ClaimPort's consume contract. When
   // BUCKET_PORTS_ENABLED is on it composes through
-  // src/data/createBucketPorts.ts; off, the direct funnel
-  // claim below serves, unchanged. The three outcomes are
-  // never collapsed: "unavailable" stays a loud routing
-  // failure, distinct from "duplicate".
+  // src/data/createBucketPorts.ts (the D1 ClaimPort since
+  // #7195); off, the direct funnel claim below serves,
+  // unchanged. The three outcomes are never collapsed:
+  // "unavailable" stays a loud routing failure, distinct
+  // from "duplicate".
   const key = `${DRAFT_OWNER_KEY_PREFIX}${draftId}`;
   const outcome = isBucketPortsEnabled(env)
     ? await createBucketPorts(env).claims.consume(
@@ -131,16 +133,28 @@ export async function registerDraftOwner(
  * before this registry existed). Never throws.
  */
 export async function resolveDraftOwner(env: Env, draftId: string): Promise<string | null> {
-  // Issue #2436: flag-on resolves through the residual
-  // bucket port's payments bucket; flag-off is the direct
-  // funnel composition below. Never throws either way.
-  const kv = isBucketPortsEnabled(env)
-    ? createBucketPorts(env).bucketKv("payments")
-    : createStoreKv({
-        namespace: storeNamespace(env),
-        namespaceName: DRAFT_OWNER_NAMESPACE,
-        legacyFallback: false,
-      });
+  // Issue #2436: flag-off resolves through the direct funnel
+  // composition below. Flag-on (#7195): the registration
+  // claims `draftowner:<draftId>` on the D1 ClaimPort, so
+  // the resolution reads that claim's value from D1 — the
+  // claim IS the record, and the DO payments bucket no
+  // longer carries it. An unbound AGENT_DB reads as null
+  // (fail closed: unknown owner). Never throws either way.
+  if (isBucketPortsEnabled(env)) {
+    const port = d1ClaimPortFromEnv(env);
+    if (!port) return null;
+    const value = await port.getClaim(
+      DRAFT_OWNER_NAMESPACE,
+      `${DRAFT_OWNER_KEY_PREFIX}${draftId}`,
+    );
+    const owner = (value || "").trim();
+    return owner ? owner : null;
+  }
+  const kv = createStoreKv({
+    namespace: storeNamespace(env),
+    namespaceName: DRAFT_OWNER_NAMESPACE,
+    legacyFallback: false,
+  });
   const value = await kv.get(`${DRAFT_OWNER_KEY_PREFIX}${draftId}`);
   const owner = (value || "").trim();
   return owner ? owner : null;

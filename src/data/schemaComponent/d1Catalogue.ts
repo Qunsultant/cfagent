@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 entries, #7223 adds migration 0112's 3 entries (2 tables + 1 index), 566 → 572.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 entries, #7223 adds migration 0112's 3 entries (2 tables + 1 index), 566 → 572; #7195 adds migration 0113's 3 schema entries (2 tables + 1 index), 572 → 575.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -7225,6 +7225,31 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #7195 (#6803 DO-exit slice) — the atomic claim store
+    // on D1 (migration 0113). One row per (bucket, key); the
+    // claim is a single-flight lock, not token storage. `value`
+    // is the claim holder's marker; `expires_at_ms` the claim
+    // deadline (UTC ms) — an expired claim is treated as no
+    // claim and may be overwritten. The PRIMARY KEY makes a
+    // single INSERT ... ON CONFLICT DO NOTHING atomic, and the
+    // single D1 batch() in the D1 ClaimPort serializes
+    // the read-modify-write. Zero data migration: the table
+    // starts empty; the DO ClaimPort's live claims are not
+    // carried over (a claim lives at most 120s).
+    code: "schema.d1.iaaa_claims.create_table",
+    plane: "d1",
+    table: "iaaa_claims",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_claims (
+  bucket TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  expires_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (bucket, key)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     code: "schema.d1.mas_policy_verdicts.create_table",
     plane: "d1",
     table: "mas_policy_verdicts",
@@ -7260,11 +7285,47 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #7195 — index on the claim deadline, for the
+    // expired-claim sweep (a periodic delete of rows whose
+    // deadline has passed, so the table does not grow with
+    // dead claims).
+    code: "schema.d1.iaaa_claims.create_index_iaaa_claims_expires_at_ms_idx",
+    plane: "d1",
+    table: "iaaa_claims",
+    index: "iaaa_claims_expires_at_ms_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_claims_expires_at_ms_idx
+  ON iaaa_claims (expires_at_ms)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     code: "schema.d1.mas_policy_verdicts.create_index_idx_mas_policy_verdicts_created",
     plane: "d1",
     table: "mas_policy_verdicts",
     index: "idx_mas_policy_verdicts_created",
     statement: `CREATE INDEX IF NOT EXISTS idx_mas_policy_verdicts_created ON mas_policy_verdicts (created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
+];
+    // Issue #7195 (#6803 DO-exit slice) — the user email
+    // destination store on D1 (migration 0113). One row per
+    // user login; the destination a user set for delivery
+    // paths (see src/services/userEmailDestination.ts). The
+    // columns carry the record the KvLike store produces
+    // (email, updated_at_ms, updated_by) so the table is
+    // queryable without parsing JSON. Zero data migration:
+    // the table starts empty; destinations are re-set
+    // through the UX.
+    code: "schema.d1.iaaa_user_email_destinations.create_table",
+    plane: "d1",
+    table: "iaaa_user_email_destinations",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_user_email_destinations (
+  user_login TEXT NOT NULL PRIMARY KEY,
+  email TEXT NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  updated_by TEXT NOT NULL
+)`,
     kind: "schema",
     form: "literal",
   },
@@ -8123,11 +8184,16 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.mas_autopilot.create_table",
     "schema.d1.mas_policy_verdicts.create_table",
     "schema.d1.mas_policy_verdicts.create_index_idx_mas_policy_verdicts_created",
+  ],  // #7195 DO-exit slice (2 tables + 1 index); renumbered from 0110.
+  113: [
+    "schema.d1.iaaa_claims.create_table",
+    "schema.d1.iaaa_claims.create_index_iaaa_claims_expires_at_ms_idx",
+    "schema.d1.iaaa_user_email_destinations.create_table",
   ],
 };
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113];
 
 export interface D1MigrationSqlShape {
   /** Text before the first statement: "\n" or "". */

@@ -43,14 +43,12 @@
  *   agent grant backs an invocation through that gate.
  */
 
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
 import { isLoginShaped } from "../../../security/serviceIdentity";
-// NOTE (#7126): sessionStore is used ONLY by the
-// membershipStore fallback below (a #7036 leftover — the
-// Memberships family's wiring, not this slice). Every
-// credential read in this file is D1.
-import { sessionStore } from "../../../security/session";
+// #7195 (#6803 DO-exit): the membershipStore fallback below
+// reads the D1 membership store (#7036); no sessionStore
+// remains in this file. Every credential read here is D1.
+import { wiredMembershipStore } from "../../../security/session";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
@@ -143,9 +141,9 @@ export async function resolveDelegationCaller(
   // store (#7079 rides with this slice); grants/delegations
   // read/write `iaaa_agent_access` (migration 0105) via the
   // D1 credential adapter. An unbound AGENT_DB is a
-  // configuration error, never a DO fallback. (The
-  // membershipStore fallback below is the Memberships
-  // family's wiring — a #7036 leftover, not this slice.)
+  // configuration error, never a DO fallback. (#7195: the
+  // membershipStore fallback below now reads the D1
+  // membership store too — the #7036 leftover is gone.)
   const kv = deps.aliasKv ?? createD1AliasKv(createD1SessionFamilyPorts(deps.env).aliases);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
@@ -157,7 +155,7 @@ export async function resolveDelegationCaller(
   return {
     login,
     internalUserId,
-    membershipStore: deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env)),
+    membershipStore: deps.membershipStore ?? wiredMembershipStore(deps.env),
     delegationStore: deps.delegationStore ?? createKvDelegationStore(d1AgentAccessKv(deps.env)),
     grantStore: deps.grantStore ?? createKvAgentGrantStore(d1AgentAccessKv(deps.env)),
   };

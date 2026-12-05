@@ -802,6 +802,46 @@ export const iaaaUserQuotas = sqliteTable(
 );
 
 /**
+ * Issue #7195 (#6803 DO-exit slice) — the atomic claim store
+ * on D1 (migration 0110). Grain: one row per (bucket, key).
+ * The claim is a single-flight lock, not token storage: `value`
+ * is the holder's marker, `expiresAtMs` the claim deadline
+ * (UTC ms). An expired claim is treated as no claim. The
+ * PRIMARY KEY makes a single INSERT ... ON CONFLICT DO NOTHING
+ * atomic, and the D1 ClaimPort's single batch() serializes
+ * the read-modify-write. Column names match
+ * migration 0110 exactly; the test pins the two together.
+ */
+export const iaaaClaims = sqliteTable(
+  "iaaa_claims",
+  {
+    bucket: text("bucket").notNull(),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+    expiresAtMs: integer("expires_at_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.bucket, t.key] })],
+);
+
+/**
+ * Issue #7195 (#6803 DO-exit slice) — the user email
+ * destination store on D1 (migration 0110). Grain: one row per
+ * user login. The columns carry the record the KvLike store
+ * produces (email, updated_at_ms, updated_by) so the table is
+ * queryable without parsing JSON. Column names match
+ * migration 0110 exactly; the test pins the two together.
+ */
+export const iaaaUserEmailDestinations = sqliteTable(
+  "iaaa_user_email_destinations",
+  {
+    userLogin: text("user_login").notNull().primaryKey(),
+    email: text("email").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+    updatedBy: text("updated_by").notNull(),
+  },
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via

@@ -54,7 +54,9 @@ import {
 } from "../security/authorization";
 import { isPdpEnabled, resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "../security/iaaaMigration";
-import { sessionStore, wiredMembershipStore, wiredPermissionDenialStore } from "../security/session";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "../security/session";
+import { createD1AliasKv } from "../security/d1AliasKv";
+import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
 import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
 import {
   createJobRunRecordAdapter,
@@ -476,7 +478,10 @@ export async function evaluateAgentSchedulePdp(
 
 /** Production PDP deps from the Worker env (alias record + D1 membership store). */
 export function createAgentSchedulePdpDeps(env: Env): AgentSchedulePdpDeps {
-  const store = sessionStore(env);
+  // #7195 (#6803 DO-exit): the principal lookup reads the D1 alias
+  // store (#6989), never the SessionStore DO. An unbound AGENT_DB
+  // is a configuration error, not a DO fallback.
+  const store = createD1AliasKv(createD1SessionFamilyPorts(env).aliases);
   return {
     env,
     isPdpEnabled,
