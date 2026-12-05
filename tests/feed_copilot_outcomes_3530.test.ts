@@ -274,8 +274,8 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
       ensureTables: () => readerSql,
       env,
       audit: () => {},
-      getAutopilotState: () => ({}),
-      writeAutopilotState: (p: any) => p,
+      getAutopilotState: async () => ({}),
+      writeAutopilotState: async (p: any) => p,
       evaluateAndRecordAutopilotVerdict: async () => ({}),
     } as any;
     const res = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/api/autopilot/jobs", { method: "GET" }), new URL("https://agent.internal/api/autopilot/jobs"), "/api/autopilot/jobs", "s");
