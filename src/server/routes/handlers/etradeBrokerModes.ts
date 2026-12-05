@@ -48,8 +48,8 @@ import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { ETradeService } from "../../../services/etrade";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 
-export async function etradePositionsMcpEnvelope(etrade: ETradeService): Promise<Record<string, unknown>> {
-  const { account, positions } = await etrade.fetchPortfolioRemote();
+export async function etradePositionsMcpEnvelope(etrade: ETradeService, sessionId?: string): Promise<Record<string, unknown>> {
+  const { account, positions } = await etrade.fetchPortfolioRemote(undefined, undefined, sessionId);
   const accounts = await etrade.fetchAccountsRemote();
   return {
     account,
@@ -80,7 +80,7 @@ export async function etradeQuoteMcp(args: {
   return quote;
 }
 
-export function etradePreviewLocal(args: {
+export async function etradePreviewLocal(args: {
   etrade: ETradeService;
   symbol: string;
   orderAction: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
@@ -89,7 +89,7 @@ export function etradePreviewLocal(args: {
   limitPrice: number | undefined;
   stopPrice: number | undefined;
   sessionId: string;
-}): unknown {
+}): Promise<unknown> {
   const { etrade, symbol, orderAction, quantity, orderType, limitPrice, stopPrice, sessionId } = args;
   return etrade.previewOrder({
     symbol,

@@ -439,7 +439,7 @@ export async function readMCPResource(
       const resolvedOrm = requireOrm(orm, uri);
       const { ETradeService } = await import("../../services/etrade");
       const etrade = new ETradeService(resolvedOrm, undefined, sessionId);
-      const holdings = etrade.getPositions();
+      const holdings = await etrade.getPositions(sessionId);
       return {
         uri,
         mimeType: "application/json",

@@ -172,8 +172,8 @@ describe("NLQ social brief executor (async)", () => {
     expect(port.writes).toEqual([]);
   });
 
-  it("the sync executor refuses social plans honestly (async port required)", () => {
-    const result = executeNLQQuery(makeOrm(), "session-1", socialPlan("Sync brief."));
+  it("the sync executor refuses social plans honestly (async port required)", async () => {
+    const result = await executeNLQQuery(makeOrm(), "session-1", socialPlan("Sync brief."));
     expect(result.status).toBe("error");
     expect(result.summary).toMatch(/asynchronous/i);
   });

@@ -22,6 +22,7 @@ import {
 import { replaceOrderViaSelectedBroker } from "../../services/brokerOrderReplace";
 import { previewOrderViaSelectedBroker } from "../../services/brokerOrderPreview";
 import { createOrderViaSelectedBroker } from "../../services/brokerOrderCreate";
+import { createTradePorts } from "../../data/createTradePorts";
 
 export interface BrokerOrderCancelToolInput {
   orderId: string;
@@ -44,6 +45,7 @@ export class BrokerOrderCancelCommand
     const result = await cancelOrderViaSelectedBroker({
       env: context.env,
       ...(context.orm ? { orm: context.orm } : {}),
+      trades: createTradePorts(context.env, context.orm),
       userLogin: actingLogin ?? "",
       orderId: input.orderId,
       ...(input.reason ? { reason: input.reason } : {}),

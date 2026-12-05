@@ -319,9 +319,10 @@ function buildOne(
  * Drafts only — no order path is reachable from here.
  */
 export async function generateRepairProposals(
-  etrade: ETradeService
+  etrade: ETradeService,
+  sessionId?: string,
 ): Promise<RepairAnalysis> {
-  const { positions } = etrade.getPositions();
+  const { positions } = await etrade.getPositions(sessionId);
   const chainsBySymbol: Record<string, RepairChainInput | null> = {};
   const equity = positions.filter(
     (p) => p.securityType !== "OPTN" && !p.optionType && p.quantity >= 100

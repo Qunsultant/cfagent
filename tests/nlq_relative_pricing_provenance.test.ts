@@ -91,13 +91,13 @@ describe("#920 NLQ relative pricing provenance", () => {
     const plan = await planNLQ(liveEnv, `buy 10 shares of ${CURATED_ONLY} at 5% below market price`);
     expect(plan.tradingData?.action).toBe("preview_order");
     expect(plan.tradingData?.relativePriceOffsetPercent).toBe(-5);
-    expect(() => executeNLQQuery(orm, sessionId, plan, liveEnv)).toThrow(/live quote unavailable/i);
+    await expect(executeNLQQuery(orm, sessionId, plan, liveEnv)).rejects.toThrow(/live quote unavailable/i);
   });
 
   it("sync execution prices a relative order off the LIVE quote when one exists", async () => {
     vi.spyOn(ETradeService.prototype, "getQuote").mockReturnValue(liveQuote(CURATED_ONLY, 200));
     const plan = await planNLQ(liveEnv, `buy 10 shares of ${CURATED_ONLY} at 5% below market price`);
-    const result = executeNLQQuery(orm, sessionId, plan, liveEnv);
+    const result = await executeNLQQuery(orm, sessionId, plan, liveEnv);
     expect(result.count).toBe(1);
     // 5% below the live $200.00 quote = $190.00 — NOT 5% below any static price.
     expect(result.summary).toContain("190.00");

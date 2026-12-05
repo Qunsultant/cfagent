@@ -751,7 +751,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       expect(plan.agenticPaymentsData?.action).toBe("micropayments_list");
     });
 
-    it("executes wallet status query via executeNLQQuery", () => {
+    it("executes wallet status query via executeNLQQuery", async () => {
       const plan = {
         domain: "agentic_payments" as const,
         operation: "list" as const,
@@ -762,7 +762,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
         limit: 1,
       };
 
-      const result = executeNLQQuery(orm, "session_trader", plan, mockEnv);
+      const result = await executeNLQQuery(orm, "session_trader", plan, mockEnv);
       expect(result.domain).toBe("agentic_payments");
       expect(result.summary).toContain("Agentic Wallet: Balance");
       expect(result.rows.length).toBe(1);
