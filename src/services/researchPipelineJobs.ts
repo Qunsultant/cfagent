@@ -578,41 +578,17 @@ export function buildResearchJobDefinition(
     const existing = (node.executionMode ?? {}) as Record<string, unknown>;
     return { ...node, executionMode: { ...existing, ...override } };
   };
-  // Issue #6355 — the spec-built step params (userLogin, trigger, runId,
-  // sourceId, dataset) ride the step: buildJobConfigFromSpec merged them
-  // into every step via withParams, and replacing them with { runId }
-  // made each handler take its not_configured early return. Analyze
-  // already preserves ...first.params; the four stages below follow the
-  // same precedent.
-  const firstStepParams = (node: Record<string, unknown>): Record<string, unknown> => {
-    const steps = Array.isArray(node.steps) ? (node.steps as Array<Record<string, unknown>>) : [];
-    return (steps[0]?.params ?? {}) as Record<string, unknown>;
-  };
+  // Issue #7214 item 4 — the catalogue declares the real steps, so the
+  // builder no longer rewrites them: buildJobConfigFromSpec already built
+  // each child with its registered step and the merged params (userLogin,
+  // trigger, runId, sourceId, dataset — #6355). This map only adds what
+  // the spec cannot carry: feed/enrich inputs and the per-stage mode
+  // overrides (#5916). Analyze keeps its brokerId/mode params (#5912).
   const children = (rawRoot.children ?? []).map((child) => {
-    if (child.kind === "feed") {
+    if (child.kind === "feed" || child.kind === "enrich") {
       return withStageMode({
         ...child,
         inputs: { sources: [sourceId], datasets: [dataset] },
-        steps: [{ step: RESEARCH_FEED_STEP, params: { ...firstStepParams(child), runId } }],
-      });
-    }
-    if (child.kind === "enrich") {
-      return withStageMode({
-        ...child,
-        inputs: { sources: [sourceId], datasets: [dataset] },
-        steps: [{ step: RESEARCH_ENRICH_STEP, params: { ...firstStepParams(child), runId } }],
-      });
-    }
-    if (child.kind === "generate") {
-      return withStageMode({
-        ...child,
-        steps: [{ step: RESEARCH_GENERATE_STEP, params: { ...firstStepParams(child), runId } }],
-      });
-    }
-    if (child.kind === "deliver") {
-      return withStageMode({
-        ...child,
-        steps: [{ step: RESEARCH_DELIVER_STEP, params: { ...firstStepParams(child), runId } }],
       });
     }
     if (child.kind === "analyze") {

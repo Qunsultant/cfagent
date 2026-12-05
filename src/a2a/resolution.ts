@@ -86,6 +86,11 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
       return login ? `research:${login}` : null;
     },
   },
+  // @deprecated SupraDoc (#7214, decides #7153) — frozen with the class:
+  // no new operations, no new callers. Successor is the SupraDoc engine
+  // (generate) + the one SupraDoc fetch (reads); repointed only when a
+  // SupraDoc A2A surface exists, never in this slice.
+  // superseded by src/supra/supradoc/engine.ts (generate) + src/supra/supradoc/fetch.ts (reads).
   "report-asset": { binding: "REPORT_ASSET_AGENT", instanceName: "default" },
   browser: { binding: "BROWSER_AGENT" },
   slack: { binding: "SLACK_AGENT" },

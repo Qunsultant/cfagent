@@ -93,6 +93,13 @@ export interface ReportAssetMeta {
  * think.lifecycle.start() before any turn). The RPC surface below
  * (generateAsset/getAsset) is unchanged: Think extends Agent, so
  * this.ctx.storage and this.env behave exactly as before.
+ *
+ * @deprecated SupraDoc (#7214, decides #7153) — the class is superseded by
+ * the SupraDoc engine (src/supra/supradoc/engine.ts, generate.apply) for
+ * generation and the one SupraDoc fetch (src/supra/supradoc/fetch.ts,
+ * R2-direct by key) for reads. Frozen: no new features, no new consumers.
+ * The DO binding stays: binding removal is a separate sequenced decision
+ * after the data question is settled, never part of this slice.
  */
 export class ReportAssetAgent extends PortThink {
   /**
@@ -160,6 +167,12 @@ export class ReportAssetAgent extends PortThink {
    * an asset exactly when it carries that pair, so non-asset
    * records sharing the storage are skipped. Metadata only — the
    * listing never loads or returns asset bytes.
+   *
+   * @deprecated SupraDoc (#7214, decides #7153) — superseded for
+   * canonical assets by the D1 read projection (`agentdb.reports.list`,
+   * which reads the canonical mas_reports rows, not this class). Frozen:
+   * no new callers. Kept working because it is the only lister of
+   * pre-migration metadata in this DO instance's storage.
    */
   async listAssets(limit = 50): Promise<ReportAssetMeta[]> {
     const listed = await this.ctx.storage.list();
@@ -216,6 +229,12 @@ export class ReportAssetAgent extends PortThink {
    * as generated assets' user scope; the methods' null failure
    * signal surfaces as an honest failure there, never a success.
    * Returns the collected { text, data } outcome.
+   *
+   * @deprecated SupraDoc (#7214, decides #7153) — the A2A door is
+   * frozen with the class: no new operations, no new callers. The
+   * successor is the SupraDoc engine (generate) + the one SupraDoc
+   * fetch (reads); the door itself is repointed only when a SupraDoc
+   * A2A surface exists, never in this slice.
    */
   async handleA2A(body: unknown, origin: string): Promise<ReportAssetA2AOutcome> {
     void origin; // reserved for per-origin policy (cfpay parity); unused in v1

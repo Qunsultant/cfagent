@@ -66,7 +66,6 @@ import { getOtelJobPipelineObserverDeps } from "../observability/otelJobPipeline
 import { newRunId } from "../services/executionTreeIds";
 import { researchEngineJobId } from "./researchDataPorts";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import type { FeatureFlagPort } from "../features/featureFlagPorts";
 
 /**
  * The per-stage ops the research wrapper exposes.
@@ -100,7 +99,7 @@ export function researchDispatchRefusal(missing: string): Error {
 
 /**
  * Issue #6040 — what a dispatching host must supply: the six real stage bodies
- * AND the whole-run execute the direct-rollback path runs. A literal receipt in
+ * AND the whole-run execute the engine's analyze leg runs. A literal receipt in
  * either slot is the defect this contract removes: a caller cannot reach
  * `dispatchResearchEngineRun` with stage deps and no way to run them.
  */
@@ -117,33 +116,23 @@ export interface ResearchStageVisibility {
   status: "completed" | "failed" | "running" | "pending" | "unknown";
 }
 
-/**
- * Issue #5122 (#5109 Release & ops) — Flagship cutover gate for `research:<runId>`.
- * When false, callers roll back cleanly to the direct pipeline entry.
- */
-export async function isResearchEngineCutoverEnabled(
-  flags?: Pick<FeatureFlagPort, "isEnabled">,
-): Promise<boolean> {
-  if (!flags) return true;
-  // Issue #5915 — inverted on purpose. The engine is the default and the
-  // only supported path; the direct branch exists solely behind the explicit
-  // emergency flag (a declared-incident rollback), so `research_engine_cutover`
-  // is no longer read and ordinary configuration cannot produce
-  // `direct_rollback` (which fabricates stage rows and has no stage control).
-  return !(await flags.isEnabled("research_engine_direct_rollback"));
-}
-
 export interface DispatchResearchEngineInput {
   runId?: string;
   userLogin: string;
-  trigger: "manual" | "scheduled";
+  /**
+   * Issue #7214 item 9 — the dispatch mode, from the platform's five-mode
+   * JobRunTrigger vocab (manual / scheduled / triggered / copilot /
+   * autopilot). The job definition's own trigger parameter stays two-valued
+   * (manual | scheduled) — the dispatch coerces for it below — while the
+   * engine run record carries the full mode.
+   */
+  trigger: JobRunTrigger;
   sql?: SqlStorage;
   d1?: D1Database;
   env?: Record<string, string | undefined>;
   storageMode?: ResearchStorageMode;
   stores?: JobPipelineDeps["stores"];
   runRecorder?: JobRunRecorder;
-  flags?: Pick<FeatureFlagPort, "isEnabled">;
   /**
    * Issue #5975 - the stored per-stage modes (ResearchConfig.stageModes).
    * They win over the deployment default (`RESEARCH_STAGE_MODES`) per stage
@@ -197,11 +186,11 @@ export interface DispatchResearchEngineInput {
 export interface DispatchResearchEngineResult {
   engineJobId: string;
   runId: string;
-  trigger: "manual" | "scheduled";
+  trigger: JobRunTrigger;
   userLogin: string;
   stages: readonly ResearchPipelineStage[];
   stageVisibility: ResearchStageVisibility[];
-  cutoverMode: "engine" | "direct_rollback";
+  cutoverMode: "engine";
   /** Issue #6035 (b) — true when the run executed on the durable residency. */
   durableResidency?: boolean;
   /** The workflow instance carrying the run, when hosted. */
@@ -337,33 +326,6 @@ export async function dispatchResearchEngineRun(
   const runId = input.runId?.trim() || newRunId();
   const engineJobId = researchEngineJobId(runId);
 
-  const cutoverEnabled = await isResearchEngineCutoverEnabled(input.flags);
-  if (!cutoverEnabled) {
-    const outcome = await input.execute({ runId, engineJobId });
-    const stageVisibility: ResearchStageVisibility[] = RESEARCH_PIPELINE_STAGES.map((stageId) => ({
-      stageId,
-      startedAt: null,
-      finishedAt: null,
-      durationMs: null,
-      // Direct rollback has no durable per-stage checkpoint. The enclosing
-      // run window is not evidence that each configured stage completed.
-      status: "unknown",
-    }));
-
-    return {
-      engineJobId,
-      runId,
-      trigger: input.trigger,
-      userLogin: input.userLogin,
-      stages: RESEARCH_PIPELINE_STAGES,
-      stageVisibility,
-      cutoverMode: "direct_rollback",
-      storageMode: input.storageMode ?? config.storageMode,
-      ephemeralFallback: false,
-      outcome,
-    };
-  }
-
   let capturedOutcome: Record<string, unknown> | undefined;
   const baseDeps: ResearchStepDeps = {
     runOodaAnalysis: async (ctx) =>
@@ -440,7 +402,12 @@ export async function dispatchResearchEngineRun(
     resolveResearchEngineAdapters(input);
   const definition = buildResearchJobDefinition(runId, {
     userLogin: input.userLogin,
-    trigger: input.trigger,
+    // Issue #7214 item 9 — the job definition's trigger parameter is
+    // two-valued (manual | scheduled; the binder rejects anything else),
+    // so a copilot / autopilot / triggered dispatch is manual as far as
+    // the job definition and the stages are concerned. The full dispatch
+    // mode rides the engine run record instead (runJob below).
+    trigger: input.trigger === "scheduled" ? "scheduled" : "manual",
     // Issue #5916 — per-stage overrides come from one config value.
     // Issue #5975 - the stored configuration wins over the deployment
     // default, per stage and per axis, so a run started from the settings

@@ -105,7 +105,6 @@ describe("per-class flag resolution (#3827)", () => {
       "goal_workflow",
       "enrichment_alpaca",
       "research_engine_cutover",
-      "research_engine_direct_rollback",
       "schedule_chat",
       "schedule_nlq",
     ]) {

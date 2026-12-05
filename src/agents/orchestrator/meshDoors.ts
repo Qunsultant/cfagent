@@ -2150,6 +2150,10 @@ export async function getTradeApprovalStatusViaDoor(
 // ReportAssetAgent door (#2349) — list + get, per-user instance.
 // Replaces the turn's indirect reach through the report pipeline
 // with a direct typed path to the agent that owns the assets.
+// @deprecated SupraDoc (#7214, decides #7153) — frozen with the class:
+// no new callers; the successor is the SupraDoc engine (generate) + the
+// one SupraDoc fetch (reads) and the D1 read projection (list).
+// superseded by src/supra/supradoc/engine.ts (generate) + src/supra/supradoc/fetch.ts (reads) + the D1 read projection (list).
 // ---------------------------------------------------------------------------
 
 export interface ReportAssetAgentDoorStub {
@@ -2176,6 +2180,11 @@ export interface ReportAssetsDoorResult {
  * the service identity (e.g. via the A2A door) live on the service
  * instance and are not the user's; they are listed only for a
  * turn acting as that identity.
+ *
+ * @deprecated SupraDoc (#7214, decides #7153) — frozen with the class;
+ * no new callers. Successor for canonical assets is the D1 read
+ * projection (`agentdb.reports.list`).
+ * superseded by the D1 read projection (`agentdb.reports.list`).
  */
 export async function listReportAssetsViaDoor(
   env: Env,
@@ -2211,6 +2220,11 @@ function bytesToBase64(bytes: Uint8Array): string {
  * getAsset's null failure signal (no such key, or the store could
  * not be read) becomes an honest typed asset_not_found error —
  * never an empty success.
+ *
+ * @deprecated SupraDoc (#7214, decides #7153) — frozen with the class;
+ * no new callers. Successor is the one SupraDoc fetch
+ * (src/supra/supradoc/fetch.ts, R2-direct by key).
+ * superseded by src/supra/supradoc/fetch.ts (R2-direct by key).
  */
 export async function getReportAssetViaDoor(
   env: Env,
