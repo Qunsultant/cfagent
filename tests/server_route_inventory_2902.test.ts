@@ -538,6 +538,7 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/chains/status",
   "ANY /api/chains/reconcile",
   "ANY /api/jobs/history",
+  "GET /api/jobs",
   "ANY /api/traces",
   "ANY /api/agents/registry",
   "ANY /api/products/catalog",
