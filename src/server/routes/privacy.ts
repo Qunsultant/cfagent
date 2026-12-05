@@ -26,7 +26,10 @@ import { buildAdminOverview } from "../../security/iaaaAdminOverview";
 import { recordAuditEvent } from "../../security/iaaaAudit";
 import { handleChainStatusRoute, handleReconcileChainsRoute } from "../../data/chainStatusRoute";
 import { readChainStatus } from "../../data/createChainSchedulePorts";
-import type { ReconcileReport } from "../../data/chainScheduleProjection";
+import {
+  listD1SynthesizedSourceRecords,
+  reconcileChainSchedulesFromSource,
+} from "../../services/privacyReconcileService";
 import { handleJobHistoryRoute, handleReconcileJobsRoute } from "../../data/shardJobRoute";
 import { createTraceReader, handleMeshTraceRoute } from "../../data/meshTraceRoute";
 import { createShardJobAdapter, readJobHistory } from "../../data/createShardJobPorts";
@@ -324,8 +327,9 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
     // reuses the IAAA admin pattern exactly (requireAuth → wired
     // session → live platform-admin membership, fail-closed, no
     // data on 403). Never auto-run: no boot, deploy, or tick
-    // path calls it. Runs on the shared ScheduledAgent "default"
-    // instance, whose synthesizedSchedules key is authoritative.
+    // path calls it. Reads the D1 synthesized-source home
+    // (agent_synthesized_source, issue #6935 slice 6 D7) and
+    // reconciles the projection from it — no agent call.
     if (path === "/api/chains/reconcile") {
       const session = await requireAuth(request, env);
       let isPlatformAdmin = false;
@@ -346,21 +350,28 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
           return Response.json({ error: "Chain reconciliation unavailable." }, { status: 500 });
         }
       }
-      const sched = actorGateway.stub<{
-        reconcileChainScheduleProjection(
-          tenantId: string,
-          actor?: string,
-        ): Promise<ReconcileReport>;
-      }>((env as any).SCHEDULED_AGENT, "default");
       return handleReconcileChainsRoute({
         session,
         method: request.method,
         isPlatformAdmin,
         tenantId: resolveIaaaTenant(env),
-        // Issue #2426: the operator's login rides to the agent so
+        // Issue #2426: the operator's login rides to the service so
         // the reconcile audit row names its real actor.
-        runReconcile: ({ tenantId, actor }) =>
-          sched.reconcileChainScheduleProjection(tenantId, actor),
+        // Issue #6935 (slice 6, D7): the reconcile runs Worker-side
+        // over the D1 synthesized-source home — no agent stub.
+        runReconcile: async ({ tenantId, actor }) => {
+          const source = await listD1SynthesizedSourceRecords(env, tenantId);
+          if (!source) {
+            return { checked: 0, reconciled: 0, alreadyCurrent: 0, errors: [] };
+          }
+          return reconcileChainSchedulesFromSource(env, {
+            tenantId,
+            actor,
+            records: source.records,
+            provenanceSourceDo: "D1:agent_synthesized_source",
+            sourceErrors: source.errors,
+          });
+        },
       });
     }
 

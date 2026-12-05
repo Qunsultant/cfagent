@@ -9,7 +9,10 @@
  *     - IAAA (`IAAA_DEFAULT_TENANT_ID`, `resolveIaaaTenant`)
  *     - Provider captures (`resolveRunContext`, `resolveCaptureUserLogin`,
  *       and `routes/dataProviders.ts` `CAPTURE_TENANT_ID`)
- *     - Chain-schedule reconciliation (`scheduled-agent.ts`)
+ *     - Chain-schedule reconciliation
+ *       (`src/services/privacyReconcileService.ts`, #6935 slice 6 D7 —
+ *       the agent method delegates to it; the workspace default moved
+ *       with the call from `scheduled-agent.ts`)
  *     - Canonical report seeding (`canonicalReportSeed.ts`)
  *     - Workflow-runs route fallback (`routes/workflowRuns.ts`)
  */
@@ -61,8 +64,16 @@ describe("#5039 single deployment-default tenant", () => {
 
     const scheduledAgentSrc = readSource("src/agents/scheduled-agent.ts");
     expect(scheduledAgentSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
-    expect(scheduledAgentSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
     expect(scheduledAgentSrc).not.toMatch(/tenantId:\s*string\s*=\s*"primary"/);
+
+    // Issue #6935 (slice 6, D7): the chain-schedule reconcile moved
+    // Worker-side — the workspace default is wired in the service now,
+    // not in the agent (the agent method delegates to it).
+    const privacyReconcileSrc = readSource(
+      "src/services/privacyReconcileService.ts",
+    );
+    expect(privacyReconcileSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
+    expect(privacyReconcileSrc).not.toMatch(/workspaceId:\s*"primary"/);
 
     const workflowRunsSrc = readSource("src/server/routes/handlers/workflowRuns.ts");
     expect(workflowRunsSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
