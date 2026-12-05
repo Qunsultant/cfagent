@@ -29,6 +29,10 @@
  *   QUOTES_FEED_ENTRIES filter dataset === "quotes"), that is
  *   "screener". "analysis" retires as a kind name; it is NOT a
  *   SupraDoc type and this engine refuses it by name.
+ * The mapping is the data GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE
+ * below (#7174 — the generate-job contract's type resolution, the
+ * one place a kind names a type); the step resolves through
+ * resolveGenerateJobType, never by a literal in the step.
  * After the vocab consolidation, one name per type and format
  * everywhere — no aliases in code, doc, or tests.
  */
@@ -36,6 +40,8 @@ import type { GenerateReportDocument } from "../../services/generateJobs";
 import {
   SUPRADOC_NO_FAMILY_RESULT,
   SUPRADOC_RENDERER_UNREGISTERED,
+  SUPRADOC_TYPE_MISMATCH,
+  SUPRADOC_TYPE_REQUIRED,
   SUPRADOC_UNKNOWN_FORMAT,
   SUPRADOC_UNKNOWN_TYPE,
   SUPRADOC_UNSUPPORTED_FORMAT,
@@ -71,6 +77,53 @@ export const SUPRADOC_FORMATS = [
   "ux",
   "chat",
 ] as const;
+
+/**
+ * The generate-job kind → SupraDoc type mapping (#7174) — data, not
+ * a literal in the step: the generate-job contract's type resolution.
+ * Both generateJobs kinds are the screener family's report over the
+ * screener's analyzed dataset (grounds in the header above), so both
+ * map to "screener". A kind with no entry here is refused by name by
+ * resolveGenerateJobType — never silently inferred, never a second
+ * mapping elsewhere.
+ */
+export const GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE = {
+  analysis: "screener",
+  "screener-report": "screener",
+} as const satisfies Record<string, SupraDocReportType>;
+
+/**
+ * Resolve the ONE SupraDoc type for a generate job's report kinds.
+ * An empty kind list names no type (refused — a generate job with no
+ * report kinds cannot run); kinds mapping to more than one type are
+ * refused (one run, one type — the engine renders one type per pass).
+ */
+export function resolveGenerateJobType(kinds: readonly string[]): SupraDocReportType {
+  const types = new Set<SupraDocReportType>();
+  for (const kind of kinds) {
+    const type = (GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE as Record<string, string>)[kind];
+    if (!type) {
+      throw new SupraDocError(
+        SUPRADOC_UNKNOWN_TYPE,
+        `Unknown generate report kind "${kind}" — no SupraDoc type is recorded for it (see GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE). Known kinds: ${Object.keys(GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE).join(", ")}.`,
+      );
+    }
+    types.add(type as SupraDocReportType);
+  }
+  if (types.size === 0) {
+    throw new SupraDocError(
+      SUPRADOC_TYPE_REQUIRED,
+      `A generate job's report kinds name no SupraDoc type — the job requests no report kinds, so no type can be resolved from the recorded mapping.`,
+    );
+  }
+  if (types.size > 1) {
+    throw new SupraDocError(
+      SUPRADOC_TYPE_MISMATCH,
+      `A generate job's report kinds map to more than one SupraDoc type (${[...types].join(", ")}) — one run renders one type.`,
+    );
+  }
+  return [...types][0]!;
+}
 
 /** Refuse an unknown report type by name. */
 export function assertSupraDocType(value: unknown): SupraDocReportType {

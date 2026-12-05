@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { GENERATE_FORMATS } from "../src/services/generateJobs";
+import { GENERATE_FORMATS, GENERATE_REPORT_KINDS } from "../src/services/generateJobs";
 import {
+  GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE,
   SUPRADOC_FORMATS,
   SUPRADOC_REPORT_TYPES,
   assertSupraDocFormat,
   assertSupraDocType,
   createSupraDocRegistries,
+  resolveGenerateJobType,
   SUPRADOC_UNKNOWN_FORMAT,
   SUPRADOC_UNKNOWN_TYPE,
 } from "../src/supra/supradoc/registry";
@@ -138,6 +140,30 @@ describe("refusal by name", () => {
     for (const format of SUPRADOC_FORMATS) {
       expect(assertSupraDocFormat(format)).toBe(format);
     }
+  });
+});
+
+describe("the generate-job kind mapping (#7174)", () => {
+  it("maps every generate report kind to a registered SupraDoc type, and nothing else", () => {
+    expect(Object.keys(GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE).sort()).toEqual(
+      [...GENERATE_REPORT_KINDS].sort(),
+    );
+    for (const type of Object.values(GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE)) {
+      expect(SUPRADOC_REPORT_TYPES).toContain(type);
+    }
+  });
+
+  it("resolves both kinds to screener, and refuses an unmapped kind or a mixed-type set by name", () => {
+    expect(resolveGenerateJobType(["analysis"])).toBe("screener");
+    expect(resolveGenerateJobType(["screener-report"])).toBe("screener");
+    expect(resolveGenerateJobType(["analysis", "screener-report"])).toBe(
+      "screener",
+    );
+    expect(() => resolveGenerateJobType(["teaser"])).toThrowError(
+      expect.objectContaining({ code: SUPRADOC_UNKNOWN_TYPE }),
+    );
+    expect(() => resolveGenerateJobType(["teaser"])).toThrowError(/teaser/);
+    expect(() => resolveGenerateJobType([])).toThrowError(/type/);
   });
 });
 

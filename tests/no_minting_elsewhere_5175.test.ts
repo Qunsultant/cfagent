@@ -472,8 +472,10 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Deferred, slice 3 — derived from the report date / the definition:
     // - src/services/scheduledTasks.ts:5614, 5615 —
     //   `iv_collection:${report.date}` (run + generation)
-    // - src/services/generateJobs.ts:812 —
-    //   `pipeline-generate:${def.id}:${document.inputArtifactId}`
+    // - src/services/generateJobs.ts — generationIdForGenerateJob,
+    //   the ONE `pipeline-generate:` mint (#7174): the legacy
+    //   canonical leg and the SupraDoc engine both call it, so the
+    //   idempotency idiom has one home and no second mint site.
     expect(
       countAll(/`(?:iv_collection|pipeline-generate):\$\{/g),
       "iv_collection:/pipeline-generate: templates: a new one is a new deferred-family mint",
