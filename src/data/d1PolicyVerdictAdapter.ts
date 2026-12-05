@@ -1,6 +1,6 @@
 /**
  * Issue #7223 (#6935 S7 pre-work) — the D1 adapter for the signed
- * policy-verdict ledger (`mas_policy_verdicts`, migration 0111). The
+ * policy-verdict ledger (`mas_policy_verdicts`, migration 0112). The
  * async twin of the DO-SQLite port (DoSqlitePolicyVerdictStore): same
  * methods, same projections, same newest-first order — but the rows
  * live in D1, so the Worker can read and write verdicts with no DO sql
@@ -12,7 +12,7 @@ import { desc } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentPolicyVerdicts } from "./drizzleSchema";
 import {
-  MIGRATION_0111_AUTOPILOT_HOME,
+  MIGRATION_0112_AUTOPILOT_HOME,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -31,13 +31,13 @@ export function createD1PolicyVerdictDb(d1: unknown) {
 }
 
 /**
- * Idempotent schema-ensure: applies migration 0111 if unapplied.
+ * Idempotent schema-ensure: applies migration 0112 if unapplied.
  */
 export async function ensurePolicyVerdictSchema(
   db: D1PolicyVerdictDb,
 ): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0111_AUTOPILOT_HOME,
+    MIGRATION_0112_AUTOPILOT_HOME,
   ]);
 }
 

@@ -7,7 +7,7 @@
  *
  * ADR D-0 residency: the four tables' residency is decided per table,
  * not per family. mas_autopilot + mas_policy_verdicts are D1-homed
- * (#7223, migration 0111): the D1 adapters are the primary
+ * (#7223, migration 0112): the D1 adapters are the primary
  * implementations and the DO adapters remain only as the lever-off
  * fallback (D1 is the only home for data; DO rows are legacy data being
  * vacated, never a second home). mas_report_confirmations is D1-homed
