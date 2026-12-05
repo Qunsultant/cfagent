@@ -35,7 +35,7 @@ function ensureColumn(sql: OrchestratorTableSqlExecutor, column: string): void {
 export class DoSqlitePolicyVerdictStore implements PolicyVerdictPort {
   constructor(private readonly sql: OrchestratorTableSqlExecutor) {}
 
-  ensureSchema(): void {
+  async ensureSchema(): Promise<void> {
     this.sql.exec(doTableSql("mas_policy_verdicts"));
     this.sql.exec(doIndexSql("idx_mas_policy_verdicts_created"));
     // Issue #5100 (F3 of #5094): the binding columns, added when
@@ -46,7 +46,7 @@ export class DoSqlitePolicyVerdictStore implements PolicyVerdictPort {
     }
   }
 
-  insertVerdict(row: PolicyVerdictInsert): void {
+  async insertVerdict(row: PolicyVerdictInsert): Promise<void> {
     this.sql.exec(
       "INSERT INTO mas_policy_verdicts (id, session_id, symbol, action, quantity, notional, mode, dry_run, passed, execution_allowed, requires_approval, binding_rule, detail, limits_json, projections_json, findings_json, signature, signing_key_id, proposer_did, authorizer_did, created_at, broker, account_type, account_id, binding_scope, binding_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       row.id,
@@ -78,7 +78,7 @@ export class DoSqlitePolicyVerdictStore implements PolicyVerdictPort {
     );
   }
 
-  listRecent(limit: number): PolicyVerdictRecentRow[] {
+  async listRecent(limit: number): Promise<PolicyVerdictRecentRow[]> {
     return Array.from(
       this.sql.exec(
         "SELECT id, symbol, action, quantity, notional, mode, dry_run, passed, execution_allowed, requires_approval, binding_rule, detail, signature, proposer_did, authorizer_did, created_at, broker, account_type, account_id, binding_scope, binding_source FROM mas_policy_verdicts ORDER BY created_at DESC LIMIT ?",

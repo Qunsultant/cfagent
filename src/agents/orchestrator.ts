@@ -2639,17 +2639,17 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/autopilot.ts (readAutopilotStateRaw);
-  private readAutopilotStateRaw(): Record<string, any> {
+  private async readAutopilotStateRaw(): Promise<Record<string, any>> {
     return readAutopilotStateRaw(undefined, undefined, this.autopilotContext(), OrchestratorAgent.AUTOPILOT_STATE_KEY);
   }
 
   // Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState);
-  private getAutopilotState() {
+  private async getAutopilotState() {
     return getAutopilotState(undefined, undefined, this.autopilotContext(), OrchestratorAgent.AUTOPILOT_STATE_KEY);
   }
 
   // Issue #992: extracted to ./orchestrator/autopilot.ts (writeAutopilotState);
-  private writeAutopilotState(patch: Record<string, unknown>) {
+  private async writeAutopilotState(patch: Record<string, unknown>) {
     return writeAutopilotState(undefined, undefined, this.autopilotContext(), OrchestratorAgent.AUTOPILOT_STATE_KEY, patch);
   }
 
@@ -2969,7 +2969,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday);
-  private incrementAutopilotOrdersToday(): void {
+  private async incrementAutopilotOrdersToday(): Promise<void> {
     return incrementAutopilotOrdersToday(undefined, undefined, this.autopilotContext(), OrchestratorAgent.AUTOPILOT_STATE_KEY);
   }
 
@@ -3355,7 +3355,7 @@ export class OrchestratorAgent extends PortThink {
       });
     }
     const chatExecSetting = this.readSettingRaw("stock_copilot:chat_execution_mode");
-    const apState = this.getAutopilotState();
+    const apState = await this.getAutopilotState();
     const copilotExecutionMode: "autonomous" | "hitl" =
       chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
         ? "autonomous"
