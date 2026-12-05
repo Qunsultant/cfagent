@@ -454,7 +454,12 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
         );
       }
     }
-    const jobIdMatch = /^\/api\/jobs\/([^/]+)$/.exec(path);
+    // The {jobId} shape must not swallow the reserved sub-routes:
+    // /api/jobs/reconcile (and /api/jobs/history) are real routes
+    // handled by their own conditions below/above — matching them
+    // here would 401 at the auth gate instead of reaching the
+    // reconcile handler's unbound-AgentDB 503.
+    const jobIdMatch = /^\/api\/jobs\/(?!reconcile$|history$)([^/]+)$/.exec(path);
     if (jobIdMatch && request.method === "GET") {
       const auth = await authenticateRequest(request, env);
       if (!auth) {
