@@ -2050,6 +2050,25 @@ export const MIGRATION_0109_D1_REFERENTIAL_SPINE: DataMigration = {
   sql: d1MigrationSql(109),
 };
 
+/**
+ * Migration 0110 — the DO-exit slice on D1 (#7195,
+ * #6803 slice 8). Clean-slate cutover with zero historical
+ * data migration: both tables start empty. `iaaa_claims` is
+ * the atomic claim store (one row per (bucket, key) — the
+ * single-flight lock for the broker-token renewal and the
+ * payments/intake claims, moved off the DO ClaimPort; the
+ * DO's live claims are not carried over, a claim lives at
+ * most 120s). `iaaa_user_email_destinations` is the user
+ * email destination store (one row per user login; the
+ * destination a user set for delivery paths). The CREATEs
+ * are idempotent.
+ */
+export const MIGRATION_0110_DO_EXIT: DataMigration = {
+  version: 110,
+  name: "0110_do_exit",
+  sql: d1MigrationSql(110),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2159,6 +2178,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0107_SYNTHESIZED_SOURCE,
   MIGRATION_0108_IAAA_QUOTAS,
   MIGRATION_0109_D1_REFERENTIAL_SPINE,
+  MIGRATION_0110_DO_EXIT,
 ];
 
 function splitStatements(sqlText: string): string[] {

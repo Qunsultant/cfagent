@@ -3,9 +3,10 @@
  *
  * SCREENER_EMAIL_TO (and OPTIONS_EMAIL_TO) are deployment-global env vars:
  * every user's screener mail goes to the same address, or nowhere. This
- * module makes the destination per-user data instead, stored in the
- * SessionStore Durable Object (the same DO that holds sessions and
- * E*TRADE tokens since #415 — never KV), keyed by the caller's login.
+ * module makes the destination per-user data instead, stored on D1
+ * (migration 0110, table `iaaa_user_email_destinations`, #7195 —
+ * moved off the SessionStore Durable Object), keyed by the caller's
+ * login.
  *
  * Resolution precedence (the scoped-defaults order run > session > user >
  * global env > built-in, with no session-level email destination today):
@@ -20,27 +21,31 @@
  * nothing else, so it is user-configurable by design. It never grants
  * any permission and never disables any IAAA gate.
  *
- * Failure discipline: a store read failure (DO unbound, timeout, corrupt
+ * Failure discipline: a store read failure (D1 unbound, timeout, corrupt
  * record) degrades to the env fallback — delivery must not fail because
  * a preference read failed. A corrupt record is treated as missing, not
  * as an address, and is never overwritten by a read. Writes validate
  * strictly and reject invalid addresses instead of storing them.
  */
 
-import { sessionStore } from "../security/session";
 import type { KvLike } from "../security/kvResilience";
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  USER_EMAIL_DESTINATION_KEY_PREFIX,
+  createD1UserEmailDestinationDb,
+  createD1UserEmailDestinationKv,
+} from "../data/d1UserEmailDestinationAdapter";
+
+/** Re-exported for the existing importers (tests, the D1 adapter). */
+export { USER_EMAIL_DESTINATION_KEY_PREFIX };
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/userEmailDestination",
 });
 
-
-/** Prefix for every per-user email-destination key in the SessionStore DO. */
-export const USER_EMAIL_DESTINATION_KEY_PREFIX = "user-email-destination:";
 
 const MAX_EMAIL_LENGTH = 254;
 /** Deliberately strict: one @, a dot in the domain, no spaces or brackets. */
@@ -113,9 +118,22 @@ export function createUserEmailDestinationStore(kv: KvLike): UserEmailDestinatio
   };
 }
 
-/** Production store: the SessionStore DO via the session KvLike adapter. */
+/**
+ * Production store: the D1 email destination store (#7195).
+ * An unbound AGENT_DB is a configuration error, never a DO
+ * fallback — the family lives on D1.
+ */
 export function userEmailDestinationStore(env: Env): UserEmailDestinationStore {
-  return createUserEmailDestinationStore(sessionStore(env));
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: the user email destination family lives on D1 (#7195); no DO fallback remains.",
+    );
+  }
+  return createUserEmailDestinationStore(
+    createD1UserEmailDestinationKv(
+      createD1UserEmailDestinationDb(env.AGENT_DB),
+    ),
+  );
 }
 
 /**

@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7195 adds migration 0110's 3 schema entries (2 tables + 1 index), 563 → 566.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -7106,6 +7106,67 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7195 (#6803 DO-exit slice) — the atomic claim store
+    // on D1 (migration 0110). One row per (bucket, key); the
+    // claim is a single-flight lock, not token storage. `value`
+    // is the claim holder's marker; `expires_at_ms` the claim
+    // deadline (UTC ms) — an expired claim is treated as no
+    // claim and may be overwritten. The PRIMARY KEY makes a
+    // single INSERT ... ON CONFLICT DO NOTHING atomic, and the
+    // single D1 batch() in the D1 ClaimPort serializes
+    // the read-modify-write. Zero data migration: the table
+    // starts empty; the DO ClaimPort's live claims are not
+    // carried over (a claim lives at most 120s).
+    code: "schema.d1.iaaa_claims.create_table",
+    plane: "d1",
+    table: "iaaa_claims",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_claims (
+  bucket TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  expires_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (bucket, key)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7195 — index on the claim deadline, for the
+    // expired-claim sweep (a periodic delete of rows whose
+    // deadline has passed, so the table does not grow with
+    // dead claims).
+    code: "schema.d1.iaaa_claims.create_index_iaaa_claims_expires_at_ms_idx",
+    plane: "d1",
+    table: "iaaa_claims",
+    index: "iaaa_claims_expires_at_ms_idx",
+    statement: `CREATE INDEX IF NOT EXISTS iaaa_claims_expires_at_ms_idx
+  ON iaaa_claims (expires_at_ms)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7195 (#6803 DO-exit slice) — the user email
+    // destination store on D1 (migration 0110). One row per
+    // user login; the destination a user set for delivery
+    // paths (see src/services/userEmailDestination.ts). The
+    // columns carry the record the KvLike store produces
+    // (email, updated_at_ms, updated_by) so the table is
+    // queryable without parsing JSON. Zero data migration:
+    // the table starts empty; destinations are re-set
+    // through the UX.
+    code: "schema.d1.iaaa_user_email_destinations.create_table",
+    plane: "d1",
+    table: "iaaa_user_email_destinations",
+    statement: `CREATE TABLE IF NOT EXISTS iaaa_user_email_destinations (
+  user_login TEXT NOT NULL PRIMARY KEY,
+  email TEXT NOT NULL,
+  updated_at_ms INTEGER NOT NULL,
+  updated_by TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -7875,6 +7936,11 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.agent_thesis_realizations.create_index_agent_thesis_realizations_tenant_evaluated_idx_m0109",
     "schema.d1.agent_thesis_realizations.create_index_agent_thesis_realizations_tenant_thesis_idx_m0109",
     "schema.d1.job_stage_events.create_unique_index_job_stage_events_run_stage_idx",
+  ],
+  110: [
+    "schema.d1.iaaa_claims.create_table",
+    "schema.d1.iaaa_claims.create_index_iaaa_claims_expires_at_ms_idx",
+    "schema.d1.iaaa_user_email_destinations.create_table",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",
