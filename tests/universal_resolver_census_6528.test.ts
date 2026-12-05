@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 641 fails;
+ *  - the resolver definition total above its baselined 643 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -322,6 +322,15 @@
  * carry no rows: they are section builders calling the family
  * resolvers, not resolver definitions.
  * Disposition: CANONICAL — one composer, one home.
+ * Issue #7174 (2026-12-04) moves the baseline 639 → 640 with ONE new
+ * row: `resolveGenerateJobType` (`src/supra/supradoc/registry.ts`,
+ * standalone, CANONICAL) — the single home for a NEW question no
+ * existing resolver answers (which SupraDoc type a generate job's
+ * report kinds resolve to — the #7174 kind→type mapping; the mapping
+ * itself is data, GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE, and the
+ * resolver is its lookup plus the fail-hard refusal for unmapped,
+ * empty, or ambiguous kinds). Disposition: CANONICAL — one question,
+ * one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -607,6 +616,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/registry.ts", "resolveGenerateJobType", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
@@ -1458,7 +1468,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 640 − 318 = 322 … 640 − 283 = 357
+    // Implied copies at the seeded total: 643 − 318 = 325 … 643 − 283 = 360
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1479,12 +1489,20 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #7146 moves 639 → 640 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
     //  #6989 adds resolveLoginByUserId; #6799 adds feed-job resolvers and
     //  retires resolveScheduleBranch; #6983 consolidates mode resolvers.
+    //  #6983 moves 640 → 637 with TWO new rows (`resolveSwitchWalk` / `resolveSwitchWithRun`, the
+    //  one generic mode-switch walk) and FIVE retired rows (four per-family `resolveSwitch` copies
+    //  + the env-only twin `resolveSchemaMigrationModeFromEnv`); the registry slice then moves
+    //  637 → 636 by retiring the env-only twin `resolveScreenerNdGateFromEnv`; the composer slice
+    //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
+    //  #7174 moves 639 → 640 with ONE new row (`resolveGenerateJobType`, the generate-job
+    //  kind→type resolver).
     //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
     //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
     //  #7146 moves 641 → 642 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
-    //  Implied copies at the seeded total: 642 − 318 = 324 … 642 − 283 = 359
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(324);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(359);
+    //  Merged 639 → 643 (main +3, #7174 +1). Implied copies at the seeded total:
+    //  643 − 318 = 325 … 643 − 283 = 360
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(325);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(360);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1545,12 +1563,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(642);
+    expect(baselineTotal).toBe(643);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(608);
+    expect(byKind.get("standalone")).toBe(609);
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
