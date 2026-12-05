@@ -5,7 +5,7 @@ import { COMMERCIAL_ROUTES } from "../src/data/commercialUrlCatalog";
 import { PLATFORM_ROUTES } from "../src/data/platformUrlCatalog";
 
 /**
- * #1024 Phase 1 — OpenAPI + Swagger spike (no framework change).
+ * #1024 Phase 1 — OpenAPI spec (Scalar docs since #6801; Swagger retired).
  * The spec is generated from the IAAA-UI API catalog, not hand-written
  * per route. Hand-written schemas exist for the pilot set and, since
  * #2860 Factor 13, for the stock set; every other path carries an

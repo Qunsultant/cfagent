@@ -22,6 +22,8 @@
 | 8 | Settings & configuration | SupraSet, SupraReg |
 | 9 | Research | SupraBox |
 | 10 | Resources & telemetry | SupraLin, SupraAud |
+| 11 | Trading & execution | SupraExe |
+| 12 | Messaging & social | SupraSoc |
 
 ## 2. Entities by subject area
 
@@ -33,6 +35,7 @@
 - **Session** — one signed-in working session of a user. Migrates to D1 as part of the programme (SessionStore, #6131).
 - **Identity Binding** — the link between a user and an external identity (broker login, IdP subject).
 - **Identity Alias** — an alternate identifier for the same user.
+- **Privacy Request** — an export or erasure request by a user, with its lifecycle (requested → completed).
 
 ### 2.2 Runs & ledger (SupraRec, SupraFlo)
 
@@ -87,6 +90,7 @@
 - **Product Bundle** — a set of products sold together.
 - **Tier** — one entitlement tier (freemium and above).
 - **Quota** — one usage allowance (requests, runs) with its charges.
+- **Ad** — one advertisement served on the platform (platform ads, external ads).
 
 ### 2.8 Settings & configuration (SupraSet, SupraReg)
 
@@ -95,6 +99,8 @@
 - **Vocabulary** — one canonical list for a picker domain (17 domains).
 - **Vocabulary Alias** — an alternate spelling for a vocabulary value.
 - **Configuration** — one job definition, parameter, or catalogue entry (job catalogue, step registry).
+- **Agent** — one agent class/surface in the fleet (the registered agent identity).
+- **MCP Tool** — one callable tool in the MCP catalogue (the registered tool identity).
 
 ### 2.9 Research (SupraBox)
 
@@ -108,6 +114,19 @@
 - **Resource Namespace** — one usage bucket (sessions, broker-specific, …).
 - **Telemetry Event** — one observed event (OTEL).
 - **Usage Event** — one billable usage event.
+
+### 2.11 Trading & execution (SupraExe)
+
+- **Broker Account** — one linked brokerage account (one brokerage provider and later providers) a user's orders and positions hang off. Today only the login link exists (Identity Binding, §2.1); the account itself has no entity.
+- **Order** — one broker order placed through the API (preview → placed → filled/cancelled).
+- **Position** — one open holding in a broker account, against an Asset.
+- **Trade** — one filled trade settling an Order.
+
+### 2.12 Messaging & social (SupraSoc)
+
+- **Message** — one Slack or social message sent or received.
+- **Social Account** — one linked social identity a user's messages go through.
+- **Referral** — one referral and its balance/rules (a user bringing the next user).
 
 ## 3. Relationships
 
@@ -175,19 +194,38 @@ erDiagram
     VOCABULARY ||--o{ VOCABULARY-ALIAS : also-known-as
 ```
 
+Trading, execution, and messaging:
+
+```mermaid
+erDiagram
+    USER ||--o{ BROKER-ACCOUNT : holds
+    BROKER-ACCOUNT ||--o{ ORDER : places
+    ORDER ||--o{ TRADE : settles-into
+    BROKER-ACCOUNT ||--o{ POSITION : holds
+    POSITION }o--|| ASSET : holds
+    USER ||--o{ SOCIAL-ACCOUNT : links
+    SOCIAL-ACCOUNT ||--o{ MESSAGE : sends
+    USER ||--o{ PRIVACY-REQUEST : files
+    TENANT ||--o{ REFERRAL : earns
+    TENANT ||--o{ AGENT : runs
+    AGENT ||--o{ MCP-TOOL : exposes
+```
+
 ## 4. Capability mapping
 
 Every entity maps to the capability that owns or uses it. The mapping is the SupraStack anchor for the slices: a slice that touches an entity names its capability in the issue, and the logical/physical models carry the tag per table.
 
 | Capability | Subject areas | Entities |
 |---|---|---|
-| SupraReg | Settings & configuration | Vocabulary, Vocabulary Alias, Configuration |
+| SupraReg | Settings & configuration | Vocabulary, Vocabulary Alias, Configuration, Agent, MCP Tool |
 | SupraRec | Runs & ledger; Events & audit | Job, Run, Stage, Shard Job, Outcome, Run Record, Event, Audit Record, Ledger Projection |
 | SupraWho | Identity & context | Platform, Tenant, User, Session, Identity Binding, Identity Alias |
 | SupraSec | Identity & context | Platform, Tenant, User, Session |
 | SupraTap | Screening & discovery; Providers & feeds | Universe, Index List, Sector, Exchange, Asset, Data Provider, Provider Route, Feed Job, Quote, Option Chain |
 | SupraBox | Screening & discovery; Research | Screening Run, Discovery Run, Opportunity Scan, Screener Task, Watchlist, Research Run, Research Finding |
-| SupraExe | Providers & feeds | Data Provider (broker execution), Option Chain |
+| SupraExe | Providers & feeds; Trading & execution | Data Provider (broker execution), Option Chain, Broker Account, Order, Position, Trade |
+| SupraSoc | Messaging & social | Message, Social Account, Referral |
+| SupraMkt | Products & billing | Ad |
 | SupraFlo | Runs & ledger | Job, Run, Stage |
 | SupraTik | Providers & feeds | Schedule, Feed Job |
 | SupraKno | Reports & knowledge | Report, Search Entry, Corpus Document, Memory |

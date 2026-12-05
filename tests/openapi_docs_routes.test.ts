@@ -30,7 +30,7 @@ import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
 /**
- * #1024 Phase 1 — OpenAPI + Swagger spike routes.
+ * #1024 Phase 1 — OpenAPI + Scalar docs routes (#6801: Swagger retired).
  * Provisional gating (the docs-exposure design decision is still open):
  * BOTH routes require an authenticated session — unauthenticated → 401.
  * This is the safe spike default, not the final design decision.
@@ -102,18 +102,29 @@ describe("GET /openapi.json (spike)", () => {
   });
 });
 
-describe("GET /api/docs (spike)", () => {
+describe("GET /api/docs (Scalar, issue #6801 — Swagger retired)", () => {
   it("unauthenticated → 401", async () => {
     const res = await worker.fetch(req("/api/docs"), await makeEnv());
     expect(res.status).toBe(401);
   });
 
-  it("authenticated → 200 HTML loading Swagger UI against /openapi.json", async () => {
+  it("authenticated → 200 HTML serving Scalar listing the platform surface", async () => {
     const res = await worker.fetch(req("/api/docs", { cookie: SESSION }), await makeEnv());
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();
-    expect(html).toContain("swagger-ui");
-    expect(html).toContain("/openapi.json");
+    expect(html).toContain("createApiReference");
+    expect(html).toContain("<title>ai-search-agent API</title>");
+    // Platform surface, not just the hunt: the pilot, a stock route,
+    // and the hunt's routes are all in the embedded document.
+    for (const p of ["/api/me", "/api/market-data/screen", "/api/opportunity-hunt/run"]) {
+      expect(html).toContain(p);
+    }
+    expect(html.toLowerCase()).not.toContain("swagger");
+  });
+
+  it("non-GET → 405 for an authenticated session", async () => {
+    const res = await worker.fetch(req("/api/docs", { method: "POST", cookie: SESSION }), await makeEnv());
+    expect(res.status).toBe(405);
   });
 });
