@@ -13,10 +13,35 @@
  * for the per-job evidence). Research, goal screens, strategy discovery and
  * options analysis ride their own existing workflow submissions, not this
  * registry.
+ *
+ * Issue #7218 (ADR 0042 D3) — the `resource.*` family joins this registry
+ * (its domain services are D1-backed: src/agents/resourceGoals.ts over
+ * the D1 resource projection). The other D3 items do NOT join it, for the
+ * same stopped-not-moved reason: `index.*` already runs as a SupraFlo
+ * job — the feed universe jobs (`wikipedia-universe` /
+ * `holdings-universe` / `listings-universe`, one `feed.universe` step
+ * each, #6799), and its goals are retired; `chain.execute`,
+ * `pipeline:social-daily` and `autopilot.evaluate` have no Worker-side
+ * domain-service door — the chain leg executor needs a DO/SQL runtime
+ * (src/agentic/chainExecutor.ts, never constructed in production), the
+ * social pipeline's stores are SessionStore DO-backed
+ * (src/agents/social/pipeline.ts), and the autopilot evaluate path is
+ * an OrchestratorAgent method over DO SQLite state + verdicts
+ * (src/agents/orchestrator/autopilot.ts). Those three are open
+ * decisions on #7218, not exceptions recorded here.
  */
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createOtelMetrics } from "../observability/otelMetricsProvider";
+import { createD1ResourceDb } from "../data/d1ResourceUsageAdapter";
+import {
+  resourceSlackPost,
+  runResourceCapAlert,
+  runResourceComparison,
+  runResourceRollup,
+} from "../agents/resourceGoals";
+import type { SlackDeliveryEnv } from "../agents/social/delivery";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "../security/attributionEnvelope";
 import { getServiceUserLogin } from "../security/serviceIdentity";
@@ -70,11 +95,14 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/discreteJobExecutors",
 });
 
-/** The discrete jobs this slice moves to R2. */
+/** The discrete jobs this slice moves to R2 (+ #7218: the `resource.*` family). */
 export const DISCRETE_JOB_IDS = [
   "opportunity-hunt",
   "lifecycle-digest",
   "reports-index-backfill",
+  "resource.rollup_daily",
+  "resource.cap_alert",
+  "resource.dashboard_comparison",
 ] as const;
 
 export type DiscreteJobId = (typeof DISCRETE_JOB_IDS)[number];
@@ -478,11 +506,147 @@ export async function executeReportsIndexBackfillJob(
   }
 }
 
+/**
+ * Issue #7218 (ADR 0042 D3) — `resource.rollup_daily` as a SupraFlo
+ * discrete job: the tick branch (`ScheduledAgent.onCron`,
+ * `src/agents/scheduled-agent.ts`, the `resource.rollup_daily` branch)
+ * moved verbatim into the executor — D1 resource db via AGENT_DB, the
+ * rollup for the previous UTC day, the same rows handed to the OTEL
+ * metrics recorder (best-effort, never fails the rollup), flush +
+ * shutdown exactly like the branch. An unbound AGENT_DB throws the
+ * named error (the branch's fail-visible rule: goal stays due, never
+ * a stamped success). The tick still owns the run record until #7215
+ * re-points the branch at this job: the executor returns the outcome
+ * and writes no record of its own.
+ */
+export async function executeResourceRollupJob(
+  env: Env,
+  params: DiscreteJobParams,
+): Promise<DiscreteJobOutcome> {
+  const rawDb = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
+  if (!rawDb) {
+    throw new Error("resource_store_unbound: AGENT_DB is not bound on this host");
+  }
+  const db = createD1ResourceDb(rawDb);
+  const otelMetrics = createOtelMetrics(env);
+  try {
+    const result = await runResourceRollup({
+      db,
+      nowMs: params.nowMs ?? Date.now(),
+      metrics: otelMetrics.recorder,
+    });
+    await otelMetrics.flush();
+    return {
+      job: "resource.rollup_daily",
+      outcome: "success",
+      descriptor: "rollup complete",
+      detail: result.day,
+    };
+  } finally {
+    await otelMetrics.shutdown().catch(() => {
+      // Best-effort teardown.
+    });
+  }
+}
+
+/**
+ * Issue #7218 (ADR 0042 D3) — `resource.cap_alert` as a SupraFlo
+ * discrete job: the tick branch moved verbatim — D1 resource db via
+ * AGENT_DB, the hourly 70% evaluation with the production Slack
+ * poster, delivery dedup in alert state. Outcome mapping mirrors the
+ * branch exactly: a failed delivery is a `skipped` outcome (state
+ * unmarked, so the next tick retries; the per-budget errors ride the
+ * `error` field, the way the branch records them as tick errors), a
+ * missing Slack destination is a `success` outcome whose descriptor
+ * names the undeliverable budgets (the branch marks them and records
+ * one tick error per breach-day), anything else is `success` with
+ * "alert evaluated". Tier delivery failures behave exactly as the
+ * branch treats them today: they are not the skip trigger (only the
+ * 70% `undelivered` list is) — #7215's re-point preserves that, it
+ * does not change it here.
+ */
+export async function executeResourceCapAlertJob(
+  env: Env,
+  params: DiscreteJobParams,
+): Promise<DiscreteJobOutcome> {
+  const rawDb = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
+  if (!rawDb) {
+    throw new Error("resource_store_unbound: AGENT_DB is not bound on this host");
+  }
+  const result = await runResourceCapAlert({
+    db: createD1ResourceDb(rawDb),
+    nowMs: params.nowMs ?? Date.now(),
+    post: resourceSlackPost,
+    env: env as unknown as SlackDeliveryEnv,
+  });
+  if (result.undelivered.length > 0) {
+    const detail = result.undelivered
+      .map((u) => `${u.budget}: ${u.error}`)
+      .join("; ");
+    return {
+      job: "resource.cap_alert",
+      outcome: "skipped",
+      descriptor: `alert delivery failed (${result.undelivered.map((u) => u.budget).join(", ")})`,
+      detail: result.day,
+      error: detail,
+    };
+  }
+  const undeliverable = [...result.noDestination, ...result.tierNoDestination].map(
+    (n) => n.budget,
+  );
+  return {
+    job: "resource.cap_alert",
+    outcome: "success",
+    descriptor:
+      undeliverable.length > 0
+        ? `alert evaluated; undeliverable — no Slack destination configured (${undeliverable.join(", ")}); recorded in alert state`
+        : "alert evaluated",
+    detail: result.day,
+  };
+}
+
+/**
+ * Issue #7218 (ADR 0042 D3) — `resource.dashboard_comparison` as a
+ * SupraFlo discrete job: the tick branch moved verbatim — D1 resource
+ * db via AGENT_DB, the comparison report for the latest completed
+ * rollup day, so a forced evaluation reproduces the scheduled run
+ * exactly (same rows, same report JSON). No completed rollup yet is
+ * a `skipped` outcome (the branch's expected transient state: goal
+ * stays due, retries tomorrow, no tick error). The tick still owns
+ * the run record until #7215 re-points the branch at this job.
+ */
+export async function executeResourceComparisonJob(
+  env: Env,
+  params: DiscreteJobParams,
+): Promise<DiscreteJobOutcome> {
+  const rawDb = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
+  if (!rawDb) {
+    throw new Error("resource_store_unbound: AGENT_DB is not bound on this host");
+  }
+  const result = await runResourceComparison({ db: createD1ResourceDb(rawDb) });
+  if ("skipped" in result) {
+    return {
+      job: "resource.dashboard_comparison",
+      outcome: "skipped",
+      descriptor: "no completed rollup yet",
+    };
+  }
+  return {
+    job: "resource.dashboard_comparison",
+    outcome: "success",
+    descriptor: "comparison complete",
+    detail: result.day,
+  };
+}
+
 /** The registry: one Worker-side body per moved discrete job. */
 export const DISCRETE_JOB_EXECUTORS: Record<DiscreteJobId, DiscreteJobExecutor> = {
   "opportunity-hunt": executeOpportunityHuntJob,
   "lifecycle-digest": executeLifecycleDigestJob,
   "reports-index-backfill": executeReportsIndexBackfillJob,
+  "resource.rollup_daily": executeResourceRollupJob,
+  "resource.cap_alert": executeResourceCapAlertJob,
+  "resource.dashboard_comparison": executeResourceComparisonJob,
 };
 
 /** Run one discrete job's executor by id (unknown id refuses by name). */
