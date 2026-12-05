@@ -181,6 +181,9 @@ async function d1Fixture() {
     started: TS.options,
     finished: "2026-10-22T10:05:00.000Z",
     outcome: "success",
+    // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+    tenantId: "primary",
+    platformId: "cfagent",
     triggeredBy: "manual",
   });
   await jobStore.record(twin);
@@ -193,6 +196,8 @@ async function d1Fixture() {
     finished: "2026-10-22T11:02:30.000Z",
     outcome: "success",
     triggeredBy: "scheduled",
+    tenantId: "primary",
+    platformId: "cfagent",
     descriptor: "run run-abc123: 12 step executions, 3 artifacts",
   });
   await jobStore.record(pipeline);

@@ -49,6 +49,7 @@ import {
 } from "../../services/feedDispatchShape";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../../security/attributionEnvelope";
 import {
   buildLedgerLinkage,
   recoveryProvenance,
@@ -2134,6 +2135,7 @@ export async function recordScreenerRunMainJob(
         createdAt: now,
       },
       resolveIaaaTenant(deps.env),
+      resolvePlatformId(deps.env.PLATFORM_ID),
       Date.now(),
     );
   } catch (err) {

@@ -210,6 +210,10 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     const now = new Date().toISOString();
     const ledger = createJobRunRecordAdapter({ AGENT_DB: d1 } as never);
     await ledger!.record({
+      // S1 (#6115): the seeded run carries the production-default
+      // attribution (tenant "primary", platform "cfagent").
+      tenantId: "primary",
+      platformId: "cfagent",
       system: "orchestrator-schedule",
       jobId: STOCK_COPILOT_TASK_ID,
       operation: STOCK_COPILOT_TASK_ID,

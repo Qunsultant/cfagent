@@ -2427,7 +2427,7 @@ export class OrchestratorAgent extends PortThink {
       if (!ledgerStore) {
         throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
       }
-      await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(this.env), Date.now());
+      await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(this.env), resolvePlatformId(this.env.PLATFORM_ID), Date.now());
     } catch (err) {
       structuredLog.warn("orchestrator.feed_job_outcome_record_failed", {
         message:

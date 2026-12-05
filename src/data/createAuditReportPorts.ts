@@ -31,7 +31,7 @@ export function createAuditReportAdapter(
   env: EnvWithAgentDb,
 ): D1AuditReportAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1AuditReportAdapter(createD1AuditReportDb(env.AGENT_DB));
+  return new D1AuditReportAdapter(createD1AuditReportDb(env.AGENT_DB, env));
 }
 
 let auditEventCounter = 0;

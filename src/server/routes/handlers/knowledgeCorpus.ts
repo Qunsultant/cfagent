@@ -94,6 +94,7 @@ import type { Env } from "../../../types";
 import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../../../security/attributionEnvelope";
 import { resolveActorAttribution } from "../../../security/backgroundAttribution";
 import { getServiceUserLogin } from "../../../security/serviceIdentity";
 import {
@@ -160,6 +161,10 @@ export interface KnowledgeCorpusRouteDeps {
     // the sync's run records can attribute a background dispatch
     // vs a manual invocation (the mount passes the full env).
     SERVICE_USER_LOGIN?: string;
+    // S1 (#6115, item 4/§4): the platform id joins the narrow env
+    // (type-only widening, same idiom) so the corpus-sync fold can
+    // stamp the ledger row's platform — the mount passes the full env.
+    PLATFORM_ID?: string;
   };
   storage?: BlobStorage;
   userLogin: string;
@@ -303,6 +308,7 @@ async function recordCorpusSyncRun(
         createdAt: result.ranAt,
       },
       resolveIaaaTenant(deps.env),
+      resolvePlatformId(deps.env.PLATFORM_ID),
       Date.now(),
     );
   } catch (err) {

@@ -85,6 +85,7 @@ export class InMemoryProductAdapter implements ProductStore {
   async recordMove(move: {
     id?: string;
     bulkMoveId?: string | null;
+    tenantId: string;
     userId: string;
     productId?: string | null;
     fromVersionId?: string | null;
@@ -95,6 +96,7 @@ export class InMemoryProductAdapter implements ProductStore {
     movedAtMs?: number;
   }): Promise<VersionMoveRecord> {
     if (!move.userId) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    if (!move.tenantId) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // S1 (#6115, item 4): a move without a tenant is refused, never recorded tenant-less.
     if (!move.movedBy) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const segment = assertSegment(move.segment);
     // The (bulkMoveId, userId) unique index, mirrored: a retry
@@ -109,6 +111,7 @@ export class InMemoryProductAdapter implements ProductStore {
           ? move.id.trim()
           : `move-${crypto.randomUUID().slice(0, 8)}`,
       bulkMoveId: move.bulkMoveId ?? null,
+      tenantId: move.tenantId,
       userId: move.userId,
       productId: move.productId ?? null,
       fromVersionId: move.fromVersionId ?? null,

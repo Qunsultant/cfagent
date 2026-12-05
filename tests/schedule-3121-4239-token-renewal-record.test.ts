@@ -415,6 +415,9 @@ describe("4239 list route reads the stored renewal row (no synthesis)", () => {
         started: "2026-11-18T03:00:00.000Z",
         finished: "2026-11-18T03:00:05.000Z",
         outcome: "success",
+        // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         triggeredBy: "scheduled",
       }),
     );
@@ -522,6 +525,9 @@ describe("4239 runs routes join the renewal record to its ledger rows", () => {
         started: "2026-11-18T03:00:00.000Z",
         finished: "2026-11-18T03:00:05.000Z",
         outcome: "success",
+        // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         triggeredBy: "scheduled",
       }),
     );

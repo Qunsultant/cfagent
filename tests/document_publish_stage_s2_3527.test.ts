@@ -375,7 +375,16 @@ function failingInsertD1Env(extra: Record<string, unknown> = {}) {
   const broken = {
     sqlite: mock.sqlite,
     prepare(sql: string) {
-      if (/^\s*INSERT\s+INTO\s+["`]?agent_reports/i.test(sql)) {
+      // S1 (#6115): migration 0109 re-creates agent_reports with a
+      // copy-INSERT (`INSERT INTO ... SELECT ... FROM
+      // agent_reports_legacy`) — that is a migration step, not the
+      // runtime record write this double fails. The report store's
+      // schema ensure runs it before the R2 put, so an un-narrowed
+      // match fails the ensure and the put never happens (the
+      // stranded-object assertion fails on objects.size, not on the
+      // row count). Only the VALUES-form record insert throws; the
+      // copy passes through.
+      if (/^\s*INSERT\s+INTO\s+["`]?agent_reports[^;]*\bvalues\b/i.test(sql)) {
         throw new Error("simulated insert failure");
       }
       return mock.prepare(sql);

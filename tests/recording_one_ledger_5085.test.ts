@@ -263,6 +263,9 @@ async function seedLedgerRow(
       workflowId: null,
       descriptor,
       ...(detail ? { detail } : {}),
+      // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+      tenantId: "primary",
+      platformId: "cfagent",
     }),
   );
 }
@@ -571,6 +574,9 @@ describe("Issue #5085 — the cycle outcome class rides the ledger row", () => {
         scheduleId: null,
         asyncJobId: null,
         workflowId: null,
+        // S1 (#6115): tenant_id / platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         descriptor: "cycle complete: no trade",
       }),
     );
@@ -587,6 +593,9 @@ describe("Issue #5085 — the cycle outcome class rides the ledger row", () => {
         scheduleId: STOCK_COPILOT_TASK_ID,
         asyncJobId: null,
         workflowId: null,
+        // S1 (#6115): tenant_id / platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         descriptor: "cycle complete: traded",
       }),
     );

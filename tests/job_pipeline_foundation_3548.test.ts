@@ -232,6 +232,9 @@ describe("D1 residency on the foundation (drizzle + migration runner)", () => {
           finished: "2026-11-06T13:00:00.000Z",
           outcome: "success",
           triggeredBy: "manual",
+          // S1 (#6115): tenant_id / platform_id are NOT NULL.
+          tenantId: "primary",
+          platformId: "cfagent",
         }),
       );
     }
