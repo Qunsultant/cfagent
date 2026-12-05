@@ -55,11 +55,8 @@ import {
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
-import type { CanonicalReportStoreSeam } from "../src/services/canonicalReportLeg";
-import type {
-  CanonicalReportFanoutOutcome,
-  CanonicalStoreResult,
-} from "../src/services/scheduledReports";
+import type { SupraDocWriterDeps } from "../src/supra/supradoc/writer";
+import type { CanonicalStoreResult } from "../src/services/scheduledReports";
 import { ScreenerAgent } from "../src/agents/screener-agent";
 import {
   runScreenOnGenericHost,
@@ -271,16 +268,27 @@ function fakeProvider(
 // per generate run (the production mas_reports seam, faked) —
 // the collation's store evidence. A refusing seam (store
 // returns null) is the generic store-refusal shape.
-function storingCanonicalSeam(canonicalStored: unknown[]): CanonicalReportStoreSeam {
+// #7174: the canonical leg is the SupraDoc writer now — the
+// legacy canonical seam is dead (the composition ignores it), so
+// the harness wires a writer stub: storeReport records the
+// canonical input and returns the row; putFormat persists the
+// rendered PDF/CSV bodies under the blob keys the collation
+// carries (#6087).
+function storingCanonicalWriter(
+  canonicalStored: unknown[],
+  formatAssets: Map<string, { bytes: Uint8Array; contentType: string; fileName: string }>,
+): SupraDocWriterDeps {
   return {
-    ownerLogin: "owner",
-    store: async (input) => {
+    putFormat: async (key, bytes, meta) => {
+      formatAssets.set(key, { bytes, ...meta });
+    },
+    storeReport: async (input) => {
       canonicalStored.push(input);
       return {
         reportId: "canonical-screener-report",
         created: true,
-        fanout: { code: "ok" } as unknown as CanonicalReportFanoutOutcome,
-      } as CanonicalStoreResult;
+        fanout: { code: "ok" } as CanonicalStoreResult["fanout"],
+      };
     },
   };
 }
@@ -346,7 +354,7 @@ async function makeCutoverHarness(opts: {
   /** Omit the injected composition fakes so the agent's production defaults run (the #4279 test). */
   omitCompositionDeps?: boolean;
   quoteDepsFor?: ScreenerStepDeps["quoteDepsFor"];
-  canonicalReportStore?: CanonicalReportStoreSeam | null;
+  supraDocWriter?: SupraDocWriterDeps | null;
 } = {}): Promise<CutoverHarness> {
   const stores = createInMemoryJobPipelineStores();
   const runStore = new InMemoryJobRunRecordStore();
@@ -507,17 +515,15 @@ async function makeCutoverHarness(opts: {
         registry: buildGenerateJobRegistry({}),
         analyzedStore,
         generatedStore,
-        canonicalReportStore:
-          opts.canonicalReportStore !== undefined
-            ? opts.canonicalReportStore
-            : storingCanonicalSeam(canonicalStored),
-        // Issue #6087: the format-asset leg persists rendered
-        // PDF/CSV bodies under blob keys the collation carries.
-        formatAssetStore: {
-          put: async (key: string, bytes: Uint8Array, meta: { contentType: string; fileName: string }) => {
-            formatAssets.set(key, { bytes, ...meta });
-          },
-        },
+        // #7174: the canonical leg is the SupraDoc writer now —
+        // the legacy canonical seam is dead (the composition
+        // ignores it). The writer stub stores the canonical row
+        // and persists the rendered PDF/CSV bodies under the blob
+        // keys the collation carries (#6087).
+        supraDocWriter:
+          opts.supraDocWriter !== undefined
+            ? opts.supraDocWriter
+            : storingCanonicalWriter(canonicalStored, formatAssets),
         shardsFor,
       },
       {
@@ -638,11 +644,20 @@ describe("dispatch switch (#4192)", () => {
     expect(c.reportKeys.length).toBeGreaterThan(0);
     expect(c.csvKeys?.length ?? 0).toBeGreaterThan(0);
     // Issue #6748: the generic XLSX render rides the same
-    // asset seam — the collation carries screener:xlsx keys
-    // and the persisted workbook assets are present.
+    // asset seam — the collation carries XLSX keys and the
+    // persisted workbook assets are present. #7174: the keys
+    // are the engine's idiom now (report:xlsx:screener:...) —
+    // the migration moved blob persistence from the legacy
+    // format-asset leg (screener:xlsx: keys) to the writer, and
+    // the engine pins that idiom (supradoc_engine.test.ts).
+    // The blob still serves: r2KeyForStorageKey passes report:
+    // keys through unchanged on the write path
+    // (createFormatAssetStore) and the read path
+    // (reportBlobFromR2), so the download routes serve the blob
+    // by the carried key.
     expect(c.xlsxKeys?.length ?? 0).toBeGreaterThan(0);
     for (const key of c.xlsxKeys ?? []) {
-      expect(key).toMatch(/^screener:xlsx:/);
+      expect(key).toMatch(/^report:xlsx:screener:/);
     }
     for (const key of [...c.reportKeys, ...(c.csvKeys ?? []), ...(c.xlsxKeys ?? [])]) {
       expect(h.formatAssets.has(key)).toBe(true);
@@ -745,13 +760,16 @@ describe("dispatch switch (#4192)", () => {
 
   it("a store refusal is recorded on the collation, never a failed run", async () => {
     // Issue #5922: the store leg is the generic canonical leg
-    // now — a seam that refuses (returns no row) records a
+    // now — a writer that refuses (returns no row) records a
     // store error per shard; the screen still completes and
-    // still delivers.
+    // still delivers. #7174: the writer stub carries an env so
+    // the owner resolves from the service identity (the file
+    // default in tests) — a wired writer returning no row with
+    // an owner present reads "failed", not not_wired.
     const h = await makeCutoverHarness({
-      canonicalReportStore: {
-        ownerLogin: "owner",
-        store: async () => null,
+      supraDocWriter: {
+        env: {},
+        storeReport: async () => null,
       },
     });
     const c = await runScreenOnGenericHost(fakeStep, dispatchDeps(h), h.flowDeps, marketCommand());
