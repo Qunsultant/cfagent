@@ -173,6 +173,20 @@
  * src/data/commercialUrlCatalog.ts as source text (see the
  * catalog-resolution rule above conditionTokens), so the pinned
  * inventory stays 151 entries and no coverage is lost.
+ *
+ * Issue #1024 Phase 2 moves GET /api/me out of the hand-rolled router
+ * into the one Hono adapter (src/api/honoAdapter.ts, handler
+ * src/api/handlers/me.ts, mounted from handleCoreLateRoutes): the old
+ * branch in handleAuthMeRoutes is deleted, clean cutover, no fallback.
+ * The scanner only follows delegations into src/server/routes/*, so an
+ * adapter-mounted route is outside this inventory by design — the hunt
+ * routes (mounted the same way) were never in it either. The adapter's
+ * routes are pinned instead by tests/api_adapter_contract_1024.test.ts
+ * (mount + spec-merge pins) and the spec pins. The pinned inventory
+ * drops from 167 to 166 entries; the delegation-order assertion below
+ * is unchanged (handleAuthMeRoutes still handles the remaining routes;
+ * handleCoreLateRoutes still mounts the adapter). The /api/me smoke
+ * test below still fetches the worker live and still passes.
  */
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -518,7 +532,6 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/social/approvals",
   "ANY /api/social/posts",
   "ANY /api/social/token-health",
-  "ANY /api/me",
   "ANY /api/user/email-destination",
   "ANY /api/iaaa/overview",
   "ANY /api/governance/seed-halt",

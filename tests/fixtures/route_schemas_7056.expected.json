@@ -23,6 +23,26 @@
       "internalUserId": {
         "type": "string",
         "description": "Present only for wired (post-Phase-1) sessions; absent for legacy sessions."
+      },
+      "provider": {
+        "type": "object",
+        "description": "Present only for wired sessions with a known login provider (#1274).",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "issuer"
+        ]
       }
     }
   },

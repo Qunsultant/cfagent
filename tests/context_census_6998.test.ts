@@ -5,6 +5,10 @@ import { join } from "node:path";
 // #6998 slice 1 — census/classification pin.
 // Census method: distinct `*Context` type declarations (interface/type/class) in src/.
 // Baseline recorded 2026-12-04 on main b65fdd1: 43 declarations.
+// #1024 P2 adds 2 (total 45): ApiAuthContext (the one Hono adapter's
+// per-request auth carrier — the `Variables.auth` shape) and
+// ContractAppContext (Hono's `Context` for the contract app, the
+// HuntAppContext precedent) — both recorded here with the #6528 census.
 // Classification: execution carriers (data about the execution) vs dependency
 // bundles/other (capabilities handed to code). Later slices migrate bundles to
 // composition roots and carriers onto the one ExecutionContext; this pin fails
@@ -12,8 +16,10 @@ import { join } from "node:path";
 const BASELINE: string[] = [
   "AgentAspectContext",
   "AgentScheduleToolContext",
+  "ApiAuthContext",
   "AspectContext",
   "ChainExecutionContext",
+  "ContractAppContext",
   "ContractScreenContext",
   "DataRunContext",
   "DurableFiberContext",

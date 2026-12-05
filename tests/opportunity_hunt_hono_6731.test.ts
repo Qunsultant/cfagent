@@ -63,7 +63,7 @@ import {
 } from "../src/data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 
-const CALLER = { userLogin: "test-user", principalKind: "session" as const };
+const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 // Issue #6935 S1 (D30/D31): the download routes read the PDF bytes
 // from R2 directly — the test env carries a fake REPORTS_BUCKET
 // (same shape as the fake in tests/blob_store_1777.test.ts),

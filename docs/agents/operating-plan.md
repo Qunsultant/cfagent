@@ -52,6 +52,7 @@ Regression analysis before any task. No DOs for deterministic work. Always name 
 The overall plan states the shape. Each lane's substance — its platform, capabilities, runtime, products, areas, gaps, prioritized plan, One-Way sub-issues — lives in its own doc in `docs/agentic-org/`: `platforms-<lane>.md`.
 
 - COO lane: [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md) — the Operations platform (owns SupraTik; see that doc).
+- CTO lane: [`docs/agentic-org/platforms-cto.md`](docs/agentic-org/platforms-cto.md) — the Technology platform (owns SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc; see that doc).
 - Every other lane is asked to create its own `platforms-<lane>.md` following `platforms-coo.md` as the template, and to reference it from this plan. The ask goes to #agentic-org with this PR.
 
 No lane's work is included in this overall plan.

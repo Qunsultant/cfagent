@@ -11,7 +11,7 @@
  *
  * Returns null when no caller resolves (the caller answers 401).
  */
-import type { Env } from "../types";
+import type { Env, SessionData } from "../types";
 import { requireAuth } from "./auth";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -28,6 +28,15 @@ import {
 export interface ApiCaller {
   userLogin: string;
   principalKind: "session" | "service-token";
+  /**
+   * The wired session when the caller is a session (requireAuth's
+   * SessionData — wired-session validation, internalUserId,
+   * providerIssuer). Null for service-token callers. Issue #1024 P2:
+   * the handler contract carries the session so a handler never
+   * re-resolves auth (a second requireAuth would repeat the session
+   * touch).
+   */
+  session: SessionData | null;
 }
 
 export async function resolveApiCaller(
@@ -97,5 +106,5 @@ export async function resolveApiCaller(
     }
   }
   if (!userLogin) return null;
-  return { userLogin, principalKind };
+  return { userLogin, principalKind, session: session ?? null };
 }
