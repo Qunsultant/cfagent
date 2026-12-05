@@ -1127,6 +1127,13 @@ function measure(): Map<string, number> {
  * regenerated explorer file's own rows shrink or hold
  * (restEndpointsData.ts etrade 35 -> 30, alpaca 4, yahoo 3).
  * Baseline totals move 1455/11629 -> 1461/11692.
+ * Baseline update (#6861 slice 1, 2026-12-05): the scheduler
+ * census register names two provider-route files by their paths,
+ * so the register carries one etrade row of two lines —
+ * dispositioned INTEGRATION (data-bearing identifiers, not
+ * framing: the gate measures the exact paths, and neutralizing
+ * them would falsify the register). 1 new row
+ * (schedulerCensus.ts/etrade 2).
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1358,7 +1365,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/platformKnowledge.ts", "etrade", 51],
   ["src/services/platformKnowledge.ts", "yahoo", 12],
   ["src/trading/interfaces.ts", "etrade", 2],
-  // ---- INTEGRATION (713 rows / 7523 lines) ----
+  // ---- INTEGRATION (714 rows / 7525 lines) ----
+  // #6861 slice 1: the scheduler census register names two
+  // provider-route files by their paths (INTEGRATION — data-bearing
+  // identifiers, not framing: the gate measures the exact paths,
+  // and neutralizing them would falsify the register).
+  ["src/agents/orchestrator/schedulerCensus.ts", "etrade", 2],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
@@ -1668,6 +1680,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/environment.config.json", "schwab", 1],
   ["src/config/environment.config.json", "robinhood", 1],
   ["src/config/environment.config.json", "nasdaq", 2],
+  // #7146: the DO's screener config moves into the config file
+  // (defaults.screener); the "yahoo" key is the Yahoo data-provider
+  // settings block — a data-bearing identifier, INTEGRATION
+  // disposition (same as the stockCopilotPrompt.ts Yahoo row).
+  ["src/config/environment.config.json", "yahoo", 1],
   ["src/config/etapiConfig.ts", "etrade", 1],
   ["src/config/etapiConfig.ts", "nasdaq", 2],
   // Issue #6983 INTEGRATION (raise 96 -> 106): the mode unification
@@ -3203,6 +3220,23 @@ const BASELINE: Array<[string, string, number]> = [
   // 1590/12792 -> 1592/12794.
   ["src/api/platformDocsApp.ts", "etrade", 1],
   ["docs/architecture/application/api-domains.md", "etrade", 1],
+  // Baseline update (#1024 P2, 2026-12-04): the CTO lane's Technology
+  // platform doc (`docs/agentic-org/platforms-cto.md`, landed with this
+  // PR) names the non-SupraHub products the lane consumes — the
+  // brokerage provider and the market-data complement — dispositioned
+  // INTEGRATION, a platform doc naming the providers it covers (the
+  // #3866 lifecycle-doc precedent: baselined, not edited from the
+  // approving lane's doc). 2 new rows (platforms-cto.md etrade 1 /
+  // yahoo 1). Totals move 1593/12800 -> 1595/12802.
+  ["docs/agentic-org/platforms-cto.md", "etrade", 1],
+  ["docs/agentic-org/platforms-cto.md", "yahoo", 1],
+  // Baseline update (#1024 P2, 2026-12-05): the API model/stack doc
+  // (`docs/architecture/application/api-model-stack.md`, landed with this
+  // PR) names the `/api/etrade` route prefix in its Trading & brokerage
+  // family row — route inventory data, not platform framing (the #6801
+  // api-domains.md precedent); disposition INTEGRATION. 1 new row
+  // (api-model-stack.md etrade 1). Totals move 1595/12802 -> 1596/12803.
+  ["docs/architecture/application/api-model-stack.md", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

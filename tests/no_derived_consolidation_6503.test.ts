@@ -55,7 +55,7 @@ import {
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { handleMarketQuotesWebSocket, liveMarketCache } from "../src/services/marketStream";
-import { createPausedAgentSdkScheduleRecord } from "../src/services/agentScheduleCapability";
+import { agentScheduleProvenance, createPausedAgentSdkScheduleRecord } from "../src/services/agentScheduleCapability";
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
@@ -895,7 +895,14 @@ describe("6503 start-paused control is honored at creation", () => {
     const store = new InMemoryUnifiedScheduleStore();
     const item = await createPausedAgentSdkScheduleRecord(
       store,
-      { timing: { type: "interval", intervalSeconds: MONTHLY_SECONDS }, callback: "autonomousMarketScreen" },
+      {
+        timing: { type: "interval", intervalSeconds: MONTHLY_SECONDS },
+        callback: "autonomousMarketScreen",
+        // #6861 slice 1: the paused record needs its recorded source
+        // — production stamps this same agent provenance in the
+        // executor before reaching the record builder.
+        payload: { provenance: agentScheduleProvenance("nlq", "venus", NOW) },
+      },
       NOW,
       { startPaused: false, alarms: alarmsStub() },
     );
@@ -909,7 +916,14 @@ describe("6503 start-paused control is honored at creation", () => {
     await expect(
       createPausedAgentSdkScheduleRecord(
         store,
-        { timing: { type: "interval", intervalSeconds: MONTHLY_SECONDS }, callback: "autonomousMarketScreen" },
+        {
+          timing: { type: "interval", intervalSeconds: MONTHLY_SECONDS },
+          callback: "autonomousMarketScreen",
+          // #6861 slice 1: the paused record needs its recorded
+          // source — with it stamped, the refusal under test is the
+          // missing alarms port, not the missing source.
+          payload: { provenance: agentScheduleProvenance("nlq", "venus", NOW) },
+        },
         NOW,
         { startPaused: false },
       ),

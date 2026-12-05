@@ -62,7 +62,7 @@ import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import type { YahooDailyBar } from "../src/trading/technicals";
 
-const CALLER = { userLogin: "test-user", principalKind: "session" as const };
+const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 // Issue #6734 — the Hono route writes its run record to D1, so the
 // test env carries a real mock D1 (a bare {} has no prepare and the
 // record write would fail the request closed).

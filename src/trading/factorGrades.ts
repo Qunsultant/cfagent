@@ -23,7 +23,7 @@ export type Grade =
   | "D+" | "D" | "D-"
   | "F";
 
-import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
+import { getScreenerConfig, type ScreenerConfig } from "./screenerConfig";
 
 export type QuantRating =
   | "Strong Buy"
@@ -68,7 +68,7 @@ export interface GradeableStock {
 /** Percentile (0-100) → SA-style letter grade. */
 export function percentileToGrade(
   pct: number,
-  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG
+  config: ScreenerConfig = getScreenerConfig()
 ): Grade {
   for (const b of config.grades.gradeBoundaries) {
     if (pct >= b.min) return b.grade as Grade;
@@ -79,7 +79,7 @@ export function percentileToGrade(
 /** Composite percentile → quant rating. */
 export function compositeToQuantRating(
   pct: number,
-  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG
+  config: ScreenerConfig = getScreenerConfig()
 ): QuantRating {
   for (const b of config.grades.quantBoundaries) {
     if (pct >= b.min) return b.rating as QuantRating;
@@ -94,7 +94,7 @@ export function compositeToQuantRating(
 function percentileRank(
   value: number,
   peers: number[],
-  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG
+  config: ScreenerConfig = getScreenerConfig()
 ): number | null {
   const valid = peers.filter((p) => Number.isFinite(p));
   if (valid.length < config.grades.minPeers || !Number.isFinite(value)) return null;
@@ -107,7 +107,7 @@ function percentileRank(
 /** Raw value signal: lower P/E and closer to 52w low = cheaper. */
 function rawValueSignal(
   s: GradeableStock,
-  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG
+  config: ScreenerConfig = getScreenerConfig()
 ): number | null {
   const g = config.grades;
   const parts: number[] = [];
@@ -153,7 +153,7 @@ const EMPTY_GRADES: FactorGrades = {
  */
 export function computeFactorGrades(
   stocks: GradeableStock[],
-  config: ScreenerConfig = DEFAULT_SCREENER_CONFIG
+  config: ScreenerConfig = getScreenerConfig()
 ): Map<string, FactorGrades> {
   const out = new Map<string, FactorGrades>();
   if (stocks.length === 0) return out;

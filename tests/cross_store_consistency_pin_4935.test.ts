@@ -12,7 +12,11 @@
  * reconcile, or a non-atomic idempotency guard fails CI instead of
  * landing silently. (Issue #6101 step 8 retired the canonical seed
  * path — `seedCanonicalReports` is gone from the census, the
- * callee list, and the P-C exception below.)
+ * callee list, and the P-C exception below. Issue #6935 slice 6
+ * (D7) moved the chain/schedule reconcile call —
+ * `recordAuditEventBestEffort` — from `scheduled-agent.ts` to the
+ * Worker-side service `src/services/privacyReconcileService.ts`;
+ * the agent method now delegates to that service.)
  *
  * The five pins (each has unit tests for its scanner below, then a
  * live test against src/):
@@ -289,10 +293,11 @@ export const PROJECTION_CALLEES = [
  * table is a new dual-write path without contract review.
  */
 export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
-  "src/agents/scheduled-agent.ts": [
-    "projectAfterTransition",
-    "recordAuditEventBestEffort",
-  ],
+  "src/agents/scheduled-agent.ts": ["projectAfterTransition"],
+  // Issue #6935 (slice 6, D7): the chain/schedule reconcile call moved
+  // here from scheduled-agent.ts — the agent method now delegates to
+  // this Worker-side service, which owns the audit write.
+  "src/services/privacyReconcileService.ts": ["recordAuditEventBestEffort"],
   "src/agents/orchestrator/shardJobReconcile.ts": ["recordAuditEventBestEffort"],
   "src/data/createChainSchedulePorts.ts": [
     "projectTransition",
@@ -588,8 +593,8 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
     "src/server/routes/privacy.ts",
   ],
   reconcileChainSchedules: [
-    "src/agents/scheduled-agent.ts",
     "src/data/chainScheduleProjection.ts",
+    "src/services/privacyReconcileService.ts",
   ],
   reconcileShardJobs: [
     "src/agents/orchestrator/shardJobReconcile.ts",
@@ -598,7 +603,7 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
   reconcileChainScheduleProjection: [
     "src/agents/scheduled-agent.ts",
     "src/data/chainScheduleProjection.ts",
-    "src/server/routes/privacy.ts",
+    "src/services/privacyReconcileService.ts",
   ],
 };
 

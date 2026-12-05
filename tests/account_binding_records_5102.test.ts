@@ -242,6 +242,12 @@ function boundRecord(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
     finished: "2026-11-03T00:00:01.000Z",
     outcome: "success",
     triggeredBy: "scheduled",
+    // S1 (#6115): job_run_records.tenant_id / platform_id are NOT
+    // NULL, and D1JobRunRecordStore.record() refuses a record
+    // without them — a direct store client must carry attribution
+    // (production writers get it from recordLedgerRunD1).
+    tenantId: "primary",
+    platformId: "cfagent",
     ...BOUND,
     ...overrides,
   });
@@ -444,6 +450,10 @@ describe("migration 0084 + adapters (#5102)", () => {
         finished: "2026-11-03T00:00:01.000Z",
         outcome: "success",
         triggeredBy: "scheduled",
+        // S1 (#6115): the store refuses a record without
+        // tenantId/platformId (NOT NULL since migration 0109).
+        tenantId: "primary",
+        platformId: "cfagent",
         accountType: null,
         accountId: null,
         bindingScope: null,

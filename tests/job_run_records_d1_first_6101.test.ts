@@ -89,6 +89,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 function baseRecord(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
@@ -184,14 +203,16 @@ describe("D1JobRunRecordStore.record — idempotent + attributed (Q2/Q7/Q8)", ()
     const db = createD1JobRunRecordDb(d1);
     await ensureJobRunRecordsSchema(db);
     const store = new D1JobRunRecordStore(db);
-    const record = baseRecord();
+    // S1 (#6115): tenant_id / platform_id are NOT NULL — the D1
+    // store refuses a record without them.
+    const record = baseRecord({ tenantId: "primary", platformId: "cfagent" });
     await store.record(record);
     await store.record(record);
     const rows = await store.listByJob("job-6101", 10);
     expect(rows).toHaveLength(1);
   });
 
-  it("stamps the identity columns; absent identities write NULL", async () => {
+  it("stamps the identity columns; absent optional identities write NULL", async () => {
     const mock = new MockD1Database();
     const d1 = mock as unknown as D1Database;
     const db = createD1JobRunRecordDb(d1);
@@ -207,7 +228,11 @@ describe("D1JobRunRecordStore.record — idempotent + attributed (Q2/Q7/Q8)", ()
         traceId: "trace-1",
       }),
     );
-    await store.record(baseRecord({ jobId: "job-6101-b" }));
+    // S1 (#6115): tenant_id / platform_id are NOT NULL — the store
+    // refuses a record without them — so the unattributed row carries
+    // explicit attribution; only the genuinely-optional identities
+    // (user / session / correlation / trace) write NULL.
+    await store.record(baseRecord({ jobId: "job-6101-b", tenantId: "primary", platformId: "cfagent" }));
     const rows = mock.sqlite
       .prepare("SELECT job_id, tenant_id, platform_id, user_id, session_id, correlation_id, trace_id FROM job_run_records ORDER BY job_id")
       .all() as Array<Record<string, unknown>>;
@@ -223,8 +248,8 @@ describe("D1JobRunRecordStore.record — idempotent + attributed (Q2/Q7/Q8)", ()
     });
     expect(rows[1]).toMatchObject({
       job_id: "job-6101-b",
-      tenant_id: null,
-      platform_id: null,
+      tenant_id: "primary",
+      platform_id: "cfagent",
       user_id: null,
       session_id: null,
       correlation_id: null,
@@ -261,7 +286,8 @@ describe("createJobRunRecordPorts — the D1 run-record port", () => {
     const d1 = new MockD1Database() as unknown as D1Database;
     const store = createJobRunRecordAdapter({ AGENT_DB: d1 });
     expect(store).not.toBeNull();
-    await store!.record(baseRecord());
+    // S1 (#6115): tenant_id / platform_id are NOT NULL.
+    await store!.record(baseRecord({ tenantId: "primary", platformId: "cfagent" }));
     expect((await store!.listByJob("job-6101", 1)).length).toBe(1);
   });
 
@@ -384,7 +410,8 @@ describe("D1JobRunRecordStore.foldJobOutcome — the direct outcome fold (#6101)
   it("attaches to the linked run row when one exists (no new row)", async () => {
     const store = outcomeStore();
     await store.record(
-      baseRecord({ jobId: "run-1", workflowId: "outcome-2", started: "2026-11-26T10:00:00.000Z", finished: "2026-11-26T10:00:01.000Z" }),
+      // S1 (#6115): tenant_id / platform_id are NOT NULL.
+      baseRecord({ jobId: "run-1", workflowId: "outcome-2", started: "2026-11-26T10:00:00.000Z", finished: "2026-11-26T10:00:01.000Z", tenantId: "tenant-1", platformId: "cfagent" }),
     );
     const result = await store.foldJobOutcome(
       {

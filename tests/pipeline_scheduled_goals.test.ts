@@ -119,7 +119,12 @@ function makeSessionStore() {
 /** A D1 double whose job_run_records INSERT throws — the record write fails while every other statement (goals reads, migration ensures) works. */
 class FailingJobRunRecordD1 extends MockD1Database {
   override prepare(sql: string) {
-    if (/insert\s+into\s+"?job_run_records"?/i.test(sql)) {
+    // S1 (#6115): migration 0109 re-creates job_run_records with a
+    // copy-INSERT (`INSERT INTO ... SELECT ... FROM
+    // job_run_records_legacy`) — that is a migration step, not the
+    // record write this double fails. Only the VALUES-form record
+    // insert throws; the copy passes through.
+    if (/insert\s+into\s+"?job_run_records"?[^;]*\bvalues\b/i.test(sql)) {
       throw new Error("injected D1 failure on job_run_records insert");
     }
     return super.prepare(sql);
@@ -298,6 +303,8 @@ describe("pipeline goals through ScheduledAgent", () => {
       operation: "pipeline:social-daily",
       budgetCents: 1,
       timeZone: "America/New_York",
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(created.operation).toBe("pipeline:social-daily");
     await expect(

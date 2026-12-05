@@ -443,7 +443,12 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, all selected on this world): 382 → 385.
     // #7173 adds migration 0108 (Quotas family: 1 table, all selected on this world): 385 → 386.
-    expect(body.d1.selected).toHaveLength(386);
+    // #6115 adds migration 0109 (D1 referential spine: 6 creates +
+    // 26 re-creates + 40 FK indexes + 26 copy seeds, all selected
+    // on this world): 386 → 536.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, all selected on this world): 536 → 539.
+    expect(body.d1.selected).toHaveLength(539);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -454,7 +459,9 @@ describe("recreate, tenant scope (#4383)", () => {
     // #6799's 0103 adds 2 skipped D1 steps on this world: the 2 goal
     // tombstone UPDATEs are seed-kind and skipped (their table's
     // creation is not selected) — 34 → 36.
-    expect(body.d1.skipped).toHaveLength(36);
+    // #6115 adds migration 0109 (36 preserved-index re-issues, all
+    // skipped on this world — the indexes already exist): 36 → 72.
+    expect(body.d1.skipped).toHaveLength(72);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -588,7 +595,12 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, all executed on this world): 382 → 385.
     // #7173 adds migration 0108 (Quotas family: 1 table, all executed on this world): 385 → 386.
-    expect(body.d1.report.executed).toHaveLength(386);
+    // #6115 adds migration 0109 (D1 referential spine: 6 creates +
+    // 26 re-creates + 40 FK indexes + 26 copy seeds, all executed
+    // on this world): 386 → 536.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, all executed on this world): 536 → 539.
+    expect(body.d1.report.executed).toHaveLength(539);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

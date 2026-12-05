@@ -274,6 +274,9 @@ describe("storeReportAtGeneration — D1 writer (step 8)", () => {
       started: "2026-11-26T10:00:00.000Z",
       finished: "2026-11-26T10:00:01.000Z",
       outcome: "success",
+      // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+      tenantId: "primary",
+      platformId: "cfagent",
       triggeredBy: "scheduled",
     });
     await runStore.record(jobRecord);

@@ -336,6 +336,10 @@ describe("job run record stores (#2964)", () => {
       outcome: "success",
       triggeredBy: "scheduled",
       descriptor: "screen ok",
+      // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT
+      // NULL — the D1 store refuses a record without them.
+      tenantId: "primary",
+      platformId: "cfagent",
     });
   }
 
@@ -368,6 +372,9 @@ describe("job run record stores (#2964)", () => {
         outcome: "failure",
         triggeredBy: "manual",
         error: "screen blew up",
+        // S1 (#6115): tenant_id / platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
       }),
     );
     const runs = await store.listByJob("s1");
@@ -623,6 +630,9 @@ describe("orchestrator runs routes (#2964)", () => {
         finished: "2026-11-03T00:00:00.000Z",
         outcome: "success",
         triggeredBy: "scheduled",
+        // S1 (#6115): tenant_id / platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
       }),
     );
     const res = await call(ctx, "/schedules/runs");
@@ -649,6 +659,9 @@ describe("orchestrator runs routes (#2964)", () => {
         outcome: "failure",
         triggeredBy: "manual",
         error: "boom",
+        // S1 (#6115): tenant_id / platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
       }),
     );
     const res = await call(ctx, "/schedules/sched-9/runs");

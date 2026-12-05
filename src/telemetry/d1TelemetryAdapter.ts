@@ -21,9 +21,12 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "../data/d1QueryLogger";
+import type { ForeignKeysEnv } from "../data/d1ForeignKeys";
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import {
   agentCalibrationDecisions,
+  agentChainIdentities,
+  agentReportIdentities,
   agentThesisRealizations,
 } from "../data/drizzleSchema";
 import {
@@ -48,13 +51,19 @@ import {
 export type TelemetryDb = DrizzleD1Database<{
   agentThesisRealizations: typeof agentThesisRealizations;
   agentCalibrationDecisions: typeof agentCalibrationDecisions;
+  // S1 (#6115, §1b rows 56/58) — the chain/report identity masters;
+  // recordRealizations upserts the identity rows in the same batch
+  // as each realization row, so the nullable chain/report FKs never
+  // dangle when the realization names one.
+  agentChainIdentities: typeof agentChainIdentities;
+  agentReportIdentities: typeof agentReportIdentities;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1TelemetryDb(d1: D1Database): TelemetryDb {
+export function createD1TelemetryDb(d1: D1Database, env?: ForeignKeysEnv): TelemetryDb {
   return createDrizzleD1Db(d1, {
-    schema: { agentThesisRealizations, agentCalibrationDecisions },
-  });
+    schema: { agentThesisRealizations, agentCalibrationDecisions, agentChainIdentities, agentReportIdentities },
+  }, { env });
 }
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
@@ -64,6 +73,48 @@ export async function ensureTelemetrySchema(db: TelemetryDb): Promise<number[]> 
 
 type RealizationDbRow = typeof agentThesisRealizations.$inferSelect;
 type DecisionDbRow = typeof agentCalibrationDecisions.$inferSelect;
+
+// S1 (#6115, §1b rows 56/58) — the chain/report identity rows are
+// upserted in the same batch as a realization row when the realization
+// names one: the identity masters are the FK parents of the nullable
+// (tenant_id, chain_id) / (tenant_id, report_id) links. A realization
+// naming neither needs no identity row — NULL never violates an FK.
+// Kept OUTSIDE recordRealizations on purpose: the P-E pin
+// (tests/cross_store_consistency_pin_4935.test.ts, ADR 0033 R-1) scans
+// that method's body for onConflictDoNothing/onConflictDoUpdate, and
+// the guard here belongs to the identity upserts, NOT to the
+// realization insert — which is still SELECT-then-INSERT (the F-2
+// exception, follow-up #4962). Inlining the upserts would make the pin
+// report a false conform and hide F-2.
+function buildRealizationIdentityUpserts(
+  db: TelemetryDb,
+  row: ThesisRealizationInput,
+  nowMs: number,
+) {
+  const chainIdentity =
+    row.chainId == null
+      ? null
+      : db
+          .insert(agentChainIdentities)
+          .values({
+            tenantId: row.tenantId,
+            chainId: row.chainId,
+            createdAt: new Date(nowMs).toISOString(),
+          })
+          .onConflictDoNothing();
+  const reportIdentity =
+    row.reportId == null
+      ? null
+      : db
+          .insert(agentReportIdentities)
+          .values({
+            tenantId: row.tenantId,
+            reportId: row.reportId,
+            createdAt: new Date(nowMs).toISOString(),
+          })
+          .onConflictDoNothing();
+  return { chainIdentity, reportIdentity };
+}
 
 function toRealizationRow(db: RealizationDbRow): ThesisRealizationRow {
   return {
@@ -144,7 +195,14 @@ export class D1TelemetryAdapter implements TelemetryStore {
         continue;
       }
       seen.add(row.outcomeId);
-      await this.db.insert(agentThesisRealizations).values({
+      // S1 (#6115, §1b rows 56/58) — the identity rows are upserted in
+      // the same batch as the realization row (see
+      // buildRealizationIdentityUpserts above for why the upserts live
+      // outside this method). The batch is built by explicit branches
+      // (not a spread) so its non-empty-tuple type holds.
+      const { chainIdentity, reportIdentity } =
+        buildRealizationIdentityUpserts(this.db, row, nowMs);
+      const realizationInsert = this.db.insert(agentThesisRealizations).values({
         tenantId: row.tenantId,
         outcomeId: row.outcomeId,
         thesis: row.thesis,
@@ -165,6 +223,15 @@ export class D1TelemetryAdapter implements TelemetryStore {
         evaluatedAtMs: row.evaluatedAtMs,
         createdAtMs: nowMs,
       });
+      if (chainIdentity && reportIdentity) {
+        await this.db.batch([chainIdentity, reportIdentity, realizationInsert]);
+      } else if (chainIdentity) {
+        await this.db.batch([chainIdentity, realizationInsert]);
+      } else if (reportIdentity) {
+        await this.db.batch([reportIdentity, realizationInsert]);
+      } else {
+        await realizationInsert;
+      }
       recorded += 1;
     }
     return { recorded, duplicates };
