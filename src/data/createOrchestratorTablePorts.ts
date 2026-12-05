@@ -8,6 +8,10 @@
  * The four tables live in the orchestrator instance's own
  * storage; each port is served by its own DO adapter over
  * the shared handle (one owner per table, ADR 0022 D-A).
+ * Issue #7223: the autopilot + verdicts DO adapters are the
+ * lever-off fallback only — the D1 adapters (see
+ * createAutopilotPorts.ts) are primary when the lever is on
+ * and AGENT_DB is bound. D1 is the only home for data.
  *
  * This module is SERVER-ONLY in effect (it wires the DO
  * adapters); client-reachable modules must import the port

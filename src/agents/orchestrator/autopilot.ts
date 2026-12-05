@@ -8,7 +8,7 @@
  */
 
 import type { AgentContext } from "agents";
-import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
+import { createAutopilotPorts, type AutopilotPorts } from "../../data/createAutopilotPorts";
 import type { DatabaseORM } from "../../orm";
 import type { AgentName, Env } from "../../types";
 import { getValidTokens, etradeIdentityFromLogin } from "../../security/etradeOAuth";
@@ -64,30 +64,33 @@ function ports(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AutopilotDeps,
-): OrchestratorTablePorts {
+): AutopilotPorts {
   void execution;
   void universal;
-  return createOrchestratorTablePorts(deps.ensureTables() as never);
+  // Issue #7223: the autopilot ports resolve through the D1-first
+  // composition root (D1 when the lever is on and AGENT_DB is bound,
+  // DO adapter otherwise) — never the DO-only family root.
+  return createAutopilotPorts(deps.env, deps.ensureTables() as never);
 }
 
-export function readAutopilotStateRaw(
+export async function readAutopilotStateRaw(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AutopilotDeps,
   autopilotStateKey: string,
-): Record<string, any> {
+): Promise<Record<string, any>> {
   void execution;
   void universal;
   try {
-    const raw = ports(execution, universal, deps).autopilot.getValue(autopilotStateKey);
+    const raw = await ports(execution, universal, deps).autopilot.getValue(autopilotStateKey);
     return raw ? (JSON.parse(raw) as Record<string, any>) : {};
   } catch {
     return {};
   }
 }
 
-export function getAutopilotState(
+export async function getAutopilotState(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -96,7 +99,7 @@ export function getAutopilotState(
 ) {
   void execution;
   void universal;
-  const raw = readAutopilotStateRaw(execution, universal, deps, autopilotStateKey, );
+  const raw = await readAutopilotStateRaw(execution, universal, deps, autopilotStateKey, );
   const today = marketDateKey();
   const storedDate = typeof raw.ordersDate === "string" ? raw.ordersDate : today;
   return {
@@ -111,7 +114,7 @@ export function getAutopilotState(
   };
 }
 
-export function writeAutopilotState(
+export async function writeAutopilotState(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -121,10 +124,10 @@ export function writeAutopilotState(
 ) {
   void execution;
   void universal;
-  const current = getAutopilotState(execution, universal, deps, autopilotStateKey, );
+  const current = await getAutopilotState(execution, universal, deps, autopilotStateKey, );
   const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
   try {
-    ports(execution, universal, deps).autopilot.putValue(
+    await ports(execution, universal, deps).autopilot.putValue(
       autopilotStateKey,
       JSON.stringify(next),
       next.updatedAt
@@ -139,17 +142,17 @@ export function writeAutopilotState(
 }
 
 /** Counts a broker submission against today's autonomous order budget. */
-export function incrementAutopilotOrdersToday(
+export async function incrementAutopilotOrdersToday(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AutopilotDeps,
   autopilotStateKey: string,
-): void {
+): Promise<void> {
   void execution;
   void universal;
-  const state = getAutopilotState(execution, universal, deps, autopilotStateKey, );
-  writeAutopilotState(execution, universal, deps, autopilotStateKey, { ordersToday: state.ordersToday + 1, ordersDate: state.ordersDate });
+  const state = await getAutopilotState(execution, universal, deps, autopilotStateKey, );
+  await writeAutopilotState(execution, universal, deps, autopilotStateKey, { ordersToday: state.ordersToday + 1, ordersDate: state.ordersDate });
 }
 
 /** Best-effort broker balance snapshot; null when unavailable. */
@@ -255,7 +258,7 @@ export async function evaluateAndRecordAutopilotVerdict(
 ): Promise<{ verdict: PolicyVerdict; attestation: PolicyVerdictAttestation }> {
   void execution;
   void universal;
-  const state = getAutopilotState(execution, universal, deps, autopilotStateKey, );
+  const state = await getAutopilotState(execution, universal, deps, autopilotStateKey, );
   const balance = await fetchBrokerBalanceSnapshot(execution, universal, deps, params.userLogin, params.requestedEnv, params.binding);
   const accountState: AutopilotAccountState = buildAccountStateFromBalance(balance, {
     ordersToday: state.ordersToday,
@@ -280,11 +283,11 @@ export async function evaluateAndRecordAutopilotVerdict(
 
   // Track peak equity so drawdown can be computed on later evaluations.
   if (accountState.equity !== null && (state.peakEquity === null || accountState.equity > state.peakEquity)) {
-    writeAutopilotState(execution, universal, deps, autopilotStateKey, { peakEquity: accountState.equity });
+    await writeAutopilotState(execution, universal, deps, autopilotStateKey, { peakEquity: accountState.equity });
   }
 
   try {
-    ports(execution, universal, deps).verdicts.insertVerdict({
+    await ports(execution, universal, deps).verdicts.insertVerdict({
       id: verdict.verdictId,
       sessionId: params.sessionId,
       symbol: verdict.intents.symbol,

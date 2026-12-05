@@ -5,19 +5,26 @@
  * (step-4 audit §4d): mas_autopilot, mas_policy_verdicts,
  * mas_report_confirmations, mas_screener_presets.
  *
- * ADR D-0 residency: all four stay DO-resident behind ports —
- * (a) agent-runtime identity (the autopilot envelope and the
- * verdict ledger are the orchestrator instance's own state),
- * (b) per-instance serialization (the confirmations lazy
- * sweep + insert rides it), (e) colocated strongly-consistent
- * storage, (f) tenancy isolation by construction (presets are
- * user-scoped rows in the owner's instance). This module
- * carries the record types and the port interfaces ONLY
- * (ADR 0002 R1/R2). Adapters: doSqlite*Adapter.ts files
- * (production), inMemoryOrchestratorTableAdapters.ts (test
- * doubles). The legacy surfaces (orchestrator/autopilot.ts,
- * orchestrator/reportDispatch.ts, routes/autopilot.ts,
- * routes/screenerPresets.ts, routes/reports.ts,
+ * ADR D-0 residency: the four tables' residency is decided per table,
+ * not per family. mas_autopilot + mas_policy_verdicts are D1-homed
+ * (#7223, migration 0111): the D1 adapters are the primary
+ * implementations and the DO adapters remain only as the lever-off
+ * fallback (D1 is the only home for data; DO rows are legacy data being
+ * vacated, never a second home). mas_report_confirmations is D1-homed
+ * (#7146, migration 0110; the DO table is frozen and unread).
+ * mas_screener_presets stays DO-resident (per-instance serialization,
+ * colocated strongly-consistent storage, tenancy isolation by
+ * construction — presets are user-scoped rows in the owner's instance).
+ * This module carries the record types and the port interfaces ONLY
+ * (ADR 0002 R1/R2). Adapters: doSqlite*Adapter.ts files (production DO
+ * fallback), d1AutopilotStateAdapter.ts + d1PolicyVerdictAdapter.ts +
+ * d1ReportConfirmationAdapter.ts (production D1),
+ * inMemoryOrchestratorTableAdapters.ts (the ports' in-memory
+ * implementation, in production code per #7224 — selected ONLY
+ * through the in-memory-mode managed setting, OFF by default, read
+ * only by the composition root). The legacy surfaces
+ * (orchestrator/autopilot.ts, orchestrator/reportDispatch.ts,
+ * routes/autopilot.ts, routes/screenerPresets.ts, routes/reports.ts,
  * services/screenerPresetResolution.ts) serve through these
  * ports; their domain logic (policy evaluation, criteria
  * validation, response shaping) stays where it lives.
@@ -48,11 +55,11 @@ export type OrchestratorTableSqlExecutor = SqlStorage;
 
 export interface AutopilotStatePort {
   /** The table's ONE DDL home. Ensure-style; idempotent. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** The stored value for a key, or null when absent. */
-  getValue(key: string): string | null;
+  getValue(key: string): Promise<string | null>;
   /** INSERT OR REPLACE the key's value (the legacy upsert). */
-  putValue(key: string, value: string, updatedAt: string): void;
+  putValue(key: string, value: string, updatedAt: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,11 +127,11 @@ export interface PolicyVerdictRecentRow {
 
 export interface PolicyVerdictPort {
   /** Base table + the created-at index. Idempotent. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** Append one signed verdict (insert-or-throw on the id). */
-  insertVerdict(row: PolicyVerdictInsert): void;
+  insertVerdict(row: PolicyVerdictInsert): Promise<void>;
   /** Newest-first verdicts in the control-center projection. */
-  listRecent(limit: number): PolicyVerdictRecentRow[];
+  listRecent(limit: number): Promise<PolicyVerdictRecentRow[]>;
 }
 
 // ---------------------------------------------------------------------------
