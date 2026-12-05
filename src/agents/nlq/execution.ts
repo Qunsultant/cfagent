@@ -36,6 +36,8 @@ import {
 } from "../../workflows/optionsStageControl";
 import type { DatabaseORM, SqlStorage } from "../../orm";
 import { auditEventPort } from "../../data/createAuditEventPorts";
+import { createTradePorts } from "../../data/createTradePorts";
+import { sessionScopeWhere } from "../../data/tradePorts";
 import type { OptionsStageStorage } from "../../workflows/optionsScreenPorts";
 import type { ScanRunStore, StrategyProfileStore } from "../../trading";
 import type { AgentScheduleItem, Env, OptionScreenResult } from "../../types";
@@ -361,14 +363,32 @@ function nlqPaidActionRefusal(
 }
 
 /** Issue #257: the original synchronous executor (renamed); the exported
- *  executeNLQQuery below wraps it with the mas_events audit write. */
-function executeNLQQueryCore(
+ *  executeNLQQuery below wraps it with the mas_events audit write.
+ *
+ *  Async since #7221: the trading branches read/write the D1
+ *  trades home through the TradePort (preview persists, execute
+ *  pre-reads, cancel updates, positions aggregate), so the core
+ *  is async. The categories precedent (sync refuses D1 writes
+ *  honestly) was rejected here because the async core falls
+ *  through to this core for preview/positions/cancel — moving
+ *  those branches would duplicate them. */
+/** The login behind a `did:user:github:<login>` authorizer DID — the
+ *  second identity of the trades tenancy scope (the MCP path
+ *  stamps the login). A non-GitHub DID yields no login. */
+function loginFromUserDid(userDid?: string): string | undefined {
+  const prefix = "did:user:github:";
+  return typeof userDid === "string" && userDid.startsWith(prefix)
+    ? userDid.slice(prefix.length) || undefined
+    : undefined;
+}
+
+async function executeNLQQueryCore(
   orm: DatabaseORM,
   sessionId: string,
   plan: NLQPlan,
   env?: Env,
   userDid?: string
-): NLQQueryResult {
+): Promise<NLQQueryResult> {
   const executedAt = new Date().toISOString();
 
   // 1. List Tables & Schema
@@ -808,7 +828,7 @@ function executeNLQQueryCore(
         orderType = "LIMIT";
       }
 
-      const draft = etrade.previewOrder({
+      const draft = await etrade.previewOrder({
         sessionId,
         symbol: sym,
         orderAction,
@@ -900,7 +920,22 @@ function executeNLQQueryCore(
 
     if (action === "execute_order" || action === "approve_order") {
       const orderId = (plan.tradingData?.symbol || "").trim();
-      const existingTrade = orm.trades?.findById(orderId.toLowerCase()) || orm.trades?.findById(orderId);
+      // #7221: the pre-read moves to the D1 port, scoped by the
+      // caller's own identity set (session key + login from the
+      // authorizer DID). The lowercase-then-as-is fallback is
+      // preserved: a user may type the id in either case.
+      const trades = await createTradePorts(env, orm);
+      const existingTrade =
+        (await trades?.findOne(
+          sessionScopeWhere(sessionId, loginFromUserDid(userDid), {
+            id: orderId.toLowerCase(),
+          }),
+        )) ||
+        (await trades?.findOne(
+          sessionScopeWhere(sessionId, loginFromUserDid(userDid), {
+            id: orderId,
+          }),
+        ));
 
       if (!existingTrade) {
         return {
@@ -960,11 +995,27 @@ function executeNLQQueryCore(
 
     if (action === "cancel_order") {
       const orderId = (plan.tradingData?.symbol || "").trim();
-      const existingTrade = orm.trades?.findById(orderId.toLowerCase()) || orm.trades?.findById(orderId);
+      // #7221: the read + update move to the D1 port, scoped by
+      // the caller's own identity set (session key + login from
+      // the authorizer DID). Pre-existing behaviour preserved:
+      // a missing draft still returns the CANCELLED summary
+      // without an update (the branch never verified existence).
+      const trades = await createTradePorts(env, orm);
+      const existingTrade =
+        (await trades?.findOne(
+          sessionScopeWhere(sessionId, loginFromUserDid(userDid), {
+            id: orderId.toLowerCase(),
+          }),
+        )) ||
+        (await trades?.findOne(
+          sessionScopeWhere(sessionId, loginFromUserDid(userDid), {
+            id: orderId,
+          }),
+        ));
       const effectiveAuthorizer = userDid || `did:user:slack:canceller`;
 
-      if (existingTrade && orm.trades) {
-        orm.trades.update(existingTrade.id, {
+      if (existingTrade && trades) {
+        await trades.update(existingTrade.id, {
           status: "rejected",
           authorizerDid: effectiveAuthorizer,
           updatedAt: executedAt,
@@ -990,7 +1041,7 @@ function executeNLQQueryCore(
     }
 
     if (action === "positions") {
-      const posRes = etrade.getPositions();
+      const posRes = await etrade.getPositions(sessionId);
       const posTotal = Number(posRes.positions.reduce((sum, p) => sum + (p.marketValue || 0), 0).toFixed(2));
       const statedCash = Number((posRes.account.cashAvailableForInvestment || 0).toFixed(2));
       const calculatedTotal = Number((posTotal + statedCash).toFixed(2));
@@ -1250,16 +1301,16 @@ function executeNLQQueryCore(
  * Same contract as the original executor; records one mas_events audit row
  * per execution (success or failure) via auditNlqExecution above.
  */
-export function executeNLQQuery(
+export async function executeNLQQuery(
   orm: DatabaseORM,
   sessionId: string,
   plan: NLQPlan,
   env?: Env,
   userDid?: string
-): NLQQueryResult {
+): Promise<NLQQueryResult> {
   const startedAt = Date.now();
   try {
-    const result = executeNLQQueryCore(orm, sessionId, plan, env, userDid);
+    const result = await executeNLQQueryCore(orm, sessionId, plan, env, userDid);
     // Sync entry point: the D1 write must never block or fail the
     // caller — fire-and-forget (the helper never throws).
     void auditNlqExecution(env, sessionId, plan, result, Date.now() - startedAt);
@@ -2199,7 +2250,23 @@ async function executeNLQQueryAsyncCore(
       // NLQ approval path. An EXECUTED report is produced only from a
       // broker-confirmed result carrying a real broker reference.
       const orderId = (plan.tradingData?.symbol || "").trim();
-      const existingTrade = orm.trades?.findById(orderId.toLowerCase()) || orm.trades?.findById(orderId);
+      // #7221: the pre-read moves to the D1 port, scoped by the
+      // caller's own identity set (session key + login). A draft
+      // previewed on one surface (route, MCP, NLQ) stays
+      // findable here; another principal's draft 404s. Without
+      // this move NLQ approvals would break outright: NLQ
+      // preview now writes D1, so an execute that read DO would
+      // never find the draft it just created.
+      const trades = await createTradePorts(env, orm);
+      const existingTrade =
+        (await trades?.findOne(
+          sessionScopeWhere(sessionId, login, {
+            id: orderId.toLowerCase(),
+          }),
+        )) ||
+        (await trades?.findOne(
+          sessionScopeWhere(sessionId, login, { id: orderId }),
+        ));
 
       if (!existingTrade) {
         return {
@@ -2428,7 +2495,7 @@ async function executeNLQQueryAsyncCore(
     }
 
     if (action === "positions") {
-      const posRes = await etrade.fetchPortfolioRemote();
+      const posRes = await etrade.fetchPortfolioRemote(undefined, undefined, sessionId);
       const posTotal = Number(posRes.positions.reduce((sum, p) => sum + (p.marketValue || 0), 0).toFixed(2));
       const statedCash = Number((posRes.account.cashAvailableForInvestment || 0).toFixed(2));
       const calculatedTotal = Number((posTotal + statedCash).toFixed(2));

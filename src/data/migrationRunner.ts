@@ -2068,6 +2068,21 @@ export const MIGRATION_0110_REPORT_CONFIRMATIONS: DataMigration = {
   name: "0110_report_confirmations",
   sql: d1MigrationSql(110),
 };
+
+/**
+ * Migration 0111 — the trade drafts on D1 (#7221, #6935 S7 pre-work).
+ * Creates `mas_trades` (same columns as the DO table) + the created_at
+ * and status indexes. The table starts EMPTY: no rows are seeded,
+ * copied, or backfilled from the DO store — new drafts write here
+ * natively via the D1 adapter, and old DO rows stay where they are,
+ * frozen and unread. This is the migration that clears the live
+ * broker-orders 500: the list route no longer needs a DO sql handle.
+ */
+export const MIGRATION_0111_TRADES: DataMigration = {
+  version: 111,
+  name: "0111_trades",
+  sql: d1MigrationSql(111),
+};
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2178,6 +2193,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0108_IAAA_QUOTAS,
   MIGRATION_0109_D1_REFERENTIAL_SPINE,
   MIGRATION_0110_REPORT_CONFIRMATIONS,
+  MIGRATION_0111_TRADES,
 ];
 
 function splitStatements(sqlText: string): string[] {
