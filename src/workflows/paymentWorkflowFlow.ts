@@ -160,7 +160,7 @@ export interface PaymentWorkflowStep {
   do<T>(
     name: string,
     config: { retries: { limit: number; delay: number; backoff: "exponential" }; timeout: number },
-    fn: () => Promise<T>,
+    fn: (ctx: PlatformStepContext) => Promise<T>,
     rollbackOptions?: { rollback: (ctx: { error: Error; output: T | undefined }) => Promise<void> },
   ): Promise<T>;
   sleepUntil(name: string, timestamp: Date | number): Promise<void>;
@@ -367,7 +367,11 @@ export interface PaymentWorkflowDeps {
    * no queue binding). Best-effort by the same #1743 rule as traceHop: a
    * boundary that cannot be published never fails a payment.
    */
-  stageBoundary?: (input: { stageId: PaymentStepId }) => Promise<unknown>;
+  stageBoundary?: (input: {
+    stageId: PaymentStepId;
+    /** Issue #5781 — platform step metadata riding the same boundary seam. */
+    step?: { name: string; count: number; attempt: number; retriesLimit?: number };
+  }) => Promise<unknown>;
 }
 
 /**
@@ -503,6 +507,7 @@ import type { PaymentStepId as PaymentStepIdValue } from "./stageRuntimeIds";
 type PaymentStepId = PaymentStepIdValue;
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { isTerminalPaymentError, paymentStepDurability } from "../supra/supraflo/config/paymentStepPolicy";
+import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -524,12 +529,21 @@ export async function runPaymentWorkflowFlow(
    */
   const doStep = async <T,>(
     stageId: PaymentStepId,
-    fn: () => Promise<T>,
+    fn: (ctx: PlatformStepContext) => Promise<T>,
     rollbackOptions?: { rollback: (ctx: { error: Error; output: T | undefined }) => Promise<void> },
   ): Promise<T> => {
-    const result = await step.do(stageId, paymentStepDurability(stageId), async () => {
+    let stepMeta: { name: string; count: number; attempt: number; retriesLimit?: number } | undefined;
+    const result = await step.do(stageId, paymentStepDurability(stageId), async (ctx) => {
+      if (ctx?.step) {
+        stepMeta = {
+          name: ctx.step.name,
+          count: ctx.step.count,
+          attempt: ctx.attempt,
+          ...(ctx.config.retries ? { retriesLimit: ctx.config.retries.limit } : {}),
+        };
+      }
       try {
-        return await fn();
+        return await fn(ctx);
       } catch (err) {
         if (isTerminalPaymentError(err)) {
           throw new PaymentNonRetryableError(err instanceof Error ? err.message : String(err), { cause: err });
@@ -538,7 +552,7 @@ export async function runPaymentWorkflowFlow(
       }
     }, rollbackOptions);
     try {
-      await deps.stageBoundary?.({ stageId });
+      await deps.stageBoundary?.({ stageId, ...(stepMeta ? { step: stepMeta } : {}) });
     } catch {
       // Best-effort by design (the #1743 degradation rule).
     }
@@ -731,8 +745,21 @@ export async function runPaymentWorkflowFlow(
       return { status: "expired", runRequestId: params.runRequestId };
     }
     await traceStep(deps, "await-payment-verified");
-    const confirmed = await doStep("confirm-paid", () =>
-      deps.gate.confirmPaid(
+    const confirmed = await doStep("confirm-paid", async (ctx) => {
+      // Issue #5781 — attempt-aware fallback: on a platform retry,
+      // re-read coverage through the secondary gate read first; a
+      // covered re-read settles without re-confirming payment.
+      if ((ctx?.attempt ?? 1) >= 2) {
+        const recheck = await deps.gate.check({
+          id: params.runRequestId,
+          family: params.family,
+          trigger: params.trigger,
+          tenantId: params.tenantId,
+          account: deps.account,
+        });
+        if (recheck.allowed) return recheck;
+      }
+      return deps.gate.confirmPaid(
         {
           id: params.runRequestId,
           userId: params.userId,
@@ -749,8 +776,8 @@ export async function runPaymentWorkflowFlow(
           paymentProof: verified.paymentProof,
           payer: verified.payer,
         },
-      ),
-    );
+      );
+    });
     await traceStep(deps, "confirm-paid");
     if (!confirmed.allowed) {
       return {
@@ -921,10 +948,10 @@ async function startScreenerOrCredit(
 ): Promise<PaymentWorkflowOutcome> {
   // Issue #3073: same durable step, same boundary - declared here because this
   // helper owns its own `step` handle (the flow's wrapper is out of scope).
-  const doStep = async <T,>(stageId: PaymentStepId, fn: () => Promise<T>): Promise<T> => {
-    const result = await step.do(stageId, paymentStepDurability(stageId), async () => {
+  const doStep = async <T,>(stageId: PaymentStepId, fn: (ctx: PlatformStepContext) => Promise<T>): Promise<T> => {
+    const result = await step.do(stageId, paymentStepDurability(stageId), async (ctx) => {
       try {
-        return await fn();
+        return await fn(ctx);
       } catch (err) {
         if (isTerminalPaymentError(err)) {
           throw new PaymentNonRetryableError(err instanceof Error ? err.message : String(err), { cause: err });

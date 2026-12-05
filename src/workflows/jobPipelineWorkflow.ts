@@ -646,7 +646,19 @@ export class JobPipelineWorkflow extends PortThinkWorkflow<
     // proof: stable across replays of this instance, distinct
     // across instances, so a replayed flow can prove it
     // dispatched the still-running run it resumes.
-    return runJobPipelineWorkflowFlow(deps, step, event.payload, {
+    return runJobPipelineWorkflowFlow(deps, {
+      ...step,
+      // Issue #5781 — adapt the platform step: configured steps
+      // carry the platform ctx (attempt/config) into the callback.
+      do: async <T,>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> =>
+        (typeof configOrFn === "function"
+          ? step.do(name, configOrFn as () => Promise<never>)
+          : step.do(
+              name,
+              configOrFn as { retries: { limit: number; delay: number; backoff: "exponential" }; timeout: number },
+              (ctx) => (maybeFn as (ctx: never) => Promise<never>)(ctx as never),
+            )) as Promise<T>,
+    }, event.payload, {
       workflowInstanceId: event.instanceId,
       screenTail: createScreenCollationTailDeps(this.env),
     });

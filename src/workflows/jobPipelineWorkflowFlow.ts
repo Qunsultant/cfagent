@@ -30,6 +30,10 @@ import {
 } from "./workflowEventWait";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
+import type {
+  PlatformStepContext,
+  StepExecutionConfig,
+} from "../supra/supraflo/config/stepExecutionPolicy";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import {
@@ -109,6 +113,12 @@ function resolveWorkflowOperation(
 
 /** Minimal structural step surface the flow needs (fakeable in tests). */
 export interface JobPipelineWorkflowStep extends WorkflowDurableSleepStep {
+  /** Issue #5781 — configured step: the platform ctx rides into the callback. */
+  do<T>(
+    name: string,
+    config: { retries: { limit: number; delay: number; backoff: "exponential" }; timeout: number },
+    fn: (ctx: PlatformStepContext) => Promise<T>,
+  ): Promise<T>;
   do<T>(name: string, fn: () => Promise<T>): Promise<T>;
   /**
    * Issue #3955 — the platform's step-level event wait. Optional at the
@@ -170,7 +180,12 @@ export async function runJobPipelineWorkflowFlow(
     ...sleepChannelFromStep(step),
     ...deps,
     journal: {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => step.do(name, fn),
+      do: async <T>(
+        name: string,
+        fn: (platform?: PlatformStepContext) => Promise<T>,
+        meta?: { config?: StepExecutionConfig },
+      ): Promise<T> =>
+        meta?.config ? step.do(name, meta.config, (ctx) => fn(ctx)) : step.do(name, () => fn(undefined)),
     },
   }, { ...(deps.env ? { env: deps.env } : {}) });
   const workflowInstanceId = opts?.workflowInstanceId;

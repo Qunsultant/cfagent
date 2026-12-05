@@ -50,9 +50,9 @@ function recordingJournal() {
     entries,
     names,
     step: {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         names.push(name);
-        const result = await fn();
+        const result = await (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
         entries.set(name, result);
         return result;
       },
@@ -68,13 +68,13 @@ function replayingJournal(entries: Map<string, unknown>) {
     replayed,
     executed,
     step: {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         if (entries.has(name)) {
           replayed.push(name);
           return entries.get(name) as T;
         }
         executed.push(name);
-        const result = await fn();
+        const result = await (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
         entries.set(name, result);
         return result;
       },
@@ -136,8 +136,8 @@ async function evictedState(options: {
   await control.defineJob(JOB);
   const firstJournal = recordingJournal();
   const pausingStep = {
-    do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
-      const result = await firstJournal.step.do(name, fn);
+    do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+      const result = await firstJournal.step.do(name, configOrFn as never, maybeFn);
       if (firstJournal.names.length === 2) {
         await control.pauseJob(JOB_ID);
       }
@@ -275,8 +275,8 @@ describe("generic-flow eviction replay (#4454)", () => {
     await control.defineJob(JOB);
     const journal = recordingJournal();
     const pausingStep = {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
-        const result = await journal.step.do(name, fn);
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+        const result = await journal.step.do(name, configOrFn as never, maybeFn);
         if (journal.names.length === 2) await control.pauseJob(JOB_ID);
         return result;
       },

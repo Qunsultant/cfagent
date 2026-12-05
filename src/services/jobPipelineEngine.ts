@@ -110,6 +110,11 @@ import {
 } from "../supra/supraflo/config/jobPipelineConfig";
 import type { JobStepContext, JobStepRegistry } from "./jobPipelineSteps";
 import {
+  resolveStepExecutionConfig,
+  type PlatformStepContext,
+  type StepExecutionConfig,
+} from "../supra/supraflo/config/stepExecutionPolicy";
+import {
   ASYNC_CAPABILITIES,
   asyncCapabilityJobId,
   asyncCapabilityStepName,
@@ -285,14 +290,25 @@ export function normalizeOriginRunId(value: unknown): string | null {
 export interface JobStepJournalMeta {
   runId?: string;
   jobId?: string;
+  /** Issue #5781 — step metadata riding the journal seam into the observer/log path. */
+  stepName?: string;
+  stepCount?: number;
+  attempt?: number;
+  retriesLimit?: number;
+  /** Issue #5781 — resolved per-step config the workflow journal hands to step.do. */
+  config?: StepExecutionConfig;
 }
 
 export interface JobStepJournal {
-  do<T>(name: string, fn: () => Promise<T>, meta?: JobStepJournalMeta): Promise<T>;
+  do<T>(
+    name: string,
+    fn: (platform?: PlatformStepContext) => Promise<T>,
+    meta?: JobStepJournalMeta,
+  ): Promise<T>;
 }
 
 export const identityJobStepJournal: JobStepJournal = {
-  do: async (_name, fn) => fn(),
+  do: async (_name, fn) => fn(undefined),
 };
 
 /**
@@ -1583,6 +1599,10 @@ export class JobPipelineControl {
       now: startedAt,
       trigger,
       runKind: "original",
+      attempt: 1,
+      stepName: asyncCapabilityStepName(capability),
+      stepCount: 1,
+      config: resolveStepExecutionConfig("report"),
     };
     // Issue #5279 — the unit is live until it settles, under the
     // same map the staged units report through.
@@ -5907,34 +5927,62 @@ export class JobPipelineControl {
       // Issue #5279 — the live step count the query reports.
       this.liveSteps.set(ctx.runId, (this.liveSteps.get(ctx.runId) ?? 0) + 1);
       const handler = this.deps.steps.resolve(stepConfig.step);
-      const stepCtx: JobStepContext = {
-        jobId: ctx.jobId,
-        runId: ctx.runId,
-        nodePath: path,
-        kind: node.kind,
-        stepIndex,
-        item,
-        itemIndex,
-        items: eff.mode.pacing === "batch" ? eff.items : [],
-        shardKey: eff.shardKey,
-        params: stepConfig.params ?? {},
-        input: stepInput,
-        // Issue #6558 — the unit's deadline signal, when the unit
-        // runs under a deadline; a step observing it stops when
-        // the deadline fires.
-        ...(eff.signal ? { signal: eff.signal } : {}),
-        now: this.iso(),
-        trigger: ctx.trigger,
-        runKind: ctx.kind,
-      };
+      // Issue #5781 — one resolution path for the step's execution
+      // config: the step's own bucket, else the stage's effective
+      // bucket, else the job-stage default bucket.
+      const stepBucket =
+        (stepConfig as { retry?: { bucket?: string } }).retry?.bucket ??
+        (eff as { retryBucket?: string }).retryBucket ??
+        "report";
+      const stepConfigResolved = resolveStepExecutionConfig(stepBucket as never);
       let result;
       try {
         result = await journal.do(
           stepExecutionId(ctx.runId, path, stepIndex, eff.shardKey, itemIndex),
-          () => handler(stepCtx),
+          async (platform) => {
+            const stepCtx: JobStepContext = {
+              jobId: ctx.jobId,
+              runId: ctx.runId,
+              nodePath: path,
+              kind: node.kind,
+              stepIndex,
+              item,
+              itemIndex,
+              items: eff.mode.pacing === "batch" ? eff.items : [],
+              shardKey: eff.shardKey,
+              params: stepConfig.params ?? {},
+              input: stepInput,
+              // Issue #6558 — the unit's deadline signal, when the unit
+              // runs under a deadline; a step observing it stops when
+              // the deadline fires.
+              ...(eff.signal ? { signal: eff.signal } : {}),
+              now: this.iso(),
+              trigger: ctx.trigger,
+              runKind: ctx.kind,
+              // Issue #5781 — the platform attempt: the platform's
+              // own count on workflow residency, else the engine's
+              // recorded unit attempt. One meaning everywhere.
+              attempt:
+                platform?.attempt ??
+                this.entryFor(ctx.ledger, jobStageId(path), unitId)?.attempt ??
+                1,
+              stepName: stepConfig.step,
+              stepCount: steps.length,
+              config: stepConfigResolved,
+            };
+            return handler(stepCtx);
+          },
           // Issue #6466 part 5 — the run id rides as a first-class field, so
           // the OTel journals can attribute the step span/log to the run.
-          { runId: ctx.runId, jobId: ctx.jobId },
+          // Issue #5781 — step metadata + resolved config ride the same seam.
+          {
+            runId: ctx.runId,
+            jobId: ctx.jobId,
+            stepName: stepConfig.step,
+            stepCount: steps.length,
+            retriesLimit: stepConfigResolved.retries.limit,
+            config: stepConfigResolved,
+          },
         );
       } catch (error) {
         if (error instanceof JobPipelineError) throw error;

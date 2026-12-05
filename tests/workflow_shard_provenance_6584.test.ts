@@ -81,7 +81,7 @@ function flowDeps(
 
 /** A journal that executes and records, like a first flow execution. */
 const executingStep = {
-  do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => fn(),
+  do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never)),
 };
 
 async function defineJob(deps: JobPipelineDeps): Promise<void> {

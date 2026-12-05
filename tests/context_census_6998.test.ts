@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // #6998 slice 1 — census/classification pin.
 // Census method: distinct `*Context` type declarations (interface/type/class) in src/.
-// Baseline recorded 2026-12-04 on main b65fdd1: 43 declarations.
+// Baseline recorded 2026-12-04 on main b65fdd1: 43 declarations; #5781 adds PlatformStepContext (platform mirror).
 // #1024 P2 adds 2 (total 45): ApiAuthContext (the one Hono adapter's
 // per-request auth carrier — the `Variables.auth` shape) and
 // ContractAppContext (Hono's `Context` for the contract app, the
@@ -41,6 +41,7 @@ const BASELINE: string[] = [
   "ParamDerivationContext",
   "PipelineStageContext",
   "PlatformContext",
+  "PlatformStepContext", // #5781: mirror of the platform WorkflowStepContext (attempt/step/config), not a bespoke execution carrier
   "RankingContext",
   "ResolvedRunContext",
   "RunBrokerContext",

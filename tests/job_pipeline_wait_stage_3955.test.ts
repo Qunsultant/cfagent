@@ -167,7 +167,8 @@ describe("durable event-wait stage (#3955)", () => {
     const h = makeHarness({
       wait: async () => ({ outcome: "event", payload: null }),
       journal: {
-        do: async (name, fn) => {
+        do: async (name, configOrFn, maybeFn) => {
+          const fn = typeof configOrFn === "function" ? configOrFn : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
           journaled.push(name);
           return fn();
         },
@@ -320,7 +321,7 @@ describe("workflow host wiring (#3955)", () => {
   it("waits through the platform step, under the engine's own wait name", async () => {
     const calls: { name: string; options: { type: string; timeout?: number } }[] = [];
     const step = {
-      do: async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn(),
+      do: async <T>(_name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn } as never)),
       waitForEvent: async (name: string, options: { type: string; timeout?: number }) => {
         calls.push({ name, options });
         return { payload: { decision: "approve" } };
@@ -343,7 +344,7 @@ describe("workflow host wiring (#3955)", () => {
 
   it("turns the platform's timeout throw into a declared outcome", async () => {
     const step = {
-      do: async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn(),
+      do: async <T>(_name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn } as never)),
       waitForEvent: async () => {
         const timeout = new Error("waitForEvent 'wait:root' timed out after 1000ms");
         timeout.name = "TimeoutError";
@@ -363,7 +364,7 @@ describe("workflow host wiring (#3955)", () => {
 
   it("keeps a platform error that is not a timeout failing the run", async () => {
     const step = {
-      do: async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn(),
+      do: async <T>(_name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn } as never)),
       waitForEvent: async () => {
         throw new Error("instance not found");
       },

@@ -10,12 +10,10 @@
  * start-screener) ride the delivery bucket.
  */
 import { DEFAULT_PIPELINE_POLICY, type PipelinePolicy } from "./pipelinePolicy";
+import { resolveStepExecutionConfig, type StepExecutionConfig } from "./stepExecutionPolicy";
 import type { PaymentStepId } from "../../../workflows/stageRuntimeIds";
 
-export interface PaymentStepDurability {
-  retries: { limit: number; delay: number; backoff: "exponential" };
-  timeout: number;
-}
+export type PaymentStepDurability = StepExecutionConfig;
 
 type Bucket = keyof PipelinePolicy["retry"];
 
@@ -40,11 +38,7 @@ export function paymentStepDurability(
   stepId: PaymentStepId,
   policy: PipelinePolicy = DEFAULT_PIPELINE_POLICY,
 ): PaymentStepDurability {
-  const bucket = policy.retry[STEP_BUCKET[stepId]];
-  return {
-    retries: { limit: bucket.maxAttempts, delay: bucket.baseDelayMs, backoff: "exponential" },
-    timeout: policy.stageTimeoutMs,
-  };
+  return resolveStepExecutionConfig(STEP_BUCKET[stepId], policy);
 }
 
 /**
