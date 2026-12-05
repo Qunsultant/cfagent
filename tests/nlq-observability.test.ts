@@ -52,7 +52,7 @@ describe("NLQ execution observability (Assessment P1 #143, issue #257)", () => {
   }
 
   it("writes exactly one nlq.executed audit row per sync execution", async () => {
-    const result: NLQQueryResult = executeNLQQuery(orm, "obs_session", tablesPlan(), env);
+    const result: NLQQueryResult = await executeNLQQuery(orm, "obs_session", tablesPlan(), env);
     expect(result.domain).toBe("tables");
 
     const events = await pollAuditEvents("nlq.executed");
@@ -89,7 +89,7 @@ describe("NLQ execution observability (Assessment P1 #143, issue #257)", () => {
       events: orm.events,
     } as unknown as DatabaseORM;
 
-    expect(() => executeNLQQuery(brokenOrm, "obs_session", tablesPlan(), env)).toThrow(boom);
+    await expect(executeNLQQuery(brokenOrm, "obs_session", tablesPlan(), env)).rejects.toThrow(boom);
 
     const events = await pollAuditEvents("nlq.error");
     expect(events).toHaveLength(1);
@@ -101,9 +101,9 @@ describe("NLQ execution observability (Assessment P1 #143, issue #257)", () => {
     expect("query" in payload).toBe(false);
   });
 
-  it("executes normally when no events repository exists (audit is best-effort)", () => {
+  it("executes normally when no events repository exists (audit is best-effort)", async () => {
     const noEventsOrm = { listTables: () => [] } as unknown as DatabaseORM;
-    const result = executeNLQQuery(noEventsOrm, "obs_session", tablesPlan());
+    const result = await executeNLQQuery(noEventsOrm, "obs_session", tablesPlan());
     expect(result.domain).toBe("tables");
   });
 });

@@ -27,6 +27,7 @@
  *     control to alpaca for the same reason.
  */
 import { z } from "zod";
+import { createTradePorts } from "../../data/createTradePorts";
 import { markDraftRowCancelledIfPresent } from "../../services/orderCancellation";
 import { recordTradingRunOutcome } from "../../services/tradingRunOutcome";
 import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
@@ -467,7 +468,7 @@ export class PublicCancelOrderCommand implements IMcpToolCommand {
       success: receipt.success,
     });
     if (receipt.success) {
-      markDraftRowCancelledIfPresent(context.orm, orderId);
+      await markDraftRowCancelledIfPresent(createTradePorts(context.env, context.orm), orderId);
     }
     return receipt;
   }

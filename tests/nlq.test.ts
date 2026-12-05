@@ -123,7 +123,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
   });
 
   describe("NLQ Query Execution over DatabaseORM", () => {
-    it("executes domain 'tables' and returns schema metadata", () => {
+    it("executes domain 'tables' and returns schema metadata", async () => {
       const plan = {
         domain: "tables" as const,
         operation: "list" as const,
@@ -133,7 +133,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
         limit: 25,
       };
 
-      const result = executeNLQQuery(orm, "test_session", plan);
+      const result = await executeNLQQuery(orm, "test_session", plan);
       expect(result.domain).toBe("tables");
       expect(result.count).toBe(11); // 11 after mas_reports (#278)
       expect(result.rows.some((r) => r.tableName === "mas_categories")).toBe(true);
@@ -141,7 +141,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
       expect(result.rows.some((r) => r.tableName === "mas_external_ads")).toBe(true);
     });
 
-    it("executes domain 'category_mutation' and adds new category to mas_categories", () => {
+    it("executes domain 'category_mutation' and adds new category to mas_categories", async () => {
       const initialCount = orm.categories.count();
       const plan = {
         domain: "category_mutation" as const,
@@ -157,7 +157,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
         limit: 25,
       };
 
-      const result = executeNLQQuery(orm, "test_session", plan);
+      const result = await executeNLQQuery(orm, "test_session", plan);
       expect(result.domain).toBe("category_mutation");
       expect(result.count).toBe(initialCount + 1);
 
@@ -166,7 +166,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
       expect(added?.icon).toBe("⚡");
     });
 
-    it("executes domain 'table_data' and returns rows from target table", () => {
+    it("executes domain 'table_data' and returns rows from target table", async () => {
       const plan = {
         domain: "table_data" as const,
         operation: "list" as const,
@@ -177,7 +177,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
         limit: 10,
       };
 
-      const result = executeNLQQuery(orm, "test_session", plan);
+      const result = await executeNLQQuery(orm, "test_session", plan);
       expect(result.domain).toBe("table_data");
       expect(result.rows.length).toBeGreaterThan(0);
       expect(result.rows[0].cpm_rate ?? result.rows[0].cpmRate).toBeDefined();
@@ -205,7 +205,7 @@ describe("Natural Language Query (NLQ) Engine", () => {
       expect(plan.tradingData?.action).toBe("screen");
       expect(plan.tradingData?.filters?.gainersOnly).toBe(true);
 
-      const result = executeNLQQuery(orm, "test_session", plan);
+      const result = await executeNLQQuery(orm, "test_session", plan);
       expect(result.targetTable).toBe("etrade_market_screener");
       expect(result.status).toBe("matches_found");
 

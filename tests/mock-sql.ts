@@ -431,21 +431,29 @@ export class MockSqlStorage implements SqlStorage {
 
     for (const cond of conditions) {
       // OR group, e.g. "(LOWER(title) LIKE ? OR LOWER(summary) LIKE ?)":
-      // any branch may match; the matching branch consumes its args.
+      // any branch may match. Arg positions are POSITIONAL across
+      // the whole group (real SQLite semantics): each branch is
+      // tried against the args at ITS OWN offset, and the group
+      // consumes EVERY `?` it holds — not just the matching
+      // branch's — so a later AND condition binds after the
+      // group's last placeholder. (#7221: the tenancy $or group
+      // `((session_id = ?) OR (session_id = ?)) AND status = ?`
+      // matched nothing before this fix — the status arg bound
+      // to the second branch's value instead of its own.)
       if (/\sOR\s/i.test(cond)) {
         const branches = cond.split(/\sOR\s/i);
         let matched = false;
-        let consumed = 0;
+        let offset = argIdx;
         for (const branch of branches) {
-          const r = this.matchesCondition(row, branch, args.slice(argIdx));
+          const r = this.matchesCondition(row, branch, args.slice(offset));
           if (r.matched) {
             matched = true;
-            consumed = r.consumed;
             break;
           }
+          offset += (branch.match(/\?/g) || []).length;
         }
         if (!matched) return false;
-        argIdx += consumed;
+        argIdx += (cond.match(/\?/g) || []).length;
         continue;
       }
       const r = this.matchesCondition(row, cond, args.slice(argIdx));

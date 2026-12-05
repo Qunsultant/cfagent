@@ -36,6 +36,7 @@ import {
 } from "../../services/etradeExecutionGate";
 import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
 import { orderPayloadHash, parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
+import { createTradePorts } from "../../data/createTradePorts";
 import { BrowserService } from "../../services/browserAgent";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -270,7 +271,7 @@ export class ETradePreviewOrderCommand implements IMcpToolCommand<{
     if ((Array.isArray(input?.optionLegs) && input.optionLegs.length > 0) || input?.stopPrice !== undefined || input?.assetClass !== undefined) {
       throw new Error("Local preview mode does not support option legs, stopPrice, or assetClass — they would be silently dropped. Use mode=broker for broker preview (equity + option legs with validation).");
     }
-    const draft = etrade.previewOrder({
+    const draft = await etrade.previewOrder({
       symbol: input.symbol,
       action: input.action || input.orderAction,
       orderAction: input.orderAction || input.action,
@@ -345,7 +346,10 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
     const { orderId, decision, note } = input;
     const etrade = new ETradeService(context.orm, context.env, context.sessionId);
     const authorizerDid = resolveEtradeAuthorizerDid(context.sessionId);
-    const existingRecord = checkEtradeExecuteGate(context.orm, { orderId, authorizerDid });
+    // #7221: the gate reads the draft through the D1 trades port
+    // (async now); in MCP the session id IS the login, so the
+    // session scope is the login's identity set.
+    const existingRecord = await checkEtradeExecuteGate(createTradePorts(context.env, context.orm), { orderId, authorizerDid, sessionId: context.sessionId });
 
     if (decision === "rejected") {
       const result = await etrade.executeOrder(orderId, authorizerDid, decision);
@@ -382,8 +386,10 @@ export class ETradeExecuteOrderCommand implements IMcpToolCommand<{
         strategyNetDebit: strategyOrder.strategyNetDebit ?? undefined,
         userLogin: context.sessionId,
       });
-      if (result.success && context.orm.trades) {
-        context.orm.trades.update(orderId, {
+      if (result.success) {
+        // #7221: the executed-status update moves to the D1 port.
+        const trades = createTradePorts(context.env, context.orm);
+        await trades?.update(orderId, {
           status: "executed",
           orderRef: result.executionId,
           authorizerDid,
@@ -476,14 +482,14 @@ export class ETradeGetPositionsCommand implements IMcpToolCommand<{}> {
     auditEtradeConfigError(context, ETRADE_POSITIONS_MODE_SWITCH, resolved);
     const etrade = new ETradeService(context.orm, context.env, context.sessionId);
     if (resolved.mode === "rest") {
-      const holdings = await etrade.fetchPortfolioRemote(undefined, true);
+      const holdings = await etrade.fetchPortfolioRemote(undefined, true, context.sessionId);
       const lastError = etrade.getLastError();
       return {
         ...holdings,
         error: lastError && holdings.account.accountId === "unconnected" ? lastError : undefined,
       };
     }
-    const { account, positions } = await etrade.fetchPortfolioRemote();
+    const { account, positions } = await etrade.fetchPortfolioRemote(undefined, undefined, context.sessionId);
     const accounts = await etrade.fetchAccountsRemote();
 
     return {

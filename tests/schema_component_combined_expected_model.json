@@ -8167,6 +8167,191 @@
       ],
       "constraints": {}
     },
+    "mas_report_confirmations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "report_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_trades": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "order_type",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "quantity",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "price",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "total_value",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "order_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposer_did",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "authorizer_did",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proof_signature",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "preview_notes",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expiration_schedule_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "price_source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "stop_price",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "time_in_force",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_type",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "binding_scope",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "binding_source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "kv_store": {
       "columns": [
         {
@@ -9515,56 +9700,6 @@
         },
         {
           "name": "binding_source",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
-    "mas_report_confirmations": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "kind",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "payload_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "status",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "created_at",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "decided_at",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "decided_by",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "report_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "created_by",
           "type": "TEXT",
           "pk": 0
         }
@@ -11190,141 +11325,6 @@
       ],
       "constraints": {}
     },
-    "mas_trades": {
-      "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
-          "name": "session_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "symbol",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "action",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "order_type",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "quantity",
-          "type": "REAL",
-          "pk": 0
-        },
-        {
-          "name": "price",
-          "type": "REAL",
-          "pk": 0
-        },
-        {
-          "name": "total_value",
-          "type": "REAL",
-          "pk": 0
-        },
-        {
-          "name": "status",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "order_ref",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "proposer_did",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "authorizer_did",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "proof_signature",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "preview_notes",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "expiration_schedule_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "broker",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "price_source",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "mode",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "stop_price",
-          "type": "REAL",
-          "pk": 0
-        },
-        {
-          "name": "time_in_force",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "account_id",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "account_type",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "binding_scope",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "binding_source",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "created_at",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
-          "name": "updated_at",
-          "type": "TEXT",
-          "pk": 0
-        }
-      ],
-      "constraints": {}
-    },
     "mas_options_chain_cache": {
       "columns": [
         {
@@ -12736,6 +12736,36 @@
       ],
       "unique": false
     },
+    "mas_report_confirmations_created_at_idx": {
+      "table": "mas_report_confirmations",
+      "columns": [
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "mas_report_confirmations_report_id_idx": {
+      "table": "mas_report_confirmations",
+      "columns": [
+        "report_id",
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "mas_trades_created_at_idx": {
+      "table": "mas_trades",
+      "columns": [
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "mas_trades_status_idx": {
+      "table": "mas_trades",
+      "columns": [
+        "status",
+        "created_at DESC"
+      ],
+      "unique": false
+    },
     "idx_job_stage_events_run": {
       "table": "job_stage_events",
       "columns": [
@@ -13017,21 +13047,6 @@
       "table": "mas_learnings",
       "columns": [
         "superseded_by"
-      ],
-      "unique": false
-    },
-    "mas_report_confirmations_created_at_idx": {
-      "table": "mas_report_confirmations",
-      "columns": [
-        "created_at DESC"
-      ],
-      "unique": false
-    },
-    "mas_report_confirmations_report_id_idx": {
-      "table": "mas_report_confirmations",
-      "columns": [
-        "report_id",
-        "created_at DESC"
       ],
       "unique": false
     }

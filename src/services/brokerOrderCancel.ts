@@ -41,10 +41,18 @@ import {
 } from "./orderCancellation";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
+import type { TradePort } from "../data/tradePorts";
 
 export interface BrokerOrderCancelInput {
   env: Env;
   orm?: DatabaseORM;
+  /**
+   * Issue #7221: the trades port for the draft-cancel marking,
+   * resolved by the caller through the composition root. Absent
+   * means no draft row can exist in any reachable home, so the
+   * marking is skipped (best-effort, as before).
+   */
+  trades?: TradePort;
   /** The acting login; control is never anonymous. */
   userLogin: string;
   orderId: string;
@@ -129,7 +137,7 @@ export async function cancelOrderViaSelectedBroker(
     });
     await recordCancelOutcome(sql, receipt, "broker_order_cancel", input.env);
     if (receipt.success) {
-      markDraftRowCancelledIfPresent(input.orm as never, receipt.target?.orderId ?? orderId);
+      await markDraftRowCancelledIfPresent(input.trades, receipt.target?.orderId ?? orderId);
     }
     return {
       success: receipt.success,
@@ -151,7 +159,7 @@ export async function cancelOrderViaSelectedBroker(
   }
   const cancelled = await platform.cancelOrderRemote(orderId);
   if (cancelled.success) {
-    markDraftRowCancelledIfPresent(input.orm as never, orderId);
+    await markDraftRowCancelledIfPresent(input.trades, orderId);
   }
   return {
     success: cancelled.success === true,

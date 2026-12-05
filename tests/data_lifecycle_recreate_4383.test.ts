@@ -448,7 +448,11 @@ describe("recreate, tenant scope (#4383)", () => {
     // on this world): 386 → 536.
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes, all selected on this world): 536 → 539.
-    expect(body.d1.selected).toHaveLength(539);
+    // #7221 adds migration 0111 (trade drafts home: 1 table +
+    // 2 indexes, all selected on this world — but the D1 CREATE
+    // carries the table, so the ORM CREATE twin is now skipped
+    // instead: +3 −1): 539 → 541.
+    expect(body.d1.selected).toHaveLength(541);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -461,7 +465,9 @@ describe("recreate, tenant scope (#4383)", () => {
     // creation is not selected) — 34 → 36.
     // #6115 adds migration 0109 (36 preserved-index re-issues, all
     // skipped on this world — the indexes already exist): 36 → 72.
-    expect(body.d1.skipped).toHaveLength(72);
+    // #7221 adds migration 0111 (the D1 CREATE carries mas_trades,
+    // so the ORM CREATE twin is skipped): 72 → 73.
+    expect(body.d1.skipped).toHaveLength(73);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -600,7 +606,11 @@ describe("recreate, tenant scope (#4383)", () => {
     // on this world): 386 → 536.
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes, all executed on this world): 536 → 539.
-    expect(body.d1.report.executed).toHaveLength(539);
+    // #7221 adds migration 0111 (trade drafts home: 1 table +
+    // 2 indexes, all executed on this world — but the D1 CREATE
+    // carries the table, so the ORM CREATE twin is now skipped
+    // instead: +3 −1): 539 → 541.
+    expect(body.d1.report.executed).toHaveLength(541);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

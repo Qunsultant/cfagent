@@ -154,8 +154,8 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
     expect(orm.transactions.findMany().filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
   });
 
-  it("paid actions on the SYNC executor refuse explicitly instead of falling through to conversation history", () => {
-    const result = executeNLQQuery(orm, "session_trader", paidPlan("paid_scan"), mockEnv);
+  it("paid actions on the SYNC executor refuse explicitly instead of falling through to conversation history", async () => {
+    const result = await executeNLQQuery(orm, "session_trader", paidPlan("paid_scan"), mockEnv);
 
     expect(result.domain).toBe("agentic_payments");
     expect(result.status).toBe("error");

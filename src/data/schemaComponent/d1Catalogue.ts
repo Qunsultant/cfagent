@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 566 statements. The
+ * Contents: 569 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 schema entries (1 table + 2 indexes), 566 → 569.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -7158,6 +7158,77 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7221 (#6935 S7 pre-work) — the trade drafts on D1
+    // (migration 0111). Same columns as the DO table mas_trades
+    // (id, session_id, symbol, action, order_type, quantity, price,
+    // total_value, status, order_ref, proposer_did, authorizer_did,
+    // proof_signature, preview_notes, expiration_schedule_id, broker,
+    // price_source, mode, stop_price, time_in_force, account_id,
+    // account_type, binding_scope, binding_source, created_at,
+    // updated_at); the table starts EMPTY: no rows are seeded, copied,
+    // or backfilled from the DO store — new drafts write here natively
+    // via the D1 adapter, and old DO rows stay where they are, frozen
+    // and unread. This is the migration that clears the live
+    // broker-orders 500 ("Failed to fetch order history"): the list
+    // route no longer needs a DO sql handle.
+    code: "schema.d1.mas_trades.create_table",
+    plane: "d1",
+    table: "mas_trades",
+    statement: `CREATE TABLE IF NOT EXISTS mas_trades (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  symbol TEXT NOT NULL,
+  action TEXT NOT NULL,
+  order_type TEXT NOT NULL,
+  quantity REAL NOT NULL,
+  price REAL NOT NULL,
+  total_value REAL NOT NULL,
+  status TEXT NOT NULL,
+  order_ref TEXT,
+  proposer_did TEXT NOT NULL,
+  authorizer_did TEXT,
+  proof_signature TEXT NOT NULL,
+  preview_notes TEXT,
+  expiration_schedule_id TEXT,
+  broker TEXT,
+  price_source TEXT,
+  mode TEXT,
+  stop_price REAL,
+  time_in_force TEXT,
+  account_id TEXT,
+  account_type TEXT,
+  binding_scope TEXT,
+  binding_source TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7221 — the approvals-queue listing orders by
+    // created_at newest-first (migration 0111).
+    code: "schema.d1.mas_trades.create_index_mas_trades_created_at_idx",
+    plane: "d1",
+    table: "mas_trades",
+    index: "mas_trades_created_at_idx",
+    statement: `CREATE INDEX IF NOT EXISTS mas_trades_created_at_idx ON mas_trades (created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7221 — the executed-trades aggregation and the
+    // previewed-draft lookup filter by status, newest-first
+    // within the status (migration 0111).
+    code: "schema.d1.mas_trades.create_index_mas_trades_status_idx",
+    plane: "d1",
+    table: "mas_trades",
+    index: "mas_trades_status_idx",
+    statement: `CREATE INDEX IF NOT EXISTS mas_trades_status_idx ON mas_trades (status, created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -8002,10 +8073,17 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
     "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",
   ],
+  // Issue #7221 (#6935 S7 pre-work) — the trade drafts on D1
+  // (1 table + 2 indexes): 3 statements.
+  111: [
+    "schema.d1.mas_trades.create_table",
+    "schema.d1.mas_trades.create_index_mas_trades_created_at_idx",
+    "schema.d1.mas_trades.create_index_mas_trades_status_idx",
+  ],
 };
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111];
 
 export interface D1MigrationSqlShape {
   /** Text before the first statement: "\n" or "". */

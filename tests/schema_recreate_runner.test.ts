@@ -188,7 +188,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // each one step): 617 → 803.
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes, each one step): 803 → 806.
-    expect(p.steps).toHaveLength(806);
+    // #7221 adds migration 0111 (trade drafts home: 1 table +
+    // 2 indexes, each one step): 806 → 809.
+    expect(p.steps).toHaveLength(809);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -270,7 +272,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // each one step): 617 → 803.
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes, each one step): 803 → 806.
-    expect(harness).toHaveLength(806);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #7221 adds migration 0111 (trade drafts home: 1 table +
+    // 2 indexes, each one step): 806 → 809.
+    expect(harness).toHaveLength(809);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -499,7 +503,11 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // created them): 374 → 498.
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes, all selected on a fresh D1 leg): 498 → 501.
-    expect(selected.schema).toHaveLength(501);
+    // #7221 adds migration 0111 (trade drafts home: 1 table +
+    // 2 indexes, all selected on a fresh D1 leg — but the D1
+    // CREATE carries the table, so the ORM CREATE twin is now
+    // skipped instead: +3 −1): 501 → 503.
+    expect(selected.schema).toHaveLength(503);
     // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
     // re-created table; the 2 plan-update seeds + the default-rules
     // seed were already selected pre-0109): 21 → 47.
@@ -510,7 +518,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #6115 adds migration 0109 (36 preserved-index re-issues, all
     // skipped on a fresh D1 leg — the fresh leg already created
     // them): 27 → 63.
-    expect(selected.skipped).toHaveLength(63);
+    // #7221 adds migration 0111 (the D1 CREATE carries mas_trades,
+    // so the ORM CREATE twin is skipped): 63 → 64.
+    expect(selected.skipped).toHaveLength(64);
     expect(
       codesOf(selected.skipped),
     ).toContain("schema.orm.mas_transactions.alter_table_add_column_tenant_id");
