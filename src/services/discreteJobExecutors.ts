@@ -18,6 +18,7 @@ import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 import { getServiceUserLogin } from "../security/serviceIdentity";
 import {
   createJobRunRecordAdapter,
@@ -410,6 +411,7 @@ export async function foldReportsBackfillRunOutcome(
         createdAt: args.ranAt,
       },
       resolveIaaaTenant(env),
+      resolvePlatformId(env.PLATFORM_ID),
       Date.now(),
     );
   } catch (err) {

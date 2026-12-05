@@ -20,6 +20,7 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import type { Env } from "../types";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 import type { SqlStorage } from "../orm";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
@@ -152,6 +153,7 @@ export async function recordTradingRunOutcome(
           origin: input.origin,
         },
         resolveIaaaTenant(project.env),
+resolvePlatformId(project.env.PLATFORM_ID),
         Date.now(),
       );
     }

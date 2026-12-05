@@ -1,0 +1,303 @@
+{
+ "new_tables": [
+  "platforms",
+  "tenants",
+  "users",
+  "agent_chain_identities",
+  "agent_report_identities",
+  "product_versions"
+ ],
+ "recreates": {
+  "agent_bundle_purchases": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_bundle_purchases_bundle_id",
+    "fk_agent_bundle_purchases_user"
+   ],
+   "columns": 16
+  },
+  "agent_bundle_entitlements": {
+   "fk_count": 3,
+   "constraints": [
+    "fk_agent_bundle_entitlements_bundle_purchase_id",
+    "fk_agent_bundle_entitlements_product_id",
+    "fk_agent_bundle_entitlements_user"
+   ],
+   "columns": 11
+  },
+  "agent_referral_code_rules": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_referral_code_rules_product_id"
+   ],
+   "columns": 14
+  },
+  "agent_referral_codes": {
+   "fk_count": 4,
+   "constraints": [
+    "fk_agent_referral_codes_rule_id",
+    "fk_agent_referral_codes_product_id",
+    "fk_agent_referral_codes_issuer",
+    "fk_agent_referral_codes_referrer"
+   ],
+   "columns": 17
+  },
+  "agent_code_redemptions": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_code_redemptions_code_id",
+    "fk_agent_code_redemptions_product_id"
+   ],
+   "columns": 8
+  },
+  "agent_bulk_moves": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_bulk_moves_product_id"
+   ],
+   "columns": 12
+  },
+  "agent_version_moves": {
+   "fk_count": 5,
+   "constraints": [
+    "fk_agent_version_moves_bulk_move_id",
+    "fk_agent_version_moves_from_version_id",
+    "fk_agent_version_moves_to_version_id",
+    "fk_agent_version_moves_product_id",
+    "fk_agent_version_moves_user"
+   ],
+   "columns": 11
+  },
+  "agent_runs_pack_drafts": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_runs_pack_drafts_version_id",
+    "fk_agent_runs_pack_drafts_product_id"
+   ],
+   "columns": 15
+  },
+  "agent_subscription_plans": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_subscription_plans_product_id"
+   ],
+   "columns": 20
+  },
+  "agent_subscriptions": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_subscriptions_plan_id",
+    "fk_agent_subscriptions_user"
+   ],
+   "columns": 16
+  },
+  "agent_refunds": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_refunds_subscription_id",
+    "fk_agent_refunds_user"
+   ],
+   "columns": 21
+  },
+  "agent_journal_entries": {
+   "fk_count": 3,
+   "constraints": [
+    "fk_agent_journal_entries_product_id",
+    "fk_agent_journal_entries_account_code",
+    "fk_agent_journal_entries_version_id"
+   ],
+   "columns": 13
+  },
+  "agent_credit_claims": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_credit_claims_product_id",
+    "fk_agent_credit_claims_version_id"
+   ],
+   "columns": 8
+  },
+  "agent_native_ledger_rows": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_native_ledger_rows_product_id",
+    "fk_agent_native_ledger_rows_version_id"
+   ],
+   "columns": 21
+  },
+  "job_run_records": {
+   "fk_count": 5,
+   "constraints": [
+    "fk_job_run_records_job_id",
+    "fk_job_run_records_platform_id",
+    "fk_job_run_records_tenant_id",
+    "fk_job_run_records_user",
+    "fk_job_run_records_session_id"
+   ],
+   "columns": 46
+  },
+  "agent_async_jobs": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_async_jobs_parent_job_id"
+   ],
+   "columns": 27
+  },
+  "agent_proposal_transitions": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_proposal_transitions_proposal_id"
+   ],
+   "columns": 7
+  },
+  "agent_data_provider_routes": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_data_provider_routes_primary_provider_id",
+    "fk_agent_data_provider_routes_gap_fill_provider_id"
+   ],
+   "columns": 6
+  },
+  "agent_data_captures": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_data_captures_provider_id",
+    "fk_agent_data_captures_user"
+   ],
+   "columns": 19
+  },
+  "agent_credit_redemptions": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_credit_redemptions_credit_run_id"
+   ],
+   "columns": 3
+  },
+  "agent_reports": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_reports_user",
+    "fk_agent_reports_report"
+   ],
+   "columns": 18
+  },
+  "agent_referral_earnings": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_referral_earnings_referrer",
+    "fk_agent_referral_earnings_referred"
+   ],
+   "columns": 10
+  },
+  "agent_chains": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_chains_chain"
+   ],
+   "columns": 13
+  },
+  "agent_chain_audit": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_agent_chain_audit_chain"
+   ],
+   "columns": 16
+  },
+  "agent_thesis_realizations": {
+   "fk_count": 2,
+   "constraints": [
+    "fk_agent_thesis_realizations_chain",
+    "fk_agent_thesis_realizations_report"
+   ],
+   "columns": 19
+  },
+  "job_stage_events": {
+   "fk_count": 1,
+   "constraints": [
+    "fk_job_stage_events_job_id"
+   ],
+   "columns": 19
+  }
+ },
+ "indexes": [
+  "agent_subscriptions_plan_id_fk_idx",
+  "agent_refunds_subscription_id_fk_idx",
+  "agent_bundle_purchases_bundle_id_fk_idx",
+  "agent_bundle_entitlements_product_id_fk_idx",
+  "agent_referral_codes_product_id_fk_idx",
+  "agent_code_redemptions_product_id_fk_idx",
+  "agent_referral_code_rules_product_id_fk_idx",
+  "agent_version_moves_from_version_id_fk_idx",
+  "agent_version_moves_to_version_id_fk_idx",
+  "agent_version_moves_product_id_fk_idx",
+  "agent_bulk_moves_product_id_fk_idx",
+  "agent_runs_pack_drafts_version_id_fk_idx",
+  "agent_runs_pack_drafts_product_id_fk_idx",
+  "agent_journal_entries_account_code_fk_idx",
+  "agent_journal_entries_product_id_fk_idx",
+  "agent_credit_claims_product_id_fk_idx",
+  "agent_native_ledger_rows_product_id_fk_idx",
+  "agent_async_jobs_parent_job_id_fk_idx",
+  "agent_data_provider_routes_primary_provider_id_fk_idx",
+  "agent_data_provider_routes_gap_fill_provider_id_fk_idx",
+  "agent_data_captures_provider_id_fk_idx",
+  "job_run_records_platform_id_fk_idx",
+  "job_run_records_tenant_id_user_id_fk_idx",
+  "job_run_records_session_id_fk_idx",
+  "agent_subscriptions_tenant_id_user_id_fk_idx",
+  "agent_refunds_tenant_id_user_id_fk_idx",
+  "agent_bundle_purchases_tenant_id_user_id_fk_idx",
+  "agent_bundle_entitlements_tenant_id_user_id_fk_idx",
+  "agent_version_moves_tenant_id_user_id_fk_idx",
+  "agent_data_captures_tenant_id_user_login_fk_idx",
+  "agent_referral_codes_tenant_id_issuer_login_fk_idx",
+  "agent_referral_codes_tenant_id_referrer_user_id_fk_idx",
+  "agent_referral_earnings_tenant_id_referrer_user_id_fk_idx",
+  "agent_referral_earnings_tenant_id_referred_user_id_fk_idx",
+  "agent_thesis_realizations_tenant_id_chain_id_fk_idx",
+  "agent_thesis_realizations_tenant_id_report_id_fk_idx",
+  "job_stage_events_job_id_fk_idx",
+  "agent_journal_entries_version_id_fk_idx",
+  "agent_native_ledger_rows_version_id_fk_idx",
+  "agent_credit_claims_version_id_fk_idx"
+ ],
+ "preserved_indexes": [
+  "CREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_payment_ref_idx ON agent_subscriptions (provider_payment_ref)",
+  "CREATE INDEX IF NOT EXISTS agent_subscriptions_user_created_idx ON agent_subscriptions (user_id, created_at_ms)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_provider_subscription_idx ON agent_subscriptions (provider_subscription_id)",
+  "CREATE INDEX IF NOT EXISTS idx_bundle_purchases_user ON agent_bundle_purchases (user_id)",
+  "CREATE INDEX IF NOT EXISTS idx_bundle_entitlements_user ON agent_bundle_entitlements (user_id)",
+  "CREATE INDEX IF NOT EXISTS idx_bundle_entitlements_purchase ON agent_bundle_entitlements (bundle_purchase_id)",
+  "CREATE INDEX IF NOT EXISTS agent_referral_codes_rule_idx ON agent_referral_codes (rule_id)",
+  "CREATE INDEX IF NOT EXISTS agent_referral_codes_issuer_idx ON agent_referral_codes (issuer_login)",
+  "CREATE INDEX IF NOT EXISTS agent_code_redemptions_code_login_idx ON agent_code_redemptions (code_id, redeemer_login)",
+  "CREATE INDEX IF NOT EXISTS agent_code_redemptions_login_idx ON agent_code_redemptions (redeemer_login, created_at_ms)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS agent_version_moves_bulk_user_idx ON agent_version_moves (bulk_move_id, user_id)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS agent_subscription_plans_product_segment_version_idx ON agent_subscription_plans (product_id, segment, version)",
+  "CREATE INDEX IF NOT EXISTS agent_journal_entries_tenant_account_idx ON agent_journal_entries (tenant_id, account_code)",
+  "CREATE INDEX IF NOT EXISTS agent_journal_entries_ref_idx ON agent_journal_entries (transaction_ref)",
+  "CREATE INDEX IF NOT EXISTS agent_credit_claims_user_family_created_idx ON agent_credit_claims (user_id, family, created_at_ms)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS agent_native_ledger_rows_session_action_idx ON agent_native_ledger_rows (session_id, action)",
+  "CREATE INDEX IF NOT EXISTS agent_native_ledger_rows_tenant_idx ON agent_native_ledger_rows (tenant_id)",
+  "CREATE INDEX IF NOT EXISTS agent_native_ledger_rows_run_idx ON agent_native_ledger_rows (run_request_id)",
+  "CREATE INDEX IF NOT EXISTS job_run_records_job_idx\n      ON job_run_records (job_id, started DESC, id DESC)",
+  "CREATE INDEX IF NOT EXISTS job_run_records_recent_idx ON job_run_records (started DESC, id DESC)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS job_run_records_identity_idx ON job_run_records (job_id, started, finished)",
+  "CREATE INDEX IF NOT EXISTS job_run_records_binding_idx ON job_run_records (account_id, started DESC, id DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_async_jobs_tenant_idx\n  ON agent_async_jobs (tenant_id, created_at DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_proposal_transitions_proposal_idx ON agent_proposal_transitions (proposal_id, created_at_ms)",
+  "CREATE INDEX IF NOT EXISTS agent_data_captures_run_idx ON agent_data_captures (tenant_id, run_id)",
+  "CREATE INDEX IF NOT EXISTS agent_data_captures_provider_idx ON agent_data_captures (tenant_id, provider_id)",
+  "CREATE INDEX IF NOT EXISTS agent_reports_tenant_report_idx ON agent_reports (tenant_id, report_id, version DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_reports_tenant_user_idx\n  ON agent_reports (tenant_id, user_login, created_at_ms DESC)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS agent_referral_earnings_referred_idx ON agent_referral_earnings (referred_user_id)",
+  "CREATE INDEX IF NOT EXISTS agent_referral_earnings_referrer_idx ON agent_referral_earnings (referrer_user_id, earned_at_ms)",
+  "CREATE INDEX IF NOT EXISTS agent_chains_tenant_chain_idx ON agent_chains (tenant_id, chain_id, version DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_chain_idx ON agent_chain_audit (tenant_id, chain_id, occurred_at_ms DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_kind_idx ON agent_chain_audit (tenant_id, event_kind, occurred_at_ms DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_evaluated_idx ON agent_thesis_realizations (tenant_id, evaluated_at_ms DESC)",
+  "CREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_thesis_idx ON agent_thesis_realizations (tenant_id, thesis)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS job_stage_events_run_stage_idx\n      ON job_stage_events (run_id, stage_id)"
+ ],
+ "statement_count": 186,
+ "fk_total": 53
+}

@@ -246,6 +246,9 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
       await stores.products.recordMove({
         bulkMoveId: "bulk-1",
         userId: "user-1",
+        // S1 (#6115, item 4): agent_version_moves.tenant_id is NOT
+        // NULL — the adapters refuse a move without it.
+        tenantId: "primary",
         productId: product.id,
         fromVersionId: "v1",
         toVersionId: "v2",
@@ -256,6 +259,9 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
       await stores.products.recordMove({
         bulkMoveId: "bulk-1",
         userId: "user-2",
+        // S1 (#6115, item 4): tenant_id is NOT NULL — the adapters
+        // refuse a move without it.
+        tenantId: "primary",
         productId: product.id,
         fromVersionId: "v1",
         toVersionId: "v2",
@@ -269,6 +275,9 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
       const duplicate = await stores.products.recordMove({
         bulkMoveId: "bulk-1",
         userId: "user-1",
+        // S1 (#6115, item 4): tenant_id is NOT NULL — the adapters
+        // refuse a move without it.
+        tenantId: "primary",
         productId: product.id,
         fromVersionId: "v1",
         toVersionId: "v2",

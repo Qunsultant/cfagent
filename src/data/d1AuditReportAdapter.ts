@@ -15,7 +15,8 @@
  */
 import { and, asc, desc, eq, like, or } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { agentChainAudit, agentReports } from "./drizzleSchema";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
+import { agentChainAudit, agentChainIdentities, agentReportIdentities, agentReports } from "./drizzleSchema";
 import type {
   AuditEventKind,
   AuditEventRow,
@@ -24,16 +25,14 @@ import type {
   CanonicalReportRow,
 } from "./auditReportPorts";
 import {
-  MIGRATION_0004_AGENT_AUDIT_REPORTS,
-  MIGRATION_0059_RUN_LEDGER,
-  MIGRATION_0060_RUN_LEDGER_OWNER,
+  ALL_MIGRATIONS,
   applyMigrations,
 } from "./migrationRunner";
 
 export type D1AuditReportDb = ReturnType<typeof createD1AuditReportDb>;
 
-export function createD1AuditReportDb(d1: unknown) {
-  return createDrizzleD1Db(d1 as never, { schema: { agentChainAudit, agentReports } });
+export function createD1AuditReportDb(d1: unknown, env?: ForeignKeysEnv) {
+  return createDrizzleD1Db(d1 as never, { schema: { agentChainAudit, agentReports, agentChainIdentities, agentReportIdentities } }, { env });
 }
 
 /** Create audit + report tables if absent (idempotent; safe to call per request). */
@@ -47,11 +46,15 @@ export async function ensureAuditReportSchema(db: D1AuditReportDb): Promise<void
   // alters agent_reports (owned by 0004) and needs no 0059
   // table. The registry still owns the versions; both ensure
   // paths converge on the same gated runner.
-  await applyMigrations(db, [
-    MIGRATION_0004_AGENT_AUDIT_REPORTS,
-    MIGRATION_0059_RUN_LEDGER,
-    MIGRATION_0060_RUN_LEDGER_OWNER,
-  ]);
+  // S1 (#6115): recordReport/recordAuditEvent write the
+  // agent_report_identities / agent_chain_identities masters in
+  // the same batch as the child row, so the ensure must bring the
+  // 0109 shape — and 0109 re-creates 26 tables, so it can only
+  // run on the full 0001–0105 shape. The old [0004, 0059, 0060]
+  // list is replaced by ALL_MIGRATIONS (the chain-schedule and
+  // telemetry ensures already do this); _migrations gating keeps
+  // it idempotent and composable.
+  await applyMigrations(db, ALL_MIGRATIONS);
 }
 
 function toAuditRow(record: typeof agentChainAudit.$inferSelect): AuditEventRow {
@@ -123,7 +126,12 @@ export class D1AuditReportAdapter implements AuditReportStore {
   constructor(readonly db: D1AuditReportDb) {}
 
   async recordAuditEvent(row: AuditEventRow): Promise<void> {
-    await this.db
+    // S1 (#6115, §1b row 55) — the chain identity row is upserted
+    // in the same batch as the audit row when the event names a
+    // chain: the identity master is the FK parent of (tenant_id,
+    // chain_id). Tenant-wide events (chainId null) carry no chain
+    // link and need no identity row — NULL never violates an FK.
+    const auditInsert = this.db
       .insert(agentChainAudit)
       .values({
         id: row.id,
@@ -144,6 +152,21 @@ export class D1AuditReportAdapter implements AuditReportStore {
         provenanceSourceVersion: row.provenanceSourceVersion,
       })
       .onConflictDoNothing();
+    if (row.chainId === null) {
+      await auditInsert;
+      return;
+    }
+    await this.db.batch([
+      this.db
+        .insert(agentChainIdentities)
+        .values({
+          tenantId: row.tenantId,
+          chainId: row.chainId,
+          createdAt: new Date(row.createdAtMs).toISOString(),
+        })
+        .onConflictDoNothing(),
+      auditInsert,
+    ]);
   }
 
   async listAuditForChain(
@@ -173,29 +196,44 @@ export class D1AuditReportAdapter implements AuditReportStore {
   }
 
   async recordReport(row: CanonicalReportRow): Promise<void> {
-    await this.db
-      .insert(agentReports)
-      .values({
-        tenantId: row.tenantId,
-        workspaceId: row.workspaceId,
-        reportId: row.reportId,
-        runId: row.runId,
-        generationId: row.generationId,
-        title: row.title,
-        source: row.source,
-        summary: row.summary,
-        body: row.body,
-        createdAtMs: row.createdAtMs,
-        updatedAtMs: row.updatedAtMs,
-        version: row.version,
-        provenanceWriter: row.provenanceWriter,
-        provenanceSourceDo: row.provenanceSourceDo,
-        provenanceSourceVersion: row.provenanceSourceVersion,
-        linkedJobRunId: row.linkedJobRunId ?? null,
-        userLogin: row.userLogin ?? null,
-        bodyR2Key: row.bodyR2Key ?? null,
-      })
-      .onConflictDoNothing();
+    // S1 (#6115, §1b row 54) — the report identity row is upserted
+    // in the same batch as the report row: the identity master is
+    // the FK parent of (tenant_id, report_id), so a report row
+    // without its identity row would violate. onConflictDoNothing
+    // keeps the FIRST creation time.
+    await this.db.batch([
+      this.db
+        .insert(agentReportIdentities)
+        .values({
+          tenantId: row.tenantId,
+          reportId: row.reportId,
+          createdAt: new Date(row.createdAtMs).toISOString(),
+        })
+        .onConflictDoNothing(),
+      this.db
+        .insert(agentReports)
+        .values({
+          tenantId: row.tenantId,
+          workspaceId: row.workspaceId,
+          reportId: row.reportId,
+          runId: row.runId,
+          generationId: row.generationId,
+          title: row.title,
+          source: row.source,
+          summary: row.summary,
+          body: row.body,
+          createdAtMs: row.createdAtMs,
+          updatedAtMs: row.updatedAtMs,
+          version: row.version,
+          provenanceWriter: row.provenanceWriter,
+          provenanceSourceDo: row.provenanceSourceDo,
+          provenanceSourceVersion: row.provenanceSourceVersion,
+          linkedJobRunId: row.linkedJobRunId ?? null,
+          userLogin: row.userLogin ?? null,
+          bodyR2Key: row.bodyR2Key ?? null,
+        })
+        .onConflictDoNothing(),
+    ]);
   }
 
   async latestReport(

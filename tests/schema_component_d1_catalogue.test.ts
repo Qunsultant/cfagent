@@ -12,15 +12,27 @@
  *    value, even whitespace — fails this pin. Migrations are immutable;
  *    a new migration adds one hash line here.
  *  - D1_MIGRATION_STATEMENT_COUNTS: per-version statement counts.
- *  - D1_SEED_STATEMENTS: the 12 seed-DML statements, exact text.
- *    Seeds do not change the schema model, so the equality pin cannot
- *    see them — this list is their anchor.
+ *  - D1_SEED_STATEMENTS: the 21 base seed-DML statements, exact
+ *    text. Seeds do not change the schema model, so the equality
+ *    pin cannot see them — this list is their anchor. #6115 adds
+ *    26 more seed entries (the 0109 re-create copy-INSERTs);
+ *    those are pinned by deriving them from the 0109 migration
+ *    sql in the seed test below, not by hand-copying them here.
  *  - The expected-model fixture
  *    (tests/schema_component_d1_expected_model.json): the D1 schema
  *    model built by executing the base runner's migrations, in version
- *    order, through the P0 InMemorySchemaInstance — 132 tables, 96
- *    indexes (#7080: migration 0104 adds iaaa_audit_events + 3
- *    indexes). Regenerate only with SCHEMA_D1_FIXTURE_WRITE=1 from a
+ *    order, through the P0 InMemorySchemaInstance — 150 tables, 151
+ *    indexes (#6115: migration 0109 adds 6 tables + 40 indexes;
+ *    144 → 150 tables, 111 → 151 indexes). The model keys indexes
+ *    by name, so 0109's 36 preserved-index re-issues (same names as
+ *    the pre-existing indexes they restore after the re-creates)
+ *    add no new names to the model; real SQLite holds 187 indexes
+ *    after 0109 (111 + 40 new + 36 preserved). The fixture cannot
+ *    see a missing preserved index — the FK pin test
+ *    (tests/d1_fk_enforcement_6115.test.ts) is the proof: it runs
+ *    real node:sqlite and its ON CONFLICT path requires
+ *    job_run_records_identity_idx to exist after 0109.
+ *    Regenerate only with SCHEMA_D1_FIXTURE_WRITE=1 from a
  *    clean checkout, and review the refreshed fixture in the PR diff:
  *    a refresh that changes an existing table without a migration is
  *    a defect, not a cleanup (same discipline as the grep baseline).
@@ -227,6 +239,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   107: "5af08ad2bb3d74190ecb0b2dd5ac61b459bd124cba9399e68054ce7cb5eb06f7",
   // #7173 adds migration 0108 (Quotas family: iaaa_user_quotas table): 1 statement.
   108: "d89c057d560aa36588802351e58f350e02509f22d4d23828983a05c8ff2707f8",
+  // #6115 adds migration 0109 (D1 referential spine: 6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes).
+  109: "25d573bf9d532a15e8d3bae3476f6ebec79255a4b282339b7918a11f9cb8f3cd",
 
 };
 
@@ -388,6 +402,9 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   107: 3,
   // #7173 adds migration 0108 (Quotas family: 1 table): 1 statement.
   108: 1,
+  // #6115 adds migration 0109 (D1 referential spine: 6 new tables +
+  // 26 re-creates + 40 indexes + 36 preserved indexes): 186 statements.
+  109: 186,
 
 };
 
@@ -445,7 +462,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 377 runner statements: 356 schema + 21 seed", () => {
+  it("catalogues all 563 runner statements: 516 schema + 47 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -491,10 +508,11 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7143 adds migration 0106 (Proposals family: 5 tables + 8 indexes): 360 → 373.
     // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 373 → 376.
     // #7173 adds migration 0108 (Quotas family: 1 table): 376 → 377.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(377);
-    expect(catalogue.size()).toBe(377);
-    expect(catalogue.byKind("schema").length).toBe(356);
-    expect(catalogue.byKind("seed").length).toBe(21);
+    // #6115 adds migration 0109 (D1 referential spine: 6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes): 377 → 563.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(563);
+    expect(catalogue.size()).toBe(563);
+    expect(catalogue.byKind("schema").length).toBe(516);
+    expect(catalogue.byKind("seed").length).toBe(47);
 
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
@@ -523,9 +541,13 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 2 indexes): CREATE TABLE 144 → 145, CREATE INDEX 98 → 100.
     // #7173 adds migration 0108 (Quotas family: 1 table):
     // CREATE TABLE 145 → 146, CREATE INDEX 100 → 100.
-    expect(verbs.get("CREATE TABLE")).toBe(146);
-    expect(verbs.get("CREATE INDEX")).toBe(100);
-    expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
+    // #6115 adds migration 0109 (D1 referential spine: 6 new tables +
+    // 26 re-creates): CREATE TABLE 146 → 178, CREATE INDEX 100 → 168
+    // (40 new FK indexes + 28 preserved), CREATE UNIQUE INDEX 11 → 19
+    // (8 preserved).
+    expect(verbs.get("CREATE TABLE")).toBe(178);
+    expect(verbs.get("CREATE INDEX")).toBe(168);
+    expect(verbs.get("CREATE UNIQUE INDEX")).toBe(19);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
     // #6837 adds migration 0096 (Sessions family: 4 tables +
@@ -545,12 +567,18 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 5 indexes): CREATE TABLE 135 → 139, CREATE INDEX 85 → 90.
     // #7143 adds migration 0106 (Proposals family: 5 tables +
     // 8 indexes): CREATE TABLE 139 → 144, CREATE INDEX 90 → 98.
+    // #6115 adds migration 0109 (D1 referential spine: 6 new tables
+    // + 26 re-creates + 40 indexes + 36 preserved indexes): CREATE TABLE 146 → 178
+    // (6 new + 26 re-creates), CREATE INDEX 100 → 168 (40 new FK indexes + 28
+    // preserved), CREATE UNIQUE INDEX 11 → 19 (8 preserved), ALTER 96 →
+    // 122 (26 renames), DROP 3 → 29 (26 legacy drops), INSERT INTO
+    // 2 → 28 (26 copy-INSERTs).
 
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
-    expect(verbs.get("ALTER TABLE")).toBe(96);    expect(verbs.get("DROP TABLE")).toBe(3);
+    expect(verbs.get("ALTER TABLE")).toBe(122);    expect(verbs.get("DROP TABLE")).toBe(29);
     expect(verbs.get("INSERT OR IGNORE")).toBe(14);
-    expect(verbs.get("INSERT INTO")).toBe(2);
+    expect(verbs.get("INSERT INTO")).toBe(28);
     expect(verbs.get("UPDATE")).toBe(5);
   });
 
@@ -585,8 +613,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7143 adds migration 0106 (Proposals family).
     // #7167 adds migration 0107 (Synthesized source home).
     // #7173 adds migration 0108 (Quotas family).
+    // #6115 adds migration 0109 (D1 referential spine).
     expect(versions).toEqual(
-      Array.from({ length: 108 }, (_, i) => i + 1),
+      Array.from({ length: 109 }, (_, i) => i + 1),
 
     );    const allCodes = new Set<string>();
     for (const version of versions) {
@@ -617,13 +646,23 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     expect(allCodes).toEqual(entryCodes);
   });
 
-  it("the 21 seed entries carry the exact base seed statements", () => {
+  it("the 47 seed entries carry the exact seed statements (21 base + 26 copies)", () => {
     const catalogue = buildD1Catalogue();
     const seedStatements = catalogue
       .byKind("seed")
       .map((entry) => entry.statement)
       .sort();
-    expect(seedStatements).toEqual([...D1_SEED_STATEMENTS].sort());
+    // The 26 #6115 copy-INSERTs are the INSERT INTO ... _legacy
+    // statements of migration 0109, derived from the migration sql
+    // itself — never hand-copied, so the pin cannot drift from the
+    // migration it guards.
+    const migration0109 = ALL_MIGRATIONS.find((m) => m.version === 109);
+    expect(migration0109).toBeDefined();
+    const copies = splitStatements(migration0109!.sql).filter(
+      (s) => s.trim().toUpperCase().startsWith("INSERT INTO") && s.includes("_legacy"),
+    );
+    expect(copies).toHaveLength(26);
+    expect(seedStatements).toEqual([...D1_SEED_STATEMENTS, ...copies].sort());
     for (const entry of catalogue.byKind("seed")) {
       expect(entry.code.startsWith("seed.d1.")).toBe(true);
       expect(entry.form).toBe("literal");

@@ -20,6 +20,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import {
@@ -53,14 +54,14 @@ export type ProductBundleDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1ProductBundleDb(d1: D1Database): ProductBundleDb {
+export function createD1ProductBundleDb(d1: D1Database, env?: ForeignKeysEnv): ProductBundleDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentProductBundles,
       agentBundlePurchases,
       agentBundleEntitlements,
     },
-  });
+  }, { env });
 }
 
 /** Idempotent schema-ensure: applies migration 0053 if unapplied. */

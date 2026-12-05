@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 639 fails;
+ *  - the resolver definition total above its baselined 641 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -279,6 +279,9 @@
  * (+3) and retires stale resolveScheduleBranch (-1). Issue #6983
  * consolidates the mode walks and composed mode sections; this combined
  * baseline is 639 after the observed retirements and additions.
+ * Issue #6115 moves the baseline 639 → 641 with TWO new rows
+ * (`resolveD1ForeignKeysKey`, the FK gate-memo key, +
+ * `resolveIssuerTenant`, the referral-issuer tenant resolver).
  * Issue #6983 (2026-12-01) moves the baseline 640 → 637 with TWO new
  * rows and FIVE retired rows: `resolveSwitchWalk` and
  * `resolveSwitchWithRun` (`src/config/modeSwitch.ts`, standalone,
@@ -1002,6 +1005,12 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // resolver, counted because the census counts the declaration.
   ["src/services/pipelineJobResidency.ts", "resolvePipelineJobResidency", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduledTasksPipeline.ts", "resolveResidency", "interface-method", 1, "CANONICAL"],
+  // Issue #6115 — the D1 referential-spine resolvers.
+  // CANONICAL: each answers a NEW question no existing resolver answers
+  // (the FK gate-memo key for a raw D1 binding, and the issuer's tenant
+  // for a referral code — the S1 attribution questions).
+  ["src/data/d1ForeignKeys.ts", "resolveD1ForeignKeysKey", "standalone", 1, "CANONICAL"],
+  ["src/data/d1ReferralCodeAdapter.ts", "resolveIssuerTenant", "class-method", 1, "CANONICAL"],
 ];
 
 /** [file, name, kind, definition count] — the measured tests-only resolver set. */
@@ -1452,13 +1461,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
     //  #6989 adds resolveLoginByUserId; #6799 adds feed-job resolvers and
     //  retires resolveScheduleBranch; #6983 consolidates mode resolvers.
-    //  #6983 moves 640 → 637 with TWO new rows (`resolveSwitchWalk` / `resolveSwitchWithRun`, the
-    //  one generic mode-switch walk) and FIVE retired rows (four per-family `resolveSwitch` copies
-    //  + the env-only twin `resolveSchemaMigrationModeFromEnv`); the registry slice then moves
-    //  637 → 636 by retiring the env-only twin `resolveScreenerNdGateFromEnv`; the composer slice
-    //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(321);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(356);
+    //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
+    //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
+    //  Implied copies at the seeded total: 641 − 317 = 324 … 641 − 282 = 359
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(323);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(358);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1519,13 +1526,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(639);
+    expect(baselineTotal).toBe(641);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(606);
-    expect(byKind.get("class-method")).toBe(19);
+    expect(byKind.get("standalone")).toBe(607);
+    expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });

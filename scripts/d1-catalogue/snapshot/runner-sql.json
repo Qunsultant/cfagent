@@ -1,0 +1,527 @@
+{
+ "1": {
+  "const": "MIGRATION_0001_AGENT_GOVERNANCE",
+  "name": "0001_agent_governance",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_governance (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  scope TEXT NOT NULL,\n  scope_id TEXT,\n  state TEXT NOT NULL,\n  set_by TEXT NOT NULL,\n  set_at_ms INTEGER NOT NULL,\n  reason TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  provenance TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_governance_tenant_scope_idx ON agent_governance (tenant_id, scope, scope_id, set_at_ms DESC);\n"
+ },
+ "2": {
+  "const": "MIGRATION_0002_AGENT_CHAINS_SCHEDULES",
+  "name": "0002_agent_chains_schedules",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_chains (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  chain_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  goal TEXT NOT NULL,\n  steps_json TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_chains_tenant_chain_idx ON agent_chains (tenant_id, chain_id, version DESC);\nCREATE TABLE IF NOT EXISTS agent_synthesized_schedules (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  schedule_id TEXT NOT NULL,\n  chain_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  cron TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_synthesized_schedules_tenant_schedule_idx ON agent_synthesized_schedules (tenant_id, schedule_id, version DESC);\n"
+ },
+ "3": {
+  "const": "MIGRATION_0003_AGENT_SHARD_JOBS",
+  "name": "0003_agent_shard_jobs",
+  "sql": "CREATE TABLE IF NOT EXISTS agent_shard_jobs (\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  chain_id TEXT NOT NULL,\n  job_key TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  stage TEXT NOT NULL,\n  capability_id TEXT NOT NULL,\n  detail TEXT NOT NULL,\n  result_json TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL,\n    PRIMARY KEY (tenant_id, chain_id, job_key, version)\n);"
+ },
+ "4": {
+  "const": "MIGRATION_0004_AGENT_AUDIT_REPORTS",
+  "name": "0004_agent_audit_reports",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_chain_audit (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  chain_id TEXT,\n  event_kind TEXT NOT NULL,\n  subject_type TEXT NOT NULL,\n  subject_id TEXT NOT NULL,\n  actor TEXT NOT NULL,\n  detail_json TEXT NOT NULL,\n  occurred_at_ms INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  version INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_chain_idx ON agent_chain_audit (tenant_id, chain_id, occurred_at_ms DESC);\nCREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_kind_idx ON agent_chain_audit (tenant_id, event_kind, occurred_at_ms DESC);\nCREATE TABLE IF NOT EXISTS agent_reports (\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  report_id TEXT NOT NULL,\n  run_id TEXT NOT NULL,\n  generation_id TEXT,\n  title TEXT NOT NULL,\n  source TEXT NOT NULL,\n  summary TEXT NOT NULL,\n  body TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  version INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL,\n    PRIMARY KEY (tenant_id, report_id, version)\n);\nCREATE INDEX IF NOT EXISTS agent_reports_tenant_report_idx ON agent_reports (tenant_id, report_id, version DESC);\n"
+ },
+ "5": {
+  "const": "MIGRATION_0005_AGENT_MARKET_GRAPH",
+  "name": "0005_agent_market_graph",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_market_nodes (\n  tenant_id TEXT NOT NULL,\n  node_type TEXT NOT NULL,\n  node_key TEXT NOT NULL,\n  label TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (tenant_id, node_type, node_key)\n);\nCREATE INDEX IF NOT EXISTS agent_market_nodes_tenant_type_idx ON agent_market_nodes (tenant_id, node_type, node_key);\nCREATE TABLE IF NOT EXISTS agent_market_edges (\n  tenant_id TEXT NOT NULL,\n  from_type TEXT NOT NULL,\n  from_key TEXT NOT NULL,\n  relation TEXT NOT NULL,\n  to_type TEXT NOT NULL,\n  to_key TEXT NOT NULL,\n  weight REAL NOT NULL,\n  provenance TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (tenant_id, from_type, from_key, relation, to_type, to_key)\n);\nCREATE INDEX IF NOT EXISTS agent_market_edges_tenant_from_idx ON agent_market_edges (tenant_id, from_type, from_key, relation);\n"
+ },
+ "6": {
+  "const": "MIGRATION_0006_AGENT_TELEMETRY_CALIBRATION",
+  "name": "0006_agent_telemetry_calibration",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_thesis_realizations (\n  tenant_id TEXT NOT NULL,\n  outcome_id TEXT NOT NULL,\n  thesis TEXT NOT NULL,\n  agent_key TEXT NOT NULL,\n  structure TEXT NOT NULL,\n  regime TEXT NOT NULL,\n  symbol TEXT NOT NULL,\n  run_id TEXT NOT NULL,\n  report_id TEXT,\n  chain_id TEXT,\n  predicted_direction TEXT NOT NULL,\n  realized_direction TEXT NOT NULL,\n  direction_correct INTEGER NOT NULL,\n  falsified INTEGER NOT NULL,\n  invalidated INTEGER NOT NULL,\n  pnl_estimate_per_unit REAL,\n  r_multiple REAL,\n  evaluated_at_ms INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (tenant_id, outcome_id)\n);\nCREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_evaluated_idx ON agent_thesis_realizations (tenant_id, evaluated_at_ms DESC);\nCREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_thesis_idx ON agent_thesis_realizations (tenant_id, thesis);\nCREATE TABLE IF NOT EXISTS agent_calibration_decisions (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  actor_key TEXT NOT NULL,\n  prompt_key TEXT NOT NULL,\n  dimension TEXT NOT NULL,\n  slice_key TEXT NOT NULL,\n  snapshot_json TEXT NOT NULL,\n  falsifying_outcome_ids_json TEXT NOT NULL,\n  calibration_note TEXT NOT NULL,\n  proposed_by TEXT NOT NULL,\n  proposed_at_ms INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  decided_by TEXT,\n  decided_at_ms INTEGER,\n  applied_by TEXT,\n  applied_at_ms INTEGER,\n  prior_note TEXT,\n  superseded_by TEXT,\n  expired_by TEXT,\n  expired_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_calibration_decisions_tenant_actor_prompt_idx ON agent_calibration_decisions (tenant_id, actor_key, prompt_key, status);\n"
+ },
+ "7": {
+  "const": "MIGRATION_0007_COMMERCIAL_STORE",
+  "name": "0007_commercial_store",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_commercial_accounts (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  tier TEXT NOT NULL,\n  credits_usd REAL NOT NULL,\n  included_runs INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_tenant_settings (\n  tenant_id TEXT PRIMARY KEY,\n  ads_enabled INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_credit_claims (\n  credit_run_id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  family TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_credit_claims_user_family_created_idx ON agent_credit_claims (user_id, family, created_at_ms);\nCREATE TABLE IF NOT EXISTS agent_credit_redemptions (\n  credit_run_id TEXT PRIMARY KEY,\n  redeemed_by_run_id TEXT NOT NULL,\n  redeemed_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "8": {
+  "const": "MIGRATION_0008_SUBSCRIPTIONS",
+  "name": "0008_subscriptions",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_subscriptions (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  plan_id TEXT NOT NULL,\n  provider TEXT NOT NULL,\n  provider_payment_ref TEXT NOT NULL,\n  status TEXT NOT NULL,\n  period_start_ms INTEGER NOT NULL,\n  period_end_ms INTEGER NOT NULL,\n  canceled_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_payment_ref_idx ON agent_subscriptions (provider_payment_ref);\nCREATE INDEX IF NOT EXISTS agent_subscriptions_user_created_idx ON agent_subscriptions (user_id, created_at_ms);\nCREATE TABLE IF NOT EXISTS agent_subscription_plans (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  price_usd REAL NOT NULL,\n  period_days INTEGER NOT NULL,\n  included_runs INTEGER NOT NULL,\n  active INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nALTER TABLE agent_commercial_accounts ADD COLUMN tier_source TEXT;\n"
+ },
+ "9": {
+  "const": "MIGRATION_0009_JOURNAL",
+  "name": "0009_journal",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_journal_accounts (\n  code TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  type TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_journal_entries (\n  id TEXT PRIMARY KEY,\n  transaction_ref TEXT NOT NULL,\n  account_code TEXT NOT NULL,\n  debit_usd REAL NOT NULL,\n  credit_usd REAL NOT NULL,\n  currency TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  run_request_id TEXT NOT NULL,\n  family TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_journal_entries_tenant_account_idx ON agent_journal_entries (tenant_id, account_code);\nCREATE INDEX IF NOT EXISTS agent_journal_entries_ref_idx ON agent_journal_entries (transaction_ref);\n"
+ },
+ "10": {
+  "const": "MIGRATION_0010_PAID_SUBMISSIONS",
+  "name": "0010_paid_submissions",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_paid_submissions (\n  workflow_id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  run_request_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "11": {
+  "const": "MIGRATION_0011_PRICE_CATALOGUE",
+  "name": "0011_price_catalogue",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_price_catalogue (\n  family TEXT PRIMARY KEY,\n  price_usd REAL NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "12": {
+  "const": "MIGRATION_0012_NATIVE_LEDGER",
+  "name": "0012_native_ledger",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_native_ledger_rows (\n  id TEXT PRIMARY KEY,\n  session_id TEXT NOT NULL,\n  action TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  currency TEXT NOT NULL,\n  customer TEXT NOT NULL,\n  gateway TEXT NOT NULL,\n  gateway_ref TEXT NOT NULL,\n  status TEXT NOT NULL,\n  checkout_url TEXT NOT NULL,\n  proposer_did TEXT NOT NULL,\n  proof_signature TEXT NOT NULL,\n  note TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  family TEXT NOT NULL,\n  run_request_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE UNIQUE INDEX IF NOT EXISTS agent_native_ledger_rows_session_action_idx ON agent_native_ledger_rows (session_id, action);\nCREATE INDEX IF NOT EXISTS agent_native_ledger_rows_tenant_idx ON agent_native_ledger_rows (tenant_id);\nCREATE INDEX IF NOT EXISTS agent_native_ledger_rows_run_idx ON agent_native_ledger_rows (run_request_id);\n"
+ },
+ "13": {
+  "const": "MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS",
+  "name": "0013_subscription_stripe_ids",
+  "sql": "\nALTER TABLE agent_subscriptions ADD COLUMN stripe_session_id TEXT;\nALTER TABLE agent_subscriptions ADD COLUMN stripe_payment_intent_id TEXT;\n"
+ },
+ "14": {
+  "const": "MIGRATION_0014_BILLING",
+  "name": "0014_billing",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_billing_policy (\n  key TEXT PRIMARY KEY,\n  value_json TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nALTER TABLE agent_subscriptions ADD COLUMN provider_subscription_id TEXT;\nALTER TABLE agent_subscriptions ADD COLUMN provider_status TEXT;\nCREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_provider_subscription_idx ON agent_subscriptions (provider_subscription_id);\n"
+ },
+ "15": {
+  "const": "MIGRATION_0015_LIFECYCLE_REFERRAL",
+  "name": "0015_lifecycle_referral",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_referral_rules (\n  id TEXT PRIMARY KEY,\n  earn_amount_usd REAL NOT NULL,\n  vesting_delay_ms INTEGER NOT NULL,\n  redemption_scope TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nINSERT OR IGNORE INTO agent_referral_rules (id, earn_amount_usd, vesting_delay_ms, redemption_scope, updated_at_ms) VALUES ('default', 0.5, 604800000, 'pay-per-run', 0);\nCREATE TABLE IF NOT EXISTS agent_referral_earnings (\n  id TEXT PRIMARY KEY,\n  referrer_user_id TEXT NOT NULL,\n  referred_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  redeemed_amount_usd REAL NOT NULL,\n  earned_at_ms INTEGER NOT NULL,\n  vested_at_ms INTEGER NOT NULL,\n  redeemed_by_run_id TEXT,\n  redeemed_at_ms INTEGER\n);\nCREATE UNIQUE INDEX IF NOT EXISTS agent_referral_earnings_referred_idx ON agent_referral_earnings (referred_user_id);\nCREATE INDEX IF NOT EXISTS agent_referral_earnings_referrer_idx ON agent_referral_earnings (referrer_user_id, earned_at_ms);\nCREATE TABLE IF NOT EXISTS agent_notification_preferences (\n  user_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  digest_enabled INTEGER NOT NULL,\n  welcome_enabled INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_digest_sends (\n  user_id TEXT NOT NULL,\n  day TEXT NOT NULL,\n  sent_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (user_id, day)\n);\n"
+ },
+ "16": {
+  "const": "MIGRATION_0016_AUDIT_POLICY",
+  "name": "0016_audit_policy",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_audit_policy_actions (\n  action TEXT PRIMARY KEY,\n  block_on_audit_failure INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_audit_policy_settings (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_audit_chain (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  sequence INTEGER NOT NULL,\n  action TEXT NOT NULL,\n  payload_hash TEXT NOT NULL,\n  prev_hash TEXT NOT NULL,\n  entry_hash TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_audit_chain_tenant_seq_idx ON agent_audit_chain (tenant_id, sequence);\nCREATE INDEX IF NOT EXISTS agent_audit_chain_tenant_created_idx ON agent_audit_chain (tenant_id, created_at_ms);\n"
+ },
+ "17": {
+  "const": "MIGRATION_0017_INTELLIGENCE_SUBSTRATE",
+  "name": "0017_intelligence_substrate",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_trace_records (\n  id TEXT PRIMARY KEY,\n  correlation_id TEXT NOT NULL,\n  causation_id TEXT,\n  acting_agent TEXT NOT NULL,\n  principal TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  outcome_code TEXT NOT NULL,\n  latency_ms INTEGER,\n  cost_units REAL,\n  cost_detail_json TEXT,\n  occurred_at_ms INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_trace_records_correlation_idx ON agent_trace_records (correlation_id, occurred_at_ms);\nCREATE INDEX IF NOT EXISTS agent_trace_records_agent_idx ON agent_trace_records (acting_agent, occurred_at_ms DESC);\nCREATE TABLE IF NOT EXISTS agent_proposals (\n  id TEXT PRIMARY KEY,\n  title TEXT NOT NULL,\n  summary TEXT NOT NULL,\n  proposer_agent TEXT NOT NULL,\n  principal TEXT NOT NULL,\n  state TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_proposals_state_idx ON agent_proposals (state, updated_at_ms DESC);\nCREATE TABLE IF NOT EXISTS agent_proposal_transitions (\n  id TEXT PRIMARY KEY,\n  proposal_id TEXT NOT NULL,\n  from_state TEXT,\n  to_state TEXT NOT NULL,\n  actor TEXT NOT NULL,\n  gate_ref TEXT,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_proposal_transitions_proposal_idx ON agent_proposal_transitions (proposal_id, created_at_ms);\nCREATE TABLE IF NOT EXISTS agent_fleet_registry (\n  agent_key TEXT PRIMARY KEY,\n  class_name TEXT NOT NULL,\n  binding TEXT NOT NULL,\n  instance_scheme TEXT NOT NULL,\n  migration_tag TEXT,\n  operations_json TEXT NOT NULL,\n  identity_json TEXT,\n  do_schema_version INTEGER,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_conformance_cells (\n  agent_key TEXT NOT NULL,\n  dimension TEXT NOT NULL,\n  status TEXT NOT NULL,\n  reference TEXT,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (agent_key, dimension)\n);\nCREATE TABLE IF NOT EXISTS agent_work_item_events (\n  source TEXT NOT NULL,\n  external_id TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  state TEXT NOT NULL,\n  actor TEXT,\n  occurred_at_ms INTEGER NOT NULL,\n  payload_digest TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (source, external_id)\n);\nCREATE INDEX IF NOT EXISTS agent_work_item_events_kind_idx ON agent_work_item_events (kind, occurred_at_ms DESC);\n"
+ },
+ "18": {
+  "const": "MIGRATION_0018_REFUNDS",
+  "name": "0018_refunds",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_refund_policy (\n  id TEXT PRIMARY KEY,\n  window_days INTEGER NOT NULL,\n  approver TEXT NOT NULL,\n  allow_partial INTEGER NOT NULL,\n  subscription_full_effect TEXT NOT NULL,\n  subscription_partial_effect TEXT NOT NULL,\n  pay_per_run_effect TEXT NOT NULL,\n  credit_effect TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_refunds (\n  id TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  rail TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  user_id TEXT NOT NULL,\n  original_payment_ref TEXT NOT NULL,\n  subscription_id TEXT,\n  payment_intent_id TEXT,\n  family TEXT,\n  original_amount_usd REAL NOT NULL,\n  amount_usd REAL NOT NULL,\n  original_paid_at_ms INTEGER NOT NULL,\n  reason TEXT NOT NULL,\n  status TEXT NOT NULL,\n  approver_login TEXT,\n  decision_note TEXT,\n  gateway_refund_id TEXT,\n  executed_at_ms INTEGER,\n  entitlement_consequence TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "19": {
+  "const": "MIGRATION_0019_DATA_PROVIDER_PLATFORM",
+  "name": "0019_data_provider_platform",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_data_providers (\n  id TEXT PRIMARY KEY,\n  adapter_kind TEXT NOT NULL,\n  lifecycle_state TEXT NOT NULL,\n  enabled INTEGER NOT NULL DEFAULT 0,\n  precedence INTEGER NOT NULL,\n  credential_ref TEXT,\n  config_json TEXT NOT NULL DEFAULT '{}',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_data_providers_precedence_idx ON agent_data_providers (precedence);\nCREATE TABLE IF NOT EXISTS agent_data_provider_routes (\n  capability TEXT PRIMARY KEY,\n  primary_provider_id TEXT NOT NULL,\n  gap_fill_provider_id TEXT,\n  min_tier TEXT NOT NULL DEFAULT 'freemium',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_data_captures (\n  id TEXT PRIMARY KEY,\n  provider_id TEXT NOT NULL,\n  capability TEXT NOT NULL,\n  request_params_json TEXT NOT NULL DEFAULT '{}',\n  run_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  user_login TEXT,\n  fetched_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  raw_kind TEXT,\n  raw_blob_ref TEXT,\n  raw_byte_size INTEGER,\n  raw_sha256 TEXT,\n  normalized_digest TEXT,\n  retention_class TEXT NOT NULL,\n  failure_error TEXT,\n  failure_kind TEXT,\n  failure_message TEXT,\n  created_at TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_data_captures_run_idx ON agent_data_captures (tenant_id, run_id);\nCREATE INDEX IF NOT EXISTS agent_data_captures_provider_idx ON agent_data_captures (tenant_id, provider_id);\n"
+ },
+ "20": {
+  "const": "MIGRATION_0020_IV_HISTORY",
+  "name": "0020_iv_history",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_iv_history (\n  symbol TEXT NOT NULL,\n  date TEXT NOT NULL,\n  atm_iv REAL NOT NULL,\n  spot REAL NOT NULL,\n  expiry_date TEXT NOT NULL,\n  dte INTEGER NOT NULL,\n  collected_at TEXT NOT NULL,\n  PRIMARY KEY (symbol, date)\n);\nCREATE INDEX IF NOT EXISTS agent_iv_history_symbol_date_idx ON agent_iv_history (symbol, date DESC);\n"
+ },
+ "21": {
+  "const": "MIGRATION_0021_MARKETPLACE",
+  "name": "0021_marketplace",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_categories (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  slug TEXT NOT NULL,\n  description TEXT NOT NULL,\n  icon TEXT NOT NULL,\n  is_active INTEGER DEFAULT 1,\n  sort_order INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_referrals (\n  id TEXT PRIMARY KEY,\n  session_id TEXT NOT NULL,\n  title TEXT NOT NULL,\n  url TEXT NOT NULL,\n  category TEXT NOT NULL,\n  reward_text TEXT NOT NULL,\n  clicks INTEGER DEFAULT 0,\n  signups INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_ads (\n  id TEXT PRIMARY KEY,\n  title TEXT NOT NULL,\n  tagline TEXT NOT NULL,\n  sponsor TEXT NOT NULL,\n  badge TEXT NOT NULL,\n  url TEXT NOT NULL,\n  cta_text TEXT NOT NULL,\n  accent_color TEXT NOT NULL,\n  impressions INTEGER DEFAULT 0,\n  clicks INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_external_ads (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  network TEXT NOT NULL,\n  placement TEXT NOT NULL,\n  title TEXT NOT NULL,\n  tagline TEXT NOT NULL,\n  cta_text TEXT NOT NULL,\n  target_url TEXT NOT NULL,\n  banner_image_url TEXT,\n  cpm_rate REAL DEFAULT 15.0,\n  cpc_rate REAL DEFAULT 1.25,\n  impressions INTEGER DEFAULT 0,\n  clicks INTEGER DEFAULT 0,\n  earnings REAL DEFAULT 0.0,\n  is_active INTEGER DEFAULT 1,\n  created_at TEXT NOT NULL\n);\n"
+ },
+ "22": {
+  "const": "MIGRATION_0022_D1_REGULARIZATION",
+  "name": "0022_d1_regularization",
+  "sql": "\nCREATE TABLE IF NOT EXISTS quote_source_setting (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  source TEXT NOT NULL,\n  updated_at INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS resource_sql_ops (\n  ts_ms INTEGER NOT NULL,\n  ns TEXT NOT NULL,\n  op TEXT NOT NULL,\n  rows_read INTEGER NOT NULL,\n  rows_written INTEGER NOT NULL,\n  caller TEXT,\n  trigger TEXT,\n  statement TEXT,\n  tenant_id TEXT,\n  run_id TEXT,\n  session_ref TEXT\n);\nCREATE TABLE IF NOT EXISTS resource_daily_rollups (\n  day TEXT NOT NULL,\n  ns TEXT NOT NULL,\n  op TEXT NOT NULL,\n  caller TEXT NOT NULL,\n  trigger TEXT NOT NULL,\n  ops INTEGER NOT NULL,\n  rows_read INTEGER NOT NULL,\n  rows_written INTEGER NOT NULL,\n  PRIMARY KEY (day, ns, op, caller, trigger)\n);\nCREATE TABLE IF NOT EXISTS resource_alert_state (\n  budget TEXT NOT NULL,\n  day TEXT NOT NULL,\n  alerted_at INTEGER NOT NULL,\n  delivered INTEGER NOT NULL,\n  note TEXT,\n  PRIMARY KEY (budget, day)\n);\nCREATE TABLE IF NOT EXISTS resource_comparison_reports (\n  day TEXT PRIMARY KEY,\n  generated_at INTEGER NOT NULL,\n  report_json TEXT NOT NULL\n);\n"
+ },
+ "23": {
+  "const": "MIGRATION_0023_AGENT_MESH_TRACE_HOPS",
+  "name": "0023_agent_mesh_trace_hops",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_mesh_trace_hops (\n  trace_id TEXT NOT NULL,\n  span_id TEXT NOT NULL,\n  parent_span_id TEXT,\n  kind TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  timestamp_ms INTEGER NOT NULL,\n  tenant_id TEXT,\n  caller TEXT,\n  agent_name TEXT,\n  job_id TEXT,\n  note TEXT,\n  PRIMARY KEY (trace_id, span_id)\n);\nCREATE INDEX IF NOT EXISTS agent_mesh_trace_hops_trace_idx ON agent_mesh_trace_hops (trace_id, timestamp_ms);\n"
+ },
+ "24": {
+  "const": "MIGRATION_0024_AGENT_MESH_EVAL_RESULTS",
+  "name": "0024_agent_mesh_eval_results",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_mesh_eval_results (\n  run_id TEXT NOT NULL,\n  task_id TEXT NOT NULL,\n  door TEXT NOT NULL,\n  class_name TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  passed INTEGER NOT NULL,\n  outcome TEXT NOT NULL,\n  refusal_code TEXT,\n  failures_json TEXT NOT NULL,\n  trace_id TEXT,\n  trace_hop_kinds_json TEXT,\n  trace_complete INTEGER,\n  facts_json TEXT NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  duration_ms INTEGER NOT NULL,\n  PRIMARY KEY (run_id, task_id)\n);\nCREATE INDEX IF NOT EXISTS agent_mesh_eval_results_task_idx ON agent_mesh_eval_results (task_id, started_at_ms);\n"
+ },
+ "25": {
+  "const": "MIGRATION_0025_AGENT_MESH_PROPOSALS",
+  "name": "0025_agent_mesh_proposals",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_mesh_proposals (\n  id TEXT PRIMARY KEY,\n  signal_key TEXT NOT NULL,\n  title TEXT NOT NULL,\n  problem TEXT NOT NULL,\n  proposed_change TEXT NOT NULL,\n  expected_effect TEXT NOT NULL,\n  falsification_criterion TEXT NOT NULL,\n  evidence_refs_json TEXT NOT NULL,\n  state TEXT NOT NULL,\n  bar_verdict_json TEXT,\n  filed_issue_number INTEGER,\n  filed_issue_url TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_mesh_proposals_signal_idx ON agent_mesh_proposals (signal_key, created_at_ms);\nCREATE INDEX IF NOT EXISTS agent_mesh_proposals_state_idx ON agent_mesh_proposals (state, created_at_ms);\n"
+ },
+ "28": {
+  "const": "MIGRATION_0028_TENANT_PROVIDERS",
+  "name": "0028_tenant_providers",
+  "sql": "\nALTER TABLE agent_tenant_settings ADD COLUMN data_provider_id TEXT NOT NULL DEFAULT 'etrade';\nALTER TABLE agent_tenant_settings ADD COLUMN broker_id TEXT NOT NULL DEFAULT 'etrade';\n"
+ },
+ "30": {
+  "const": "MIGRATION_0030_BILLING_CUSTOMERS",
+  "name": "0030_billing_customers",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_billing_customers (\n  user_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  stripe_customer_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "31": {
+  "const": "MIGRATION_0031_REFERRAL_ATTRIBUTION",
+  "name": "0031_referral_attribution",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_referral_attributions (\n  referred_user_id TEXT PRIMARY KEY,\n  referrer_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  source TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_referral_attributions_referrer_idx ON agent_referral_attributions (referrer_user_id, created_at_ms);\n"
+ },
+ "32": {
+  "const": "MIGRATION_0032_STORE_OPERATORS",
+  "name": "0032_store_operators",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_store_operators (\n  login TEXT PRIMARY KEY,\n  added_by TEXT NOT NULL,\n  added_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "33": {
+  "const": "MIGRATION_0033_DEAD_LETTER_STORE",
+  "name": "0033_dead_letter_store",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_dead_letter_records (\n  id TEXT PRIMARY KEY,\n  queue TEXT NOT NULL,\n  reason TEXT NOT NULL,\n  message_id TEXT,\n  run_id TEXT,\n  unit_id TEXT,\n  actor_login TEXT,\n  actor_kind TEXT,\n  subscriber TEXT,\n  detail TEXT,\n  envelope_json TEXT,\n  created_at_ms INTEGER NOT NULL,\n  replayed_at_ms INTEGER,\n  replay_outcome TEXT,\n  replay_token TEXT\n);\nCREATE TABLE IF NOT EXISTS dlq_depth_state (\n  id TEXT PRIMARY KEY,\n  alerted_at_ms INTEGER,\n  depth_at_alert INTEGER,\n  claim_token TEXT\n);\n"
+ },
+ "35": {
+  "const": "MIGRATION_0035_DIGEST_PASS",
+  "name": "0035_digest_pass",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_digest_subscriber_emails (\n  user_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_digest_pass_days (\n  day TEXT PRIMARY KEY,\n  ran_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "26": {
+  "const": "MIGRATION_0026_TENANT_AUTO_REFRESH",
+  "name": "0026_tenant_auto_refresh",
+  "sql": "\nALTER TABLE agent_tenant_settings ADD COLUMN auto_refresh_enabled INTEGER NOT NULL DEFAULT 0;\nALTER TABLE agent_tenant_settings ADD COLUMN auto_refresh_interval_s INTEGER NOT NULL DEFAULT 15;\n"
+ },
+ "27": {
+  "const": "MIGRATION_0027_PRICE_CATALOGUE_APPROVAL",
+  "name": "0027_price_catalogue_approval",
+  "sql": "\nALTER TABLE agent_price_catalogue ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'proposed';\nALTER TABLE agent_price_catalogue ADD COLUMN approved_by TEXT;\nALTER TABLE agent_price_catalogue ADD COLUMN approved_at_ms INTEGER;\n"
+ },
+ "29": {
+  "const": "MIGRATION_0029_PROOF_REDEMPTIONS",
+  "name": "0029_proof_redemptions",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_payment_proof_redemptions (\n  redemption_key TEXT PRIMARY KEY,\n  run_request_id TEXT NOT NULL,\n  rail TEXT NOT NULL,\n  payer TEXT,\n  redeemed_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "34": {
+  "const": "MIGRATION_0034_BREAKER_STATE",
+  "name": "0034_breaker_state",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_breaker_state (\n  provider_id TEXT PRIMARY KEY,\n  state TEXT NOT NULL,\n  consecutive_failures INTEGER NOT NULL,\n  opened_at_ms INTEGER,\n  last_failure_at_ms INTEGER,\n  total_calls INTEGER NOT NULL,\n  total_successes INTEGER NOT NULL,\n  total_failures INTEGER NOT NULL,\n  total_trips INTEGER NOT NULL,\n  total_fallbacks INTEGER NOT NULL,\n  total_rejected INTEGER NOT NULL,\n  transition_seq INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS breaker_trip_alerts (\n  transition_id TEXT PRIMARY KEY,\n  alerted_at_ms INTEGER,\n  claim_token TEXT\n);\n"
+ },
+ "36": {
+  "const": "MIGRATION_0036_REFUND_POLICY_APPROVAL",
+  "name": "0036_refund_policy_approval",
+  "sql": "\nALTER TABLE agent_refund_policy ADD COLUMN approved_kinds TEXT NOT NULL DEFAULT '[]';\nALTER TABLE agent_refund_policy ADD COLUMN approved_by TEXT;\nALTER TABLE agent_refund_policy ADD COLUMN approved_at_ms INTEGER;\n"
+ },
+ "37": {
+  "const": "MIGRATION_0037_CFPAY_CHANNEL",
+  "name": "0037_cfpay_channel",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_cfpay_channel_purchases (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  family TEXT NOT NULL,\n  expected_price_usd REAL NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  fulfilled_at_ms INTEGER,\n  payment_intent_id TEXT,\n  fulfil_skipped_reason TEXT\n);\nCREATE INDEX IF NOT EXISTS idx_cfpay_channel_user ON agent_cfpay_channel_purchases (user_login);\n"
+ },
+ "38": {
+  "const": "MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID",
+  "name": "0038_agent_shard_jobs_workflow_run_id",
+  "sql": "ALTER TABLE agent_shard_jobs ADD COLUMN workflow_run_id TEXT;"
+ },
+ "39": {
+  "const": "MIGRATION_0039_TENANT_CHANNELS",
+  "name": "0039_tenant_channels",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_tenant_channels (\n  tenant_id TEXT PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  slack_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 1,\n  copilot_enabled INTEGER NOT NULL DEFAULT 1,\n  docs_enabled INTEGER NOT NULL DEFAULT 1,\n  updated_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "40": {
+  "const": "MIGRATION_0040_UNLIMITED_FREE_GRANT",
+  "name": "0040_unlimited_free_grant",
+  "sql": "\nALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_granted_by TEXT;\nALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_reason TEXT;\nALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_expires_at_ms INTEGER;\n"
+ },
+ "41": {
+  "const": "MIGRATION_0041_PLAN_TRIAL_DAYS",
+  "name": "0041_plan_trial_days",
+  "sql": "ALTER TABLE agent_subscription_plans ADD COLUMN trial_days INTEGER;"
+ },
+ "42": {
+  "const": "MIGRATION_0042_ONBOARDING_STATE",
+  "name": "0042_onboarding_state",
+  "sql": "CREATE TABLE IF NOT EXISTS agent_onboarding_state (\n  user_login TEXT PRIMARY KEY,\n  tenant_id TEXT,\n  current_step INTEGER NOT NULL DEFAULT 1,\n  completed_at_ms INTEGER,\n  trial_plan_id TEXT,\n  trial_started_at_ms INTEGER,\n  updated_at_ms INTEGER NOT NULL\n);"
+ },
+ "43": {
+  "const": "MIGRATION_0043_FREE_RUN_COUNTER",
+  "name": "0043_free_run_counter",
+  "sql": "CREATE TABLE IF NOT EXISTS agent_free_run_allowances (\n  family TEXT PRIMARY KEY,\n  runs INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_free_run_counts (\n  user_login TEXT NOT NULL,\n  family TEXT NOT NULL,\n  month TEXT NOT NULL,\n  used INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (user_login, family, month)\n);"
+ },
+ "44": {
+  "const": "MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED",
+  "name": "0044_free_run_allowance_seed",
+  "sql": "INSERT OR IGNORE INTO agent_free_run_allowances (family, runs, updated_at_ms) VALUES\n  ('stock', 10, 0),\n  ('goal', 10, 0),\n  ('options', 10, 0),\n  ('strategy', 10, 0);"
+ },
+ "45": {
+  "const": "MIGRATION_0045_IV_HISTORY_BROKER",
+  "name": "0045_iv_history_broker",
+  "sql": "ALTER TABLE agent_iv_history ADD COLUMN broker TEXT NOT NULL DEFAULT 'etrade'"
+ },
+ "46": {
+  "const": "MIGRATION_0046_JOB_PIPELINE",
+  "name": "0046_job_pipeline",
+  "sql": "CREATE TABLE IF NOT EXISTS job_pipeline_definitions (\n      job_id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      definition_json TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      updated_at TEXT NOT NULL\n    );\n    CREATE TABLE IF NOT EXISTS job_pipeline_instances (\n      job_id TEXT PRIMARY KEY,\n      state TEXT NOT NULL,\n      desired_state TEXT NOT NULL,\n      current_run_id TEXT,\n      run_started_at TEXT,\n      run_trigger TEXT,\n      checkpoint_json TEXT,\n      stage_checkpoint_json TEXT,\n      stage_desired_json TEXT,\n      last_error TEXT,\n      updated_at TEXT NOT NULL\n    );\n    CREATE TABLE IF NOT EXISTS job_pipeline_artifacts (\n      id TEXT PRIMARY KEY,\n      run_id TEXT NOT NULL,\n      artifact_key TEXT NOT NULL,\n      value_json TEXT NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS idx_job_pipeline_artifacts_run\n      ON job_pipeline_artifacts (run_id, artifact_key)"
+ },
+ "47": {
+  "const": "MIGRATION_0047_JOB_RUN_RECORDS",
+  "name": "0047_job_run_records",
+  "sql": "CREATE TABLE IF NOT EXISTS job_run_records (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      system TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      operation TEXT NOT NULL,\n      started TEXT NOT NULL,\n      finished TEXT NOT NULL,\n      outcome TEXT NOT NULL,\n      triggered_by TEXT NOT NULL,\n      trigger_text TEXT,\n      schedule_id TEXT,\n      async_job_id TEXT,\n      workflow_id TEXT,\n      error_text TEXT,\n      detail TEXT,\n      descriptor TEXT,\n      artifact_refs_json TEXT\n    );\n    CREATE INDEX IF NOT EXISTS job_run_records_job_idx\n      ON job_run_records (job_id, started DESC, id DESC)"
+ },
+ "49": {
+  "const": "MIGRATION_0049_PLAN_PRICE_APPROVAL",
+  "name": "0049_plan_price_approval",
+  "sql": "ALTER TABLE agent_subscription_plans ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'proposed';\nALTER TABLE agent_subscription_plans ADD COLUMN approved_by TEXT;\nALTER TABLE agent_subscription_plans ADD COLUMN approved_at_ms INTEGER;\nUPDATE agent_subscription_plans SET approval_status = 'approved' WHERE approval_status = 'proposed';"
+ },
+ "48": {
+  "const": "MIGRATION_0048_TOP_UP_DRAFTS",
+  "name": "0048_top_up_drafts",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_top_up_drafts (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  rail TEXT NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  credited_at_ms INTEGER,\n  payment_intent_id TEXT,\n  checkout_session_id TEXT,\n  challenge_nonce TEXT\n);\nCREATE INDEX IF NOT EXISTS idx_top_up_user ON agent_top_up_drafts (user_login);\n"
+ },
+ "50": {
+  "const": "MIGRATION_0050_USER_PROFILES",
+  "name": "0050_user_profiles",
+  "sql": "CREATE TABLE IF NOT EXISTS agent_user_profiles (\n  user_login TEXT PRIMARY KEY,\n  display_name TEXT,\n  phone TEXT,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_profile_idempotency_keys (\n  idempotency_key TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);"
+ },
+ "51": {
+  "const": "MIGRATION_0051_JOB_ENRICHED_DATASETS",
+  "name": "0051_job_enriched_datasets",
+  "sql": "CREATE TABLE IF NOT EXISTS job_enriched_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      feed_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      artifact_json TEXT NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS idx_job_enriched_datasets_job\n      ON job_enriched_datasets (job_id, created_at DESC, id DESC)"
+ },
+ "52": {
+  "const": "MIGRATION_0052_JOB_ANALYZED_DATASETS",
+  "name": "0052_job_analyzed_datasets",
+  "sql": "CREATE TABLE IF NOT EXISTS job_analyzed_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      enrich_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      artifact_json TEXT NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS idx_job_analyzed_datasets_job\n      ON job_analyzed_datasets (job_id, created_at DESC, id DESC)"
+ },
+ "54": {
+  "const": "MIGRATION_0054_APPROVED_FREE_QUOTA",
+  "name": "0054_approved_free_quota",
+  "sql": "CREATE TABLE IF NOT EXISTS agent_approved_free_quotas (\n  family TEXT PRIMARY KEY,\n  cap_runs INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT\n);\nCREATE TABLE IF NOT EXISTS agent_approved_free_quota_counts (\n  tenant_id TEXT NOT NULL,\n  user_login TEXT NOT NULL,\n  family TEXT NOT NULL,\n  period TEXT NOT NULL,\n  used INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (tenant_id, user_login, family, period)\n);\nCREATE TABLE IF NOT EXISTS agent_approved_free_quota_settings (\n  id TEXT PRIMARY KEY,\n  window_kind TEXT NOT NULL,\n  at_limit_action TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT\n);"
+ },
+ "55": {
+  "const": "MIGRATION_0055_APPROVED_FREE_QUOTA_SEED",
+  "name": "0055_approved_free_quota_seed",
+  "sql": "INSERT OR IGNORE INTO agent_approved_free_quotas (family, cap_runs, updated_at_ms, updated_by) VALUES\n  ('stock', 10, 0, NULL),\n  ('goal', 10, 0, NULL),\n  ('options', 10, 0, NULL),\n  ('strategy', 10, 0, NULL);\nINSERT OR IGNORE INTO agent_approved_free_quota_settings (id, window_kind, at_limit_action, updated_at_ms, updated_by) VALUES\n  ('default', 'month', 'upgrade_or_buy_credits', 0, NULL);"
+ },
+ "56": {
+  "const": "MIGRATION_0056_JOB_GENERATED_DATASETS",
+  "name": "0056_job_generated_datasets",
+  "sql": "CREATE TABLE IF NOT EXISTS job_generated_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      analyze_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      artifact_json TEXT NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS idx_job_generated_datasets_job\n      ON job_generated_datasets (job_id, created_at DESC, id DESC)"
+ },
+ "57": {
+  "const": "MIGRATION_0057_JOB_DELIVERY_DATASETS",
+  "name": "0057_job_delivery_datasets",
+  "sql": "CREATE TABLE IF NOT EXISTS job_delivery_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      generate_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      input_artifact_id TEXT NOT NULL,\n      artifact_json TEXT NOT NULL\n    );\n    CREATE INDEX IF NOT EXISTS idx_job_delivery_datasets_job\n      ON job_delivery_datasets (job_id, created_at DESC, id DESC)"
+ },
+ "61": {
+  "const": "MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID",
+  "name": "0061_job_pipeline_run_schedule_id",
+  "sql": "ALTER TABLE job_pipeline_instances ADD COLUMN run_schedule_id TEXT;"
+ },
+ "65": {
+  "const": "MIGRATION_0065_JOB_PIPELINE_RUN_ASYNC_JOB_ID",
+  "name": "0065_job_pipeline_run_async_job_id",
+  "sql": "ALTER TABLE job_pipeline_instances ADD COLUMN run_async_job_id TEXT;"
+ },
+ "67": {
+  "const": "MIGRATION_0067_JOB_PIPELINE_RUN_WORKFLOW_INSTANCE_ID",
+  "name": "0067_job_pipeline_run_workflow_instance_id",
+  "sql": "\nALTER TABLE job_pipeline_instances ADD COLUMN run_workflow_instance_id TEXT;\n"
+ },
+ "68": {
+  "const": "MIGRATION_0068_USER_PROFILE_EMAIL",
+  "name": "0068_user_profile_email",
+  "sql": "\nALTER TABLE agent_user_profiles ADD COLUMN email TEXT;\n"
+ },
+ "69": {
+  "const": "MIGRATION_0069_REFERRAL_EXPIRY",
+  "name": "0069_referral_expiry",
+  "sql": "\nALTER TABLE agent_referral_rules ADD COLUMN expiry_period_ms INTEGER NOT NULL DEFAULT 7776000000;\n"
+ },
+ "70": {
+  "const": "MIGRATION_0070_OTEL_CONFIG_OVERRIDES",
+  "name": "0070_otel_config_overrides",
+  "sql": "\nCREATE TABLE IF NOT EXISTS otel_config_overrides (\n  config_key TEXT NOT NULL,\n  value_json TEXT,\n  version INTEGER NOT NULL,\n  updated_by TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  reason TEXT NOT NULL,\n  PRIMARY KEY (config_key, version)\n);\n"
+ },
+ "71": {
+  "const": "MIGRATION_0071_JOB_PIPELINE_RUN_KIND",
+  "name": "0071_job_pipeline_run_kind",
+  "sql": "\nALTER TABLE job_pipeline_instances ADD COLUMN run_kind TEXT;\nALTER TABLE job_pipeline_instances ADD COLUMN run_origin_id TEXT;\n"
+ },
+ "72": {
+  "const": "MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND",
+  "name": "0072_job_run_records_run_kind",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN kind TEXT;\nALTER TABLE job_run_records ADD COLUMN origin_run_id TEXT;\n"
+ },
+ "73": {
+  "const": "MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX",
+  "name": "0073_job_run_records_recent_idx",
+  "sql": "\nCREATE INDEX IF NOT EXISTS job_run_records_recent_idx ON job_run_records (started DESC, id DESC);\n"
+ },
+ "74": {
+  "const": "MIGRATION_0074_JOB_PIPELINE_DEFINITION_VERSIONS",
+  "name": "0074_job_pipeline_definition_versions",
+  "sql": "\nCREATE TABLE IF NOT EXISTS job_pipeline_definition_versions (\n      id TEXT PRIMARY KEY,\n      job_id TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      definition_json TEXT NOT NULL,\n      updated_at TEXT NOT NULL\n    );\nINSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) SELECT job_id || ':' || version, job_id, version, definition_json, updated_at FROM job_pipeline_definitions;\n"
+ },
+ "75": {
+  "const": "MIGRATION_0075_JOB_INSTANCE_DEFINITION_VERSION",
+  "name": "0075_job_instance_definition_version",
+  "sql": "\nALTER TABLE job_pipeline_instances ADD COLUMN run_definition_version INTEGER;\n"
+ },
+ "76": {
+  "const": "MIGRATION_0076_JOB_RUN_DEFINITION_VERSION",
+  "name": "0076_job_run_definition_version",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN definition_version INTEGER;\n"
+ },
+ "77": {
+  "const": "MIGRATION_0077_USAGE_EVENTS_MIRROR",
+  "name": "0077_usage_events_mirror",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_usage_events (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  run_id TEXT NOT NULL,\n  category TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  detail_json TEXT,\n  tenant_id TEXT,\n  source_instance TEXT,\n  projected_at TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_usage_events_tenant_idx\n  ON agent_usage_events (tenant_id, created_at DESC);\nCREATE INDEX IF NOT EXISTS agent_usage_events_user_idx\n  ON agent_usage_events (user_login, created_at DESC);\n"
+ },
+ "78": {
+  "const": "MIGRATION_0078_TENANT_TURN_STEP_TIMEOUT",
+  "name": "0078_tenant_turn_step_timeout",
+  "sql": "\nALTER TABLE agent_tenant_settings ADD COLUMN turn_step_timeout_ms INTEGER;\n"
+ },
+ "79": {
+  "const": "MIGRATION_0079_TENANT_SLO_THRESHOLDS",
+  "name": "0079_tenant_slo_thresholds",
+  "sql": "\nALTER TABLE agent_tenant_settings ADD COLUMN slo_uptime_target_ratio REAL;\nALTER TABLE agent_tenant_settings ADD COLUMN slo_p95_latency_max_ms INTEGER;\n"
+ },
+ "80": {
+  "const": "MIGRATION_0080_SCREENER_TASK_ENTRIES",
+  "name": "0080_screener_task_entries",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_screener_task_entries (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n);\n"
+ },
+ "81": {
+  "const": "MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION",
+  "name": "0081_job_run_records_projection",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN tenant_id TEXT;\nALTER TABLE job_run_records ADD COLUMN projected_at_ms INTEGER;\nCREATE UNIQUE INDEX IF NOT EXISTS job_run_records_identity_idx ON job_run_records (job_id, started, finished);\n"
+ },
+ "83": {
+  "const": "MIGRATION_0083_JOB_STAGE_EVENTS",
+  "name": "0083_job_stage_events",
+  "sql": "\nCREATE TABLE IF NOT EXISTS job_stage_events (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      event_key TEXT NOT NULL UNIQUE,\n      claim_key TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      stage_id TEXT NOT NULL,\n      unit_id TEXT,\n      action TEXT NOT NULL,\n      at TEXT NOT NULL,\n      started_at TEXT,\n      ended_at TEXT,\n      detail TEXT,\n      stage_status TEXT,\n      duration_ms INTEGER,\n      unit_count INTEGER,\n      failed_unit_count INTEGER,\n      result_ref TEXT,\n      definition_version INTEGER,\n      tenant_id TEXT\n    );\nCREATE UNIQUE INDEX IF NOT EXISTS job_stage_events_run_stage_idx\n      ON job_stage_events (run_id, stage_id);\n"
+ },
+ "84": {
+  "const": "MIGRATION_0084_JOB_RUN_RECORDS_BINDING",
+  "name": "0084_job_run_records_binding",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN account_type TEXT;\nALTER TABLE job_run_records ADD COLUMN account_id TEXT;\nALTER TABLE job_run_records ADD COLUMN binding_scope TEXT;\nALTER TABLE job_run_records ADD COLUMN binding_source TEXT;\nCREATE INDEX IF NOT EXISTS job_run_records_binding_idx ON job_run_records (account_id, started DESC, id DESC);\n"
+ },
+ "85": {
+  "const": "MIGRATION_0085_NAV_PRESETS",
+  "name": "0085_nav_presets",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_nav_presets (\n      id TEXT PRIMARY KEY,\n      user_id TEXT NOT NULL,\n      name TEXT NOT NULL,\n      map_json TEXT NOT NULL,\n      created_at_ms INTEGER NOT NULL,\n      updated_at_ms INTEGER NOT NULL\n    );\nCREATE UNIQUE INDEX IF NOT EXISTS agent_nav_presets_user_name_idx\n      ON agent_nav_presets (user_id, name);\nCREATE INDEX IF NOT EXISTS agent_nav_presets_user_idx\n      ON agent_nav_presets (user_id, updated_at_ms DESC);\nCREATE TABLE IF NOT EXISTS agent_nav_preset_state (\n      user_id TEXT PRIMARY KEY,\n      active_preset_id TEXT,\n      map_json TEXT,\n      updated_at_ms INTEGER NOT NULL\n    );\n"
+ },
+ "87": {
+  "const": "MIGRATION_0087_NAV_ADMIN_CONFIG",
+  "name": "0087_nav_admin_config",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_nav_tenant_allowances (\n      tenant_id TEXT PRIMARY KEY,\n      allowed_ids_json TEXT NOT NULL,\n      updated_at_ms INTEGER NOT NULL,\n      updated_by TEXT NOT NULL\n    );\nCREATE TABLE IF NOT EXISTS agent_nav_user_allowlists (\n      user_id TEXT PRIMARY KEY,\n      tenant_id TEXT,\n      allowed_ids_json TEXT NOT NULL,\n      saved_presets_allowed INTEGER NOT NULL,\n      updated_at_ms INTEGER NOT NULL,\n      updated_by TEXT NOT NULL\n    );\nCREATE INDEX IF NOT EXISTS agent_nav_user_allowlists_tenant_idx\n      ON agent_nav_user_allowlists (tenant_id);\nCREATE TABLE IF NOT EXISTS agent_nav_persona_defaults (\n      persona TEXT PRIMARY KEY,\n      preset_key TEXT NOT NULL,\n      updated_at_ms INTEGER NOT NULL,\n      updated_by TEXT NOT NULL\n    );\n"
+ },
+ "88": {
+  "const": "MIGRATION_0088_IDP_ATTRIBUTES_PROFILE",
+  "name": "0088_idp_attributes_profile",
+  "sql": "\nALTER TABLE agent_user_profiles RENAME TO agent_user_profiles_legacy;\nCREATE TABLE agent_user_profiles (\n  user_login TEXT NOT NULL,\n  display_name TEXT,\n  phone TEXT,\n  email TEXT,\n  updated_at_ms INTEGER NOT NULL,\n  internal_user_id TEXT,\n  tenant_id TEXT,\n  idp_issuer TEXT,\n  idp_attributes_json TEXT,\n  provenance_json TEXT,\n  idp_updated_at_ms INTEGER,\n  PRIMARY KEY (internal_user_id, tenant_id)\n);\nINSERT INTO agent_user_profiles (user_login, display_name, phone, email, updated_at_ms, internal_user_id, tenant_id, idp_issuer, idp_attributes_json, provenance_json, idp_updated_at_ms)\n  SELECT user_login, display_name, phone, email, updated_at_ms, NULL, NULL, NULL, NULL, NULL, NULL\n  FROM agent_user_profiles_legacy;\nDROP TABLE agent_user_profiles_legacy;\nCREATE UNIQUE INDEX IF NOT EXISTS agent_user_profiles_login_tenant_idx\n      ON agent_user_profiles (user_login, tenant_id);\nCREATE TABLE IF NOT EXISTS agent_identity_attribute_index (\n  tenant_id TEXT NOT NULL,\n  attribute_name TEXT NOT NULL,\n  attribute_value_normalized TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  source TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (tenant_id, attribute_name, attribute_value_normalized, internal_user_id)\n);\n"
+ },
+ "89": {
+  "const": "MIGRATION_0089_MAS_EVENTS",
+  "name": "0089_mas_events",
+  "sql": "\nCREATE TABLE IF NOT EXISTS mas_events (\n  id TEXT PRIMARY KEY,\n  session_id TEXT NOT NULL,\n  type TEXT NOT NULL,\n  agent TEXT NOT NULL,\n  payload TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  previous_event_hash TEXT,\n  event_hash TEXT,\n  platform_id TEXT,\n  tenant_id TEXT,\n  principal_id TEXT,\n  correlation_id TEXT,\n  trace_id TEXT\n);\nCREATE INDEX IF NOT EXISTS idx_mas_events_created ON mas_events(created_at, id);\nCREATE INDEX IF NOT EXISTS idx_mas_events_session_type ON mas_events(session_id, type, created_at DESC);\nCREATE INDEX IF NOT EXISTS idx_mas_events_tenant_created ON mas_events(tenant_id, created_at DESC);\nCREATE INDEX IF NOT EXISTS idx_mas_events_principal_created ON mas_events(principal_id, created_at DESC);\nCREATE INDEX IF NOT EXISTS idx_mas_events_type_created ON mas_events(type, created_at DESC);\nCREATE INDEX IF NOT EXISTS idx_mas_events_correlation ON mas_events(correlation_id);\n"
+ },
+ "90": {
+  "const": "MIGRATION_0090_JOB_INSTANCE_RUN_PROVENANCE",
+  "name": "0090_job_instance_run_provenance",
+  "sql": "\nALTER TABLE job_pipeline_instances ADD COLUMN run_provenance_json TEXT;\n"
+ },
+ "91": {
+  "const": "MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE",
+  "name": "0091_job_run_record_provenance",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN broker_id TEXT;\nALTER TABLE job_run_records ADD COLUMN data_provider_id TEXT;\nALTER TABLE job_run_records ADD COLUMN mode TEXT;\nALTER TABLE job_run_records ADD COLUMN mode_source TEXT;\n"
+ },
+ "92": {
+  "const": "MIGRATION_0092_UNIFIED_SCHEDULES_D1",
+  "name": "0092_unified_schedules_d1",
+  "sql": "\nCREATE TABLE IF NOT EXISTS unified_schedules (\n  id TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  state TEXT NOT NULL,\n  callback TEXT,\n  operation TEXT,\n  definition_json TEXT NOT NULL,\n  owner_login TEXT,\n  provenance_json TEXT,\n  alarm_id TEXT,\n  paused_at TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS unified_schedules_kind_idx ON unified_schedules (kind, created_at ASC, id ASC);\nCREATE INDEX IF NOT EXISTS unified_schedules_state_idx ON unified_schedules (state, created_at ASC, id ASC);\nCREATE INDEX IF NOT EXISTS unified_schedules_created_idx ON unified_schedules (created_at ASC, id ASC);\nINSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('daily-qa-sweep', 'goal', 'active', NULL, 'qa.run_sweep', '{\"budgetCents\":500,\"cron\":\"0 6 * * *\",\"enabled\":true,\"id\":\"daily-qa-sweep\",\"name\":\"Daily QA sweep\",\"operation\":\"qa.run_sweep\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('opportunity-hunt', 'goal', 'active', NULL, 'search.opportunity_hunt', '{\"budgetCents\":1000,\"cron\":\"0 7 * * *\",\"enabled\":true,\"id\":\"opportunity-hunt\",\"name\":\"Opportunity hunt\",\"operation\":\"search.opportunity_hunt\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('daily-social-post', 'goal', 'paused', NULL, 'social.publish', '{\"budgetCents\":1,\"cron\":\"0 9 * * 1-5\",\"enabled\":false,\"id\":\"daily-social-post\",\"name\":\"Daily social post\",\"operation\":\"social.publish\",\"timeZone\":\"America/New_York\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-daily-rollup', 'goal', 'active', NULL, 'resource.rollup_daily', '{\"budgetCents\":1,\"cron\":\"30 1 * * *\",\"enabled\":true,\"id\":\"resource-daily-rollup\",\"name\":\"SessionStore daily resource rollup\",\"operation\":\"resource.rollup_daily\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-cap-alert', 'goal', 'active', NULL, 'resource.cap_alert', '{\"budgetCents\":1,\"cron\":\"0 0 * * *\",\"enabled\":true,\"id\":\"resource-cap-alert\",\"name\":\"SessionStore 70% cap alert\",\"operation\":\"resource.cap_alert\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-dashboard-comparison', 'goal', 'active', NULL, 'resource.dashboard_comparison', '{\"budgetCents\":1,\"cron\":\"0 2 * * *\",\"enabled\":true,\"id\":\"resource-dashboard-comparison\",\"name\":\"SessionStore dashboard comparison\",\"operation\":\"resource.dashboard_comparison\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('autopilot-monthly-evaluation', 'goal', 'active', NULL, 'autopilot.evaluate', '{\"budgetCents\":1,\"cron\":\"0 9 1 * *\",\"enabled\":true,\"id\":\"autopilot-monthly-evaluation\",\"name\":\"Autopilot monthly evaluation\",\"operation\":\"autopilot.evaluate\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z');\n"
+ },
+ "93": {
+  "const": "MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES",
+  "name": "0093_job_run_record_identities",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN platform_id TEXT;\nALTER TABLE job_run_records ADD COLUMN user_id TEXT;\nALTER TABLE job_run_records ADD COLUMN session_id TEXT;\nALTER TABLE job_run_records ADD COLUMN correlation_id TEXT;\nALTER TABLE job_run_records ADD COLUMN trace_id TEXT;\nDROP TABLE IF EXISTS agent_tenant_projection_carriers;\n"
+ },
+ "94": {
+  "const": "MIGRATION_0094_STRATEGY_CATALOG",
+  "name": "0094_strategy_catalog",
+  "sql": "\nCREATE TABLE IF NOT EXISTS strategies (\n  id TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  name TEXT NOT NULL,\n  status TEXT NOT NULL,\n  definition_json TEXT NOT NULL,\n  gates_json TEXT NOT NULL,\n  owner TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS strategies_kind_status_idx ON strategies (kind, status, created_at ASC, id ASC);\nCREATE TABLE IF NOT EXISTS strategy_versions (\n  strategy_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  definition_json TEXT NOT NULL,\n  gates_json TEXT NOT NULL,\n  status TEXT NOT NULL,\n  change_reason TEXT,\n  created_by TEXT,\n  created_at TEXT NOT NULL,\n  PRIMARY KEY (strategy_id, version)\n);\nCREATE TABLE IF NOT EXISTS strategy_usage (\n  strategy_id TEXT NOT NULL,\n  strategy_version INTEGER NOT NULL,\n  run_ref TEXT NOT NULL,\n  tenant_id TEXT,\n  used_at TEXT NOT NULL,\n  PRIMARY KEY (strategy_id, strategy_version, run_ref)\n);\nCREATE INDEX IF NOT EXISTS strategy_usage_run_ref_idx ON strategy_usage (run_ref, strategy_id);\nCREATE INDEX IF NOT EXISTS strategy_usage_strategy_used_idx ON strategy_usage (strategy_id, used_at ASC);\n"
+ },
+ "82": {
+  "const": "MIGRATION_0082_REFERRAL_TRIAL_EXTENSION",
+  "name": "0082_referral_trial_extension",
+  "sql": "\nALTER TABLE agent_referral_rules ADD COLUMN extension_days INTEGER NOT NULL DEFAULT 7;\nALTER TABLE agent_referral_rules ADD COLUMN referred_trial_days INTEGER NOT NULL DEFAULT 14;\nALTER TABLE agent_referral_rules ADD COLUMN max_extensions_per_day INTEGER NOT NULL DEFAULT 3;\nALTER TABLE agent_referral_rules ADD COLUMN max_extensions_per_month INTEGER NOT NULL DEFAULT 10;\nALTER TABLE agent_referral_rules ADD COLUMN referral_trial_plan_id TEXT;\nALTER TABLE agent_referral_rules ADD COLUMN share_message_template TEXT NOT NULL DEFAULT 'Join me on OpenAIMP \u2014 sign up with my link and get a {trialDays}-day free trial of the paid tier, plus free runs every month: {link}';\nCREATE TABLE IF NOT EXISTS agent_referral_trial_extensions (\n  id TEXT PRIMARY KEY,\n  referrer_user_id TEXT NOT NULL,\n  referred_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  days_granted INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  subscription_id TEXT,\n  granted_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  applied_at_ms INTEGER,\n  consumed_at_ms INTEGER\n);\nCREATE INDEX IF NOT EXISTS agent_referral_trial_extensions_referrer_idx ON agent_referral_trial_extensions (referrer_user_id, granted_at_ms);\nCREATE INDEX IF NOT EXISTS agent_referral_trial_extensions_referred_idx ON agent_referral_trial_extensions (referred_user_id);\n"
+ },
+ "86": {
+  "const": "MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS",
+  "name": "0086_job_run_records_outcome_facts",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN coded_error TEXT;\nALTER TABLE job_run_records ADD COLUMN origin TEXT;\nALTER TABLE job_run_records ADD COLUMN scanned INTEGER;\nALTER TABLE job_run_records ADD COLUMN matched INTEGER;\nALTER TABLE job_run_records ADD COLUMN delivery_states_json TEXT;\nALTER TABLE job_run_records ADD COLUMN pdf_key TEXT;\nALTER TABLE job_run_records ADD COLUMN xlsx_key TEXT;\nALTER TABLE job_run_records ADD COLUMN csv_key TEXT;\nALTER TABLE job_run_records ADD COLUMN report_url TEXT;\n"
+ },
+ "58": {
+  "const": "MIGRATION_0058_PRODUCT_VERSIONS",
+  "name": "0058_product_versions",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_products (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  description TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nINSERT OR IGNORE INTO agent_products (id, name, kind, description, created_at_ms, updated_at_ms)\n  VALUES\n    ('prod-per-run-stock', 'stock', 'per_run', NULL, 0, 0),\n    ('prod-per-run-goal', 'goal', 'per_run', NULL, 0, 0),\n    ('prod-per-run-options', 'options', 'per_run', NULL, 0, 0),\n    ('prod-per-run-strategy', 'strategy', 'per_run', NULL, 0, 0),\n    ('prod-free', 'Free', 'subscription', NULL, 0, 0);\nINSERT OR IGNORE INTO agent_products (id, name, kind, description, created_at_ms, updated_at_ms)\n  SELECT 'prod-sub-' || lower(replace(trim(name), ' ', '-')), MIN(name), 'subscription', NULL, MIN(created_at_ms), MIN(created_at_ms)\n  FROM agent_subscription_plans\n  GROUP BY 'prod-sub-' || lower(replace(trim(name), ' ', '-'));\nALTER TABLE agent_subscription_plans ADD COLUMN product_id TEXT NOT NULL DEFAULT '';\nALTER TABLE agent_subscription_plans ADD COLUMN segment TEXT NOT NULL DEFAULT 'default';\nALTER TABLE agent_subscription_plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1;\nALTER TABLE agent_subscription_plans ADD COLUMN effective_from_ms INTEGER NOT NULL DEFAULT 0;\nALTER TABLE agent_subscription_plans ADD COLUMN effective_to_ms INTEGER;\nALTER TABLE agent_subscription_plans ADD COLUMN billing_period TEXT NOT NULL DEFAULT 'monthly';\nALTER TABLE agent_subscription_plans ADD COLUMN features_json TEXT;\nALTER TABLE agent_subscription_plans ADD COLUMN stripe_price_id TEXT;\nUPDATE agent_subscription_plans SET\n  product_id = 'prod-sub-' || lower(replace(trim(name), ' ', '-')),\n  segment = 'default',\n  version = (\n    SELECT COUNT(*) FROM agent_subscription_plans AS p2\n    WHERE 'prod-sub-' || lower(replace(trim(p2.name), ' ', '-')) = 'prod-sub-' || lower(replace(trim(agent_subscription_plans.name), ' ', '-'))\n      AND (p2.created_at_ms < agent_subscription_plans.created_at_ms OR (p2.created_at_ms = agent_subscription_plans.created_at_ms AND p2.id <= agent_subscription_plans.id))\n  ),\n  effective_from_ms = created_at_ms + (\n    SELECT COUNT(*) FROM agent_subscription_plans AS p2\n    WHERE 'prod-sub-' || lower(replace(trim(p2.name), ' ', '-')) = 'prod-sub-' || lower(replace(trim(agent_subscription_plans.name), ' ', '-'))\n      AND (p2.created_at_ms < agent_subscription_plans.created_at_ms OR (p2.created_at_ms = agent_subscription_plans.created_at_ms AND p2.id < agent_subscription_plans.id))\n  ),\n  effective_to_ms = NULL,\n  billing_period = CASE WHEN period_days = 365 THEN 'annual' ELSE 'monthly' END,\n  features_json = NULL,\n  stripe_price_id = NULL;\nCREATE UNIQUE INDEX IF NOT EXISTS agent_subscription_plans_product_segment_version_idx ON agent_subscription_plans (product_id, segment, version);\nALTER TABLE agent_price_catalogue RENAME TO agent_price_catalogue_legacy;\nCREATE TABLE agent_price_catalogue (\n  id TEXT PRIMARY KEY,\n  family TEXT NOT NULL,\n  price_usd REAL NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  approval_status TEXT NOT NULL DEFAULT 'proposed',\n  approved_by TEXT,\n  approved_at_ms INTEGER,\n  product_id TEXT NOT NULL,\n  segment TEXT NOT NULL DEFAULT 'default',\n  version INTEGER NOT NULL,\n  effective_from_ms INTEGER NOT NULL,\n  effective_to_ms INTEGER\n);\nINSERT INTO agent_price_catalogue (id, family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms, product_id, segment, version, effective_from_ms, effective_to_ms)\n  SELECT 'cat-' || family || '-default-v1', family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms, 'prod-per-run-' || family, 'default', 1, updated_at_ms, NULL\n  FROM agent_price_catalogue_legacy;\nDROP TABLE agent_price_catalogue_legacy;\nCREATE UNIQUE INDEX IF NOT EXISTS agent_price_catalogue_product_segment_version_idx ON agent_price_catalogue (product_id, segment, version);\nALTER TABLE agent_commercial_accounts ADD COLUMN segment TEXT NOT NULL DEFAULT 'default';\nALTER TABLE agent_journal_entries ADD COLUMN product_id TEXT;\nALTER TABLE agent_journal_entries ADD COLUMN version_id TEXT;\nALTER TABLE agent_journal_entries ADD COLUMN price_usd REAL;\nALTER TABLE agent_native_ledger_rows ADD COLUMN product_id TEXT;\nALTER TABLE agent_native_ledger_rows ADD COLUMN version_id TEXT;\nALTER TABLE agent_native_ledger_rows ADD COLUMN price_usd REAL;\nALTER TABLE agent_credit_claims ADD COLUMN product_id TEXT;\nALTER TABLE agent_credit_claims ADD COLUMN version_id TEXT;\nALTER TABLE agent_credit_claims ADD COLUMN price_usd REAL;\nCREATE TABLE IF NOT EXISTS agent_version_moves (\n  id TEXT PRIMARY KEY,\n  bulk_move_id TEXT,\n  user_id TEXT NOT NULL,\n  product_id TEXT,\n  from_version_id TEXT,\n  to_version_id TEXT,\n  segment TEXT NOT NULL,\n  moved_by TEXT NOT NULL,\n  reason TEXT,\n  moved_at_ms INTEGER NOT NULL\n);\nCREATE UNIQUE INDEX IF NOT EXISTS agent_version_moves_bulk_user_idx ON agent_version_moves (bulk_move_id, user_id);\nCREATE TABLE IF NOT EXISTS agent_bulk_moves (\n  id TEXT PRIMARY KEY,\n  product_id TEXT NOT NULL,\n  segment_scope TEXT,\n  target_version_ids_json TEXT NOT NULL,\n  moved_by TEXT NOT NULL,\n  reason TEXT,\n  status TEXT NOT NULL,\n  moved_count INTEGER NOT NULL,\n  skipped_count INTEGER NOT NULL,\n  failed_count INTEGER NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  finished_at_ms INTEGER\n);\n"
+ },
+ "59": {
+  "const": "MIGRATION_0059_RUN_LEDGER",
+  "name": "0059_run_ledger",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_async_jobs (\n  job_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  session_id TEXT NOT NULL,\n  capability TEXT NOT NULL,\n  display_name TEXT NOT NULL,\n  status TEXT NOT NULL,\n  payload_json TEXT NOT NULL,\n  result_json TEXT,\n  response_status TEXT,\n  error TEXT,\n  error_code TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL,\n  started_at TEXT,\n  completed_at TEXT,\n  parent_job_id TEXT,\n  job_kind TEXT,\n  channel TEXT,\n  not_before TEXT,\n  stage TEXT,\n  chain_id TEXT,\n  stuck_alerted_at TEXT,\n  trigger TEXT,\n  triggered_by TEXT,\n  schedule_id TEXT,\n  last_activity_at TEXT,\n  projected_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_async_jobs_tenant_idx\n  ON agent_async_jobs (tenant_id, created_at DESC);\nALTER TABLE agent_reports ADD COLUMN linked_job_run_id TEXT;\n"
+ },
+ "60": {
+  "const": "MIGRATION_0060_RUN_LEDGER_OWNER",
+  "name": "0060_run_ledger_owner",
+  "sql": "\nALTER TABLE agent_reports ADD COLUMN user_login TEXT;\nALTER TABLE agent_reports ADD COLUMN body_r2_key TEXT;\nCREATE INDEX IF NOT EXISTS agent_reports_tenant_user_idx\n  ON agent_reports (tenant_id, user_login, created_at_ms DESC);\n"
+ },
+ "62": {
+  "const": "MIGRATION_0062_OFFER_SUPPRESSIONS_RANK",
+  "name": "0062_offer_suppressions_rank",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_offer_suppressions (\n  login TEXT NOT NULL,\n  trigger TEXT NOT NULL,\n  suppressed_until_ms INTEGER NOT NULL,\n  dismissed_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (login, trigger)\n);\nALTER TABLE agent_products ADD COLUMN rank INTEGER;\nUPDATE agent_products SET rank = 1 WHERE id = 'prod-free';\n"
+ },
+ "63": {
+  "const": "MIGRATION_0063_RUNS_PACKS",
+  "name": "0063_runs_packs",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_runs_pack_versions (\n  id TEXT PRIMARY KEY,\n  product_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  segment TEXT NOT NULL,\n  runs INTEGER NOT NULL,\n  price_usd REAL NOT NULL,\n  approval_status TEXT NOT NULL,\n  approved_by TEXT,\n  approved_at_ms INTEGER,\n  active INTEGER NOT NULL DEFAULT 1,\n  effective_from_ms INTEGER NOT NULL,\n  effective_to_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_runs_pack_balances (\n  login TEXT PRIMARY KEY,\n  runs_remaining INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_runs_pack_drafts (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  version_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  runs INTEGER NOT NULL,\n  price_usd REAL NOT NULL,\n  rail TEXT NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  credited_at_ms INTEGER,\n  payment_intent_id TEXT,\n  checkout_session_id TEXT,\n  challenge_nonce TEXT\n);\n"
+ },
+ "64": {
+  "const": "MIGRATION_0064_FREE_ACCESS_GRANTS",
+  "name": "0064_free_access_grants",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_free_access_grants (\n  id TEXT PRIMARY KEY,\n  login TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  granted_by TEXT NOT NULL,\n  granted_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  revoked_at_ms INTEGER,\n  reason TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_free_access_grants_login_idx ON agent_free_access_grants (login);\n"
+ },
+ "66": {
+  "const": "MIGRATION_0066_REFERRAL_CODES",
+  "name": "0066_referral_codes",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_referral_code_rules (\n  id TEXT PRIMARY KEY,\n  product_id TEXT NOT NULL,\n  issuer TEXT NOT NULL,\n  runs_per_code INTEGER NOT NULL,\n  reusable INTEGER NOT NULL,\n  expiry_days INTEGER,\n  attribution_mode TEXT NOT NULL,\n  max_redemptions_per_code INTEGER,\n  max_redemptions_per_login INTEGER,\n  global_cap INTEGER,\n  redemption_count INTEGER NOT NULL DEFAULT 0,\n  active INTEGER NOT NULL DEFAULT 0,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  UNIQUE (product_id, issuer)\n);\nCREATE TABLE IF NOT EXISTS agent_referral_codes (\n  id TEXT PRIMARY KEY,\n  code_hash TEXT NOT NULL UNIQUE,\n  display_prefix TEXT NOT NULL,\n  rule_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  issuer_login TEXT NOT NULL,\n  issuer_kind TEXT NOT NULL,\n  referrer_user_id TEXT,\n  tenant_scope TEXT,\n  runs INTEGER NOT NULL,\n  reusable INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  revoked_at_ms INTEGER,\n  redemption_count INTEGER NOT NULL DEFAULT 0,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_referral_codes_rule_idx ON agent_referral_codes (rule_id);\nCREATE INDEX IF NOT EXISTS agent_referral_codes_issuer_idx ON agent_referral_codes (issuer_login);\nCREATE TABLE IF NOT EXISTS agent_code_redemptions (\n  id TEXT PRIMARY KEY,\n  code_id TEXT NOT NULL,\n  redeemer_login TEXT NOT NULL,\n  redeemer_tenant_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  runs_granted INTEGER NOT NULL,\n  attribution_written INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_code_redemptions_code_login_idx ON agent_code_redemptions (code_id, redeemer_login);\nCREATE INDEX IF NOT EXISTS agent_code_redemptions_login_idx ON agent_code_redemptions (redeemer_login, created_at_ms);\nCREATE TABLE IF NOT EXISTS agent_code_redemption_counts (\n  code_id TEXT NOT NULL,\n  redeemer_login TEXT NOT NULL,\n  redemption_count INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (code_id, redeemer_login)\n);\nCREATE TABLE IF NOT EXISTS agent_code_run_balances (\n  login TEXT PRIMARY KEY,\n  runs_remaining INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL\n);\nINSERT OR IGNORE INTO agent_referral_code_rules (id, product_id, issuer, runs_per_code, reusable, expiry_days, attribution_mode, max_redemptions_per_code, max_redemptions_per_login, global_cap, redemption_count, active, created_at_ms, updated_at_ms)\n  VALUES\n    ('coderule-seed-prod-per-run-stock', 'prod-per-run-stock', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0),\n    ('coderule-seed-prod-per-run-goal', 'prod-per-run-goal', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0),\n    ('coderule-seed-prod-per-run-options', 'prod-per-run-options', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0),\n    ('coderule-seed-prod-per-run-strategy', 'prod-per-run-strategy', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0);\n"
+ },
+ "53": {
+  "const": "MIGRATION_0053_PRODUCT_BUNDLES",
+  "name": "0053_product_bundles",
+  "sql": "CREATE TABLE IF NOT EXISTS agent_product_bundles (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  member_product_ids TEXT NOT NULL,\n  price_usd REAL NOT NULL,\n  period_days INTEGER NOT NULL,\n  included_runs_per_member INTEGER NOT NULL,\n  approval_status TEXT NOT NULL DEFAULT 'proposed',\n  approved_by TEXT,\n  approved_at_ms INTEGER,\n  active INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_bundle_purchases (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  bundle_id TEXT NOT NULL,\n  provider TEXT NOT NULL,\n  provider_payment_ref TEXT NOT NULL,\n  stripe_session_id TEXT,\n  stripe_payment_intent_id TEXT,\n  provider_subscription_id TEXT UNIQUE,\n  provider_status TEXT,\n  status TEXT NOT NULL,\n  period_start_ms INTEGER NOT NULL,\n  period_end_ms INTEGER NOT NULL,\n  canceled_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE TABLE IF NOT EXISTS agent_bundle_entitlements (\n  id TEXT PRIMARY KEY,\n  bundle_purchase_id TEXT NOT NULL,\n  user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  included_runs INTEGER NOT NULL,\n  period_start_ms INTEGER NOT NULL,\n  period_end_ms INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS idx_bundle_purchases_user ON agent_bundle_purchases (user_id);\nCREATE INDEX IF NOT EXISTS idx_bundle_entitlements_user ON agent_bundle_entitlements (user_id);\nCREATE INDEX IF NOT EXISTS idx_bundle_entitlements_purchase ON agent_bundle_entitlements (bundle_purchase_id);"
+ },
+ "95": {
+  "const": "MIGRATION_0095_MCP_SETTINGS_AND_JOBS",
+  "name": "0095_mcp_settings_and_jobs",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_mcp_settings (\n  scope_id TEXT NOT NULL,\n  setting_key TEXT NOT NULL,\n  setting_value TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT,\n  PRIMARY KEY (scope_id, setting_key)\n);\nCREATE TABLE IF NOT EXISTS agent_mcp_jobs (\n  id TEXT PRIMARY KEY,\n  owner_login TEXT NOT NULL,\n  tenant_id TEXT,\n  receipt_hash TEXT,\n  capability TEXT NOT NULL,\n  tool_name TEXT NOT NULL,\n  status TEXT NOT NULL,\n  payload_json TEXT NOT NULL,\n  result_json TEXT,\n  error_text TEXT,\n  traceparent TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS agent_mcp_jobs_owner_created_idx\n  ON agent_mcp_jobs (owner_login, created_at_ms DESC);\nCREATE INDEX IF NOT EXISTS agent_mcp_jobs_receipt_created_idx\n  ON agent_mcp_jobs (receipt_hash, created_at_ms DESC);\n"
+ },
+ "96": {
+  "const": "MIGRATION_0096_IAAA_SESSIONS",
+  "name": "0096_iaaa_sessions",
+  "sql": "\nCREATE TABLE IF NOT EXISTS iaaa_sessions (\n  id TEXT PRIMARY KEY,\n  internal_user_id TEXT,\n  tenant_id TEXT,\n  provider_issuer TEXT,\n  provider_subject TEXT,\n  login TEXT,\n  created_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER NOT NULL,\n  last_activity_at_ms INTEGER,\n  status TEXT NOT NULL,\n  revoked_at_ms INTEGER,\n  revoked_reason TEXT,\n  session_json TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_sessions_internal_user_id_idx\n  ON iaaa_sessions (internal_user_id);\nCREATE TABLE IF NOT EXISTS iaaa_identity_bindings (\n  issuer TEXT NOT NULL,\n  subject TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (issuer, subject)\n);\nCREATE INDEX IF NOT EXISTS iaaa_identity_bindings_internal_user_id_idx\n  ON iaaa_identity_bindings (internal_user_id);\nCREATE TABLE IF NOT EXISTS iaaa_identity_aliases (\n  alias_key TEXT PRIMARY KEY,\n  internal_user_id TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_identity_aliases_internal_user_id_idx\n  ON iaaa_identity_aliases (internal_user_id);\nCREATE TABLE IF NOT EXISTS iaaa_user_login_counts (\n  internal_user_id TEXT PRIMARY KEY,\n  total_logins INTEGER NOT NULL,\n  total_sessions INTEGER NOT NULL,\n  active_sessions INTEGER NOT NULL,\n  last_login_at_ms INTEGER NOT NULL\n);\n"
+ },
+ "97": {
+  "const": "MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA",
+  "name": "0097_workflow_claims_and_quota",
+  "sql": "\nCREATE TABLE IF NOT EXISTS mas_delivery_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL);\nCREATE TABLE IF NOT EXISTS user_request_quota_charges (\n      tenant_id TEXT NOT NULL,\n      user_login TEXT NOT NULL,\n      window_kind TEXT NOT NULL,\n      window_key TEXT NOT NULL,\n      kind TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      charged_at INTEGER NOT NULL,\n      PRIMARY KEY (tenant_id, user_login, window_kind, window_key, run_id)\n    );\nCREATE TABLE IF NOT EXISTS user_request_quota_overrides (\n      id TEXT NOT NULL PRIMARY KEY,\n      tenant_id TEXT NOT NULL,\n      user_login TEXT NOT NULL,\n      window_kind TEXT NOT NULL,\n      window_key TEXT NOT NULL,\n      extra_runs INTEGER NOT NULL,\n      granted_by TEXT NOT NULL,\n      reason TEXT NOT NULL,\n      created_ms INTEGER NOT NULL,\n      expires_ms INTEGER\n    );\nCREATE INDEX IF NOT EXISTS user_request_quota_overrides_scope_idx\n  ON user_request_quota_overrides (tenant_id, user_login, window_kind, window_key);\n"
+ },
+ "98": {
+  "const": "MIGRATION_0098_ACCOUNT_BINDINGS_D1",
+  "name": "0098_account_bindings_d1",
+  "sql": "\nCREATE TABLE IF NOT EXISTS account_bindings (\n  user_login TEXT NOT NULL,\n  broker TEXT NOT NULL,\n  mode TEXT NOT NULL,\n  account_type TEXT NOT NULL,\n  scope TEXT NOT NULL,\n  account_id TEXT NOT NULL,\n  account_name TEXT,\n  updated_at TEXT NOT NULL,\n  updated_by TEXT NOT NULL,\n  PRIMARY KEY (user_login, broker, mode, account_type, scope)\n);\nCREATE TABLE IF NOT EXISTS account_binding_registries (\n  user_login TEXT PRIMARY KEY,\n  registry_json TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT\n);\n"
+ },
+ "99": {
+  "const": "MIGRATION_0099_OPPORTUNITY_SCANS",
+  "name": "0099_opportunity_scans",
+  "sql": "\nCREATE TABLE IF NOT EXISTS mas_opportunity_scans (\n  id TEXT PRIMARY KEY,\n  generated_at TEXT NOT NULL,\n  mode TEXT NOT NULL,\n  model_version TEXT NOT NULL,\n  user_login TEXT,\n  schedule_id TEXT,\n  async_job_id TEXT,\n  workflow_id TEXT,\n  summary_json TEXT NOT NULL,\n  result_json TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS idx_mas_opportunity_scans_generated_at ON mas_opportunity_scans (generated_at DESC);\n"
+ },
+ "100": {
+  "const": "MIGRATION_0100_DISCOVERY_RUNS",
+  "name": "0100_discovery_runs",
+  "sql": "\nCREATE TABLE IF NOT EXISTS mas_discovery_runs (\n  id TEXT PRIMARY KEY,\n  created_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  user_login TEXT,\n  summary_json TEXT NOT NULL,\n  run_json TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS idx_mas_discovery_runs_created_at ON mas_discovery_runs (created_at DESC);\n"
+ },
+ "101": {
+  "const": "MIGRATION_0101_IAAA_MEMBERSHIPS",
+  "name": "0101_iaaa_memberships",
+  "sql": "\nCREATE TABLE IF NOT EXISTS iaaa_memberships (\n  id TEXT PRIMARY KEY,\n  internal_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  role TEXT NOT NULL,\n  status TEXT NOT NULL,\n  granted_by TEXT,\n  granted_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  revoked_at_ms INTEGER,\n  revoked_reason TEXT,\n  membership_json TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_memberships_internal_user_id_idx\n  ON iaaa_memberships (internal_user_id);\nCREATE INDEX IF NOT EXISTS iaaa_memberships_tenant_id_idx\n  ON iaaa_memberships (tenant_id);\nCREATE TABLE IF NOT EXISTS iaaa_genesis_markers (\n  tenant_id TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  granted_to TEXT NOT NULL,\n  roles TEXT NOT NULL,\n  claimed_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (tenant_id, internal_user_id)\n);\n"
+ },
+ "102": {
+  "const": "MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS",
+  "name": "0102_hunt_run_record_rules_bars",
+  "sql": "\nALTER TABLE job_run_records ADD COLUMN rules_json TEXT;\nALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT;\nALTER TABLE job_run_records ADD COLUMN bars_stale INTEGER;\n"
+ },
+ "103": {
+  "const": "MIGRATION_0103_FEED_JOB_CONFIG",
+  "name": "0103_feed_job_config",
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_feed_job_config (\n  key TEXT PRIMARY KEY,\n  value_json TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nUPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-wikipedia';\nUPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-holdings';\n"
+ },
+ "104": {
+  "const": "MIGRATION_0104_IAAA_AUDIT_EVENTS",
+  "name": "0104_iaaa_audit_events",
+  "sql": "\nCREATE TABLE IF NOT EXISTS iaaa_audit_events (\n  seq INTEGER PRIMARY KEY,\n  event_json TEXT NOT NULL,\n  prev_hash TEXT,\n  event_hash TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  tenant_id TEXT NOT NULL,\n  actor_id TEXT NOT NULL,\n  action TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_audit_events_tenant_id_idx\n  ON iaaa_audit_events (tenant_id);\nCREATE INDEX IF NOT EXISTS iaaa_audit_events_actor_id_idx\n  ON iaaa_audit_events (actor_id);\nCREATE INDEX IF NOT EXISTS iaaa_audit_events_action_idx\n  ON iaaa_audit_events (action);\n"
+ },
+ "105": {
+  "const": "MIGRATION_0105_IAAA_CREDENTIALS",
+  "name": "0105_iaaa_credentials",
+  "sql": "\nCREATE TABLE IF NOT EXISTS iaaa_service_tokens (\n  id TEXT PRIMARY KEY,\n  token_hash TEXT NOT NULL,\n  tenant_id TEXT,\n  service_login TEXT NOT NULL,\n  service_internal_user_id TEXT NOT NULL,\n  expires_at_ms INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  revoked_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  record_json TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_service_tokens_token_hash_idx\n  ON iaaa_service_tokens (token_hash);\nCREATE INDEX IF NOT EXISTS iaaa_service_tokens_tenant_id_idx\n  ON iaaa_service_tokens (tenant_id);\nCREATE TABLE IF NOT EXISTS iaaa_api_keys (\n  id TEXT PRIMARY KEY,\n  key_hash TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  tenant_id TEXT,\n  expires_at_ms INTEGER,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  record_json TEXT NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_api_keys_key_hash_idx\n  ON iaaa_api_keys (key_hash);\nCREATE INDEX IF NOT EXISTS iaaa_api_keys_internal_user_id_idx\n  ON iaaa_api_keys (internal_user_id);\nCREATE TABLE IF NOT EXISTS iaaa_broker_tokens (\n  id TEXT PRIMARY KEY,\n  internal_user_id TEXT,\n  broker TEXT NOT NULL,\n  token_set_json TEXT NOT NULL,\n  expires_at_ms INTEGER,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\nCREATE INDEX IF NOT EXISTS iaaa_broker_tokens_internal_user_id_idx\n  ON iaaa_broker_tokens (internal_user_id);\nCREATE TABLE IF NOT EXISTS iaaa_agent_access (\n  agent_id TEXT PRIMARY KEY,\n  grants_json TEXT NOT NULL,\n  delegation_json TEXT NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n);\n"
+ }
+}

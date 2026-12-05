@@ -11,6 +11,7 @@
  */
 import { and, desc, eq } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { agentAsyncJobs } from "./drizzleSchema";
 import {
   MIGRATION_0004_AGENT_AUDIT_REPORTS,
@@ -25,10 +26,10 @@ import type { ProjectedAsyncJobRow } from "./runLedgerPorts";
 
 export type D1RunLedgerDb = ReturnType<typeof createD1RunLedgerDb>;
 
-export function createD1RunLedgerDb(d1: unknown) {
+export function createD1RunLedgerDb(d1: unknown, env?: ForeignKeysEnv) {
   return createDrizzleD1Db(d1 as never, {
     schema: { agentAsyncJobs },
-  });
+  }, { env });
 }
 
 /**

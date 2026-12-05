@@ -79,6 +79,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 type SqlOp = "run" | "all" | "first" | "raw";
@@ -91,17 +110,31 @@ const SENTINEL = "SENTINEL_DB_FAILURE_3571";
  * the rest of the flow runs against real SQLite.
  */
 class FailingMockD1Database extends MockD1Database {
+  // S1 (#6115): the mock is UNARMED during setup. The setup ensures
+  // run the full migration chain (ensureSubscriptionSchema applies
+  // ALL_MIGRATIONS), and migration 0109's statements match the
+  // sentinel patterns — its copy-INSERT `... SELECT ... FROM
+  // agent_subscriptions_legacy` matches a SELECT-on-agent_subscriptions
+  // guard, and the chain's `CREATE TABLE agent_top_up_drafts` matches
+  // a CREATE-TABLE guard — so a live-during-setup sentinel fails the
+  // migration, not the named runtime layer. Tests arm after setup;
+  // the failure then lands at the layer the test names.
+  private armed = false;
+  arm() {
+    this.armed = true;
+  }
   constructor(private readonly failOn: (sql: string, op: SqlOp) => boolean) {
     super();
   }
   override prepare(sql: string) {
     const base = super.prepare(sql);
     const failOn = this.failOn;
+    const self = this;
     return {
       bind(...params: unknown[]) {
         const bound = base.bind(...params);
         const guard = (op: SqlOp, fn: () => Promise<unknown>) => async () => {
-          if (failOn(sql, op)) throw new Error(SENTINEL);
+          if (self.armed && failOn(sql, op)) throw new Error(SENTINEL);
           return fn();
         };
         return {
@@ -415,6 +448,7 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
       (sql) => /\bselect\b/i.test(sql) && sql.toLowerCase().includes("agent_billing_policy"),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
+    db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);
     expectCoded(body, res, 503, "FAILURE_TOP_UP_STORE_UNAVAILABLE");
@@ -425,19 +459,38 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
       (sql) => /\bselect\b/i.test(sql) && sql.toLowerCase().includes("agent_subscriptions"),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
+    db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);
     expectCoded(body, res, 503, "FAILURE_TOP_UP_STORE_UNAVAILABLE");
   });
 
-  it("top-up schema ensure failure -> 503 FAILURE_TOP_UP_STORE_UNAVAILABLE", async () => {
+  it("drafts-table creation failure -> 503 FAILURE_COMMERCIAL_STORE_UNAVAILABLE", async () => {
+    // S1 (#6115): the drafts table is created by the subscription
+    // ensure's full chain (ensureSubscriptionSchema applies
+    // ALL_MIGRATIONS, which includes 0048 — and 0109's
+    // product_versions lives in that chain, so the ensure cannot
+    // narrow back to a subset), so a CREATE failure for
+    // agent_top_up_drafts surfaces at the mint flow's ensureStores
+    // as the commercial-store code, before the top-up ensure runs.
+    // The pin stays strict — 503, a resolving catalog code, no raw
+    // leak — only the code reflects where the architecture now
+    // creates the table. On main this test expected the top-up code
+    // because the old subset ensure never applied 0048.
     const db = new FailingMockD1Database(
       (sql) => /create table/i.test(sql) && sql.toLowerCase().includes("agent_top_up_drafts"),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
+    // Reset 0048's state so the CREATE actually runs at mint time:
+    // drop the table and clear its _migrations marker, so the
+    // mint-time ensureStores re-runs the CREATE and the armed
+    // sentinel throws there.
+    await db.prepare("DROP TABLE IF EXISTS agent_top_up_drafts").bind().run();
+    await db.prepare("DELETE FROM _migrations WHERE version = 48").bind().run();
+    db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);
-    expectCoded(body, res, 503, "FAILURE_TOP_UP_STORE_UNAVAILABLE");
+    expectCoded(body, res, 503, "FAILURE_COMMERCIAL_STORE_UNAVAILABLE");
   });
 
   it("draft record failure -> 500 FAILURE_TOP_UP_DRAFT_RECORD_FAILED, no raw text leaks", async () => {
@@ -445,6 +498,7 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
       (sql) => /insert into/i.test(sql) && sql.toLowerCase().includes("agent_top_up_drafts"),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
+    db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);
     expectCoded(body, res, 500, "FAILURE_TOP_UP_DRAFT_RECORD_FAILED");
@@ -594,6 +648,7 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
         sql.includes('"credited_at_ms" = ?'),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
+    db.arm();
     stubPayments();
     await createAccount(ctx, "u1");
     const { body } = await mintCard(ctx, 25);
@@ -615,6 +670,7 @@ describe("top-up confirm failures are catalog-coded (#3571)", () => {
         (/update/i.test(sql) || /on conflict/i.test(sql)),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
+    db.arm();
     stubPayments();
     await createAccount(ctx, "u1");
     const { body } = await mintCard(ctx, 25);
