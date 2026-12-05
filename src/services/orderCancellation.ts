@@ -30,6 +30,7 @@
  */
 
 import type { Env, BrokerRemoteOrder } from "../types";
+import type { TradePort } from "../data/tradePorts";
 import { MarketDataResearchService } from "./marketDataResearch";
 import { CANCEL_ALL_PREVIEW_TTL_MS, type CancelPreviewStore } from "./cancelPreviewStore";
 import { recordTradingRunOutcome, alpacaModeFromEnv } from "./tradingRunOutcome";
@@ -954,21 +955,24 @@ export async function recordScopedCancelOutcome(
   { env: env ?? {}, userLogin: null });
 }
 
-export type TradesCancelPort = {
-  trades?: { update?: (id: string, patch: { status: "cancelled" }) => unknown };
-};
-
 /**
  * Best-effort sync of the `mas_trades` draft row when a broker confirms
  * cancellation. Orders placed outside `mas_trades` may have no local row.
+ *
+ * Issue #7221 (#6935 S7 pre-work): the marking runs through the
+ * async TradePort (D1 home) — callers resolve the port and pass it
+ * in; this service takes the port as a dependency and never reaches
+ * for a DO handle or an env binding itself. A missing port means
+ * no draft row can exist in any reachable home, so there is
+ * nothing to mark.
  */
-export function markDraftRowCancelledIfPresent(
-  orm: TradesCancelPort | null | undefined,
+export async function markDraftRowCancelledIfPresent(
+  trades: TradePort | null | undefined,
   orderId: string | null | undefined,
-): void {
+): Promise<void> {
   if (!orderId) return;
   try {
-    orm?.trades?.update?.(orderId, { status: "cancelled" });
+    await trades?.update(orderId, { status: "cancelled" });
   } catch {
     // Best-effort: orders placed outside mas_trades may have no local draft row.
   }
@@ -978,12 +982,12 @@ export function markDraftRowCancelledIfPresent(
  * Sync every cancelled order in a scoped cancel receipt (`cancel_ticker` /
  * `cancel_all`) to `mas_trades` when present.
  */
-export function markScopedDraftsCancelledIfPresent(
-  orm: TradesCancelPort | null | undefined,
+export async function markScopedDraftsCancelledIfPresent(
+  trades: TradePort | null | undefined,
   receipt: Pick<ScopedCancelReceipt, "cancelled" | "dryRun">,
-): void {
+): Promise<void> {
   if (receipt.dryRun) return;
   for (const entry of receipt.cancelled) {
-    markDraftRowCancelledIfPresent(orm, entry.orderId);
+    await markDraftRowCancelledIfPresent(trades, entry.orderId);
   }
 }

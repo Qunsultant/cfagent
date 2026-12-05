@@ -175,20 +175,20 @@ describe("Issue #118 — E*TRADE quote fallback provenance", () => {
       })).rejects.toThrow(/live quote unavailable/i);
     });
 
-    it("service previewOrder (LIVE, curated symbol) fails explicit instead of drafting off a static price (#922)", () => {
+    it("service previewOrder (LIVE, curated symbol) fails explicit instead of drafting off a static price (#922)", async () => {
       const service = new ETradeService(orm, liveEnv, "test-user");
-      expect(() => service.previewOrder({
+      await expect(service.previewOrder({
         sessionId,
         symbol: CURATED_ONLY,
         orderAction: "BUY",
         quantity: 10,
         orderType: "MARKET",
-      })).toThrow(/live quote unavailable/i);
+      })).rejects.toThrow(/live quote unavailable/i);
     });
 
-    it("service previewOrder (sandbox, simulated quote) records status without the non-live alarm", () => {
+    it("service previewOrder (sandbox, simulated quote) records status without the non-live alarm", async () => {
       const service = new ETradeService(orm, sandboxEnv, "test-user");
-      const draft = service.previewOrder({
+      const draft = await service.previewOrder({
         sessionId,
         symbol: FIXTURE_SYMBOL,
         orderAction: "BUY",
@@ -218,7 +218,7 @@ describe("Issue #118 — E*TRADE quote fallback provenance", () => {
     it("sync quote action: rows carry quoteStatus and the summary never claims real-time for fallback data", async () => {
       const plan = await planNLQ(sandboxEnv, `quote ${CURATED_ONLY}`);
       expect(plan.tradingData?.action).toBe("quote");
-      const result = executeNLQQuery(orm, sessionId, plan, sandboxEnv);
+      const result = await executeNLQQuery(orm, sessionId, plan, sandboxEnv);
       expect(result.rows[0].quoteStatus).toBe("SIMULATED_LEVEL1");
       expect(result.summary).not.toContain("Real-time quote");
       expect(result.summary).toContain("Simulated quote");
@@ -239,7 +239,7 @@ describe("Issue #118 — E*TRADE quote fallback provenance", () => {
     it("sync preview_order in LIVE env fails explicit for a curated-only symbol, producing no draft (#922)", async () => {
       const plan = await planNLQ(liveEnv, `buy 10 shares of ${CURATED_ONLY}`);
       expect(plan.tradingData?.action).toBe("preview_order");
-      expect(() => executeNLQQuery(orm, sessionId, plan, liveEnv)).toThrow(/live quote unavailable/i);
+      await expect(executeNLQQuery(orm, sessionId, plan, liveEnv)).rejects.toThrow(/live quote unavailable/i);
     });
 
     it("async preview_order in LIVE env propagates quote failures instead of substituting fallback data", async () => {

@@ -357,7 +357,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("executes NLQ research report query and returns explicit unavailable, no rows (#923)", async () => {
       const plan = await planNLQ(mockEnv, "Run deep research on NVDA");
-      const result = executeNLQQuery(orm, sessionId, plan, mockEnv, userDid);
+      const result = await executeNLQQuery(orm, sessionId, plan, mockEnv, userDid);
 
       expect(result.domain).toBe("research");
       expect(result.count).toBe(0);
@@ -370,7 +370,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("executes NLQ quote query and returns explicit unavailable, no rows (#923)", async () => {
       const plan = await planNLQ(mockEnv, "Get market-data quote for AAPL on yfinance");
-      const result = executeNLQQuery(orm, sessionId, plan, mockEnv, userDid);
+      const result = await executeNLQQuery(orm, sessionId, plan, mockEnv, userDid);
 
       expect(result.domain).toBe("research");
       expect(result.count).toBe(0);
@@ -381,7 +381,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("executes NLQ comparison query and returns explicit unavailable, no rows (#923)", async () => {
       const plan = await planNLQ(mockEnv, "Compare valuation of NVDA and AMD");
-      const result = executeNLQQuery(orm, sessionId, plan, mockEnv, userDid);
+      const result = await executeNLQQuery(orm, sessionId, plan, mockEnv, userDid);
 
       expect(result.domain).toBe("research");
       expect(result.count).toBe(0);

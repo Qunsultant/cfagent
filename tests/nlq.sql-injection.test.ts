@@ -104,8 +104,8 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
       expect(isNlqTableAllowed("MAS_CATEGORIES")).toBe(true);
     });
 
-    it("a planner targeting sqlite_master gets a clean refusal with no data", () => {
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("sqlite_master"));
+    it("a planner targeting sqlite_master gets a clean refusal with no data", async () => {
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("sqlite_master"));
       expect(result.status).toBe("error");
       expect(result.rows).toEqual([]);
       expect(result.count).toBe(0);
@@ -113,20 +113,20 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
       expect(result.targetTable).toBe("sqlite_master");
     });
 
-    it("a mixed-case sqlite_master bypass attempt is also refused", () => {
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("SQLITE_master"));
+    it("a mixed-case sqlite_master bypass attempt is also refused", async () => {
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("SQLITE_master"));
       expect(result.status).toBe("error");
       expect(result.rows).toEqual([]);
     });
 
-    it("a fabricated table name is refused, not probed", () => {
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("mas_secret"));
+    it("a fabricated table name is refused, not probed", async () => {
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_secret"));
       expect(result.status).toBe("error");
       expect(result.rows).toEqual([]);
     });
 
-    it("allowlisted tables still execute normally", () => {
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("mas_categories"));
+    it("allowlisted tables still execute normally", async () => {
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories"));
       expect(result.status).not.toBe("error");
       expect(result.rows.length).toBeGreaterThan(0);
       expect(result.targetTable).toBe("mas_categories");
@@ -159,10 +159,10 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
       expect(bound, "payload must travel as a bound parameter").toBe(true);
     }
 
-    it("OR 1=1 payload is bound as a literal, not executed", () => {
+    it("OR 1=1 payload is bound as a literal, not executed", async () => {
       const payload = "' OR '1'='1";
       const seen = spyOnSql();
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
       expect(result.status).not.toBe("error");
       // No row contains that literal text: the payload matched nothing
       // instead of dumping the table.
@@ -170,30 +170,30 @@ describe("NLQ SQL injection defenses (Assessment P0 #143)", () => {
       assertPayloadBoundNotInterpolated(seen, payload);
     });
 
-    it("stacked-statement payload does not drop the table", () => {
+    it("stacked-statement payload does not drop the table", async () => {
       const payload = "'; DROP TABLE mas_categories; --";
       const seen = spyOnSql();
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
       expect(result.status).not.toBe("error");
       expect(result.rows).toEqual([]);
       assertPayloadBoundNotInterpolated(seen, payload);
       // The table is intact: a plain list still returns the seeded row.
-      const after = executeNLQQuery(orm, "s1", tableDataPlan("mas_categories"));
+      const after = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories"));
       expect(after.rows.length).toBeGreaterThan(0);
     });
 
-    it("values containing quotes are bound, never interpolated into SQL", () => {
+    it("values containing quotes are bound, never interpolated into SQL", async () => {
       const payload = "O'Brien";
       const seen = spyOnSql();
-      const result = executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan("mas_categories", payload));
       expect(result.status).not.toBe("error");
       assertPayloadBoundNotInterpolated(seen, payload);
     });
 
-    it("search terms never become SQL in the table name either", () => {
+    it("search terms never become SQL in the table name either", async () => {
       // An attacker-controlled table string with SQL metacharacters: the
       // allowlist refuses it before any identifier handling matters.
-      const result = executeNLQQuery(orm, "s1", tableDataPlan('mas_categories" OR "1"="1'));
+      const result = await executeNLQQuery(orm, "s1", tableDataPlan('mas_categories" OR "1"="1'));
       expect(result.status).toBe("error");
       expect(result.rows).toEqual([]);
     });

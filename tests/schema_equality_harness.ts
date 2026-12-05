@@ -158,8 +158,18 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  via computeCombinedUnion — this also re-aligns
  *  mas_report_confirmations to its D1-plane position, which the
  *  previous hand-merged seed had left at its DO-plane position. */
+/** #7221 (trade drafts home, migration 0111) re-seeds it:
+ *  mas_trades + 2 indexes. The table already lived in the union
+ *  via the ORM plane (and the remainder plane), so the table count
+ *  is unchanged at 221; the 2 indexes are D1-only, indexes
+ *  190 → 192. No new overlap: mas_trades already overlapped
+ *  ORM ∩ remainder, so overlapTables stays 27. Re-seeded
+ *  via computeCombinedUnion — this also re-aligns
+ *  mas_report_confirmations to its D1-plane position, which the
+ *  #7146 hand-merged seed had left at its DO-plane position.
+ *  #7221 re-seeds the fixture sha256 below. */
 export const COMBINED_FIXTURE_SHA256 =
-  "782b13fb915cdf78e3c8674bf4c940cfe1297bfc643200ca76fc40d789bacf46";
+  "8f89b20f98916b1c9fe9bdd4f4f790483a2ae83b86ed4700a53542514306f53f";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

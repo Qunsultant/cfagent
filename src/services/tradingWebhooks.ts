@@ -201,9 +201,9 @@ export class ETradeWebhookService {
     // can no longer be assumed here — convert that failure into the
     // handler's structured failure response instead of an uncaught throw.
     const tradingService = new ETradeService(this.orm, this.env, userLogin);
-    let draft: ReturnType<ETradeService["previewOrder"]>;
+    let draft: Awaited<ReturnType<ETradeService["previewOrder"]>>;
     try {
-      draft = tradingService.previewOrder({
+      draft = await tradingService.previewOrder({
         symbol: ticker,
         action,
         quantity: qty,

@@ -392,7 +392,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
   it("service: preview + approval in an environment with no broker keys fails honestly end-to-end", async () => {
     const orm = makeOrm("sess_2389");
     const service = new ETradeService(orm, SANDBOX_NO_KEYS_ENV, "boss");
-    const draft = service.previewOrder({
+    const draft = await service.previewOrder({
       sessionId: "sess_2389",
       symbol: "NVDA",
       orderAction: "BUY",
@@ -516,7 +516,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
   it("NLQ (async production path): approving a draft with no broker keys reports NOT executed and stamps nothing", async () => {
     const orm = makeOrm("sess_2389");
     const service = new ETradeService(orm, SANDBOX_NO_KEYS_ENV, "boss");
-    const draft = service.previewOrder({
+    const draft = await service.previewOrder({
       sessionId: "sess_2389",
       symbol: "NVDA",
       orderAction: "BUY",
@@ -534,10 +534,10 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
     expect(orm.trades.findById(draft.orderId)?.status).toBe("previewed");
   });
 
-  it("NLQ (legacy sync path): an approval is never reported as executed by a path that cannot place orders", () => {
+  it("NLQ (legacy sync path): an approval is never reported as executed by a path that cannot place orders", async () => {
     const orm = makeOrm("sess_2389");
     const service = new ETradeService(orm, SANDBOX_NO_KEYS_ENV, "boss");
-    const draft = service.previewOrder({
+    const draft = await service.previewOrder({
       sessionId: "sess_2389",
       symbol: "NVDA",
       orderAction: "BUY",
@@ -549,7 +549,7 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
       operation: "update",
       tradingData: { action: "approve_order", symbol: draft.orderId },
     } as any;
-    const result = executeNLQQuery(orm, "sess_2389", plan, SANDBOX_NO_KEYS_ENV, HUMAN_DID);
+    const result = await executeNLQQuery(orm, "sess_2389", plan, SANDBOX_NO_KEYS_ENV, HUMAN_DID);
     expect(result.summary).not.toMatch(/APPROVED & EXECUTED/);
     expect((result.rows[0] as any)?.status).not.toBe("EXECUTED");
     expect(orm.trades.findById(draft.orderId)?.status).toBe("previewed");
