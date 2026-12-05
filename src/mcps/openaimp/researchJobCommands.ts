@@ -31,12 +31,18 @@ import {
 import { createJobPipelineControl } from "../../services/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../../services/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
+import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { SqlStorage } from "../../orm";
 import { ResearchConfigService, type ResearchConfig } from "../../services/researchConfig";
 import type { ResearchSettingsPort } from "../../data/researchStorePorts";
 
 export interface RunResearchJobInput {
-  trigger?: "manual" | "scheduled";
+  /**
+   * Issue #7214 item 9 — the dispatch mode, from the platform's five-mode
+   * JobRunTrigger vocab. The copilot and the autopilot dispatch through
+   * this command with their own mode; the engine run record carries it.
+   */
+  trigger?: JobRunTrigger;
   runId?: string;
   stageId?: string;
   op?: ResearchStageOp;
@@ -48,7 +54,7 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
     "Run the nightly OODA options-research engine job (`research:<runId>`) or control one stage (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`) by `(runId, stageId)`. A dispatch returns the run it started — `runId`, its job id, and the six stage rows — so name that run id in the answer. Requires the chat turn's acting identity.";
 
   readonly zodSchema = z.object({
-    trigger: z.enum(["manual", "scheduled"]).optional(),
+    trigger: z.enum(JOB_RUN_TRIGGERS).optional(),
     runId: z.string().optional().describe("Optional existing runId for stage control."),
     stageId: z.enum(RESEARCH_PIPELINE_STAGES).optional().describe("Optional stage id for per-stage Copilot composition."),
     op: z.enum(["status", "run", "rerun", "stop", "resume", "cancel"]).optional(),
@@ -113,7 +119,14 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
     const dispatchTarget: ResearchDispatchTarget | undefined =
       context.researchDispatch ??
       (context.env?.ORCHESTRATOR_AGENT
-        ? createWorkflowResearchDispatch(context.env, { userLogin: actingLogin, trigger })
+        ? createWorkflowResearchDispatch(context.env, {
+            userLogin: actingLogin,
+            // Issue #7214 item 9 — the residency dispatch contract is
+            // two-valued (manual | scheduled) until #6892 widens it with
+            // the residency itself; a copilot / autopilot / triggered mode
+            // reaches the engine dispatch below in full.
+            trigger: trigger === "scheduled" ? "scheduled" : "manual",
+          })
         : undefined);
     if (!dispatchTarget) {
       throw researchDispatchRefusal(

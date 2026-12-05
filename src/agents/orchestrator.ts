@@ -891,9 +891,9 @@ export class OrchestratorAgent extends PortThink {
    * same way as the manual dispatch. A failed dispatch throws; it
    * is caught here and returned as the failure outcome (the
    * callback wrapper records it) instead of throwing out of the
-   * callback. The outcome derivation covers all three dispatch
-   * shapes: the publish envelope carries `success` (sync fallback
-   * and direct rollback), the durable branch carries only `state`
+   * callback. The outcome derivation covers both dispatch
+   * shapes: the publish envelope carries `success` (sync fallback),
+   * the durable branch carries only `state`
    * (`completed` = success; its report id is not in the outcome, so
    * the descriptor falls back to "research run published").
    */

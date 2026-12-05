@@ -45,8 +45,8 @@ describe("Issue #5237 — Nightly OODA J-stack engine cutover & view=ooda UX rou
       trigger: "manual",
       stores,
       runRecorder,
-      // Issue #5915 — no emergency rollback declared: the engine path is the default.
-      flags: { isEnabled: async () => false },
+      // Issue #7214 item 3 — the direct-rollback path is deleted: the
+      // engine path is the only path, no flag is consulted.
       researchDeps: {
         runOodaAnalysis: oodaSpy,
         runEvaluateStage: evalSpy,
@@ -86,22 +86,6 @@ describe("Issue #5237 — Nightly OODA J-stack engine cutover & view=ooda UX rou
     expect(evaluateVis?.status).toBe("completed");
     expect(analyzeVis!.durationMs).toBeGreaterThanOrEqual(10);
     expect(evaluateVis!.durationMs).toBeGreaterThanOrEqual(5);
-  });
-
-  it("rolls back to direct execution only behind the explicit emergency flag (#5915)", async () => {
-    const directSpy = vi.fn(async () => ({ success: true, mode: "direct" }));
-    const result = await dispatchResearchEngineRun({
-      runId: "rollback-run-1",
-      userLogin: "alice",
-      trigger: "scheduled",
-      flags: { isEnabled: async (flag) => flag === "research_engine_direct_rollback" },
-      execute: directSpy,
-    });
-
-    expect(result.cutoverMode).toBe("direct_rollback");
-    expect(directSpy).toHaveBeenCalledTimes(1);
-    expect(result.outcome).toEqual({ success: true, mode: "direct" });
-    expect(result.stageVisibility.every((stage) => stage.status === "unknown" && stage.startedAt === null && stage.finishedAt === null)).toBe(true);
   });
 
   it("executes real stage control operations (status, run, rerun) against JobPipelineControl", async () => {
@@ -178,5 +162,80 @@ describe("Issue #5237 — Nightly OODA J-stack engine cutover & view=ooda UX rou
     });
     expect(res.storageMode).toBe("in-memory");
     expect(res.outcome).toEqual({ success: true });
+  });
+});
+
+describe("Issue #7214 item 9 — copilot/autopilot dispatch through the one dispatch", () => {
+  it("records runTrigger 'copilot' on the run and keeps stage params manual", async () => {
+    const stores = createInMemoryJobPipelineStores();
+    const runStore = new InMemoryJobRunRecordStore();
+    const runRecorder = jobRunRecorderFromStore(runStore);
+
+    const oodaSpy = vi.fn(async (ctx: { runId: string; userLogin: string; trigger: string }) => ({
+      success: true,
+      runId: ctx.runId,
+      userLogin: ctx.userLogin,
+      trigger: ctx.trigger,
+    }));
+    const result = await dispatchResearchEngineRun({
+      runId: "copilot-run-1",
+      userLogin: "alice",
+      trigger: "copilot",
+      stores,
+      runRecorder,
+      researchDeps: { runOodaAnalysis: oodaSpy },
+      execute: async () => ({ shouldNotBeCalledDirect: true }),
+    });
+
+    expect(result.cutoverMode).toBe("engine");
+    expect(result.trigger).toBe("copilot");
+    // The stage params keep the research job's two-valued trigger: a
+    // copilot dispatch is manual as far as the stages are concerned.
+    expect(oodaSpy).toHaveBeenCalledWith({
+      runId: "copilot-run-1",
+      userLogin: "alice",
+      trigger: "manual",
+      datasetAsOf: null,
+    });
+    const inst = await stores.instances.getInstance("research:copilot-run-1");
+    expect(inst?.runTrigger).toBe("copilot");
+    const runs = runStore.listByJob("research:copilot-run-1", 10);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].triggeredBy).toBe("copilot");
+  });
+
+  it("records runTrigger 'autopilot' on the run", async () => {
+    const stores = createInMemoryJobPipelineStores();
+    const runStore = new InMemoryJobRunRecordStore();
+    const runRecorder = jobRunRecorderFromStore(runStore);
+
+    const result = await dispatchResearchEngineRun({
+      runId: "autopilot-run-1",
+      userLogin: "alice",
+      trigger: "autopilot",
+      stores,
+      runRecorder,
+      researchDeps: {
+        runOodaAnalysis: vi.fn(async () => ({ success: true })),
+      },
+      execute: async () => ({ shouldNotBeCalledDirect: true }),
+    });
+
+    expect(result.cutoverMode).toBe("engine");
+    expect(result.trigger).toBe("autopilot");
+    const inst = await stores.instances.getInstance("research:autopilot-run-1");
+    expect(inst?.runTrigger).toBe("autopilot");
+    const runs = runStore.listByJob("research:autopilot-run-1", 10);
+    expect(runs).toHaveLength(1);
+    expect(runs[0].triggeredBy).toBe("autopilot");
+  });
+
+  it("the MCP run_research_job command accepts the copilot/autopilot modes and rejects unknown ones", async () => {
+    const { RunResearchJobCommand } = await import("../src/mcps/openaimp/researchJobCommands");
+    const schema = new RunResearchJobCommand().zodSchema;
+    expect(schema.parse({ trigger: "copilot" }).trigger).toBe("copilot");
+    expect(schema.parse({ trigger: "autopilot" }).trigger).toBe("autopilot");
+    expect(schema.parse({ trigger: "triggered" }).trigger).toBe("triggered");
+    expect(() => schema.parse({ trigger: "bogus" })).toThrow();
   });
 });
