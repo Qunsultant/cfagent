@@ -54,6 +54,7 @@ The overall plan states the shape. Each lane's substance — its platform, capab
 - COO lane: [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md) — the Operations platform (owns SupraTik; see that doc).
 - CTO lane: [`docs/agentic-org/platforms-cto.md`](docs/agentic-org/platforms-cto.md) — the Technology platform (owns SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc; see that doc).
 - CBO lane: [`docs/agentic-org/platforms-cbo.md`](docs/agentic-org/platforms-cbo.md) — the Commercial platform (owns SupraSoc, SupraMkt; see that doc).
+- CISO lane: [`docs/agentic-org/platforms-ciso.md`](docs/agentic-org/platforms-ciso.md) — the Security & trust platform (owns SupraSec; see that doc).
 - Every other lane is asked to create its own `platforms-<lane>.md` following `platforms-coo.md` as the template, and to reference it from this plan. The ask goes to #agentic-org with this PR.
 
 No lane's work is included in this overall plan.
