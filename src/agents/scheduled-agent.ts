@@ -197,7 +197,11 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "./nlq";
 import { resolveScreenerAgentName } from "./screenerAgentName";
 import type { ScreenerAgent } from "./screener-agent";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import {
+  createJobRunRecordAdapter,
+  recordLedgerRunD1,
+  resolveLedgerAttribution,
+} from "../data/createJobRunRecordPorts";
 import {
   createAgentSchedulePdpDeps,
   decidePendingScheduleApproval,
@@ -901,7 +905,12 @@ export class ScheduledAgent extends PortThink {
       if (!store) {
         throw new Error("no ledger store: AGENT_DB is not bound — the run ledger lives in D1 (issue #6926).");
       }
-      await store.record(built);
+      // S1 (#6115, §4) — the scheduled agent's records carry no
+      // tenant/platform; the attribution (resolveLedgerAttribution,
+      // always total) fills both before the store write, so the NOT
+      // NULL columns are never null. A direct store.record here
+      // would stamp nulls and violate.
+      await recordLedgerRunD1(store, built, resolveLedgerAttribution(this.env));
       return true;
     } catch (err) {
       if (onRecordFailure) {

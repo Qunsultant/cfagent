@@ -16,6 +16,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
 import { jobRunRecords } from "./drizzleSchema";
 import {
@@ -46,8 +47,8 @@ export type JobRunRecordDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1JobRunRecordDb(d1: D1Database): JobRunRecordDb {
-  return createDrizzleD1Db(d1, { schema: { jobRunRecords } });
+export function createD1JobRunRecordDb(d1: D1Database, env?: ForeignKeysEnv): JobRunRecordDb {
+  return createDrizzleD1Db(d1, { schema: { jobRunRecords } }, { env });
 }
 
 /** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0102 if unapplied. */
@@ -329,6 +330,22 @@ export class D1JobRunRecordStore {
 
   async record(record: JobRunRecord): Promise<void> {
     await this.ensure();
+    // S1 (#6115, §4) — platform_id / tenant_id are NOT NULL: a run
+    // without its owning platform / tenant is refused, never
+    // recorded tenant-less. Every production writer fills them
+    // through recordLedgerRunD1's attribution (resolveLedgerAttribution
+    // always resolves both, defaults included); a direct store call
+    // that omits them fails here, loudly, instead of writing NULL.
+    if (!record.tenantId || !record.tenantId.trim()) {
+      throw new Error(
+        "[d1JobRunRecord] refusing to record a run without tenantId (S1 #6115: job_run_records.tenant_id is NOT NULL).",
+      );
+    }
+    if (!record.platformId || !record.platformId.trim()) {
+      throw new Error(
+        "[d1JobRunRecord] refusing to record a run without platformId (S1 #6115: job_run_records.platform_id is NOT NULL).",
+      );
+    }
     await this.db.insert(jobRunRecords).values({
       system: record.system,
       jobId: record.jobId,
@@ -352,14 +369,17 @@ export class D1JobRunRecordStore {
       mode: record.mode ?? null,
       modeSource: record.modeSource ?? null,
       // Issue #6101 — the owning tenant (Q7): the D1 writer stamps
-      // it now that the projector no longer does. Null when the call
-      // site carried none (an unstamped run), never an invented value.
-      tenantId: record.tenantId ?? null,
+      // it now that the projector no longer does. S1 (#6115, §4)
+      // makes it NOT NULL — record() above refuses a run without
+      // one, so this is never null here.
+      tenantId: record.tenantId,
       // Issue #6101 — the identity columns (migration 0093): the
       // FK-spine columns for platform/user/session plus the plain
-      // correlation/trace columns. Absent identities write NULL,
-      // never an invented value.
-      platformId: record.platformId ?? null,
+      // correlation/trace columns. S1 (#6115, §4) makes platform_id
+      // NOT NULL — record() above refuses a run without one, so
+      // this is never null here. Absent user/session identities
+      // still write NULL, never an invented value.
+      platformId: record.platformId,
       userId: record.userId ?? null,
       sessionId: record.sessionId ?? null,
       correlationId: record.correlationId ?? null,
@@ -521,11 +541,11 @@ export class D1JobRunRecordStore {
    * and the record as it now reads.
    */
   async attachOutcomeFacts(
-    input: { outcome: JobOutcomeRow; tenantId: string },
+    input: { outcome: JobOutcomeRow; tenantId: string; platformId: string },
     nowMs: number,
   ): Promise<{ landed: boolean; created: boolean; record: JobRunRecord }> {
     await this.ensure();
-    const { outcome, tenantId } = input;
+    const { outcome, tenantId, platformId } = input;
     const facts = outcomeFactColumns(jobOutcomeFoldRecord(outcome));
     const errorFill: { errorText?: string } =
       outcome.status === "failed" && outcome.codedError != null
@@ -586,6 +606,10 @@ export class D1JobRunRecordStore {
           record.artifactRefs !== undefined ? JSON.stringify(record.artifactRefs) : null,
         ...facts,
         tenantId,
+        // S1 (#6115, §4) — platform_id is NOT NULL: the fold row
+        // carries the caller's platform (threaded from env through
+        // foldJobOutcome), never null.
+        platformId,
         projectedAtMs: nowMs,
       });
     } catch {
@@ -620,6 +644,7 @@ export class D1JobRunRecordStore {
   async foldJobOutcome(
     input: JobOutcomeInput,
     tenantId: string,
+    platformId: string,
     nowMs: number,
   ): Promise<{ landed: boolean; created: boolean; record: JobRunRecord }> {
     await this.ensure();
@@ -646,7 +671,7 @@ export class D1JobRunRecordStore {
       origin: input.origin,
       createdAt: input.createdAt ?? now,
     };
-    return this.attachOutcomeFacts({ outcome, tenantId }, nowMs);
+    return this.attachOutcomeFacts({ outcome, tenantId, platformId }, nowMs);
   }
 }
 

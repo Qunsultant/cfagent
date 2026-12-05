@@ -121,6 +121,10 @@ function engineRecord(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
     finished: "2026-11-23T00:05:00.000Z",
     outcome: "success",
     triggeredBy: "scheduled",
+    // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT
+    // NULL — the D1 store refuses a record without them.
+    tenantId: "primary",
+    platformId: "cfagent",
     ...overrides,
   });
 }

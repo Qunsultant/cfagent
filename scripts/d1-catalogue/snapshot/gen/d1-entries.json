@@ -1,0 +1,3197 @@
+[
+ {
+  "code": "schema.d1.agent_governance.create_table",
+  "table": "agent_governance",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_governance (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  scope TEXT NOT NULL,\n  scope_id TEXT,\n  state TEXT NOT NULL,\n  set_by TEXT NOT NULL,\n  set_at_ms INTEGER NOT NULL,\n  reason TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  provenance TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 1
+ },
+ {
+  "code": "schema.d1.agent_governance.create_index_agent_governance_tenant_scope_idx",
+  "table": "agent_governance",
+  "index": "agent_governance_tenant_scope_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_governance_tenant_scope_idx ON agent_governance (tenant_id, scope, scope_id, set_at_ms DESC)",
+  "kind": "schema",
+  "version": 1
+ },
+ {
+  "code": "schema.d1.agent_chains.create_table",
+  "table": "agent_chains",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_chains (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  chain_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  goal TEXT NOT NULL,\n  steps_json TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 2
+ },
+ {
+  "code": "schema.d1.agent_chains.create_index_agent_chains_tenant_chain_idx",
+  "table": "agent_chains",
+  "index": "agent_chains_tenant_chain_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_chains_tenant_chain_idx ON agent_chains (tenant_id, chain_id, version DESC)",
+  "kind": "schema",
+  "version": 2
+ },
+ {
+  "code": "schema.d1.agent_synthesized_schedules.create_table",
+  "table": "agent_synthesized_schedules",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_synthesized_schedules (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  schedule_id TEXT NOT NULL,\n  chain_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  cron TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 2
+ },
+ {
+  "code": "schema.d1.agent_synthesized_schedules.create_index_agent_synthesized_schedules_tenant_schedule_idx",
+  "table": "agent_synthesized_schedules",
+  "index": "agent_synthesized_schedules_tenant_schedule_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_synthesized_schedules_tenant_schedule_idx ON agent_synthesized_schedules (tenant_id, schedule_id, version DESC)",
+  "kind": "schema",
+  "version": 2
+ },
+ {
+  "code": "schema.d1.agent_shard_jobs.create_table",
+  "table": "agent_shard_jobs",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_shard_jobs (\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  chain_id TEXT NOT NULL,\n  job_key TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  stage TEXT NOT NULL,\n  capability_id TEXT NOT NULL,\n  detail TEXT NOT NULL,\n  result_json TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL,\n    PRIMARY KEY (tenant_id, chain_id, job_key, version)\n)",
+  "kind": "schema",
+  "version": 3
+ },
+ {
+  "code": "schema.d1.agent_chain_audit.create_table",
+  "table": "agent_chain_audit",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_chain_audit (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  chain_id TEXT,\n  event_kind TEXT NOT NULL,\n  subject_type TEXT NOT NULL,\n  subject_id TEXT NOT NULL,\n  actor TEXT NOT NULL,\n  detail_json TEXT NOT NULL,\n  occurred_at_ms INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  version INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 4
+ },
+ {
+  "code": "schema.d1.agent_chain_audit.create_index_agent_chain_audit_tenant_chain_idx",
+  "table": "agent_chain_audit",
+  "index": "agent_chain_audit_tenant_chain_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_chain_idx ON agent_chain_audit (tenant_id, chain_id, occurred_at_ms DESC)",
+  "kind": "schema",
+  "version": 4
+ },
+ {
+  "code": "schema.d1.agent_chain_audit.create_index_agent_chain_audit_tenant_kind_idx",
+  "table": "agent_chain_audit",
+  "index": "agent_chain_audit_tenant_kind_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_chain_audit_tenant_kind_idx ON agent_chain_audit (tenant_id, event_kind, occurred_at_ms DESC)",
+  "kind": "schema",
+  "version": 4
+ },
+ {
+  "code": "schema.d1.agent_reports.create_table",
+  "table": "agent_reports",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_reports (\n  tenant_id TEXT NOT NULL,\n  workspace_id TEXT NOT NULL,\n  report_id TEXT NOT NULL,\n  run_id TEXT NOT NULL,\n  generation_id TEXT,\n  title TEXT NOT NULL,\n  source TEXT NOT NULL,\n  summary TEXT NOT NULL,\n  body TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  version INTEGER NOT NULL,\n  provenance_writer TEXT NOT NULL,\n  provenance_source_do TEXT NOT NULL,\n  provenance_source_version TEXT NOT NULL,\n    PRIMARY KEY (tenant_id, report_id, version)\n)",
+  "kind": "schema",
+  "version": 4
+ },
+ {
+  "code": "schema.d1.agent_reports.create_index_agent_reports_tenant_report_idx",
+  "table": "agent_reports",
+  "index": "agent_reports_tenant_report_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_reports_tenant_report_idx ON agent_reports (tenant_id, report_id, version DESC)",
+  "kind": "schema",
+  "version": 4
+ },
+ {
+  "code": "schema.d1.agent_market_nodes.create_table",
+  "table": "agent_market_nodes",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_market_nodes (\n  tenant_id TEXT NOT NULL,\n  node_type TEXT NOT NULL,\n  node_key TEXT NOT NULL,\n  label TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (tenant_id, node_type, node_key)\n)",
+  "kind": "schema",
+  "version": 5
+ },
+ {
+  "code": "schema.d1.agent_market_nodes.create_index_agent_market_nodes_tenant_type_idx",
+  "table": "agent_market_nodes",
+  "index": "agent_market_nodes_tenant_type_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_market_nodes_tenant_type_idx ON agent_market_nodes (tenant_id, node_type, node_key)",
+  "kind": "schema",
+  "version": 5
+ },
+ {
+  "code": "schema.d1.agent_market_edges.create_table",
+  "table": "agent_market_edges",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_market_edges (\n  tenant_id TEXT NOT NULL,\n  from_type TEXT NOT NULL,\n  from_key TEXT NOT NULL,\n  relation TEXT NOT NULL,\n  to_type TEXT NOT NULL,\n  to_key TEXT NOT NULL,\n  weight REAL NOT NULL,\n  provenance TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (tenant_id, from_type, from_key, relation, to_type, to_key)\n)",
+  "kind": "schema",
+  "version": 5
+ },
+ {
+  "code": "schema.d1.agent_market_edges.create_index_agent_market_edges_tenant_from_idx",
+  "table": "agent_market_edges",
+  "index": "agent_market_edges_tenant_from_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_market_edges_tenant_from_idx ON agent_market_edges (tenant_id, from_type, from_key, relation)",
+  "kind": "schema",
+  "version": 5
+ },
+ {
+  "code": "schema.d1.agent_thesis_realizations.create_table",
+  "table": "agent_thesis_realizations",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_thesis_realizations (\n  tenant_id TEXT NOT NULL,\n  outcome_id TEXT NOT NULL,\n  thesis TEXT NOT NULL,\n  agent_key TEXT NOT NULL,\n  structure TEXT NOT NULL,\n  regime TEXT NOT NULL,\n  symbol TEXT NOT NULL,\n  run_id TEXT NOT NULL,\n  report_id TEXT,\n  chain_id TEXT,\n  predicted_direction TEXT NOT NULL,\n  realized_direction TEXT NOT NULL,\n  direction_correct INTEGER NOT NULL,\n  falsified INTEGER NOT NULL,\n  invalidated INTEGER NOT NULL,\n  pnl_estimate_per_unit REAL,\n  r_multiple REAL,\n  evaluated_at_ms INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (tenant_id, outcome_id)\n)",
+  "kind": "schema",
+  "version": 6
+ },
+ {
+  "code": "schema.d1.agent_thesis_realizations.create_index_agent_thesis_realizations_tenant_evaluated_idx",
+  "table": "agent_thesis_realizations",
+  "index": "agent_thesis_realizations_tenant_evaluated_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_evaluated_idx ON agent_thesis_realizations (tenant_id, evaluated_at_ms DESC)",
+  "kind": "schema",
+  "version": 6
+ },
+ {
+  "code": "schema.d1.agent_thesis_realizations.create_index_agent_thesis_realizations_tenant_thesis_idx",
+  "table": "agent_thesis_realizations",
+  "index": "agent_thesis_realizations_tenant_thesis_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_thesis_realizations_tenant_thesis_idx ON agent_thesis_realizations (tenant_id, thesis)",
+  "kind": "schema",
+  "version": 6
+ },
+ {
+  "code": "schema.d1.agent_calibration_decisions.create_table",
+  "table": "agent_calibration_decisions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_calibration_decisions (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  actor_key TEXT NOT NULL,\n  prompt_key TEXT NOT NULL,\n  dimension TEXT NOT NULL,\n  slice_key TEXT NOT NULL,\n  snapshot_json TEXT NOT NULL,\n  falsifying_outcome_ids_json TEXT NOT NULL,\n  calibration_note TEXT NOT NULL,\n  proposed_by TEXT NOT NULL,\n  proposed_at_ms INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  decided_by TEXT,\n  decided_at_ms INTEGER,\n  applied_by TEXT,\n  applied_at_ms INTEGER,\n  prior_note TEXT,\n  superseded_by TEXT,\n  expired_by TEXT,\n  expired_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 6
+ },
+ {
+  "code": "schema.d1.agent_calibration_decisions.create_index_agent_calibration_decisions_tenant_actor_prompt_idx",
+  "table": "agent_calibration_decisions",
+  "index": "agent_calibration_decisions_tenant_actor_prompt_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_calibration_decisions_tenant_actor_prompt_idx ON agent_calibration_decisions (tenant_id, actor_key, prompt_key, status)",
+  "kind": "schema",
+  "version": 6
+ },
+ {
+  "code": "schema.d1.agent_commercial_accounts.create_table",
+  "table": "agent_commercial_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_commercial_accounts (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  tier TEXT NOT NULL,\n  credits_usd REAL NOT NULL,\n  included_runs INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 7
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.create_table",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_tenant_settings (\n  tenant_id TEXT PRIMARY KEY,\n  ads_enabled INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 7
+ },
+ {
+  "code": "schema.d1.agent_credit_claims.create_table",
+  "table": "agent_credit_claims",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_credit_claims (\n  credit_run_id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  family TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 7
+ },
+ {
+  "code": "schema.d1.agent_credit_claims.create_index_agent_credit_claims_user_family_created_idx",
+  "table": "agent_credit_claims",
+  "index": "agent_credit_claims_user_family_created_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_credit_claims_user_family_created_idx ON agent_credit_claims (user_id, family, created_at_ms)",
+  "kind": "schema",
+  "version": 7
+ },
+ {
+  "code": "schema.d1.agent_credit_redemptions.create_table",
+  "table": "agent_credit_redemptions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_credit_redemptions (\n  credit_run_id TEXT PRIMARY KEY,\n  redeemed_by_run_id TEXT NOT NULL,\n  redeemed_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 7
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.create_table",
+  "table": "agent_subscriptions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_subscriptions (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  plan_id TEXT NOT NULL,\n  provider TEXT NOT NULL,\n  provider_payment_ref TEXT NOT NULL,\n  status TEXT NOT NULL,\n  period_start_ms INTEGER NOT NULL,\n  period_end_ms INTEGER NOT NULL,\n  canceled_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 8
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.create_unique_index_agent_subscriptions_payment_ref_idx",
+  "table": "agent_subscriptions",
+  "index": "agent_subscriptions_payment_ref_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_payment_ref_idx ON agent_subscriptions (provider_payment_ref)",
+  "kind": "schema",
+  "version": 8
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.create_index_agent_subscriptions_user_created_idx",
+  "table": "agent_subscriptions",
+  "index": "agent_subscriptions_user_created_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_subscriptions_user_created_idx ON agent_subscriptions (user_id, created_at_ms)",
+  "kind": "schema",
+  "version": 8
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.create_table",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_subscription_plans (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  price_usd REAL NOT NULL,\n  period_days INTEGER NOT NULL,\n  included_runs INTEGER NOT NULL,\n  active INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 8
+ },
+ {
+  "code": "schema.d1.agent_commercial_accounts.alter_table_add_column_tier_source",
+  "table": "agent_commercial_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_commercial_accounts ADD COLUMN tier_source TEXT",
+  "kind": "schema",
+  "version": 8
+ },
+ {
+  "code": "schema.d1.agent_journal_accounts.create_table",
+  "table": "agent_journal_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_journal_accounts (\n  code TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  type TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 9
+ },
+ {
+  "code": "schema.d1.agent_journal_entries.create_table",
+  "table": "agent_journal_entries",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_journal_entries (\n  id TEXT PRIMARY KEY,\n  transaction_ref TEXT NOT NULL,\n  account_code TEXT NOT NULL,\n  debit_usd REAL NOT NULL,\n  credit_usd REAL NOT NULL,\n  currency TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  run_request_id TEXT NOT NULL,\n  family TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 9
+ },
+ {
+  "code": "schema.d1.agent_journal_entries.create_index_agent_journal_entries_tenant_account_idx",
+  "table": "agent_journal_entries",
+  "index": "agent_journal_entries_tenant_account_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_journal_entries_tenant_account_idx ON agent_journal_entries (tenant_id, account_code)",
+  "kind": "schema",
+  "version": 9
+ },
+ {
+  "code": "schema.d1.agent_journal_entries.create_index_agent_journal_entries_ref_idx",
+  "table": "agent_journal_entries",
+  "index": "agent_journal_entries_ref_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_journal_entries_ref_idx ON agent_journal_entries (transaction_ref)",
+  "kind": "schema",
+  "version": 9
+ },
+ {
+  "code": "schema.d1.agent_paid_submissions.create_table",
+  "table": "agent_paid_submissions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_paid_submissions (\n  workflow_id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  run_request_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 10
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.create_table",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_price_catalogue (\n  family TEXT PRIMARY KEY,\n  price_usd REAL NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 11
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.create_table",
+  "table": "agent_native_ledger_rows",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_native_ledger_rows (\n  id TEXT PRIMARY KEY,\n  session_id TEXT NOT NULL,\n  action TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  currency TEXT NOT NULL,\n  customer TEXT NOT NULL,\n  gateway TEXT NOT NULL,\n  gateway_ref TEXT NOT NULL,\n  status TEXT NOT NULL,\n  checkout_url TEXT NOT NULL,\n  proposer_did TEXT NOT NULL,\n  proof_signature TEXT NOT NULL,\n  note TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  family TEXT NOT NULL,\n  run_request_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 12
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.create_unique_index_agent_native_ledger_rows_session_action_idx",
+  "table": "agent_native_ledger_rows",
+  "index": "agent_native_ledger_rows_session_action_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_native_ledger_rows_session_action_idx ON agent_native_ledger_rows (session_id, action)",
+  "kind": "schema",
+  "version": 12
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.create_index_agent_native_ledger_rows_tenant_idx",
+  "table": "agent_native_ledger_rows",
+  "index": "agent_native_ledger_rows_tenant_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_native_ledger_rows_tenant_idx ON agent_native_ledger_rows (tenant_id)",
+  "kind": "schema",
+  "version": 12
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.create_index_agent_native_ledger_rows_run_idx",
+  "table": "agent_native_ledger_rows",
+  "index": "agent_native_ledger_rows_run_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_native_ledger_rows_run_idx ON agent_native_ledger_rows (run_request_id)",
+  "kind": "schema",
+  "version": 12
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.alter_table_add_column_stripe_session_id",
+  "table": "agent_subscriptions",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscriptions ADD COLUMN stripe_session_id TEXT",
+  "kind": "schema",
+  "version": 13
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.alter_table_add_column_stripe_payment_intent_id",
+  "table": "agent_subscriptions",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscriptions ADD COLUMN stripe_payment_intent_id TEXT",
+  "kind": "schema",
+  "version": 13
+ },
+ {
+  "code": "schema.d1.agent_billing_policy.create_table",
+  "table": "agent_billing_policy",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_billing_policy (\n  key TEXT PRIMARY KEY,\n  value_json TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 14
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.alter_table_add_column_provider_subscription_id",
+  "table": "agent_subscriptions",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscriptions ADD COLUMN provider_subscription_id TEXT",
+  "kind": "schema",
+  "version": 14
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.alter_table_add_column_provider_status",
+  "table": "agent_subscriptions",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscriptions ADD COLUMN provider_status TEXT",
+  "kind": "schema",
+  "version": 14
+ },
+ {
+  "code": "schema.d1.agent_subscriptions.create_unique_index_agent_subscriptions_provider_subscription_idx",
+  "table": "agent_subscriptions",
+  "index": "agent_subscriptions_provider_subscription_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_subscriptions_provider_subscription_idx ON agent_subscriptions (provider_subscription_id)",
+  "kind": "schema",
+  "version": 14
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.create_table",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referral_rules (\n  id TEXT PRIMARY KEY,\n  earn_amount_usd REAL NOT NULL,\n  vesting_delay_ms INTEGER NOT NULL,\n  redemption_scope TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 15
+ },
+ {
+  "code": "seed.d1.agent_referral_rules.insert_default_rule",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_referral_rules (id, earn_amount_usd, vesting_delay_ms, redemption_scope, updated_at_ms) VALUES ('default', 0.5, 604800000, 'pay-per-run', 0)",
+  "kind": "seed",
+  "version": 15
+ },
+ {
+  "code": "schema.d1.agent_referral_earnings.create_table",
+  "table": "agent_referral_earnings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referral_earnings (\n  id TEXT PRIMARY KEY,\n  referrer_user_id TEXT NOT NULL,\n  referred_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  redeemed_amount_usd REAL NOT NULL,\n  earned_at_ms INTEGER NOT NULL,\n  vested_at_ms INTEGER NOT NULL,\n  redeemed_by_run_id TEXT,\n  redeemed_at_ms INTEGER\n)",
+  "kind": "schema",
+  "version": 15
+ },
+ {
+  "code": "schema.d1.agent_referral_earnings.create_unique_index_agent_referral_earnings_referred_idx",
+  "table": "agent_referral_earnings",
+  "index": "agent_referral_earnings_referred_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_referral_earnings_referred_idx ON agent_referral_earnings (referred_user_id)",
+  "kind": "schema",
+  "version": 15
+ },
+ {
+  "code": "schema.d1.agent_referral_earnings.create_index_agent_referral_earnings_referrer_idx",
+  "table": "agent_referral_earnings",
+  "index": "agent_referral_earnings_referrer_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_referral_earnings_referrer_idx ON agent_referral_earnings (referrer_user_id, earned_at_ms)",
+  "kind": "schema",
+  "version": 15
+ },
+ {
+  "code": "schema.d1.agent_notification_preferences.create_table",
+  "table": "agent_notification_preferences",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_notification_preferences (\n  user_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  digest_enabled INTEGER NOT NULL,\n  welcome_enabled INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 15
+ },
+ {
+  "code": "schema.d1.agent_digest_sends.create_table",
+  "table": "agent_digest_sends",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_digest_sends (\n  user_id TEXT NOT NULL,\n  day TEXT NOT NULL,\n  sent_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (user_id, day)\n)",
+  "kind": "schema",
+  "version": 15
+ },
+ {
+  "code": "schema.d1.agent_audit_policy_actions.create_table",
+  "table": "agent_audit_policy_actions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_audit_policy_actions (\n  action TEXT PRIMARY KEY,\n  block_on_audit_failure INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 16
+ },
+ {
+  "code": "schema.d1.agent_audit_policy_settings.create_table",
+  "table": "agent_audit_policy_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_audit_policy_settings (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 16
+ },
+ {
+  "code": "schema.d1.agent_audit_chain.create_table",
+  "table": "agent_audit_chain",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_audit_chain (\n  id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  sequence INTEGER NOT NULL,\n  action TEXT NOT NULL,\n  payload_hash TEXT NOT NULL,\n  prev_hash TEXT NOT NULL,\n  entry_hash TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 16
+ },
+ {
+  "code": "schema.d1.agent_audit_chain.create_index_agent_audit_chain_tenant_seq_idx",
+  "table": "agent_audit_chain",
+  "index": "agent_audit_chain_tenant_seq_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_audit_chain_tenant_seq_idx ON agent_audit_chain (tenant_id, sequence)",
+  "kind": "schema",
+  "version": 16
+ },
+ {
+  "code": "schema.d1.agent_audit_chain.create_index_agent_audit_chain_tenant_created_idx",
+  "table": "agent_audit_chain",
+  "index": "agent_audit_chain_tenant_created_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_audit_chain_tenant_created_idx ON agent_audit_chain (tenant_id, created_at_ms)",
+  "kind": "schema",
+  "version": 16
+ },
+ {
+  "code": "schema.d1.agent_trace_records.create_table",
+  "table": "agent_trace_records",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_trace_records (\n  id TEXT PRIMARY KEY,\n  correlation_id TEXT NOT NULL,\n  causation_id TEXT,\n  acting_agent TEXT NOT NULL,\n  principal TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  outcome_code TEXT NOT NULL,\n  latency_ms INTEGER,\n  cost_units REAL,\n  cost_detail_json TEXT,\n  occurred_at_ms INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_trace_records.create_index_agent_trace_records_correlation_idx",
+  "table": "agent_trace_records",
+  "index": "agent_trace_records_correlation_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_trace_records_correlation_idx ON agent_trace_records (correlation_id, occurred_at_ms)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_trace_records.create_index_agent_trace_records_agent_idx",
+  "table": "agent_trace_records",
+  "index": "agent_trace_records_agent_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_trace_records_agent_idx ON agent_trace_records (acting_agent, occurred_at_ms DESC)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_proposals.create_table",
+  "table": "agent_proposals",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_proposals (\n  id TEXT PRIMARY KEY,\n  title TEXT NOT NULL,\n  summary TEXT NOT NULL,\n  proposer_agent TEXT NOT NULL,\n  principal TEXT NOT NULL,\n  state TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_proposals.create_index_agent_proposals_state_idx",
+  "table": "agent_proposals",
+  "index": "agent_proposals_state_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_proposals_state_idx ON agent_proposals (state, updated_at_ms DESC)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_proposal_transitions.create_table",
+  "table": "agent_proposal_transitions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_proposal_transitions (\n  id TEXT PRIMARY KEY,\n  proposal_id TEXT NOT NULL,\n  from_state TEXT,\n  to_state TEXT NOT NULL,\n  actor TEXT NOT NULL,\n  gate_ref TEXT,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_proposal_transitions.create_index_agent_proposal_transitions_proposal_idx",
+  "table": "agent_proposal_transitions",
+  "index": "agent_proposal_transitions_proposal_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_proposal_transitions_proposal_idx ON agent_proposal_transitions (proposal_id, created_at_ms)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_fleet_registry.create_table",
+  "table": "agent_fleet_registry",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_fleet_registry (\n  agent_key TEXT PRIMARY KEY,\n  class_name TEXT NOT NULL,\n  binding TEXT NOT NULL,\n  instance_scheme TEXT NOT NULL,\n  migration_tag TEXT,\n  operations_json TEXT NOT NULL,\n  identity_json TEXT,\n  do_schema_version INTEGER,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_conformance_cells.create_table",
+  "table": "agent_conformance_cells",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_conformance_cells (\n  agent_key TEXT NOT NULL,\n  dimension TEXT NOT NULL,\n  status TEXT NOT NULL,\n  reference TEXT,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (agent_key, dimension)\n)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_work_item_events.create_table",
+  "table": "agent_work_item_events",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_work_item_events (\n  source TEXT NOT NULL,\n  external_id TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  state TEXT NOT NULL,\n  actor TEXT,\n  occurred_at_ms INTEGER NOT NULL,\n  payload_digest TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n    PRIMARY KEY (source, external_id)\n)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_work_item_events.create_index_agent_work_item_events_kind_idx",
+  "table": "agent_work_item_events",
+  "index": "agent_work_item_events_kind_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_work_item_events_kind_idx ON agent_work_item_events (kind, occurred_at_ms DESC)",
+  "kind": "schema",
+  "version": 17
+ },
+ {
+  "code": "schema.d1.agent_refund_policy.create_table",
+  "table": "agent_refund_policy",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_refund_policy (\n  id TEXT PRIMARY KEY,\n  window_days INTEGER NOT NULL,\n  approver TEXT NOT NULL,\n  allow_partial INTEGER NOT NULL,\n  subscription_full_effect TEXT NOT NULL,\n  subscription_partial_effect TEXT NOT NULL,\n  pay_per_run_effect TEXT NOT NULL,\n  credit_effect TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 18
+ },
+ {
+  "code": "schema.d1.agent_refunds.create_table",
+  "table": "agent_refunds",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_refunds (\n  id TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  rail TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  user_id TEXT NOT NULL,\n  original_payment_ref TEXT NOT NULL,\n  subscription_id TEXT,\n  payment_intent_id TEXT,\n  family TEXT,\n  original_amount_usd REAL NOT NULL,\n  amount_usd REAL NOT NULL,\n  original_paid_at_ms INTEGER NOT NULL,\n  reason TEXT NOT NULL,\n  status TEXT NOT NULL,\n  approver_login TEXT,\n  decision_note TEXT,\n  gateway_refund_id TEXT,\n  executed_at_ms INTEGER,\n  entitlement_consequence TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 18
+ },
+ {
+  "code": "schema.d1.agent_data_providers.create_table",
+  "table": "agent_data_providers",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_data_providers (\n  id TEXT PRIMARY KEY,\n  adapter_kind TEXT NOT NULL,\n  lifecycle_state TEXT NOT NULL,\n  enabled INTEGER NOT NULL DEFAULT 0,\n  precedence INTEGER NOT NULL,\n  credential_ref TEXT,\n  config_json TEXT NOT NULL DEFAULT '{}',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 19
+ },
+ {
+  "code": "schema.d1.agent_data_providers.create_index_agent_data_providers_precedence_idx",
+  "table": "agent_data_providers",
+  "index": "agent_data_providers_precedence_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_data_providers_precedence_idx ON agent_data_providers (precedence)",
+  "kind": "schema",
+  "version": 19
+ },
+ {
+  "code": "schema.d1.agent_data_provider_routes.create_table",
+  "table": "agent_data_provider_routes",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_data_provider_routes (\n  capability TEXT PRIMARY KEY,\n  primary_provider_id TEXT NOT NULL,\n  gap_fill_provider_id TEXT,\n  min_tier TEXT NOT NULL DEFAULT 'freemium',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 19
+ },
+ {
+  "code": "schema.d1.agent_data_captures.create_table",
+  "table": "agent_data_captures",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_data_captures (\n  id TEXT PRIMARY KEY,\n  provider_id TEXT NOT NULL,\n  capability TEXT NOT NULL,\n  request_params_json TEXT NOT NULL DEFAULT '{}',\n  run_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  user_login TEXT,\n  fetched_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  raw_kind TEXT,\n  raw_blob_ref TEXT,\n  raw_byte_size INTEGER,\n  raw_sha256 TEXT,\n  normalized_digest TEXT,\n  retention_class TEXT NOT NULL,\n  failure_error TEXT,\n  failure_kind TEXT,\n  failure_message TEXT,\n  created_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 19
+ },
+ {
+  "code": "schema.d1.agent_data_captures.create_index_agent_data_captures_run_idx",
+  "table": "agent_data_captures",
+  "index": "agent_data_captures_run_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_data_captures_run_idx ON agent_data_captures (tenant_id, run_id)",
+  "kind": "schema",
+  "version": 19
+ },
+ {
+  "code": "schema.d1.agent_data_captures.create_index_agent_data_captures_provider_idx",
+  "table": "agent_data_captures",
+  "index": "agent_data_captures_provider_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_data_captures_provider_idx ON agent_data_captures (tenant_id, provider_id)",
+  "kind": "schema",
+  "version": 19
+ },
+ {
+  "code": "schema.d1.agent_iv_history.create_table",
+  "table": "agent_iv_history",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_iv_history (\n  symbol TEXT NOT NULL,\n  date TEXT NOT NULL,\n  atm_iv REAL NOT NULL,\n  spot REAL NOT NULL,\n  expiry_date TEXT NOT NULL,\n  dte INTEGER NOT NULL,\n  collected_at TEXT NOT NULL,\n  PRIMARY KEY (symbol, date)\n)",
+  "kind": "schema",
+  "version": 20
+ },
+ {
+  "code": "schema.d1.agent_iv_history.create_index_agent_iv_history_symbol_date_idx",
+  "table": "agent_iv_history",
+  "index": "agent_iv_history_symbol_date_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_iv_history_symbol_date_idx ON agent_iv_history (symbol, date DESC)",
+  "kind": "schema",
+  "version": 20
+ },
+ {
+  "code": "schema.d1.agent_categories.create_table",
+  "table": "agent_categories",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_categories (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  slug TEXT NOT NULL,\n  description TEXT NOT NULL,\n  icon TEXT NOT NULL,\n  is_active INTEGER DEFAULT 1,\n  sort_order INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 21
+ },
+ {
+  "code": "schema.d1.agent_referrals.create_table",
+  "table": "agent_referrals",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referrals (\n  id TEXT PRIMARY KEY,\n  session_id TEXT NOT NULL,\n  title TEXT NOT NULL,\n  url TEXT NOT NULL,\n  category TEXT NOT NULL,\n  reward_text TEXT NOT NULL,\n  clicks INTEGER DEFAULT 0,\n  signups INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 21
+ },
+ {
+  "code": "schema.d1.agent_ads.create_table",
+  "table": "agent_ads",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_ads (\n  id TEXT PRIMARY KEY,\n  title TEXT NOT NULL,\n  tagline TEXT NOT NULL,\n  sponsor TEXT NOT NULL,\n  badge TEXT NOT NULL,\n  url TEXT NOT NULL,\n  cta_text TEXT NOT NULL,\n  accent_color TEXT NOT NULL,\n  impressions INTEGER DEFAULT 0,\n  clicks INTEGER DEFAULT 0,\n  created_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 21
+ },
+ {
+  "code": "schema.d1.agent_external_ads.create_table",
+  "table": "agent_external_ads",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_external_ads (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  network TEXT NOT NULL,\n  placement TEXT NOT NULL,\n  title TEXT NOT NULL,\n  tagline TEXT NOT NULL,\n  cta_text TEXT NOT NULL,\n  target_url TEXT NOT NULL,\n  banner_image_url TEXT,\n  cpm_rate REAL DEFAULT 15.0,\n  cpc_rate REAL DEFAULT 1.25,\n  impressions INTEGER DEFAULT 0,\n  clicks INTEGER DEFAULT 0,\n  earnings REAL DEFAULT 0.0,\n  is_active INTEGER DEFAULT 1,\n  created_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 21
+ },
+ {
+  "code": "schema.d1.quote_source_setting.create_table",
+  "table": "quote_source_setting",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS quote_source_setting (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  source TEXT NOT NULL,\n  updated_at INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 22
+ },
+ {
+  "code": "schema.d1.resource_sql_ops.create_table",
+  "table": "resource_sql_ops",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS resource_sql_ops (\n  ts_ms INTEGER NOT NULL,\n  ns TEXT NOT NULL,\n  op TEXT NOT NULL,\n  rows_read INTEGER NOT NULL,\n  rows_written INTEGER NOT NULL,\n  caller TEXT,\n  trigger TEXT,\n  statement TEXT,\n  tenant_id TEXT,\n  run_id TEXT,\n  session_ref TEXT\n)",
+  "kind": "schema",
+  "version": 22
+ },
+ {
+  "code": "schema.d1.resource_daily_rollups.create_table",
+  "table": "resource_daily_rollups",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS resource_daily_rollups (\n  day TEXT NOT NULL,\n  ns TEXT NOT NULL,\n  op TEXT NOT NULL,\n  caller TEXT NOT NULL,\n  trigger TEXT NOT NULL,\n  ops INTEGER NOT NULL,\n  rows_read INTEGER NOT NULL,\n  rows_written INTEGER NOT NULL,\n  PRIMARY KEY (day, ns, op, caller, trigger)\n)",
+  "kind": "schema",
+  "version": 22
+ },
+ {
+  "code": "schema.d1.resource_alert_state.create_table",
+  "table": "resource_alert_state",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS resource_alert_state (\n  budget TEXT NOT NULL,\n  day TEXT NOT NULL,\n  alerted_at INTEGER NOT NULL,\n  delivered INTEGER NOT NULL,\n  note TEXT,\n  PRIMARY KEY (budget, day)\n)",
+  "kind": "schema",
+  "version": 22
+ },
+ {
+  "code": "schema.d1.resource_comparison_reports.create_table",
+  "table": "resource_comparison_reports",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS resource_comparison_reports (\n  day TEXT PRIMARY KEY,\n  generated_at INTEGER NOT NULL,\n  report_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 22
+ },
+ {
+  "code": "schema.d1.agent_mesh_trace_hops.create_table",
+  "table": "agent_mesh_trace_hops",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_mesh_trace_hops (\n  trace_id TEXT NOT NULL,\n  span_id TEXT NOT NULL,\n  parent_span_id TEXT,\n  kind TEXT NOT NULL,\n  operation TEXT NOT NULL,\n  timestamp_ms INTEGER NOT NULL,\n  tenant_id TEXT,\n  caller TEXT,\n  agent_name TEXT,\n  job_id TEXT,\n  note TEXT,\n  PRIMARY KEY (trace_id, span_id)\n)",
+  "kind": "schema",
+  "version": 23
+ },
+ {
+  "code": "schema.d1.agent_mesh_trace_hops.create_index_agent_mesh_trace_hops_trace_idx",
+  "table": "agent_mesh_trace_hops",
+  "index": "agent_mesh_trace_hops_trace_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_mesh_trace_hops_trace_idx ON agent_mesh_trace_hops (trace_id, timestamp_ms)",
+  "kind": "schema",
+  "version": 23
+ },
+ {
+  "code": "schema.d1.agent_mesh_eval_results.create_table",
+  "table": "agent_mesh_eval_results",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_mesh_eval_results (\n  run_id TEXT NOT NULL,\n  task_id TEXT NOT NULL,\n  door TEXT NOT NULL,\n  class_name TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  passed INTEGER NOT NULL,\n  outcome TEXT NOT NULL,\n  refusal_code TEXT,\n  failures_json TEXT NOT NULL,\n  trace_id TEXT,\n  trace_hop_kinds_json TEXT,\n  trace_complete INTEGER,\n  facts_json TEXT NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  duration_ms INTEGER NOT NULL,\n  PRIMARY KEY (run_id, task_id)\n)",
+  "kind": "schema",
+  "version": 24
+ },
+ {
+  "code": "schema.d1.agent_mesh_eval_results.create_index_agent_mesh_eval_results_task_idx",
+  "table": "agent_mesh_eval_results",
+  "index": "agent_mesh_eval_results_task_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_mesh_eval_results_task_idx ON agent_mesh_eval_results (task_id, started_at_ms)",
+  "kind": "schema",
+  "version": 24
+ },
+ {
+  "code": "schema.d1.agent_mesh_proposals.create_table",
+  "table": "agent_mesh_proposals",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_mesh_proposals (\n  id TEXT PRIMARY KEY,\n  signal_key TEXT NOT NULL,\n  title TEXT NOT NULL,\n  problem TEXT NOT NULL,\n  proposed_change TEXT NOT NULL,\n  expected_effect TEXT NOT NULL,\n  falsification_criterion TEXT NOT NULL,\n  evidence_refs_json TEXT NOT NULL,\n  state TEXT NOT NULL,\n  bar_verdict_json TEXT,\n  filed_issue_number INTEGER,\n  filed_issue_url TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 25
+ },
+ {
+  "code": "schema.d1.agent_mesh_proposals.create_index_agent_mesh_proposals_signal_idx",
+  "table": "agent_mesh_proposals",
+  "index": "agent_mesh_proposals_signal_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_mesh_proposals_signal_idx ON agent_mesh_proposals (signal_key, created_at_ms)",
+  "kind": "schema",
+  "version": 25
+ },
+ {
+  "code": "schema.d1.agent_mesh_proposals.create_index_agent_mesh_proposals_state_idx",
+  "table": "agent_mesh_proposals",
+  "index": "agent_mesh_proposals_state_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_mesh_proposals_state_idx ON agent_mesh_proposals (state, created_at_ms)",
+  "kind": "schema",
+  "version": 25
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_auto_refresh_enabled",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN auto_refresh_enabled INTEGER NOT NULL DEFAULT 0",
+  "kind": "schema",
+  "version": 26
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_auto_refresh_interval_s",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN auto_refresh_interval_s INTEGER NOT NULL DEFAULT 15",
+  "kind": "schema",
+  "version": 26
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.alter_table_add_column_approval_status",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_price_catalogue ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'proposed'",
+  "kind": "schema",
+  "version": 27
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.alter_table_add_column_approved_by",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_price_catalogue ADD COLUMN approved_by TEXT",
+  "kind": "schema",
+  "version": 27
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.alter_table_add_column_approved_at_ms",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_price_catalogue ADD COLUMN approved_at_ms INTEGER",
+  "kind": "schema",
+  "version": 27
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_data_provider_id",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN data_provider_id TEXT NOT NULL DEFAULT 'etrade'",
+  "kind": "schema",
+  "version": 28
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_broker_id",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN broker_id TEXT NOT NULL DEFAULT 'etrade'",
+  "kind": "schema",
+  "version": 28
+ },
+ {
+  "code": "schema.d1.agent_payment_proof_redemptions.create_table",
+  "table": "agent_payment_proof_redemptions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_payment_proof_redemptions (\n  redemption_key TEXT PRIMARY KEY,\n  run_request_id TEXT NOT NULL,\n  rail TEXT NOT NULL,\n  payer TEXT,\n  redeemed_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 29
+ },
+ {
+  "code": "schema.d1.agent_billing_customers.create_table",
+  "table": "agent_billing_customers",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_billing_customers (\n  user_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  stripe_customer_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 30
+ },
+ {
+  "code": "schema.d1.agent_referral_attributions.create_table",
+  "table": "agent_referral_attributions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referral_attributions (\n  referred_user_id TEXT PRIMARY KEY,\n  referrer_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  source TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 31
+ },
+ {
+  "code": "schema.d1.agent_referral_attributions.create_index_agent_referral_attributions_referrer_idx",
+  "table": "agent_referral_attributions",
+  "index": "agent_referral_attributions_referrer_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_referral_attributions_referrer_idx ON agent_referral_attributions (referrer_user_id, created_at_ms)",
+  "kind": "schema",
+  "version": 31
+ },
+ {
+  "code": "schema.d1.agent_store_operators.create_table",
+  "table": "agent_store_operators",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_store_operators (\n  login TEXT PRIMARY KEY,\n  added_by TEXT NOT NULL,\n  added_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 32
+ },
+ {
+  "code": "schema.d1.agent_dead_letter_records.create_table",
+  "table": "agent_dead_letter_records",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_dead_letter_records (\n  id TEXT PRIMARY KEY,\n  queue TEXT NOT NULL,\n  reason TEXT NOT NULL,\n  message_id TEXT,\n  run_id TEXT,\n  unit_id TEXT,\n  actor_login TEXT,\n  actor_kind TEXT,\n  subscriber TEXT,\n  detail TEXT,\n  envelope_json TEXT,\n  created_at_ms INTEGER NOT NULL,\n  replayed_at_ms INTEGER,\n  replay_outcome TEXT,\n  replay_token TEXT\n)",
+  "kind": "schema",
+  "version": 33
+ },
+ {
+  "code": "schema.d1.dlq_depth_state.create_table",
+  "table": "dlq_depth_state",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS dlq_depth_state (\n  id TEXT PRIMARY KEY,\n  alerted_at_ms INTEGER,\n  depth_at_alert INTEGER,\n  claim_token TEXT\n)",
+  "kind": "schema",
+  "version": 33
+ },
+ {
+  "code": "schema.d1.agent_breaker_state.create_table",
+  "table": "agent_breaker_state",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_breaker_state (\n  provider_id TEXT PRIMARY KEY,\n  state TEXT NOT NULL,\n  consecutive_failures INTEGER NOT NULL,\n  opened_at_ms INTEGER,\n  last_failure_at_ms INTEGER,\n  total_calls INTEGER NOT NULL,\n  total_successes INTEGER NOT NULL,\n  total_failures INTEGER NOT NULL,\n  total_trips INTEGER NOT NULL,\n  total_fallbacks INTEGER NOT NULL,\n  total_rejected INTEGER NOT NULL,\n  transition_seq INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 34
+ },
+ {
+  "code": "schema.d1.breaker_trip_alerts.create_table",
+  "table": "breaker_trip_alerts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS breaker_trip_alerts (\n  transition_id TEXT PRIMARY KEY,\n  alerted_at_ms INTEGER,\n  claim_token TEXT\n)",
+  "kind": "schema",
+  "version": 34
+ },
+ {
+  "code": "schema.d1.agent_digest_subscriber_emails.create_table",
+  "table": "agent_digest_subscriber_emails",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_digest_subscriber_emails (\n  user_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 35
+ },
+ {
+  "code": "schema.d1.agent_digest_pass_days.create_table",
+  "table": "agent_digest_pass_days",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_digest_pass_days (\n  day TEXT PRIMARY KEY,\n  ran_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 35
+ },
+ {
+  "code": "schema.d1.agent_refund_policy.alter_table_add_column_approved_kinds",
+  "table": "agent_refund_policy",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_refund_policy ADD COLUMN approved_kinds TEXT NOT NULL DEFAULT '[]'",
+  "kind": "schema",
+  "version": 36
+ },
+ {
+  "code": "schema.d1.agent_refund_policy.alter_table_add_column_approved_by",
+  "table": "agent_refund_policy",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_refund_policy ADD COLUMN approved_by TEXT",
+  "kind": "schema",
+  "version": 36
+ },
+ {
+  "code": "schema.d1.agent_refund_policy.alter_table_add_column_approved_at_ms",
+  "table": "agent_refund_policy",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_refund_policy ADD COLUMN approved_at_ms INTEGER",
+  "kind": "schema",
+  "version": 36
+ },
+ {
+  "code": "schema.d1.agent_cfpay_channel_purchases.create_table",
+  "table": "agent_cfpay_channel_purchases",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_cfpay_channel_purchases (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  family TEXT NOT NULL,\n  expected_price_usd REAL NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  fulfilled_at_ms INTEGER,\n  payment_intent_id TEXT,\n  fulfil_skipped_reason TEXT\n)",
+  "kind": "schema",
+  "version": 37
+ },
+ {
+  "code": "schema.d1.agent_cfpay_channel_purchases.create_index_idx_cfpay_channel_user",
+  "table": "agent_cfpay_channel_purchases",
+  "index": "idx_cfpay_channel_user",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_cfpay_channel_user ON agent_cfpay_channel_purchases (user_login)",
+  "kind": "schema",
+  "version": 37
+ },
+ {
+  "code": "schema.d1.agent_shard_jobs.alter_table_add_column_workflow_run_id",
+  "table": "agent_shard_jobs",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_shard_jobs ADD COLUMN workflow_run_id TEXT",
+  "kind": "schema",
+  "version": 38
+ },
+ {
+  "code": "schema.d1.agent_tenant_channels.create_table",
+  "table": "agent_tenant_channels",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_tenant_channels (\n  tenant_id TEXT PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  slack_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 1,\n  copilot_enabled INTEGER NOT NULL DEFAULT 1,\n  docs_enabled INTEGER NOT NULL DEFAULT 1,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 39
+ },
+ {
+  "code": "schema.d1.agent_commercial_accounts.alter_table_add_column_unlimited_free_granted_by",
+  "table": "agent_commercial_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_granted_by TEXT",
+  "kind": "schema",
+  "version": 40
+ },
+ {
+  "code": "schema.d1.agent_commercial_accounts.alter_table_add_column_unlimited_free_reason",
+  "table": "agent_commercial_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_reason TEXT",
+  "kind": "schema",
+  "version": 40
+ },
+ {
+  "code": "schema.d1.agent_commercial_accounts.alter_table_add_column_unlimited_free_expires_at_ms",
+  "table": "agent_commercial_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_commercial_accounts ADD COLUMN unlimited_free_expires_at_ms INTEGER",
+  "kind": "schema",
+  "version": 40
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_trial_days",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN trial_days INTEGER",
+  "kind": "schema",
+  "version": 41
+ },
+ {
+  "code": "schema.d1.agent_onboarding_state.create_table",
+  "table": "agent_onboarding_state",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_onboarding_state (\n  user_login TEXT PRIMARY KEY,\n  tenant_id TEXT,\n  current_step INTEGER NOT NULL DEFAULT 1,\n  completed_at_ms INTEGER,\n  trial_plan_id TEXT,\n  trial_started_at_ms INTEGER,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 42
+ },
+ {
+  "code": "schema.d1.agent_free_run_allowances.create_table",
+  "table": "agent_free_run_allowances",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_free_run_allowances (\n  family TEXT PRIMARY KEY,\n  runs INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 43
+ },
+ {
+  "code": "schema.d1.agent_free_run_counts.create_table",
+  "table": "agent_free_run_counts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_free_run_counts (\n  user_login TEXT NOT NULL,\n  family TEXT NOT NULL,\n  month TEXT NOT NULL,\n  used INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (user_login, family, month)\n)",
+  "kind": "schema",
+  "version": 43
+ },
+ {
+  "code": "seed.d1.agent_free_run_allowances.insert_default_allowances",
+  "table": "agent_free_run_allowances",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_free_run_allowances (family, runs, updated_at_ms) VALUES\n  ('stock', 10, 0),\n  ('goal', 10, 0),\n  ('options', 10, 0),\n  ('strategy', 10, 0)",
+  "kind": "seed",
+  "version": 44
+ },
+ {
+  "code": "schema.d1.agent_iv_history.alter_table_add_column_broker",
+  "table": "agent_iv_history",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_iv_history ADD COLUMN broker TEXT NOT NULL DEFAULT 'etrade'",
+  "kind": "schema",
+  "version": 45
+ },
+ {
+  "code": "schema.d1.job_pipeline_definitions.create_table",
+  "table": "job_pipeline_definitions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_pipeline_definitions (\n      job_id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      definition_json TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      updated_at TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 46
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.create_table",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_pipeline_instances (\n      job_id TEXT PRIMARY KEY,\n      state TEXT NOT NULL,\n      desired_state TEXT NOT NULL,\n      current_run_id TEXT,\n      run_started_at TEXT,\n      run_trigger TEXT,\n      checkpoint_json TEXT,\n      stage_checkpoint_json TEXT,\n      stage_desired_json TEXT,\n      last_error TEXT,\n      updated_at TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 46
+ },
+ {
+  "code": "schema.d1.job_pipeline_artifacts.create_table",
+  "table": "job_pipeline_artifacts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_pipeline_artifacts (\n      id TEXT PRIMARY KEY,\n      run_id TEXT NOT NULL,\n      artifact_key TEXT NOT NULL,\n      value_json TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 46
+ },
+ {
+  "code": "schema.d1.job_pipeline_artifacts.create_index_idx_job_pipeline_artifacts_run",
+  "table": "job_pipeline_artifacts",
+  "index": "idx_job_pipeline_artifacts_run",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_job_pipeline_artifacts_run\n      ON job_pipeline_artifacts (run_id, artifact_key)",
+  "kind": "schema",
+  "version": 46
+ },
+ {
+  "code": "schema.d1.job_run_records.create_table",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_run_records (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      system TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      operation TEXT NOT NULL,\n      started TEXT NOT NULL,\n      finished TEXT NOT NULL,\n      outcome TEXT NOT NULL,\n      triggered_by TEXT NOT NULL,\n      trigger_text TEXT,\n      schedule_id TEXT,\n      async_job_id TEXT,\n      workflow_id TEXT,\n      error_text TEXT,\n      detail TEXT,\n      descriptor TEXT,\n      artifact_refs_json TEXT\n    )",
+  "kind": "schema",
+  "version": 47
+ },
+ {
+  "code": "schema.d1.job_run_records.create_index_job_run_records_job_idx",
+  "table": "job_run_records",
+  "index": "job_run_records_job_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS job_run_records_job_idx\n      ON job_run_records (job_id, started DESC, id DESC)",
+  "kind": "schema",
+  "version": 47
+ },
+ {
+  "code": "schema.d1.agent_top_up_drafts.create_table",
+  "table": "agent_top_up_drafts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_top_up_drafts (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  amount_usd REAL NOT NULL,\n  rail TEXT NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  credited_at_ms INTEGER,\n  payment_intent_id TEXT,\n  checkout_session_id TEXT,\n  challenge_nonce TEXT\n)",
+  "kind": "schema",
+  "version": 48
+ },
+ {
+  "code": "schema.d1.agent_top_up_drafts.create_index_idx_top_up_user",
+  "table": "agent_top_up_drafts",
+  "index": "idx_top_up_user",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_top_up_user ON agent_top_up_drafts (user_login)",
+  "kind": "schema",
+  "version": 48
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_approval_status",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'proposed'",
+  "kind": "schema",
+  "version": 49
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_approved_by",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN approved_by TEXT",
+  "kind": "schema",
+  "version": 49
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_approved_at_ms",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN approved_at_ms INTEGER",
+  "kind": "schema",
+  "version": 49
+ },
+ {
+  "code": "seed.d1.agent_subscription_plans.update_approve_proposed",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "UPDATE agent_subscription_plans SET approval_status = 'approved' WHERE approval_status = 'proposed'",
+  "kind": "seed",
+  "version": 49
+ },
+ {
+  "code": "schema.d1.agent_user_profiles.create_table",
+  "table": "agent_user_profiles",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_user_profiles (\n  user_login TEXT PRIMARY KEY,\n  display_name TEXT,\n  phone TEXT,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 50
+ },
+ {
+  "code": "schema.d1.agent_profile_idempotency_keys.create_table",
+  "table": "agent_profile_idempotency_keys",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_profile_idempotency_keys (\n  idempotency_key TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 50
+ },
+ {
+  "code": "schema.d1.job_enriched_datasets.create_table",
+  "table": "job_enriched_datasets",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_enriched_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      feed_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      artifact_json TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 51
+ },
+ {
+  "code": "schema.d1.job_enriched_datasets.create_index_idx_job_enriched_datasets_job",
+  "table": "job_enriched_datasets",
+  "index": "idx_job_enriched_datasets_job",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_job_enriched_datasets_job\n      ON job_enriched_datasets (job_id, created_at DESC, id DESC)",
+  "kind": "schema",
+  "version": 51
+ },
+ {
+  "code": "schema.d1.job_analyzed_datasets.create_table",
+  "table": "job_analyzed_datasets",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_analyzed_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      enrich_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      artifact_json TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 52
+ },
+ {
+  "code": "schema.d1.job_analyzed_datasets.create_index_idx_job_analyzed_datasets_job",
+  "table": "job_analyzed_datasets",
+  "index": "idx_job_analyzed_datasets_job",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_job_analyzed_datasets_job\n      ON job_analyzed_datasets (job_id, created_at DESC, id DESC)",
+  "kind": "schema",
+  "version": 52
+ },
+ {
+  "code": "schema.d1.agent_product_bundles.create_table",
+  "table": "agent_product_bundles",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_product_bundles (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  member_product_ids TEXT NOT NULL,\n  price_usd REAL NOT NULL,\n  period_days INTEGER NOT NULL,\n  included_runs_per_member INTEGER NOT NULL,\n  approval_status TEXT NOT NULL DEFAULT 'proposed',\n  approved_by TEXT,\n  approved_at_ms INTEGER,\n  active INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 53
+ },
+ {
+  "code": "schema.d1.agent_bundle_purchases.create_table",
+  "table": "agent_bundle_purchases",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_bundle_purchases (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  bundle_id TEXT NOT NULL,\n  provider TEXT NOT NULL,\n  provider_payment_ref TEXT NOT NULL,\n  stripe_session_id TEXT,\n  stripe_payment_intent_id TEXT,\n  provider_subscription_id TEXT UNIQUE,\n  provider_status TEXT,\n  status TEXT NOT NULL,\n  period_start_ms INTEGER NOT NULL,\n  period_end_ms INTEGER NOT NULL,\n  canceled_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 53
+ },
+ {
+  "code": "schema.d1.agent_bundle_entitlements.create_table",
+  "table": "agent_bundle_entitlements",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_bundle_entitlements (\n  id TEXT PRIMARY KEY,\n  bundle_purchase_id TEXT NOT NULL,\n  user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  included_runs INTEGER NOT NULL,\n  period_start_ms INTEGER NOT NULL,\n  period_end_ms INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 53
+ },
+ {
+  "code": "schema.d1.agent_bundle_purchases.create_index_idx_bundle_purchases_user",
+  "table": "agent_bundle_purchases",
+  "index": "idx_bundle_purchases_user",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_bundle_purchases_user ON agent_bundle_purchases (user_id)",
+  "kind": "schema",
+  "version": 53
+ },
+ {
+  "code": "schema.d1.agent_bundle_entitlements.create_index_idx_bundle_entitlements_user",
+  "table": "agent_bundle_entitlements",
+  "index": "idx_bundle_entitlements_user",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_bundle_entitlements_user ON agent_bundle_entitlements (user_id)",
+  "kind": "schema",
+  "version": 53
+ },
+ {
+  "code": "schema.d1.agent_bundle_entitlements.create_index_idx_bundle_entitlements_purchase",
+  "table": "agent_bundle_entitlements",
+  "index": "idx_bundle_entitlements_purchase",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_bundle_entitlements_purchase ON agent_bundle_entitlements (bundle_purchase_id)",
+  "kind": "schema",
+  "version": 53
+ },
+ {
+  "code": "schema.d1.agent_approved_free_quotas.create_table",
+  "table": "agent_approved_free_quotas",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_approved_free_quotas (\n  family TEXT PRIMARY KEY,\n  cap_runs INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT\n)",
+  "kind": "schema",
+  "version": 54
+ },
+ {
+  "code": "schema.d1.agent_approved_free_quota_counts.create_table",
+  "table": "agent_approved_free_quota_counts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_approved_free_quota_counts (\n  tenant_id TEXT NOT NULL,\n  user_login TEXT NOT NULL,\n  family TEXT NOT NULL,\n  period TEXT NOT NULL,\n  used INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (tenant_id, user_login, family, period)\n)",
+  "kind": "schema",
+  "version": 54
+ },
+ {
+  "code": "schema.d1.agent_approved_free_quota_settings.create_table",
+  "table": "agent_approved_free_quota_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_approved_free_quota_settings (\n  id TEXT PRIMARY KEY,\n  window_kind TEXT NOT NULL,\n  at_limit_action TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT\n)",
+  "kind": "schema",
+  "version": 54
+ },
+ {
+  "code": "seed.d1.agent_approved_free_quotas.insert_default_quotas",
+  "table": "agent_approved_free_quotas",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_approved_free_quotas (family, cap_runs, updated_at_ms, updated_by) VALUES\n  ('stock', 10, 0, NULL),\n  ('goal', 10, 0, NULL),\n  ('options', 10, 0, NULL),\n  ('strategy', 10, 0, NULL)",
+  "kind": "seed",
+  "version": 55
+ },
+ {
+  "code": "seed.d1.agent_approved_free_quota_settings.insert_default_settings",
+  "table": "agent_approved_free_quota_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_approved_free_quota_settings (id, window_kind, at_limit_action, updated_at_ms, updated_by) VALUES\n  ('default', 'month', 'upgrade_or_buy_credits', 0, NULL)",
+  "kind": "seed",
+  "version": 55
+ },
+ {
+  "code": "schema.d1.job_generated_datasets.create_table",
+  "table": "job_generated_datasets",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_generated_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      analyze_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      artifact_json TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 56
+ },
+ {
+  "code": "schema.d1.job_generated_datasets.create_index_idx_job_generated_datasets_job",
+  "table": "job_generated_datasets",
+  "index": "idx_job_generated_datasets_job",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_job_generated_datasets_job\n      ON job_generated_datasets (job_id, created_at DESC, id DESC)",
+  "kind": "schema",
+  "version": 56
+ },
+ {
+  "code": "schema.d1.job_delivery_datasets.create_table",
+  "table": "job_delivery_datasets",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_delivery_datasets (\n      id TEXT PRIMARY KEY,\n      created_at TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      generate_job_id TEXT NOT NULL,\n      source_id TEXT NOT NULL,\n      dataset TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      status TEXT NOT NULL,\n      as_of TEXT NOT NULL,\n      rows_persisted INTEGER NOT NULL,\n      input_artifact_id TEXT NOT NULL,\n      artifact_json TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 57
+ },
+ {
+  "code": "schema.d1.job_delivery_datasets.create_index_idx_job_delivery_datasets_job",
+  "table": "job_delivery_datasets",
+  "index": "idx_job_delivery_datasets_job",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_job_delivery_datasets_job\n      ON job_delivery_datasets (job_id, created_at DESC, id DESC)",
+  "kind": "schema",
+  "version": 57
+ },
+ {
+  "code": "schema.d1.agent_products.create_table",
+  "table": "agent_products",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_products (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  description TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "seed.d1.agent_products.insert_per_run_products",
+  "table": "agent_products",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_products (id, name, kind, description, created_at_ms, updated_at_ms)\n  VALUES\n    ('prod-per-run-stock', 'stock', 'per_run', NULL, 0, 0),\n    ('prod-per-run-goal', 'goal', 'per_run', NULL, 0, 0),\n    ('prod-per-run-options', 'options', 'per_run', NULL, 0, 0),\n    ('prod-per-run-strategy', 'strategy', 'per_run', NULL, 0, 0),\n    ('prod-free', 'Free', 'subscription', NULL, 0, 0)",
+  "kind": "seed",
+  "version": 58
+ },
+ {
+  "code": "seed.d1.agent_products.insert_subscription_products",
+  "table": "agent_products",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_products (id, name, kind, description, created_at_ms, updated_at_ms)\n  SELECT 'prod-sub-' || lower(replace(trim(name), ' ', '-')), MIN(name), 'subscription', NULL, MIN(created_at_ms), MIN(created_at_ms)\n  FROM agent_subscription_plans\n  GROUP BY 'prod-sub-' || lower(replace(trim(name), ' ', '-'))",
+  "kind": "seed",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_product_id",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN product_id TEXT NOT NULL DEFAULT ''",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_segment",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN segment TEXT NOT NULL DEFAULT 'default'",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_version",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_effective_from_ms",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN effective_from_ms INTEGER NOT NULL DEFAULT 0",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_effective_to_ms",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN effective_to_ms INTEGER",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_billing_period",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN billing_period TEXT NOT NULL DEFAULT 'monthly'",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_features_json",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN features_json TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.alter_table_add_column_stripe_price_id",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_subscription_plans ADD COLUMN stripe_price_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "seed.d1.agent_subscription_plans.update_assign_product",
+  "table": "agent_subscription_plans",
+  "index": null,
+  "constraint": null,
+  "statement": "UPDATE agent_subscription_plans SET\n  product_id = 'prod-sub-' || lower(replace(trim(name), ' ', '-')),\n  segment = 'default',\n  version = (\n    SELECT COUNT(*) FROM agent_subscription_plans AS p2\n    WHERE 'prod-sub-' || lower(replace(trim(p2.name), ' ', '-')) = 'prod-sub-' || lower(replace(trim(agent_subscription_plans.name), ' ', '-'))\n      AND (p2.created_at_ms < agent_subscription_plans.created_at_ms OR (p2.created_at_ms = agent_subscription_plans.created_at_ms AND p2.id <= agent_subscription_plans.id))\n  ),\n  effective_from_ms = created_at_ms + (\n    SELECT COUNT(*) FROM agent_subscription_plans AS p2\n    WHERE 'prod-sub-' || lower(replace(trim(p2.name), ' ', '-')) = 'prod-sub-' || lower(replace(trim(agent_subscription_plans.name), ' ', '-'))\n      AND (p2.created_at_ms < agent_subscription_plans.created_at_ms OR (p2.created_at_ms = agent_subscription_plans.created_at_ms AND p2.id < agent_subscription_plans.id))\n  ),\n  effective_to_ms = NULL,\n  billing_period = CASE WHEN period_days = 365 THEN 'annual' ELSE 'monthly' END,\n  features_json = NULL,\n  stripe_price_id = NULL",
+  "kind": "seed",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_subscription_plans.create_unique_index_agent_subscription_plans_product_segment_version_idx",
+  "table": "agent_subscription_plans",
+  "index": "agent_subscription_plans_product_segment_version_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_subscription_plans_product_segment_version_idx ON agent_subscription_plans (product_id, segment, version)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.alter_table_rename_to_agent_price_catalogue_legacy",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_price_catalogue RENAME TO agent_price_catalogue_legacy",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.create_table_m0058",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE agent_price_catalogue (\n  id TEXT PRIMARY KEY,\n  family TEXT NOT NULL,\n  price_usd REAL NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  approval_status TEXT NOT NULL DEFAULT 'proposed',\n  approved_by TEXT,\n  approved_at_ms INTEGER,\n  product_id TEXT NOT NULL,\n  segment TEXT NOT NULL DEFAULT 'default',\n  version INTEGER NOT NULL,\n  effective_from_ms INTEGER NOT NULL,\n  effective_to_ms INTEGER\n)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "seed.d1.agent_price_catalogue.insert_from_legacy",
+  "table": "agent_price_catalogue",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT INTO agent_price_catalogue (id, family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms, product_id, segment, version, effective_from_ms, effective_to_ms)\n  SELECT 'cat-' || family || '-default-v1', family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms, 'prod-per-run-' || family, 'default', 1, updated_at_ms, NULL\n  FROM agent_price_catalogue_legacy",
+  "kind": "seed",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue_legacy.drop_table",
+  "table": "agent_price_catalogue_legacy",
+  "index": null,
+  "constraint": null,
+  "statement": "DROP TABLE agent_price_catalogue_legacy",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_price_catalogue.create_unique_index_agent_price_catalogue_product_segment_version_idx",
+  "table": "agent_price_catalogue",
+  "index": "agent_price_catalogue_product_segment_version_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_price_catalogue_product_segment_version_idx ON agent_price_catalogue (product_id, segment, version)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_commercial_accounts.alter_table_add_column_segment",
+  "table": "agent_commercial_accounts",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_commercial_accounts ADD COLUMN segment TEXT NOT NULL DEFAULT 'default'",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_journal_entries.alter_table_add_column_product_id",
+  "table": "agent_journal_entries",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_journal_entries ADD COLUMN product_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_journal_entries.alter_table_add_column_version_id",
+  "table": "agent_journal_entries",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_journal_entries ADD COLUMN version_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_journal_entries.alter_table_add_column_price_usd",
+  "table": "agent_journal_entries",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_journal_entries ADD COLUMN price_usd REAL",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.alter_table_add_column_product_id",
+  "table": "agent_native_ledger_rows",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_native_ledger_rows ADD COLUMN product_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.alter_table_add_column_version_id",
+  "table": "agent_native_ledger_rows",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_native_ledger_rows ADD COLUMN version_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_native_ledger_rows.alter_table_add_column_price_usd",
+  "table": "agent_native_ledger_rows",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_native_ledger_rows ADD COLUMN price_usd REAL",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_credit_claims.alter_table_add_column_product_id",
+  "table": "agent_credit_claims",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_credit_claims ADD COLUMN product_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_credit_claims.alter_table_add_column_version_id",
+  "table": "agent_credit_claims",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_credit_claims ADD COLUMN version_id TEXT",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_credit_claims.alter_table_add_column_price_usd",
+  "table": "agent_credit_claims",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_credit_claims ADD COLUMN price_usd REAL",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_version_moves.create_table",
+  "table": "agent_version_moves",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_version_moves (\n  id TEXT PRIMARY KEY,\n  bulk_move_id TEXT,\n  user_id TEXT NOT NULL,\n  product_id TEXT,\n  from_version_id TEXT,\n  to_version_id TEXT,\n  segment TEXT NOT NULL,\n  moved_by TEXT NOT NULL,\n  reason TEXT,\n  moved_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_version_moves.create_unique_index_agent_version_moves_bulk_user_idx",
+  "table": "agent_version_moves",
+  "index": "agent_version_moves_bulk_user_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_version_moves_bulk_user_idx ON agent_version_moves (bulk_move_id, user_id)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_bulk_moves.create_table",
+  "table": "agent_bulk_moves",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_bulk_moves (\n  id TEXT PRIMARY KEY,\n  product_id TEXT NOT NULL,\n  segment_scope TEXT,\n  target_version_ids_json TEXT NOT NULL,\n  moved_by TEXT NOT NULL,\n  reason TEXT,\n  status TEXT NOT NULL,\n  moved_count INTEGER NOT NULL,\n  skipped_count INTEGER NOT NULL,\n  failed_count INTEGER NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  finished_at_ms INTEGER\n)",
+  "kind": "schema",
+  "version": 58
+ },
+ {
+  "code": "schema.d1.agent_async_jobs.create_table",
+  "table": "agent_async_jobs",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_async_jobs (\n  job_id TEXT PRIMARY KEY,\n  tenant_id TEXT NOT NULL,\n  session_id TEXT NOT NULL,\n  capability TEXT NOT NULL,\n  display_name TEXT NOT NULL,\n  status TEXT NOT NULL,\n  payload_json TEXT NOT NULL,\n  result_json TEXT,\n  response_status TEXT,\n  error TEXT,\n  error_code TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL,\n  started_at TEXT,\n  completed_at TEXT,\n  parent_job_id TEXT,\n  job_kind TEXT,\n  channel TEXT,\n  not_before TEXT,\n  stage TEXT,\n  chain_id TEXT,\n  stuck_alerted_at TEXT,\n  trigger TEXT,\n  triggered_by TEXT,\n  schedule_id TEXT,\n  last_activity_at TEXT,\n  projected_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 59
+ },
+ {
+  "code": "schema.d1.agent_async_jobs.create_index_agent_async_jobs_tenant_idx",
+  "table": "agent_async_jobs",
+  "index": "agent_async_jobs_tenant_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_async_jobs_tenant_idx\n  ON agent_async_jobs (tenant_id, created_at DESC)",
+  "kind": "schema",
+  "version": 59
+ },
+ {
+  "code": "schema.d1.agent_reports.alter_table_add_column_linked_job_run_id",
+  "table": "agent_reports",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_reports ADD COLUMN linked_job_run_id TEXT",
+  "kind": "schema",
+  "version": 59
+ },
+ {
+  "code": "schema.d1.agent_reports.alter_table_add_column_user_login",
+  "table": "agent_reports",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_reports ADD COLUMN user_login TEXT",
+  "kind": "schema",
+  "version": 60
+ },
+ {
+  "code": "schema.d1.agent_reports.alter_table_add_column_body_r2_key",
+  "table": "agent_reports",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_reports ADD COLUMN body_r2_key TEXT",
+  "kind": "schema",
+  "version": 60
+ },
+ {
+  "code": "schema.d1.agent_reports.create_index_agent_reports_tenant_user_idx",
+  "table": "agent_reports",
+  "index": "agent_reports_tenant_user_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_reports_tenant_user_idx\n  ON agent_reports (tenant_id, user_login, created_at_ms DESC)",
+  "kind": "schema",
+  "version": 60
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_schedule_id",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_schedule_id TEXT",
+  "kind": "schema",
+  "version": 61
+ },
+ {
+  "code": "schema.d1.agent_offer_suppressions.create_table",
+  "table": "agent_offer_suppressions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_offer_suppressions (\n  login TEXT NOT NULL,\n  trigger TEXT NOT NULL,\n  suppressed_until_ms INTEGER NOT NULL,\n  dismissed_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (login, trigger)\n)",
+  "kind": "schema",
+  "version": 62
+ },
+ {
+  "code": "schema.d1.agent_products.alter_table_add_column_rank",
+  "table": "agent_products",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_products ADD COLUMN rank INTEGER",
+  "kind": "schema",
+  "version": 62
+ },
+ {
+  "code": "seed.d1.agent_products.update_free_rank",
+  "table": "agent_products",
+  "index": null,
+  "constraint": null,
+  "statement": "UPDATE agent_products SET rank = 1 WHERE id = 'prod-free'",
+  "kind": "seed",
+  "version": 62
+ },
+ {
+  "code": "schema.d1.agent_runs_pack_versions.create_table",
+  "table": "agent_runs_pack_versions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_runs_pack_versions (\n  id TEXT PRIMARY KEY,\n  product_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  segment TEXT NOT NULL,\n  runs INTEGER NOT NULL,\n  price_usd REAL NOT NULL,\n  approval_status TEXT NOT NULL,\n  approved_by TEXT,\n  approved_at_ms INTEGER,\n  active INTEGER NOT NULL DEFAULT 1,\n  effective_from_ms INTEGER NOT NULL,\n  effective_to_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 63
+ },
+ {
+  "code": "schema.d1.agent_runs_pack_balances.create_table",
+  "table": "agent_runs_pack_balances",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_runs_pack_balances (\n  login TEXT PRIMARY KEY,\n  runs_remaining INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 63
+ },
+ {
+  "code": "schema.d1.agent_runs_pack_drafts.create_table",
+  "table": "agent_runs_pack_drafts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_runs_pack_drafts (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  email TEXT NOT NULL,\n  version_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  runs INTEGER NOT NULL,\n  price_usd REAL NOT NULL,\n  rail TEXT NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  credited_at_ms INTEGER,\n  payment_intent_id TEXT,\n  checkout_session_id TEXT,\n  challenge_nonce TEXT\n)",
+  "kind": "schema",
+  "version": 63
+ },
+ {
+  "code": "schema.d1.agent_free_access_grants.create_table",
+  "table": "agent_free_access_grants",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_free_access_grants (\n  id TEXT PRIMARY KEY,\n  login TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  granted_by TEXT NOT NULL,\n  granted_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  revoked_at_ms INTEGER,\n  reason TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 64
+ },
+ {
+  "code": "schema.d1.agent_free_access_grants.create_index_agent_free_access_grants_login_idx",
+  "table": "agent_free_access_grants",
+  "index": "agent_free_access_grants_login_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_free_access_grants_login_idx ON agent_free_access_grants (login)",
+  "kind": "schema",
+  "version": 64
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_async_job_id",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_async_job_id TEXT",
+  "kind": "schema",
+  "version": 65
+ },
+ {
+  "code": "schema.d1.agent_referral_code_rules.create_table",
+  "table": "agent_referral_code_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referral_code_rules (\n  id TEXT PRIMARY KEY,\n  product_id TEXT NOT NULL,\n  issuer TEXT NOT NULL,\n  runs_per_code INTEGER NOT NULL,\n  reusable INTEGER NOT NULL,\n  expiry_days INTEGER,\n  attribution_mode TEXT NOT NULL,\n  max_redemptions_per_code INTEGER,\n  max_redemptions_per_login INTEGER,\n  global_cap INTEGER,\n  redemption_count INTEGER NOT NULL DEFAULT 0,\n  active INTEGER NOT NULL DEFAULT 0,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  UNIQUE (product_id, issuer)\n)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_referral_codes.create_table",
+  "table": "agent_referral_codes",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referral_codes (\n  id TEXT PRIMARY KEY,\n  code_hash TEXT NOT NULL UNIQUE,\n  display_prefix TEXT NOT NULL,\n  rule_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  issuer_login TEXT NOT NULL,\n  issuer_kind TEXT NOT NULL,\n  referrer_user_id TEXT,\n  tenant_scope TEXT,\n  runs INTEGER NOT NULL,\n  reusable INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  revoked_at_ms INTEGER,\n  redemption_count INTEGER NOT NULL DEFAULT 0,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_referral_codes.create_index_agent_referral_codes_rule_idx",
+  "table": "agent_referral_codes",
+  "index": "agent_referral_codes_rule_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_referral_codes_rule_idx ON agent_referral_codes (rule_id)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_referral_codes.create_index_agent_referral_codes_issuer_idx",
+  "table": "agent_referral_codes",
+  "index": "agent_referral_codes_issuer_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_referral_codes_issuer_idx ON agent_referral_codes (issuer_login)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_code_redemptions.create_table",
+  "table": "agent_code_redemptions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_code_redemptions (\n  id TEXT PRIMARY KEY,\n  code_id TEXT NOT NULL,\n  redeemer_login TEXT NOT NULL,\n  redeemer_tenant_id TEXT NOT NULL,\n  product_id TEXT NOT NULL,\n  runs_granted INTEGER NOT NULL,\n  attribution_written INTEGER NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_code_redemptions.create_index_agent_code_redemptions_code_login_idx",
+  "table": "agent_code_redemptions",
+  "index": "agent_code_redemptions_code_login_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_code_redemptions_code_login_idx ON agent_code_redemptions (code_id, redeemer_login)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_code_redemptions.create_index_agent_code_redemptions_login_idx",
+  "table": "agent_code_redemptions",
+  "index": "agent_code_redemptions_login_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_code_redemptions_login_idx ON agent_code_redemptions (redeemer_login, created_at_ms)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_code_redemption_counts.create_table",
+  "table": "agent_code_redemption_counts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_code_redemption_counts (\n  code_id TEXT NOT NULL,\n  redeemer_login TEXT NOT NULL,\n  redemption_count INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (code_id, redeemer_login)\n)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.agent_code_run_balances.create_table",
+  "table": "agent_code_run_balances",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_code_run_balances (\n  login TEXT PRIMARY KEY,\n  runs_remaining INTEGER NOT NULL DEFAULT 0,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 66
+ },
+ {
+  "code": "seed.d1.agent_referral_code_rules.insert_default_rules",
+  "table": "agent_referral_code_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO agent_referral_code_rules (id, product_id, issuer, runs_per_code, reusable, expiry_days, attribution_mode, max_redemptions_per_code, max_redemptions_per_login, global_cap, redemption_count, active, created_at_ms, updated_at_ms)\n  VALUES\n    ('coderule-seed-prod-per-run-stock', 'prod-per-run-stock', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0),\n    ('coderule-seed-prod-per-run-goal', 'prod-per-run-goal', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0),\n    ('coderule-seed-prod-per-run-options', 'prod-per-run-options', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0),\n    ('coderule-seed-prod-per-run-strategy', 'prod-per-run-strategy', 'platform_admin', 5, 0, 30, 'ledger', 1, 1, NULL, 0, 0, 0, 0)",
+  "kind": "seed",
+  "version": 66
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_workflow_instance_id",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_workflow_instance_id TEXT",
+  "kind": "schema",
+  "version": 67
+ },
+ {
+  "code": "schema.d1.agent_user_profiles.alter_table_add_column_email",
+  "table": "agent_user_profiles",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_user_profiles ADD COLUMN email TEXT",
+  "kind": "schema",
+  "version": 68
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_expiry_period_ms",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN expiry_period_ms INTEGER NOT NULL DEFAULT 7776000000",
+  "kind": "schema",
+  "version": 69
+ },
+ {
+  "code": "schema.d1.otel_config_overrides.create_table",
+  "table": "otel_config_overrides",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS otel_config_overrides (\n  config_key TEXT NOT NULL,\n  value_json TEXT,\n  version INTEGER NOT NULL,\n  updated_by TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  reason TEXT NOT NULL,\n  PRIMARY KEY (config_key, version)\n)",
+  "kind": "schema",
+  "version": 70
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_kind",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_kind TEXT",
+  "kind": "schema",
+  "version": 71
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_origin_id",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_origin_id TEXT",
+  "kind": "schema",
+  "version": 71
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_kind",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN kind TEXT",
+  "kind": "schema",
+  "version": 72
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_origin_run_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN origin_run_id TEXT",
+  "kind": "schema",
+  "version": 72
+ },
+ {
+  "code": "schema.d1.job_run_records.create_index_job_run_records_recent_idx",
+  "table": "job_run_records",
+  "index": "job_run_records_recent_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS job_run_records_recent_idx ON job_run_records (started DESC, id DESC)",
+  "kind": "schema",
+  "version": 73
+ },
+ {
+  "code": "schema.d1.job_pipeline_definition_versions.create_table",
+  "table": "job_pipeline_definition_versions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_pipeline_definition_versions (\n      id TEXT PRIMARY KEY,\n      job_id TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      definition_json TEXT NOT NULL,\n      updated_at TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 74
+ },
+ {
+  "code": "seed.d1.job_pipeline_definition_versions.backfill_from_definitions",
+  "table": "job_pipeline_definition_versions",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) SELECT job_id || ':' || version, job_id, version, definition_json, updated_at FROM job_pipeline_definitions",
+  "kind": "seed",
+  "version": 74
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_definition_version",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_definition_version INTEGER",
+  "kind": "schema",
+  "version": 75
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_definition_version",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN definition_version INTEGER",
+  "kind": "schema",
+  "version": 76
+ },
+ {
+  "code": "schema.d1.agent_usage_events.create_table",
+  "table": "agent_usage_events",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_usage_events (\n  id TEXT PRIMARY KEY,\n  user_login TEXT NOT NULL,\n  run_id TEXT NOT NULL,\n  category TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  detail_json TEXT,\n  tenant_id TEXT,\n  source_instance TEXT,\n  projected_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 77
+ },
+ {
+  "code": "schema.d1.agent_usage_events.create_index_agent_usage_events_tenant_idx",
+  "table": "agent_usage_events",
+  "index": "agent_usage_events_tenant_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_usage_events_tenant_idx\n  ON agent_usage_events (tenant_id, created_at DESC)",
+  "kind": "schema",
+  "version": 77
+ },
+ {
+  "code": "schema.d1.agent_usage_events.create_index_agent_usage_events_user_idx",
+  "table": "agent_usage_events",
+  "index": "agent_usage_events_user_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_usage_events_user_idx\n  ON agent_usage_events (user_login, created_at DESC)",
+  "kind": "schema",
+  "version": 77
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_turn_step_timeout_ms",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN turn_step_timeout_ms INTEGER",
+  "kind": "schema",
+  "version": 78
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_slo_uptime_target_ratio",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN slo_uptime_target_ratio REAL",
+  "kind": "schema",
+  "version": 79
+ },
+ {
+  "code": "schema.d1.agent_tenant_settings.alter_table_add_column_slo_p95_latency_max_ms",
+  "table": "agent_tenant_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_tenant_settings ADD COLUMN slo_p95_latency_max_ms INTEGER",
+  "kind": "schema",
+  "version": 79
+ },
+ {
+  "code": "schema.d1.agent_screener_task_entries.create_table",
+  "table": "agent_screener_task_entries",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_screener_task_entries (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 80
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_tenant_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN tenant_id TEXT",
+  "kind": "schema",
+  "version": 81
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_projected_at_ms",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN projected_at_ms INTEGER",
+  "kind": "schema",
+  "version": 81
+ },
+ {
+  "code": "schema.d1.job_run_records.create_unique_index_job_run_records_identity_idx",
+  "table": "job_run_records",
+  "index": "job_run_records_identity_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS job_run_records_identity_idx ON job_run_records (job_id, started, finished)",
+  "kind": "schema",
+  "version": 81
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN extension_days INTEGER NOT NULL DEFAULT 7",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_referred_trial_days",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN referred_trial_days INTEGER NOT NULL DEFAULT 14",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_max_extensions_per_day",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN max_extensions_per_day INTEGER NOT NULL DEFAULT 3",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_max_extensions_per_month",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN max_extensions_per_month INTEGER NOT NULL DEFAULT 10",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_referral_trial_plan_id",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN referral_trial_plan_id TEXT",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_rules.alter_table_add_column_share_message_template",
+  "table": "agent_referral_rules",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_referral_rules ADD COLUMN share_message_template TEXT NOT NULL DEFAULT 'Join me on OpenAIMP \u2014 sign up with my link and get a {trialDays}-day free trial of the paid tier, plus free runs every month: {link}'",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_trial_extensions.create_table",
+  "table": "agent_referral_trial_extensions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_referral_trial_extensions (\n  id TEXT PRIMARY KEY,\n  referrer_user_id TEXT NOT NULL,\n  referred_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  days_granted INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  subscription_id TEXT,\n  granted_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  applied_at_ms INTEGER,\n  consumed_at_ms INTEGER\n)",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_trial_extensions.create_index_agent_referral_trial_extensions_referrer_idx",
+  "table": "agent_referral_trial_extensions",
+  "index": "agent_referral_trial_extensions_referrer_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_referral_trial_extensions_referrer_idx ON agent_referral_trial_extensions (referrer_user_id, granted_at_ms)",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.agent_referral_trial_extensions.create_index_agent_referral_trial_extensions_referred_idx",
+  "table": "agent_referral_trial_extensions",
+  "index": "agent_referral_trial_extensions_referred_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_referral_trial_extensions_referred_idx ON agent_referral_trial_extensions (referred_user_id)",
+  "kind": "schema",
+  "version": 82
+ },
+ {
+  "code": "schema.d1.job_stage_events.create_table",
+  "table": "job_stage_events",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS job_stage_events (\n      id INTEGER PRIMARY KEY AUTOINCREMENT,\n      event_key TEXT NOT NULL UNIQUE,\n      claim_key TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      job_id TEXT NOT NULL,\n      stage_id TEXT NOT NULL,\n      unit_id TEXT,\n      action TEXT NOT NULL,\n      at TEXT NOT NULL,\n      started_at TEXT,\n      ended_at TEXT,\n      detail TEXT,\n      stage_status TEXT,\n      duration_ms INTEGER,\n      unit_count INTEGER,\n      failed_unit_count INTEGER,\n      result_ref TEXT,\n      definition_version INTEGER,\n      tenant_id TEXT\n    )",
+  "kind": "schema",
+  "version": 83
+ },
+ {
+  "code": "schema.d1.job_stage_events.create_unique_index_job_stage_events_run_stage_idx",
+  "table": "job_stage_events",
+  "index": "job_stage_events_run_stage_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS job_stage_events_run_stage_idx\n      ON job_stage_events (run_id, stage_id)",
+  "kind": "schema",
+  "version": 83
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_account_type",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN account_type TEXT",
+  "kind": "schema",
+  "version": 84
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_account_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN account_id TEXT",
+  "kind": "schema",
+  "version": 84
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_binding_scope",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN binding_scope TEXT",
+  "kind": "schema",
+  "version": 84
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_binding_source",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN binding_source TEXT",
+  "kind": "schema",
+  "version": 84
+ },
+ {
+  "code": "schema.d1.job_run_records.create_index_job_run_records_binding_idx",
+  "table": "job_run_records",
+  "index": "job_run_records_binding_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS job_run_records_binding_idx ON job_run_records (account_id, started DESC, id DESC)",
+  "kind": "schema",
+  "version": 84
+ },
+ {
+  "code": "schema.d1.agent_nav_presets.create_table",
+  "table": "agent_nav_presets",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_nav_presets (\n      id TEXT PRIMARY KEY,\n      user_id TEXT NOT NULL,\n      name TEXT NOT NULL,\n      map_json TEXT NOT NULL,\n      created_at_ms INTEGER NOT NULL,\n      updated_at_ms INTEGER NOT NULL\n    )",
+  "kind": "schema",
+  "version": 85
+ },
+ {
+  "code": "schema.d1.agent_nav_presets.create_unique_index_agent_nav_presets_user_name_idx",
+  "table": "agent_nav_presets",
+  "index": "agent_nav_presets_user_name_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_nav_presets_user_name_idx\n      ON agent_nav_presets (user_id, name)",
+  "kind": "schema",
+  "version": 85
+ },
+ {
+  "code": "schema.d1.agent_nav_presets.create_index_agent_nav_presets_user_idx",
+  "table": "agent_nav_presets",
+  "index": "agent_nav_presets_user_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_nav_presets_user_idx\n      ON agent_nav_presets (user_id, updated_at_ms DESC)",
+  "kind": "schema",
+  "version": 85
+ },
+ {
+  "code": "schema.d1.agent_nav_preset_state.create_table",
+  "table": "agent_nav_preset_state",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_nav_preset_state (\n      user_id TEXT PRIMARY KEY,\n      active_preset_id TEXT,\n      map_json TEXT,\n      updated_at_ms INTEGER NOT NULL\n    )",
+  "kind": "schema",
+  "version": 85
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_coded_error",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN coded_error TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_origin",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN origin TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_scanned",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN scanned INTEGER",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_matched",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN matched INTEGER",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_delivery_states_json",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN delivery_states_json TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_pdf_key",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN pdf_key TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_xlsx_key",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN xlsx_key TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_csv_key",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN csv_key TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_report_url",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN report_url TEXT",
+  "kind": "schema",
+  "version": 86
+ },
+ {
+  "code": "schema.d1.agent_nav_tenant_allowances.create_table",
+  "table": "agent_nav_tenant_allowances",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_nav_tenant_allowances (\n      tenant_id TEXT PRIMARY KEY,\n      allowed_ids_json TEXT NOT NULL,\n      updated_at_ms INTEGER NOT NULL,\n      updated_by TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 87
+ },
+ {
+  "code": "schema.d1.agent_nav_user_allowlists.create_table",
+  "table": "agent_nav_user_allowlists",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_nav_user_allowlists (\n      user_id TEXT PRIMARY KEY,\n      tenant_id TEXT,\n      allowed_ids_json TEXT NOT NULL,\n      saved_presets_allowed INTEGER NOT NULL,\n      updated_at_ms INTEGER NOT NULL,\n      updated_by TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 87
+ },
+ {
+  "code": "schema.d1.agent_nav_user_allowlists.create_index_agent_nav_user_allowlists_tenant_idx",
+  "table": "agent_nav_user_allowlists",
+  "index": "agent_nav_user_allowlists_tenant_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_nav_user_allowlists_tenant_idx\n      ON agent_nav_user_allowlists (tenant_id)",
+  "kind": "schema",
+  "version": 87
+ },
+ {
+  "code": "schema.d1.agent_nav_persona_defaults.create_table",
+  "table": "agent_nav_persona_defaults",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_nav_persona_defaults (\n      persona TEXT PRIMARY KEY,\n      preset_key TEXT NOT NULL,\n      updated_at_ms INTEGER NOT NULL,\n      updated_by TEXT NOT NULL\n    )",
+  "kind": "schema",
+  "version": 87
+ },
+ {
+  "code": "schema.d1.agent_user_profiles.alter_table_rename_to_agent_user_profiles_legacy",
+  "table": "agent_user_profiles",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE agent_user_profiles RENAME TO agent_user_profiles_legacy",
+  "kind": "schema",
+  "version": 88
+ },
+ {
+  "code": "schema.d1.agent_user_profiles.create_table_m0088",
+  "table": "agent_user_profiles",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE agent_user_profiles (\n  user_login TEXT NOT NULL,\n  display_name TEXT,\n  phone TEXT,\n  email TEXT,\n  updated_at_ms INTEGER NOT NULL,\n  internal_user_id TEXT,\n  tenant_id TEXT,\n  idp_issuer TEXT,\n  idp_attributes_json TEXT,\n  provenance_json TEXT,\n  idp_updated_at_ms INTEGER,\n  PRIMARY KEY (internal_user_id, tenant_id)\n)",
+  "kind": "schema",
+  "version": 88
+ },
+ {
+  "code": "seed.d1.agent_user_profiles.insert_from_legacy",
+  "table": "agent_user_profiles",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT INTO agent_user_profiles (user_login, display_name, phone, email, updated_at_ms, internal_user_id, tenant_id, idp_issuer, idp_attributes_json, provenance_json, idp_updated_at_ms)\n  SELECT user_login, display_name, phone, email, updated_at_ms, NULL, NULL, NULL, NULL, NULL, NULL\n  FROM agent_user_profiles_legacy",
+  "kind": "seed",
+  "version": 88
+ },
+ {
+  "code": "schema.d1.agent_user_profiles_legacy.drop_table",
+  "table": "agent_user_profiles_legacy",
+  "index": null,
+  "constraint": null,
+  "statement": "DROP TABLE agent_user_profiles_legacy",
+  "kind": "schema",
+  "version": 88
+ },
+ {
+  "code": "schema.d1.agent_user_profiles.create_unique_index_agent_user_profiles_login_tenant_idx",
+  "table": "agent_user_profiles",
+  "index": "agent_user_profiles_login_tenant_idx",
+  "constraint": null,
+  "statement": "CREATE UNIQUE INDEX IF NOT EXISTS agent_user_profiles_login_tenant_idx\n      ON agent_user_profiles (user_login, tenant_id)",
+  "kind": "schema",
+  "version": 88
+ },
+ {
+  "code": "schema.d1.agent_identity_attribute_index.create_table",
+  "table": "agent_identity_attribute_index",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_identity_attribute_index (\n  tenant_id TEXT NOT NULL,\n  attribute_name TEXT NOT NULL,\n  attribute_value_normalized TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  source TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (tenant_id, attribute_name, attribute_value_normalized, internal_user_id)\n)",
+  "kind": "schema",
+  "version": 88
+ },
+ {
+  "code": "schema.d1.mas_events.create_table",
+  "table": "mas_events",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS mas_events (\n  id TEXT PRIMARY KEY,\n  session_id TEXT NOT NULL,\n  type TEXT NOT NULL,\n  agent TEXT NOT NULL,\n  payload TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  previous_event_hash TEXT,\n  event_hash TEXT,\n  platform_id TEXT,\n  tenant_id TEXT,\n  principal_id TEXT,\n  correlation_id TEXT,\n  trace_id TEXT\n)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.mas_events.create_index_idx_mas_events_created",
+  "table": "mas_events",
+  "index": "idx_mas_events_created",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_events_created ON mas_events(created_at, id)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.mas_events.create_index_idx_mas_events_session_type",
+  "table": "mas_events",
+  "index": "idx_mas_events_session_type",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_events_session_type ON mas_events(session_id, type, created_at DESC)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.mas_events.create_index_idx_mas_events_tenant_created",
+  "table": "mas_events",
+  "index": "idx_mas_events_tenant_created",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_events_tenant_created ON mas_events(tenant_id, created_at DESC)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.mas_events.create_index_idx_mas_events_principal_created",
+  "table": "mas_events",
+  "index": "idx_mas_events_principal_created",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_events_principal_created ON mas_events(principal_id, created_at DESC)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.mas_events.create_index_idx_mas_events_type_created",
+  "table": "mas_events",
+  "index": "idx_mas_events_type_created",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_events_type_created ON mas_events(type, created_at DESC)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.mas_events.create_index_idx_mas_events_correlation",
+  "table": "mas_events",
+  "index": "idx_mas_events_correlation",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_events_correlation ON mas_events(correlation_id)",
+  "kind": "schema",
+  "version": 89
+ },
+ {
+  "code": "schema.d1.job_pipeline_instances.alter_table_add_column_run_provenance_json",
+  "table": "job_pipeline_instances",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_pipeline_instances ADD COLUMN run_provenance_json TEXT",
+  "kind": "schema",
+  "version": 90
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_broker_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN broker_id TEXT",
+  "kind": "schema",
+  "version": 91
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_data_provider_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN data_provider_id TEXT",
+  "kind": "schema",
+  "version": 91
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_mode",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN mode TEXT",
+  "kind": "schema",
+  "version": 91
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_mode_source",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN mode_source TEXT",
+  "kind": "schema",
+  "version": 91
+ },
+ {
+  "code": "schema.d1.unified_schedules.create_table",
+  "table": "unified_schedules",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS unified_schedules (\n  id TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  state TEXT NOT NULL,\n  callback TEXT,\n  operation TEXT,\n  definition_json TEXT NOT NULL,\n  owner_login TEXT,\n  provenance_json TEXT,\n  alarm_id TEXT,\n  paused_at TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 92
+ },
+ {
+  "code": "schema.d1.unified_schedules.create_index_unified_schedules_kind_idx",
+  "table": "unified_schedules",
+  "index": "unified_schedules_kind_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS unified_schedules_kind_idx ON unified_schedules (kind, created_at ASC, id ASC)",
+  "kind": "schema",
+  "version": 92
+ },
+ {
+  "code": "schema.d1.unified_schedules.create_index_unified_schedules_state_idx",
+  "table": "unified_schedules",
+  "index": "unified_schedules_state_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS unified_schedules_state_idx ON unified_schedules (state, created_at ASC, id ASC)",
+  "kind": "schema",
+  "version": 92
+ },
+ {
+  "code": "schema.d1.unified_schedules.create_index_unified_schedules_created_idx",
+  "table": "unified_schedules",
+  "index": "unified_schedules_created_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS unified_schedules_created_idx ON unified_schedules (created_at ASC, id ASC)",
+  "kind": "schema",
+  "version": 92
+ },
+ {
+  "code": "seed.d1.unified_schedules.insert_builtin_goals",
+  "table": "unified_schedules",
+  "index": null,
+  "constraint": null,
+  "statement": "INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, definition_json, owner_login, provenance_json, alarm_id, paused_at, created_at, updated_at) VALUES ('daily-qa-sweep', 'goal', 'active', NULL, 'qa.run_sweep', '{\"budgetCents\":500,\"cron\":\"0 6 * * *\",\"enabled\":true,\"id\":\"daily-qa-sweep\",\"name\":\"Daily QA sweep\",\"operation\":\"qa.run_sweep\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('opportunity-hunt', 'goal', 'active', NULL, 'search.opportunity_hunt', '{\"budgetCents\":1000,\"cron\":\"0 7 * * *\",\"enabled\":true,\"id\":\"opportunity-hunt\",\"name\":\"Opportunity hunt\",\"operation\":\"search.opportunity_hunt\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('daily-social-post', 'goal', 'paused', NULL, 'social.publish', '{\"budgetCents\":1,\"cron\":\"0 9 * * 1-5\",\"enabled\":false,\"id\":\"daily-social-post\",\"name\":\"Daily social post\",\"operation\":\"social.publish\",\"timeZone\":\"America/New_York\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-daily-rollup', 'goal', 'active', NULL, 'resource.rollup_daily', '{\"budgetCents\":1,\"cron\":\"30 1 * * *\",\"enabled\":true,\"id\":\"resource-daily-rollup\",\"name\":\"SessionStore daily resource rollup\",\"operation\":\"resource.rollup_daily\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-cap-alert', 'goal', 'active', NULL, 'resource.cap_alert', '{\"budgetCents\":1,\"cron\":\"0 0 * * *\",\"enabled\":true,\"id\":\"resource-cap-alert\",\"name\":\"SessionStore 70% cap alert\",\"operation\":\"resource.cap_alert\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('resource-dashboard-comparison', 'goal', 'active', NULL, 'resource.dashboard_comparison', '{\"budgetCents\":1,\"cron\":\"0 2 * * *\",\"enabled\":true,\"id\":\"resource-dashboard-comparison\",\"name\":\"SessionStore dashboard comparison\",\"operation\":\"resource.dashboard_comparison\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z'), ('autopilot-monthly-evaluation', 'goal', 'active', NULL, 'autopilot.evaluate', '{\"budgetCents\":1,\"cron\":\"0 9 1 * *\",\"enabled\":true,\"id\":\"autopilot-monthly-evaluation\",\"name\":\"Autopilot monthly evaluation\",\"operation\":\"autopilot.evaluate\",\"timeZone\":\"UTC\"}', NULL, NULL, NULL, NULL, '2026-11-25T00:00:00.000Z', '2026-11-25T00:00:00.000Z')",
+  "kind": "seed",
+  "version": 92
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_platform_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN platform_id TEXT",
+  "kind": "schema",
+  "version": 93
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_user_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN user_id TEXT",
+  "kind": "schema",
+  "version": 93
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_session_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN session_id TEXT",
+  "kind": "schema",
+  "version": 93
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_correlation_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN correlation_id TEXT",
+  "kind": "schema",
+  "version": 93
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_trace_id",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN trace_id TEXT",
+  "kind": "schema",
+  "version": 93
+ },
+ {
+  "code": "schema.d1.agent_tenant_projection_carriers.drop_table",
+  "table": "agent_tenant_projection_carriers",
+  "index": null,
+  "constraint": null,
+  "statement": "DROP TABLE IF EXISTS agent_tenant_projection_carriers",
+  "kind": "schema",
+  "version": 93
+ },
+ {
+  "code": "schema.d1.strategies.create_table",
+  "table": "strategies",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS strategies (\n  id TEXT PRIMARY KEY,\n  kind TEXT NOT NULL,\n  name TEXT NOT NULL,\n  status TEXT NOT NULL,\n  definition_json TEXT NOT NULL,\n  gates_json TEXT NOT NULL,\n  owner TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 94
+ },
+ {
+  "code": "schema.d1.strategies.create_index_strategies_kind_status_idx",
+  "table": "strategies",
+  "index": "strategies_kind_status_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS strategies_kind_status_idx ON strategies (kind, status, created_at ASC, id ASC)",
+  "kind": "schema",
+  "version": 94
+ },
+ {
+  "code": "schema.d1.strategy_versions.create_table",
+  "table": "strategy_versions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS strategy_versions (\n  strategy_id TEXT NOT NULL,\n  version INTEGER NOT NULL,\n  definition_json TEXT NOT NULL,\n  gates_json TEXT NOT NULL,\n  status TEXT NOT NULL,\n  change_reason TEXT,\n  created_by TEXT,\n  created_at TEXT NOT NULL,\n  PRIMARY KEY (strategy_id, version)\n)",
+  "kind": "schema",
+  "version": 94
+ },
+ {
+  "code": "schema.d1.strategy_usage.create_table",
+  "table": "strategy_usage",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS strategy_usage (\n  strategy_id TEXT NOT NULL,\n  strategy_version INTEGER NOT NULL,\n  run_ref TEXT NOT NULL,\n  tenant_id TEXT,\n  used_at TEXT NOT NULL,\n  PRIMARY KEY (strategy_id, strategy_version, run_ref)\n)",
+  "kind": "schema",
+  "version": 94
+ },
+ {
+  "code": "schema.d1.strategy_usage.create_index_strategy_usage_run_ref_idx",
+  "table": "strategy_usage",
+  "index": "strategy_usage_run_ref_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS strategy_usage_run_ref_idx ON strategy_usage (run_ref, strategy_id)",
+  "kind": "schema",
+  "version": 94
+ },
+ {
+  "code": "schema.d1.strategy_usage.create_index_strategy_usage_strategy_used_idx",
+  "table": "strategy_usage",
+  "index": "strategy_usage_strategy_used_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS strategy_usage_strategy_used_idx ON strategy_usage (strategy_id, used_at ASC)",
+  "kind": "schema",
+  "version": 94
+ },
+ {
+  "code": "schema.d1.agent_mcp_settings.create_table",
+  "table": "agent_mcp_settings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_mcp_settings (\n  scope_id TEXT NOT NULL,\n  setting_key TEXT NOT NULL,\n  setting_value TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT,\n  PRIMARY KEY (scope_id, setting_key)\n)",
+  "kind": "schema",
+  "version": 95
+ },
+ {
+  "code": "schema.d1.agent_mcp_jobs.create_table",
+  "table": "agent_mcp_jobs",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_mcp_jobs (\n  id TEXT PRIMARY KEY,\n  owner_login TEXT NOT NULL,\n  tenant_id TEXT,\n  receipt_hash TEXT,\n  capability TEXT NOT NULL,\n  tool_name TEXT NOT NULL,\n  status TEXT NOT NULL,\n  payload_json TEXT NOT NULL,\n  result_json TEXT,\n  error_text TEXT,\n  traceparent TEXT,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 95
+ },
+ {
+  "code": "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_owner_created_idx",
+  "table": "agent_mcp_jobs",
+  "index": "agent_mcp_jobs_owner_created_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_mcp_jobs_owner_created_idx\n  ON agent_mcp_jobs (owner_login, created_at_ms DESC)",
+  "kind": "schema",
+  "version": 95
+ },
+ {
+  "code": "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_receipt_created_idx",
+  "table": "agent_mcp_jobs",
+  "index": "agent_mcp_jobs_receipt_created_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS agent_mcp_jobs_receipt_created_idx\n  ON agent_mcp_jobs (receipt_hash, created_at_ms DESC)",
+  "kind": "schema",
+  "version": 95
+ },
+ {
+  "code": "schema.d1.iaaa_sessions.create_table",
+  "table": "iaaa_sessions",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_sessions (\n  id TEXT PRIMARY KEY,\n  internal_user_id TEXT,\n  tenant_id TEXT,\n  provider_issuer TEXT,\n  provider_subject TEXT,\n  login TEXT,\n  created_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER NOT NULL,\n  last_activity_at_ms INTEGER,\n  status TEXT NOT NULL,\n  revoked_at_ms INTEGER,\n  revoked_reason TEXT,\n  session_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.iaaa_sessions.create_index_iaaa_sessions_internal_user_id_idx",
+  "table": "iaaa_sessions",
+  "index": "iaaa_sessions_internal_user_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_sessions_internal_user_id_idx\n  ON iaaa_sessions (internal_user_id)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.iaaa_identity_bindings.create_table",
+  "table": "iaaa_identity_bindings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_identity_bindings (\n  issuer TEXT NOT NULL,\n  subject TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (issuer, subject)\n)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.iaaa_identity_bindings.create_index_iaaa_identity_bindings_internal_user_id_idx",
+  "table": "iaaa_identity_bindings",
+  "index": "iaaa_identity_bindings_internal_user_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_identity_bindings_internal_user_id_idx\n  ON iaaa_identity_bindings (internal_user_id)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.iaaa_identity_aliases.create_table",
+  "table": "iaaa_identity_aliases",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_identity_aliases (\n  alias_key TEXT PRIMARY KEY,\n  internal_user_id TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.iaaa_identity_aliases.create_index_iaaa_identity_aliases_internal_user_id_idx",
+  "table": "iaaa_identity_aliases",
+  "index": "iaaa_identity_aliases_internal_user_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_identity_aliases_internal_user_id_idx\n  ON iaaa_identity_aliases (internal_user_id)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.iaaa_user_login_counts.create_table",
+  "table": "iaaa_user_login_counts",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_user_login_counts (\n  internal_user_id TEXT PRIMARY KEY,\n  total_logins INTEGER NOT NULL,\n  total_sessions INTEGER NOT NULL,\n  active_sessions INTEGER NOT NULL,\n  last_login_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 96
+ },
+ {
+  "code": "schema.d1.mas_delivery_claims.create_table",
+  "table": "mas_delivery_claims",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS mas_delivery_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)",
+  "kind": "schema",
+  "version": 97
+ },
+ {
+  "code": "schema.d1.user_request_quota_charges.create_table",
+  "table": "user_request_quota_charges",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS user_request_quota_charges (\n      tenant_id TEXT NOT NULL,\n      user_login TEXT NOT NULL,\n      window_kind TEXT NOT NULL,\n      window_key TEXT NOT NULL,\n      kind TEXT NOT NULL,\n      run_id TEXT NOT NULL,\n      charged_at INTEGER NOT NULL,\n      PRIMARY KEY (tenant_id, user_login, window_kind, window_key, run_id)\n    )",
+  "kind": "schema",
+  "version": 97
+ },
+ {
+  "code": "schema.d1.user_request_quota_overrides.create_table",
+  "table": "user_request_quota_overrides",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS user_request_quota_overrides (\n      id TEXT NOT NULL PRIMARY KEY,\n      tenant_id TEXT NOT NULL,\n      user_login TEXT NOT NULL,\n      window_kind TEXT NOT NULL,\n      window_key TEXT NOT NULL,\n      extra_runs INTEGER NOT NULL,\n      granted_by TEXT NOT NULL,\n      reason TEXT NOT NULL,\n      created_ms INTEGER NOT NULL,\n      expires_ms INTEGER\n    )",
+  "kind": "schema",
+  "version": 97
+ },
+ {
+  "code": "schema.d1.user_request_quota_overrides.create_index_user_request_quota_overrides_scope_idx",
+  "table": "user_request_quota_overrides",
+  "index": "user_request_quota_overrides_scope_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS user_request_quota_overrides_scope_idx\n  ON user_request_quota_overrides (tenant_id, user_login, window_kind, window_key)",
+  "kind": "schema",
+  "version": 97
+ },
+ {
+  "code": "schema.d1.account_bindings.create_table",
+  "table": "account_bindings",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS account_bindings (\n  user_login TEXT NOT NULL,\n  broker TEXT NOT NULL,\n  mode TEXT NOT NULL,\n  account_type TEXT NOT NULL,\n  scope TEXT NOT NULL,\n  account_id TEXT NOT NULL,\n  account_name TEXT,\n  updated_at TEXT NOT NULL,\n  updated_by TEXT NOT NULL,\n  PRIMARY KEY (user_login, broker, mode, account_type, scope)\n)",
+  "kind": "schema",
+  "version": 98
+ },
+ {
+  "code": "schema.d1.account_binding_registries.create_table",
+  "table": "account_binding_registries",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS account_binding_registries (\n  user_login TEXT PRIMARY KEY,\n  registry_json TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL,\n  updated_by TEXT\n)",
+  "kind": "schema",
+  "version": 98
+ },
+ {
+  "code": "schema.d1.mas_opportunity_scans.create_table",
+  "table": "mas_opportunity_scans",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS mas_opportunity_scans (\n  id TEXT PRIMARY KEY,\n  generated_at TEXT NOT NULL,\n  mode TEXT NOT NULL,\n  model_version TEXT NOT NULL,\n  user_login TEXT,\n  schedule_id TEXT,\n  async_job_id TEXT,\n  workflow_id TEXT,\n  summary_json TEXT NOT NULL,\n  result_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 99
+ },
+ {
+  "code": "schema.d1.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at",
+  "table": "mas_opportunity_scans",
+  "index": "idx_mas_opportunity_scans_generated_at",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_opportunity_scans_generated_at ON mas_opportunity_scans (generated_at DESC)",
+  "kind": "schema",
+  "version": 99
+ },
+ {
+  "code": "schema.d1.mas_discovery_runs.create_table",
+  "table": "mas_discovery_runs",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS mas_discovery_runs (\n  id TEXT PRIMARY KEY,\n  created_at TEXT NOT NULL,\n  status TEXT NOT NULL,\n  user_login TEXT,\n  summary_json TEXT NOT NULL,\n  run_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 100
+ },
+ {
+  "code": "schema.d1.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at",
+  "table": "mas_discovery_runs",
+  "index": "idx_mas_discovery_runs_created_at",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS idx_mas_discovery_runs_created_at ON mas_discovery_runs (created_at DESC)",
+  "kind": "schema",
+  "version": 100
+ },
+ {
+  "code": "schema.d1.iaaa_memberships.create_table",
+  "table": "iaaa_memberships",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_memberships (\n  id TEXT PRIMARY KEY,\n  internal_user_id TEXT NOT NULL,\n  tenant_id TEXT NOT NULL,\n  role TEXT NOT NULL,\n  status TEXT NOT NULL,\n  granted_by TEXT,\n  granted_at_ms INTEGER NOT NULL,\n  expires_at_ms INTEGER,\n  revoked_at_ms INTEGER,\n  revoked_reason TEXT,\n  membership_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 101
+ },
+ {
+  "code": "schema.d1.iaaa_memberships.create_index_iaaa_memberships_internal_user_id_idx",
+  "table": "iaaa_memberships",
+  "index": "iaaa_memberships_internal_user_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_memberships_internal_user_id_idx\n  ON iaaa_memberships (internal_user_id)",
+  "kind": "schema",
+  "version": 101
+ },
+ {
+  "code": "schema.d1.iaaa_memberships.create_index_iaaa_memberships_tenant_id_idx",
+  "table": "iaaa_memberships",
+  "index": "iaaa_memberships_tenant_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_memberships_tenant_id_idx\n  ON iaaa_memberships (tenant_id)",
+  "kind": "schema",
+  "version": 101
+ },
+ {
+  "code": "schema.d1.iaaa_genesis_markers.create_table",
+  "table": "iaaa_genesis_markers",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_genesis_markers (\n  tenant_id TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  granted_to TEXT NOT NULL,\n  roles TEXT NOT NULL,\n  claimed_at_ms INTEGER NOT NULL,\n  PRIMARY KEY (tenant_id, internal_user_id)\n)",
+  "kind": "schema",
+  "version": 101
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_rules_json",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN rules_json TEXT",
+  "kind": "schema",
+  "version": 102
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN bars_as_of TEXT",
+  "kind": "schema",
+  "version": 102
+ },
+ {
+  "code": "schema.d1.job_run_records.alter_table_add_column_bars_stale",
+  "table": "job_run_records",
+  "index": null,
+  "constraint": null,
+  "statement": "ALTER TABLE job_run_records ADD COLUMN bars_stale INTEGER",
+  "kind": "schema",
+  "version": 102
+ },
+ {
+  "code": "schema.d1.agent_feed_job_config.create_table",
+  "table": "agent_feed_job_config",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS agent_feed_job_config (\n  key TEXT PRIMARY KEY,\n  value_json TEXT NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 103
+ },
+ {
+  "code": "seed.d1.unified_schedules.update_retire_index_refresh_wikipedia",
+  "table": "unified_schedules",
+  "index": null,
+  "constraint": null,
+  "statement": "UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-wikipedia'",
+  "kind": "seed",
+  "version": 103
+ },
+ {
+  "code": "seed.d1.unified_schedules.update_retire_index_refresh_holdings",
+  "table": "unified_schedules",
+  "index": null,
+  "constraint": null,
+  "statement": "UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-holdings'",
+  "kind": "seed",
+  "version": 103
+ },
+ {
+  "code": "schema.d1.iaaa_audit_events.create_table",
+  "table": "iaaa_audit_events",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_audit_events (\n  seq INTEGER PRIMARY KEY,\n  event_json TEXT NOT NULL,\n  prev_hash TEXT,\n  event_hash TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  tenant_id TEXT NOT NULL,\n  actor_id TEXT NOT NULL,\n  action TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 104
+ },
+ {
+  "code": "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_tenant_id_idx",
+  "table": "iaaa_audit_events",
+  "index": "iaaa_audit_events_tenant_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_audit_events_tenant_id_idx\n  ON iaaa_audit_events (tenant_id)",
+  "kind": "schema",
+  "version": 104
+ },
+ {
+  "code": "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_actor_id_idx",
+  "table": "iaaa_audit_events",
+  "index": "iaaa_audit_events_actor_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_audit_events_actor_id_idx\n  ON iaaa_audit_events (actor_id)",
+  "kind": "schema",
+  "version": 104
+ },
+ {
+  "code": "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_action_idx",
+  "table": "iaaa_audit_events",
+  "index": "iaaa_audit_events_action_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_audit_events_action_idx\n  ON iaaa_audit_events (action)",
+  "kind": "schema",
+  "version": 104
+ },
+ {
+  "code": "schema.d1.iaaa_service_tokens.create_table",
+  "table": "iaaa_service_tokens",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_service_tokens (\n  id TEXT PRIMARY KEY,\n  token_hash TEXT NOT NULL,\n  tenant_id TEXT,\n  service_login TEXT NOT NULL,\n  service_internal_user_id TEXT NOT NULL,\n  expires_at_ms INTEGER NOT NULL,\n  status TEXT NOT NULL,\n  revoked_at_ms INTEGER,\n  created_at_ms INTEGER NOT NULL,\n  record_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_token_hash_idx",
+  "table": "iaaa_service_tokens",
+  "index": "iaaa_service_tokens_token_hash_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_service_tokens_token_hash_idx\n  ON iaaa_service_tokens (token_hash)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_tenant_id_idx",
+  "table": "iaaa_service_tokens",
+  "index": "iaaa_service_tokens_tenant_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_service_tokens_tenant_id_idx\n  ON iaaa_service_tokens (tenant_id)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_api_keys.create_table",
+  "table": "iaaa_api_keys",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_api_keys (\n  id TEXT PRIMARY KEY,\n  key_hash TEXT NOT NULL,\n  internal_user_id TEXT NOT NULL,\n  tenant_id TEXT,\n  expires_at_ms INTEGER,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  record_json TEXT NOT NULL\n)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_key_hash_idx",
+  "table": "iaaa_api_keys",
+  "index": "iaaa_api_keys_key_hash_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_api_keys_key_hash_idx\n  ON iaaa_api_keys (key_hash)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_internal_user_id_idx",
+  "table": "iaaa_api_keys",
+  "index": "iaaa_api_keys_internal_user_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_api_keys_internal_user_id_idx\n  ON iaaa_api_keys (internal_user_id)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_broker_tokens.create_table",
+  "table": "iaaa_broker_tokens",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_broker_tokens (\n  id TEXT PRIMARY KEY,\n  internal_user_id TEXT,\n  broker TEXT NOT NULL,\n  token_set_json TEXT NOT NULL,\n  expires_at_ms INTEGER,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_broker_tokens.create_index_iaaa_broker_tokens_internal_user_id_idx",
+  "table": "iaaa_broker_tokens",
+  "index": "iaaa_broker_tokens_internal_user_id_idx",
+  "constraint": null,
+  "statement": "CREATE INDEX IF NOT EXISTS iaaa_broker_tokens_internal_user_id_idx\n  ON iaaa_broker_tokens (internal_user_id)",
+  "kind": "schema",
+  "version": 105
+ },
+ {
+  "code": "schema.d1.iaaa_agent_access.create_table",
+  "table": "iaaa_agent_access",
+  "index": null,
+  "constraint": null,
+  "statement": "CREATE TABLE IF NOT EXISTS iaaa_agent_access (\n  agent_id TEXT PRIMARY KEY,\n  grants_json TEXT NOT NULL,\n  delegation_json TEXT NOT NULL,\n  status TEXT NOT NULL,\n  created_at_ms INTEGER NOT NULL,\n  updated_at_ms INTEGER NOT NULL\n)",
+  "kind": "schema",
+  "version": 105
+ }
+]
