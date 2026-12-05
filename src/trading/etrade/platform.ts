@@ -20,6 +20,9 @@ import {
 } from "../screenerPipeline";
 import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
 import { buildRegisteredDataProviderPorts } from "../../data/dataProviderPortsProvider";
+import type { TradePort } from "../../data/tradePorts";
+import { SyncTradePortAdapter } from "../../data/tradePorts";
+import { buildRegisteredTradePorts } from "../../data/tradePortsProvider";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import {
   levelsForQuoteSwitch,
@@ -157,6 +160,40 @@ export class ETradeTradingPlatform implements ITradingPlatform {
         buildRegisteredDataProviderPorts(this.env);
     }
     return this.dataProviderPortsPromise;
+  }
+
+  /**
+   * Issue #7221 (#6935 S7 pre-work): the trades port for this
+   * platform instance — resolved lazily through the registered
+   * provider (src/data/tradePortsProvider), exactly like
+   * dataProviderPorts above and for the same reason (this
+   * module is reachable from the client bundle through the
+   * trading barrel; the D1 graph is server-only). Memoized per
+   * instance; unregistered contexts fall back to the DO
+   * adapter over this instance's own sync trades handle when
+   * present (tests, which never load the worker entry — the
+   * pre-move behaviour), else undefined, and the draft persist
+   * / execute read keep their legacy no-persist behaviour.
+   * The service never touches a D1 or DO binding directly —
+   * it talks only to the TradePort interface, so this code
+   * runs on any isolate.
+   */
+  private tradePortsPromise?: Promise<TradePort | undefined>;
+
+  private tradePorts(): Promise<TradePort | undefined> {
+    if (!this.tradePortsPromise) {
+      this.tradePortsPromise = buildRegisteredTradePorts(
+        this.env,
+        this.orm,
+      ).then(
+        (ports) =>
+          ports ??
+          (this.orm?.trades
+            ? new SyncTradePortAdapter(this.orm.trades)
+            : undefined),
+      );
+    }
+    return this.tradePortsPromise;
   }
 
   public getLastError(): string | undefined {
@@ -734,9 +771,10 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       placedAt: new Date().toISOString(),
     };
 
-    if (this.orm?.trades) {
+    const trades = await this.tradePorts();
+    if (trades) {
       try {
-        this.orm.trades.create({
+        await trades.create({
           id: orderId,
           sessionId,
           symbol,
@@ -773,8 +811,9 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       throw new Error(`HITL Enforcement: Autonomous execution blocked. Authorizer DID must be a verified human user (received '${authorizerDid || "none"}').`);
     }
 
-    // 2. Draft record must exist in ORM
-    const record = this.orm?.trades?.findById(orderId);
+    // 2. Draft record must exist in the trades home (D1)
+    const trades = await this.tradePorts();
+    const record = await trades?.findById(orderId);
     if (!record) {
       throw new Error(`Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`);
     }
@@ -817,8 +856,8 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const bracketDraft = parseBracketDraft(record.previewNotes);
 
     if (decision === "rejected") {
-      if (this.orm?.trades) {
-        this.orm.trades.update(orderId, {
+      if (trades) {
+        await trades.update(orderId, {
           status: "rejected",
           authorizerDid,
           updatedAt: now,
@@ -883,10 +922,10 @@ export class ETradeTradingPlatform implements ITradingPlatform {
 
     if (
       result.success &&
-      this.orm?.trades &&
+      trades &&
       (result.status === "executed" || result.status === "submitted")
     ) {
-      this.orm.trades.update(orderId, {
+      await trades.update(orderId, {
         status: result.status,
         orderRef: result.brokerOrderRef || result.executionId,
         authorizerDid,
