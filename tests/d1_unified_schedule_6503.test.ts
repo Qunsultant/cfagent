@@ -304,7 +304,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 106 → 107.
     // #7173 adds migration 0108 (Quotas family): 107 → 108.
     // #6115 adds migration 0109 (D1 referential spine): 108 → 109.
-    expect(rows[0].n).toBe(109);
+    // #7195 adds migration 0110 (DO-exit: claims + email destinations): 109 → 110.
+    expect(rows[0].n).toBe(110);
 
   });
 
@@ -330,7 +331,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 106 → 107.
     // #7173 adds migration 0108 (Quotas family): 107 → 108.
     // #6115 adds migration 0109 (D1 referential spine): 108 → 109.
-    expect(applied).toHaveLength(109);
+    // #7195 adds migration 0110 (DO-exit: claims + email destinations): 109 → 110.
+    expect(applied).toHaveLength(110);
 
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);
