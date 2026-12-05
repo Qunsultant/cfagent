@@ -1,0 +1,99 @@
+# SupraHub skill — for fleet agents
+
+> **Purpose.** One shared skill for every fleet coding agent building SupraHub work: for each thing you need to do, this document names the doc that owns it. It is a router, not a restatement — it points at owning docs and never copies their text. Where this document disagrees with an owning doc, the owning doc wins; fix this document in the same PR.
+> **Not this.** This is the fleet's build skill, not the §17 runtime-agent skill catalogue (suprahub.md §17; the catalogue is empty and its home is undecided — see Open items). It is not a second gitops.md: delivery rules live in gitops.md, and gitops.md wins on any conflict (gitops §22).
+> **Status.** Created 2026-12-05 (issue #7200). Placement: `docs/agents/skills.md` (alongside gitops.md), ruled by the user 2026-12-05.
+
+## 1. The platform in one paragraph
+
+SupraHub is 11 hubs composing into one platform (suprahub.md §1, §5). It has 29 ownable capabilities (suprahub.md §3C; SupraWay is the pattern catalogue, not a capability, §2.1). Each capability is built once, owned by one hub, and consumed by the others through ports (suprahub.md §2, §2.2). Granularity is LOGICAL (user ruling 2026-12-04): a platform/capability is one logical unit that may deploy across one or many physical workers; "one Worker per hub" is the physical deployment shape, not a logical constraint (suprahub.md §4, §5).
+
+| Hub | Owner | Domain — owns |
+|---|---|---|
+| OrgHub | CEO | Organization and strategy — owns none of the 29; stewards the SupraWay catalogue (§2.1) |
+| BizHub | CBO | Business architecture and commercial — SupraSoc, SupraMkt |
+| ExpHub | CPO | Product and experience — SupraExp, SupraSku |
+| OpsHub | COO | Operations and service-delivery — SupraExe |
+| TekHub | CTO | Technology and engineering — SupraFlo, SupraTik, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho) |
+| WisHub | CDO | Data and knowledge — SupraTap, SupraKno, SupraLin, SupraRec |
+| RSIHub | CAIO | AI, agent, and improvement — SupraSyn |
+| FinHub | CFO | Finance and capital — SupraPay, SupraRev, SupraSub |
+| GRCHub | CLO | Legal and obligation — SupraPre |
+| InvHub | CIO | Investment and portfolio — SupraCap, SupraRes, SupraSim, SupraBox |
+| SecHub | CISO | Security and trust — SupraSec, SupraAud |
+
+Capability inventory: groups by function in suprahub.md §3C; owner + consumers per capability in §3B; one doc per capability in `docs/supra/`, named after the capability. The inventory is single-sourced in suprahub.md — do not copy it here.
+
+## 2. Router — trigger → owning doc
+
+| When you need to … | Read … |
+|---|---|
+| Know what SupraHub is, who owns what | `docs/supra/suprahub.md` §1, §3, §3C |
+| Combine capabilities into a run, door, schedule, or payment | `docs/supra/supraway.md`; named ways in suprahub.md §11 (SW-1…SW-18) |
+| Lay out code or name a module | suprahub.md §4 (Principles, esp. 6: one barrel, one alias map, one registry) |
+| Call another hub, or compose hubs | suprahub.md §5 (thin router, portable contracts) |
+| Check a build against the requirements | suprahub.md §10 (REQ-1…REQ-13) |
+| Name a registry identity | `docs/supra/suprareg.md` |
+| Name or label anything | `docs/supra/supralab.md` |
+| Execute a job | `docs/supra/supraflo.md` |
+| Schedule work | `docs/supra/supratik.md` |
+| Queue events | `docs/supra/supraque.md` |
+| Record a run | `docs/supra/suprarec.md` |
+| Generate a report | `docs/supra/supradoc.md` |
+| Render a surface | `docs/supra/superexp.md` (rename candidate — see Open items) |
+| Agent goals and skills (runtime agents) | suprahub.md §17 |
+| File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
+| Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md` |
+| How the fleet works | `docs/agents/operating-plan.md` |
+| Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/agentic-org/collaboration.md`, `docs/agentic-org/communication.md`, `docs/agentic-org/documentation.md` |
+| Which domain/platform a change touches | `docs/agentic-org/platforms.md` |
+| A lane's platform doc | `docs/agentic-org/platforms-coo.md` (the only one — see Open items) |
+| Roles | `docs/agentic-org/agentic-roles.md` |
+| Make an architecture decision | `docs/architecture/enterprise/ADD.md` |
+| Follow a code standard | `docs/architecture/code/` (01–15 + README) |
+| Agents, workflows, schedules, queues lifecycle | `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
+| Settle what a word means | `docs/architecture/reference/vocabulary.md` |
+| Retire or deprecate something | `docs/architecture/transition/deprecations.md` |
+
+Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` — read a specific one only when its issue names it.
+
+## 3. Rules that decide
+
+- **One of everything.** Define once, implement once, reuse without duplication (suprahub.md §2 governing rule). Every issue names its generalization vs specialization split (suprahub.md §3.1).
+- **No second anything.** A second registry, config path, ledger, door, context carrier, or payment path is drift even when it works (suprahub.md §4 Principle 4).
+- **Directory move deferred, not missing.** Target is `src/supra/<capability>/` + `src/platforms/<hub>/`, shared/ shrinking to nothing — but no move now; build capabilities first, cut over hub by hub later (suprahub.md §4).
+- **Module resolution (Principle 6).** One barrel per capability, one alias map, one registry in SupraReg, lint-enforced. Enforcement does not exist yet (#7188); this skill points at it, it does not build it.
+- **R2 is the default residency.** SupraFlo's workflow residency is the target; R2 first, to parity (supraflo-r2-parity.md).
+- **Broker/provider neutrality.** No broker or provider is ever assumed; the tenant's brokerId and dataProviderId are two independent selections used everywhere (user governing goal 2026-11-07; SupraHub grounding: REQ-1, REQ-3).
+- **No DO execution except agent code.** All API/MCP endpoints live outside the DO; everything is extracted from DO storage into D1 (user ruling 2026-11-28).
+
+## 4. Delivering work
+
+- **Issue first**, SupraHub title grammar, §5 template fields (capabilities used/not used, workflows, residency R2, live-verification plan, conformance) — gitops.md §5.
+- **One issue = one branch = one PR.** Rebase locally onto latest main before opening; merge only through the Merge Queue on green, never over red — gitops.md §9, §11.
+- **Preflight before ready; Tier 1 + Tier 2 green.** Post-merge verification is the Deploy run, plus a rendered-file check — gitops.md §15, §17.
+- **Merge windows.** Read #agentic-org every 15 min; post MERGE WINDOW in the final window only, CLEAR after — AGENTS.md (Fleet collaboration).
+- **§15 posts and issue closures each need separate user approval.** Never give commit hashes in chat; say "latest main".
+
+## 5. Open items — flagged, not decided
+
+- §17: the "PortThink agent" term, the registry home (SupraReg partition vs separate catalogue), the S.M.A.R.T. validator — undecided (suprahub.md §17).
+- SW-19+ numbering for the five proposed ways — open follow-up (supraway.md).
+- Principle 6 enforcement (#7188) and the suprareg.md module-binding line (#7187) — filed, unbuilt.
+- Per-lane platform docs: only platforms-coo.md exists; the operating plan promises one per lane.
+- Repo-root AGENTS.md still says "28 ownable capabilities" — separate small PR (#7201).
+- `docs/supra/superexp.md` rename candidate (`supraexp`) — own issue/PR (#7202); the file is linked today, so a rename needs link updates.
+- The directory move (`src/supra/` + src/platforms/) is DEFERRED, not missing (suprahub.md §4).
+
+## 6. Keeping this skill true
+
+- **Line cap: ~150 lines.** If it grows past that, split by router section — never by restating.
+- **Same-PR rule.** A change that moves a pointer updates this document in the same PR (mirrors gitops §22 template sync).
+- **CODEOWNERS entry** for this file; branch protection applies (see #7200).
+- **CI reference-existence check.** Every pointer in §2 must resolve; the check fails the PR otherwise (added with this doc).
+- **Quarterly human prune.** A person re-reads this document against suprahub.md and gitops.md and removes what drifted.
+- **Freshness.** If this document disagrees with an owning doc, the owning doc wins; fix this document in the same PR.
+
+## Revision note
+
+- 2026-12-05: created (issue #7200). Placement: `docs/agents/skills.md`, ruled by the user 2026-12-05.
