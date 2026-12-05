@@ -84,6 +84,14 @@ Rule: a platform consumes these through their port contracts only. A local
 copy, parallel implementation, or second ledger/registry/config/door/context
 path is drift even when it works (supralab.md §1.1).
 
+Portability: the same port-first shape governs all code, not just these
+capabilities. ADR 0043 (portable core, thin platform shell, WASM as a
+target) states it: a portable core over ports, thin platform adapters, a
+thin composition root per platform, services interoperating over HTTP/JSON
+and MCP/JSON-RPC. No DO use is permanent — a Durable Object is just code,
+so anything it does can be done outside it. All new code is built in this
+shape; existing code migrates gradually to it.
+
 ## 3. Hub ↔ capability mapping
 
 Reading rules: **Owns** = the capability's home — the hub that defines, builds, and maintains it, once and only once. **Consumes** = the hub's domain work uses the capability; it does not own it. The owning hub is the steward; the implementation lives in `src/supra/<capability>/` (§4), never in a hub directory. **Record home vs actor, kept distinct:** SupraLin traces *over* SupraRec records and never owns the ledger; SupraPub publishes outputs while SupraRec records the delivery evidence; SupraExe places orders while SupraCap decides allocation; SupraRes runs screens while SupraRec records what ran; SupraKno stores reports while SupraRec records the runs that produced them.
