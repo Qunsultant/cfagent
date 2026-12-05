@@ -301,13 +301,12 @@ function stringParams(value: unknown): string[] | undefined {
  * @deprecated SupraDoc #7152 — superseded by
  * registerSupraDocGenerateStep
  * (src/supra/supradoc/generateApply.ts), the ONE generate.apply
- * handler. createPipelineStepRegistry composes the SupraDoc
- * registration; a step naming a generateJobId delegates to THIS
- * handler through the SupraDoc step's deps.legacy (the compat
- * implementation, preserving the generated-dataset contract
- * until it migrates to the engine + canonical row). This function
- * is kept (deprecate, never delete) for that delegation and for
- * registries built for tests.
+ * handler. The generate-job contract migrated to the engine in
+ * #7174 — there is no delegation to this handler from the composed
+ * step, and no live route reaches it. This function is kept
+ * (deprecate, never delete) for registries built for tests: the
+ * direct-test callers (tests 5825/5885/5886) exercise the legacy
+ * handler's behavior here, pinned as deprecated code.
  */
 export function registerGenerateStep(
   registry: JobStepRegistry,

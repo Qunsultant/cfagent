@@ -41,7 +41,7 @@ import {
   buildGenerateJobRegistry,
   buildScreenerDeliveryPayload,
 } from "../src/services/generateJobs";
-import type { CanonicalReportStoreSeam } from "../src/services/generateJobs";
+import type { SupraDocWriterDeps } from "../src/supra/supradoc/writer";
 import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
 import {
   DELIVER_APPLY_STEP,
@@ -201,11 +201,13 @@ function fakeProvider(id: DataProvider["id"], quoteCalls: string[]): DataProvide
   };
 }
 
-/** The canonical seam for the generic side: one fixed row id. */
-function fakeCanonicalSeam(): CanonicalReportStoreSeam {
+/** The canonical writer for the generic side: one fixed row id. */
+// #7174: the canonical leg is the SupraDoc writer now — the
+// legacy canonical seam is dead (the composition ignores it), so
+// the harness wires a writer stub returning the fixed row.
+function fakeCanonicalWriter(): SupraDocWriterDeps {
   return {
-    ownerLogin: "owner",
-    store: async () => ({
+    storeReport: async () => ({
       reportId: "rep-5826",
       created: true,
       fanout: { code: "ok" } as CanonicalStoreResult["fanout"],
@@ -354,7 +356,7 @@ async function makeParityHarness(): Promise<ParityHarness> {
     }),
     // The bespoke store stage returns the stored report id, so
     // the bespoke side threads the same canonical row id the
-    // generic side's canonical seam returns below.
+    // generic side's canonical writer returns below.
     storeReport: async (payload) => {
       stored.push(payload);
       return "rep-5826";
@@ -424,7 +426,7 @@ async function makeParityHarness(): Promise<ParityHarness> {
       registry: buildGenerateJobRegistry({}),
       analyzedStore,
       generatedStore,
-      canonicalReportStore: fakeCanonicalSeam(),
+      supraDocWriter: fakeCanonicalWriter(),
       shardsFor,
     },
     deliverDeps,

@@ -21,6 +21,7 @@ import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelin
 import { GenerateJobRegistry } from "../src/services/generateJobs";
 import type { GenerateJobDefinition } from "../src/services/generateJobs";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
+import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type {
   AnalyzedDatasetArtifact,
   AnalyzedDatasetStoreInput,
@@ -656,16 +657,24 @@ describe("generate.apply step", () => {
     return analyzedStore;
   }
 
-  function stepDeps(analyzedStore: InMemoryAnalyzedDatasetStore): SupraDocGenerateStepDeps {
+  function stepDeps(analyzedStore: InMemoryAnalyzedDatasetStore): {
+    deps: SupraDocGenerateStepDeps;
+    generatedStore: InMemoryGeneratedDatasetStore;
+  } {
     const registry = new GenerateJobRegistry();
     registry.register(def());
+    const generatedStore = new InMemoryGeneratedDatasetStore();
     return {
-      registry,
-      analyzedStore,
-      writer: {
-        putFormat: async () => {},
-        storeReport: async () => ({ reportId: "rep-1", created: true } as never),
+      deps: {
+        registry,
+        analyzedStore,
+        generatedStore,
+        writer: {
+          putFormat: async () => {},
+          storeReport: async () => ({ reportId: "rep-1", created: true } as never),
+        },
       },
+      generatedStore,
     };
   }
 
@@ -680,7 +689,7 @@ describe("generate.apply step", () => {
       itemIndex: null,
       items: [],
       shardKey: null,
-      params: { generateJobId: JOB, type: "screener", formats: ["json", "pdf"] },
+      params: { generateJobId: JOB, type: "screener", formats: ["json", "pdf"], userLogin: "tester" },
       input: null,
       now: iso(T0 + 60_000),
       trigger: "manual",
@@ -689,10 +698,11 @@ describe("generate.apply step", () => {
     };
   }
 
-  it("runs the engine then the writer and returns the step output shape", async () => {
+  it("runs the engine then the writer and persists the generated artifact (generate-job output shape)", async () => {
     const analyzedStore = await seededStore();
     const registry = new JobStepRegistry();
-    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore));
+    const { deps, generatedStore } = stepDeps(analyzedStore);
+    registerSupraDocGenerateStep(registry, deps);
     const handler = registry.resolve(GENERATE_APPLY_STEP);
     // The hand-off carries the family run result (the route/door shape);
     // the bespoke PDF renders from it while the document formats render
@@ -702,27 +712,51 @@ describe("generate.apply step", () => {
     );
     const out = output as Record<string, unknown>;
     expect(out["generateJobId"]).toBe(JOB);
+    expect(out["generateRunId"]).toBe("step-run-1");
     expect(out["status"]).toBe("completed");
     expect(out["reportId"]).toBe("rep-1");
-    expect(out["pdfKey"]).toBe(
-      "report:pdf:screener:screener:manual:2026-11-07T12:01:00.000Z",
-    );
-    expect(counts).toMatchObject({ requested: 2, received: 2, failed: 0 });
+    expect(out["artifactId"]).toBeTruthy();
+    expect(out["reportsGenerated"]).toEqual(["screener-report"]);
+    expect(out["formatsGenerated"]).toEqual(["json", "pdf"]);
+    expect(out["canonical"]).toEqual({ "screener-report": "stored" });
+    expect(out["payload"]).toBeTruthy();
+    expect(counts).toMatchObject({
+      requested: 2,
+      received: 2,
+      failed: 0,
+      reportsGenerated: 1,
+      formatsGenerated: 2,
+    });
     expect(refs).toMatchObject({ reportId: "rep-1" });
-    // Unrequested formats are reported skipped, never silent.
-    const formats = out["formats"] as Record<string, { status: string }>;
-    expect(formats["csv"].status).toBe("skipped");
-    expect(formats["chat"].status).toBe("skipped");
+    // The generated artifact is persisted: one report, two formats,
+    // the pipeline run id, the analyzed lineage. The blob key carries
+    // the generation id (the stored input artifact's id).
+    const artifact = await generatedStore.latestUsable(JOB);
+    expect(out["pdfKey"]).toBe(
+      `report:pdf:screener:pipeline-generate:${JOB}:${artifact?.inputArtifactId}`,
+    );
+    expect(artifact?.run.runId).toBe("step-run-1");
+    expect(artifact?.inputArtifactId).toBeTruthy();
+    expect(artifact?.reports).toHaveLength(1);
+    expect(artifact?.reports[0]?.formats.map((f) => f.format)).toEqual([
+      "json",
+      "pdf",
+    ]);
+    expect(artifact?.reports[0]?.canonical.status).toBe("stored");
   });
 
-  it("renders the document formats when the hand-off carries no family result — the bespoke PDF fails by name, the run still ships", async () => {
+  it("renders the document formats when the hand-off carries no family result — the PDF renders from the document, the run still ships", async () => {
     const analyzedStore = await seededStore();
     const registry = new JobStepRegistry();
-    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore));
+    const { deps, generatedStore } = stepDeps(analyzedStore);
+    registerSupraDocGenerateStep(registry, deps);
     const handler = registry.resolve(GENERATE_APPLY_STEP);
     // The real market-chain hand-off is the analyze step's output
     // (ids + counts), not a family run result — no ScreenerRunResult
-    // exists on this path, so the bespoke PDF has nothing to render.
+    // exists on this path, so the bespoke PDF has nothing to render
+    // and the pdf format renders the document PDF instead (the pdf
+    // dispatch, #7174 — the input shape selects the renderer up
+    // front, not a fallback).
     const { output, counts } = await handler(
       ctx({
         input: {
@@ -734,8 +768,45 @@ describe("generate.apply step", () => {
     );
     const out = output as Record<string, unknown>;
     expect(out["status"]).toBe("completed");
+    expect(counts).toMatchObject({ requested: 2, received: 2, failed: 0 });
+    const artifact = await generatedStore.latestUsable(JOB);
+    expect(out["pdfKey"]).toBe(
+      `report:pdf:screener:pipeline-generate:${JOB}:${artifact?.inputArtifactId}`,
+    );
+    expect(artifact?.reports[0]?.formats.map((f) => f.format)).toEqual([
+      "json",
+      "pdf",
+    ]);
+    expect(
+      artifact?.reports[0]?.formats.every((f) => f.status === "generated"),
+    ).toBe(true);
+  });
+
+  it("a type-only step with no family result and no document fails the bespoke PDF by name, the run still ships", async () => {
+    const analyzedStore = await seededStore();
+    const registry = new JobStepRegistry();
+    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore).deps);
+    const handler = registry.resolve(GENERATE_APPLY_STEP);
+    // No generate job (no document model) and no family run result:
+    // the bespoke PDF has nothing to render, so the pdf outcome
+    // fails by name while the json outcome still ships.
+    const { output, counts } = await handler(
+      ctx({
+        params: { type: "screener", formats: ["json", "pdf"] },
+        input: {
+          analyzeRunId: "analyze-1",
+          artifactId: "analyzed-1",
+          status: "completed",
+        },
+      }),
+    );
+    const out = output as Record<string, unknown>;
+    expect(out["status"]).toBe("completed");
     expect(counts).toMatchObject({ requested: 2, received: 1, failed: 1 });
-    const formats = out["formats"] as Record<string, { status: string; error?: string }>;
+    const formats = out["formats"] as Record<
+      string,
+      { status: string; error?: string }
+    >;
     expect(formats["json"].status).toBe("generated");
     expect(formats["pdf"].status).toBe("failed");
     expect(formats["pdf"].error).toMatch(/family run result/i);
@@ -745,27 +816,44 @@ describe("generate.apply step", () => {
   it("refuses an unknown type by name", async () => {
     const analyzedStore = await seededStore();
     const registry = new JobStepRegistry();
-    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore));
+    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore).deps);
     const handler = registry.resolve(GENERATE_APPLY_STEP);
     await expect(
       handler(ctx({ params: { generateJobId: JOB, type: "teaser", formats: ["pdf"] } })),
     ).rejects.toThrow(/teaser/);
   });
 
-  it("refuses a missing type (legacy reports params do not silently map)", async () => {
+  it("a generate-job step resolves its type from its report kinds through the recorded mapping", async () => {
     const analyzedStore = await seededStore();
     const registry = new JobStepRegistry();
-    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore));
+    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore).deps);
+    const handler = registry.resolve(GENERATE_APPLY_STEP);
+    // #7174: the kinds resolve the type (screener-report → screener);
+    // no explicit params.type is needed — the mapping is the
+    // contract, not a silent inference.
+    const { output } = await handler(
+      ctx({ params: { generateJobId: JOB, reports: ["screener-report"] } }),
+    );
+    const out = output as Record<string, unknown>;
+    expect(out["generateJobId"]).toBe(JOB);
+    expect(out["status"]).toBe("completed");
+    expect(out["reportsGenerated"]).toEqual(["screener-report"]);
+  });
+
+  it("refuses a missing type (a step with no generate job and no type has nothing to resolve from)", async () => {
+    const analyzedStore = await seededStore();
+    const registry = new JobStepRegistry();
+    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore).deps);
     const handler = registry.resolve(GENERATE_APPLY_STEP);
     await expect(
-      handler(ctx({ params: { generateJobId: JOB, reports: ["screener-report"] } })),
+      handler(ctx({ params: { formats: ["json"] } })),
     ).rejects.toThrow(/type/);
   });
 
   it("refuses an unknown generate job by name", async () => {
     const analyzedStore = await seededStore();
     const registry = new JobStepRegistry();
-    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore));
+    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore).deps);
     const handler = registry.resolve(GENERATE_APPLY_STEP);
     await expect(
       handler(ctx({ params: { generateJobId: "nope", type: "screener", formats: ["pdf"] } })),
@@ -775,7 +863,7 @@ describe("generate.apply step", () => {
   it("fails the step when every requested format fails", async () => {
     const analyzedStore = await seededStore();
     const registry = new JobStepRegistry();
-    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore));
+    registerSupraDocGenerateStep(registry, stepDeps(analyzedStore).deps);
     const handler = registry.resolve(GENERATE_APPLY_STEP);
     // The hand-off carries no ResearchReport (input defaults to
     // null), so the research tabular legs fail by name — csv and
@@ -783,11 +871,12 @@ describe("generate.apply step", () => {
     // the workbook seam moved off the DO, research csv had no
     // renderer at all; now it renders through the one tabular
     // renderer, so the all-fail fixture is a hand-off that is not
-    // a report, not a missing renderer.)
+    // a report, not a missing renderer.) The step is type-only
+    // (no generate job) so its type comes from params.
     await expect(
       handler(
         ctx({
-          params: { generateJobId: JOB, type: "research", formats: ["csv", "xlsx"] },
+          params: { type: "research", formats: ["csv", "xlsx"] },
         }),
       ),
     ).rejects.toThrow(/csv/);

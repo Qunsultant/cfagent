@@ -1218,6 +1218,22 @@ export interface GenerateRunResult {
 
 /** The canonical leg for one report: through the seam where a
  *  host wired it, recorded not_wired where none did. */
+
+/**
+ * The one `pipeline-generate:` mint (#7174): the canonical row id
+ * for a generate job over one analyzed artifact — one row per
+ * (generate job, analyzed artifact), so a retry over the same
+ * input dedupes to the same row. The legacy canonical leg and the
+ * SupraDoc engine both call this home (the no-minting pin counts
+ * `pipeline-generate:` templates: this is the only one).
+ */
+export function generationIdForGenerateJob(
+  defId: string,
+  inputArtifactId: string,
+): string {
+  return `pipeline-generate:${defId}:${inputArtifactId}`;
+}
+
 async function runCanonicalLeg(args: {
   seam: CanonicalReportStoreSeam | null | undefined;
   def: GenerateJobDefinition;
@@ -1258,7 +1274,7 @@ async function runCanonicalLeg(args: {
       // One canonical row per (generate job, analyzed artifact):
       // the seam's generation-id idempotency makes a re-run over
       // the same persisted input converge on the same row.
-      generationId: `pipeline-generate:${def.id}:${document.inputArtifactId}`,
+      generationId: generationIdForGenerateJob(def.id, document.inputArtifactId),
       userLogin: owner,
       title: document.title,
       source: GENERATE_CANONICAL_SOURCE,
