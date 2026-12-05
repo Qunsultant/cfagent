@@ -12,6 +12,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import {
   agentCodeRedemptionCounts,
@@ -19,17 +20,11 @@ import {
   agentCodeRunBalances,
   agentReferralCodeRules,
   agentReferralCodes,
+  agentUserProfiles,
 } from "./drizzleSchema";
 import {
+  ALL_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0066_REFERRAL_CODES,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -63,10 +58,13 @@ export type ReferralCodeDb = DrizzleD1Database<{
   agentCodeRedemptions: typeof agentCodeRedemptions;
   agentCodeRedemptionCounts: typeof agentCodeRedemptionCounts;
   agentCodeRunBalances: typeof agentCodeRunBalances;
+  // S1 (#6115, item 4) — the users-master source, read to resolve
+  // the issuer's tenant at issuance (createCode below).
+  agentUserProfiles: typeof agentUserProfiles;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1ReferralCodeDb(d1: D1Database): ReferralCodeDb {
+export function createD1ReferralCodeDb(d1: D1Database, env?: ForeignKeysEnv): ReferralCodeDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentReferralCodeRules,
@@ -74,8 +72,9 @@ export function createD1ReferralCodeDb(d1: D1Database): ReferralCodeDb {
       agentCodeRedemptions,
       agentCodeRedemptionCounts,
       agentCodeRunBalances,
+      agentUserProfiles,
     },
-  });
+  }, { env });
 }
 
 /**
@@ -92,16 +91,14 @@ export function createD1ReferralCodeDb(d1: D1Database): ReferralCodeDb {
  * order does not matter.
  */
 export async function ensureReferralCodeSchema(db: ReferralCodeDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    MIGRATION_0066_REFERRAL_CODES,
-  ]);
+  // S1 (#6115): createCode inserts agent_referral_codes.tenant_id,
+  // a column that exists only in the 0109 re-created shape, and
+  // resolves the issuer's tenant from agent_user_profiles — and
+  // 0109 re-creates 26 tables, so it can only run on the full
+  // 0001–0105 shape. The old subset list is replaced by
+  // ALL_MIGRATIONS (the chain-schedule and telemetry ensures
+  // already do this); _migrations gating keeps it idempotent.
+  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
 }
 
 function toRule(row: typeof agentReferralCodeRules.$inferSelect): ReferralCodeRule {
@@ -133,6 +130,7 @@ function toCode(row: typeof agentReferralCodes.$inferSelect): ReferralCode {
     kind: assertReferralCodeKind(row.kind),
     issuerLogin: row.issuerLogin,
     issuerKind: assertReferralCodeIssuer(row.issuerKind),
+    tenantId: row.tenantId,
     referrerUserId: row.referrerUserId,
     tenantScope: row.tenantScope,
     runs: row.runs,
@@ -253,6 +251,26 @@ export class D1ReferralCodeRuleAdapter implements ReferralCodeRuleStore {
 export class D1ReferralCodeAdapter implements ReferralCodeStore {
   constructor(readonly db: ReferralCodeDb) {}
 
+  /**
+   * S1 (#6115, item 4) — the issuer's tenant from the users-master
+   * source (`agent_user_profiles`) by login. Exactly one profile
+   * row carrying a tenant yields it; zero rows, multiple rows, or
+   * a tenant-less row refuse with the commercial invalid error —
+   * never an invented tenant, never a null. Mirrors the 0109
+   * migration's fail-closed CASE over the same table.
+   */
+  private async resolveIssuerTenant(issuerLogin: string): Promise<string> {
+    const rows = await this.db
+      .select({ tenantId: agentUserProfiles.tenantId })
+      .from(agentUserProfiles)
+      .where(eq(agentUserProfiles.userLogin, issuerLogin))
+      .limit(2);
+    if (rows.length !== 1 || !rows[0].tenantId) {
+      throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID");
+    }
+    return rows[0].tenantId;
+  }
+
   async createCode(input: {
     rule: ReferralCodeRule;
     kind: ReferralCodeKind;
@@ -261,9 +279,21 @@ export class D1ReferralCodeAdapter implements ReferralCodeStore {
     referrerUserId: string | null;
     tenantScope: string | null;
     nowMs: number;
+    tenantId?: string;
   }): Promise<{ code: ReferralCode; plaintext: string }> {
     const referrer = assertReferrerForKind(input.kind, input.referrerUserId);
     if (!input.issuerLogin.trim()) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    // S1 (#6115, item 4) — the issuer's tenant, resolved from the
+    // users-master source (agent_user_profiles) by login when the
+    // caller does not supply it: exactly one profile row with a
+    // tenant yields it; zero rows, multiple rows, or a tenant-less
+    // row refuse, never invent. Mirrors the 0109 migration's
+    // fail-closed CASE. A caller-supplied tenant is used as given;
+    // the (tenant_id, issuer_login) FK is the backstop for a wrong one.
+    const tenantId =
+      input.tenantId && input.tenantId.trim()
+        ? input.tenantId.trim()
+        : await this.resolveIssuerTenant(input.issuerLogin.trim());
     const expiresAtMs =
       input.rule.expiryDays === null ? null : input.nowMs + input.rule.expiryDays * 86_400_000;
     // A hash collision at 80 bits is a store-corruption signal,
@@ -283,6 +313,7 @@ export class D1ReferralCodeAdapter implements ReferralCodeStore {
         kind: input.kind,
         issuerLogin: input.issuerLogin,
         issuerKind: input.issuerKind,
+        tenantId,
         referrerUserId: referrer,
         tenantScope: input.tenantScope,
         runs: input.rule.runsPerCode,
@@ -302,6 +333,7 @@ export class D1ReferralCodeAdapter implements ReferralCodeStore {
           kind: record.kind,
           issuerLogin: record.issuerLogin,
           issuerKind: record.issuerKind,
+          tenantId: record.tenantId,
           referrerUserId: record.referrerUserId,
           tenantScope: record.tenantScope,
           runs: record.runs,

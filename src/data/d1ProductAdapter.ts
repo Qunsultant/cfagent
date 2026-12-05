@@ -19,19 +19,13 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
 import { agentBulkMoves, agentProducts, agentVersionMoves } from "./drizzleSchema";
 import {
+  ALL_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -55,14 +49,14 @@ export type ProductDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1ProductDb(d1: D1Database): ProductDb {
+export function createD1ProductDb(d1: D1Database, env?: ForeignKeysEnv): ProductDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentProducts,
       agentVersionMoves,
       agentBulkMoves,
     },
-  });
+  }, { env });
 }
 
 /**
@@ -76,19 +70,15 @@ export function createD1ProductDb(d1: D1Database): ProductDb {
  * not matter. The products seed lives in 0058 itself, not here.
  */
 export async function ensureProductSchema(db: ProductDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    // Issue #3246: the rank column (0062) must ride every ensure
-    // list that creates agent_products — a store ensured without
-    // it would fail every product read (no such column: rank).
-    MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
-  ]);
+  // S1 (#6115): recordMove inserts agent_version_moves.tenant_id,
+  // a column that exists only in the 0109 re-created shape — and
+  // 0109 re-creates 26 tables, so it can only run on the full
+  // 0001–0105 shape. The old subset list is replaced by
+  // ALL_MIGRATIONS (the chain-schedule and telemetry ensures
+  // already do this); _migrations gating keeps it idempotent.
+  // (The #3246 note below still holds: 0062 must ride every
+  // ensure list that creates agent_products.)
+  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
 }
 
 function toProduct(raw: typeof agentProducts.$inferSelect): ProductRecord {
@@ -107,6 +97,7 @@ function toMove(raw: typeof agentVersionMoves.$inferSelect): VersionMoveRecord {
   return {
     id: raw.id,
     bulkMoveId: raw.bulkMoveId ?? null,
+    tenantId: raw.tenantId,
     userId: raw.userId,
     productId: raw.productId ?? null,
     fromVersionId: raw.fromVersionId ?? null,
@@ -223,6 +214,7 @@ export class D1ProductAdapter implements ProductStore {
   async recordMove(move: {
     id?: string;
     bulkMoveId?: string | null;
+    tenantId: string;
     userId: string;
     productId?: string | null;
     fromVersionId?: string | null;
@@ -233,6 +225,7 @@ export class D1ProductAdapter implements ProductStore {
     movedAtMs?: number;
   }): Promise<VersionMoveRecord> {
     if (!move.userId) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    if (!move.tenantId) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // S1 (#6115, item 4): a move without a tenant is refused, never recorded tenant-less.
     if (!move.movedBy) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const segment = assertSegment(move.segment);
     // The (bulkMoveId, userId) backstop, mirrored from the
@@ -253,6 +246,7 @@ export class D1ProductAdapter implements ProductStore {
           ? move.id.trim()
           : `move-${crypto.randomUUID().slice(0, 8)}`,
       bulkMoveId: move.bulkMoveId ?? null,
+      tenantId: move.tenantId,
       userId: move.userId,
       productId: move.productId ?? null,
       fromVersionId: move.fromVersionId ?? null,
@@ -273,6 +267,7 @@ export class D1ProductAdapter implements ProductStore {
       .values({
         id: record.id,
         bulkMoveId: record.bulkMoveId,
+        tenantId: record.tenantId,
         userId: record.userId,
         productId: record.productId,
         fromVersionId: record.fromVersionId,

@@ -345,6 +345,9 @@ describe("migration 0099 + D1 round-trip (#6734)", () => {
       finished: "2026-11-23T12:00:01.000Z",
       outcome: "success",
       triggeredBy: "manual",
+      // S1 (#6115): tenant_id / platform_id are NOT NULL.
+      tenantId: "primary",
+      platformId: "cfagent",
       descriptor: RESULT.summary,
       scanned: 2,
       matched: 1,

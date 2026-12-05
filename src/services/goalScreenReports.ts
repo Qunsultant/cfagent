@@ -13,6 +13,7 @@
  */
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -233,6 +234,7 @@ export async function recordGoalRunOutcome(
           createdAt: run.createdAt,
         },
         resolveIaaaTenant(project.env),
+        resolvePlatformId(project.env.PLATFORM_ID),
         Date.now(),
       );
     }

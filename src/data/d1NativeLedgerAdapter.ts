@@ -17,6 +17,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentNativeLedgerRows } from "./drizzleSchema";
 import {
@@ -46,12 +47,12 @@ export type NativeLedgerDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1NativeLedgerDb(d1: D1Database): NativeLedgerDb {
+export function createD1NativeLedgerDb(d1: D1Database, env?: ForeignKeysEnv): NativeLedgerDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentNativeLedgerRows,
     },
-  });
+  }, { env });
 }
 
 /**

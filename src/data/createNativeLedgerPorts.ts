@@ -25,7 +25,7 @@ import type { NativeLedgerPort } from "./nativeLedgerPorts";
 /** Build the native ledger adapter from Worker env, or null if unbound. */
 export function createNativeLedgerAdapter(env: { AGENT_DB?: unknown }): D1NativeLedgerAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1NativeLedgerAdapter(createD1NativeLedgerDb(env.AGENT_DB as D1Database));
+  return new D1NativeLedgerAdapter(createD1NativeLedgerDb(env.AGENT_DB as D1Database, env));
 }
 
 export { ensureNativeLedgerSchema };
