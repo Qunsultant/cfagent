@@ -538,7 +538,13 @@ describe("gate tier-decision audit, x402 branch (#2522)", () => {
   });
 
   it("a service without an events port still serves", async () => {
+    // Issue #6935 (slice 6, D9): AGENT_DB is bound so the served
+    // call's D1-primary meter post lands (unbound, it would 503).
+    // The audit tables are deliberately NOT ensured, so the
+    // tier-decision audit still has no working port — the call
+    // serves best-effort, exactly what this test pins.
     const env = {
+      AGENT_DB: new SharedMockD1Database(),
       X402_NETWORK: "base-sepolia",
       X402_RECIPIENT_ADDRESS: RECIPIENT,
       X402_FACILITATOR_URL: "https://x402.org/facilitator",
