@@ -14,7 +14,10 @@
 import { describe, it, expect } from "vitest";
 import { ScreenerAgent } from "../src/agents/screener-agent";
 import { generateStockReportArtifacts } from "../src/services/stockReportArtifacts";
-import { SCREENER_CSV_COLUMNS, parseScreenerCsv } from "../src/trading";
+import {
+  SCREENER_CSV_COLUMNS,
+  parseScreenerCsv,
+} from "../src/trading/screenerReportCsv";
 
 class FakeStorage {
   map = new Map<string, unknown>();

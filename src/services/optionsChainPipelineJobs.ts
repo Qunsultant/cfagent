@@ -62,16 +62,21 @@ import {
   OptionsDataAgent,
   RecommendationAgent,
   StrategyRiskAgent,
-  adaptOpportunityScanToOptionScreenResult,
   collateOpportunityScanShards,
-  generateOptionsCsv,
-  generateOptionsXlsx,
-  optionsCsvFileName,
   optionsPdfFileName,
-  optionsXlsxFileName,
   type OptionChainSource,
   type OpportunityScanResult,
 } from "../trading";
+// Issue #7213: the report generators are imported directly, not through the
+// trading barrel — the barrel no longer re-exports them, so a Node-only
+// dependency they carry (csv-stringify via tabular.ts) cannot leak into
+// the client bundle through a barrel import.
+import {
+  adaptOpportunityScanToOptionScreenResult,
+  generateOptionsXlsx,
+  optionsXlsxFileName,
+} from "../trading/optionsReportXlsx";
+import { generateOptionsCsv, optionsCsvFileName } from "../trading/screenerReportCsv";
 import { getSymbolEventCalendar } from "./eventCalendar";
 import { resolvePipelinePolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { SHARD_RETRY_BUCKET } from "./shardJobs";

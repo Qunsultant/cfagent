@@ -16,7 +16,6 @@ import { unauthenticatedResponse } from "./routeIdentity";
 import {
   DynamicOptionsScreener,
   UnifiedOptionsService,
-  adaptOpportunityScanToOptionScreenResult,
   parseOptionsScreenRequest,
   buildStrategyReportInput,
   strategyReportArtifactLinks,
@@ -28,6 +27,9 @@ import {
   resolveStrategyMode,
   type OpportunityScanResult,
 } from "../../../trading";
+// Issue #7213: the options report adapter is imported directly, not through
+// the trading barrel — the barrel no longer re-exports it.
+import { adaptOpportunityScanToOptionScreenResult } from "../../../trading/optionsReportXlsx";
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,

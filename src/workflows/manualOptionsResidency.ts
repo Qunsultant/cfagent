@@ -249,7 +249,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
-          const { generateOptionsXlsx, optionsXlsxFileName } = await import("../trading");
+          const { generateOptionsXlsx, optionsXlsxFileName } = await import("../trading/optionsReportXlsx");
           const { putReportPdf } = await import("../services/reportBlobStore");
           const bytes = generateOptionsXlsx(result as never);
           const fileName = optionsXlsxFileName(result as never);
@@ -283,7 +283,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
-          const { generateOptionsCsv, optionsCsvFileName } = await import("../trading");
+          const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
           const { putReportPdf } = await import("../services/reportBlobStore");
           const bytes = new TextEncoder().encode(generateOptionsCsv(result as never));
           const fileName = optionsCsvFileName(result as never);

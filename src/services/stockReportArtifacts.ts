@@ -40,16 +40,22 @@ import { resolvePipelinePolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";
 import { withRetry } from "./resilience";
 import * as XLSX from "@e965/xlsx";
+// Issue #7213: the report modules are imported directly, not through the
+// trading barrel — the barrel no longer re-exports them, so a Node-only
+// dependency they carry (csv-stringify via tabular.ts) cannot leak into
+// the client bundle through a barrel import.
 import {
   buildScreenerTable,
   generateScreenerCsv,
-  generateScreenerXlsx,
-  resolveScreenerPdfSectionConfig,
   SCREENER_CSV_KEY_PREFIX,
-  SCREENER_FORMULA_DOCUMENTATION,
   screenerCsvFileName,
+} from "../trading/screenerReportCsv";
+import {
+  generateScreenerXlsx,
+  SCREENER_FORMULA_DOCUMENTATION,
   screenerXlsxFileName,
 } from "../trading";
+import { resolveScreenerPdfSectionConfig } from "../trading";
 import {
   renderTabularCsv,
   renderTabularXlsx,

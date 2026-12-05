@@ -356,14 +356,14 @@ async function optionsContent(
     return generateReportPdf("options", r);
   }), {
     renderTabularCsv: async () => {
-      const { generateOptionsCsv, optionsCsvFileName } = await import("../../trading");
+      const { generateOptionsCsv, optionsCsvFileName } = await import("../../trading/screenerReportCsv");
       return {
         text: generateOptionsCsv(result as never),
         fileName: optionsCsvFileName(result as never),
       };
     },
     renderTabularXlsx: async () => {
-      const { generateOptionsXlsx, optionsXlsxFileName } = await import("../../trading");
+      const { generateOptionsXlsx, optionsXlsxFileName } = await import("../../trading/optionsReportXlsx");
       return {
         bytes: generateOptionsXlsx(result as never),
         fileName: optionsXlsxFileName(result as never),
