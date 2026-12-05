@@ -29,6 +29,7 @@ import { readChainStatus } from "../../data/createChainSchedulePorts";
 import {
   listD1SynthesizedSourceRecords,
   reconcileChainSchedulesFromSource,
+  reconcileUsageEventsFromD1Source,
 } from "../../services/privacyReconcileService";
 import { handleJobHistoryRoute, handleReconcileJobsRoute } from "../../data/shardJobRoute";
 import { createTraceReader, handleMeshTraceRoute } from "../../data/meshTraceRoute";
@@ -46,7 +47,6 @@ import type { ReconcileShardJobsReport } from "../../data/shardJobProjection";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { handleAuditHistoryRoute, handleReportsRoute, handleReconcileUsageEventsRoute, handleSeedReportsRoute } from "../../data/auditReportRoute";
 import { createAuditReportAdapter, readAuditHistory, readReports } from "../../data/createAuditReportPorts";
-import type { ReconcileUsageEventsResult } from "../../agents/orchestrator/usageEventsReconcile";
 import { createUsageEventMirrorAdapter } from "../../data/createUsageEventMirrorPorts";
 import { isLoginShaped } from "../../security/serviceIdentity";
 
@@ -892,12 +892,14 @@ export async function handlePrivacyReportsRoutes(request: Request, env: Env, url
     // IAAA admin pattern exactly (requireAuth → wired session →
     // live platform-admin membership, fail-closed, no data on
     // 403). Never auto-run: no boot, deploy, or tick path calls
-    // it. Runs on the named Orchestrator instance (optional
-    // `instance` in the JSON body — a login for a per-user
-    // instance; default the shared instance, whose saga rows are
-    // the third split half). No instance enumeration exists, so
-    // the operator names the instance; a second call reconciles
-    // zero rows when everything is already current.
+    // it. Issue #6935 (slice 6, D9): the sweep runs Worker-side
+    // over the D1 primary store (`agent_usage_events`) — no agent
+    // stub, no per-instance DO read. The optional `instance` in
+    // the JSON body is accepted (and still validated) for
+    // backward compatibility with operator scripts, but it no
+    // longer selects a source: there is one store, and one call
+    // reconciles it all. A second call reconciles zero rows when
+    // everything is already current.
     if (path === "/api/ops/usage-events-reconcile") {
       const session = await requireAuth(request, env);
       let isPlatformAdmin = false;
@@ -944,17 +946,12 @@ export async function handlePrivacyReportsRoutes(request: Request, env: Env, url
         typeof body.limit === "number" && Number.isFinite(body.limit)
           ? body.limit
           : undefined;
-      const stub = actorGateway.stub<{
-        reconcileUsageEventsProjection(args?: {
-          limit?: number;
-        }): Promise<ReconcileUsageEventsResult>;
-      }>(env.ORCHESTRATOR_AGENT, instance);
       return handleReconcileUsageEventsRoute({
         session,
         method: request.method,
         isPlatformAdmin,
         tenantId: resolveIaaaTenant(env),
-        runReconcile: () => stub.reconcileUsageEventsProjection({ limit }),
+        runReconcile: () => reconcileUsageEventsFromD1Source(env, { limit }),
       });
     }
   return null;

@@ -16,6 +16,18 @@
  * optional instance hint names the DO; no instance enumeration
  * exists, so the operator names the instance).
  *
+ * Issue #6935 (slice 6, D9) — the source of record is now D1
+ * (usage-event writes are D1-primary; the DO table is a cache).
+ * The sweep takes a source reader: a D1 reader over the primary
+ * store for the Worker-side route, or the DO-SQLite shorthand
+ * (`sql`) for the agent legs, which keep today's behavior as the
+ * manual backfill path for stranded/legacy rows. The transaction
+ * lookup behind the ladder's deterministic leg is injected the
+ * same way — the Worker leg supplies none, because no D1
+ * transaction record exists (the D1 journal keys by
+ * runRequestId/checkoutRequestId, never receiptId), so its
+ * NULL-tenant rows resolve through the approximate leg.
+ *
  * Tenant ladder for a row whose write-time stamp is NULL
  * (NULL-means-unattributed, never invented):
  *  1. DETERMINISTIC — the row's detail_json.receiptId names a
@@ -95,7 +107,11 @@ export interface ReconcileUsageEventsResult {
   tenantApproximate: number;
   /** Rows that stayed NULL (anonymous, no account, no transaction). */
   tenantUnattributed: number;
-  /** DO rows pruned in this pass (365d window). */
+  /**
+   * Source-store rows pruned in this pass (365d window): DO rows
+   * for the agent legs, D1 rows for the Worker leg (whose source
+   * prune IS the mirror prune — same table, pruned once).
+   */
   prunedDo: number;
   /** Mirror rows pruned in this pass (-1 when the driver reports no count). */
   prunedMirror: number;
@@ -136,27 +152,83 @@ export function transactionTenantForReceipt(
 }
 
 /**
+ * Issue #6935 (slice 6, D9) — the sweep's source of record: the
+ * rows to reconcile plus their retention prune. The DO-SQLite
+ * source reads this instance's usage_events table; the D1 source
+ * reads the primary store (`agent_usage_events`). One computation
+ * runs over either.
+ */
+export interface UsageEventsReconcileSource {
+  listAllWithDetail(): Promise<UsageEventDetailRow[]>;
+  pruneBefore(cutoffIso: string): Promise<number>;
+}
+
+/** Receipt → the paying transaction's tenant (or null). */
+export interface UsageEventsTransactionTenant {
+  tenantId: string | null;
+  customer: string | null;
+}
+
+/**
+ * The DO-SQLite source: this instance's usage_events rows. Used
+ * by the agent legs (and their tests) — the manual backfill path.
+ */
+export function createDoUsageEventsSource(
+  sql: SqlStorage,
+): UsageEventsReconcileSource {
+  const store = new DoSqliteUsageEventStore(sql);
+  return {
+    listAllWithDetail: async () => store.listAllWithDetail(),
+    pruneBefore: async (cutoffIso: string) => store.pruneBefore(cutoffIso),
+  };
+}
+
+/**
  * Resolve one legacy row's tenant by the ladder above. Returns
  * the tenant (or null) and the tier that produced it. A row that
  * already carries a tenant never reaches this function.
  */
 export async function resolveBackfillTenant(args: {
   env: Partial<Env>;
-  sql: SqlStorage;
+  /**
+   * DO-SQLite shorthand: builds the transaction lookup from the
+   * instance's ledger. Wins nothing over an explicit lookup.
+   */
+  sql?: SqlStorage;
+  /**
+   * Receipt → transaction tenant. Absent — and no `sql` — the
+   * deterministic leg is skipped: the Worker-side sweep has no D1
+   * transaction record to consult, so the row falls through to the
+   * account ladder on its own login.
+   */
+  transactionTenantForReceipt?: (
+    receiptId: string,
+  ) =>
+    | Promise<UsageEventsTransactionTenant>
+    | UsageEventsTransactionTenant;
   row: UsageEventDetailRow;
 }): Promise<{ tenantId: string | null; tier: BackfillTenantTier }> {
   const receiptId = receiptIdOf(args.row);
   if (receiptId) {
-    let tx: { tenantId: string | null; customer: string | null };
-    try {
-      tx = transactionTenantForReceipt(args.sql, receiptId);
-    } catch {
-      tx = { tenantId: null, customer: null };
+    const lookup =
+      args.transactionTenantForReceipt ??
+      (args.sql
+        ? (id: string) => transactionTenantForReceipt(args.sql as SqlStorage, id)
+        : undefined);
+    let tx: UsageEventsTransactionTenant = { tenantId: null, customer: null };
+    if (lookup) {
+      try {
+        tx = await lookup(receiptId);
+      } catch {
+        tx = { tenantId: null, customer: null };
+      }
     }
     if (tx.tenantId) return { tenantId: tx.tenantId, tier: "deterministic" };
     // No stamped transaction: fall through to the account ladder
     // on the transaction's customer login (the payment's identity),
-    // or the row's own login when the transaction row is missing.
+    // or the row's own login when the transaction row is missing
+    // (or no lookup was supplied — the D1-source sweep has no
+    // transaction record to consult).
     const login = tx.customer ?? args.row.userLogin;
     const tenantId = await resolveAccountTenantId(args.env, login);
     if (tenantId) return { tenantId, tier: "approximate" };
@@ -169,7 +241,29 @@ export async function resolveBackfillTenant(args: {
 
 export async function reconcileUsageEventsProjection(args: {
   env: Partial<Env>;
-  sql: SqlStorage;
+  /**
+   * DO-SQLite shorthand: builds the DO source (this instance's
+   * usage_events rows) + the DO-ledger transaction lookup. The
+   * agent legs — and their tests — pass this, unchanged.
+   */
+  sql?: SqlStorage;
+  /**
+   * D1 reader over the primary store. Wins over `sql` when both
+   * are given. The Worker-side route passes this; a Worker has
+   * no DO sql to supply.
+   */
+  source?: UsageEventsReconcileSource;
+  /**
+   * Receipt → transaction tenant. Wins over the `sql`-built
+   * lookup when both are given. Absent — and no `sql` — the
+   * deterministic leg is skipped (the Worker leg has no D1
+   * transaction record to consult).
+   */
+  transactionTenantForReceipt?: (
+    receiptId: string,
+  ) =>
+    | Promise<UsageEventsTransactionTenant>
+    | UsageEventsTransactionTenant;
   /** The instance this sweep runs in (mirror provenance label). */
   sourceInstance: string;
   limit?: number;
@@ -179,7 +273,8 @@ export async function reconcileUsageEventsProjection(args: {
    * OrchestratorActor's fan-out to a ResearchAgent instance
    * passes false — the orchestrator leg already pruned the
    * mirror in the same call, and a second prune would only
-   * re-count zero rows.
+   * re-count zero rows. The Worker leg also passes false — its
+   * source prune IS the mirror prune (same table, pruned once).
    */
   pruneMirror?: boolean;
 }): Promise<ReconcileUsageEventsResult> {
@@ -210,15 +305,34 @@ export async function reconcileUsageEventsProjection(args: {
     return result;
   }
 
-  const store = new DoSqliteUsageEventStore(args.sql);
+  // Issue #6935 (slice 6, D9) — the source of record. A D1 reader
+  // wins when supplied; the DO-SQLite shorthand keeps the agent
+  // legs on today's behavior. Neither is a named refusal, never a
+  // silent zero-row pass.
+  const source: UsageEventsReconcileSource | null =
+    args.source ?? (args.sql ? createDoUsageEventsSource(args.sql) : null);
+  if (!source) {
+    result.refused =
+      "No usage-events source: neither a D1 source nor DO sql was supplied; nothing reconciled.";
+    structuredLog.error("usageEvent.reconcile_refused", {
+      message: "[usage-event] reconcile refused (no source).",
+    });
+    return result;
+  }
+  const txLookup =
+    args.transactionTenantForReceipt ??
+    (args.sql
+      ? (receiptId: string) =>
+          transactionTenantForReceipt(args.sql as SqlStorage, receiptId)
+      : undefined);
 
-  // Prune first (DO + mirror, same 365d window): rows past the
+  // Prune first (source + mirror, same 365d window): rows past the
   // window are never projected.
   const cutoffIso = new Date(
     nowMs - USAGE_EVENTS_RETENTION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000,
   ).toISOString();
   try {
-    result.prunedDo = store.pruneBefore(cutoffIso);
+    result.prunedDo = await source.pruneBefore(cutoffIso);
   } catch (err) {
     result.errors.push({
       id: "<prune-do>",
@@ -240,15 +354,19 @@ export async function reconcileUsageEventsProjection(args: {
   }
 
   // Oldest-first drain: prefetch the mirror's id set once, then
-  // scan this instance's rows, writing at most `limit` rows (new
+  // scan the source's rows, writing at most `limit` rows (new
   // projections + NULL-tenant stamps). Already-mirrored rows are
   // skipped for projection but still get their NULL-tenant stamp
   // repair (a row projected with a NULL tenant before the
   // backfill ran). The scan stops when the write budget is spent,
-  // so a second call resumes past the rows this call wrote.
+  // so a second call resumes past the rows this call wrote. For
+  // the D1 source the rows ARE the mirror rows, so every row
+  // takes the already-current branch and only the stamp repair
+  // writes (the mirror prefetch is a duplicate read there —
+  // accepted: one code path, operator-invoked, bounded writes).
   let rows: UsageEventDetailRow[];
   try {
-    rows = store.listAllWithDetail();
+    rows = await source.listAllWithDetail();
   } catch (err) {
     result.errors.push({
       id: "<list>",
@@ -284,7 +402,7 @@ export async function reconcileUsageEventsProjection(args: {
           let stampTenant: string | null = row.tenantId;
           let tier: BackfillTenantTier | null = null;
           if (stampTenant == null) {
-            const resolved = await resolveBackfillTenant({ env, sql: args.sql, row });
+            const resolved = await resolveBackfillTenant({ env, transactionTenantForReceipt: txLookup, row });
             stampTenant = resolved.tenantId;
             tier = resolved.tier;
           }
@@ -303,7 +421,7 @@ export async function reconcileUsageEventsProjection(args: {
       let tenantId = row.tenantId;
       let tier: BackfillTenantTier | null = null;
       if (tenantId == null) {
-        const resolved = await resolveBackfillTenant({ env, sql: args.sql, row });
+        const resolved = await resolveBackfillTenant({ env, transactionTenantForReceipt: txLookup, row });
         tenantId = resolved.tenantId;
         tier = resolved.tier;
       }

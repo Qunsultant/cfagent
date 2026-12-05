@@ -31,6 +31,7 @@ import {
 } from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import type { Env, X402PaymentProof } from "../src/types";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
@@ -74,7 +75,12 @@ function makeService(claimVerifier: X402ClaimVerifier) {
   const sql = new MockSqlStorage();
   const orm = new DatabaseORM(sql);
   orm.initializeSchema("trader_session_1");
+  // Issue #6935 (slice 6, D9): the gates are D1-primary — a served
+  // call posts its usage event to the D1 mirror, so the harness
+  // binds a mock AGENT_DB (the mirror adapter auto-ensures its
+  // table on first use). Unbound, every serve would 503.
   const env = {
+    AGENT_DB: new MockD1Database(),
     X402_NETWORK: "base-sepolia",
     X402_RECIPIENT_ADDRESS: RECIPIENT,
     X402_FACILITATOR_URL: "https://x402.org/facilitator",

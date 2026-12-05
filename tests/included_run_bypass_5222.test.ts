@@ -25,8 +25,10 @@
  *   the port is not called when there is no meter.
  * - A covered call beats a presented payment: the payment is never
  *   verified (no receipt headers, coverage meter row).
- * - A meter failure on a covered call refuses with a typed 503 and
- *   serves nothing (same direction as the paid path).
+ * - A D1 meter failure on a covered call refuses with a typed 503
+ *   and serves nothing (same direction as the paid path). A DO
+ *   cache-write failure never refuses: the D1 row is the record
+ *   (#6935 S6 D9).
  * - Premium wiring (consumePremiumIncludedRun): the effective tier
  *   at read time decides (a lapsed subscription stops covering);
  *   an active unlimited-free grant never burns an included run;
@@ -51,6 +53,10 @@ import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalReportStorePorts";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import {
+  createD1UsageEventMirrorDb,
+  D1UsageEventMirrorAdapter,
+} from "../src/data/d1UsageEventMirrorAdapter";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
 
 // #5609 (G-7): the gate takes its price as an argument — the caller
@@ -117,17 +123,27 @@ class FailOnceMeter extends CapturingMeter {
   }
 }
 
-function makeService(claimVerifier: X402ClaimVerifier = verifyingClaim) {
+function makeService(claimVerifier: X402ClaimVerifier = verifyingClaim, opts: { unboundD1?: boolean } = {}) {
   const sql = new MockSqlStorage();
   const orm = new DatabaseORM(sql);
   orm.initializeSchema("trader_session_1");
+  // Issue #6935 (slice 6, D9): the gates are D1-primary — a served
+  // call posts its usage event to the D1 mirror, so the harness
+  // binds a mock AGENT_DB (the mirror adapter auto-ensures its
+  // table on first use). Unbound, every serve would 503. Pass
+  // { unboundD1: true } to exercise the fail-closed leg.
+  const mockD1 = opts.unboundD1 ? undefined : new MockD1Database();
+  const adapter = mockD1
+    ? new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mockD1 as never))
+    : undefined;
   const env = {
+    ...(mockD1 ? { AGENT_DB: mockD1 } : {}),
     X402_NETWORK: "base-sepolia",
     X402_RECIPIENT_ADDRESS: RECIPIENT,
     X402_FACILITATOR_URL: "https://x402.org/facilitator",
   } as unknown as Env;
   const service = new ETradeAgenticPaymentService(orm, env, "trader_session_1", claimVerifier);
-  return { orm, service };
+  return { orm, service, adapter };
 }
 
 function sessionRequest(resource: string, extraHeaders: Record<string, string> = {}) {
@@ -344,9 +360,33 @@ describe("handleGatedEndpoint: Subscribed included-run bypass (#5222)", () => {
     expect(meterDetail(meter.rows[0]).paidVia).toBe("subscription_included");
   });
 
-  it("a meter failure on a covered call refuses with a typed 503 and serves nothing", async () => {
-    const { service } = makeService();
+  it("a DO cache failure does not refuse a covered call: D1 is the record", async () => {
+    const { service, adapter } = makeService();
     const meter = new FailOnceMeter();
+    const consumeIncludedRun = vi.fn(async () => true);
+    const fulfill = vi.fn(async () => ({ served: true }));
+    const res = await service.handleGatedEndpoint(
+      sessionRequest(def.resource),
+      def.resource,
+      def.priceUSD,
+      def.description,
+      fulfill,
+      { meter, category: def.id, consumeIncludedRun },
+    );
+
+    // Issue #6935 (slice 6, D9): the DO insert is cache
+    // maintenance now — its throw never refuses a covered,
+    // D1-metered call. The DO cache holds nothing; the D1 row
+    // is the record.
+    expect(res.status).toBe(200);
+    expect(fulfill).toHaveBeenCalledTimes(1);
+    expect(meter.rows).toHaveLength(0);
+    expect(await adapter!.listAll()).toHaveLength(1);
+  });
+
+  it("an unbound D1 store refuses a covered call with a typed 503 and serves nothing", async () => {
+    const { service } = makeService(verifyingClaim, { unboundD1: true });
+    const meter = new CapturingMeter();
     const consumeIncludedRun = vi.fn(async () => true);
     const fulfill = vi.fn(async () => ({ served: true }));
     const res = await service.handleGatedEndpoint(
@@ -363,6 +403,9 @@ describe("handleGatedEndpoint: Subscribed included-run bypass (#5222)", () => {
     expect(body.error).toBe("MeteringUnavailable");
     expect(body.served).toBeUndefined();
     expect(meter.rows).toHaveLength(0);
+    // Fulfill runs BEFORE the meter post in the covered flow, so
+    // the result was computed once — then discarded, never served.
+    expect(fulfill).toHaveBeenCalledTimes(1);
   });
 });
 
