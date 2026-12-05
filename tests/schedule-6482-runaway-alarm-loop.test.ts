@@ -1026,6 +1026,9 @@ describe("6482-P08 the firing-rate alert: threshold + emitted observation", () =
         triggeredBy: "scheduled",
         scheduleId: `sched-${i % 3}`,
         asyncJobId: null,
+        // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         workflowId: null,
       });
     }
@@ -1061,6 +1064,9 @@ describe("6482-P08 the firing-rate alert: threshold + emitted observation", () =
       triggeredBy: "scheduled",
       scheduleId: "sched-1",
       asyncJobId: null,
+      // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+      tenantId: "primary",
+      platformId: "cfagent",
       workflowId: null,
     });
     const emitted: unknown[] = [];

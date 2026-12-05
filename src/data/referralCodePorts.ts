@@ -331,6 +331,10 @@ export interface ReferralCode {
   kind: ReferralCodeKind;
   /** Verified session login that issued the code. */
   issuerLogin: string;
+  /** S1 (#6115, item 4) — the issuer's tenant; part of the
+   * (tenant_id, issuer_login) FK to users. Never null: a code
+   * without a tenant is refused, never recorded tenant-less. */
+  tenantId: string;
   /** The check that authorized issuance. */
   issuerKind: ReferralCodeIssuer;
   /** Required when kind is referral; must be null when kind is invite. */
@@ -401,6 +405,11 @@ export interface ReferralCodeStore {
     referrerUserId: string | null;
     tenantScope: string | null;
     nowMs: number;
+    /** S1 (#6115, item 4) — the issuer's tenant. Optional: the D1
+     * adapter resolves it from the users master by issuerLogin
+     * when the caller does not supply it; the in-memory adapter
+     * requires it (it has no profile store to resolve from). */
+    tenantId?: string;
   }): Promise<{ code: ReferralCode; plaintext: string }>;
   /** Lookup by id (revoke + own-code reads). */
   getCode(id: string): Promise<ReferralCode | null>;

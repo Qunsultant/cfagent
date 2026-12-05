@@ -188,6 +188,10 @@ export interface VersionMoveRecord {
   id: string;
   /** The bulk move this row belongs to; null for a per-customer move. */
   bulkMoveId: string | null;
+  /** S1 (#6115, item 4) — the moved customer's tenant; part of the
+   * (tenant_id, user_id) FK to users. Never null: a move without a
+   * tenant is refused, never recorded tenant-less. */
+  tenantId: string;
   userId: string;
   /** The product moved on; null for a segment-only move by a customer holding no version. */
   productId: string | null;
@@ -296,6 +300,10 @@ export interface ProductStore {
   recordMove(move: {
     id?: string;
     bulkMoveId?: string | null;
+    /** S1 (#6115, item 4) — required: the moved customer's tenant.
+     * The writer supplies it from the subscription/account record;
+     * a move without a tenant is refused, never recorded. */
+    tenantId: string;
     userId: string;
     productId?: string | null;
     fromVersionId?: string | null;

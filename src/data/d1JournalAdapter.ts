@@ -26,6 +26,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import {
   d1BatchTransactionBackend,
@@ -66,13 +67,13 @@ export type JournalDb = DrizzleD1Database<{
 }> & { $client: D1Database };
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1JournalDb(d1: D1Database): JournalDb {
+export function createD1JournalDb(d1: D1Database, env?: ForeignKeysEnv): JournalDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentJournalAccounts,
       agentJournalEntries,
     },
-  });
+  }, { env });
 }
 
 /**

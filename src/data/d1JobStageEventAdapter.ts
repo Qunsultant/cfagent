@@ -16,6 +16,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { jobStageEvents } from "./drizzleSchema";
 import {
   applyMigrations,
@@ -30,8 +31,8 @@ export type JobStageEventDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1JobStageEventDb(d1: D1Database): JobStageEventDb {
-  return createDrizzleD1Db(d1, { schema: { jobStageEvents } });
+export function createD1JobStageEventDb(d1: D1Database, env?: ForeignKeysEnv): JobStageEventDb {
+  return createDrizzleD1Db(d1, { schema: { jobStageEvents } }, { env });
 }
 
 /** Idempotent schema ensure: applies migration 0083 if unapplied. */
@@ -61,8 +62,8 @@ function rowToRecord(row: typeof jobStageEvents.$inferSelect): JobStageEventReco
   };
 }
 
-export function createD1JobStageEventStore(d1: D1Database): JobStageEventStore {
-  const db = createD1JobStageEventDb(d1);
+export function createD1JobStageEventStore(d1: D1Database, env?: ForeignKeysEnv): JobStageEventStore {
+  const db = createD1JobStageEventDb(d1, env);
   // One ensure per store instance: the schema is settled before the first
   // write or read, and never re-applied per row.
   let ready: Promise<unknown> | null = null;

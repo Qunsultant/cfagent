@@ -100,6 +100,9 @@ function ledgerRecord(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
     scheduleId: "sched-4259",
     asyncJobId: null,
     workflowId: "run-4259",
+    // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+    tenantId: "primary",
+    platformId: "cfagent",
     ...overrides,
   });
 }

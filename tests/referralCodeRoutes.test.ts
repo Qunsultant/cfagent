@@ -16,6 +16,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
@@ -23,6 +24,13 @@ import {
 import type { DatabaseORM } from "../src/orm";
 import { createMemoryMembershipStore } from "../src/security/authorization";
 import type { KvLike } from "../src/security/kvResilience";
+import { createD1ReferralCodeDb } from "../src/data/d1ReferralCodeAdapter";
+import { agentUserProfiles } from "../src/data/drizzleSchema";
+import {
+  applyMigrations,
+  ALL_MIGRATIONS,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
@@ -56,6 +64,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 function setup(envOverrides: Record<string, unknown> = {}) {
@@ -109,7 +136,32 @@ async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tena
     includedRuns: 0,
   });
   expect(res?.status).toBe(200);
+  // S1 (#6115, item 4): the D1 referral adapter resolves the
+  // issuer's tenant from agent_user_profiles — a code cannot be
+  // issued for a login with no profile row. In production the
+  // issuer is a real user with a profile; the fixture seeds one
+  // per login it issues as.
+  await seedProfile(ctx, userId, tenantId);
   return (await bodyOf(res)).record;
+}
+
+// S1 (#6115, item 4) — see createAccount: seed the profile row
+// the referral adapter resolves the issuer's tenant from. The
+// full chain is applied (idempotent via the migration markers):
+// the current profile shape is the post-0087 rebuild, so applying
+// only the creating migration (0050) leaves columns missing. The
+// delete keeps a repeated seed to exactly one row (the resolver
+// refuses on any count other than one).
+async function seedProfile(ctx: AgenticPaymentsRouteDeps, login: string, tenantId: string) {
+  const db = createD1ReferralCodeDb(ctx.env.AGENT_DB as never);
+  await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  await db.delete(agentUserProfiles).where(eq(agentUserProfiles.userLogin, login));
+  await db.insert(agentUserProfiles).values({
+    userLogin: login,
+    internalUserId: login,
+    tenantId,
+    updatedAtMs: Date.now(),
+  });
 }
 
 const RULES = "/payments/agentic/commercial/referral-code-rules";
@@ -142,6 +194,11 @@ async function issueCode(
   login: string,
   overrides: Record<string, unknown> = {},
 ) {
+  // S1 (#6115, item 4): the issuer needs a profile row for the
+  // adapter to resolve their tenant from (ta1 issues in t1; op1
+  // and u1 in this fixture's t1 too). The 403 checks below run
+  // before createCode, so seeding here never masks a gate refusal.
+  await seedProfile(ctx, login, "t1");
   const res = await call(ctx, "POST", `${CODES}/issue`, login, {
     productId: PRODUCT,
     kind: "referral",
@@ -351,6 +408,10 @@ describe("GET/POST /referral-codes/mine + POST /referral-codes/mine/revoke (R7�
     expect(disabled?.status).toBe(409);
     expect((await bodyOf(disabled)).code).toBe("FAILURE_REFERRAL_CODE_RULE_UNAVAILABLE");
     await upsertRule(ctx, { issuer: "user" });
+    // S1 (#6115, item 4): self-service issuance resolves the
+    // issuer's tenant from their profile row; this test never
+    // creates an account for u1, so seed the profile explicitly.
+    await seedProfile(ctx, "u1", "t1");
     const first = await bodyOf(await call(ctx, "POST", `${CODES}/mine`, "u1", { productId: PRODUCT }));
     expect(first.code).toMatchObject({
       kind: "referral",

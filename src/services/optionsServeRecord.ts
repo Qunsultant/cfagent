@@ -23,6 +23,7 @@
  */
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 
 
 import { recordOptionsRun } from "../agents/optionsRuns";
@@ -336,6 +337,7 @@ export async function recordOptionsRunOutcome(
           createdAt: run.createdAt,
         },
         resolveIaaaTenant(project.env),
+        resolvePlatformId(project.env.PLATFORM_ID),
         Date.now(),
       );
     }

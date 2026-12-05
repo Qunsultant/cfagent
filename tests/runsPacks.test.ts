@@ -82,6 +82,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 function makeDraft(overrides: Partial<RunsPackDraft> = {}): RunsPackDraft {
@@ -490,12 +509,17 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     expect(await versions.getVersion(version.id)).toEqual(version);
   });
 
-  it("applies after 0058 alone (the prerequisite chain in the ensure list)", async () => {
+  it("createVersion needs 0109's product_versions table (the full chain)", async () => {
     const mock = new MockD1Database();
     const db = createD1RunsPackDb(mock as unknown as D1Database);
     // A store ensured through this path alone still has the
     // product tables the pack routes read (0058 seeds prod-free).
-    await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS.filter((m) => m.version <= 63));
+    // S1 (#6115): createVersion writes the version row into
+    // product_versions (0109) in the same batch, so the ≤63 world
+    // this test used to build no longer satisfies it — the full
+    // chain is the precondition now, as ensureRunsPackSchema
+    // applies it.
+    await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.listProducts()).map((p) => p.id)).toContain("prod-free");
     const versions = new D1RunsPackVersionAdapter(db);

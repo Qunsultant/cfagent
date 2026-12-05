@@ -43,7 +43,7 @@ export interface ReferralCodeAdapters {
 /** Build the referral-code adapters from Worker env, or null if unbound. */
 export function createReferralCodeAdapters(env: { AGENT_DB?: unknown }): ReferralCodeAdapters | null {
   if (!env.AGENT_DB) return null;
-  const db = createD1ReferralCodeDb(env.AGENT_DB as D1Database);
+  const db = createD1ReferralCodeDb(env.AGENT_DB as D1Database, env);
   return {
     rules: new D1ReferralCodeRuleAdapter(db),
     codes: new D1ReferralCodeAdapter(db),

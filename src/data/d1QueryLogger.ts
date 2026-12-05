@@ -49,6 +49,11 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 import { parseIntClamped } from "./d1RetryPolicy";
+import {
+  ensureD1ForeignKeys,
+  registerD1ForeignKeysBinding,
+  type ForeignKeysEnv,
+} from "./d1ForeignKeys";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -157,7 +162,13 @@ export interface D1QueryLoggerOptions {
 
 /** A query logger: the one object that can wrap a D1 binding. */
 export interface D1QueryLogger {
-  wrapD1<TClient extends AnyD1Database>(d1: TClient): TClient;
+  /**
+   * Wrap a D1 binding. `env` is optional: when supplied, the wrapper
+   * awaits the S1 FK gate (`ensureD1ForeignKeys`) at the head of every
+   * async execution path; when omitted, the gate is skipped and the
+   * wrapper behaves exactly as before.
+   */
+  wrapD1<TClient extends AnyD1Database>(d1: TClient, env?: ForeignKeysEnv): TClient;
 }
 
 /**
@@ -201,8 +212,8 @@ export function createD1QueryLogger(
   }
 
   return {
-    wrapD1<TClient extends AnyD1Database>(d1: TClient): TClient {
-      return wrapD1Database(d1 as unknown as D1Database, emit, nowMs) as unknown as TClient;
+    wrapD1<TClient extends AnyD1Database>(d1: TClient, env?: ForeignKeysEnv): TClient {
+      return wrapD1Database(d1 as unknown as D1Database, emit, nowMs, env) as unknown as TClient;
     },
   };
 }
@@ -247,9 +258,13 @@ async function timedExecution<T>(
   emit: (emit: QueryEmit) => void,
   nowMs: () => number,
   run: () => Promise<T>,
+  gate: () => Promise<void>,
 ): Promise<T> {
   const start = nowMs();
   try {
+    // S1 (#6115): the FK gate runs first — a violating write must fail
+    // on the constraint, not after a partial execution.
+    await gate();
     const result = await run();
     emit({ kind, statement: meta.sql, params: meta.params, durationMs: nowMs() - start });
     return result;
@@ -271,13 +286,14 @@ function wrapStatement(
   emit: (emit: QueryEmit) => void,
   nowMs: () => number,
   params: unknown[] = [],
+  gate: () => Promise<void> = async () => {},
 ): D1PreparedStatement {
   const meta: StatementMeta = { sql, params };
   const proxy = new Proxy(stmt, {
     get(target, prop) {
       if (prop === "bind") {
         return (...bound: unknown[]) =>
-          wrapStatement(target.bind(...bound), sql, emit, nowMs, bound);
+          wrapStatement(target.bind(...bound), sql, emit, nowMs, bound, gate);
       }
       if (prop === "run" || prop === "all" || prop === "first" || prop === "raw") {
         const kind = prop as "run" | "all" | "first" | "raw";
@@ -288,6 +304,7 @@ function wrapStatement(
             emit,
             nowMs,
             () => (target[kind] as (...a: unknown[]) => Promise<unknown>)(...args),
+            gate,
           );
       }
       const value = Reflect.get(target, prop);
@@ -303,6 +320,7 @@ function wrapD1Database(
   d1: D1Database,
   emit: (emit: QueryEmit) => void,
   nowMs: () => number,
+  env?: ForeignKeysEnv,
 ): D1Database {
   // An unbound/missing binding is not a query to observe: drizzle()
   // itself constructs fine around it and the refusal surfaces
@@ -315,11 +333,23 @@ function wrapD1Database(
   if (d1 === null || (typeof d1 !== "object" && typeof d1 !== "function")) {
     return d1;
   }
-  return new Proxy(d1, {
+  // S1 (#6115): the FK gate, once per binding (memoized inside the
+  // helper). No env → the helper resolves immediately, so a call site
+  // without env keeps today's behavior: flag unread, pragma unissued.
+  // The memo is keyed by the RAW binding: several Drizzle handles can
+  // wrap the same binding (one per adapter factory) and the FK state
+  // is per-connection, so every wrapper around it shares one memo.
+  // The Proxy is registered against the raw binding so the migration
+  // runner — which only ever sees the wrapped binding (db.$client) —
+  // can resolve it to reset the memo (`resetD1ForeignKeysGate`).
+  // `gate` is assigned right after the Proxy is built — synchronously,
+  // before any query can run — so the placeholder is never observed.
+  let gate: () => Promise<void> = async () => {};
+  const proxy = new Proxy(d1, {
     get(target, prop) {
       if (prop === "prepare") {
         return (sql: string) =>
-          wrapStatement(target.prepare(sql), sql, emit, nowMs);
+          wrapStatement(target.prepare(sql), sql, emit, nowMs, [], gate);
       }
       if (prop === "batch") {
         return async (statements: D1PreparedStatement[]) => {
@@ -332,6 +362,7 @@ function wrapD1Database(
             (s) => statementMeta.get(s) ?? { sql: "(unknown)", params: [] as unknown[] },
           );
           try {
+            await gate();
             const results = await target.batch(real);
             emit({
               kind: "batch",
@@ -361,6 +392,7 @@ function wrapD1Database(
         return async (query: string) => {
           const start = nowMs();
           try {
+            await gate();
             const result = await target.exec(query);
             emit({ kind: "exec", statement: query, params: [], durationMs: nowMs() - start });
             return result;
@@ -381,9 +413,12 @@ function wrapD1Database(
       return typeof value === "function" ? value.bind(target) : value;
     },
   }) as D1Database;
+  registerD1ForeignKeysBinding(proxy, d1);
+  gate = () => ensureD1ForeignKeys(d1, env);
+  return proxy;
 }
 
-/** Options for the shared constructor: a logger override only. */
+/** Options for the shared constructor: a logger override and the worker env. */
 export interface CreateDrizzleD1DbOptions {
   /**
    * Logger instance; the module default applies when omitted. A caller
@@ -391,6 +426,13 @@ export interface CreateDrizzleD1DbOptions {
    * call sites pass nothing and get the recorded default.
    */
   logger?: D1QueryLogger;
+  /**
+   * S1 (#6115) — the worker Env, optional. When supplied, the binding
+   * wrapper awaits the FK gate (`ensureD1ForeignKeys`) at the head of
+   * every async execution path; when omitted, the gate is skipped and
+   * the db behaves exactly as before (flag unread, pragma unissued).
+   */
+  env?: ForeignKeysEnv;
 }
 
 /**
@@ -410,6 +452,6 @@ export function createDrizzleD1Db<
   options?: CreateDrizzleD1DbOptions,
 ): DrizzleD1Database<TSchema> & { $client: TClient } {
   const logger = options?.logger ?? defaultQueryLogger;
-  const wrapped = logger.wrapD1(client);
+  const wrapped = logger.wrapD1(client, options?.env);
   return drizzle(wrapped, config);
 }

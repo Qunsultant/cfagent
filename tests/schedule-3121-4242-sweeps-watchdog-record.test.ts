@@ -241,6 +241,9 @@ async function seedRun(d1: MockD1Database, jobId: string, detail: string): Promi
     trigger: "scheduled",
     scheduleId: jobId,
     asyncJobId: null,
+    // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+    tenantId: "primary",
+    platformId: "cfagent",
     workflowId: null,
     detail,
   });

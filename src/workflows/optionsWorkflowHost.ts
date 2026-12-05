@@ -94,6 +94,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../data/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
 import {
   JobPipelineControl,
   type JobRunRecorder,
@@ -108,6 +109,7 @@ import {
   optionsChainJobId,
 } from "../services/optionsChainJobDefinition";
 import type { Env, ShardChainContext } from "../types";
+import type { ForeignKeysEnv } from "../data/d1ForeignKeys";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { JobRunProvenance } from "../data/jobPipelinePorts";
 import {
@@ -232,11 +234,19 @@ export async function attachToInFlightRun(
 
 /** The D1-backed run recorder for the workflow residency — the same adapter the start seam builds. */
 /** Issue #6035 (b) — exported so the research start seam reuses the one recorder adapter. */
-export function jobRunRecorderFromD1(db: D1Database): JobRunRecorder {
-  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(db));
+export function jobRunRecorderFromD1(db: D1Database, env?: ForeignKeysEnv): JobRunRecorder {
+  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(db, env));
+  // S1 (#6115, §4) — the workflow's records carry no tenant/platform;
+  // the attribution (resolveLedgerAttribution, always total) fills
+  // both before the store write, so the NOT NULL columns are never
+  // null. A direct store.record here would stamp nulls and violate.
+  // When env is absent (tests), attribution is unresolved and the
+  // record's own values stand — the store refuses a missing one.
+  const attribution = resolveLedgerAttribution(env ?? null);
   return {
-    recordRun: (record: Parameters<JobRunRecorder["recordRun"]>[0]) =>
-      runs.record(record),
+    recordRun: async (record: Parameters<JobRunRecorder["recordRun"]>[0]) => {
+      await recordLedgerRunD1(runs, record, attribution);
+    },
     listRuns: (jobIdArg: string, limit?: number) =>
       runs.listByJob(jobIdArg, limit),
     latestRun: (jobIdArg: string) => runs.latestByJob(jobIdArg),
@@ -264,7 +274,7 @@ export function optionsWorkflowRunDepsFromEnv(env: Env): {
   }
   return {
     stores: createJobPipelineStoresFromD1(env.AGENT_DB),
-    runRecorder: jobRunRecorderFromD1(env.AGENT_DB),
+    runRecorder: jobRunRecorderFromD1(env.AGENT_DB, env),
   };
 }
 
@@ -320,7 +330,7 @@ export async function startOptionsScreenWorkflow(
   }
   const runRecorder =
     opts.runRecorder ??
-    (env.AGENT_DB ? jobRunRecorderFromD1(env.AGENT_DB) : null);
+    (env.AGENT_DB ? jobRunRecorderFromD1(env.AGENT_DB, env) : null);
   if (!runRecorder) {
     throw workflowNotConfigured(
       "the AGENT_DB binding the workflow residency reads is not configured in this deployment; the run was not dispatched.",
@@ -485,7 +495,7 @@ export async function startOptionsChainWorkflow(
     );
   }
   const runRecorder =
-    opts.runRecorder ?? (env.AGENT_DB ? jobRunRecorderFromD1(env.AGENT_DB) : null);
+    opts.runRecorder ?? (env.AGENT_DB ? jobRunRecorderFromD1(env.AGENT_DB, env) : null);
   if (!runRecorder) {
     throw workflowNotConfigured(
       "the AGENT_DB binding the workflow residency reads is not configured in this deployment; the chain was not dispatched.",
