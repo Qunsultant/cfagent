@@ -344,7 +344,7 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
             sessionId: context.sessionId,
           });
         }
-        return tradingService.previewOrder({
+        return await tradingService.previewOrder({
           symbol: input.symbol,
           action: input.action,
           quantity: sliceQty,

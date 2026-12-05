@@ -81,6 +81,8 @@ import {
 } from "../../../services/etradeExecutionGate";
 import { getUserDid } from "../../../agents/did";
 import { parseStrategyOrder, orderPayloadHash } from "./orderPayloadHash";
+import { createTradePorts } from "../../../data/createTradePorts";
+import { sessionScopeWhere, type TradePort } from "../../../data/tradePorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -145,17 +147,16 @@ function isRoutedBroker(value: unknown): value is RoutedBroker {
  * re-resolves and compares against this stamp (409 on mismatch);
  * legacy rows without a stamp are refused with a re-preview message.
  */
-function ensureDraftStored(
-  ctx: BrokerOrderRouteDeps,
+async function ensureDraftStored(
+  trades: TradePort | undefined,
   sessionId: string,
   preview: any,
   broker: RoutedBroker,
   mode: "live" | "paper",
   timeInForce?: NormalizedTimeInForce,
   binding?: ExecutionAccountContext | null,
-): void {
-  const orm = ctx.getOrm?.() as DatabaseORM;
-  if (!orm?.trades) return;
+): Promise<void> {
+  if (!trades) return;
   // Issue #5100: the binding tuple rides the row in both branches.
   const bindingStamp = binding
     ? {
@@ -165,7 +166,7 @@ function ensureDraftStored(
         bindingSource: binding.source ?? null,
       }
     : {};
-  const existing = orm.trades.findById(preview.orderId);
+  const existing = await trades.findById(preview.orderId);
   if (existing) {
     // Issue #4654: the draft row is the only carrier of the stop price from
     // preview to execute, so a platform that persisted its own row gets it
@@ -173,7 +174,7 @@ function ensureDraftStored(
     const stopPrice = typeof (preview as { stopPrice?: unknown }).stopPrice === "number"
       ? (preview as { stopPrice: number }).stopPrice
       : undefined;
-    orm.trades.update(preview.orderId, {
+    await trades.update(preview.orderId, {
       broker,
       mode,
       ...(stopPrice !== undefined ? { stopPrice } : {}),
@@ -184,7 +185,7 @@ function ensureDraftStored(
     });
     return;
   }
-  orm.trades.create({
+  await trades.create({
     id: preview.orderId,
     sessionId,
     symbol: preview.symbol,
@@ -212,11 +213,11 @@ function ensureDraftStored(
   });
 }
 
-export function markDraftCancelledIfPresent(
-  ctx: { getOrm?: () => { trades?: { update?: (id: string, patch: { status: "cancelled" }) => unknown } } },
+export async function markDraftCancelledIfPresent(
+  trades: TradePort | undefined,
   orderId: string,
-): void {
-  markDraftRowCancelledIfPresent(ctx.getOrm?.(), orderId);
+): Promise<void> {
+  await markDraftRowCancelledIfPresent(trades, orderId);
 }
 
 export async function handleBrokerOrderRoutes(
@@ -228,6 +229,14 @@ export async function handleBrokerOrderRoutes(
 ): Promise<Response | null> {
   const requestedEnv: TradingMode | undefined =
     resolveTradeEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
+
+  // Issue #7221 (#6935 S7 pre-work): the trades port for this
+  // request, resolved once through the composition root — the D1
+  // adapter when AGENT_DB is bound (the Worker path needs no DO
+  // handle at all, which clears the live broker-orders 500), else
+  // the DO adapter over the host's sync trades repository, else
+  // undefined (no persist — today's absence behaviour).
+  const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
 
   // Issue #3888: the externalized trading limits — one read/change
   // surface, resolved by src/trading/limits.ts so the engine, the
@@ -359,7 +368,7 @@ export async function handleBrokerOrderRoutes(
         optionLegs,
         strategyNetDebit: body.strategyNetDebit !== undefined ? Number(body.strategyNetDebit) : undefined,
       });
-      ensureDraftStored(ctx, sessionId, preview, broker, modeFromEnvironment(requestedEnv), timeInForce, accountCtx.context);
+      await ensureDraftStored(trades, sessionId, preview, broker, modeFromEnvironment(requestedEnv), timeInForce, accountCtx.context);
       return await completeEtradeOrderPreview({
         ctx,
         sessionId,
@@ -413,7 +422,7 @@ export async function handleBrokerOrderRoutes(
 
       let existingRecord: any;
       try {
-        existingRecord = checkEtradeExecuteGate(ctx.getOrm?.() as DatabaseORM, { orderId, authorizerDid: userDid });
+        existingRecord = await checkEtradeExecuteGate(trades, { orderId, authorizerDid: userDid, sessionId, login: userLogin });
       } catch (gateErr) {
         const gateResponse = etradeGateErrorResponse(gateErr);
         if (gateResponse) return gateResponse;
@@ -756,7 +765,7 @@ export async function handleBrokerOrderRoutes(
         });
         await recordCancelOutcome((ctx.getOrm?.() as DatabaseORM | undefined)?.getSql?.(), receipt, "broker_order_cancel", ctx.env);
         if (receipt.success) {
-          markDraftCancelledIfPresent(ctx, receipt.target?.orderId ?? cancelOrderId);
+          await markDraftCancelledIfPresent(trades, receipt.target?.orderId ?? cancelOrderId);
         }
         return Response.json(
           { ...receipt, orderId: receipt.target?.orderId ?? cancelOrderId, timestamp: new Date().toISOString() },
@@ -766,7 +775,7 @@ export async function handleBrokerOrderRoutes(
 
       const cancelled = await platform.cancelOrderRemote(cancelOrderId);
       if (cancelled.success) {
-        markDraftCancelledIfPresent(ctx, cancelOrderId);
+        await markDraftCancelledIfPresent(trades, cancelOrderId);
       }
       return Response.json(cancelled, { status: cancelled.success ? 200 : 409 });
     } catch (err) {
@@ -940,13 +949,27 @@ export async function handleBrokerOrderRoutes(
     }
   }
 
-  // Broker-routed stored-draft listing (the approvals queue source)
+  // Broker-routed stored-draft listing (the approvals queue source).
+  // Tenancy-scoped by the caller's own identity set (session key
+  // and login — sessionScopeWhere): a session lists its own drafts,
+  // including drafts previewed on another surface of the same
+  // login (MCP stamps the login), and never another principal's.
+  // No port (neither a D1 binding nor a DO handle) means no drafts
+  // exist in any reachable home — an empty list, not a 500. The
+  // Worker path always has AGENT_DB bound, so this is the read that
+  // clears the live broker-orders 500.
   if (path.endsWith("/broker/orders") && request.method === "GET") {
     try {
-      const orm = ctx.getOrm?.() as DatabaseORM;
-      const trades = orm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
+      const userLogin = request.headers.get("x-user-login");
+      const rows = trades
+        ? await trades.findMany({
+            where: sessionScopeWhere(sessionId, userLogin),
+            orderBy: "created_at DESC",
+            limit: 50,
+          })
+        : [];
       const tradesWithVersions = await Promise.all(
-        trades.map(async (trade: any) => ({ ...trade, payloadHash: await orderPayloadHash(trade) })),
+        rows.map(async (trade: any) => ({ ...trade, payloadHash: await orderPayloadHash(trade) })),
       );
       return Response.json({ count: tradesWithVersions.length, trades: tradesWithVersions });
     } catch (err) {

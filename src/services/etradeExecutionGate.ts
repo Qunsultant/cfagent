@@ -46,14 +46,8 @@
  */
 
 import { getUserDid } from "../agents/did";
-
-export interface EtradeTradesReader {
-  findById(id: string): any | null | undefined;
-}
-
-export interface EtradeGateOrm {
-  trades?: EtradeTradesReader | null;
-}
+import { sessionScopeWhere, type TradePort } from "../data/tradePorts";
+import type { TradeRecord } from "../types";
 
 /** Typed gate failure: the HTTP status the REST route returns. */
 export class EtradeGateError extends Error {
@@ -78,19 +72,43 @@ export function resolveEtradeAuthorizerDid(sessionIdOrLogin: string): string {
 /**
  * 403 → 404 → 400, in the REST route's order and wording.
  * Returns the stored draft record on success.
+ *
+ * Issue #7221 (#6935 S7 pre-work): the gate reads the draft
+ * through the async TradePort (D1 home), never the DO handle.
+ * The lookup is TENANCY-SCOPED by the caller's own identity
+ * set (sessionScopeWhere): the session key and/or the login —
+ * both denote the same principal (the route/NLQ session key
+ * is the per-login instance key; the MCP session id IS the
+ * login), so a draft previewed on one surface stays findable
+ * from another surface of the same login, while a draft
+ * stamped under any other principal's identity 404s
+ * (fail closed — no cross-principal existence leak), exactly
+ * as if no draft existed for the order id. A caller with no
+ * sessionId AND no login 404s. The platform's own executeOrder
+ * re-read (by PK) runs only after this gate has passed, inside
+ * the same already-authorized operation.
  */
-export function checkEtradeExecuteGate(
-  orm: EtradeGateOrm | undefined | null,
-  args: { orderId: string; authorizerDid: string },
-): any {
-  const { orderId, authorizerDid } = args;
+export async function checkEtradeExecuteGate(
+  trades: TradePort | undefined | null,
+  args: {
+    orderId: string;
+    authorizerDid: string;
+    sessionId?: string;
+    /** The caller's verified login — the second identity of the scope set. */
+    login?: string;
+  },
+): Promise<TradeRecord> {
+  const { orderId, authorizerDid, sessionId, login } = args;
   if (authorizerDid.startsWith("did:agent:")) {
     throw new EtradeGateError(
       403,
       "HITL Enforcement: Autonomous trade execution is strictly prohibited. Orders require verified human authorization.",
     );
   }
-  const existingRecord = orm?.trades?.findById(orderId);
+  const existingRecord =
+    sessionId || login
+      ? await trades?.findOne(sessionScopeWhere(sessionId, login, { id: orderId }))
+      : undefined;
   if (!existingRecord) {
     throw new EtradeGateError(
       404,

@@ -19,6 +19,7 @@ import { buildScheduleProvenance, stampScheduleProvenance } from "../../../servi
 import { orderPayloadHash } from "./orderPayloadHash";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { PolicyVerdict } from "../../../services/riskPolicyEngine";
+import { createTradePorts } from "../../../data/createTradePorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -50,8 +51,9 @@ export async function completeEtradeOrderRejection(args: {
       // Ignore cancel error if already triggered
     }
   }
-  if ((ctx.getOrm?.() as any).trades) {
-    (ctx.getOrm?.() as any).trades.update(orderId, {
+  const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+  if (trades) {
+    await trades.update(orderId, {
       status: "rejected",
       authorizerDid: userDid,
       updatedAt: new Date().toISOString(),
@@ -160,7 +162,8 @@ export async function completeEtradeOrderPreview(args: {
     if (expSchedule?.id) {
       preview.expirationScheduleId = expSchedule.id;
       preview.expiresAt = new Date(Date.now() + 900 * 1000).toISOString();
-      (ctx.getOrm?.() as any).trades?.update(preview.orderId, {
+      const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+      await trades?.update(preview.orderId, {
         expirationScheduleId: expSchedule.id,
         updatedAt: new Date().toISOString(),
       });
@@ -269,8 +272,9 @@ export async function completeEtradeOrderExecution(args: {
       strategyNetDebit: strategyOrder?.strategyNetDebit,
       userLogin,
     });
-    if (result.success && (ctx.getOrm?.() as any).trades) {
-      (ctx.getOrm?.() as any).trades.update(orderId, {
+    if (result.success) {
+      const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+      await trades?.update(orderId, {
         status: "executed",
         orderRef: result.executionId,
         authorizerDid: userDid,
