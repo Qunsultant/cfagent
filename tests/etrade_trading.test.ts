@@ -136,8 +136,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
   // 3. Human-in-the-Loop (HITL) Order Preview & Execution with DIDs
   // =========================================================================
   describe("HITL Order Preview & Execution with Agent DIDs", () => {
-    it("previews an order draft, stamps Agent DID, and saves to SQLite mas_trades", () => {
-      const draft = etrade.previewOrder({
+    it("previews an order draft, stamps Agent DID, and saves to SQLite mas_trades", async () => {
+      const draft = await etrade.previewOrder({
         sessionId,
         symbol: "NVDA",
         orderAction: "BUY",
@@ -174,7 +174,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // outcome is a failure and the draft stays previewed. The
       // broker-confirmed success direction is pinned in
       // tests/autopilot_execution_honesty_2389.test.ts.
-      const draft = etrade.previewOrder({
+      const draft = await etrade.previewOrder({
         sessionId,
         symbol: "MSFT",
         orderAction: "BUY",
@@ -196,7 +196,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("rejects an order draft when human authorizer declines", async () => {
-      const draft = etrade.previewOrder({
+      const draft = await etrade.previewOrder({
         sessionId,
         symbol: "TSLA",
         orderAction: "SELL",
@@ -212,8 +212,8 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(updated?.status).toBe("rejected");
     });
 
-    it("retrieves open broker positions and portfolio balances", () => {
-      const initial = etrade.getPositions();
+    it("retrieves open broker positions and portfolio balances", async () => {
+      const initial = await etrade.getPositions();
       expect(initial.account.accountId).toBeDefined();
       expect(initial.positions).toEqual([]);
 
@@ -223,7 +223,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // an environment with no broker credentials — positions derive
       // from executed records, and that derivation is this test's
       // subject).
-      const draft = etrade.previewOrder({ sessionId, symbol: "NVDA", orderAction: "BUY", quantity: 15 });
+      const draft = await etrade.previewOrder({ sessionId, symbol: "NVDA", orderAction: "BUY", quantity: 15 });
       orm.trades.update(draft.orderId, {
         status: "executed",
         orderRef: "et_order_2389_pos",
@@ -231,7 +231,11 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         updatedAt: new Date().toISOString(),
       });
 
-      const portfolio = etrade.getPositions();
+      // The draft was previewed under sessionId, so the
+      // positions read presents the same identity (#7221
+      // tenancy: a login-only read cannot see an
+      // instance-key-stamped row).
+      const portfolio = await etrade.getPositions(sessionId);
       expect(portfolio.account.totalAccountValue).toBeGreaterThan(0);
       expect(portfolio.positions.length).toBe(1);
 
@@ -354,7 +358,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(plan.tradingData?.filters?.sector).toBe("Technology");
       expect(plan.tradingData?.filters?.maxRsi).toBe(35);
 
-      const result = executeNLQQuery(orm, sessionId, plan);
+      const result = await executeNLQQuery(orm, sessionId, plan);
       expect(result.domain).toBe("trading");
       expect(result.rows).toBeDefined();
     });
@@ -365,7 +369,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(plan.tradingData?.action).toBe("quote");
       expect(plan.tradingData?.symbol).toBe("NVDA");
 
-      const result = executeNLQQuery(orm, sessionId, plan);
+      const result = await executeNLQQuery(orm, sessionId, plan);
       expect(result.domain).toBe("trading");
       expect(result.count).toBe(1);
       expect(result.rows[0].symbol).toBe("NVDA");
@@ -380,7 +384,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(plan.tradingData?.quantity).toBe(10);
       expect(plan.tradingData?.orderAction).toBe("BUY");
 
-      const result = executeNLQQuery(orm, sessionId, plan);
+      const result = await executeNLQQuery(orm, sessionId, plan);
       expect(result.domain).toBe("trading");
       expect(result.count).toBe(1);
       expect(result.rows[0].orderId).toMatch(/^ord_/);
@@ -400,7 +404,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // the executed record is seeded the way the platform persists
       // it after a real placement; the NLQ positions read is the
       // subject under test).
-      const draft = etrade.previewOrder({ sessionId, symbol: "MSFT", orderAction: "BUY", quantity: 10 });
+      const draft = await etrade.previewOrder({ sessionId, symbol: "MSFT", orderAction: "BUY", quantity: 10 });
       orm.trades.update(draft.orderId, {
         status: "executed",
         orderRef: "et_order_2389_nlq",
@@ -412,7 +416,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       expect(plan.domain).toBe("trading");
       expect(plan.tradingData?.action).toBe("positions");
 
-      const result = executeNLQQuery(orm, sessionId, plan);
+      const result = await executeNLQQuery(orm, sessionId, plan);
       expect(result.domain).toBe("trading");
       expect(result.count).toBeGreaterThan(0);
       expect(result.rows[0].symbol).toBeDefined();

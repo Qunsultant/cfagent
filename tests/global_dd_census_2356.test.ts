@@ -630,7 +630,10 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
     // #4386 (P6c): same move as mas_messages (see above).
     layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts"],
   },
-  mas_trades: { layer: ["src/data/schemaComponent/ormCatalogue.ts"] },
+  // #7221: migration 0111's CREATE TABLE + indexes live in
+  // d1Catalogue.ts, so it joins the layer (same precedent as
+  // mas_report_confirmations).
+  mas_trades: { layer: ["src/data/schemaComponent/ormCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   mas_categories: { layer: ["src/data/schemaComponent/ormCatalogue.ts"] },
   mas_external_ads: { layer: ["src/data/schemaComponent/ormCatalogue.ts"] },
   mas_ads: {
