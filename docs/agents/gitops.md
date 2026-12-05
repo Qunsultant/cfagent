@@ -1218,8 +1218,15 @@ Required check names and triggering conditions must be stable and intentional.
 ### Before opening or readying a PR
 
 Open a draft PR, then run `npm run preflight` from its branch before marking it
-ready. It reads the PR metadata and runs the GitOps Policy Gate, fast gates, all
-configured Vitest shards once, and the same coverage ratchet locally. Use
+ready. It reads the PR metadata and runs, locally, only what CI does not
+already prove on the PR head: the GitOps Policy Gate, the fast gates
+(typecheck, lint-changed, pin suites, quarantine validation, build), all
+configured Vitest shards once, and the same coverage ratchet. The deploy
+dry-run and the startup measurement are NOT local preflight steps (#7198):
+CI's fast-gates job already proves the deployable Worker bundle
+(`wrangler deploy --dry-run`) and enforces the startup size budget
+(`scripts/measure-startup.mjs`, baseline + 5%) on the same head, so running
+them locally is pure duplication. Use
 `npm run preflight -- --pr <number>` to select a PR explicitly and
 `npm run preflight -- --base <ref>` when the intended base is not the remote
 default branch. The command reports each gate and failed test names, does not
