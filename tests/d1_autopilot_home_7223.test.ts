@@ -5,7 +5,7 @@
  * (`mas_policy_verdicts`).
  *
  * Pinned contracts:
- *  - Migration 0111 owns the two tables' DDL + the created-at index;
+ *  - Migration 0112 owns the two tables' DDL + the created-at index;
  *    the Drizzle schema maps it (columns agree, pinned both ways).
  *  - The D1 adapters round-trip: state upsert keeps one row per key;
  *    verdicts append newest-first with the 0/1 flag mapping.
@@ -58,7 +58,7 @@ import {
 } from "../src/data/drizzleSchema";
 import {
   ALL_MIGRATIONS,
-  MIGRATION_0111_AUTOPILOT_HOME,
+  MIGRATION_0112_AUTOPILOT_HOME,
   applyMigrations,
 } from "../src/data/migrationRunner";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
@@ -174,14 +174,14 @@ function schemaColumns(table: unknown): string[] {
 }
 
 describe("autopilot D1 home (#7223)", () => {
-  it("migration 0111 is registered and creates both tables + the index", async () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0111_AUTOPILOT_HOME);
+  it("migration 0112 is registered and creates both tables + the index", async () => {
+    expect(ALL_MIGRATIONS).toContain(MIGRATION_0112_AUTOPILOT_HOME);
     const mock = new MockD1Database();
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any, [
-      MIGRATION_0111_AUTOPILOT_HOME,
+      MIGRATION_0112_AUTOPILOT_HOME,
     ]);
-    expect(applied).toEqual([111]);
+    expect(applied).toEqual([112]);
     for (const table of ["mas_autopilot", "mas_policy_verdicts"]) {
       const found = mock.sqlite
         .prepare(
@@ -197,16 +197,16 @@ describe("autopilot D1 home (#7223)", () => {
       .all()
       .map((row: any) => row.name);
     expect(indexes).toContain("idx_mas_policy_verdicts_created");
-    expect(d1MigrationSql(111)).toContain(
+    expect(d1MigrationSql(112)).toContain(
       "CREATE TABLE IF NOT EXISTS mas_autopilot",
     );
-    expect(d1MigrationSql(111)).toContain(
+    expect(d1MigrationSql(112)).toContain(
       "CREATE TABLE IF NOT EXISTS mas_policy_verdicts",
     );
   });
 
-  it("the Drizzle schema maps migration 0111's DDL column for column", () => {
-    const sql = MIGRATION_0111_AUTOPILOT_HOME.sql;
+  it("the Drizzle schema maps migration 0112's DDL column for column", () => {
+    const sql = MIGRATION_0112_AUTOPILOT_HOME.sql;
     expect(ddlColumns(sql, "mas_autopilot").sort()).toEqual(
       schemaColumns(agentAutopilotState).sort(),
     );
@@ -448,10 +448,10 @@ describe("autopilot D1 home (#7223)", () => {
     expect(root).toContain("IN_MEMORY_MODE_SETTING_KEY");
   });
 
-  it("the D1 adapters self-ensure lazily via migration 0111 only", async () => {
+  it("the D1 adapters self-ensure lazily via migration 0112 only", async () => {
     const mock = new MockD1Database();
     const stateDb = createD1AutopilotStateDb(mock as any);
-    expect(await ensureAutopilotStateSchema(stateDb)).toEqual([111]);
+    expect(await ensureAutopilotStateSchema(stateDb)).toEqual([112]);
     const verdictDb = createD1PolicyVerdictDb(mock as any);
     expect(await ensurePolicyVerdictSchema(verdictDb)).toEqual([]);
     // Second ensure is a no-op (memoized + already applied).
@@ -462,7 +462,7 @@ describe("autopilot D1 home (#7223)", () => {
       .prepare("SELECT version FROM _migrations ORDER BY version")
       .all()
       .map((row: any) => row.version);
-    expect(markers).toEqual([111]);
+    expect(markers).toEqual([112]);
   });
 
   it("the tables start empty: no backfill of DO history", async () => {
