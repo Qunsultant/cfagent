@@ -14,6 +14,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentDataCaptures } from "./drizzleSchema";
 import {
@@ -46,8 +47,8 @@ export type ProviderCaptureDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1ProviderCaptureDb(d1: D1Database): ProviderCaptureDb {
-  return createDrizzleD1Db(d1, { schema: { agentDataCaptures } });
+export function createD1ProviderCaptureDb(d1: D1Database, env?: ForeignKeysEnv): ProviderCaptureDb {
+  return createDrizzleD1Db(d1, { schema: { agentDataCaptures } }, { env });
 }
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */

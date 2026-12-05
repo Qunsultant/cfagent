@@ -59,6 +59,7 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../data/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
 import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
@@ -888,7 +889,7 @@ export function createScheduledAgentStageEventStore(
   void execution;
   void universal;
   return deps.env.AGENT_DB
-    ? createD1JobStageEventStore(deps.env.AGENT_DB)
+    ? createD1JobStageEventStore(deps.env.AGENT_DB, deps.env)
     : null;
 }
 
@@ -907,9 +908,16 @@ function jobRunRecorderForScheduledAgent(
 ) {
   void execution;
   void universal;
-  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(pipelineDb(execution, universal, deps)));
+  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(pipelineDb(execution, universal, deps), deps.env));
+  // S1 (#6115, §4) — the engine's records carry no tenant/platform;
+  // the attribution (resolveLedgerAttribution, always total) fills
+  // both before the store write, so the NOT NULL columns are never
+  // null. A direct store.record here would stamp nulls and violate.
+  const attribution = resolveLedgerAttribution(deps.env);
   return {
-    recordRun: (record: Parameters<typeof runs.record>[0]) => runs.record(record),
+    recordRun: async (record: Parameters<typeof runs.record>[0]) => {
+      await recordLedgerRunD1(runs, record, attribution);
+    },
     listRuns: (jobId: string, limit?: number) => runs.listByJob(jobId, limit),
     latestRun: (jobId: string) => runs.latestByJob(jobId),
   };

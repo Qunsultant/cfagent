@@ -25,7 +25,7 @@ export function createProviderConfigAdapter(env: {
 }): D1ProviderConfigAdapter | null {
   if (!env.AGENT_DB) return null;
   const d1 = env.AGENT_DB as D1Database;
-  return new D1ProviderConfigAdapter(createD1ProviderConfigDb(d1), d1);
+  return new D1ProviderConfigAdapter(createD1ProviderConfigDb(d1, env), d1);
 }
 
 /** Idempotent schema-ensure for the provider-platform tables. */

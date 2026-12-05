@@ -21,7 +21,7 @@ import type { LifecycleStore } from "./lifecyclePorts";
 /** Build the lifecycle store adapter from Worker env, or null if unbound. */
 export function createLifecycleAdapter(env: { AGENT_DB?: unknown }): D1LifecycleAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1LifecycleAdapter(createD1LifecycleDb(env.AGENT_DB as D1Database));
+  return new D1LifecycleAdapter(createD1LifecycleDb(env.AGENT_DB as D1Database, env));
 }
 
 export { ensureLifecycleSchema };

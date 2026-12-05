@@ -228,6 +228,17 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
       return false;
     }
 
+    // S1 (#6115): d1_fk_enforcement is ALWAYS default-closed (OFF).
+    // The flag's registered default is OFF and enforcement is opt-in:
+    // the bare-env default-open branch below (step 5) would otherwise
+    // resolve it ON in any bare test env, failing FK-constrained
+    // writes that never configured the flag (e.g. feed captures
+    // naming the service login with no users row yet). Explicit ON
+    // (bulk JSON or direct var above) still wins.
+    if (flag === "d1_fk_enforcement") {
+      return false;
+    }
+
     // Issue #2051: goal_workflow defaults OPEN (opt-out). It gates
     // a shipped execution path (staged goal runs + the #1998 gather),
     // not a new rollout — an unconfigured flag resolves ON, and

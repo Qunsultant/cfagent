@@ -44,7 +44,7 @@ export function createJobRunRecordAdapter(env: {
   AGENT_DB?: unknown;
 } | null | undefined): D1JobRunRecordStore | null {
   if (!env || !env.AGENT_DB) return null;
-  return new D1JobRunRecordStore(createD1JobRunRecordDb(env.AGENT_DB as D1Database));
+  return new D1JobRunRecordStore(createD1JobRunRecordDb(env.AGENT_DB as D1Database, env));
 }
 
 /**
@@ -57,7 +57,7 @@ export async function createEnsuredJobRunRecordAdapter(env: {
   AGENT_DB?: unknown;
 } | null | undefined): Promise<D1JobRunRecordStore | null> {
   if (!env || !env.AGENT_DB) return null;
-  const db = createD1JobRunRecordDb(env.AGENT_DB as D1Database);
+  const db = createD1JobRunRecordDb(env.AGENT_DB as D1Database, env);
   await ensureJobRunRecordsSchema(db);
   return new D1JobRunRecordStore(db);
 }

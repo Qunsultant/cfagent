@@ -22,7 +22,7 @@ import type { CommercialStore } from "./commercialPorts";
 /** Build the commercial store adapter from Worker env, or null if unbound. */
 export function createCommercialAdapter(env: { AGENT_DB?: unknown }): D1CommercialAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1CommercialAdapter(createD1CommercialDb(env.AGENT_DB as D1Database));
+  return new D1CommercialAdapter(createD1CommercialDb(env.AGENT_DB as D1Database, env));
 }
 
 export { ensureCommercialSchema };

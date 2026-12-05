@@ -11,6 +11,7 @@
  */
 import { and, desc, eq } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { agentAsyncJobs } from "./drizzleSchema";
 import {
   MIGRATION_0004_AGENT_AUDIT_REPORTS,
@@ -25,10 +26,10 @@ import type { ProjectedAsyncJobRow } from "./runLedgerPorts";
 
 export type D1RunLedgerDb = ReturnType<typeof createD1RunLedgerDb>;
 
-export function createD1RunLedgerDb(d1: unknown) {
+export function createD1RunLedgerDb(d1: unknown, env?: ForeignKeysEnv) {
   return createDrizzleD1Db(d1 as never, {
     schema: { agentAsyncJobs },
-  });
+  }, { env });
 }
 
 /**
@@ -108,6 +109,30 @@ export class D1RunLedgerAdapter {
       .orderBy(desc(agentAsyncJobs.createdAt), desc(agentAsyncJobs.jobId))
       .limit(Math.max(1, limit));
     return rows.map(toProjectedRow);
+  }
+
+  /**
+   * Issue #7146 — one async job by id, tenant-scoped. The status
+   * URL the MCP door returns (GET /api/jobs/{jobId}) reads through
+   * this, never the DO. Returns null when no such job exists in
+   * this tenant (the caller answers 404).
+   */
+  async getAsyncJob(
+    tenantId: string,
+    jobId: string,
+  ): Promise<ProjectedAsyncJobRow | null> {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(agentAsyncJobs)
+      .where(
+        and(
+          eq(agentAsyncJobs.tenantId, tenantId),
+          eq(agentAsyncJobs.jobId, jobId),
+        ),
+      )
+      .limit(1);
+    return rows.length === 0 ? null : toProjectedRow(rows[0]);
   }
 
 }

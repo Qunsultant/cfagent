@@ -21,7 +21,7 @@ import type { ProductStore } from "./productPorts";
 /** Build the product store adapter from Worker env, or null if unbound. */
 export function createProductAdapter(env: { AGENT_DB?: unknown }): D1ProductAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1ProductAdapter(createD1ProductDb(env.AGENT_DB as D1Database));
+  return new D1ProductAdapter(createD1ProductDb(env.AGENT_DB as D1Database, env));
 }
 
 export { ensureProductSchema };

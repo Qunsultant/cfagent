@@ -96,7 +96,7 @@ const AdminAuditEventViewSchema = z
   })
   .meta({ id: "AdminAuditEventView" });
 
-const MeResponseSchema = z
+export const MeResponseSchema = z
   .object({
     authenticated: z.boolean(),
     login: z.string().describe("Present only when authenticated.").optional(),
@@ -105,6 +105,14 @@ const MeResponseSchema = z
     internalUserId: z
       .string()
       .describe("Present only for wired (post-Phase-1) sessions; absent for legacy sessions.")
+      .optional(),
+    provider: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        issuer: z.string(),
+      })
+      .describe("Present only for wired sessions with a known login provider (#1274).")
       .optional(),
   })
   .meta({ id: "MeResponse" });

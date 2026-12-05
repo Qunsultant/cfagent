@@ -1709,7 +1709,9 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: ["list_report_assets", "get_report_asset"],
     gate: "Acting-login carrier required (fail-closed without one); addressed to the acting user's own instance (assets:<login>).",
-    notes: "Generation stays with the report pipeline and the A2A door; the chat door is the read side (#2349).",
+    notes:
+      "Generation stays with the report pipeline and the A2A door; the chat door is the read side (#2349). " +
+      "Deprecated (#7214, decides #7153) — frozen with the class; successor is the SupraDoc engine + the one SupraDoc fetch and the D1 read projection.",
   },
   {
     className: "ReportAssetAgent",
@@ -1735,7 +1737,8 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["report_asset.generate", "report_asset.get", "report_asset.list"],
     gate: A2A_EDGE_GATE,
     notes:
-      "Generation is scoped to the configured service identity and fails closed without one; get is key-addressed. list (added by #2421, parity with the chat door's list since #2349) enumerates the service instance's asset metadata — bytes never ride a listing.",
+      "Generation is scoped to the configured service identity and fails closed without one; get is key-addressed. list (added by #2421, parity with the chat door's list since #2349) enumerates the service instance's asset metadata — bytes never ride a listing. " +
+      "Deprecated (#7214, decides #7153) — frozen with the class; successor is the SupraDoc engine + the one SupraDoc fetch.",
   },
   {
     className: "ReportAssetAgent",

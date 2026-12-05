@@ -21,7 +21,7 @@ export function createRunLedgerAdapter(
   env: EnvWithAgentDb,
 ): D1RunLedgerAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1RunLedgerAdapter(createD1RunLedgerDb(env.AGENT_DB));
+  return new D1RunLedgerAdapter(createD1RunLedgerDb(env.AGENT_DB, env));
 }
 
 /** Idempotent schema-ensure for the run-ledger tables. */

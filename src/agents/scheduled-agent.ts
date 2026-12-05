@@ -85,9 +85,11 @@ import { renderChannelText } from "../outcomes/outcomeAspects";
 import {
   buildGoalScheduleAuditEvent,
   buildLedgerLinkage,
+  HEARTBEAT_ALARM_ORIGIN,
   isDue,
   postGoalScheduleAuditEvent,
   provenanceFromPayload,
+  stampScheduleProvenance,
   systemProvenance,
   zonedDateParts,
   type GoalScheduleAuditEvent,
@@ -197,7 +199,11 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "./nlq";
 import { resolveScreenerAgentName } from "./screenerAgentName";
 import type { ScreenerAgent } from "./screener-agent";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import {
+  createJobRunRecordAdapter,
+  recordLedgerRunD1,
+  resolveLedgerAttribution,
+} from "../data/createJobRunRecordPorts";
 import {
   createAgentSchedulePdpDeps,
   decidePendingScheduleApproval,
@@ -214,10 +220,10 @@ import {
   type AgentScheduleLoopSettings,
   type AgentScheduleLoopSettingsResolution,
 } from "../services/agentScheduleLoopSettings";
+import { reconcileChainSchedulesFromSource } from "../services/privacyReconcileService";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import {
   DEPLOYMENT_DEFAULT_TENANT_ID,
-  DEPLOYMENT_DEFAULT_WORKSPACE_ID,
 } from "../config/tenantDefaults";
 import { resolveEnvironmentConfig } from "../config/environment";
 import { createSocialStoresFromNamespace } from "./social/durableStores";
@@ -380,18 +386,14 @@ import type { DoNamespaceLike } from "../data/durableKv";
 import { readAgentDbHalt } from "../data/createGovernancePorts";
 import type { HaltReader } from "../data/governancePorts";
 import {
-  createChainScheduleAdapter,
   projectAfterTransition,
 } from "../data/createChainSchedulePorts";
 import { syncSynthesizedSource } from "../data/createSynthesizedSourcePorts";
 import {
-  reconcileChainSchedules,
   type ChainScheduleTransition,
   type ReconcileReport,
 } from "../data/chainScheduleProjection";
-import { ensureChainScheduleSchema } from "../data/d1ChainScheduleAdapter";
 import { projectRunLegs } from "../data/createShardJobPorts";
-import { recordAuditEventBestEffort } from "../data/createAuditReportPorts";
 import {
   claimGoalFiring,
   goalFiringKey,
@@ -901,7 +903,12 @@ export class ScheduledAgent extends PortThink {
       if (!store) {
         throw new Error("no ledger store: AGENT_DB is not bound — the run ledger lives in D1 (issue #6926).");
       }
-      await store.record(built);
+      // S1 (#6115, §4) — the scheduled agent's records carry no
+      // tenant/platform; the attribution (resolveLedgerAttribution,
+      // always total) fills both before the store write, so the NOT
+      // NULL columns are never null. A direct store.record here
+      // would stamp nulls and violate.
+      await recordLedgerRunD1(store, built, resolveLedgerAttribution(this.env));
       return true;
     } catch (err) {
       if (onRecordFailure) {
@@ -4012,6 +4019,13 @@ export class ScheduledAgent extends PortThink {
    * `scheduleEvery` is itself idempotent, so calling this from
    * `onStart` is safe. Refuses a non-positive interval instead of
    * arming a broken alarm.
+   * Issue #6861 slice 1 — the arm carries its source: the payload
+   * is stamped with the system provenance for the heartbeat alarm
+   * (kind `system`, job `onCron`, origin "heartbeat alarm"), so a
+   * newly armed row never reads Unknown on the Schedules home. The
+   * live row armed before this stamp keeps its empty payload; it
+   * reads the same source through the `onCron` rule in
+   * `resolveScheduleSource`, which names the callback's job.
    */
   async ensureHeartbeatAlarm(
     intervalSeconds: number,
@@ -4034,10 +4048,14 @@ export class ScheduledAgent extends PortThink {
         await this.cancelSchedule(schedule.id);
       }
     }
+    const heartbeatPayload = stampScheduleProvenance(
+      {},
+      systemProvenance(HEARTBEAT_ALARM_ORIGIN),
+    );
     await this.scheduleEvery(
       intervalSeconds,
       HEARTBEAT_ALARM_CALLBACK,
-      {},
+      heartbeatPayload,
     );
     return { armed: true, alreadyArmed: false };
   }
@@ -4357,56 +4375,29 @@ export class ScheduledAgent extends PortThink {
   /**
    * Issue #1651 (slice 1): operator/maintenance reconciliation
    * of the chain/schedule projection against current DO state.
-   * This is the invocation point for `reconcileChainSchedules`:
-   * it is called deliberately by an operator (via the
-   * admin-gated POST /api/chains/reconcile route), never on
-   * boot, deploy, or tick. Returns the report so the operator
-   * sees exactly what changed. The route threads the operator's
-   * login as `actor` for the audit row (issue #2426); a caller
-   * that supplies none is recorded under SCHEDULED_AGENT_AUDIT_ACTOR.
+   * This method is a thin delegating wrapper: it supplies this
+   * agent's own synthesized records and the agent provenance, and
+   * the Worker-side service (src/services/privacyReconcileService.ts)
+   * runs the reconcile. The route path (POST /api/chains/reconcile)
+   * calls the service directly over the D1 source home instead —
+   * issue #6935 (slice 6, D7). Called deliberately by an operator
+   * (via the admin-gated route), never on boot, deploy, or tick.
+   * Returns the report so the operator sees exactly what changed.
+   * The route threads the operator's login as `actor` for the
+   * audit row (issue #2426); a caller that supplies none is
+   * recorded under SCHEDULED_AGENT_AUDIT_ACTOR.
    */
   async reconcileChainScheduleProjection(
     tenantId: string = DEPLOYMENT_DEFAULT_TENANT_ID,
     actor?: string,
   ): Promise<ReconcileReport> {
-    const adapter = createChainScheduleAdapter(this.env);
-    if (!adapter) {
-      return { checked: 0, reconciled: 0, alreadyCurrent: 0, errors: [] };
-    }
-    // Issue #2426: the audit row names its real actor — the
-    // operator the route threaded in, or this agent's own named
-    // identity when no actor was supplied (never "system").
-    const auditActor =
-      typeof actor === "string" && actor.trim().length > 0
-        ? actor.trim()
-        : SCHEDULED_AGENT_AUDIT_ACTOR;
-    await ensureChainScheduleSchema(adapter.db);
     const records = await this.getSynthesized();
-    const report = await reconcileChainSchedules({
-      store: adapter,
+    return reconcileChainSchedulesFromSource(this.env, {
       tenantId,
-      workspaceId: DEPLOYMENT_DEFAULT_WORKSPACE_ID,
-      nowMs: Date.now(),
+      actor,
       records,
-    });
-    // Issue #1688 (slice 3, R5): a reconcile pass writes one
-    // tenant-wide audit event carrying its report counts.
-    // Best-effort and never blocking: the helper never throws.
-    await recordAuditEventBestEffort(this.env, {
-      tenantId,
-      workspaceId: "primary",
-      chainId: null,
-      eventKind: "reconcile",
-      subjectType: "chain",
-      subjectId: tenantId,
-      actor: auditActor,
-      detailJson: JSON.stringify(report),
-      occurredAtMs: Date.now(),
-      provenanceWriter: "scheduled-agent:reconcileChainScheduleProjection",
       provenanceSourceDo: "ScheduledAgent",
-      provenanceSourceVersion: "1",
-    }, Date.now());
-    return report;
+    });
   }
 
   /**

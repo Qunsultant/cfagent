@@ -38,7 +38,7 @@ export function createChainScheduleAdapter(env: {
 }): D1ChainScheduleAdapter | null {
   if (!env.AGENT_DB) return null;
   return new D1ChainScheduleAdapter(
-    createD1ChainScheduleDb(env.AGENT_DB as D1Database),
+    createD1ChainScheduleDb(env.AGENT_DB as D1Database, env),
   );
 }
 

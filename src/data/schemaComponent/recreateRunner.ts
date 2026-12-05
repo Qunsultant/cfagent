@@ -91,6 +91,7 @@ import {
   parseSchemaStatement,
   type SchemaDiff,
   type SchemaModel,
+  type SchemaTable,
 } from "./equalityHarness";
 import type { UncreatableLayer } from "./recreatePlanner";
 import {
@@ -120,11 +121,15 @@ export interface RecreateStep {
   entry: CatalogueEntry;
   /**
    * For a rename step: the source table's shape just before the
-   * rename (sorted columns as JSON), computed by executing the plan
-   * prefix against a fresh model. The selection compares the live
-   * table against it, so a rename runs only while the old-shaped
-   * table is still there — never against the rebuilt table that
-   * reuses the same name.
+   * rename (sorted columns + constraints as JSON), computed by
+   * executing the plan prefix against a fresh model. The selection
+   * compares the live table against it, so a rename runs only while
+   * the old-shaped table is still there — never against the rebuilt
+   * table that reuses the same name. Constraints are part of the
+   * shape: a re-create whose only change is a constraint (S1 #6115:
+   * 24 of the 26 re-created tables gain only FOREIGN KEYs, columns
+   * unchanged) must NOT re-fire on the rebuilt table, whose columns
+   * still match the pre-rename shape.
    */
   renameFromShape?: string | null;
 }
@@ -296,7 +301,7 @@ function isDrop(entry: CatalogueEntry): boolean {
   return /^(DROP TABLE|DROP INDEX)/i.test(entry.statement.trim());
 }
 
-function renameTarget(entry: CatalogueEntry): string | null {
+export function renameTarget(entry: CatalogueEntry): string | null {
   const match = entry.statement.match(/RENAME\s+TO\s+["`]?([\w]+)/i);
   return match ? match[1] : null;
 }
@@ -336,7 +341,7 @@ function remainderLeg(entry: CatalogueEntry): RecreateLeg {
   return "d1";
 }
 
-function legOfEntry(
+export function legOfEntry(
   entry: CatalogueEntry,
   source: "d1" | "do" | "orm" | "remainder",
 ): RecreateLeg {
@@ -408,6 +413,13 @@ export function resolveRecreatePlan(): RecreatePlan {
   // Effective phases, computed in catalogue order: a table-creation
   // that follows a rename-away or drop of the same table inherits
   // that step's phase, so it cannot run before the table is cleared.
+  // The key is (leg, table): legs are separate stores, so a rename
+  // or drop in one leg must not push another leg's creation into
+  // phase 1. S1 (#6115) proved the conflation: 0109 renames
+  // job_run_records and job_stage_events on the D1 leg, which pushed
+  // their DO creations into phase 1 — after the D1 re-creates — where
+  // the harness's CREATE-TABLE-as-replace wiped the D1-only columns
+  // and the new FK constraints from the phased model.
   const clearedPhase = new Map<string, number>();
   const resolved: {
     entry: CatalogueEntry;
@@ -420,12 +432,12 @@ export function resolveRecreatePlan(): RecreatePlan {
     const phase = basePhase(entry);
     let effective = phase;
     if (isCreateTable(entry)) {
-      effective = Math.max(0, clearedPhase.get(entry.table) ?? 0);
+      effective = Math.max(0, clearedPhase.get(`${leg}:${entry.table}`) ?? 0);
     }
     const target = renameTarget(entry);
-    if (target !== null) clearedPhase.set(entry.table, 1);
+    if (target !== null) clearedPhase.set(`${leg}:${entry.table}`, 1);
     if (/^DROP TABLE/i.test(entry.statement.trim())) {
-      clearedPhase.set(entry.table, 1);
+      clearedPhase.set(`${leg}:${entry.table}`, 1);
     }
     const sets = paramSets(entry);
     if (sets === "skip") {
@@ -495,20 +507,21 @@ export function resolveRecreatePlan(): RecreatePlan {
       instance.exec(resolveStatementText(s.entry, s.params));
     }
     const table = instance.introspect().tables[step.table];
-    step.renameFromShape = table ? shapeKey(table.columns) : null;
+    step.renameFromShape = table ? shapeKey(table) : null;
   }
 
   return { steps, skipped };
 }
 
-function shapeKey(
-  columns: { name: string; type: string; pk: number }[],
-): string {
-  return JSON.stringify(
-    [...columns]
+function shapeKey(table: SchemaTable): string {
+  return JSON.stringify({
+    columns: [...table.columns]
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((c) => ({ name: c.name, type: c.type, pk: c.pk })),
-  );
+    constraints: Object.entries(table.constraints ?? {})
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, c]) => ({ name, kind: c.kind, columns: c.columns })),
+  });
 }
 
 /** The plan's steps for one leg, for per-leg selection and execution. */
@@ -683,11 +696,11 @@ function selectRebuildCreate(
 
 /**
  * A rename runs only while the old-shaped table is still there — the
- * live table's shape must match the shape the plan builds just
- * before the rename — or, on a fresh build, when the table is absent
- * and its original creation is selected (the creation below builds
- * the old table this rename clears). It never runs against the
- * rebuilt table that reuses the same name.
+ * live table's shape (columns + constraints) must match the shape the
+ * plan builds just before the rename — or, on a fresh build, when the
+ * table is absent and its original creation is selected (the creation
+ * below builds the old table this rename clears). It never runs
+ * against the rebuilt table that reuses the same name.
  */
 function selectRename(
   step: RecreateStep,
@@ -700,7 +713,7 @@ function selectRename(
     actualTable !== undefined &&
     step.renameFromShape !== undefined &&
     step.renameFromShape !== null &&
-    shapeKey(actualTable.columns) === step.renameFromShape
+    shapeKey(actualTable) === step.renameFromShape
   ) {
     return true;
   }

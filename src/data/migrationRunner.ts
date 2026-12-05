@@ -43,6 +43,7 @@
  *    catalogue entry, so P6e has nothing left to remove.
  */
 import { sql, type SQL } from "drizzle-orm";
+import { resetD1ForeignKeysGate, resolveD1ForeignKeysKey } from "./d1ForeignKeys";
 import { d1MigrationSql } from "./schemaComponent/d1Catalogue";
 
 export interface DataMigration {
@@ -2021,6 +2022,52 @@ export const MIGRATION_0108_IAAA_QUOTAS: DataMigration = {
   sql: d1MigrationSql(108),
 };
 
+/**
+ * Migration 0109 — the D1 referential spine (#6115, S1).
+ * Declares the 53 REFERENCES of DESIGN.md §1b as named table-level
+ * FOREIGN KEY constraints (`fk_<child>_<column>`, ON DELETE/UPDATE
+ * NO ACTION) by re-creating the 26 child tables (rename → create →
+ * plain SELECT copy → drop; no CAST anywhere — the five run-id
+ * columns ride #7137 and are copied verbatim as TEXT). Creates the
+ * six new masters the spine needs: `platforms`, `tenants`, `users`,
+ * `agent_chain_identities`, `agent_report_identities`,
+ * `product_versions` (the Q-b union: price catalogue + runs-pack
+ * versions + subscription plans as rows). Adds `tenant_id` to
+ * `agent_version_moves` and `agent_referral_codes` (fail-closed
+ * CASE over `agent_user_profiles` by login: exactly one tenant or
+ * NULL, which the NOT NULL rejects). Flips
+ * `job_run_records.platform_id` + `.tenant_id` to NOT NULL (§4) and
+ * drops the `DEFAULT ''` on `agent_subscription_plans.product_id`
+ * and its `segment DEFAULT 'default'` (§6). Adds the 40 FK indexes
+ * (§7). Clean-slate cutover: the tables start empty under the
+ * empty-DB premise, so the copies preserve every row and the
+ * enforcement flag (`d1_fk_enforcement`, default OFF) is read by the
+ * pragma gate, never by this migration.
+ */
+export const MIGRATION_0109_D1_REFERENTIAL_SPINE: DataMigration = {
+  version: 109,
+  name: "0109_d1_referential_spine",
+  sql: d1MigrationSql(109),
+};
+
+/**
+ * Migration 0110 — the report-confirmation holds on D1 (#7146,
+ * Gap 4b). Renumbered from 0109 at rebase: main's 0109 is #6115's
+ * D1 referential spine, so this migration takes the next free number.
+ * Creates `mas_report_confirmations` (same columns as the DO
+ * table) + the created_at and report_id indexes. The table
+ * starts EMPTY: no rows are seeded, copied, or backfilled from
+ * the DO store — new holds write here natively via the D1
+ * adapter, and old DO rows stay where they are, frozen and
+ * unread. This is the migration that clears the live
+ * pending-queue 503: the list route no longer needs a DO sql
+ * handle.
+ */
+export const MIGRATION_0110_REPORT_CONFIRMATIONS: DataMigration = {
+  version: 110,
+  name: "0110_report_confirmations",
+  sql: d1MigrationSql(110),
+};
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2129,6 +2176,8 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0106_IAAA_PROPOSALS,
   MIGRATION_0107_SYNTHESIZED_SOURCE,
   MIGRATION_0108_IAAA_QUOTAS,
+  MIGRATION_0109_D1_REFERENTIAL_SPINE,
+  MIGRATION_0110_REPORT_CONFIRMATIONS,
 ];
 
 function splitStatements(sqlText: string): string[] {
@@ -2168,51 +2217,84 @@ export async function applyMigrations(
   migrations: DataMigration[],
   nowMs: number = Date.now(),
 ): Promise<number[]> {
-  await db.run(sql`
-    CREATE TABLE IF NOT EXISTS _migrations (
-      version INTEGER PRIMARY KEY,
-      name TEXT NOT NULL,
-      applied_at_ms INTEGER NOT NULL
-    )
-  `);
-  const applied: number[] = [];
-  for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
-    const existing = await readMigrationMarker(db, migration);
-    if (existing) {
-      if (existing.name !== migration.name) {
-        throw migrationMarkerMismatchError(migration, existing.name);
+  // S1 (#6115) — FK enforcement OFF for the migration itself: a
+  // re-create must not trip on the constraints it is declaring (its
+  // copy-INSERT references parents the migration has not seeded
+  // yet — e.g. 0109's version-moves copy names users the empty
+  // masters do not hold). Cloudflare D1 defaults foreign_keys OFF,
+  // but node:sqlite (the test double) defaults it ON, so the
+  // default cannot be assumed: state it. The query gate (§2 rule 4)
+  // is what turns enforcement ON for normal writes, per the flag —
+  // never this runner, and never this pragma.
+  //
+  // The gate memo is reset in the finally: the gate issues PRAGMA ON
+  // once per binding (memoized), so a bare OFF here would silently
+  // leave enforcement off for the rest of the session even with the
+  // flag ON — enforcement would depend on whether an env-created db
+  // happened to query before the migration ran. The reset makes the
+  // next normal write re-evaluate the flag and re-issue ON. The OFF
+  // itself is NOT restored: after a migration the session is OFF
+  // until the next gated write, which is exactly D1's default and
+  // what the flag-OFF contract requires (a bare restore of the
+  // pre-migration state would re-introduce node:sqlite's default-ON).
+  await db.run(sql.raw("PRAGMA foreign_keys = OFF"));
+  try {
+    await db.run(sql`
+      CREATE TABLE IF NOT EXISTS _migrations (
+        version INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        applied_at_ms INTEGER NOT NULL
+      )
+    `);
+    const applied: number[] = [];
+    for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
+      const existing = await readMigrationMarker(db, migration);
+      if (existing) {
+        if (existing.name !== migration.name) {
+          throw migrationMarkerMismatchError(migration, existing.name);
+        }
+        continue;
       }
-      continue;
-    }
-    for (const statement of splitStatements(migration.sql)) {
-      await db.run(sql.raw(statement));
-    }
-    // Commit marker LAST (see header): no row means not applied.
-    let markerError: unknown;
-    let markerInserted = true;
-    try {
-      await db.run(sql`
-        INSERT INTO _migrations (version, name, applied_at_ms)
-        VALUES (${migration.version}, ${migration.name}, ${nowMs})
-      `);
-    } catch (err) {
-      markerInserted = false;
-      markerError = err;
-    }
-    if (!markerInserted) {
-      // A concurrent ensure may have won the PRIMARY KEY race after
-      // this caller's initial read. Verify the winning row before
-      // treating that loss as "already applied": no row means this
-      // insert failed for another reason, and a row under another
-      // name is bookkeeping drift, not this migration.
-      const recorded = await readMigrationMarker(db, migration);
-      if (!recorded) throw markerError;
-      if (recorded.name !== migration.name) {
-        throw migrationMarkerMismatchError(migration, recorded.name);
+      for (const statement of splitStatements(migration.sql)) {
+        await db.run(sql.raw(statement));
       }
-      continue;
+      // Commit marker LAST (see header): no row means not applied.
+      let markerError: unknown;
+      let markerInserted = true;
+      try {
+        await db.run(sql`
+          INSERT INTO _migrations (version, name, applied_at_ms)
+          VALUES (${migration.version}, ${migration.name}, ${nowMs})
+        `);
+      } catch (err) {
+        markerInserted = false;
+        markerError = err;
+      }
+      if (!markerInserted) {
+        // A concurrent ensure may have won the PRIMARY KEY race after
+        // this caller's initial read. Verify the winning row before
+        // treating that loss as "already applied": no row means this
+        // insert failed for another reason, and a row under another
+        // name is bookkeeping drift, not this migration.
+        const recorded = await readMigrationMarker(db, migration);
+        if (!recorded) throw markerError;
+        if (recorded.name !== migration.name) {
+          throw migrationMarkerMismatchError(migration, recorded.name);
+        }
+        continue;
+      }
+      applied.push(migration.version);
     }
-    applied.push(migration.version);
+    return applied;
+  } finally {
+    // Forget the gate memo for this binding (see the header comment
+    // above): the next gated write re-evaluates the flag and re-issues
+    // PRAGMA ON if it is ON. `db.$client` is a wrapped binding the
+    // gate is registered against, so it resolves to the raw binding
+    // every wrapper around it shares; a db that never went through
+    // the wrapper simply has no memo to forget, and the fallback
+    // keeps the call total.
+    const client = (db as unknown as { $client?: object }).$client ?? db;
+    resetD1ForeignKeysGate(resolveD1ForeignKeysKey(client as object));
   }
-  return applied;
 }

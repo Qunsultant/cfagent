@@ -79,6 +79,7 @@ import {
 } from "./errorCodes";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { ensureD1ForeignKeys, type ForeignKeysEnv } from "../data/d1ForeignKeys";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -383,7 +384,17 @@ class D1BatchUnit implements TransactionUnit {
 export class D1BatchTransactionBackend implements TransactionBackend {
   readonly kind = "d1-batch" as const;
 
-  constructor(private readonly d1: D1BatchDatabase) {}
+  /**
+   * S1 (#6115) — the worker Env, optional. When supplied, `execute()`
+   * awaits the FK gate (`ensureD1ForeignKeys`) before the first batch;
+   * when omitted, the gate is skipped (the helper resolves immediately)
+   * and the backend behaves exactly as before. The migration runner
+   * never passes env (§2 rule 4).
+   */
+  constructor(
+    private readonly d1: D1BatchDatabase,
+    private readonly env?: ForeignKeysEnv,
+  ) {}
 
   createUnit(): TransactionUnit {
     return new D1BatchUnit(this.d1);
@@ -409,6 +420,7 @@ export class D1BatchTransactionBackend implements TransactionBackend {
     // nothing was applied; the error propagates as the rollback.
     const result = await fn(batchUnit);
     if (batchUnit.statements.length > 0) {
+      await ensureD1ForeignKeys(this.d1 as unknown as D1Database, this.env);
       await this.d1.batch(batchUnit.statements);
     }
     return result;
@@ -418,6 +430,7 @@ export class D1BatchTransactionBackend implements TransactionBackend {
 /** Build the D1 leg over a bound D1 database. */
 export function d1BatchTransactionBackend(
   d1: D1BatchDatabase,
+  env?: ForeignKeysEnv,
 ): D1BatchTransactionBackend {
-  return new D1BatchTransactionBackend(d1);
+  return new D1BatchTransactionBackend(d1, env);
 }
