@@ -1220,6 +1220,11 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/adminTenantQueues.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
+  // #7195 (#6803 DO-exit): the delegations handler builds its
+  // membership store from the D1 membership store
+  // (wiredMembershipStore) instead of the DO membership store —
+  // same factory as the other routes, no new funnel, no bypass.
+  ["src/server/routes/handlers/delegations.ts", "wiredMembershipStore", 1],
   // #6151 S4 (2026-11-23): the nav-admin config read composes
   // listSessionFamilyEntries once (membership listing for the
   // allow-list target picker, same factory as auth.ts's
@@ -1467,7 +1472,11 @@ function step5ePortSites(): Array<[string, string, number]> {
 const STEP5E_PORT_SITES: Array<[string, string, number]> = [
   ["src/data/bucketPorts.ts", "isBucketPortsEnabled", 1],
   ["src/data/createBucketPorts.ts", "createBucketPorts", 1],
-  ["src/payments/draftOwners.ts", "createBucketPorts", 2],
+  // #7195 (#6803 DO-exit): draftOwners' resolveDraftOwner reads
+  // the D1 claim directly (d1ClaimPortFromEnv) instead of going
+  // through createBucketPorts, so only registerDraftOwner still
+  // composes the bucket ports here: 2 -> 1.
+  ["src/payments/draftOwners.ts", "createBucketPorts", 1],
   ["src/payments/draftOwners.ts", "isBucketPortsEnabled", 2],
   // #7126 (#6803 Credentials family): apiKeys.ts and
   // serviceTokens.ts no longer compose bucket ports, and
