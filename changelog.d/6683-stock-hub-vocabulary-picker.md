@@ -1,0 +1,3 @@
+### Fixed
+
+- **Stock Hub screen uses the standard vocabulary picker; TECH is a sector, not a universe (Qunsultant/cfagent#6683):** the manual-screen form now defaults its Universe to the vocabulary default (nasdaq100) and offers exactly the screener universes from the whole-set vocabulary via the standard picker, with a stored TECH value kept visible as a legacy row; the Sector select offers the 11 GICS sector-* ids. The StockScreenRequest schema derives its universe enum from the same vocabulary, so the API can never drift from the picker again, and the server universe registry and mesh door refuse TECH as a universe. The stored `tech` list keeps refreshing: its keyword selector now lives with the listings-derived adapter that owns the list.

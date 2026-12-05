@@ -314,6 +314,35 @@ export function axisEntries(axis: Axis): VocabularyEntry[] {
 }
 
 /**
+ * The spelling a screener consumer submits for a universe entry.
+ *
+ * The screener paths submit the historical upper-case ids (`NASDAQ100`), and
+ * the registry carries that spelling as the entry's alias. A stored index
+ * list has no upper-case history, so it submits the canonical id (`dow`).
+ * One function, shared by the client picker and the server route schema, so
+ * the two can never drift: the picker offers what the schema accepts.
+ */
+export function submittedUniverseValue(entry: VocabularyEntry): string {
+  const alias = (entry.aliases ?? []).find((a) => a === a.toUpperCase());
+  return alias ?? entry.id;
+}
+
+/**
+ * The spellings a screener consumer submits, in registry order (#6683).
+ *
+ * The screener family only (`kind === "screener"`): `TECH` is absent (it is
+ * a sector: `sector-information-technology`) and the stored index lists
+ * (`dow`, `sp400`) are not offered where the criteria schema does not
+ * accept them. The route schema derives its universe enum from this, so
+ * the API can never drift from the picker again.
+ */
+export function screenerUniverseSpellings(): string[] {
+  return universeValues()
+    .filter((e) => e.kind === "screener")
+    .map(submittedUniverseValue);
+}
+
+/**
  * The universe axis, including the sector-as-list universes derived from the
  * sector axis (one source: a sector is declared once and appears in both).
  */

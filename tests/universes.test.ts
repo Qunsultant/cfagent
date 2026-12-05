@@ -27,16 +27,20 @@ function bigUniverse(n: number): NasdaqStockListing[] {
 
 describe("universe registry", () => {
   it("declares all expected universes", () => {
-    for (const id of ["TECH", "NASDAQ100", "SP100", "SP500", "RUSSELL2000", "ETF", "LEV_ETF", "ALL"]) {
+    for (const id of ["NASDAQ100", "SP100", "SP500", "RUSSELL2000", "ETF", "LEV_ETF", "ALL"]) {
       expect(UNIVERSES[id as keyof typeof UNIVERSES]).toBeTruthy();
     }
   });
 
-  it("shardable set excludes TECH and ALL", () => {
+  it("does not declare TECH as a universe (#6683): TECH is a sector, not a universe (#5515)", () => {
+    expect(UNIVERSES["TECH" as keyof typeof UNIVERSES]).toBeUndefined();
+    expect(shardableUniverses()).not.toContain("TECH");
+  });
+
+  it("shardable set excludes ALL", () => {
     const shards = shardableUniverses();
     expect(shards).toContain("NASDAQ100");
     expect(shards).toContain("SP500");
-    expect(shards).not.toContain("TECH");
     expect(shards).not.toContain("ALL");
   });
 
@@ -81,6 +85,11 @@ describe("resolveUniverse", () => {
 
   it('ALL refuses as "a shard plan is not resolvable for a single run" (#6032)', () => {
     expect(() => resolveUniverse("ALL", bigUniverse(100))).toThrow(/shard plan/);
+  });
+
+  it('TECH refuses as "not a research universe" (#6683): it is a sector, not a universe (#5515)', () => {
+    expect(() => resolveUniverse("TECH" as never, bigUniverse(100))).toThrow(/not a research universe/);
+    expect(() => resolveUniverse("TECH" as never, bigUniverse(100))).toThrow(/TECH/);
   });
 
   it("ETF filter catches ETF markers", () => {
