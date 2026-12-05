@@ -85,7 +85,8 @@ import {
   type ExecutionContext,
 } from "./executionContext";
 import { lookupInternalUserIdByLogin } from "./iaaaMigration";
-import { sessionStore } from "./session";
+import { createD1AliasKv } from "./d1AliasKv";
+import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
 import {
   type PlatformContextDenyCode,
   type PlatformContextResult,
@@ -186,7 +187,10 @@ async function defaultBuildSources(env: Env): Promise<PlatformContextSources> {
 }
 
 function defaultLookupUserId(env: Env): NonNullable<McpToolContextDeps["lookupUserId"]> {
-  const kv = sessionStore(env);
+  // #7195 (#6803 DO-exit): the alias lookup reads the D1 alias
+  // store (#6989), never the SessionStore DO. An unbound AGENT_DB
+  // is a configuration error, not a DO fallback.
+  const kv = createD1AliasKv(createD1SessionFamilyPorts(env).aliases);
   return (login: string) => lookupInternalUserIdByLogin(kv, login);
 }
 

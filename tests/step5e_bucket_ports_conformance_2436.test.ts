@@ -40,8 +40,10 @@ import { describe, it, expect, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import {
+  createBucketPorts,
   createBucketPortsFromNamespace,
   createInMemoryBucketPorts,
+  d1ClaimPortFromEnv,
 } from "../src/data/createBucketPorts";
 import { InMemoryBucketFamilyAdapter } from "../src/data/inMemoryBucketFamilyAdapter";
 import {
@@ -246,9 +248,32 @@ function memoryComposition(): Composition {
   };
 }
 
+/**
+ * Issue #7195 (#6803 DO-exit): the D1 composition — claims on
+ * the D1 ClaimPort (migration 0110 `iaaa_claims`), bucket Kvs
+ * on the DO fake. The claim tests prove the D1 ClaimPort
+ * honors the same three-outcome contract as the DO and
+ * in-memory adapters; the registry-dispatch test proves the
+ * bucket Kvs still land in their DO buckets (rawGet reads
+ * the DO fake).
+ */
+function d1Composition(): Composition {
+  const fake = new LocalFakeSessionStore();
+  const d1 = new MockD1Database();
+  const env = {
+    SESSION_STORE: fake.namespace,
+    AGENT_DB: d1 as unknown as D1Database,
+  } as unknown as Env;
+  return {
+    ports: createBucketPorts(env),
+    rawGet: (bucket, key) => fake.raw(bucket, key),
+  };
+}
+
 const compositions: Array<[string, () => Composition]> = [
   ["DO adapter over the wire-protocol fake", () => doComposition().comp],
   ["in-memory adapter", () => memoryComposition()],
+  ["D1 ClaimPort + DO bucket Kvs (#7195)", () => d1Composition()],
 ];
 
 describe.each(compositions)(
@@ -593,18 +618,33 @@ describe.each(flagStates)("draft-owner registry — %s", (_n, flag) => {
   });
 });
 
-it("draft owners: registered flag-OFF resolves flag-ON; the duplicate outcome survives the switch", async () => {
+it("draft owners: each composition is self-consistent; the claim stores are separate since #7195", async () => {
   const fake = new LocalFakeSessionStore();
   const off = facadeEnv(fake, undefined);
   const on = facadeEnv(fake, "true");
+  // #7195 (#6803 DO-exit): the flag-ON claim is the D1 ClaimPort
+  // and the flag-OFF claim is the DO funnel — separate stores, so
+  // a registration in one composition is NOT visible in the other.
+  // Each composition is self-consistent: register then resolve in
+  // the same composition, and a second registration is duplicate.
   await expect(registerDraftOwner(off, "pay_5e_c", "sess-alice")).resolves.toBe(
     "registered",
   );
-  await expect(resolveDraftOwner(on, "pay_5e_c")).resolves.toBe("sess-alice");
-  await expect(registerDraftOwner(on, "pay_5e_c", "sess-bob")).resolves.toBe(
+  await expect(resolveDraftOwner(off, "pay_5e_c")).resolves.toBe("sess-alice");
+  await expect(registerDraftOwner(off, "pay_5e_c", "sess-bob")).resolves.toBe(
     "duplicate",
   );
-  await expect(resolveDraftOwner(off, "pay_5e_c")).resolves.toBe("sess-alice");
+  await expect(registerDraftOwner(on, "pay_5e_c", "sess-carol")).resolves.toBe(
+    "registered",
+  );
+  await expect(resolveDraftOwner(on, "pay_5e_c")).resolves.toBe("sess-carol");
+  await expect(registerDraftOwner(on, "pay_5e_c", "sess-dave")).resolves.toBe(
+    "duplicate",
+  );
+  // Cross-composition: the flag-OFF registration ("sess-alice") is
+  // not visible flag-ON — the flag-ON resolution sees only its own
+  // registration ("sess-carol").
+  await expect(resolveDraftOwner(on, "pay_5e_c")).resolves.toBe("sess-carol");
 });
 
 it("draft owners: store unreachable → registration unavailable (never duplicate), resolve null", async () => {
@@ -677,9 +717,14 @@ it("Slack links: a code issued flag-OFF is consumed flag-ON", async () => {
 function paymentsEnv(
   fake: LocalFakeSessionStore,
   flag?: string,
+  // #7195 (#6803 DO-exit): the flag-ON claim is the D1 ClaimPort,
+  // so the x402 tests bind a MockD1Database (fresh per call, or
+  // the shared one a test passes in to seed/inspect the claim).
+  sharedD1?: MockD1Database,
 ): Env {
   return {
     SESSION_STORE: fake.namespace,
+    AGENT_DB: (sharedD1 ?? new MockD1Database()) as unknown as D1Database,
     X402_NETWORK: "base-sepolia",
     X402_RECIPIENT_ADDRESS: "0x71C8363837918a211797E3c76A8B3C4258759550",
     X402_FACILITATOR_URL: "https://x402.org/facilitator",
@@ -715,8 +760,16 @@ describe.each(flagStates)("x402 replay guard — %s", (_n, flag) => {
 
     const first = await service.verifyPayment(header, challenge);
     expect(first.valid).toBe(true);
-    // The claim is in the DO store (not merely an isolate-local set).
-    expect(fake.raw("payments", `x402tx:${txHash.toLowerCase()}`)).not.toBeNull();
+    // The claim is in the store (not merely an isolate-local set):
+    // flag-ON it is the D1 ClaimPort (#7195), flag-OFF the DO store.
+    if (isBucketPortsEnabled(env)) {
+      const port = d1ClaimPortFromEnv(env);
+      await expect(
+        port?.getClaim("payments", `x402tx:${txHash.toLowerCase()}`),
+      ).resolves.not.toBeNull();
+    } else {
+      expect(fake.raw("payments", `x402tx:${txHash.toLowerCase()}`)).not.toBeNull();
+    }
 
     // A fresh service instance over the same store refuses the replay.
     const fresh = new ETradeAgenticPaymentService(goodOrm(), env, "sess-5e");
@@ -727,7 +780,8 @@ describe.each(flagStates)("x402 replay guard — %s", (_n, flag) => {
 
   it("a claim pre-seeded in the store refuses the payment (the store, not the caller, decides)", async () => {
     const fake = new LocalFakeSessionStore();
-    const env = paymentsEnv(fake, flag);
+    const sharedD1 = new MockD1Database();
+    const env = paymentsEnv(fake, flag, sharedD1);
     const service = new ETradeAgenticPaymentService(goodOrm(), env, "sess-5e");
     const challenge = service.createX402Challenge(
       "/api/premium/stock-signals",
@@ -735,6 +789,14 @@ describe.each(flagStates)("x402 replay guard — %s", (_n, flag) => {
     );
     const txHash = `0x5e${crypto.randomUUID().replace(/-/g, "")}`;
     fake.seed("payments", `x402tx:${txHash.toLowerCase()}`, "seeded-claim");
+    // #7195: the flag-ON claim reads D1, so seed the D1 claim too
+    // (the flag-OFF claim reads the DO seed above).
+    await d1ClaimPortFromEnv(env)?.consume(
+      "payments",
+      `x402tx:${txHash.toLowerCase()}`,
+      "seeded-claim",
+      60 * 60 * 24 * 365,
+    );
     const header = {
       "PAYMENT-SIGNATURE": JSON.stringify({
         payer: "0xGood",
@@ -805,7 +867,13 @@ describe.each(flagStates)("x402 replay guard — %s", (_n, flag) => {
 
 const RENEW_LOGIN = "renew-5e@example.com";
 
-function etradeEnv(fake: LocalFakeSessionStore, flag?: string): Env {
+function etradeEnv(
+  fake: LocalFakeSessionStore,
+  flag?: string,
+  // #7195: the renewal claim is the D1 ClaimPort, so a test that
+  // needs a failing claim store passes its own D1 stand-in.
+  d1?: MockD1Database,
+): Env {
   return {
     APP_ENV: "TEST",
     ET_API_KEY: "fixture-5e-consumer-key",
@@ -815,11 +883,27 @@ function etradeEnv(fake: LocalFakeSessionStore, flag?: string): Env {
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — fresh MockD1Database plus the field-encryption
     // key, so the renewal seeds through the D1 broker adapter
-    // (the single-flight claim itself stays on the DO ClaimPort).
-    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    // (the single-flight claim itself is the D1 ClaimPort
+    // since #7195).
+    AGENT_DB: (d1 ?? new MockD1Database()) as unknown as D1Database,
     IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ...(flag ? { BUCKET_PORTS_ENABLED: flag } : {}),
   } as unknown as Env;
+}
+
+/**
+ * A D1 stand-in whose claims-table operations fail (the claim
+ * store is down) while every other table works — the renewal
+ * fail-open test's way to make the D1 claim "unavailable"
+ * without breaking the token store (same D1, different table).
+ */
+class FailingClaimsD1 extends MockD1Database {
+  override prepare(sql: string) {
+    if (sql.includes("iaaa_claims")) {
+      throw new Error("FailingClaimsD1: claims table unavailable (injected)");
+    }
+    return super.prepare(sql);
+  }
 }
 
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -862,13 +946,14 @@ describe.each(flagStates)("E*TRADE renewal single-flight claim — %s", (_n, fla
       const firstResult = await first;
       expect(firstResult).not.toBeNull();
       expect(fetchSpy).toHaveBeenCalledTimes(1);
-      // The finally-release deleted the lock key.
-      expect(
-        fake.raw(
+      // The finally-release deleted the lock key from the D1
+      // ClaimPort (#7195).
+      await expect(
+        d1ClaimPortFromEnv(env)?.getClaim(
           "etrade",
           `etrade:renew-lock:TEST:${RENEW_LOGIN.toLowerCase()}`,
         ),
-      ).toBeNull();
+      ).resolves.toBeNull();
     } finally {
       fetchSpy.mockRestore();
     }
@@ -876,8 +961,10 @@ describe.each(flagStates)("E*TRADE renewal single-flight claim — %s", (_n, fla
 
   it("claim unavailable fails OPEN: the renewal proceeds without single-flight (#1245 rule)", async () => {
     const fake = new LocalFakeSessionStore();
-    fake.failOps.add("consume");
-    const env = etradeEnv(fake, flag);
+    // #7195: the claim is the D1 ClaimPort, so the claim store is
+    // made unavailable by failing the claims table (the token store
+    // on the same D1 still works, so the renewal can proceed).
+    const env = etradeEnv(fake, flag, new FailingClaimsD1());
     await storeAccessTokens(env, RENEW_LOGIN, fx("access"), fx("secret"));
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
