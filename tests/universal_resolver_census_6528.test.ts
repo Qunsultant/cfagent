@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 640 fails;
+ *  - the resolver definition total above its baselined 643 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -275,10 +275,23 @@
  * tick cadence without importing the TickerAgent class module; the old
  * row dies with the move, so the name exists nowhere else in the
  * baseline. Disposition: CANONICAL — one question, one home.
+ * Issue #7146 (2026-12-03) moves the baseline 639 → 640 with ONE new
+ * row: `resolveScreenerRowBody` (`src/server/routes/handlers/screenerResearch.ts`,
+ * standalone, CANONICAL) — the D1 read-back adapter: given a stored
+ * report row, return its body, resolving the R2 pointer through the
+ * canonical `resolveCanonicalReportBody` and returning "" when
+ * unresolvable. The "resolve a stored body" question stays with
+ * `resolveCanonicalReportBody` (`src/services/scheduledReports.ts`);
+ * this row is the row→hit adapter for the screener read path, not a
+ * second resolver for that question. Disposition: CANONICAL — one
+ * adapter, one home.
  * Issue #6799 adds the feed-job resolvers and universe-index resolver
  * (+3) and retires stale resolveScheduleBranch (-1). Issue #6983
  * consolidates the mode walks and composed mode sections; this combined
  * baseline is 639 after the observed retirements and additions.
+ * Issue #6115 moves the baseline 639 → 641 with TWO new rows
+ * (`resolveD1ForeignKeysKey`, the FK gate-memo key, +
+ * `resolveIssuerTenant`, the referral-issuer tenant resolver).
  * Issue #6983 (2026-12-01) moves the baseline 640 → 637 with TWO new
  * rows and FIVE retired rows: `resolveSwitchWalk` and
  * `resolveSwitchWithRun` (`src/config/modeSwitch.ts`, standalone,
@@ -446,6 +459,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/schedules.ts", "resolveTrustedScheduleIdentity", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchD1", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/screenerResearch.ts", "resolveResearchSql", "standalone", 1, "CANONICAL"],
+  // #7146: the D1 read-back adapter — resolves a stored report row's
+  // body (R2 pointer via the canonical resolveCanonicalReportBody,
+  // "" when unresolvable). CANONICAL: it is the one row->body
+  // adapter for the screener read path, not a second resolver for
+  // "resolve a stored body" (that question stays with
+  // resolveCanonicalReportBody in services/scheduledReports).
+  ["src/server/routes/handlers/screenerResearch.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
@@ -1012,6 +1032,12 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // resolver, counted because the census counts the declaration.
   ["src/services/pipelineJobResidency.ts", "resolvePipelineJobResidency", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduledTasksPipeline.ts", "resolveResidency", "interface-method", 1, "CANONICAL"],
+  // Issue #6115 — the D1 referential-spine resolvers.
+  // CANONICAL: each answers a NEW question no existing resolver answers
+  // (the FK gate-memo key for a raw D1 binding, and the issuer's tenant
+  // for a referral code — the S1 attribution questions).
+  ["src/data/d1ForeignKeys.ts", "resolveD1ForeignKeysKey", "standalone", 1, "CANONICAL"],
+  ["src/data/d1ReferralCodeAdapter.ts", "resolveIssuerTenant", "class-method", 1, "CANONICAL"],
 ];
 
 /** [file, name, kind, definition count] — the measured tests-only resolver set. */
@@ -1442,7 +1468,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   it("the distinct-question count is a range, never an exact number", () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
-    // Implied copies at the seeded total: 640 − 317 = 323 … 640 − 282 = 358
+    // Implied copies at the seeded total: 643 − 318 = 325 … 643 − 283 = 360
     // (the seed moved 597 → 622 with #6503's 29 CANONICAL rows − 4 retired rows;
     //  #6659 adds one CANONICAL row, the report-body store's policy resolver;
     //  #4171 adds three CANONICAL rows, the feed residency resolvers: 622 + 4 = 626;
@@ -1460,6 +1486,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  dispatch bounds, + `resolveLifecycleEmailTier`, the digest tier resolver's new home).
     //  #3827 moves 637 → 639 with TWO new rows (`resolveUserClass`, the user-class derivation,
     //  + `resolveEffectiveFlags`, the per-class effective-flag resolver).
+    //  #7146 moves 639 → 640 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
     //  #6989 adds resolveLoginByUserId; #6799 adds feed-job resolvers and
     //  retires resolveScheduleBranch; #6983 consolidates mode resolvers.
     //  #6983 moves 640 → 637 with TWO new rows (`resolveSwitchWalk` / `resolveSwitchWithRun`, the
@@ -1469,8 +1496,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  moves 636 → 637 with ONE new row (`resolveUniversalModes`, the composed mode sections).
     //  #7174 moves 639 → 640 with ONE new row (`resolveGenerateJobType`, the generate-job
     //  kind→type resolver).
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
+    //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
+    //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
+    //  #7146 moves 641 → 642 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
+    //  Merged 639 → 643 (main +3, #7174 +1). Implied copies at the seeded total:
+    //  643 − 318 = 325 … 643 − 283 = 360
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(325);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(360);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1531,13 +1563,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(640);
+    expect(baselineTotal).toBe(643);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(607);
-    expect(byKind.get("class-method")).toBe(19);
+    expect(byKind.get("standalone")).toBe(609);
+    expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });
