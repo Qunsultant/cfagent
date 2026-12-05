@@ -121,6 +121,7 @@ import type {
   JourneyWithdrawResult,
 } from "./sagaJourneyGate";
 import { runJourneyGateCapability } from "./journeyGateCapability";
+import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
 import { createSagaFinisher } from "./sagaTerminal";
 import type { SagaLeg, SagaLegInstanceStatus, SagaLegPort } from "./sagaLegPort";
 import type { SagaRiskAssessment } from "./sagaRiskStage";
@@ -144,7 +145,7 @@ import type {
 
 /** Minimal structural step surface the flow needs (fakeable in tests). */
 export interface SagaWorkflowStep {
-  do<T>(name: string, fn: () => Promise<T>): Promise<T>;
+  do<T>(name: string, fn: (ctx: PlatformStepContext) => Promise<T>): Promise<T>;
   sleep(name: string, ms: number): Promise<void>;
   waitForEvent(
     name: string,
@@ -272,7 +273,11 @@ export interface SagaDeps {
    * waits are not stages and emit nothing). Best-effort: a seam failure never
    * changes a saga's outcome.
    */
-  stageBoundary?: (input: { stageId: string }) => Promise<unknown>;
+  stageBoundary?: (input: {
+    stageId: string;
+    /** Issue #5781 — platform step metadata riding the same boundary seam. */
+    step?: { name: string; count: number; attempt: number; retriesLimit?: number };
+  }) => Promise<unknown>;
   recordAudit: (event: SagaAuditEvent) => Promise<void>;
   /**
    * Journey prompt delivery (S2). Best-effort per surface (see
@@ -500,10 +505,21 @@ export async function runSagaWorkflowFlow(
    * dynamic wait, not a stage, so it stays a bare `step.do` and publishes
    * nothing - a boundary no catalog declares would be noise.
    */
-  const doStage = async <T,>(stageId: SagaStepId, fn: () => Promise<T>): Promise<T> => {
-    const result = await step.do(stageId, fn);
+  const doStage = async <T,>(stageId: SagaStepId, fn: (ctx: PlatformStepContext) => Promise<T>): Promise<T> => {
+    let stepMeta: { name: string; count: number; attempt: number; retriesLimit?: number } | undefined;
+    const result = await step.do(stageId, async (ctx) => {
+      if (ctx?.step) {
+        stepMeta = {
+          name: ctx.step.name,
+          count: ctx.step.count,
+          attempt: ctx.attempt,
+          ...(ctx.config.retries ? { retriesLimit: ctx.config.retries.limit } : {}),
+        };
+      }
+      return fn(ctx);
+    });
     try {
-      await deps.stageBoundary?.({ stageId });
+      await deps.stageBoundary?.({ stageId, ...(stepMeta ? { step: stepMeta } : {}) });
     } catch {
       // Best-effort by design (the #1743 degradation rule).
     }

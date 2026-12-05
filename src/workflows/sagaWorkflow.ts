@@ -65,6 +65,7 @@
  */
 
 import { PortThinkWorkflow } from "./portThinkWorkflow";
+import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
@@ -211,7 +212,7 @@ function asWorkflowBinding(value: unknown): WorkflowBindingLike | null {
 /** Adapt the provider step to the flow's minimal step surface. */
 function adaptStep(step: WorkflowStep): SagaWorkflowStep {
   const s = step as unknown as {
-    do<T>(name: string, callback: () => Promise<T>): Promise<T>;
+    do<T>(name: string, callback: (ctx: PlatformStepContext) => Promise<T>): Promise<T>;
     sleep(name: string, duration: string): Promise<void>;
     waitForEvent(
       name: string,

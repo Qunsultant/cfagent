@@ -156,9 +156,9 @@ function recordingJournal() {
     entries,
     names,
     step: {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         names.push(name);
-        const result = await fn();
+        const result = await (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
         entries.set(name, result);
         return result;
       },
@@ -174,13 +174,13 @@ function replayingJournal(entries: Map<string, unknown>) {
     replayed,
     executed,
     step: {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         if (entries.has(name)) {
           replayed.push(name);
           return entries.get(name) as T;
         }
         executed.push(name);
-        const result = await fn();
+        const result = await (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
         entries.set(name, result);
         return result;
       },
@@ -424,8 +424,8 @@ describe("options workflow host (#4289)", () => {
       // the run settles paused with its checkpoint + journal).
       const firstJournal = recordingJournal();
       const pausingStep = {
-        do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
-          const result = await firstJournal.step.do(name, fn);
+        do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
+          const result = await firstJournal.step.do(name, configOrFn as never, maybeFn);
           if (firstJournal.names.length === 3) {
             await countingControl.pauseJob(jobId);
           }

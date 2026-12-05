@@ -150,6 +150,11 @@ export function createOtelJobStepJournal(deps: OtelJobStepJournalDeps): JobStepJ
       const runFields = {
         ...(meta?.runId ? { runId: meta.runId } : {}),
         ...(meta?.jobId ? { jobId: meta.jobId } : {}),
+        // Issue #5781 — step metadata on the same observer path.
+        ...(meta?.stepName ? { stepName: meta.stepName } : {}),
+        ...(meta?.stepCount !== undefined ? { stepCount: meta.stepCount } : {}),
+        ...(meta?.attempt !== undefined ? { attempt: meta.attempt } : {}),
+        ...(meta?.retriesLimit !== undefined ? { retriesLimit: meta.retriesLimit } : {}),
       };
       try {
         deps.logger.info("job.stage.step.started", { step: name, ...runFields });

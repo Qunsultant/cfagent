@@ -308,7 +308,8 @@ function recordingOtel(): { otel: OtelJobPipelineObservers; settled: JobRunSettl
   const settled: JobRunSettledInfo[] = [];
   const journalSteps: string[] = [];
   const journal: JobStepJournal = {
-    do: async (name, fn) => {
+    do: async (name, configOrFn, maybeFn) => {
+          const fn = typeof configOrFn === "function" ? configOrFn : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
       journalSteps.push(name);
       return fn();
     },

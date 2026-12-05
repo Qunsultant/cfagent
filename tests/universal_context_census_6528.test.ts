@@ -217,7 +217,7 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 80 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 80;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 131;
+const RECORDED_APP_CREATED_TOTAL = 132; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context)
 
 /** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -266,6 +266,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/services/accountBindings.ts", "ValidatedExecutionAccountContext", "services-io", "CANONICAL"],
   ["src/services/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
   ["src/services/jobPipelineSteps.ts", "JobStepContext", "execution-identity", "CANONICAL"],
+  ["src/supra/supraflo/config/stepExecutionPolicy.ts", "PlatformStepContext", "execution-identity", "MIRROR"],
   ["src/services/optionsProviderContext.ts", "TenantProviderContext", "security", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "ResolveRunBrokerContextInput", "services-io", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "RunBrokerContext", "execution-identity", "CANONICAL"],
@@ -733,7 +734,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(50); // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
+    expect(BASELINE.length).toBe(51); // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
     expect(EXCLUDED.length).toBe(46);
   });
 });
