@@ -48,6 +48,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 async function adapters(): Promise<Array<{ name: string; operators: StoreOperators }>> {

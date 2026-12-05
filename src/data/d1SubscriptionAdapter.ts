@@ -22,24 +22,14 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { agentSubscriptionPlans, agentSubscriptions } from "./drizzleSchema";
+import { agentSubscriptionPlans, agentSubscriptions, productVersions } from "./drizzleSchema";
 import {
+  ALL_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS,
-  MIGRATION_0014_BILLING,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0041_PLAN_TRIAL_DAYS,
-  MIGRATION_0049_PLAN_PRICE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -58,21 +48,31 @@ import { resolveEffectiveVersion, subscriptionProductIdForName } from "./product
 export type SubscriptionDb = DrizzleD1Database<{
   agentSubscriptions: typeof agentSubscriptions;
   agentSubscriptionPlans: typeof agentSubscriptionPlans;
+  // S1 (#6115, §9) — the unified version master; createPlan writes
+  // the plan's version row here in the same batch as the plan row.
+  productVersions: typeof productVersions;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1SubscriptionDb(d1: D1Database): SubscriptionDb {
+export function createD1SubscriptionDb(d1: D1Database, env?: ForeignKeysEnv): SubscriptionDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentSubscriptions,
       agentSubscriptionPlans,
+      productVersions,
     },
-  });
+  }, { env });
 }
 
 /** Idempotent schema-ensure: applies migrations 0008 + 0013 + 0014 + 0041 + 0049 if unapplied (0013 adds the native Stripe id columns; 0014 adds the Billing provider columns + policy table; 0041 adds the plan trial-days column; 0049 adds the plan price-approval columns). Issue #3289: 0058 versions the plans, so its prerequisites ride along — 0007 (accounts/claims), 0008 (plans), 0009 (journal), 0011 + 0027 (catalogue), 0012 (native ledger) — and 0058 itself. */
 export async function ensureSubscriptionSchema(db: SubscriptionDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0007_COMMERCIAL_STORE, MIGRATION_0008_SUBSCRIPTIONS, MIGRATION_0009_JOURNAL, MIGRATION_0011_PRICE_CATALOGUE, MIGRATION_0012_NATIVE_LEDGER, MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS, MIGRATION_0014_BILLING, MIGRATION_0027_PRICE_CATALOGUE_APPROVAL, MIGRATION_0041_PLAN_TRIAL_DAYS, MIGRATION_0049_PLAN_PRICE_APPROVAL, MIGRATION_0058_PRODUCT_VERSIONS, MIGRATION_0062_OFFER_SUPPRESSIONS_RANK]);
+  // S1 (#6115): createPlan/deactivatePlan write product_versions in
+  // the same batch as the plan row, so the ensure must bring the
+  // 0109 shape — and 0109 re-creates 26 tables, so it can only run
+  // on the full 0001–0105 shape. The old subset list is replaced by
+  // ALL_MIGRATIONS (the chain-schedule and telemetry ensures
+  // already do this); _migrations gating keeps it idempotent.
+  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
 }
 
 function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPlanRecord {
@@ -175,28 +175,51 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       version,
     };
     try {
-      await this.db.insert(agentSubscriptionPlans).values({
-        id: record.id,
-        name: record.name,
-        priceUSD: record.priceUSD,
-        periodDays: record.periodDays,
-        includedRuns: record.includedRuns,
-        trialDays: record.trialDays,
-        approvalStatus: "proposed",
-        approvedBy: null,
-        approvedAtMs: null,
-        active: 1,
-        createdAtMs: record.createdAtMs,
-        updatedAtMs: record.updatedAtMs,
-        productId: record.productId,
-        segment: record.segment,
-        version: record.version,
-        effectiveFromMs: record.effectiveFromMs,
-        effectiveToMs: record.effectiveToMs,
-        billingPeriod: record.billingPeriod,
-        featuresJson: record.featuresJson,
-        stripePriceId: record.stripePriceId,
-      });
+      // S1 (#6115, §9) — the plan's version row in product_versions
+      // rides the same batch as the plan row (id = the plan id, so a
+      // version reference to this plan never dangles). The version
+      // row carries the plan's price, runs, and active flag as of
+      // creation; version is NULL for plans (identified by id, not
+      // by a version number) and effective_from/to are NULL (a plan
+      // is always effective). Timestamps are ISO text (Q3).
+      await this.db.batch([
+        this.db.insert(agentSubscriptionPlans).values({
+          id: record.id,
+          name: record.name,
+          priceUSD: record.priceUSD,
+          periodDays: record.periodDays,
+          includedRuns: record.includedRuns,
+          trialDays: record.trialDays,
+          approvalStatus: "proposed",
+          approvedBy: null,
+          approvedAtMs: null,
+          active: 1,
+          createdAtMs: record.createdAtMs,
+          updatedAtMs: record.updatedAtMs,
+          productId: record.productId,
+          segment: record.segment,
+          version: record.version,
+          effectiveFromMs: record.effectiveFromMs,
+          effectiveToMs: record.effectiveToMs,
+          billingPeriod: record.billingPeriod,
+          featuresJson: record.featuresJson,
+          stripePriceId: record.stripePriceId,
+        }),
+        this.db.insert(productVersions).values({
+          id: record.id,
+          productId: record.productId,
+          family: "subscription-plan",
+          segment: record.segment,
+          version: null,
+          runs: record.includedRuns,
+          priceUSD: record.priceUSD,
+          effectiveFrom: null,
+          effectiveTo: null,
+          approvalStatus: null,
+          active: 1,
+          createdAt: new Date(record.createdAtMs).toISOString(),
+        }),
+      ]);
     } catch {
       const existing = await this.getPlan(id);
       if (existing) throw new BusinessError("FAILURE_COMMERCIAL_CONFLICT"); // #5606 (G-3)
@@ -300,10 +323,21 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
   async deactivatePlan(planId: string): Promise<SubscriptionPlanRecord> {
     const plan = await this.getPlan(planId);
     if (!plan) throw new BusinessError("FAILURE_PLAN_NOT_FOUND"); // #5606 (G-3)
-    await this.db
-      .update(agentSubscriptionPlans)
-      .set({ active: 0, updatedAtMs: Date.now() })
-      .where(eq(agentSubscriptionPlans.id, planId));
+    // S1 (#6115, §9) — the version row carries the plan's active
+    // flag, so deactivation updates it in the same batch as the
+    // plan row; a deactivated plan never reads as active through
+    // a version reference. (approvePlan needs no version update:
+    // the version row's approval_status is NULL for plans.)
+    await this.db.batch([
+      this.db
+        .update(agentSubscriptionPlans)
+        .set({ active: 0, updatedAtMs: Date.now() })
+        .where(eq(agentSubscriptionPlans.id, planId)),
+      this.db
+        .update(productVersions)
+        .set({ active: 0 })
+        .where(eq(productVersions.id, planId)),
+    ]);
     return { ...plan, active: false, updatedAtMs: Date.now() };
   }
 

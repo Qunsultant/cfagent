@@ -184,6 +184,10 @@ describe("4204 migration 0073 — D1 job_run_records recent-read index", () => {
           finished: started,
           outcome: "success",
           triggeredBy: "manual",
+          // S1 (#6115): the store refuses a record without
+          // tenantId/platformId (NOT NULL since migration 0109).
+          tenantId: "primary",
+          platformId: "cfagent",
         }),
       );
     }
@@ -232,6 +236,10 @@ describe("4204 migration 0073 — D1 job_run_records recent-read index", () => {
           finished: started,
           outcome: "success",
           triggeredBy: "manual",
+          // S1 (#6115): the store refuses a record without
+          // tenantId/platformId (NOT NULL since migration 0109).
+          tenantId: "primary",
+          platformId: "cfagent",
         }),
       );
     }

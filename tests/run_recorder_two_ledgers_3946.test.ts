@@ -73,6 +73,9 @@ function d1Record(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
     descriptor: "run run-abc123: 12 step executions, 3 artifacts",
     artifactRefs: ["feed.pull", "enrich.apply"],
     ...overrides,
+    // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+    tenantId: "primary",
+    platformId: "cfagent",
   });
 }
 

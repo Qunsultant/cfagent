@@ -55,7 +55,7 @@ export function researchWorkflowResidency(env: Env): ResearchWorkflowResidency |
   if (!researchWorkflowResidencyAvailable(env)) return null;
   return {
     stores: createJobPipelineStoresFromD1(env.AGENT_DB as NonNullable<Env["AGENT_DB"]>),
-    runRecorder: jobRunRecorderFromD1(env.AGENT_DB as NonNullable<Env["AGENT_DB"]>),
+    runRecorder: jobRunRecorderFromD1(env.AGENT_DB as NonNullable<Env["AGENT_DB"]>, env),
   };
 }
 

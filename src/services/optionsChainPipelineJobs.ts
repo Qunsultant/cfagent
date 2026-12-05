@@ -54,6 +54,7 @@
  */
 import { recordOptionsRun } from "../agents/optionsRuns";
 import type { Env, ShardChainContext } from "../types";
+import type { ForeignKeysEnv } from "../data/d1ForeignKeys";
 import type { JobNodeConfig } from "../data/jobPipelinePorts";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import {
@@ -104,6 +105,7 @@ import {
 } from "../workflows/optionsScreenEngine";
 import { shardScanRunId } from "./executionTreeIds";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../data/d1JobRunRecordAdapter";
+import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
 import type { JobRunRecorder } from "./jobPipelineEngine";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
@@ -245,10 +247,19 @@ function defaultBlobGet(env: Env) {
  * module never imports the host module (which imports this module
  * for the definition builder — a cycle the other way would follow).
  */
-function chainJobRunRecorderFromD1(db: D1Database): JobRunRecorder {
-  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(db));
+function chainJobRunRecorderFromD1(db: D1Database, env?: ForeignKeysEnv): JobRunRecorder {
+  const runs = new D1JobRunRecordStore(createD1JobRunRecordDb(db, env));
+  // S1 (#6115, §4) — the chain's records carry no tenant/platform;
+  // the attribution (resolveLedgerAttribution, always total) fills
+  // both before the store write, so the NOT NULL columns are never
+  // null. A direct store.record here would stamp nulls and violate.
+  // When env is absent (tests), attribution is unresolved and the
+  // record's own values stand — the store refuses a missing one.
+  const attribution = resolveLedgerAttribution(env ?? null);
   return {
-    recordRun: (record: Parameters<JobRunRecorder["recordRun"]>[0]) => runs.record(record),
+    recordRun: async (record: Parameters<JobRunRecorder["recordRun"]>[0]) => {
+      await recordLedgerRunD1(runs, record, attribution);
+    },
     listRuns: (jobIdArg: string, limit?: number) => runs.listByJob(jobIdArg, limit),
     latestRun: (jobIdArg: string) => runs.latestByJob(jobIdArg),
   };
@@ -270,7 +281,7 @@ function chainWorkflowRunDepsFromEnv(env: Env): {
   }
   return {
     stores: createJobPipelineStoresFromD1(env.AGENT_DB),
-    runRecorder: chainJobRunRecorderFromD1(env.AGENT_DB),
+    runRecorder: chainJobRunRecorderFromD1(env.AGENT_DB, env),
   };
 }
 

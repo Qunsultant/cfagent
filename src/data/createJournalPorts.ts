@@ -23,7 +23,7 @@ import type { JournalPort } from "./journalPorts";
 /** Build the journal adapter from Worker env, or null if unbound. */
 export function createJournalAdapter(env: { AGENT_DB?: unknown }): D1JournalAdapter | null {
   if (!env.AGENT_DB) return null;
-  return new D1JournalAdapter(createD1JournalDb(env.AGENT_DB as D1Database));
+  return new D1JournalAdapter(createD1JournalDb(env.AGENT_DB as D1Database, env));
 }
 
 export { ensureJournalSchema };

@@ -518,9 +518,12 @@ describe("3123-P05 one ledger write entry", () => {
     expect(agentBody.split('put("jobRunRecords"').length - 1).toBe(0);
     // No second INSERT into job_run_records outside the D1 writer
     // (filed #4124). Issue #6101 — the DO adapter is deleted, so
-    // the D1 writer is the only inserter.
+    // the D1 writer is the only inserter. S1 (#6115): migration
+    // 0109 re-creates job_run_records with a copy-INSERT, and that
+    // SQL lives in the catalogue as migration data — not a write
+    // site — so the catalogue is excluded from the scan.
     const inserters = liveSrcContaining("INSERT INTO job_run_records").filter(
-      (f) => !f.includes("d1JobRunRecord"),
+      (f) => !f.includes("d1JobRunRecord") && !f.endsWith("d1Catalogue.ts"),
     );
     expect(inserters).toEqual([]);
   });

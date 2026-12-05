@@ -92,6 +92,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 const NOW = 1_791_000_000_000;
@@ -298,6 +317,11 @@ describe.each(["d1", "memory"] as const)("referral-code adapters (%s)", (kind) =
       rule,
       kind: "referral",
       issuerLogin: "op1",
+      // S1 (#6115, item 4): the issuer's tenant — the D1
+      // adapter resolves it from agent_user_profiles when
+      // absent, and the in-memory adapter refuses without
+      // it; the tests below carry it explicitly.
+      tenantId: "t1",
       issuerKind: "platform_admin",
       referrerUserId: "op1",
       tenantScope: null,
@@ -324,6 +348,7 @@ describe.each(["d1", "memory"] as const)("referral-code adapters (%s)", (kind) =
       rule: makeRule(),
       kind: "invite",
       issuerLogin: "op1",
+      tenantId: "t1",
       issuerKind: "platform_admin",
       referrerUserId: null,
       tenantScope: null,
@@ -352,6 +377,7 @@ describe.each(["d1", "memory"] as const)("referral-code adapters (%s)", (kind) =
       rule,
       kind: "referral",
       issuerLogin: "op1",
+      tenantId: "t1",
       issuerKind: "platform_admin",
       referrerUserId: "op1",
       tenantScope: null,
@@ -392,6 +418,7 @@ describe.each(["d1", "memory"] as const)("referral-code adapters (%s)", (kind) =
       rule,
       kind: "referral",
       issuerLogin: "op1",
+      tenantId: "t1",
       issuerKind: "platform_admin",
       referrerUserId: "op1",
       tenantScope: null,
@@ -497,6 +524,7 @@ describe("issueReferralCode / redeemReferralCode services", () => {
       productId: "prod-per-run-stock",
       kind: "referral",
       issuerLogin: "op1",
+      tenantId: "t1",
       issuerKind: "platform_admin",
       referrerUserId: "op1",
       tenantScope: null,
@@ -513,6 +541,7 @@ describe("issueReferralCode / redeemReferralCode services", () => {
         productId: "prod-per-run-stock",
         kind: "referral",
         issuerLogin: "op1",
+        tenantId: "t1",
         issuerKind: "platform_admin",
         referrerUserId: "op1",
         tenantScope: null,
@@ -531,6 +560,7 @@ describe("issueReferralCode / redeemReferralCode services", () => {
         productId: "prod-per-run-stock",
         kind: "referral",
         issuerLogin: "op1",
+        tenantId: "t1",
         issuerKind: "platform_admin",
         referrerUserId: "op1",
         tenantScope: null,
@@ -548,6 +578,7 @@ describe("issueReferralCode / redeemReferralCode services", () => {
       productId: "prod-per-run-stock",
       kind: "referral",
       issuerLogin: "op1",
+      tenantId: "t1",
       issuerKind: "platform_admin",
       referrerUserId: "op1",
       tenantScope: null,
@@ -573,6 +604,7 @@ describe("issueReferralCode / redeemReferralCode services", () => {
         productId: "prod-per-run-stock",
         kind: "referral",
         issuerLogin: "op1",
+        tenantId: "t1",
         issuerKind: "platform_admin",
         referrerUserId: null,
         tenantScope: null,
@@ -584,6 +616,7 @@ describe("issueReferralCode / redeemReferralCode services", () => {
         productId: "prod-per-run-stock",
         kind: "invite",
         issuerLogin: "op1",
+        tenantId: "t1",
         issuerKind: "platform_admin",
         referrerUserId: "op1",
         tenantScope: null,
