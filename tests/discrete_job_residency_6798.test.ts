@@ -5,7 +5,8 @@
  *
  * `DISCRETE_JOB_RESIDENCY` governs every discrete scheduled job that moves
  * to R2 (opportunity-hunt, the lifecycle digest
- * pass, the reports canonical-index backfill): "workflow" (R2) by default,
+ * pass, the reports canonical-index backfill, #7218's `resource.*`
+ * family): "workflow" (R2) by default,
  * "host" (R1) or "in-memory" (R3) by configuration, never by a code change.
  * (The index-refresh job was deregistered here by #6799 — the refresh
  * rides the feed job.)
@@ -79,6 +80,11 @@ describe("discrete-job residency selector (#6798)", () => {
       "opportunity-hunt",
       "lifecycle-digest",
       "reports-index-backfill",
+      // Issue #7218 (ADR 0042 D3) — the `resource.*` family joins the
+      // registry; the refresh stays deregistered (see above).
+      "resource.rollup_daily",
+      "resource.cap_alert",
+      "resource.dashboard_comparison",
     ]);
     expect(
       (DISCRETE_JOB_EXECUTORS as Record<string, unknown>)["index-refresh-wikipedia"],
