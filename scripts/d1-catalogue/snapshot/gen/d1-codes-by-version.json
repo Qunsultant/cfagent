@@ -1,0 +1,567 @@
+{
+ "1": [
+  "schema.d1.agent_governance.create_table",
+  "schema.d1.agent_governance.create_index_agent_governance_tenant_scope_idx"
+ ],
+ "2": [
+  "schema.d1.agent_chains.create_table",
+  "schema.d1.agent_chains.create_index_agent_chains_tenant_chain_idx",
+  "schema.d1.agent_synthesized_schedules.create_table",
+  "schema.d1.agent_synthesized_schedules.create_index_agent_synthesized_schedules_tenant_schedule_idx"
+ ],
+ "3": [
+  "schema.d1.agent_shard_jobs.create_table"
+ ],
+ "4": [
+  "schema.d1.agent_chain_audit.create_table",
+  "schema.d1.agent_chain_audit.create_index_agent_chain_audit_tenant_chain_idx",
+  "schema.d1.agent_chain_audit.create_index_agent_chain_audit_tenant_kind_idx",
+  "schema.d1.agent_reports.create_table",
+  "schema.d1.agent_reports.create_index_agent_reports_tenant_report_idx"
+ ],
+ "5": [
+  "schema.d1.agent_market_nodes.create_table",
+  "schema.d1.agent_market_nodes.create_index_agent_market_nodes_tenant_type_idx",
+  "schema.d1.agent_market_edges.create_table",
+  "schema.d1.agent_market_edges.create_index_agent_market_edges_tenant_from_idx"
+ ],
+ "6": [
+  "schema.d1.agent_thesis_realizations.create_table",
+  "schema.d1.agent_thesis_realizations.create_index_agent_thesis_realizations_tenant_evaluated_idx",
+  "schema.d1.agent_thesis_realizations.create_index_agent_thesis_realizations_tenant_thesis_idx",
+  "schema.d1.agent_calibration_decisions.create_table",
+  "schema.d1.agent_calibration_decisions.create_index_agent_calibration_decisions_tenant_actor_prompt_idx"
+ ],
+ "7": [
+  "schema.d1.agent_commercial_accounts.create_table",
+  "schema.d1.agent_tenant_settings.create_table",
+  "schema.d1.agent_credit_claims.create_table",
+  "schema.d1.agent_credit_claims.create_index_agent_credit_claims_user_family_created_idx",
+  "schema.d1.agent_credit_redemptions.create_table"
+ ],
+ "8": [
+  "schema.d1.agent_subscriptions.create_table",
+  "schema.d1.agent_subscriptions.create_unique_index_agent_subscriptions_payment_ref_idx",
+  "schema.d1.agent_subscriptions.create_index_agent_subscriptions_user_created_idx",
+  "schema.d1.agent_subscription_plans.create_table",
+  "schema.d1.agent_commercial_accounts.alter_table_add_column_tier_source"
+ ],
+ "9": [
+  "schema.d1.agent_journal_accounts.create_table",
+  "schema.d1.agent_journal_entries.create_table",
+  "schema.d1.agent_journal_entries.create_index_agent_journal_entries_tenant_account_idx",
+  "schema.d1.agent_journal_entries.create_index_agent_journal_entries_ref_idx"
+ ],
+ "10": [
+  "schema.d1.agent_paid_submissions.create_table"
+ ],
+ "11": [
+  "schema.d1.agent_price_catalogue.create_table"
+ ],
+ "12": [
+  "schema.d1.agent_native_ledger_rows.create_table",
+  "schema.d1.agent_native_ledger_rows.create_unique_index_agent_native_ledger_rows_session_action_idx",
+  "schema.d1.agent_native_ledger_rows.create_index_agent_native_ledger_rows_tenant_idx",
+  "schema.d1.agent_native_ledger_rows.create_index_agent_native_ledger_rows_run_idx"
+ ],
+ "13": [
+  "schema.d1.agent_subscriptions.alter_table_add_column_stripe_session_id",
+  "schema.d1.agent_subscriptions.alter_table_add_column_stripe_payment_intent_id"
+ ],
+ "14": [
+  "schema.d1.agent_billing_policy.create_table",
+  "schema.d1.agent_subscriptions.alter_table_add_column_provider_subscription_id",
+  "schema.d1.agent_subscriptions.alter_table_add_column_provider_status",
+  "schema.d1.agent_subscriptions.create_unique_index_agent_subscriptions_provider_subscription_idx"
+ ],
+ "15": [
+  "schema.d1.agent_referral_rules.create_table",
+  "seed.d1.agent_referral_rules.insert_default_rule",
+  "schema.d1.agent_referral_earnings.create_table",
+  "schema.d1.agent_referral_earnings.create_unique_index_agent_referral_earnings_referred_idx",
+  "schema.d1.agent_referral_earnings.create_index_agent_referral_earnings_referrer_idx",
+  "schema.d1.agent_notification_preferences.create_table",
+  "schema.d1.agent_digest_sends.create_table"
+ ],
+ "16": [
+  "schema.d1.agent_audit_policy_actions.create_table",
+  "schema.d1.agent_audit_policy_settings.create_table",
+  "schema.d1.agent_audit_chain.create_table",
+  "schema.d1.agent_audit_chain.create_index_agent_audit_chain_tenant_seq_idx",
+  "schema.d1.agent_audit_chain.create_index_agent_audit_chain_tenant_created_idx"
+ ],
+ "17": [
+  "schema.d1.agent_trace_records.create_table",
+  "schema.d1.agent_trace_records.create_index_agent_trace_records_correlation_idx",
+  "schema.d1.agent_trace_records.create_index_agent_trace_records_agent_idx",
+  "schema.d1.agent_proposals.create_table",
+  "schema.d1.agent_proposals.create_index_agent_proposals_state_idx",
+  "schema.d1.agent_proposal_transitions.create_table",
+  "schema.d1.agent_proposal_transitions.create_index_agent_proposal_transitions_proposal_idx",
+  "schema.d1.agent_fleet_registry.create_table",
+  "schema.d1.agent_conformance_cells.create_table",
+  "schema.d1.agent_work_item_events.create_table",
+  "schema.d1.agent_work_item_events.create_index_agent_work_item_events_kind_idx"
+ ],
+ "18": [
+  "schema.d1.agent_refund_policy.create_table",
+  "schema.d1.agent_refunds.create_table"
+ ],
+ "19": [
+  "schema.d1.agent_data_providers.create_table",
+  "schema.d1.agent_data_providers.create_index_agent_data_providers_precedence_idx",
+  "schema.d1.agent_data_provider_routes.create_table",
+  "schema.d1.agent_data_captures.create_table",
+  "schema.d1.agent_data_captures.create_index_agent_data_captures_run_idx",
+  "schema.d1.agent_data_captures.create_index_agent_data_captures_provider_idx"
+ ],
+ "20": [
+  "schema.d1.agent_iv_history.create_table",
+  "schema.d1.agent_iv_history.create_index_agent_iv_history_symbol_date_idx"
+ ],
+ "21": [
+  "schema.d1.agent_categories.create_table",
+  "schema.d1.agent_referrals.create_table",
+  "schema.d1.agent_ads.create_table",
+  "schema.d1.agent_external_ads.create_table"
+ ],
+ "22": [
+  "schema.d1.quote_source_setting.create_table",
+  "schema.d1.resource_sql_ops.create_table",
+  "schema.d1.resource_daily_rollups.create_table",
+  "schema.d1.resource_alert_state.create_table",
+  "schema.d1.resource_comparison_reports.create_table"
+ ],
+ "23": [
+  "schema.d1.agent_mesh_trace_hops.create_table",
+  "schema.d1.agent_mesh_trace_hops.create_index_agent_mesh_trace_hops_trace_idx"
+ ],
+ "24": [
+  "schema.d1.agent_mesh_eval_results.create_table",
+  "schema.d1.agent_mesh_eval_results.create_index_agent_mesh_eval_results_task_idx"
+ ],
+ "25": [
+  "schema.d1.agent_mesh_proposals.create_table",
+  "schema.d1.agent_mesh_proposals.create_index_agent_mesh_proposals_signal_idx",
+  "schema.d1.agent_mesh_proposals.create_index_agent_mesh_proposals_state_idx"
+ ],
+ "26": [
+  "schema.d1.agent_tenant_settings.alter_table_add_column_auto_refresh_enabled",
+  "schema.d1.agent_tenant_settings.alter_table_add_column_auto_refresh_interval_s"
+ ],
+ "27": [
+  "schema.d1.agent_price_catalogue.alter_table_add_column_approval_status",
+  "schema.d1.agent_price_catalogue.alter_table_add_column_approved_by",
+  "schema.d1.agent_price_catalogue.alter_table_add_column_approved_at_ms"
+ ],
+ "28": [
+  "schema.d1.agent_tenant_settings.alter_table_add_column_data_provider_id",
+  "schema.d1.agent_tenant_settings.alter_table_add_column_broker_id"
+ ],
+ "29": [
+  "schema.d1.agent_payment_proof_redemptions.create_table"
+ ],
+ "30": [
+  "schema.d1.agent_billing_customers.create_table"
+ ],
+ "31": [
+  "schema.d1.agent_referral_attributions.create_table",
+  "schema.d1.agent_referral_attributions.create_index_agent_referral_attributions_referrer_idx"
+ ],
+ "32": [
+  "schema.d1.agent_store_operators.create_table"
+ ],
+ "33": [
+  "schema.d1.agent_dead_letter_records.create_table",
+  "schema.d1.dlq_depth_state.create_table"
+ ],
+ "34": [
+  "schema.d1.agent_breaker_state.create_table",
+  "schema.d1.breaker_trip_alerts.create_table"
+ ],
+ "35": [
+  "schema.d1.agent_digest_subscriber_emails.create_table",
+  "schema.d1.agent_digest_pass_days.create_table"
+ ],
+ "36": [
+  "schema.d1.agent_refund_policy.alter_table_add_column_approved_kinds",
+  "schema.d1.agent_refund_policy.alter_table_add_column_approved_by",
+  "schema.d1.agent_refund_policy.alter_table_add_column_approved_at_ms"
+ ],
+ "37": [
+  "schema.d1.agent_cfpay_channel_purchases.create_table",
+  "schema.d1.agent_cfpay_channel_purchases.create_index_idx_cfpay_channel_user"
+ ],
+ "38": [
+  "schema.d1.agent_shard_jobs.alter_table_add_column_workflow_run_id"
+ ],
+ "39": [
+  "schema.d1.agent_tenant_channels.create_table"
+ ],
+ "40": [
+  "schema.d1.agent_commercial_accounts.alter_table_add_column_unlimited_free_granted_by",
+  "schema.d1.agent_commercial_accounts.alter_table_add_column_unlimited_free_reason",
+  "schema.d1.agent_commercial_accounts.alter_table_add_column_unlimited_free_expires_at_ms"
+ ],
+ "41": [
+  "schema.d1.agent_subscription_plans.alter_table_add_column_trial_days"
+ ],
+ "42": [
+  "schema.d1.agent_onboarding_state.create_table"
+ ],
+ "43": [
+  "schema.d1.agent_free_run_allowances.create_table",
+  "schema.d1.agent_free_run_counts.create_table"
+ ],
+ "44": [
+  "seed.d1.agent_free_run_allowances.insert_default_allowances"
+ ],
+ "45": [
+  "schema.d1.agent_iv_history.alter_table_add_column_broker"
+ ],
+ "46": [
+  "schema.d1.job_pipeline_definitions.create_table",
+  "schema.d1.job_pipeline_instances.create_table",
+  "schema.d1.job_pipeline_artifacts.create_table",
+  "schema.d1.job_pipeline_artifacts.create_index_idx_job_pipeline_artifacts_run"
+ ],
+ "47": [
+  "schema.d1.job_run_records.create_table",
+  "schema.d1.job_run_records.create_index_job_run_records_job_idx"
+ ],
+ "48": [
+  "schema.d1.agent_top_up_drafts.create_table",
+  "schema.d1.agent_top_up_drafts.create_index_idx_top_up_user"
+ ],
+ "49": [
+  "schema.d1.agent_subscription_plans.alter_table_add_column_approval_status",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_approved_by",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_approved_at_ms",
+  "seed.d1.agent_subscription_plans.update_approve_proposed"
+ ],
+ "50": [
+  "schema.d1.agent_user_profiles.create_table",
+  "schema.d1.agent_profile_idempotency_keys.create_table"
+ ],
+ "51": [
+  "schema.d1.job_enriched_datasets.create_table",
+  "schema.d1.job_enriched_datasets.create_index_idx_job_enriched_datasets_job"
+ ],
+ "52": [
+  "schema.d1.job_analyzed_datasets.create_table",
+  "schema.d1.job_analyzed_datasets.create_index_idx_job_analyzed_datasets_job"
+ ],
+ "53": [
+  "schema.d1.agent_product_bundles.create_table",
+  "schema.d1.agent_bundle_purchases.create_table",
+  "schema.d1.agent_bundle_entitlements.create_table",
+  "schema.d1.agent_bundle_purchases.create_index_idx_bundle_purchases_user",
+  "schema.d1.agent_bundle_entitlements.create_index_idx_bundle_entitlements_user",
+  "schema.d1.agent_bundle_entitlements.create_index_idx_bundle_entitlements_purchase"
+ ],
+ "54": [
+  "schema.d1.agent_approved_free_quotas.create_table",
+  "schema.d1.agent_approved_free_quota_counts.create_table",
+  "schema.d1.agent_approved_free_quota_settings.create_table"
+ ],
+ "55": [
+  "seed.d1.agent_approved_free_quotas.insert_default_quotas",
+  "seed.d1.agent_approved_free_quota_settings.insert_default_settings"
+ ],
+ "56": [
+  "schema.d1.job_generated_datasets.create_table",
+  "schema.d1.job_generated_datasets.create_index_idx_job_generated_datasets_job"
+ ],
+ "57": [
+  "schema.d1.job_delivery_datasets.create_table",
+  "schema.d1.job_delivery_datasets.create_index_idx_job_delivery_datasets_job"
+ ],
+ "58": [
+  "schema.d1.agent_products.create_table",
+  "seed.d1.agent_products.insert_per_run_products",
+  "seed.d1.agent_products.insert_subscription_products",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_product_id",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_segment",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_version",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_effective_from_ms",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_effective_to_ms",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_billing_period",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_features_json",
+  "schema.d1.agent_subscription_plans.alter_table_add_column_stripe_price_id",
+  "seed.d1.agent_subscription_plans.update_assign_product",
+  "schema.d1.agent_subscription_plans.create_unique_index_agent_subscription_plans_product_segment_version_idx",
+  "schema.d1.agent_price_catalogue.alter_table_rename_to_agent_price_catalogue_legacy",
+  "schema.d1.agent_price_catalogue.create_table_m0058",
+  "seed.d1.agent_price_catalogue.insert_from_legacy",
+  "schema.d1.agent_price_catalogue_legacy.drop_table",
+  "schema.d1.agent_price_catalogue.create_unique_index_agent_price_catalogue_product_segment_version_idx",
+  "schema.d1.agent_commercial_accounts.alter_table_add_column_segment",
+  "schema.d1.agent_journal_entries.alter_table_add_column_product_id",
+  "schema.d1.agent_journal_entries.alter_table_add_column_version_id",
+  "schema.d1.agent_journal_entries.alter_table_add_column_price_usd",
+  "schema.d1.agent_native_ledger_rows.alter_table_add_column_product_id",
+  "schema.d1.agent_native_ledger_rows.alter_table_add_column_version_id",
+  "schema.d1.agent_native_ledger_rows.alter_table_add_column_price_usd",
+  "schema.d1.agent_credit_claims.alter_table_add_column_product_id",
+  "schema.d1.agent_credit_claims.alter_table_add_column_version_id",
+  "schema.d1.agent_credit_claims.alter_table_add_column_price_usd",
+  "schema.d1.agent_version_moves.create_table",
+  "schema.d1.agent_version_moves.create_unique_index_agent_version_moves_bulk_user_idx",
+  "schema.d1.agent_bulk_moves.create_table"
+ ],
+ "59": [
+  "schema.d1.agent_async_jobs.create_table",
+  "schema.d1.agent_async_jobs.create_index_agent_async_jobs_tenant_idx",
+  "schema.d1.agent_reports.alter_table_add_column_linked_job_run_id"
+ ],
+ "60": [
+  "schema.d1.agent_reports.alter_table_add_column_user_login",
+  "schema.d1.agent_reports.alter_table_add_column_body_r2_key",
+  "schema.d1.agent_reports.create_index_agent_reports_tenant_user_idx"
+ ],
+ "61": [
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_schedule_id"
+ ],
+ "62": [
+  "schema.d1.agent_offer_suppressions.create_table",
+  "schema.d1.agent_products.alter_table_add_column_rank",
+  "seed.d1.agent_products.update_free_rank"
+ ],
+ "63": [
+  "schema.d1.agent_runs_pack_versions.create_table",
+  "schema.d1.agent_runs_pack_balances.create_table",
+  "schema.d1.agent_runs_pack_drafts.create_table"
+ ],
+ "64": [
+  "schema.d1.agent_free_access_grants.create_table",
+  "schema.d1.agent_free_access_grants.create_index_agent_free_access_grants_login_idx"
+ ],
+ "65": [
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_async_job_id"
+ ],
+ "66": [
+  "schema.d1.agent_referral_code_rules.create_table",
+  "schema.d1.agent_referral_codes.create_table",
+  "schema.d1.agent_referral_codes.create_index_agent_referral_codes_rule_idx",
+  "schema.d1.agent_referral_codes.create_index_agent_referral_codes_issuer_idx",
+  "schema.d1.agent_code_redemptions.create_table",
+  "schema.d1.agent_code_redemptions.create_index_agent_code_redemptions_code_login_idx",
+  "schema.d1.agent_code_redemptions.create_index_agent_code_redemptions_login_idx",
+  "schema.d1.agent_code_redemption_counts.create_table",
+  "schema.d1.agent_code_run_balances.create_table",
+  "seed.d1.agent_referral_code_rules.insert_default_rules"
+ ],
+ "67": [
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_workflow_instance_id"
+ ],
+ "68": [
+  "schema.d1.agent_user_profiles.alter_table_add_column_email"
+ ],
+ "69": [
+  "schema.d1.agent_referral_rules.alter_table_add_column_expiry_period_ms"
+ ],
+ "70": [
+  "schema.d1.otel_config_overrides.create_table"
+ ],
+ "71": [
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_kind",
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_origin_id"
+ ],
+ "72": [
+  "schema.d1.job_run_records.alter_table_add_column_kind",
+  "schema.d1.job_run_records.alter_table_add_column_origin_run_id"
+ ],
+ "73": [
+  "schema.d1.job_run_records.create_index_job_run_records_recent_idx"
+ ],
+ "74": [
+  "schema.d1.job_pipeline_definition_versions.create_table",
+  "seed.d1.job_pipeline_definition_versions.backfill_from_definitions"
+ ],
+ "75": [
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_definition_version"
+ ],
+ "76": [
+  "schema.d1.job_run_records.alter_table_add_column_definition_version"
+ ],
+ "77": [
+  "schema.d1.agent_usage_events.create_table",
+  "schema.d1.agent_usage_events.create_index_agent_usage_events_tenant_idx",
+  "schema.d1.agent_usage_events.create_index_agent_usage_events_user_idx"
+ ],
+ "78": [
+  "schema.d1.agent_tenant_settings.alter_table_add_column_turn_step_timeout_ms"
+ ],
+ "79": [
+  "schema.d1.agent_tenant_settings.alter_table_add_column_slo_uptime_target_ratio",
+  "schema.d1.agent_tenant_settings.alter_table_add_column_slo_p95_latency_max_ms"
+ ],
+ "80": [
+  "schema.d1.agent_screener_task_entries.create_table"
+ ],
+ "81": [
+  "schema.d1.job_run_records.alter_table_add_column_tenant_id",
+  "schema.d1.job_run_records.alter_table_add_column_projected_at_ms",
+  "schema.d1.job_run_records.create_unique_index_job_run_records_identity_idx"
+ ],
+ "82": [
+  "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",
+  "schema.d1.agent_referral_rules.alter_table_add_column_referred_trial_days",
+  "schema.d1.agent_referral_rules.alter_table_add_column_max_extensions_per_day",
+  "schema.d1.agent_referral_rules.alter_table_add_column_max_extensions_per_month",
+  "schema.d1.agent_referral_rules.alter_table_add_column_referral_trial_plan_id",
+  "schema.d1.agent_referral_rules.alter_table_add_column_share_message_template",
+  "schema.d1.agent_referral_trial_extensions.create_table",
+  "schema.d1.agent_referral_trial_extensions.create_index_agent_referral_trial_extensions_referrer_idx",
+  "schema.d1.agent_referral_trial_extensions.create_index_agent_referral_trial_extensions_referred_idx"
+ ],
+ "83": [
+  "schema.d1.job_stage_events.create_table",
+  "schema.d1.job_stage_events.create_unique_index_job_stage_events_run_stage_idx"
+ ],
+ "84": [
+  "schema.d1.job_run_records.alter_table_add_column_account_type",
+  "schema.d1.job_run_records.alter_table_add_column_account_id",
+  "schema.d1.job_run_records.alter_table_add_column_binding_scope",
+  "schema.d1.job_run_records.alter_table_add_column_binding_source",
+  "schema.d1.job_run_records.create_index_job_run_records_binding_idx"
+ ],
+ "85": [
+  "schema.d1.agent_nav_presets.create_table",
+  "schema.d1.agent_nav_presets.create_unique_index_agent_nav_presets_user_name_idx",
+  "schema.d1.agent_nav_presets.create_index_agent_nav_presets_user_idx",
+  "schema.d1.agent_nav_preset_state.create_table"
+ ],
+ "86": [
+  "schema.d1.job_run_records.alter_table_add_column_coded_error",
+  "schema.d1.job_run_records.alter_table_add_column_origin",
+  "schema.d1.job_run_records.alter_table_add_column_scanned",
+  "schema.d1.job_run_records.alter_table_add_column_matched",
+  "schema.d1.job_run_records.alter_table_add_column_delivery_states_json",
+  "schema.d1.job_run_records.alter_table_add_column_pdf_key",
+  "schema.d1.job_run_records.alter_table_add_column_xlsx_key",
+  "schema.d1.job_run_records.alter_table_add_column_csv_key",
+  "schema.d1.job_run_records.alter_table_add_column_report_url"
+ ],
+ "87": [
+  "schema.d1.agent_nav_tenant_allowances.create_table",
+  "schema.d1.agent_nav_user_allowlists.create_table",
+  "schema.d1.agent_nav_user_allowlists.create_index_agent_nav_user_allowlists_tenant_idx",
+  "schema.d1.agent_nav_persona_defaults.create_table"
+ ],
+ "88": [
+  "schema.d1.agent_user_profiles.alter_table_rename_to_agent_user_profiles_legacy",
+  "schema.d1.agent_user_profiles.create_table_m0088",
+  "seed.d1.agent_user_profiles.insert_from_legacy",
+  "schema.d1.agent_user_profiles_legacy.drop_table",
+  "schema.d1.agent_user_profiles.create_unique_index_agent_user_profiles_login_tenant_idx",
+  "schema.d1.agent_identity_attribute_index.create_table"
+ ],
+ "89": [
+  "schema.d1.mas_events.create_table",
+  "schema.d1.mas_events.create_index_idx_mas_events_created",
+  "schema.d1.mas_events.create_index_idx_mas_events_session_type",
+  "schema.d1.mas_events.create_index_idx_mas_events_tenant_created",
+  "schema.d1.mas_events.create_index_idx_mas_events_principal_created",
+  "schema.d1.mas_events.create_index_idx_mas_events_type_created",
+  "schema.d1.mas_events.create_index_idx_mas_events_correlation"
+ ],
+ "90": [
+  "schema.d1.job_pipeline_instances.alter_table_add_column_run_provenance_json"
+ ],
+ "91": [
+  "schema.d1.job_run_records.alter_table_add_column_broker_id",
+  "schema.d1.job_run_records.alter_table_add_column_data_provider_id",
+  "schema.d1.job_run_records.alter_table_add_column_mode",
+  "schema.d1.job_run_records.alter_table_add_column_mode_source"
+ ],
+ "92": [
+  "schema.d1.unified_schedules.create_table",
+  "schema.d1.unified_schedules.create_index_unified_schedules_kind_idx",
+  "schema.d1.unified_schedules.create_index_unified_schedules_state_idx",
+  "schema.d1.unified_schedules.create_index_unified_schedules_created_idx",
+  "seed.d1.unified_schedules.insert_builtin_goals"
+ ],
+ "93": [
+  "schema.d1.job_run_records.alter_table_add_column_platform_id",
+  "schema.d1.job_run_records.alter_table_add_column_user_id",
+  "schema.d1.job_run_records.alter_table_add_column_session_id",
+  "schema.d1.job_run_records.alter_table_add_column_correlation_id",
+  "schema.d1.job_run_records.alter_table_add_column_trace_id",
+  "schema.d1.agent_tenant_projection_carriers.drop_table"
+ ],
+ "94": [
+  "schema.d1.strategies.create_table",
+  "schema.d1.strategies.create_index_strategies_kind_status_idx",
+  "schema.d1.strategy_versions.create_table",
+  "schema.d1.strategy_usage.create_table",
+  "schema.d1.strategy_usage.create_index_strategy_usage_run_ref_idx",
+  "schema.d1.strategy_usage.create_index_strategy_usage_strategy_used_idx"
+ ],
+ "95": [
+  "schema.d1.agent_mcp_settings.create_table",
+  "schema.d1.agent_mcp_jobs.create_table",
+  "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_owner_created_idx",
+  "schema.d1.agent_mcp_jobs.create_index_agent_mcp_jobs_receipt_created_idx"
+ ],
+ "96": [
+  "schema.d1.iaaa_sessions.create_table",
+  "schema.d1.iaaa_sessions.create_index_iaaa_sessions_internal_user_id_idx",
+  "schema.d1.iaaa_identity_bindings.create_table",
+  "schema.d1.iaaa_identity_bindings.create_index_iaaa_identity_bindings_internal_user_id_idx",
+  "schema.d1.iaaa_identity_aliases.create_table",
+  "schema.d1.iaaa_identity_aliases.create_index_iaaa_identity_aliases_internal_user_id_idx",
+  "schema.d1.iaaa_user_login_counts.create_table"
+ ],
+ "97": [
+  "schema.d1.mas_delivery_claims.create_table",
+  "schema.d1.user_request_quota_charges.create_table",
+  "schema.d1.user_request_quota_overrides.create_table",
+  "schema.d1.user_request_quota_overrides.create_index_user_request_quota_overrides_scope_idx"
+ ],
+ "98": [
+  "schema.d1.account_bindings.create_table",
+  "schema.d1.account_binding_registries.create_table"
+ ],
+ "99": [
+  "schema.d1.mas_opportunity_scans.create_table",
+  "schema.d1.mas_opportunity_scans.create_index_idx_mas_opportunity_scans_generated_at"
+ ],
+ "100": [
+  "schema.d1.mas_discovery_runs.create_table",
+  "schema.d1.mas_discovery_runs.create_index_idx_mas_discovery_runs_created_at"
+ ],
+ "101": [
+  "schema.d1.iaaa_memberships.create_table",
+  "schema.d1.iaaa_memberships.create_index_iaaa_memberships_internal_user_id_idx",
+  "schema.d1.iaaa_memberships.create_index_iaaa_memberships_tenant_id_idx",
+  "schema.d1.iaaa_genesis_markers.create_table"
+ ],
+ "102": [
+  "schema.d1.job_run_records.alter_table_add_column_rules_json",
+  "schema.d1.job_run_records.alter_table_add_column_bars_as_of",
+  "schema.d1.job_run_records.alter_table_add_column_bars_stale"
+ ],
+ "103": [
+  "schema.d1.agent_feed_job_config.create_table",
+  "seed.d1.unified_schedules.update_retire_index_refresh_wikipedia",
+  "seed.d1.unified_schedules.update_retire_index_refresh_holdings"
+ ],
+ "104": [
+  "schema.d1.iaaa_audit_events.create_table",
+  "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_tenant_id_idx",
+  "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_actor_id_idx",
+  "schema.d1.iaaa_audit_events.create_index_iaaa_audit_events_action_idx"
+ ],
+ "105": [
+  "schema.d1.iaaa_service_tokens.create_table",
+  "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_token_hash_idx",
+  "schema.d1.iaaa_service_tokens.create_index_iaaa_service_tokens_tenant_id_idx",
+  "schema.d1.iaaa_api_keys.create_table",
+  "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_key_hash_idx",
+  "schema.d1.iaaa_api_keys.create_index_iaaa_api_keys_internal_user_id_idx",
+  "schema.d1.iaaa_broker_tokens.create_table",
+  "schema.d1.iaaa_broker_tokens.create_index_iaaa_broker_tokens_internal_user_id_idx",
+  "schema.d1.iaaa_agent_access.create_table"
+ ]
+}

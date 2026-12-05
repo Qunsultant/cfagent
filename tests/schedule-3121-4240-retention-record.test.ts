@@ -560,6 +560,9 @@ describe("4240 list route reads the stored retention row (no synthesis)", () => 
         outcome: "success",
         detail:
           "pruned=14 jobOutcomes=3 orphans=2/9 deleted=0 snapshot=ok tables=41 rows=1234",
+        // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         triggeredBy: "scheduled",
       }),
     );
@@ -670,6 +673,9 @@ describe("4240 runs routes join the retention record to its ledger rows", () => 
         started: "2026-11-19T04:00:00.000Z",
         finished: "2026-11-19T04:00:05.000Z",
         outcome: "success",
+        // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         triggeredBy: "scheduled",
       }),
     );

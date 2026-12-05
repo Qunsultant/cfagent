@@ -23,6 +23,7 @@ import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import { recordBlockingAuditAsync } from "../security/auditChain";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 import { newAsyncJobId } from "./executionTreeIds";
 import {
   persistScreenerReportCanonicalFromEnv,
@@ -284,6 +285,7 @@ export function createWorkflowScreenDeliverService(env: Env): WorkflowScreenDeli
             createdAt: now,
           },
           resolveIaaaTenant(env),
+resolvePlatformId(env.PLATFORM_ID),
           Date.now(),
         );
       } catch (err) {

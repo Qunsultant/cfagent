@@ -211,6 +211,9 @@ describe("3314-P04 joinability: scan row joins its ledger row", () => {
       finished: "2026-11-12T00:01:00.000Z",
       outcome: "success",
       triggeredBy: "scheduled",
+      // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+      tenantId: "primary",
+      platformId: "cfagent",
       scheduleId: "sched-3314",
     });
     const join = async (scanId: string): Promise<Array<Record<string, unknown>>> => {

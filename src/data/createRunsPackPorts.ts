@@ -34,7 +34,7 @@ export interface RunsPackAdapters {
 /** Build the runs-pack adapters from Worker env, or null if unbound. */
 export function createRunsPackAdapters(env: { AGENT_DB?: unknown }): RunsPackAdapters | null {
   if (!env.AGENT_DB) return null;
-  const db = createD1RunsPackDb(env.AGENT_DB as D1Database);
+  const db = createD1RunsPackDb(env.AGENT_DB as D1Database, env);
   return {
     versions: new D1RunsPackVersionAdapter(db),
     balance: new D1RunsPackBalanceAdapter(db),

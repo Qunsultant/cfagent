@@ -24,6 +24,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
 import {
@@ -81,7 +82,7 @@ export type CommercialDb = DrizzleD1Database<{
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1CommercialDb(d1: D1Database): CommercialDb {
+export function createD1CommercialDb(d1: D1Database, env?: ForeignKeysEnv): CommercialDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentCommercialAccounts,
@@ -90,7 +91,7 @@ export function createD1CommercialDb(d1: D1Database): CommercialDb {
       agentCreditRedemptions,
       agentPaidSubmissions,
     },
-  });
+  }, { env });
 }
 
 /**

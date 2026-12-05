@@ -534,6 +534,9 @@ describe("3124-P06 index coverage (#2280 pattern)", () => {
         started,
         finished: started,
         outcome: "success",
+        // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+        tenantId: "primary",
+        platformId: "cfagent",
         triggeredBy: "scheduled",
       } as JobRunRecord);
     }

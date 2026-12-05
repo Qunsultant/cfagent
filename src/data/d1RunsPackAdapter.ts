@@ -9,22 +9,17 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
+import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq, gt } from "drizzle-orm";
 import {
   agentRunsPackBalances,
   agentRunsPackDrafts,
   agentRunsPackVersions,
+  productVersions,
 } from "./drizzleSchema";
 import {
+  ALL_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0063_RUNS_PACKS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -51,17 +46,21 @@ export type RunsPackDb = DrizzleD1Database<{
   agentRunsPackVersions: typeof agentRunsPackVersions;
   agentRunsPackBalances: typeof agentRunsPackBalances;
   agentRunsPackDrafts: typeof agentRunsPackDrafts;
+  // S1 (#6115, §9) — the unified version master; createVersion
+  // writes the pack version's row here in the same batch.
+  productVersions: typeof productVersions;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
-export function createD1RunsPackDb(d1: D1Database): RunsPackDb {
+export function createD1RunsPackDb(d1: D1Database, env?: ForeignKeysEnv): RunsPackDb {
   return createDrizzleD1Db(d1, {
     schema: {
       agentRunsPackVersions,
       agentRunsPackBalances,
       agentRunsPackDrafts,
+      productVersions,
     },
-  });
+  }, { env });
 }
 
 /**
@@ -76,16 +75,14 @@ export function createD1RunsPackDb(d1: D1Database): RunsPackDb {
  * sorts by version, so list order does not matter.
  */
 export async function ensureRunsPackSchema(db: RunsPackDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    MIGRATION_0063_RUNS_PACKS,
-  ]);
+  // S1 (#6115): createVersion/approveVersion/deactivateVersion
+  // write product_versions in the same batch as the version row,
+  // so the ensure must bring the 0109 shape — and 0109 re-creates
+  // 26 tables, so it can only run on the full 0001–0105 shape.
+  // The old subset list is replaced by ALL_MIGRATIONS (the
+  // chain-schedule and telemetry ensures already do this);
+  // _migrations gating keeps it idempotent.
+  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
 }
 
 function toVersion(row: typeof agentRunsPackVersions.$inferSelect): RunsPackVersion {
@@ -182,22 +179,46 @@ export class D1RunsPackVersionAdapter implements RunsPackVersionStore {
       updatedAtMs: now,
     };
     try {
-      await this.db.insert(agentRunsPackVersions).values({
-        id: record.id,
-        productId: record.productId,
-        version: record.version,
-        segment: record.segment,
-        runs: record.runs,
-        priceUSD: record.priceUSD,
-        approvalStatus: "proposed",
-        approvedBy: null,
-        approvedAtMs: null,
-        active: 1,
-        effectiveFromMs: record.effectiveFromMs,
-        effectiveToMs: record.effectiveToMs,
-        createdAtMs: record.createdAtMs,
-        updatedAtMs: record.updatedAtMs,
-      });
+      // S1 (#6115, §9) — the pack version's row in product_versions
+      // rides the same batch as the version row (id = the version
+      // id, so a version reference never dangles). The version row
+      // carries the pack's runs, price, effective window, approval
+      // status, and active flag as of creation. Timestamps are ISO
+      // text (Q3).
+      await this.db.batch([
+        this.db.insert(agentRunsPackVersions).values({
+          id: record.id,
+          productId: record.productId,
+          version: record.version,
+          segment: record.segment,
+          runs: record.runs,
+          priceUSD: record.priceUSD,
+          approvalStatus: "proposed",
+          approvedBy: null,
+          approvedAtMs: null,
+          active: 1,
+          effectiveFromMs: record.effectiveFromMs,
+          effectiveToMs: record.effectiveToMs,
+          createdAtMs: record.createdAtMs,
+          updatedAtMs: record.updatedAtMs,
+        }),
+        this.db.insert(productVersions).values({
+          id: record.id,
+          productId: record.productId,
+          family: "runs-pack",
+          segment: record.segment,
+          version: String(record.version),
+          runs: record.runs,
+          priceUSD: record.priceUSD,
+          effectiveFrom:
+            record.effectiveFromMs != null ? new Date(record.effectiveFromMs).toISOString() : null,
+          effectiveTo:
+            record.effectiveToMs != null ? new Date(record.effectiveToMs).toISOString() : null,
+          approvalStatus: "proposed",
+          active: 1,
+          createdAt: new Date(record.createdAtMs).toISOString(),
+        }),
+      ]);
     } catch {
       const existing = await this.getVersion(id);
       if (existing) throw new BusinessError("FAILURE_COMMERCIAL_CONFLICT"); // #5606 (G-3)
@@ -211,10 +232,20 @@ export class D1RunsPackVersionAdapter implements RunsPackVersionStore {
     const version = await this.getVersion(id);
     if (!version) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
     const now = Date.now();
-    await this.db
-      .update(agentRunsPackVersions)
-      .set({ approvalStatus: "approved", approvedBy: approver, approvedAtMs: now, updatedAtMs: now })
-      .where(eq(agentRunsPackVersions.id, id));
+    // S1 (#6115, §9) — the version row carries the pack's approval
+    // status, so approval updates it in the same batch as the
+    // version row; an approved pack never reads as proposed through
+    // a version reference.
+    await this.db.batch([
+      this.db
+        .update(agentRunsPackVersions)
+        .set({ approvalStatus: "approved", approvedBy: approver, approvedAtMs: now, updatedAtMs: now })
+        .where(eq(agentRunsPackVersions.id, id)),
+      this.db
+        .update(productVersions)
+        .set({ approvalStatus: "approved" })
+        .where(eq(productVersions.id, id)),
+    ]);
     return { ...version, approvalStatus: "approved", approvedBy: approver, approvedAtMs: now, updatedAtMs: now };
   }
 
@@ -222,10 +253,20 @@ export class D1RunsPackVersionAdapter implements RunsPackVersionStore {
     const version = await this.getVersion(id);
     if (!version) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
     const now = Date.now();
-    await this.db
-      .update(agentRunsPackVersions)
-      .set({ active: 0, updatedAtMs: now })
-      .where(eq(agentRunsPackVersions.id, id));
+    // S1 (#6115, §9) — the version row carries the pack's active
+    // flag, so deactivation updates it in the same batch as the
+    // version row; a deactivated pack never reads as active through
+    // a version reference.
+    await this.db.batch([
+      this.db
+        .update(agentRunsPackVersions)
+        .set({ active: 0, updatedAtMs: now })
+        .where(eq(agentRunsPackVersions.id, id)),
+      this.db
+        .update(productVersions)
+        .set({ active: 0 })
+        .where(eq(productVersions.id, id)),
+    ]);
     return { ...version, active: false, updatedAtMs: now };
   }
 }

@@ -27,7 +27,7 @@ export interface RefundPorts {
 /** Build the refund ports from Worker env, or null if unbound. */
 export function createRefundPorts(env: { AGENT_DB?: unknown }): RefundPorts | null {
   if (!env.AGENT_DB) return null;
-  const db = createD1RefundDb(env.AGENT_DB as D1Database);
+  const db = createD1RefundDb(env.AGENT_DB as D1Database, env);
   return { store: new D1RefundAdapter(db), policy: new D1RefundPolicyAdapter(db) };
 }
 

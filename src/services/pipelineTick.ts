@@ -100,7 +100,7 @@ export async function fireDuePipelineSchedules(
   }
   const eligible = await filterUndeclaredTasks(unifiedSchedules, declared);
   const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
-  const runStore = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
+  const runStore = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never, env));
   const nowMs = now.getTime();
   for (const spec of specs) {
     const taskId = pipelineScheduleTaskId(spec);

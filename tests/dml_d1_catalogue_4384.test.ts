@@ -72,8 +72,16 @@ describe("D1 family pin: zero inline raw DML outside the catalogue (#4384)", () 
    * the forwarded call is the adapter's query, executed through the
    * catalogue path exactly as before. The exception is exactly one
    * forwarding call; a second .prepare( in this file still fails.
+   * #6115 — the FK gate is the second exception, exactly one call:
+   * d1ForeignKeys.ts issues `PRAGMA foreign_keys = ON` per session
+   * when the flag is on. A PRAGMA is a connection setting, not a
+   * data statement, so it cannot live in the DML catalogue; the
+   * allow-list records the one call in the one file.
    */
-  const PREPARE_ALLOW_LIST = new Map([["src/data/d1QueryLogger.ts", 1]]);
+  const PREPARE_ALLOW_LIST = new Map([
+    ["src/data/d1QueryLogger.ts", 1],
+    ["src/data/d1ForeignKeys.ts", 1],
+  ]);
   it("no .prepare( calls in src/data/d1*.ts", () => {
     const hits: string[] = [];
     for (const file of d1Files()) {

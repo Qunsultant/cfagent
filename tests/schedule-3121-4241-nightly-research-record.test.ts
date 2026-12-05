@@ -397,7 +397,10 @@ describe("4241 fired run writes one ledger row (jobId = record id)", () => {
     // Issue #6101 — the row lands in D1, not the DO.
     const d1 = new MockD1Database();
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as unknown as D1Database));
-    await recordNightlyResearchLedgerRun(store, RUN_STARTED, RUN_FINISHED);
+    await recordNightlyResearchLedgerRun(store, RUN_STARTED, RUN_FINISHED, {
+      tenantId: "primary",
+      platformId: "cfagent",
+    });
     const latest = await store.latestByJob(NIGHTLY_RESEARCH_RECORD_ID);
     expect(latest).not.toBeNull();
     expect(latest?.jobId).toBe("nightly-research");
@@ -457,7 +460,10 @@ describe("4241 list route reads the stored nightly research row (no synthesis)",
   async function seedNightlyResearchRun() {
     // Issue #6101 — the seed lands in D1 (the describe's mock binding).
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as unknown as D1Database));
-    await recordNightlyResearchLedgerRun(store, RUN_STARTED, RUN_FINISHED);
+    await recordNightlyResearchLedgerRun(store, RUN_STARTED, RUN_FINISHED, {
+      tenantId: "primary",
+      platformId: "cfagent",
+    });
   }
 
   /** The stored research row the list renders (D1 only, #6503 fail-closed). */
@@ -561,7 +567,10 @@ describe("4241 runs routes join the nightly research record to its ledger rows",
     d1 = new MockD1Database();
     ctx = baseCtx();
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as unknown as D1Database));
-    await recordNightlyResearchLedgerRun(store, RUN_STARTED, RUN_FINISHED);
+    await recordNightlyResearchLedgerRun(store, RUN_STARTED, RUN_FINISHED, {
+      tenantId: "primary",
+      platformId: "cfagent",
+    });
   });
 
   async function call(path: string, url = `https://agent.internal${path}`) {
