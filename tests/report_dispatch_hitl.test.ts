@@ -65,6 +65,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
+import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo root).
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
@@ -113,7 +114,7 @@ const seedAgent = (env: Env) => {
   };
   const agent = new OrchestratorAgent(ctx as any, env);
   const auditStore = (env as unknown as { __auditStore: D1AuditEventStore }).__auditStore;
-  return { agent, sql, auditStore };
+  return { agent, sql, auditStore, env };
 };
 
 const post = (agent: OrchestratorAgent, path: string, body: unknown) =>
@@ -145,8 +146,18 @@ const WEBHOOK_BODY = {
 const setHitl = (agent: OrchestratorAgent, enabled: boolean) =>
   post(agent, "/trading/settings/report-dispatch-hitl", { enabled });
 
-const pendingRows = (sql: MockSqlStorage) =>
-  Array.from(sql.exec("SELECT * FROM mas_report_confirmations")) as any[];
+// #7146 (Gap 4b): mas_report_confirmations lives in D1 now (the
+// single store, migration 0109); the DO table is frozen and unread.
+// Read and seed holds through the D1 adapter, never the DO table —
+// a DO read would always come back empty, and a DO seed would never
+// surface in the pending list.
+const d1Confirmations = (env: Env) => {
+  const store = createReportConfirmationAdapter(env);
+  if (!store) throw new Error("AGENT_DB is not bound");
+  return store;
+};
+const pendingRowsD1 = (env: Env) => d1Confirmations(env).listPending();
+const rowByIdD1 = (env: Env, id: string) => d1Confirmations(env).getById(id);
 
 describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
   beforeEach(() => {
@@ -176,7 +187,7 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
 
   it("HITL OFF: email dispatch sends immediately (opted out), no pending row", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, false);
     const res = await post(agent, "/trading/reports/email", EMAIL_BODY);
     expect(res.status).toBe(200);
@@ -184,13 +195,13 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     expect(json.success).toBe(true);
     expect(json.status).toBeUndefined();
     expect(emailSend).toHaveBeenCalledTimes(1);
-    expect(pendingRows(sql)).toHaveLength(0);
+    expect(await pendingRowsD1(env)).toHaveLength(0);
   });
 
   it("HITL OFF: webhook dispatch sends immediately (opted out), no pending row", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200 }) as any);
     vi.stubGlobal("fetch", fetchMock);
-    const { agent, sql } = seedAgent(makeEnv());
+    const { agent, env } = seedAgent(makeEnv());
     await setHitl(agent, false);
     const res = await post(agent, "/trading/reports/webhook", WEBHOOK_BODY);
     expect(res.status).toBe(200);
@@ -198,13 +209,13 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     expect(json.success).toBe(true);
     expect(json.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(pendingRows(sql)).toHaveLength(0);
+    expect(await pendingRowsD1(env)).toHaveLength(0);
     vi.unstubAllGlobals();
   });
 
   it("HITL ON: email dispatch is held — pending response, nothing sent", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
     const res = await post(agent, "/trading/reports/email", EMAIL_BODY);
     expect(res.status).toBe(200);
@@ -214,23 +225,25 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
     expect(typeof json.confirmationId).toBe("string");
     expect(json.confirmationId.startsWith("rc_")).toBe(true);
     expect(emailSend).not.toHaveBeenCalled();
-    const rows = pendingRows(sql);
+    const rows = await pendingRowsD1(env);
     expect(rows).toHaveLength(1);
     expect(rows[0].kind).toBe("email");
-    expect(rows[0].status).toBe("pending");
+    // listPending projects no status (pending is implied); the
+    // status lives on the full row.
+    expect((await rowByIdD1(env, rows[0].id))?.status).toBe("pending");
   });
 
   it("HITL ON: webhook dispatch is held — pending response, nothing sent", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200 }) as any);
     vi.stubGlobal("fetch", fetchMock);
-    const { agent, sql } = seedAgent(makeEnv());
+    const { agent, env } = seedAgent(makeEnv());
     await setHitl(agent, true);
     const res = await post(agent, "/trading/reports/webhook", WEBHOOK_BODY);
     const json = (await res.json()) as any;
     expect(json.status).toBe("pending_confirmation");
     expect(typeof json.confirmationId).toBe("string");
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(pendingRows(sql)[0].kind).toBe("webhook");
+    expect((await pendingRowsD1(env))[0].kind).toBe("webhook");
     vi.unstubAllGlobals();
   });
 
@@ -267,14 +280,14 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
 
   it("reject: pending email is NOT sent and the row is marked rejected", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
     const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any).confirmationId;
     const res = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "rejected", note: "nope" });
     expect(res.status).toBe(200);
     expect((await res.json()) as any).toMatchObject({ success: true, status: "rejected", confirmationId: id });
     expect(emailSend).not.toHaveBeenCalled();
-    expect(pendingRows(sql)[0].status).toBe("rejected");
+    expect((await rowByIdD1(env, id))?.status).toBe("rejected");
   });
 
   it("confirm: unknown id → 404, double confirm → 409", async () => {
@@ -292,22 +305,34 @@ describe("Issue #277 — report-dispatch HITL setting (server-owned)", () => {
 
   it("confirm: expired pending confirmation → 410 and nothing is sent", async () => {
     const emailSend = vi.fn(async () => true);
-    const { agent, sql } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
+    const { agent, env } = seedAgent(makeEnv({ EMAIL: { send: emailSend } }));
     await setHitl(agent, true);
-    const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any).confirmationId;
-    sql.exec("UPDATE mas_report_confirmations SET created_at = ? WHERE id = ?", "2000-01-01T00:00:00.000Z", id);
+    // #7146: seed the hold directly in D1 with a stale createdAt —
+    // the adapter has no created_at update, and the hold's expiry
+    // is the setup, not the creation path. Legacy orphan row (no
+    // creator, no linked report) so the #2664 ownership gate does
+    // not apply.
+    const id = "rc_expired";
+    await d1Confirmations(env).insertConfirmation({
+      id,
+      kind: "email",
+      payloadJson: JSON.stringify({ recipient: "analyst@example.com", title: "Weekly scan", fileName: "report.xlsx" }),
+      status: "pending",
+      createdAt: "2000-01-01T00:00:00.000Z",
+      reportId: null,
+    });
     const res = await post(agent, "/trading/reports/confirm", { confirmationId: id, decision: "approved" });
     expect(res.status).toBe(410);
     expect(emailSend).not.toHaveBeenCalled();
-    expect(pendingRows(sql)[0].status).toBe("expired");
+    expect((await rowByIdD1(env, id))?.status).toBe("expired");
   });
 
   it("validation still runs first when HITL is on: bad email → 400, no pending row", async () => {
-    const { agent, sql } = seedAgent(makeEnv());
+    const { agent, env } = seedAgent(makeEnv());
     await setHitl(agent, true);
     const res = await post(agent, "/trading/reports/email", { ...EMAIL_BODY, to: "not-an-email" });
     expect(res.status).toBe(400);
-    expect(pendingRows(sql)).toHaveLength(0);
+    expect(await pendingRowsD1(env)).toHaveLength(0);
   });
 });
 
@@ -344,7 +369,7 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
 });
 
 describe("Issue #1324 — pending-review queue list (Reports)", () => {
-  const seedScreenerRow = (sql: MockSqlStorage, overrides: Record<string, unknown> = {}) => {
+  const seedScreenerRow = async (env: Env, overrides: Record<string, unknown> = {}) => {
     const id = (overrides.id as string) ?? "rc_screener1";
     const createdAt =
       (overrides.createdAt as string) ?? new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -364,15 +389,18 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
       ],
       displayName: "SP100 screen",
     };
-    sql.exec(
-      "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at, report_id) VALUES (?, ?, ?, ?, ?, ?)",
+    // #7146: seed into D1 (the single store) — the DO table is
+    // frozen and unread, so a DO seed would never surface in the
+    // pending list. Legacy orphan row (no creator, no linked
+    // report), mirroring the old DO seed.
+    await d1Confirmations(env).insertConfirmation({
       id,
-      "screener",
-      JSON.stringify({ delivery }),
-      "pending",
+      kind: "screener",
+      payloadJson: JSON.stringify({ delivery }),
+      status: "pending",
       createdAt,
-      null
-    );
+      reportId: null,
+    });
     return id;
   };
 
@@ -383,22 +411,23 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
   };
 
   it("pending items carry expiresAt = createdAt + 24h TTL", async () => {
-    const { agent, sql } = seedAgent(makeEnv());
+    const { agent, env } = seedAgent(makeEnv());
     await setHitl(agent, true);
     const id = ((await (await post(agent, "/trading/reports/email", EMAIL_BODY)).json()) as any)
       .confirmationId as string;
     const json = await listPending(agent);
     const item = json.pending.find((p: any) => p.confirmationId === id);
     expect(item).toBeDefined();
-    const row = pendingRows(sql).find((r: any) => r.id === id);
-    const expected = new Date(new Date(String(row.created_at)).getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const row = await rowByIdD1(env, id);
+    expect(row).not.toBeNull();
+    const expected = new Date(new Date(String(row!.created_at)).getTime() + 24 * 60 * 60 * 1000).toISOString();
     expect(item.expiresAt).toBe(expected);
   });
 
   it("screener items carry artifacts, channel, displayName, and the report link", async () => {
-    const { agent, sql } = seedAgent(makeEnv());
+    const { agent, env } = seedAgent(makeEnv());
     await get(agent, "/trading/reports/pending");
-    const id = seedScreenerRow(sql);
+    const id = await seedScreenerRow(env);
     const json = await listPending(agent);
     const item = json.pending.find((p: any) => p.confirmationId === id);
     expect(item).toBeDefined();
@@ -420,16 +449,16 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
   });
 
   it("expired pending rows leave the queue, marked expired with an audit row", async () => {
-    const { agent, sql, auditStore } = seedAgent(makeEnv());
+    const { agent, env, auditStore } = seedAgent(makeEnv());
     await get(agent, "/trading/reports/pending");
-    const id = seedScreenerRow(sql, {
+    const id = await seedScreenerRow(env, {
       id: "rc_old",
       createdAt: "2000-01-01T00:00:00.000Z",
     });
     const json = await listPending(agent);
     expect(json.pending.find((p: any) => p.confirmationId === id)).toBeUndefined();
-    const row = pendingRows(sql).find((r: any) => r.id === id);
-    expect(row.status).toBe("expired");
+    const row = await rowByIdD1(env, id);
+    expect(row?.status).toBe("expired");
     // #6102: the expiry audit writes to D1 now (fire-and-forget
     // from the agent's audit funnel) — poll the store.
     const audits = await pollAuditEvents(auditStore, "research_report.confirmation_expired");

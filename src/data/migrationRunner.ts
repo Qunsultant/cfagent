@@ -2021,6 +2021,24 @@ export const MIGRATION_0108_IAAA_QUOTAS: DataMigration = {
   sql: d1MigrationSql(108),
 };
 
+/**
+ * Migration 0109 — the report-confirmation holds on D1 (#7146,
+ * Gap 4b). Renumbered from 0108 at rebase: main's 0108 is #7173's
+ * Quotas family, so this migration takes the next free number.
+ * Creates `mas_report_confirmations` (same columns as the DO
+ * table) + the created_at and report_id indexes. The table
+ * starts EMPTY: no rows are seeded, copied, or backfilled from
+ * the DO store — new holds write here natively via the D1
+ * adapter, and old DO rows stay where they are, frozen and
+ * unread. This is the migration that clears the live
+ * pending-queue 503: the list route no longer needs a DO sql
+ * handle.
+ */
+export const MIGRATION_0109_REPORT_CONFIRMATIONS: DataMigration = {
+  version: 109,
+  name: "0109_report_confirmations",
+  sql: d1MigrationSql(109),
+};
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2129,6 +2147,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0106_IAAA_PROPOSALS,
   MIGRATION_0107_SYNTHESIZED_SOURCE,
   MIGRATION_0108_IAAA_QUOTAS,
+  MIGRATION_0109_REPORT_CONFIRMATIONS,
 ];
 
 function splitStatements(sqlText: string): string[] {

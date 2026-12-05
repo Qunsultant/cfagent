@@ -204,7 +204,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const dispatch = makeDispatch(sql, sent, env);
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-1");
-    const cid = createReportConfirmation(
+    const cid = await createReportConfirmation(
       undefined, undefined, dispatch, TTL_MS,
       "email",
       JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }),
@@ -226,7 +226,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const dispatch = makeDispatch(sql, sent, env);
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-2");
-    const cid = createReportConfirmation(
+    const cid = await createReportConfirmation(
       undefined, undefined, dispatch, TTL_MS,
       "email",
       JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }),
@@ -248,7 +248,7 @@ describe("tenant isolation #2664: report confirmations are creator-owned", () =>
     const dispatch = makeDispatch(sql, sent, env);
     createOrchestratorTablePorts(sql as never).confirmations.ensureSchema();
     const reportId = await storeEmailReport(env, "alice", "run-alice-3");
-    const cid = createReportConfirmation(
+    const cid = await createReportConfirmation(
       undefined, undefined, dispatch, TTL_MS,
       "email",
       JSON.stringify({ recipient: "alice@example.com", title: "T", fileName: "r.xlsx" }),

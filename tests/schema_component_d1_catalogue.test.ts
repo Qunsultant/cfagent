@@ -227,6 +227,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   107: "5af08ad2bb3d74190ecb0b2dd5ac61b459bd124cba9399e68054ce7cb5eb06f7",
   // #7173 adds migration 0108 (Quotas family: iaaa_user_quotas table): 1 statement.
   108: "d89c057d560aa36588802351e58f350e02509f22d4d23828983a05c8ff2707f8",
+  // #7146 adds migration 0109 (report-confirmation holds: 1 table + 2 indexes).
+  109: "d32eda69d1ccb7526b0d78b594f6595720471b3a71f5d9e498af1ba30228bc6b",
 
 };
 
@@ -388,6 +390,9 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   107: 3,
   // #7173 adds migration 0108 (Quotas family: 1 table): 1 statement.
   108: 1,
+  // #7146 adds migration 0109 (report-confirmation holds: 1 table +
+  // 2 indexes): 3 statements.
+  109: 3,
 
 };
 
@@ -445,7 +450,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 377 runner statements: 356 schema + 21 seed", () => {
+  it("catalogues all 380 runner statements: 359 schema + 21 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -491,9 +496,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7143 adds migration 0106 (Proposals family: 5 tables + 8 indexes): 360 → 373.
     // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 373 → 376.
     // #7173 adds migration 0108 (Quotas family: 1 table): 376 → 377.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(377);
-    expect(catalogue.size()).toBe(377);
-    expect(catalogue.byKind("schema").length).toBe(356);
+    // #7146 adds migration 0109 (report-confirmation holds: 1 table + 2 indexes): 377 → 380.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(380);
+    expect(catalogue.size()).toBe(380);
+    expect(catalogue.byKind("schema").length).toBe(359);
     expect(catalogue.byKind("seed").length).toBe(21);
 
     const verbs = new Map<string, number>();
@@ -523,8 +529,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 2 indexes): CREATE TABLE 144 → 145, CREATE INDEX 98 → 100.
     // #7173 adds migration 0108 (Quotas family: 1 table):
     // CREATE TABLE 145 → 146, CREATE INDEX 100 → 100.
-    expect(verbs.get("CREATE TABLE")).toBe(146);
-    expect(verbs.get("CREATE INDEX")).toBe(100);
+    // #7146 adds migration 0109 (report-confirmation holds: 1 table +
+    // 2 indexes): CREATE TABLE 146 → 147, CREATE INDEX 100 → 102.
+    expect(verbs.get("CREATE TABLE")).toBe(147);
+    expect(verbs.get("CREATE INDEX")).toBe(102);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(11);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
     // 3 indexes): CREATE TABLE 115 → 118, CREATE INDEX 69 → 72.
@@ -545,6 +553,8 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 5 indexes): CREATE TABLE 135 → 139, CREATE INDEX 85 → 90.
     // #7143 adds migration 0106 (Proposals family: 5 tables +
     // 8 indexes): CREATE TABLE 139 → 144, CREATE INDEX 90 → 98.
+    // #7146 adds migration 0109 (report-confirmation holds: 1 table +
+    // 2 indexes): CREATE TABLE 146 → 147, CREATE INDEX 100 → 102.
 
     // #6101 adds migration 0093 (run-record identity columns: 5
     // ALTERs + the carrier-table drop): ALTER 88 → 93, DROP 2 → 3.
@@ -585,8 +595,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7143 adds migration 0106 (Proposals family).
     // #7167 adds migration 0107 (Synthesized source home).
     // #7173 adds migration 0108 (Quotas family).
+    // #7146 adds migration 0109 (report-confirmation holds).
     expect(versions).toEqual(
-      Array.from({ length: 108 }, (_, i) => i + 1),
+      Array.from({ length: 109 }, (_, i) => i + 1),
 
     );    const allCodes = new Set<string>();
     for (const version of versions) {

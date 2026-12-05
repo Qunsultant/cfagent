@@ -34,6 +34,7 @@ import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot"
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
+import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
 import {
   createSettingsChangeNotifier,
   type SettingsChangeNotifier,
@@ -225,6 +226,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     getReportConfirmation: (id) => deps.getReportConfirmation(id),
     decideReportConfirmation: (id, status, decidedBy) =>
       deps.decideReportConfirmation(id, status, decidedBy),
+    // Issue #7146 (Gap 4b) — the D1 confirmation store (migration
+    // 0109) is the single store: creation (reportDispatchContext)
+    // is D1-first, so the read/confirm routes must use the same
+    // store or the row is "not found". Null when AGENT_DB is
+    // unbound; the DO ports above are then the fallback.
+    reportConfirmationStore: createReportConfirmationAdapter(deps.env),
     createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
       deps.createReportConfirmation(kind, payloadJson, reportId, createdBy),
     submitFollowupDelivery: makeSubmitFollowupDelivery((job) => deps.submitAsyncJob(job)),

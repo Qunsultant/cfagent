@@ -81,7 +81,8 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // #7143 adds migration 0106 (Proposals family: 5 tables + 8 indexes): D1 360 → 373.
     // #7167 adds migration 0107 (synthesized-records source home: 1 table + 2 indexes): D1 373 → 376.
     // #7173 adds migration 0108 (Quotas family: 1 table): D1 376 → 377.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(377);
+    // #7146 adds migration 0109 (report-confirmation holds: 1 table + 2 indexes): D1 377 → 380.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(380);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

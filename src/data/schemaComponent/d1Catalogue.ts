@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 373 statements. The
+ * Contents: 380 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #7146 adds migration 0109's 3 schema entries (1 table + 2 indexes), 377 → 380.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. The one re-create of an
@@ -4979,6 +4979,58 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7146 (Gap 4b) — the report-confirmation holds on D1
+    // (migration 0109). Renumbered from 0108 at rebase: main's 0108
+    // is #7173's Quotas family. Same columns as the DO table
+    // mas_report_confirmations (id, kind, payload_json, status,
+    // created_at, decided_at, decided_by, report_id, created_by);
+    // the table starts EMPTY: no rows are seeded, copied, or
+    // backfilled from the DO store — new holds write here
+    // natively via the D1 adapter, and old DO rows stay where
+    // they are, frozen and unread. This is the migration that
+    // clears the live pending-queue 503 ("Could not load the
+    // pending-review queue"): the list route no longer needs a
+    // DO sql handle.
+    code: "schema.d1.mas_report_confirmations.create_table",
+    plane: "d1",
+    table: "mas_report_confirmations",
+    statement: `CREATE TABLE IF NOT EXISTS mas_report_confirmations (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  decided_by TEXT,
+  report_id TEXT,
+  created_by TEXT
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7146 (Gap 4b) — the pending-queue read orders by
+    // created_at newest-first (migration 0109).
+    code: "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
+    plane: "d1",
+    table: "mas_report_confirmations",
+    index: "mas_report_confirmations_created_at_idx",
+    statement: `CREATE INDEX IF NOT EXISTS mas_report_confirmations_created_at_idx ON mas_report_confirmations (created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7146 (Gap 4b) — the per-report confirmations join
+    // filters by report_id newest-first (migration 0109).
+    code: "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",
+    plane: "d1",
+    table: "mas_report_confirmations",
+    index: "mas_report_confirmations_report_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS mas_report_confirmations_report_id_idx ON mas_report_confirmations (report_id, created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -5560,6 +5612,13 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
   // per-user quota counter on D1 (1 table): 1 statement.
   108: [
     "schema.d1.iaaa_user_quotas.create_table",
+  ],
+  // Issue #7146 (Gap 4b) — the report-confirmation holds on D1
+  // (1 table + 2 indexes): 3 statements.
+  109: [
+    "schema.d1.mas_report_confirmations.create_table",
+    "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
+    "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",
   ],
   82: [
     "schema.d1.agent_referral_rules.alter_table_add_column_extension_days",

@@ -2819,6 +2819,24 @@ export const jobRunRecords = sqliteTable("job_run_records", {
 });
 
 /**
+ * Issue #7146 (Gap 4b, migration 0109) — the D1 home of the
+ * report-confirmation holds (`mas_report_confirmations`, same
+ * columns as the DO table). The DO table is frozen and unread;
+ * new holds write here natively via the D1 adapter.
+ */
+export const agentReportConfirmations = sqliteTable("mas_report_confirmations", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  status: text("status").notNull(),
+  createdAt: text("created_at").notNull(),
+  decidedAt: text("decided_at"),
+  decidedBy: text("decided_by"),
+  reportId: text("report_id"),
+  createdBy: text("created_by"),
+});
+
+/**
  * Issue #4116 — the D1 projection of the DO mas_async_jobs ledger.
  * One row per async job (natural key job_id), mirroring the DO
  * columns the Workflow Runs read consumes, plus the tenant that

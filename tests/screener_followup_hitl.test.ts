@@ -240,9 +240,9 @@ describe("reportDispatch screener confirmations", () => {
     expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([{ key: "report_dispatch_hitl", value: "0" }], inserted), "report_dispatch_hitl")).toBe(false);
   });
 
-  it("createReportConfirmation accepts the screener kind and stores the payload as pending", () => {
+  it("createReportConfirmation accepts the screener kind and stores the payload as pending", async () => {
     const inserted: unknown[][] = [];
-    const id = createReportConfirmation(undefined, undefined, dispatchCtx([], inserted), 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
+    const id = await createReportConfirmation(undefined, undefined, dispatchCtx([], inserted), 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
     expect(id).toMatch(/^rc_/);
     expect(inserted).toHaveLength(1);
     expect(inserted[0][1]).toBe("screener");

@@ -139,8 +139,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #7173 (Quotas family, migration 0108) re-seeds it:
  *  iaaa_user_quotas. The table is D1-only (no new overlap).
  *  Re-seeded via computeCombinedUnion. */
+/** #7146 (migration 0109) re-seeds it: mas_report_confirmations +
+ *  2 indexes. The table already lived in the union via the DO
+ *  plane, so the table count is unchanged at 215; the 2 indexes
+ *  are D1-only (no new overlap), indexes 148 → 150. Re-seeded
+ *  via computeCombinedUnion — this also re-aligns
+ *  mas_report_confirmations to its D1-plane position, which the
+ *  previous hand-merged seed had left at its DO-plane position. */
 export const COMBINED_FIXTURE_SHA256 =
-  "b87c150d4c9a04b38497f1ff965d272bcf32efc78a7378cbd74564b236952598";
+  "ba9180a23b44b72e99c1de7b7ead7c9b6c376f35f9cb29fd6be38398ec2b691b";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

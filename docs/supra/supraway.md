@@ -430,6 +430,62 @@ are recorded in the §15 completion report (gitops §15). Landed as a gate;
 first applied as the named gate in #7131.
 
 
+### Stockscr read-back ways (#7146)
+
+Issue #7146 fixes the #7131 live-verification failures: a completed run
+was invisible to the Stock Hub and to `GET /api/screener/latest`, the
+MCP status URLs 404'd, Copilot dead-ended on a free screen, and the
+Reports list 404'd. The root cause in each case is the same class of
+defect: the write path and the read path disagreed about where the
+record lives. These ways pin the agreement: one D1 record, one read
+path, one store for holds, and every advertised URL served.
+
+#### D1 read-back way
+
+A completed run is visible through the one D1 read path. Intent: the
+Stock Hub and `GET /api/screener/latest` show the runs the engine
+wrote, with no second store and no silent empty. Determinism: the
+read resolves the stored body before parsing it — a D1 row whose body
+is an R2 pointer (empty `body`, `body_r2_key` set) resolves the R2
+body first, because the store writes the pointer when the R2 publish
+succeeds; and the parser parses the shape actually written — a parent
+collation row carries no `timestamp` in its body, so the run's
+timestamp comes from the row's `createdAtMs`, and its opportunities
+are merged from its `childReportIds` shard rows. A result row
+referenced by a parent's `childReportIds` is a shard, not a run; an
+unreferenced result row is a standalone run. Residency: D1 + R2 only;
+the DO history stays frozen and unread (no migration, no backfill).
+Evidence: the pin test (`tests/stockscr_7146_pins.test.ts`, Gap 1)
+and `latestScreenerRunsFromD1` in `screenerResearch.ts`.
+
+#### Job-status way
+
+Every advertised job-status URL resolves. Intent: an MCP-triggered run
+is trackable to completion from the URL the door returns. Determinism:
+the Worker serves `GET /api/jobs` (list, newest first) and
+`GET /api/jobs/{jobId}` (single job) from D1 — `agent_async_jobs`
+first, then `job_run_records` by `asyncJobId`/`jobId` — with the same
+auth and tenant scoping as `GET /api/jobs/history`; unknown in both is
+a 404 with code `FAILURE_NOT_FOUND`, unbound `AGENT_DB` is a 503.
+A route the MCP surface advertises but no Worker router serves is a
+gap, not a client error. Evidence: the pin test
+(`tests/stockscr_7146_pins.test.ts`, Gap 2) and `privacy.ts`.
+
+#### One-confirmation-store way
+
+One store for report-confirmation holds, read and write agreeing.
+Intent: a hold created by any path (email, webhook, screener
+follow-up) is listable and decidable by every route. Determinism: D1
+`mas_report_confirmations` (migration 0106) is the single store; the
+pending list, the per-report list, and the confirm route all read and
+decide through it whenever it is present, in the Worker and in the DO
+mount alike; the DO table is the fallback only when `AGENT_DB` is
+unbound and the store is null. A read that consults a different store
+than the write consulted finds nothing — that split is the defect
+#7146 fixed, not a fallback. Evidence: the pin test
+(`tests/stockscr_7146_pins.test.ts`, Gap 4b),
+`D1ReportConfirmationAdapter`, and `canonical-report.test.ts`.
+
 ### API and MCP generation way
 
 The one way to build an API operation and an MCP tool (G1, #7055, programme #6439): write the operation once, as one zod schema. Everything after that is generated — the MCP `inputSchema` is derived from the zod schema at catalogue build (`buildMcpCatalog()` via `zodSchemaToJsonSchema`, which wraps zod v4's native `z.toJSONSchema`), the OpenAPI document is generated from the route zod schemas by chanfana (`huntOpenApiDocument()` is the worked example), the same zod schemas validate requests, and the docs render from the generated spec. No hand-written schema literal exists anywhere in the tool definitions: `IMcpToolCommand` carries `zodSchema` only, and a pin test fails the build if any tool carries a hand-written `jsonSchema` or if an advertised `inputSchema` differs from its zod-derived schema (`tests/mcp_inputschema_derived_7055.test.ts`). Descriptions and constraints live in the zod schema (`.describe()`, enums, bounds) — that is where a model, a client, and the catalogue all read them from. A field the handler reads but the zod schema omits is a gap, not a second schema: it is added to the zod schema.
@@ -567,6 +623,9 @@ that reader's validation, not copied into this document as a second list.
 | One-workflow way (#7131) | One host per job; all doors dispatch to it | #6836, #7131 |
 | Merge-into-the-engine way (#7131) | Unifying implementations merges capabilities into the engine, lossless/additive; survivor carries the union | #6836, #7131 |
 | Two-questions-plus-singularity way (#7131) | Governance gate: (1) right platform (§10 Requirements); (2) platform right (SupraWays, §15 quality attributes); (3) singularity — exactly one of everything | `supralab.md` §1, `suprahub.md` §10/§15 |
+| D1 read-back way (#7146) | Completed run visible through the one D1 read path; R2-pointer bodies resolved before parsing; parent rows are runs, referenced child rows are shards | `screenerResearch.ts`, `runStockScreenViaEngine.ts` |
+| Job-status way (#7146) | Worker serves GET /api/jobs and /api/jobs/{jobId} from D1; every advertised statusUrl resolves; unknown 404, unbound AGENT_DB 503 | `privacy.ts`, `jobRunRecordReads.ts` |
+| One-confirmation-store way (#7146) | D1 mas_report_confirmations is the single hold store; pending/per-report/confirm all read and decide through it; DO table frozen | `d1ReportConfirmationAdapter.ts`, `reports.ts` |
 | API and MCP generation way | One zod schema per operation; MCP `inputSchema` derived at catalogue build; API spec generated by chanfana; no hand-written schema literals | `buildMcpCatalog()`, `zodSchemaToJsonSchema`, `huntOpenApiDocument()`, #7055 |
 | Route-building way | Route inventoried once in the catalog; component schemas once as zod; spec generated by the one generator; explorer catalogue generated from the spec + overlay; no hand-written route schema or catalogue entry for a generated route | `API_ENDPOINT_CATALOG`, `routeSchemas.ts`, `buildOpenApiSpec()`, `restCatalogGenerator.ts`, #7056 |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |

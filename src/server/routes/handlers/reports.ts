@@ -33,6 +33,7 @@ import {
 } from "../../../services/scheduledReports";
 import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
 import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
+import { REPORT_CONFIRMATION_TTL_MS } from "../../../agents/orchestrator/reportConfirmationTtl";
 import {
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,
@@ -152,7 +153,7 @@ export interface ReportsRouteDeps {
     reportId?: string | null,
     /** Issue #2664: the login creating the hold. */
     createdBy?: string | null
-  ): string;
+  ): string | Promise<string>;
   /** Issue #1123 S5c: resubmit a held screener follow-up delivery on
    *  approval (the resubmitted job carries the approval marker). */
   submitFollowupDelivery?: (
@@ -203,6 +204,15 @@ export interface ReportsRouteDeps {
   ): void;
   /** REPORT_CONFIRMATION_TTL_MS (src/agents/orchestrator/reportConfirmationTtl.ts) */
   reportConfirmationTtlMs?(): number;
+  /**
+   * Issue #7146 (Gap 4b) — the D1 report-confirmation store
+   * (migration 0109). D1 is the single store: every confirmation
+   * route (pending list, per-report list, confirm) uses this
+   * store whenever it is present, in the Worker AND in the DO
+   * mount (creation is D1-first too). The DO ports below are the
+   * fallback only when AGENT_DB is unbound and this store is null.
+   */
+  reportConfirmationStore?: import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
 }
 
 /**
@@ -297,15 +307,125 @@ export async function handleReportsRoutes(
   // metadata (file names/links, never payload bytes). Expired rows are
   // marked expired with an audit row — mirroring the confirm path —
   // so they leave the queue instead of lingering past their window.
+/**
+ * Issue #7146 (Gap 4b) — one pending-confirmation row (DO or D1
+ * store — same projection) as the queue item the client renders.
+ * Shared by the DO path and the D1 path below so the two stores
+ * cannot drift apart in shape.
+ */
+function pendingConfirmationToItem(
+  row: { id: string; kind: string; payload_json: string; created_at: string },
+  ttlMs: number,
+) {
+  let payload: any = {};
+  try {
+    payload = JSON.parse(String(row.payload_json));
+  } catch {
+    payload = {};
+  }
+  // Issue #308: new rows carry delivery metadata in payload_json
+  // (sheetCount); legacy rows carry the full payload (sheets).
+  const sheetCount =
+    (payload.sheets || []).length || payload.sheetCount || 0;
+  const delivery = (payload as any).delivery ?? {};
+  const artifacts = Array.isArray(delivery.artifacts)
+    ? delivery.artifacts.map((a: any) => String(a.fileName || a.key || "")).filter(Boolean)
+    : row.kind === "email" && payload.fileName
+      ? [String(payload.fileName)]
+      : [];
+  const createdMs = new Date(String(row.created_at)).getTime();
+  return {
+    confirmationId: String(row.id),
+    kind: String(row.kind),
+    createdAt: String(row.created_at),
+    expiresAt: Number.isFinite(createdMs) ? new Date(createdMs + ttlMs).toISOString() : null,
+    detail:
+      row.kind === "email"
+        ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
+        : row.kind === "screener"
+          ? `${delivery.displayName || "Screener delivery"} · ${delivery.channel || "?"}`
+          : `${payload.title || "Research report"} · ${sheetCount} sheets`,
+    artifacts,
+    ...(row.kind === "screener"
+      ? {
+          channel: typeof delivery.channel === "string" ? delivery.channel : undefined,
+          displayName: typeof delivery.displayName === "string" ? delivery.displayName : undefined,
+          reportUrl: typeof delivery.outcome?.reportUrl === "string" ? delivery.outcome.reportUrl : undefined,
+        }
+      : {}),
+  };
+}
+
+/**
+ * Issue #7146 (Gap 4b) — one per-report confirmation row (DO or D1
+ * store — same projection) as the item the client renders. Shared
+ * by the DO path and the D1 path so the two stores cannot drift
+ * apart in shape.
+ */
+function runConfirmationToItem(row: {
+  id: string;
+  kind: string;
+  status: string;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+  payload_json: string;
+}) {
+  let payload: any = {};
+  try {
+    payload = JSON.parse(String(row.payload_json));
+  } catch {
+    payload = {};
+  }
+  const sheetCount =
+    (payload.sheets || []).length || payload.sheetCount || 0;
+  return {
+    confirmationId: String(row.id),
+    kind: String(row.kind),
+    status: String(row.status),
+    createdAt: String(row.created_at),
+    decidedAt: row.decided_at ? String(row.decided_at) : null,
+    decidedBy: row.decided_by ? String(row.decided_by) : null,
+    detail:
+      row.kind === "email"
+        ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
+        : `${payload.title || "Research report"} · ${sheetCount} sheets`,
+  };
+}
+
   if (path.endsWith("/trading/reports/pending") && request.method === "GET") {
     try {
+      // Issue #7146 (Gap 4b) — the D1 path: the holds read from
+      // the D1 store (migration 0109) whenever it is present —
+      // creation is D1-first too, so the read must agree with the
+      // write or the confirm route finds nothing. Same projection,
+      // same TTL expiry, same audit rows as the DO path below; the
+      // TTL dep is optional here (the 24h constant is the default)
+      // because the Worker dispatcher does not compose it.
+      const ttlMs = deps.reportConfirmationTtlMs?.() ?? REPORT_CONFIRMATION_TTL_MS;
+      if (deps.reportConfirmationStore) {
+        const store = deps.reportConfirmationStore;
+        const rows = await store.listPending();
+        const nowMs = Date.now();
+        const live: Array<{ id: string; kind: string; payload_json: string; created_at: string }> = [];
+        for (const row of rows) {
+          const ageMs = nowMs - new Date(String(row.created_at)).getTime();
+          if (Number.isFinite(ageMs) && ageMs <= ttlMs) {
+            live.push(row);
+            continue;
+          }
+          await store.decide(String(row.id), "expired", new Date(nowMs).toISOString(), null);
+          deps.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
+        }
+        return Response.json({
+          pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
+        });
+      }
       // Issue #7131 — the confirmations store (mas_report_confirmations)
-      // lives in the DO SQLite and has no D1 home; the Worker dispatcher
-      // passes no ensureTables. Answering 503 with a named reason (the
-      // client renders error + Retry) instead of a TypeError 500 and
-      // instead of a false empty list (held items may exist in the DO
-      // store). Moving the confirmations store to D1 is a follow-on
-      // (see the issue's Loose-ends register; check #6928 first).
+      // lives in the DO SQLite; the Worker dispatcher passes no
+      // ensureTables. Answering 503 with a named reason (the client
+      // renders error + Retry) instead of a TypeError 500 and instead
+      // of a false empty list (held items may exist in the DO store).
       if (!deps.ensureTables || !deps.reportConfirmationTtlMs || !deps.decideReportConfirmation) {
         return Response.json(
           { error: "Held items unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
@@ -320,7 +440,6 @@ export async function handleReportsRoutes(
       // newest-first order) instead of raw SQL.
       const rows = createOrchestratorTablePorts((deps.ensureTables?.() as any) as never)
         .confirmations.listPending() as any[];
-      const ttlMs = deps.reportConfirmationTtlMs();
       const nowMs = Date.now();
       const live = rows.filter((row) => {
         const ageMs = nowMs - new Date(String(row.created_at)).getTime();
@@ -330,45 +449,7 @@ export async function handleReportsRoutes(
         return false;
       });
       return Response.json({
-        pending: live.map((row) => {
-          let payload: any = {};
-          try {
-            payload = JSON.parse(String(row.payload_json));
-          } catch {
-            payload = {};
-          }
-          // Issue #308: new rows carry delivery metadata in payload_json
-          // (sheetCount); legacy rows carry the full payload (sheets).
-          const sheetCount =
-            (payload.sheets || []).length || payload.sheetCount || 0;
-          const delivery = (payload as any).delivery ?? {};
-          const artifacts = Array.isArray(delivery.artifacts)
-            ? delivery.artifacts.map((a: any) => String(a.fileName || a.key || "")).filter(Boolean)
-            : row.kind === "email" && payload.fileName
-              ? [String(payload.fileName)]
-              : [];
-          const createdMs = new Date(String(row.created_at)).getTime();
-          return {
-            confirmationId: String(row.id),
-            kind: String(row.kind),
-            createdAt: String(row.created_at),
-            expiresAt: Number.isFinite(createdMs) ? new Date(createdMs + ttlMs).toISOString() : null,
-            detail:
-              row.kind === "email"
-                ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
-                : row.kind === "screener"
-                  ? `${delivery.displayName || "Screener delivery"} · ${delivery.channel || "?"}`
-                  : `${payload.title || "Research report"} · ${sheetCount} sheets`,
-            artifacts,
-            ...(row.kind === "screener"
-              ? {
-                  channel: typeof delivery.channel === "string" ? delivery.channel : undefined,
-                  displayName: typeof delivery.displayName === "string" ? delivery.displayName : undefined,
-                  reportUrl: typeof delivery.outcome?.reportUrl === "string" ? delivery.outcome.reportUrl : undefined,
-                }
-              : {}),
-          };
-        }),
+        pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
       });
     } catch (err) {
       return Response.json({ error: "Failed to list pending confirmations." }, { status: 500 });
@@ -393,10 +474,10 @@ export async function handleReportsRoutes(
       // for the run's row id, the confirmation port for
       // its confirmations (same projections and order).
       // Issue #6101 (step 8): the canonical half reads D1
-      // agent_reports now (getScheduledReportByRunId); only
-      // the confirmations half stays DO (mas_report_confirmations
-      // is untouched by #6101). A post-cutover run's row lives
-      // in D1 only, so the old DO join found nothing for it.
+      // agent_reports now (getScheduledReportByRunId). Issue
+      // #7146 migrates the confirmations half to D1 too
+      // (migration 0109); the DO half below is the fallback
+      // only when AGENT_DB is unbound.
       const { getScheduledReportByRunId } = await import(
         "../../../services/scheduledReports"
       );
@@ -404,6 +485,16 @@ export async function handleReportsRoutes(
       const reportId = hit?.id ?? null;
       if (!reportId) {
         return Response.json({ confirmations: [] });
+      }
+      // Issue #7146 (Gap 4b) — the D1 path: the confirmations half
+      // reads the D1 store (migration 0109) whenever it is present
+      // (creation is D1-first, so the read must agree with the
+      // write). Same projection and order as the DO path.
+      if (deps.reportConfirmationStore) {
+        const rows = await deps.reportConfirmationStore.listByReportId(reportId);
+        return Response.json({
+          confirmations: rows.map((row) => runConfirmationToItem(row)),
+        });
       }
       // Issue #7131 — the confirmations half of this join is the DO
       // store (mas_report_confirmations has no D1 home); without
@@ -417,28 +508,7 @@ export async function handleReportsRoutes(
       const rows = createOrchestratorTablePorts(sql as never)
         .confirmations.listByReportId(reportId) as any[];
       return Response.json({
-        confirmations: rows.map((row) => {
-          let payload: any = {};
-          try {
-            payload = JSON.parse(String(row.payload_json));
-          } catch {
-            payload = {};
-          }
-          const sheetCount =
-            (payload.sheets || []).length || payload.sheetCount || 0;
-          return {
-            confirmationId: String(row.id),
-            kind: String(row.kind),
-            status: String(row.status),
-            createdAt: String(row.created_at),
-            decidedAt: row.decided_at ? String(row.decided_at) : null,
-            decidedBy: row.decided_by ? String(row.decided_by) : null,
-            detail:
-              row.kind === "email"
-                ? `${payload.recipient || "?"} · ${payload.fileName || "?"}`
-                : `${payload.title || "Research report"} · ${sheetCount} sheets`,
-          };
-        }),
+        confirmations: rows.map((row) => runConfirmationToItem(row)),
       });
     } catch (err) {
       return Response.json({ error: "Failed to list run confirmations." }, { status: 500 });
@@ -661,9 +731,16 @@ export async function handleReportsRoutes(
     }
     // Issue #7131 — the confirmation store + delivery legs are
     // DO-bound; without them this answers 503 instead of a TypeError.
+    // Issue #7146 — the D1 store (migration 0109) substitutes for
+    // the two DO confirmation ports: creation is D1-first, so the
+    // confirm read/decide must use the same store or the row is
+    // "not found" (the DO table is frozen and unread).
+    const confirmationStore = deps.reportConfirmationStore ?? null;
+    const hasConfirmationPorts =
+      (!!deps.getReportConfirmation && !!deps.decideReportConfirmation) ||
+      !!confirmationStore;
     if (
-      !deps.getReportConfirmation ||
-      !deps.decideReportConfirmation ||
+      !hasConfirmationPorts ||
       !deps.confirmationDeliveryMeta ||
       !deps.deliverStoredReportEmail ||
       !deps.deliverStoredReportWebhook ||
@@ -676,7 +753,15 @@ export async function handleReportsRoutes(
         { status: 503 },
       );
     }
-    const row = deps.getReportConfirmation(confirmationId);
+    const getConfirmationRow = confirmationStore
+      ? (id: string) => confirmationStore.getById(id)
+      : (id: string) => Promise.resolve(deps.getReportConfirmation!(id));
+    const decideConfirmation = confirmationStore
+      ? (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
+          confirmationStore.decide(id, status, new Date().toISOString(), by)
+      : (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
+          Promise.resolve(deps.decideReportConfirmation!(id, status, by));
+    const row = await getConfirmationRow(confirmationId);
     if (!row) {
       return Response.json({ error: "Report confirmation not found." }, { status: 404 });
     }
@@ -719,7 +804,7 @@ export async function handleReportsRoutes(
     }
     const ageMs = Date.now() - new Date(String(row.created_at)).getTime();
     if (!Number.isFinite(ageMs) || ageMs > deps.reportConfirmationTtlMs()) {
-      deps.decideReportConfirmation(confirmationId, "expired", null);
+      await decideConfirmation(confirmationId, "expired", null);
       deps.audit("research_report.confirmation_expired", "trading", { confirmationId });
       return Response.json({ error: "Report confirmation expired.", confirmationId }, { status: 410 });
     }
@@ -745,7 +830,7 @@ export async function handleReportsRoutes(
         if (!submitted) {
           return Response.json({ error: "Could not resubmit the held delivery." }, { status: 500 });
         }
-        deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+        await decideConfirmation(confirmationId, "approved", userLogin);
         deps.audit("screener.followup_delivery_released", "orchestrator", { confirmationId, channel: delivery.channel });
         return Response.json({ success: true, status: "dispatched", confirmationId });
       }
@@ -767,7 +852,7 @@ export async function handleReportsRoutes(
           if (outcome !== "sent") {
             return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
           }
-          deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+          await decideConfirmation(confirmationId, "approved", userLogin);
           deps.audit("research_report.emailed", "trading", {
             confirmationId,
             recipient,
@@ -785,7 +870,7 @@ export async function handleReportsRoutes(
           const status = result.notConfigured ? 503 : 502;
           return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
         }
-        deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+        await decideConfirmation(confirmationId, "approved", userLogin);
         deps.audit("research_report.webhook_dispatched", "trading", {
           confirmationId,
           status: result.status,
@@ -806,7 +891,7 @@ export async function handleReportsRoutes(
         if (!sent) {
           return Response.json({ error: "Email delivery is unavailable; check the configured email binding." }, { status: 503 });
         }
-        deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+        await decideConfirmation(confirmationId, "approved", userLogin);
         deps.audit("research_report.emailed", "trading", {
           confirmationId,
           recipient: payload.recipient,
@@ -825,7 +910,7 @@ export async function handleReportsRoutes(
         const status = result.notConfigured ? 503 : 502;
         return Response.json({ error: result.error || `Webhook returned HTTP ${result.status}.` }, { status });
       }
-      deps.decideReportConfirmation(confirmationId, "approved", userLogin);
+      await decideConfirmation(confirmationId, "approved", userLogin);
       deps.audit("research_report.webhook_dispatched", "trading", {
         confirmationId,
         status: result.status,
@@ -834,7 +919,7 @@ export async function handleReportsRoutes(
       });
       return Response.json({ success: true, status: "dispatched", confirmationId });
     }
-    deps.decideReportConfirmation(confirmationId, "rejected", userLogin);
+    await decideConfirmation(confirmationId, "rejected", userLogin);
     deps.audit("research_report.confirmation_rejected", "trading", { confirmationId, note });
     return Response.json({ success: true, status: "rejected", confirmationId });
   }
@@ -895,7 +980,7 @@ export async function handleReportsRoutes(
       // Issue #277: hold for human confirmation instead of sending.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
-      const confirmationId = deps.createReportConfirmation(
+      const confirmationId = await deps.createReportConfirmation(
         "email",
         JSON.stringify({ recipient, title, fileName }),
         stored.reportId,
@@ -957,7 +1042,7 @@ export async function handleReportsRoutes(
       // Issue #277: hold for human confirmation instead of dispatching.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
-      const confirmationId = deps.createReportConfirmation(
+      const confirmationId = await deps.createReportConfirmation(
         "webhook",
         JSON.stringify({ title: wtitle, query: typeof body.query === "string" ? body.query : "", sheetCount: body.sheets.length }),
         stored.reportId,

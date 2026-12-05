@@ -144,6 +144,8 @@ import {
   resolvePaidScreenAccount,
   type PaidScreenStorePorts,
 } from "../../services/paidScreenSubmission";
+import { probePaidScreenCoverage } from "../../services/paidScreenCoverageProbe";
+import type { CoverageProbeResult } from "../../services/nativeMonetization";
 import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
@@ -617,6 +619,24 @@ export async function runStockScreenViaDoor(
   // paid path (the free path never reads it).
   const receiptFields = input.receiptEmail !== undefined ? { receiptEmail: input.receiptEmail } : {};
   if (await screenMonetizationOn(execution, universal, deps)) {
+    // Issue #7146 (Gap 3) — the door probes free-run coverage
+    // BEFORE the paid path, exactly as the UI seam does, through
+    // the one shared probe. A covered-free request routes to the
+    // free path (no checkout minted, no email demanded); a run
+    // refused at the approved-free quota cap refuses coded with
+    // the gate's outcome (no email may be demanded for it
+    // either); only an uncovered request takes the paid path,
+    // which demands the receipt email / mints the checkout.
+    const probe = await probeDoorFreeCoverage(deps, login, input.receiptEmail);
+    if (probe?.covered) {
+      return runFreeScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);
+    }
+    if (probe?.refusedAtLimit) {
+      throw new MeshDoorError(
+        "approved_free_quota_exhausted",
+        `run_stock_screen refused: ${probe.reason} No workflow was started and no checkout was minted.`,
+      );
+    }
     return runPaidScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...receiptFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);
   }
   return runFreeScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);
@@ -1112,6 +1132,41 @@ async function screenMonetizationOn(
   void universal;
   if (deps.monetizationOn) return deps.monetizationOn();
   return createFeatureFlagPort(deps.env).isEnabled("monetization");
+}
+
+/**
+ * Issue #7146 (Gap 3) — the door's free-run coverage probe: resolve
+ * the acting login's commercial account (the same resolution the
+ * paid path uses, with the in-turn receipt email when one was
+ * supplied, "" when none was) and run the ONE shared coverage
+ * probe. Returns null when the account cannot be resolved (the
+ * stores are unavailable): the caller falls through to the paid
+ * path, which fails closed on the same cause — a probe that
+ * cannot run never grants a free run and never changes a refusal.
+ */
+async function probeDoorFreeCoverage(
+  deps: MeshScreenDoorDeps,
+  userLogin: string,
+  receiptEmail: string | undefined,
+): Promise<CoverageProbeResult | null> {
+  try {
+    const stores =
+      deps.paidScreenStores !== undefined
+        ? deps.paidScreenStores
+        : await defaultPaidScreenStores(deps.env);
+    const { account } = await resolvePaidScreenAccount(
+      stores ?? { commercial: null, subscriptions: null },
+      {
+        userId: userLogin,
+        email: typeof receiptEmail === "string" ? receiptEmail.trim() : "",
+        tenantId: workflowTenantId(deps.env),
+        nowMs: (deps.nowMs ?? Date.now)(),
+      },
+    );
+    return probePaidScreenCoverage(deps.env, account);
+  } catch {
+    return null;
+  }
 }
 
 /** Production price source: the operator price catalogue (schema ensured, as the routes ensure). */
