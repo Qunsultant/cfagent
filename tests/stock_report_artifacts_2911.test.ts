@@ -28,7 +28,7 @@ import {
   generateStockReportArtifacts,
   generateStockTabularBytes,
 } from "../src/services/stockReportArtifacts";
-import { SCREENER_CSV_COLUMNS } from "../src/trading";
+import { SCREENER_CSV_COLUMNS } from "../src/trading/screenerReportCsv";
 
 class FakeStorage {
   map = new Map<string, unknown>();

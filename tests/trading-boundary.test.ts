@@ -29,6 +29,24 @@ function isTradingInternal(spec: string, importerFile: string): string | null {
   return path.relative(SRC, resolved);
 }
 
+/**
+ * Issue #7213 — SERVER-ONLY exception to the boundary.
+ *
+ * `trading/screenerReportCsv` and `trading/optionsReportXlsx` import the
+ * Node-only csv-stringify (via supra/supradoc/tabular.ts). They were
+ * removed from the barrel in #7213 because the barrel is imported by
+ * client panels, and a barrel re-export dragged csv-stringify into the
+ * client bundle, where its import-time `Buffer.from` blanked the whole
+ * app (`Buffer is not defined`). Server code imports these two modules
+ * directly; the exception is deliberate, pinned here, and covers ONLY
+ * these two modules. Adding another module to this list is a boundary
+ * change: record the reason in the same PR.
+ */
+const SERVER_ONLY_MODULES = new Set([
+  "trading/screenerReportCsv",
+  "trading/optionsReportXlsx",
+]);
+
 function* sourceFiles(dir: string): Generator<string> {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -54,7 +72,7 @@ describe("trading boundary (issue #290)", () => {
       SPECIFIER_RE.lastIndex = 0;
       while ((m = SPECIFIER_RE.exec(text)) !== null) {
         const internal = isTradingInternal(m[1], file);
-        if (internal) {
+        if (internal && !SERVER_ONLY_MODULES.has(internal)) {
           violations.push(`${path.relative(SRC, file)} -> ${internal}`);
         }
       }

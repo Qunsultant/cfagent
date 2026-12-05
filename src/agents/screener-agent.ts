@@ -3872,7 +3872,7 @@ export class ScreenerAgent extends PortThink {
    * getter, so /api/screener/report.csv cannot serve a PDF/XLSX.
    */
   async getCsvByKey(csvKey: string): Promise<{ bytes: Uint8Array; fileName: string } | null> {
-    const { isScreenerCsvKey } = await import("../trading");
+    const { isScreenerCsvKey } = await import("../trading/screenerReportCsv");
     if (!isScreenerCsvKey(csvKey)) return null;
     const { getReportPdf } = await import("../services/reportBlobStore");
     return await getReportPdf(this.env, this.ctx.storage, csvKey);
@@ -3947,7 +3947,7 @@ export class ScreenerAgent extends PortThink {
     const reportRetry = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
     return withRetry(async () => {
-      const { generateOptionsXlsx, optionsXlsxFileName } = await import("../trading");
+      const { generateOptionsXlsx, optionsXlsxFileName } = await import("../trading/optionsReportXlsx");
       const { putReportPdf } = await import("../services/reportBlobStore");
       const bytes = generateOptionsXlsx(result);
       const fileName = optionsXlsxFileName(result);
@@ -3978,7 +3978,7 @@ export class ScreenerAgent extends PortThink {
     const reportRetry = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const key = `options:csv:${crypto.randomUUID().slice(0, 8)}`;
     return withRetry(async () => {
-      const { generateOptionsCsv, optionsCsvFileName } = await import("../trading");
+      const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
       const { putReportPdf } = await import("../services/reportBlobStore");
       const bytes = new TextEncoder().encode(generateOptionsCsv(result));
       const fileName = optionsCsvFileName(result);
@@ -3990,7 +3990,7 @@ export class ScreenerAgent extends PortThink {
 
   /** Get a specific options run's CSV report by its storage key (#1346, prefix-validated). */
   async getOptionsCsvByKey(csvKey: string): Promise<{ bytes: Uint8Array; fileName: string } | null> {
-    const { isOptionsCsvKey } = await import("../trading");
+    const { isOptionsCsvKey } = await import("../trading/screenerReportCsv");
     if (!isOptionsCsvKey(csvKey)) return null;
     const { getReportPdf } = await import("../services/reportBlobStore");
     return await getReportPdf(this.env, this.ctx.storage, csvKey);

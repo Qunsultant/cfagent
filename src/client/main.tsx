@@ -9,6 +9,7 @@ import {
   bootReturnTarget,
 } from "./authOutcome";
 import { ToastProvider } from "./components/ui";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { applyThemeToDocument, getStoredTheme, initThemeListener } from "./theme";
 import { applyTypographyToDocument, getStoredFontScale, getStoredFontStyle, initTypographyListener } from "./typography";
 import { applyDensityToDocument, getStoredDensity, initDensityListener } from "./designTokens";
@@ -116,12 +117,20 @@ if (!user) {
   } catch {
     // Ignore storage failures; the default tab is still valid.
   }
+  // Issue #7213: the app shell has a root error boundary. A render throw
+  // anywhere in the tree shows the boundary's business-language fallback
+  // instead of unmounting the whole app into a blank page (#71 precedent).
+  // It guards render throws only — an import-time throw (like the
+  // csv-stringify Buffer crash) happens before React loads and must be
+  // kept out of the client bundle at the import layer instead.
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <ToastProvider>
-        <BootToast message={bootMessage} />
-        <Chat user={user} />
-      </ToastProvider>
+      <ErrorBoundary label="app">
+        <ToastProvider>
+          <BootToast message={bootMessage} />
+          <Chat user={user} />
+        </ToastProvider>
+      </ErrorBoundary>
     </React.StrictMode>
   );
 }

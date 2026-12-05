@@ -133,7 +133,7 @@ import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 // OpportunityScanResult, not the OptionScreenResult the workbook
 // generator reads â€” adapt at this seam (XLSX; #1569 applies the
 // same adapter at the CSV seam below).
-import { adaptOpportunityScanToOptionScreenResult } from "../trading";
+import { adaptOpportunityScanToOptionScreenResult } from "../trading/optionsReportXlsx";
 import type { ScanRunStore } from "../trading";
 import type { ETradeCaptureDeps } from "../trading";
 import type {

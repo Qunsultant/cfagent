@@ -109,11 +109,18 @@ const PINNED_STAR_REEXPORTS = [
   // Issue #2088: the PDF template module joins the trading surface.
   "./screenerReportTemplate",
   "./screenerReportXlsx",
-  "./screenerReportCsv",
+  // Issue #7213: "./screenerReportCsv" removed from the boundary surface —
+  // it imports the Node-only csv-stringify (via tabular.ts), which the
+  // barrel dragged into the client bundle and blanked the whole app
+  // (`Buffer is not defined` at import time). Server importers use the
+  // direct module path now; the module itself is unchanged.
   "./optionsReportPdf",
   // Issue #2162: the strategy report generator joins the trading surface.
   "./strategyReport",
-  "./optionsReportXlsx",
+  // Issue #7213: "./optionsReportXlsx" removed from the boundary surface —
+  // same reason as "./screenerReportCsv" above (Node-only csv-stringify
+  // via tabular.ts blanked the app). Server importers use the direct
+  // module path now; the module itself is unchanged.
   // Issue #2583: the options report scope resolver joins the trading surface.
   "./optionsReportScope",
   "./setupCatalog",
