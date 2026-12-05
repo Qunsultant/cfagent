@@ -10,7 +10,7 @@ overall plan holds no lane's work.
 **SupraSec** (security and trust — identity, access, membership, policy
 enforcement, and threat detection): `config/brand.json` names the owner **CISO**
 and the platform **"Security & trust platform"**, route tab `security-hub`.
-SupraPre (pre-trade safety) is CRO-owned (Risk platform); SupraLin (lineage) is
+SupraPre (pre-execution safety) is CRO-owned (Risk platform); SupraLin (lineage) is
 CDO/CRO-owned; this lane consumes both and does not own them. No other SupraHub
 platform is owned by this lane.
 
