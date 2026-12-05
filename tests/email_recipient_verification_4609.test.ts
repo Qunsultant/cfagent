@@ -22,6 +22,7 @@ import {
   publishScreenerFailed,
 } from "../src/events/screenerPublishers";
 import { userEmailDestinationStore } from "../src/services/userEmailDestination";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 function makeInMemorySessionStoreNamespace() {
@@ -92,6 +93,7 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const env = {
       SESSION_STORE: makeInMemorySessionStoreNamespace(),
+      AGENT_DB: new MockD1Database(),
       EMAIL_TO_ALLOWED_DOMAINS: "tenant-a.com",
     } as unknown as Env;
 
@@ -175,6 +177,7 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const transportCalls: string[] = [];
     const env = {
       SESSION_STORE: makeInMemorySessionStoreNamespace(),
+      AGENT_DB: new MockD1Database(),
       EMAIL_FROM_ADDRESS: "noreply@cfagent.test",
       SCREENER_EMAIL_TO: "alice@tenant-a.com",
       EMAIL: {
@@ -246,6 +249,7 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const env = {
       SESSION_STORE: makeInMemorySessionStoreNamespace(),
+      AGENT_DB: new MockD1Database(),
       RESEND_API_KEY: "re_test_key",
       EMAIL_FROM: "noreply@cfagent.test",
     } as unknown as Env;
@@ -308,6 +312,7 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const env = {
       SESSION_STORE: makeInMemorySessionStoreNamespace(),
+      AGENT_DB: new MockD1Database(),
       RESEND_API_KEY: "re_test_key",
       EMAIL_FROM: "noreply@cfagent.test",
     } as unknown as Env;
