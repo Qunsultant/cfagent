@@ -38,7 +38,7 @@ import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../data/seedGovernanceRoute";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import type { GovernedHaltState } from "../../data/governedHalt";
-import { createUserEmailDestinationStore, normalizeEmailDestination } from "../../services/userEmailDestination";
+import { userEmailDestinationStore, normalizeEmailDestination } from "../../services/userEmailDestination";
 import { clearSessionCookie } from "../../session";
 import { invalidateSessionCache } from "../../security/sessionCache";
 import { resolveIdleTimeoutMs } from "../../security/sessionPolicy";
@@ -547,7 +547,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
       if (!session || !session.githubLogin) {
         return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
       }
-      const store = createUserEmailDestinationStore(sessionStore(env));
+      const store = userEmailDestinationStore(env);
       const fallbackConfigured = Boolean(
         (env as unknown as Record<string, unknown>).OPTIONS_EMAIL_TO ||
           (env as unknown as Record<string, unknown>).SCREENER_EMAIL_TO
