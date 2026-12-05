@@ -384,8 +384,22 @@ describe("ScheduledAgent.ensureHeartbeatAlarm (#4234)", () => {
     const { calls, getRows } = stubScheduler(agent, []);
     const result = await agent.ensureHeartbeatAlarm(1800);
     expect(result).toEqual({ armed: true, alreadyArmed: false });
+    // #6861 slice 1: the heartbeat arm carries its system source at
+    // arming — the Schedules row reads System / onCron / heartbeat
+    // alarm instead of Unknown.
     expect(calls.scheduleEvery).toEqual([
-      { intervalSeconds: 1800, callback: "onCron", payload: {} },
+      {
+        intervalSeconds: 1800,
+        callback: "onCron",
+        payload: {
+          provenance: {
+            origin: "system",
+            createdBy: "system",
+            reason: "heartbeat alarm",
+            createdAt: expect.any(String),
+          },
+        },
+      },
     ]);
     expect(calls.cancel).toHaveLength(0);
     expect(getRows().some((r) => r.callback === "onCron")).toBe(true);
@@ -409,8 +423,20 @@ describe("ScheduledAgent.ensureHeartbeatAlarm (#4234)", () => {
     const result = await agent.ensureHeartbeatAlarm(1800, { force: true });
     expect(result).toEqual({ armed: true, alreadyArmed: false });
     expect(calls.cancel).toEqual(["s1"]);
+    // #6861 slice 1: the re-arm carries its system source too.
     expect(calls.scheduleEvery).toEqual([
-      { intervalSeconds: 1800, callback: "onCron", payload: {} },
+      {
+        intervalSeconds: 1800,
+        callback: "onCron",
+        payload: {
+          provenance: {
+            origin: "system",
+            createdBy: "system",
+            reason: "heartbeat alarm",
+            createdAt: expect.any(String),
+          },
+        },
+      },
     ]);
     expect(getRows().some((r) => r.callback === "watchdogMissedSchedules")).toBe(true);
     expect(getRows().filter((r) => r.callback === "onCron")).toHaveLength(1);

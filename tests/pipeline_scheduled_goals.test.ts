@@ -303,6 +303,8 @@ describe("pipeline goals through ScheduledAgent", () => {
       operation: "pipeline:social-daily",
       budgetCents: 1,
       timeZone: "America/New_York",
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(created.operation).toBe("pipeline:social-daily");
     await expect(

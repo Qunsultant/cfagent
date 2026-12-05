@@ -1,0 +1,3 @@
+### Changed
+
+- SupraTik slice 1 (#6861): enforce one scheduling capability — a scheduler census gate (`src/agents/orchestrator/schedulerCensus.ts`, `tests/scheduler_census_6861.test.ts`) inventories every SDK schedule, Worker cron, queue/workflow dispatch, timer, and manual-trigger site with a disposition (SupraTik path / declared consumer / removed) and the seven trigger types; a new site outside SupraTik fails CI. The heartbeat alarm now arms with its system source (kind system, job onCron, origin "heartbeat alarm"), and schedule creation is one path: generated row ids use the shared `sch_<uuid>` scheme and the unified creators refuse a row with no recorded source.

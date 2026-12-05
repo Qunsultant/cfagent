@@ -3410,8 +3410,12 @@ export async function handleSchedulesRoutes(
         // dedup; a payload that already carries provenance keeps its
         // original creation record. The SDK-owned table schema is
         // untouched — the payload is the app's JSON blob on the row.
+        // Issue #6861 slice 1 — a bare create carries no payload
+        // object at all, and the stamp helper leaves a missing
+        // payload untouched by design: the stamp must still land,
+        // so a missing payload starts as an empty object here.
         screeningPayload = stampScheduleProvenance(
-          screeningPayload,
+          screeningPayload ?? {},
           buildScheduleProvenance({
             origin: "user",
             createdBy: trustedUserLogin || null,

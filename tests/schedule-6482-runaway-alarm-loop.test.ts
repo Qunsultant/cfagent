@@ -140,6 +140,7 @@ function ledgerD1() {
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
 import {
+  agentScheduleProvenance,
   classifyAgentScheduleRequest,
   createPausedAgentSdkScheduleRecord,
   executeAgentScheduleAction,
@@ -155,6 +156,7 @@ import {
   updateUnifiedSchedule,
 } from "../src/services/unifiedScheduleManagement";
 import { createD1UnifiedSchedulePorts, createUnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { buildScheduleProvenance } from "../src/services/consolidatedScheduling";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
@@ -1392,7 +1394,15 @@ describe("6482-P11 a stage-schedule create lands paused (never armed)", () => {
         stageId: "stage-1",
         callback: "runWorkflowStage",
         timing: { type: "interval", intervalSeconds: 2_592_000 },
-        payload: { jobId: "two-child", nodePath: "0", stageId: "stage-1" },
+        payload: {
+          jobId: "two-child",
+          nodePath: "0",
+          stageId: "stage-1",
+          // #6861 slice 1: the stage create needs its recorded
+          // source — production stamps it at the route; the direct
+          // call stamps the same agent provenance here.
+          provenance: agentScheduleProvenance("schedules-api", "venus", "2026-11-24T00:00:00.000Z"),
+        },
         ownerLogin: "venus",
       },
       "2026-11-24T00:00:00.000Z",
@@ -1433,7 +1443,11 @@ describe("6482-P12 the SDK adapters create paused (never armed)", () => {
     const created = await adapter.create({
       timing: { type: "interval", intervalSeconds: 2_592_000 },
       callback: "autonomousMarketScreen",
-      payload: { provenance: { origin: "agent", createdBy: "OpenAIMP", createdAt: "2026-11-24T00:00:00.000Z" } },
+      payload: {
+        // #6861 slice 1: an agent stamp needs its agentId — a stamp
+        // without one is not a recorded source.
+        provenance: { origin: "agent", agentId: "nlq", createdBy: "OpenAIMP", createdAt: "2026-11-24T00:00:00.000Z" },
+      },
     });
     expect(port.calls).toEqual([]);
     expect(typeof created.id).toBe("string");
@@ -1467,7 +1481,8 @@ describe("6482-P12 the SDK adapters create paused (never armed)", () => {
       {
         timing: { type: "interval", intervalSeconds: 2_592_000 },
         callback: "autonomousMarketScreen",
-        payload: {},
+        // #6861 slice 1: the paused record needs its recorded source.
+        payload: { provenance: buildScheduleProvenance({ origin: "user", createdBy: "venus" }) },
       },
       "2026-11-24T00:00:00.000Z",
     );
@@ -1503,7 +1518,7 @@ describe("6482-P13 resume is the only activation", () => {
     const scheduling = fakeScheduling();
     const alarms = makeScheduleAlarmsPort(scheduling as never);
     const record = pausedScreenScheduleToRecord(
-      { callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 2_592_000, payload: {}, ownerLogin: "venus" },
+      { callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 2_592_000, payload: { provenance: buildScheduleProvenance({ origin: "user", createdBy: "venus" }) }, ownerLogin: "venus" },
       "2026-11-24T00:00:00.000Z",
     );
     store.save(record);
@@ -1521,7 +1536,7 @@ describe("6482-P13 resume is the only activation", () => {
     const scheduling = fakeScheduling();
     const alarms = makeScheduleAlarmsPort(scheduling as never);
     const record = pausedScreenScheduleToRecord(
-      { callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 3_600, payload: {}, ownerLogin: "venus" },
+      { callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 3_600, payload: { provenance: buildScheduleProvenance({ origin: "user", createdBy: "venus" }) }, ownerLogin: "venus" },
       "2026-11-24T00:00:00.000Z",
     );
     store.save(record);
@@ -1542,7 +1557,7 @@ describe("6482-P13 resume is the only activation", () => {
         callback: "autonomousMarketScreen",
         type: "cron",
         cron: "0 0 1 1 *",
-        payload: {},
+        payload: { provenance: buildScheduleProvenance({ origin: "user", createdBy: "venus" }) },
         idempotent: false,
         ownerLogin: "venus",
       },
@@ -1564,7 +1579,7 @@ describe("6482-P13 resume is the only activation", () => {
     const scheduling = fakeScheduling();
     const alarms = makeScheduleAlarmsPort(scheduling as never);
     const record = pausedScreenScheduleToRecord(
-      { callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 2_592_000, payload: {}, ownerLogin: "venus" },
+      { callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 2_592_000, payload: { provenance: buildScheduleProvenance({ origin: "user", createdBy: "venus" }) }, ownerLogin: "venus" },
       "2026-11-24T00:00:00.000Z",
     );
     store.save(record);

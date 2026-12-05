@@ -186,6 +186,8 @@ describe("addGoal enforces the default daily cap with a recorded opt-in (#4235)"
     const goal = await agent.addGoal({
       id: "hourly-x", name: "Hourly X", cron: "0 * * * *",
       operation: "search.query", budgetCents: 100, subDailyOptIn: true,
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(goal.subDailyOptIn).toBe(true);
     const stored = (await agent.listGoals()).find((g: any) => g.id === "hourly-x");
@@ -199,7 +201,8 @@ describe("addGoal enforces the default daily cap with a recorded opt-in (#4235)"
       ["semiannual-x", "0 9 1 1,7 *"],
       ["annual-x", "0 9 1 1 *"],
     ] as const) {
-      const goal = await agent.addGoal({ id, name: id, cron, operation: "search.query", budgetCents: 100 });
+      // #6861 slice 1: goal creation needs its recorded source.
+      const goal = await agent.addGoal({ id, name: id, cron, operation: "search.query", budgetCents: 100, actor: "test-user" });
       expect(goal.cron).toBe(cron);
       expect(goal.subDailyOptIn).toBeUndefined();
     }

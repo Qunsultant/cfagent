@@ -585,6 +585,36 @@ export function recoveryProvenance(now?: Date): ScheduleProvenance {
 }
 
 /**
+ * Issue #6861 slice 1 — the heartbeat alarm's arming origin, named
+ * once: the reason the heartbeat stamp carries and the origin the
+ * Schedules home shows for the heartbeat row. The stamp reason and
+ * the display origin are the same words by construction — a new
+ * arming path that stamps a different reason would show a
+ * different origin, and this constant is the one place that
+ * wording lives.
+ */
+export const HEARTBEAT_ALARM_ORIGIN = "heartbeat alarm";
+
+/**
+ * Issue #6861 slice 1 — the one ID path for schedule rows SupraTik
+ * itself mints. Design decision (reconciliation §11.5, stated not
+ * assumed): named goals keep caller-supplied slugs (`addGoal`
+ * requires `goal.id` and normalises it — that contract is
+ * unchanged); generated rows use this platform-wide scheme,
+ * `sch_` + a UUID, so a generated row is always recognisable as a
+ * schedule row and can never collide with a slug. SDK alarm-row
+ * ids stay framework-minted (the SDK owns its jobs table), and an
+ * adopted record keeps the alarm id (the #3123 precedent) — this
+ * helper covers only the ids SupraTik mints, which are the paused
+ * record builders. No other schedule/goal creation site mints an
+ * id through this helper's callers; a new minting site uses this
+ * helper instead of an ad-hoc `crypto.randomUUID()`.
+ */
+export function generateScheduleId(): string {
+  return `sch_${crypto.randomUUID()}`;
+}
+
+/**
  * Stamp provenance onto a schedule payload, returning a new object.
  * A non-object payload is returned untouched (never coerced); an
  * already-stamped payload keeps its original provenance — stamping

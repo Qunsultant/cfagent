@@ -28,6 +28,7 @@ import {
   tickerPushScheduleToRecord,
 } from "../src/services/unifiedScheduleManagement";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { buildScheduleProvenance } from "../src/services/consolidatedScheduling";
 
 interface FakeSchedule {
   id: string;
@@ -473,7 +474,13 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
         callback: "autonomousMarketScreen",
         type: "interval",
         intervalSeconds: 3600,
-        payload: { universe: "SP500", userLogin: "venus" },
+        payload: {
+          universe: "SP500",
+          userLogin: "venus",
+          // #6861 slice 1: the paused record needs its recorded
+          // source — the arm's owner is the source.
+          provenance: buildScheduleProvenance({ origin: "user", createdBy: "venus" }),
+        },
         ownerLogin: "venus",
       },
       "2026-11-24T00:00:00.000Z",

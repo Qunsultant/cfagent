@@ -294,6 +294,8 @@ describe("addGoal social schedules", () => {
       timeZone: "America/New_York",
       operation: "social.publish",
       budgetCents: 1,
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(goal.cron).toBe("0 9 * * 1-5");
     expect(goal.timeZone).toBe("America/New_York");
@@ -307,6 +309,8 @@ describe("addGoal social schedules", () => {
       subDailyOptIn: true,
       operation: "social.publish",
       budgetCents: 1,
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(listed.cron).toBe("0,30 9 * * 1,3,5");
     expect(listed.timeZone).toBeUndefined();

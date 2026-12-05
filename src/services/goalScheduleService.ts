@@ -69,6 +69,7 @@ import type { AuditEvent, Env } from "../types";
 import type { AgentScheduleLoopSettingsResolution } from "./agentScheduleLoopSettings";
 import {
   buildGoalScheduleAuditEvent,
+  buildScheduleProvenance,
   isSubDailyCron,
   isValidCron,
   provenanceFromPayload,
@@ -78,6 +79,7 @@ import {
   goalToRecord,
   isUnchangedGoalRecord,
   recordToGoal,
+  requireScheduleSource,
 } from "./unifiedScheduleManagement";
 import { resolvePlatformId } from "../security/attributionEnvelope";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
@@ -475,9 +477,11 @@ export function createGoalScheduleService(
       );
     }
     // Issue #3121 S1 — creation provenance travels with the goal.
-    // Validated, never trusted raw: a malformed stamp is dropped,
-    // and a goal created without one simply has none ("not
-    // recorded", never backfilled).
+    // Validated, never trusted raw: a malformed stamp is dropped.
+    // Issue #6861 slice 1 — one schedule-creation path: the
+    // agentic-loop owner read below still takes the caller's stamp
+    // only (an unstamped actor is not a recorded owner for a loop);
+    // the actor-derived stamp after it covers deterministic creates.
     const provenance = provenanceFromPayload(goal);
     if (goal.executionMode === "agentic-loop") {
       const ownerLogin = provenance?.createdBy;
@@ -507,6 +511,25 @@ export function createGoalScheduleService(
       typeof goal.actor === "string" && goal.actor.trim()
         ? goal.actor
         : undefined;
+    // Issue #6861 slice 1 — one schedule-creation path, enforced at
+    // the unified creator: a goal is created only with a recorded
+    // source. The caller's stamp wins when valid; otherwise the
+    // acting principal (actor) is the source — a user stamp naming
+    // the login, exactly what the Worker route stamps itself. A
+    // goal with neither is refused by requireScheduleSource: a row
+    // with no source cannot be created. A seeded built-in goal id
+    // resolves through the seeded rule even without a stamp.
+    const effectiveProvenance =
+      provenance ??
+      (actor !== undefined
+        ? buildScheduleProvenance({ origin: "user", createdBy: actor.trim() })
+        : undefined);
+    requireScheduleSource({
+      id,
+      kind: "goal",
+      operation: goal.operation,
+      provenance: effectiveProvenance,
+    });
     const created: ScheduledGoal = {
       id,
       name: goal.name.trim(),
@@ -516,7 +539,7 @@ export function createGoalScheduleService(
       enabled: goal.enabled !== false,
       executionMode: goal.executionMode ?? "deterministic",
       ...(timeZone ? { timeZone } : {}),
-      ...(provenance ? { provenance } : {}),
+      ...(effectiveProvenance ? { provenance: effectiveProvenance } : {}),
       // Issue #4235 — the opt-in is recorded only when it was
       // needed (a sub-daily cron): a daily goal never carries it.
       ...(subDailyOptIn && isSubDailyCron(goal.cron.trim()) ? { subDailyOptIn: true } : {}),
