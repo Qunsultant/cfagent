@@ -1478,7 +1478,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(322);
     expect(baselineTotal - QUESTION_RANGE_LOW).toBe(357);
   });
-  it("no test-only or scripts-only resolver is counted as production", () => {
+  // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
+  // 34s+ under load vs the 25s default) — same 120s budget as the
+  // cross-store P-A scan pin.
+  it("no test-only or scripts-only resolver is counted as production", { timeout: 120_000 }, () => {
     const testMeasured = measure("tests");
     const testBaseline = new Map(
       TEST_ONLY_BASELINE.map(([f, n, k, c]) => [keyOf(f, n, k), c]),

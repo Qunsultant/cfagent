@@ -489,7 +489,18 @@ export function planLifecycleNotifications(
     // the deliver executor sends) is the completion message there.
     // Callers pass plannedDeliveryChannels(...) only when the report
     // chain will actually run for the run.
-    if (event === "completed" && options?.suppressChannels?.includes(channel)) continue;
+    // Issue #7165 (SupraPub): the same rule holds for 'delivered' —
+    // a channel that just received the delivery gets NO "delivered
+    // via <channel>" notification on that same channel (the delivery
+    // IS the message there); the other channels are still told.
+    // Callers pass the delivered channel(s) as suppressChannels.
+    // 'failed' is untouched: a failed run's notification is never
+    // suppressed by a delivery that may not have happened.
+    if (
+      (event === "completed" || event === "delivered") &&
+      options?.suppressChannels?.includes(channel)
+    )
+      continue;
     // Issue #1191 (#1173 R3): a per-task override destination counts
     // for notifications too (mirroring the delivery planner) — a
     // scheduled task that names its own Slack channel / email

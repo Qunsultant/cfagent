@@ -47,7 +47,6 @@ function makeCtx(opts: {
     getOrm,
     sessionKey: () => opts.sessionKey ?? "session-1",
     waitUntilStable: async () => true,
-    scheduledScreenerSlots: new Set<string>(),
     scheduledDiscoverySlots: new Set<string>(),
     scheduleScreenerFollowups: vi.fn(async () => {}),
     audit,

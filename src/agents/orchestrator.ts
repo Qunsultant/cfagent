@@ -317,7 +317,6 @@ export class OrchestratorAgent extends PortThink {
     this.portHooks = this.actorTurnHooks();
   }
 
-  private scheduledScreenerSlots = new Set<string>();
   private scheduledOptionsSlots = new Set<string>();
   private scheduledDiscoverySlots = new Set<string>();
 
@@ -670,7 +669,6 @@ export class OrchestratorAgent extends PortThink {
       getOrm: () => this.getOrm(),
       sessionKey: () => this.sessionKey(),
       waitUntilStable: (options) => this.waitForPendingTurn(options),
-      scheduledScreenerSlots: (this.scheduledScreenerSlots ??= new Set<string>()),
       scheduledDiscoverySlots: (this.scheduledDiscoverySlots ??= new Set<string>()),
       scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string, chainReport?: boolean) =>
         scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, userLogin, chainReport),

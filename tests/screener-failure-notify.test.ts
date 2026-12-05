@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { publishScreenerFailed } from "../src/events/screenerPublishers";
+import { MockD1Database } from "./mock-d1";
 
 /**
  * #424: failed screener runs must notify Slack.
@@ -11,6 +12,10 @@ describe("#424 failure notification", () => {
     const deps = {
       env: {
         SLACK_WEBHOOK_URL: "https://hooks.slack.test/xxx",
+        // Issue #7165 (SupraPub): delivery claims through the D1 store, so
+        // the failure-notify leg needs AGENT_DB bound — without it delivery
+        // is refused (fail closed) and the Slack message never sends.
+        AGENT_DB: new MockD1Database(),
       },
       userLogin: "tester",
     } as any;

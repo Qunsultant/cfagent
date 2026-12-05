@@ -9,6 +9,13 @@ replacement way, added 2026-12-03 by #6935 slice 4; SW-18, the service way,
 added 2026-12-04 by #7167); the #7131 ways below are named here only and
 are not SW-numbered yet (SW-19+ numbering is a follow-up decision, not
 taken in this PR).
+**Addition 2026-12-04:** the singular responsibility and implementation way
+for issue #7165 (§2, "Singular responsibility and implementation way") —
+one responsibility, one implementation; holistic, platform-wide, full-stack
+change; no extraneous guards — first applied by the SupraPub build, which
+removes the duplicate scheduled-screen delivery and the extraneous dedup
+guard. Named here only, not SW-numbered (SW-19+ numbering is a follow-up
+decision, not taken in this PR).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -490,6 +497,16 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 The one way to build an API route (G2, #7056, programme #6439): the route is inventoried once in the API endpoint catalog (`API_ENDPOINT_CATALOG` in `src/client/iaaaEndpointCatalog.ts` — method + path + auth, verified from the handler branch, never from a second catalogue), its component schemas live once as zod schemas (`src/api/routeSchemas.ts` — the pilot + stock registry), and the served spec is generated from those two sources by the one generator (`buildOpenApiSpec()`). The explorer catalogue (`REST_APIS_CATALOG`) is a generated view of the same spec joined with a small presentation overlay (`src/client/restEndpointOverlay.ts` — which routes the explorer shows, their titles, and their runner samples) by `src/client/restCatalogGenerator.ts`, written by `scripts/generate-rest-catalog.mjs` (`npm run rest-catalog:gen`). No hand-written route schema or catalogue entry exists for a generated route: a pin test fails the build if a generated component differs from its frozen served shape (`tests/route_schemas_7056.test.ts`), if the checked-in catalogue drifts from the generator, or if an overlay entry names a route the spec does not carry (`tests/rest_catalog_generated_7056.test.ts`). A route the Worker does not serve cannot be inventoried and cannot appear in the explorer — four stale explorer entries retired with the hand-written catalogue for exactly that reason. The hunt stays the chanfana pattern: its routes are defined once in the chanfana app and the whole document is the hunt set (the hand-maintained `HUNT_SPEC_PATHS` gate is gone). The catalog itself cannot become generated without the #1024 router migration, which is out of scope for this slice — the inventory stays hand-read from the handlers, and the generated view is the explorer catalogue + the spec's schemas.
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same catalog entry and zod schema produce the same spec and explorer catalogue on every build. Evidence is the pin tests, the generated `/openapi.json`, and the generated explorer catalogue.
+
+### Singular responsibility and implementation way
+
+A responsibility and its implementation must be singular, and a change must be holistic, platform-wide, and full-stack. Intent: one responsibility has exactly one owner and exactly one implementation — a second implementation is drift unless the owner approves it as distinct. A change moves the whole responsibility (all surfaces, all layers), not a narrow patch. Determinism: n/a (build rule). Dispatch: n/a. Residency: n/a. Evidence: the one implementation's home (a single `src/supra/<capability>/` directory), a pin test that fails on any second implementation of the same responsibility, and the §15 completion report naming the one home.
+
+The way has three rules. (1) Singularity: a responsibility is named once, owned once, implemented once. If two implementations of the same responsibility exist, one of them is the drift — the change retires it, not the other way round. (2) Holistic change: a change covers the whole responsibility — every surface that uses it, every layer it touches (engine, stage, data, config, doors, UX, chat/MCP). A patch that fixes one surface while leaving the same defect in another is not a change, it is a new loose end. (3) No extraneous guards: a guard that suppresses a symptom is not a fix. When a defect is found, the cause is fixed and the guard is removed — not moved, not kept "just in case". A guard that remains after its cause is fixed is itself drift, and the next change removes it.
+
+Mechanism: the responsibility is named in the capability doc (docs/supra/); the one implementation lives in `src/supra/<capability>/`; a pin test fails the build if a second implementation appears (a grep pin over the responsibility's name, or a census pin over the capability's home); the §15 completion report names the one home and lists every surface the change touched. The governance gate's third question (singularity) is the check that enforces this way on every change.
+
+First application (#7165, SupraPub): delivery is one responsibility with one implementation at `src/supra/suprapub/`. The scheduled screen was delivered twice (the event-bus publisher, then the followup chain over A2A) and the per-minute dedup guard in the OrchestratorAgent suppressed the symptom (a second run) instead of the cause (a second delivery). The SupraPub build removes the duplicate delivery and removes the guard entirely — it is not moved to SupraTik, SupraFlo, or D1.
 
 ## 3. Per-capability ways
 

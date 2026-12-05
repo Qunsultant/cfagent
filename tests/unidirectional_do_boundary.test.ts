@@ -671,6 +671,8 @@ describe("unidirectional Agent -> Platform boundary (#6933)", () => {
     const stale = Object.keys(ALLOWED_TRANSITIVE).filter((k) => !seen.has(k));
     expect(stale).toEqual([]);
     expect(violations).toEqual([]);
-    // Whole-tree AST scan + closure; 120 s so the check survives parallel load.
-  }, 120000);
+    // Whole-tree AST scan + closure; ~63 s alone, over 120 s under
+    // shard load (2026-12-04, #7166) — 300 s so the check survives
+    // parallel load.
+  }, 300000);
 });

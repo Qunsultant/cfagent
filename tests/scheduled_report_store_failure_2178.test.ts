@@ -64,7 +64,6 @@ function makeCtx(orm: any, d1Mock: unknown) {
     getOrm: () => orm,
     sessionKey: () => "session-1",
     waitUntilStable: async () => true,
-    scheduledScreenerSlots: new Set<string>(),
     scheduledDiscoverySlots: new Set<string>(),
   } as any;
 }

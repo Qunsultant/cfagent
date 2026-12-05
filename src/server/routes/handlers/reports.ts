@@ -1245,64 +1245,6 @@ function runConfirmationToItem(row: {
     }
   }
 
-  // Issue #7146 (Gap 4a): the Runs list read surface. GET /api/runs
-  // returns the merged run list the Reports panel and the Docs
-  // panel read ({runs, storeErrors}) — the same D1 Runs rows the
-  // detail endpoint reads, through the same merge
-  // (listProjectedReportSummaries + D1 job run records +
-  // mergeRunSummaries). Before this fix no Worker route served
-  // /api/runs at all, so both panels 404'd. Scoping matches
-  // /api/runs/details: canonical rows use the header login or stay
-  // unscoped. An unreadable ledger is named in storeErrors, never
-  // swallowed as an empty list and never a 500. kind=all (or an
-  // unknown kind) returns every kind; a known kind filters.
-  if ((path === "/runs" || path === "/api/runs" || path.endsWith("/runs")) && request.method === "GET") {
-    const limitRaw = Number(url.searchParams.get("limit") ?? "100");
-    const limit = Number.isFinite(limitRaw)
-      ? Math.min(200, Math.max(1, Math.floor(limitRaw)))
-      : 100;
-    const kind = (url.searchParams.get("kind") || "all").trim();
-    const headerLogin = request.headers.get("x-user-login");
-    const reportLogin = headerLogin && headerLogin.trim() ? headerLogin : undefined;
-    const storeErrors: Record<string, string> = {};
-    const lists: RunSummary[][] = [];
-    try {
-      const { listProjectedReportSummaries } = await import("../../../services/runLedgerReads");
-      const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
-      const projected = await listProjectedReportSummaries((deps as any).env || {}, {
-        tenantId,
-        userLogin: reportLogin,
-        limit,
-      });
-      lists.push(projected.summaries);
-    } catch (err) {
-      storeErrors.canonical =
-        err instanceof Error ? err.message : String(err);
-    }
-    try {
-      const { listD1JobRunRecords } = await import("../../../services/jobRunRecordReads");
-      const { runSummaryFromJobRunRecord } = await import("../../../services/runSummaries");
-      const records = deps.jobRunRecordReader
-        ? await deps.jobRunRecordReader(limit)
-        : await listD1JobRunRecords(deps.env, limit);
-      lists.push(records.map(runSummaryFromJobRunRecord));
-    } catch (err) {
-      storeErrors.jobRunRecords =
-        err instanceof Error ? err.message : String(err);
-    }
-    const { mergeRunSummaries } = await import("../../../services/runSummaries");
-    let runs = mergeRunSummaries(lists, limit);
-    if (kind !== "all") {
-      const filtered = runs.filter((r) => r.kind === kind);
-      // An unknown kind is not a filter that matches nothing by
-      // accident: only a known RunKind narrows the list.
-      if (filtered.length > 0 || ["screener", "options_scanner", "discovery", "goal", "report"].includes(kind)) {
-        runs = filtered;
-      }
-    }
-    return Response.json({ runs, storeErrors });
-  }
-
   // Issue #2534: Run Details read surface. GET /api/runs/details
   // returns the traceability model for one run (request, provenance,
   // lineage, stage trace, why-no-data reasons) built from the same

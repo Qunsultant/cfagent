@@ -1,0 +1,3 @@
+### SupraPub
+
+- Build the one SupraPub delivery capability at `src/supra/suprapub/` (#7165): the canonical delivery contract (`deliverOnce` — one delivery invocation per run per channel, claimed through the ONE suppressor), the channel registry (slack, email, webhook), and the D1 claim store. First slice: the scheduled screen is delivered exactly once (the event-bus publisher and the followup chain share the one implementation and the run's deliveryId); the "delivered" lifecycle notification no longer re-posts to the channel it just delivered on; the per-minute dedup guard is removed from the OrchestratorAgent (it was extraneous — the cause was duplicate delivery, not duplicate runs). No DO dependency for SupraPub.
