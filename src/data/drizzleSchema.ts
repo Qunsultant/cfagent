@@ -3081,7 +3081,7 @@ export const agentReportConfirmations = sqliteTable("mas_report_confirmations", 
 });
 
 /**
- * Issue #7223 (#6935 S7 pre-work, migration 0111) — the D1 home of
+ * Issue #7223 (#6935 S7 pre-work, migration 0112) — the D1 home of
  * the autopilot envelope (`mas_autopilot`, same columns as the DO
  * table). One server-owned KV row: the envelope (running, kill
  * switch, limits, daily order budget, peak equity) as a JSON blob.
@@ -3095,7 +3095,7 @@ export const agentAutopilotState = sqliteTable("mas_autopilot", {
 });
 
 /**
- * Issue #7223 (#6935 S7 pre-work, migration 0111) — the D1 home of
+ * Issue #7223 (#6935 S7 pre-work, migration 0112) — the D1 home of
  * the signed policy-verdict ledger (`mas_policy_verdicts`, same 26
  * columns as the DO table, binding columns included). Append-only.
  * The table starts EMPTY: no backfill — the control center shows no

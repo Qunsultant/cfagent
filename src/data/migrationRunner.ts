@@ -2077,10 +2077,10 @@ export const MIGRATION_0110_REPORT_CONFIRMATIONS: DataMigration = {
  * ordersToday 0, peakEquity null, running false) — the operator must
  * verify/re-apply the envelope after deploy.
  */
-export const MIGRATION_0111_AUTOPILOT_HOME: DataMigration = {
-  version: 111,
-  name: "0111_autopilot_home",
-  sql: d1MigrationSql(111),
+export const MIGRATION_0112_AUTOPILOT_HOME: DataMigration = {
+  version: 112,
+  name: "0112_autopilot_home",
+  sql: d1MigrationSql(112),
 };
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
@@ -2192,7 +2192,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0108_IAAA_QUOTAS,
   MIGRATION_0109_D1_REFERENTIAL_SPINE,
   MIGRATION_0110_REPORT_CONFIRMATIONS,
-  MIGRATION_0111_AUTOPILOT_HOME,
+  MIGRATION_0112_AUTOPILOT_HOME,
 ];
 
 function splitStatements(sqlText: string): string[] {

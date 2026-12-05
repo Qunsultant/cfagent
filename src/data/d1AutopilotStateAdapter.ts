@@ -1,6 +1,6 @@
 /**
  * Issue #7223 (#6935 S7 pre-work) — the D1 adapter for the autopilot
- * envelope (`mas_autopilot`, migration 0111). The async twin of the
+ * envelope (`mas_autopilot`, migration 0112). The async twin of the
  * DO-SQLite port (DoSqliteAutopilotStateStore): same methods, same
  * upsert semantics — but the rows live in D1, so the Worker can read
  * and write the envelope with no DO sql handle. The ONLY module (with
@@ -11,7 +11,7 @@ import { eq } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentAutopilotState } from "./drizzleSchema";
 import {
-  MIGRATION_0111_AUTOPILOT_HOME,
+  MIGRATION_0112_AUTOPILOT_HOME,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -26,13 +26,13 @@ export function createD1AutopilotStateDb(d1: unknown) {
 }
 
 /**
- * Idempotent schema-ensure: applies migration 0111 if unapplied.
+ * Idempotent schema-ensure: applies migration 0112 if unapplied.
  */
 export async function ensureAutopilotStateSchema(
   db: D1AutopilotStateDb,
 ): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0111_AUTOPILOT_HOME,
+    MIGRATION_0112_AUTOPILOT_HOME,
   ]);
 }
 
