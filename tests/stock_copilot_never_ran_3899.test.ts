@@ -186,6 +186,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 /** A Wednesday inside market hours (15:00 UTC = 10:00 ET, EST). */
@@ -558,6 +577,10 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
     const nowIso = new Date().toISOString();
     await store.record(
       buildJobRunRecord({
+        // S1 (#6115): the seeded run carries the production-default
+        // attribution (tenant "primary", platform "cfagent").
+        tenantId: "primary",
+        platformId: "cfagent",
         system: "orchestrator-schedule",
         jobId: STOCK_COPILOT_TASK_ID,
         operation: STOCK_COPILOT_TASK_ID,

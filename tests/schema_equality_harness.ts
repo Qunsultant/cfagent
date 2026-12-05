@@ -62,6 +62,11 @@ import {
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
 import type { UncreatableLayer } from "../src/data/schemaComponent/recreatePlanner";
+import {
+  legOfEntry,
+  renameTarget,
+  type RecreateLeg,
+} from "../src/data/schemaComponent/recreateRunner";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -139,8 +144,22 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #7173 (Quotas family, migration 0108) re-seeds it:
  *  iaaa_user_quotas. The table is D1-only (no new overlap).
  *  Re-seeded via computeCombinedUnion. */
+/** #6115 (D1 referential spine, migration 0109) re-seeds it:
+ *  6 new identity-master tables (platforms, tenants, users,
+ *  agent_chain_identities, agent_report_identities,
+ *  product_versions) + 40 new FK indexes + FK constraints on the
+ *  26 re-created tables (53 REFERENCES). No new overlap (all six
+ *  tables and all forty indexes are D1-only). Re-seeded via
+ *  computeCombinedUnion.
+ *  #7146 (migration 0110) re-seeds it: mas_report_confirmations +
+ *  2 indexes. The table already lived in the union via the DO
+ *  plane, so the table count is unchanged at 221; the 2 indexes
+ *  are D1-only (no new overlap), indexes 188 → 190. Re-seeded
+ *  via computeCombinedUnion — this also re-aligns
+ *  mas_report_confirmations to its D1-plane position, which the
+ *  previous hand-merged seed had left at its DO-plane position. */
 export const COMBINED_FIXTURE_SHA256 =
-  "b87c150d4c9a04b38497f1ff965d272bcf32efc78a7378cbd74564b236952598";
+  "782b13fb915cdf78e3c8674bf4c940cfe1297bfc643200ca76fc40d789bacf46";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
@@ -274,9 +293,49 @@ export function resolveCombinedSteps(): ResolvedStep[] {
       `P4 harness: unknown parameterized form for entry ${entry.code} (parameters: ${entry.parameters?.join(",")})`,
     );
   };
-  const phased = [...COMBINED_CATALOGUE_ENTRIES].sort(
-    (a, b) => phaseOf(a) - phaseOf(b),
-  );
+  const tagged: { entry: CatalogueEntry; leg: RecreateLeg }[] = [];
+  for (const entry of D1_CATALOGUE_ENTRIES) {
+    tagged.push({ entry, leg: legOfEntry(entry, "d1") });
+  }
+  for (const entry of DO_CATALOGUE_ENTRIES) {
+    tagged.push({ entry, leg: legOfEntry(entry, "do") });
+  }
+  for (const entry of ORM_CATALOGUE_ENTRIES) {
+    tagged.push({ entry, leg: legOfEntry(entry, "orm") });
+  }
+  for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
+    tagged.push({ entry, leg: legOfEntry(entry, "remainder") });
+  }
+  // Effective phases, computed in catalogue order: a table-creation
+  // that follows a rename-away or drop of the same (leg, table)
+  // inherits that step's phase, so it cannot run before the table is
+  // cleared — the same rule the production runner applies
+  // (recreateRunner.resolveRecreatePlan), computed here independently
+  // so the "matches the P4 harness's phased order" test still
+  // cross-checks two implementations. The key is (leg, table): legs
+  // are separate stores. S1 (#6115) proved a table-keyed rule wrong:
+  // 0109 renames job_run_records and job_stage_events on the D1 leg,
+  // and a table-keyed rule would push their DO creations into phase
+  // 1 — after the D1 re-creates — where CREATE-TABLE-as-replace wipes
+  // the D1-only columns and the new FK constraints from the phased
+  // model (the equality pin's diff then lists 6 missing FKs).
+  const clearedPhase = new Map<string, number>();
+  const withPhase = tagged.map(({ entry, leg }) => {
+    let effective = phaseOf(entry);
+    if (/^CREATE TABLE/i.test(entry.statement.trim())) {
+      effective = Math.max(0, clearedPhase.get(`${leg}:${entry.table}`) ?? 0);
+    }
+    if (renameTarget(entry) !== null) {
+      clearedPhase.set(`${leg}:${entry.table}`, 1);
+    }
+    if (/^DROP TABLE/i.test(entry.statement.trim())) {
+      clearedPhase.set(`${leg}:${entry.table}`, 1);
+    }
+    return { entry, phase: effective };
+  });
+  const phased = withPhase
+    .sort((a, b) => a.phase - b.phase)
+    .map((x) => x.entry);
   const steps: ResolvedStep[] = [];
   for (const entry of phased) {
     for (const params of paramSets(entry)) {

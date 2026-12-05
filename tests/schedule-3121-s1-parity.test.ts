@@ -246,6 +246,9 @@ function baseRecord(overrides: Record<string, unknown> = {}): any {
     outcome: "success",
     triggeredBy: "scheduled",
     ...overrides,
+    // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+    tenantId: "primary",
+    platformId: "cfagent",
   };
 }
 

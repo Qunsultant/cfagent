@@ -123,7 +123,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_chains_chain": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "chain_id"
+          ]
+        }
+      }
     },
     "agent_synthesized_schedules": {
       "columns": [
@@ -378,7 +386,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_chain_audit_chain": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "chain_id"
+          ]
+        }
+      }
     },
     "agent_reports": {
       "columns": [
@@ -480,6 +496,20 @@
             "tenant_id",
             "report_id",
             "version"
+          ]
+        },
+        "fk_agent_reports_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_login"
+          ]
+        },
+        "fk_agent_reports_report": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "report_id"
           ]
         }
       }
@@ -699,6 +729,20 @@
           "columns": [
             "tenant_id",
             "outcome_id"
+          ]
+        },
+        "fk_agent_thesis_realizations_chain": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "chain_id"
+          ]
+        },
+        "fk_agent_thesis_realizations_report": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "report_id"
           ]
         }
       }
@@ -976,7 +1020,20 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_credit_claims_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        },
+        "fk_agent_credit_claims_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "version_id"
+          ]
+        }
+      }
     },
     "agent_credit_redemptions": {
       "columns": [
@@ -996,7 +1053,14 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_credit_redemptions_credit_run_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "credit_run_id"
+          ]
+        }
+      }
     },
     "agent_subscriptions": {
       "columns": [
@@ -1081,7 +1145,21 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_subscriptions_plan_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "plan_id"
+          ]
+        },
+        "fk_agent_subscriptions_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
     },
     "agent_subscription_plans": {
       "columns": [
@@ -1186,7 +1264,14 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_subscription_plans_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        }
+      }
     },
     "agent_journal_accounts": {
       "columns": [
@@ -1281,7 +1366,26 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_journal_entries_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        },
+        "fk_agent_journal_entries_account_code": {
+          "kind": "foreignKey",
+          "columns": [
+            "account_code"
+          ]
+        },
+        "fk_agent_journal_entries_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "version_id"
+          ]
+        }
+      }
     },
     "agent_paid_submissions": {
       "columns": [
@@ -1481,7 +1585,20 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_native_ledger_rows_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        },
+        "fk_agent_native_ledger_rows_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "version_id"
+          ]
+        }
+      }
     },
     "agent_billing_policy": {
       "columns": [
@@ -1621,7 +1738,22 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_referral_earnings_referrer": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "referrer_user_id"
+          ]
+        },
+        "fk_agent_referral_earnings_referred": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "referred_user_id"
+          ]
+        }
+      }
     },
     "agent_notification_preferences": {
       "columns": [
@@ -1914,7 +2046,14 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_proposal_transitions_proposal_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "proposal_id"
+          ]
+        }
+      }
     },
     "agent_fleet_registry": {
       "columns": [
@@ -2235,7 +2374,21 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_refunds_subscription_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "subscription_id"
+          ]
+        },
+        "fk_agent_refunds_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
     },
     "agent_data_providers": {
       "columns": [
@@ -2320,7 +2473,20 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_data_provider_routes_primary_provider_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "primary_provider_id"
+          ]
+        },
+        "fk_agent_data_provider_routes_gap_fill_provider_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "gap_fill_provider_id"
+          ]
+        }
+      }
     },
     "agent_data_captures": {
       "columns": [
@@ -2420,7 +2586,21 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_data_captures_provider_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "provider_id"
+          ]
+        },
+        "fk_agent_data_captures_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_login"
+          ]
+        }
+      }
     },
     "agent_iv_history": {
       "columns": [
@@ -4072,7 +4252,39 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_job_run_records_job_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "job_id"
+          ]
+        },
+        "fk_job_run_records_platform_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "platform_id"
+          ]
+        },
+        "fk_job_run_records_tenant_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id"
+          ]
+        },
+        "fk_job_run_records_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        },
+        "fk_job_run_records_session_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "session_id"
+          ]
+        }
+      }
     },
     "agent_top_up_drafts": {
       "columns": [
@@ -4501,6 +4713,19 @@
           "columns": [
             "provider_subscription_id"
           ]
+        },
+        "fk_agent_bundle_purchases_bundle_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "bundle_id"
+          ]
+        },
+        "fk_agent_bundle_purchases_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
         }
       }
     },
@@ -4562,7 +4787,27 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_bundle_entitlements_bundle_purchase_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "bundle_purchase_id"
+          ]
+        },
+        "fk_agent_bundle_entitlements_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        },
+        "fk_agent_bundle_entitlements_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
     },
     "agent_approved_free_quotas": {
       "columns": [
@@ -4847,6 +5092,11 @@
           "pk": 0
         },
         {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
           "name": "product_id",
           "type": "TEXT",
           "pk": 0
@@ -4882,7 +5132,39 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_version_moves_bulk_move_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "bulk_move_id"
+          ]
+        },
+        "fk_agent_version_moves_from_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "from_version_id"
+          ]
+        },
+        "fk_agent_version_moves_to_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "to_version_id"
+          ]
+        },
+        "fk_agent_version_moves_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        },
+        "fk_agent_version_moves_user": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "user_id"
+          ]
+        }
+      }
     },
     "agent_bulk_moves": {
       "columns": [
@@ -4947,7 +5229,14 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_bulk_moves_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        }
+      }
     },
     "agent_async_jobs": {
       "columns": [
@@ -5087,7 +5376,14 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_async_jobs_parent_job_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "parent_job_id"
+          ]
+        }
+      }
     },
     "agent_offer_suppressions": {
       "columns": [
@@ -5295,7 +5591,20 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_runs_pack_drafts_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "version_id"
+          ]
+        },
+        "fk_agent_runs_pack_drafts_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        }
+      }
     },
     "agent_free_access_grants": {
       "columns": [
@@ -5422,6 +5731,12 @@
             "product_id",
             "issuer"
           ]
+        },
+        "fk_agent_referral_code_rules_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
         }
       }
     },
@@ -5459,6 +5774,11 @@
         },
         {
           "name": "issuer_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
           "type": "TEXT",
           "pk": 0
         },
@@ -5514,6 +5834,32 @@
           "columns": [
             "code_hash"
           ]
+        },
+        "fk_agent_referral_codes_rule_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "rule_id"
+          ]
+        },
+        "fk_agent_referral_codes_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        },
+        "fk_agent_referral_codes_issuer": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "issuer_login"
+          ]
+        },
+        "fk_agent_referral_codes_referrer": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "referrer_user_id"
+          ]
         }
       }
     },
@@ -5560,7 +5906,20 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "fk_agent_code_redemptions_code_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "code_id"
+          ]
+        },
+        "fk_agent_code_redemptions_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        }
+      }
     },
     "agent_code_redemption_counts": {
       "columns": [
@@ -5916,6 +6275,12 @@
           "kind": "unique",
           "columns": [
             "event_key"
+          ]
+        },
+        "fk_job_stage_events_job_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "job_id"
           ]
         }
       }
@@ -7585,6 +7950,222 @@
           ]
         }
       }
+    },
+    "platforms": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "tenants": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "users": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "user_login"
+          ]
+        },
+        "unique:tenant_id,internal_user_id": {
+          "kind": "unique",
+          "columns": [
+            "tenant_id",
+            "internal_user_id"
+          ]
+        }
+      }
+    },
+    "agent_chain_identities": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "chain_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "chain_id"
+          ]
+        }
+      }
+    },
+    "agent_report_identities": {
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "report_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "tenant_id",
+            "report_id"
+          ]
+        }
+      }
+    },
+    "product_versions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "product_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "family",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "segment",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "runs",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "price_usd",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "effective_from",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "effective_to",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "approval_status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "active",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     },
     "kv_store": {
       "columns": [
@@ -11862,6 +12443,299 @@
       ],
       "unique": false
     },
+    "agent_subscriptions_plan_id_fk_idx": {
+      "table": "agent_subscriptions",
+      "columns": [
+        "plan_id"
+      ],
+      "unique": false
+    },
+    "agent_refunds_subscription_id_fk_idx": {
+      "table": "agent_refunds",
+      "columns": [
+        "subscription_id"
+      ],
+      "unique": false
+    },
+    "agent_bundle_purchases_bundle_id_fk_idx": {
+      "table": "agent_bundle_purchases",
+      "columns": [
+        "bundle_id"
+      ],
+      "unique": false
+    },
+    "agent_bundle_entitlements_product_id_fk_idx": {
+      "table": "agent_bundle_entitlements",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_referral_codes_product_id_fk_idx": {
+      "table": "agent_referral_codes",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_code_redemptions_product_id_fk_idx": {
+      "table": "agent_code_redemptions",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_referral_code_rules_product_id_fk_idx": {
+      "table": "agent_referral_code_rules",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_version_moves_from_version_id_fk_idx": {
+      "table": "agent_version_moves",
+      "columns": [
+        "from_version_id"
+      ],
+      "unique": false
+    },
+    "agent_version_moves_to_version_id_fk_idx": {
+      "table": "agent_version_moves",
+      "columns": [
+        "to_version_id"
+      ],
+      "unique": false
+    },
+    "agent_version_moves_product_id_fk_idx": {
+      "table": "agent_version_moves",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_bulk_moves_product_id_fk_idx": {
+      "table": "agent_bulk_moves",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_runs_pack_drafts_version_id_fk_idx": {
+      "table": "agent_runs_pack_drafts",
+      "columns": [
+        "version_id"
+      ],
+      "unique": false
+    },
+    "agent_runs_pack_drafts_product_id_fk_idx": {
+      "table": "agent_runs_pack_drafts",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_journal_entries_account_code_fk_idx": {
+      "table": "agent_journal_entries",
+      "columns": [
+        "account_code"
+      ],
+      "unique": false
+    },
+    "agent_journal_entries_product_id_fk_idx": {
+      "table": "agent_journal_entries",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_credit_claims_product_id_fk_idx": {
+      "table": "agent_credit_claims",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_native_ledger_rows_product_id_fk_idx": {
+      "table": "agent_native_ledger_rows",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "agent_async_jobs_parent_job_id_fk_idx": {
+      "table": "agent_async_jobs",
+      "columns": [
+        "parent_job_id"
+      ],
+      "unique": false
+    },
+    "agent_data_provider_routes_primary_provider_id_fk_idx": {
+      "table": "agent_data_provider_routes",
+      "columns": [
+        "primary_provider_id"
+      ],
+      "unique": false
+    },
+    "agent_data_provider_routes_gap_fill_provider_id_fk_idx": {
+      "table": "agent_data_provider_routes",
+      "columns": [
+        "gap_fill_provider_id"
+      ],
+      "unique": false
+    },
+    "agent_data_captures_provider_id_fk_idx": {
+      "table": "agent_data_captures",
+      "columns": [
+        "provider_id"
+      ],
+      "unique": false
+    },
+    "job_run_records_platform_id_fk_idx": {
+      "table": "job_run_records",
+      "columns": [
+        "platform_id"
+      ],
+      "unique": false
+    },
+    "job_run_records_tenant_id_user_id_fk_idx": {
+      "table": "job_run_records",
+      "columns": [
+        "tenant_id",
+        "user_id"
+      ],
+      "unique": false
+    },
+    "job_run_records_session_id_fk_idx": {
+      "table": "job_run_records",
+      "columns": [
+        "session_id"
+      ],
+      "unique": false
+    },
+    "agent_subscriptions_tenant_id_user_id_fk_idx": {
+      "table": "agent_subscriptions",
+      "columns": [
+        "tenant_id",
+        "user_id"
+      ],
+      "unique": false
+    },
+    "agent_refunds_tenant_id_user_id_fk_idx": {
+      "table": "agent_refunds",
+      "columns": [
+        "tenant_id",
+        "user_id"
+      ],
+      "unique": false
+    },
+    "agent_bundle_purchases_tenant_id_user_id_fk_idx": {
+      "table": "agent_bundle_purchases",
+      "columns": [
+        "tenant_id",
+        "user_id"
+      ],
+      "unique": false
+    },
+    "agent_bundle_entitlements_tenant_id_user_id_fk_idx": {
+      "table": "agent_bundle_entitlements",
+      "columns": [
+        "tenant_id",
+        "user_id"
+      ],
+      "unique": false
+    },
+    "agent_version_moves_tenant_id_user_id_fk_idx": {
+      "table": "agent_version_moves",
+      "columns": [
+        "tenant_id",
+        "user_id"
+      ],
+      "unique": false
+    },
+    "agent_data_captures_tenant_id_user_login_fk_idx": {
+      "table": "agent_data_captures",
+      "columns": [
+        "tenant_id",
+        "user_login"
+      ],
+      "unique": false
+    },
+    "agent_referral_codes_tenant_id_issuer_login_fk_idx": {
+      "table": "agent_referral_codes",
+      "columns": [
+        "tenant_id",
+        "issuer_login"
+      ],
+      "unique": false
+    },
+    "agent_referral_codes_tenant_id_referrer_user_id_fk_idx": {
+      "table": "agent_referral_codes",
+      "columns": [
+        "tenant_id",
+        "referrer_user_id"
+      ],
+      "unique": false
+    },
+    "agent_referral_earnings_tenant_id_referrer_user_id_fk_idx": {
+      "table": "agent_referral_earnings",
+      "columns": [
+        "tenant_id",
+        "referrer_user_id"
+      ],
+      "unique": false
+    },
+    "agent_referral_earnings_tenant_id_referred_user_id_fk_idx": {
+      "table": "agent_referral_earnings",
+      "columns": [
+        "tenant_id",
+        "referred_user_id"
+      ],
+      "unique": false
+    },
+    "agent_thesis_realizations_tenant_id_chain_id_fk_idx": {
+      "table": "agent_thesis_realizations",
+      "columns": [
+        "tenant_id",
+        "chain_id"
+      ],
+      "unique": false
+    },
+    "agent_thesis_realizations_tenant_id_report_id_fk_idx": {
+      "table": "agent_thesis_realizations",
+      "columns": [
+        "tenant_id",
+        "report_id"
+      ],
+      "unique": false
+    },
+    "job_stage_events_job_id_fk_idx": {
+      "table": "job_stage_events",
+      "columns": [
+        "job_id"
+      ],
+      "unique": false
+    },
+    "agent_journal_entries_version_id_fk_idx": {
+      "table": "agent_journal_entries",
+      "columns": [
+        "version_id"
+      ],
+      "unique": false
+    },
+    "agent_native_ledger_rows_version_id_fk_idx": {
+      "table": "agent_native_ledger_rows",
+      "columns": [
+        "version_id"
+      ],
+      "unique": false
+    },
+    "agent_credit_claims_version_id_fk_idx": {
+      "table": "agent_credit_claims",
+      "columns": [
+        "version_id"
+      ],
+      "unique": false
+    },
     "idx_job_stage_events_run": {
       "table": "job_stage_events",
       "columns": [
@@ -12143,6 +13017,21 @@
       "table": "mas_learnings",
       "columns": [
         "superseded_by"
+      ],
+      "unique": false
+    },
+    "mas_report_confirmations_created_at_idx": {
+      "table": "mas_report_confirmations",
+      "columns": [
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "mas_report_confirmations_report_id_idx": {
+      "table": "mas_report_confirmations",
+      "columns": [
+        "report_id",
+        "created_at DESC"
       ],
       "unique": false
     }

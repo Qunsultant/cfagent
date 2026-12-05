@@ -72,6 +72,10 @@ const TOP_LEVEL_JOB_ID = "pipeline-feed-quotes";
 
 function makeRecord(overrides: Partial<JobRunRecord> = {}): JobRunRecord {
   return buildJobRunRecord({
+    // S1 (#6115): the seeded runs carry the production-default
+    // attribution (tenant "primary", platform "cfagent").
+    tenantId: "primary",
+    platformId: "cfagent",
     system: "job-pipeline",
     jobId: TOP_LEVEL_JOB_ID,
     operation: "job",

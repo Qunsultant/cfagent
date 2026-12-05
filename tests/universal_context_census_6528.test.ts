@@ -113,6 +113,16 @@
  * (platform), `UniversalEnvContext` (+ its `*Deps` carriers), and the
  * boundary outcome/deps rows. `HuntAppContext` (ALIAS) stays — it is
  * Hono's `Context`, not a DI bag.
+ *
+ * Phase 6 (#1024 P2, 2026-12-04) raises the total 130 → 131 with ONE
+ * new canonical row: `ApiAuthContext` (the one Hono adapter's
+ * per-request auth carrier, `src/api/handlerContract.ts` — the
+ * `Variables.auth` shape contract handlers read; it cannot reuse the
+ * old router's `ApiRequestContext` seam, which the adapter replaces,
+ * or the engine's run context, which is a different layer — an HTTP
+ * request, not a job run). `ContractAppContext` (ALIAS) is Hono's
+ * `Context` for the contract app, the `HuntAppContext` precedent; an
+ * alias cancels in the total, so it changes no total.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -207,7 +217,7 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 80 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 80;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 130;
+const RECORDED_APP_CREATED_TOTAL = 131;
 
 /** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -218,6 +228,8 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/server/routes/handlers/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
+  ["src/api/honoAdapter.ts", "ContractAppContext", "route", "ALIAS"],
+  ["src/api/handlerContract.ts", "ApiAuthContext", "route", "CANONICAL"],
   ["src/client/ScannerPanel.tsx", "ScanRunContext", "client-data", "CANONICAL"],
   ["src/client/commercialApi.ts", "OfferContext", "client-data", "CANONICAL"],
   ["src/client/platformContextStore.ts", "PlatformContext", "client-data", "CANONICAL"],
@@ -721,7 +733,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(48);
+    expect(BASELINE.length).toBe(50); // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
     expect(EXCLUDED.length).toBe(46);
   });
 });

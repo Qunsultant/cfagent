@@ -533,13 +533,15 @@ describe("S5-P06 cron dispatch record shape and store round-trip", () => {
   it("recordCronDispatchRun writes one row readable back with those fields", async () => {
     // Issue #6101 — the dispatch row lands in D1 through the D1 store.
     const { store } = ledgerD1();
+    // S1 (#6115): the dispatch record lands through the D1
+    // store, which refuses a run without tenant/platform.
     await recordCronDispatchRun(store, {
       cron: TICK_CRON,
       entryPoint: "tick",
       outcome: "success",
       started: STARTED,
       finished: FINISHED,
-    });
+    }, { tenantId: "primary", platformId: "cfagent" });
     const rows = await store.listByJob(TICK_CRON);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({

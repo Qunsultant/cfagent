@@ -68,6 +68,8 @@ describe("ScheduledAgent goal management (#159)", () => {
       cron: "0 6 * * 1",
       operation: "search.query",
       budgetCents: 500,
+      // #6861 slice 1: goal creation needs its recorded source.
+      actor: "test-user",
     });
     expect(goal.id).toBe("weekly-digest");
     expect(goal.enabled).toBe(true);

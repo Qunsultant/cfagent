@@ -1,23 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ALL_FEATURE_FLAGS } from "../src/features/featureFlagPorts";
-import {
-  dispatchResearchEngineRun,
-  isResearchEngineCutoverEnabled,
-} from "../src/workflows/researchScreenEngine";
+import { dispatchResearchEngineRun } from "../src/workflows/researchScreenEngine";
 
 describe("Issue #5122 (Sub-issue 8 of #5109) — Research Release & Operations", () => {
-  it("runs the engine by default; only the explicit rollback flag disables it", async () => {
+  it("no rollback flag exists; the engine is the only execution path (#7214 item 3)", () => {
     expect(ALL_FEATURE_FLAGS).toContain("research_engine_cutover");
-    expect(ALL_FEATURE_FLAGS).toContain("research_engine_direct_rollback");
-    // Ordinary config — including the old cutover flag being off — cannot
-    // turn the engine off (#5915).
-    expect(await isResearchEngineCutoverEnabled({ isEnabled: async () => false })).toBe(true);
-    // The named emergency lever is the only way to the direct path.
-    expect(
-      await isResearchEngineCutoverEnabled({
-        isEnabled: async (flag) => flag === "research_engine_direct_rollback",
-      }),
-    ).toBe(false);
+    expect(ALL_FEATURE_FLAGS).not.toContain("research_engine_direct_rollback");
   });
 
   it("emits stageVisibility with start/end/duration for Workflow Runs", async () => {

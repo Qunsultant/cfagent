@@ -173,6 +173,20 @@
  * src/data/commercialUrlCatalog.ts as source text (see the
  * catalog-resolution rule above conditionTokens), so the pinned
  * inventory stays 151 entries and no coverage is lost.
+ *
+ * Issue #1024 Phase 2 moves GET /api/me out of the hand-rolled router
+ * into the one Hono adapter (src/api/honoAdapter.ts, handler
+ * src/api/handlers/me.ts, mounted from handleCoreLateRoutes): the old
+ * branch in handleAuthMeRoutes is deleted, clean cutover, no fallback.
+ * The scanner only follows delegations into src/server/routes/*, so an
+ * adapter-mounted route is outside this inventory by design — the hunt
+ * routes (mounted the same way) were never in it either. The adapter's
+ * routes are pinned instead by tests/api_adapter_contract_1024.test.ts
+ * (mount + spec-merge pins) and the spec pins. The pinned inventory
+ * drops from 167 to 166 entries; the delegation-order assertion below
+ * is unchanged (handleAuthMeRoutes still handles the remaining routes;
+ * handleCoreLateRoutes still mounts the adapter). The /api/me smoke
+ * test below still fetches the worker live and still passes.
  */
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -518,13 +532,13 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/social/approvals",
   "ANY /api/social/posts",
   "ANY /api/social/token-health",
-  "ANY /api/me",
   "ANY /api/user/email-destination",
   "ANY /api/iaaa/overview",
   "ANY /api/governance/seed-halt",
   "ANY /api/chains/status",
   "ANY /api/chains/reconcile",
   "ANY /api/jobs/history",
+  "GET /api/jobs",
   "ANY /api/traces",
   "ANY /api/agents/registry",
   "ANY /api/products/catalog",
@@ -900,13 +914,15 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
     // Statuses measured on clean main 57364bdb before the move: the read
     // routes 401 via their handlers (session null); the admin-pattern
     // writes reach their own gates instead of the /api/* fallthrough
-    // (chains/reconcile hits the unbound DO stub -> 500; jobs/reconcile,
-    // retention/purge and reports/seed-canonical hit the unbound-AgentDB
-    // check -> 503). A dropped route would 401 at the fallthrough, so
-    // these values pin the dispatch, not just the auth.
+    // (chains/reconcile 401s at the session gate since #6935 slice 6
+    // D7 removed the unbound DO stub — it now reconciles Worker-side
+    // over D1; jobs/reconcile, retention/purge and
+    // reports/seed-canonical hit the unbound-AgentDB check -> 503).
+    // A dropped route would 401 at the fallthrough, so these values
+    // pin the dispatch, not just the auth.
     const expected: Array<[string, number]> = [
       ["/api/chains/status", 401],
-      ["/api/chains/reconcile", 500],
+      ["/api/chains/reconcile", 401],
       ["/api/jobs/history", 401],
       ["/api/traces", 401],
       ["/api/agents/registry", 401],

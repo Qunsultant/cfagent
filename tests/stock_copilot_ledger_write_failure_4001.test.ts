@@ -151,6 +151,25 @@ class MockD1Database {
       },
     };
   }
+  // S1 (#6115): the batched writes (plan + version row, identity +
+  // child row) call D1Database.batch(), which this stand-in did
+  // not implement — the batched adapters never ran through it
+  // before S1. Mirrors tests/mock-d1.ts (the shared stand-in).
+  async batch(statements: any[]) {
+    const results: any[] = [];
+    this.sqlite.exec("BEGIN");
+    try {
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      this.sqlite.exec("COMMIT");
+    } catch (err) {
+      this.sqlite.exec("ROLLBACK");
+      throw err;
+    }
+    return results;
+  }
+
 }
 
 /**
@@ -168,7 +187,15 @@ class LedgerThrowingD1Database extends MockD1Database {
         return {
           ...stmt,
           async run() {
-            if (/INSERT\s+INTO\s+"?job_run_records"?/i.test(sql)) {
+            // S1 (#6115): migration 0109 re-creates job_run_records with a
+            // copy-INSERT (`INSERT INTO ... SELECT ... FROM
+            // job_run_records_legacy`) — that is a migration step, not the
+            // ledger write this double fails. The lazy schedule ensure
+            // runs it before the declaration filter reads, so an
+            // un-narrowed match fails the ensure and the filter fails
+            // closed (the task is never declared). Only the VALUES-form
+            // record insert throws; the copy passes through.
+            if (/INSERT\s+INTO\s+"?job_run_records"?[^;]*\bvalues\b/i.test(sql)) {
               throw new Error("D1 unavailable for job_run_records");
             }
             return stmt.run();

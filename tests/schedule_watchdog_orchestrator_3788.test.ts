@@ -110,6 +110,9 @@ async function seedRun(
       triggeredBy: "scheduled",
       scheduleId: jobId,
       ...(outcome === "skipped" ? { detail: "skipped by callback" } : {}),
+      // S1 (#6115): job_run_records.tenant_id / .platform_id are NOT NULL.
+      tenantId: "primary",
+      platformId: "cfagent",
     }),
   );
 }

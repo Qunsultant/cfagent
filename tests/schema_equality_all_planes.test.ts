@@ -123,8 +123,15 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // indexes 146 → 148.
     // #7173 adds migration 0108 (Quotas family: 1 table, D1-only —
     // no new overlap): tables 214 → 215, indexes unchanged at 148.
-    expect(Object.keys(model.tables).length).toBe(215);
-    expect(Object.keys(model.indexes).length).toBe(148);
+    // #6115 adds migration 0109 (D1 referential spine: 6 new master
+    // tables, all D1-only — no new overlap — + 40 FK indexes):
+    // tables 215 → 221, indexes 148 → 188.
+    // #7146 adds migration 0110 (mas_report_confirmations + 2
+    // indexes): the table already lived in the union via the DO
+    // plane, so tables stay at 221; the 2 indexes are D1-only,
+    // indexes 188 → 190.
+    expect(Object.keys(model.tables).length).toBe(221);
+    expect(Object.keys(model.indexes).length).toBe(190);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -183,7 +190,13 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // D1 totals: 137 tables and 101 indexes.
     // #7143 adds migration 0106 (Proposals family: 5 tables +
     // 8 indexes): d1 tables 137 → 142, d1 indexes 101 → 109.
-    // D1 totals: 142 tables and 109 indexes.
+    // #7167 adds migration 0107 (Synthesized source home: 1 table +
+    // 2 indexes): d1 tables 142 → 143, d1 indexes 109 → 111.
+    // #7173 adds migration 0108 (Quotas family: 1 table): d1 tables
+    // 143 → 144, d1 indexes unchanged at 111.
+    // #6115 adds migration 0109 (D1 referential spine: 6 new tables
+    // + 40 indexes): d1 tables 144 → 150, d1 indexes 111 → 151.
+    // D1 totals: 150 tables and 151 indexes.
 
     const counts: Record<string, [number, number]> = {
       // #6799 adds migration 0103 (agent_feed_job_config table): d1 tables 131 → 132, d1 indexes unchanged at 93.
@@ -192,7 +205,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #7143 adds migration 0106 (Proposals family: 5 tables + 8 indexes): d1 tables 137 → 142, d1 indexes 101 → 109.
       // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): d1 tables 142 → 143, d1 indexes 109 → 111.
       // #7173 adds migration 0108 (Quotas family: 1 table): d1 tables 143 → 144, d1 indexes unchanged at 111.
-      d1: [144, 111],
+      // #6115 adds migration 0109 (D1 referential spine: 6 tables + 40 indexes): d1 tables 144 → 150, d1 indexes 111 → 151.
+      // #7146 adds migration 0110 (mas_report_confirmations + 2 indexes): d1 tables 150 → 151, d1 indexes 151 → 153.
+      d1: [151, 153],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -274,7 +289,12 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes): 603 → 606 entries.
     // #7173 adds migration 0108 (Quotas family: 1 table): 606 → 607 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(607);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6115 adds migration 0109 (D1 referential spine: 6 tables +
+    // 40 indexes + 36 preserved-index re-issues + 26 re-creates):
+    // 607 → 793 entries.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes): 793 → 796 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(796);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -373,7 +393,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, each one statement): 614 → 617.
     // #7173 adds migration 0108 (Quotas family: 1 table, one statement): 617 → 618.
-    expect(executedStatements).toBe(618);
+    // #6115 adds migration 0109 (D1 referential spine: 186 entries,
+    // each one statement): 618 → 804.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, each one statement): 804 → 807.
+    expect(executedStatements).toBe(807);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

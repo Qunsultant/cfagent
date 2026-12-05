@@ -196,6 +196,10 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
     const ledgerStore = createJobRunRecordAdapter(env)!;
     await ledgerStore.record(
       buildJobRunRecord({
+        // S1 (#6115): the seeded run carries the production-default
+        // attribution (tenant "primary", platform "cfagent").
+        tenantId: "primary",
+        platformId: "cfagent",
         system: "scheduled-agent-goal",
         jobId: "daily-qa-sweep",
         operation: "search.query",

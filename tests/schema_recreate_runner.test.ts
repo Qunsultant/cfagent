@@ -183,7 +183,12 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, each one step): 613 → 616.
     // #7173 adds migration 0108 (Quotas family: 1 table, one step): 616 → 617.
-    expect(p.steps).toHaveLength(617);
+    // #6115 adds migration 0109 (D1 referential spine: 6 tables +
+    // 40 indexes + 36 preserved-index re-issues + 26 re-creates,
+    // each one step): 617 → 803.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, each one step): 803 → 806.
+    expect(p.steps).toHaveLength(806);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -260,7 +265,12 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, each one step): 613 → 616.
     // #7173 adds migration 0108 (Quotas family: 1 table, one step): 616 → 617.
-    expect(harness).toHaveLength(617);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #6115 adds migration 0109 (D1 referential spine: 6 tables +
+    // 40 indexes + 36 preserved-index re-issues + 26 re-creates,
+    // each one step): 617 → 803.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, each one step): 803 → 806.
+    expect(harness).toHaveLength(806);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -279,8 +289,18 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     const [rebuild] = expected.splice(rebuildIdx, 1);
     const renameIdx = expected.findIndex((s) => s.code === RENAME_CODE);
     expected.splice(renameIdx + 1, 0, rebuild);
-    // Move 2: the legacy seed goes just before the DROP.
-    move(LEGACY_SEED_CODE, LEGACY_DROP_CODE);
+    // Move 2: every seed that reads from a legacy table goes just
+    // before that table's DROP — the production hoist
+    // (recreateRunner.resolveRecreatePlan), applied per rebuild.
+    // #6115 adds 26 of them (the 0109 copy-INSERTs); the m0058 /
+    // m0088 legacy seeds were the first two.
+    for (const seed of [...expected]) {
+      const m = seed.code.match(
+        /^seed\.d1\.(.+)\.insert_(?:copy_)?from_legacy$/,
+      );
+      if (!m) continue;
+      move(seed.code, `schema.d1.${m[1]}_legacy.drop_table`);
+    }
     // #5160: the same two moves for the m0087 rebuild
     // (agent_user_profiles) — the moves are generic, not specific
     // to the v58 precedent.
@@ -293,10 +313,6 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
         "schema.d1.agent_user_profiles.alter_table_rename_to_agent_user_profiles_legacy",
     );
     expected.splice(rename87Idx + 1, 0, rebuild87);
-    move(
-      "seed.d1.agent_user_profiles.insert_from_legacy",
-      "schema.d1.agent_user_profiles_legacy.drop_table",
-    );
     expect(
       p.steps.map((s) => `${s.code}|${canonParams(s.params)}`),
     ).toEqual(
@@ -477,12 +493,24 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7167 adds migration 0107 (Synthesized source home: 1 table +
     // 2 indexes, all selected on a fresh D1 leg): 370 → 373.
     // #7173 adds migration 0108 (Quotas family: 1 table, all selected on a fresh D1 leg): 373 → 374.
-    expect(selected.schema).toHaveLength(374);
-    expect(selected.seeds).toHaveLength(21);
+    // #6115 adds migration 0109 (6 creates + 26 re-creates + 40 FK
+    // indexes, all selected on a fresh D1 leg; the 36
+    // preserved-index re-issues are skipped — the fresh leg already
+    // created them): 374 → 498.
+    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
+    // 2 indexes, all selected on a fresh D1 leg): 498 → 501.
+    expect(selected.schema).toHaveLength(501);
+    // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
+    // re-created table; the 2 plan-update seeds + the default-rules
+    // seed were already selected pre-0109): 21 → 47.
+    expect(selected.seeds).toHaveLength(47);
     // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
     // unselected on a fresh D1 leg (nothing to drop — the CREATE leg
     // is gone): 26 → 27.
-    expect(selected.skipped).toHaveLength(27);
+    // #6115 adds migration 0109 (36 preserved-index re-issues, all
+    // skipped on a fresh D1 leg — the fresh leg already created
+    // them): 27 → 63.
+    expect(selected.skipped).toHaveLength(63);
     expect(
       codesOf(selected.skipped),
     ).toContain("schema.orm.mas_transactions.alter_table_add_column_tenant_id");

@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
 import {
   adoptAgentSdkScheduleRecord,
+  agentScheduleProvenance,
   executeAgentScheduleAction,
   nlqPortToAgentSdkAdapter,
   type AgentScheduleApprovalConfig,
@@ -161,7 +162,10 @@ describe("3122-P18..P21 SDK adapter adopts into the unified store", () => {
     const created = await adapter.create({
       timing: { type: "cron", cron: "0 9 * * 1-5" },
       callback: "autonomousMarketScreen",
-      payload: {},
+      // #6861 slice 1: the paused record needs its recorded
+      // source — production NLQ arming stamps this same agent
+      // provenance before reaching the adapter.
+      payload: { provenance: agentScheduleProvenance("nlq", "venus", "2026-11-11T12:00:00.000Z") },
     });
     expect(created.id).not.toBe("alarm-1");
     expect((await store.get("alarm-1"))?.createdAt).toBe("2026-01-01T00:00:00.000Z");
@@ -193,7 +197,10 @@ describe("3122-P18..P21 SDK adapter adopts into the unified store", () => {
       adapter.create({
         timing: { type: "cron", cron: "0 9 * * 1-5" },
         callback: "autonomousMarketScreen",
-        payload: {},
+        // #6861 slice 1: the paused record needs its recorded
+        // source — production NLQ arming stamps this same agent
+        // provenance before reaching the adapter.
+        payload: { provenance: agentScheduleProvenance("nlq", "venus", "2026-11-11T12:00:00.000Z") },
       }),
     ).rejects.toThrow("store down");
     expect(items).toHaveLength(0);
@@ -207,7 +214,10 @@ describe("3122-P18..P21 SDK adapter adopts into the unified store", () => {
     const armed = await adapter.create({
       timing: { type: "interval", intervalSeconds: 3600 },
       callback: "autonomousMarketScreen",
-      payload: {},
+      // #6861 slice 1: the paused record needs its recorded
+      // source — production NLQ arming stamps this same agent
+      // provenance before reaching the adapter.
+      payload: { provenance: agentScheduleProvenance("nlq", "venus", "2026-11-11T12:00:00.000Z") },
     });
     expect(await store.get(armed.id)).toBeDefined();
     expect(await adapter.cancel(armed.id)).toBe(true);
