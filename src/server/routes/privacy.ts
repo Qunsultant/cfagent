@@ -19,14 +19,17 @@ import { requiresStepUpForAction } from "../../security/iaaaGates";
 import { handlePrivacyErasureRoute, handlePrivacyExportRoute, handlePrivacyPreferencesRoute, handlePrivacyStatusRoute } from "../../privacy/privacyRoutes";
 import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "../../privacy/privacyDsar";
 import { isWiringEnabled } from "../../security/providers";
-import { requireAuth } from "../auth";
+import { requireAuth, authenticateRequest } from "../auth";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { buildAdminOverview } from "../../security/iaaaAdminOverview";
 import { recordAuditEvent } from "../../security/iaaaAudit";
 import { handleChainStatusRoute, handleReconcileChainsRoute } from "../../data/chainStatusRoute";
 import { readChainStatus } from "../../data/createChainSchedulePorts";
-import type { ReconcileReport } from "../../data/chainScheduleProjection";
+import {
+  listD1SynthesizedSourceRecords,
+  reconcileChainSchedulesFromSource,
+} from "../../services/privacyReconcileService";
 import { handleJobHistoryRoute, handleReconcileJobsRoute } from "../../data/shardJobRoute";
 import { createTraceReader, handleMeshTraceRoute } from "../../data/meshTraceRoute";
 import { createShardJobAdapter, readJobHistory } from "../../data/createShardJobPorts";
@@ -324,8 +327,9 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
     // reuses the IAAA admin pattern exactly (requireAuth → wired
     // session → live platform-admin membership, fail-closed, no
     // data on 403). Never auto-run: no boot, deploy, or tick
-    // path calls it. Runs on the shared ScheduledAgent "default"
-    // instance, whose synthesizedSchedules key is authoritative.
+    // path calls it. Reads the D1 synthesized-source home
+    // (agent_synthesized_source, issue #6935 slice 6 D7) and
+    // reconciles the projection from it — no agent call.
     if (path === "/api/chains/reconcile") {
       const session = await requireAuth(request, env);
       let isPlatformAdmin = false;
@@ -346,21 +350,28 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
           return Response.json({ error: "Chain reconciliation unavailable." }, { status: 500 });
         }
       }
-      const sched = actorGateway.stub<{
-        reconcileChainScheduleProjection(
-          tenantId: string,
-          actor?: string,
-        ): Promise<ReconcileReport>;
-      }>((env as any).SCHEDULED_AGENT, "default");
       return handleReconcileChainsRoute({
         session,
         method: request.method,
         isPlatformAdmin,
         tenantId: resolveIaaaTenant(env),
-        // Issue #2426: the operator's login rides to the agent so
+        // Issue #2426: the operator's login rides to the service so
         // the reconcile audit row names its real actor.
-        runReconcile: ({ tenantId, actor }) =>
-          sched.reconcileChainScheduleProjection(tenantId, actor),
+        // Issue #6935 (slice 6, D7): the reconcile runs Worker-side
+        // over the D1 synthesized-source home — no agent stub.
+        runReconcile: async ({ tenantId, actor }) => {
+          const source = await listD1SynthesizedSourceRecords(env, tenantId);
+          if (!source) {
+            return { checked: 0, reconciled: 0, alreadyCurrent: 0, errors: [] };
+          }
+          return reconcileChainSchedulesFromSource(env, {
+            tenantId,
+            actor,
+            records: source.records,
+            provenanceSourceDo: "D1:agent_synthesized_source",
+            sourceErrors: source.errors,
+          });
+        },
       });
     }
 
@@ -399,6 +410,137 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
         chainId,
         readHistory: async () => history,
       });
+    }
+
+    // --- Async-job status (issue #7146, Gap 2) ---
+    // GET /api/jobs?limit=: the tenant's async jobs, newest first,
+    // from the D1 run ledger ONLY — never the durable object. Gated
+    // by requireAuth (any signed-in user); session-scoped exactly
+    // like the DO read this replaces. Unbound AgentDB → 503.
+    // GET /api/jobs/{jobId}: one async job by id (the status URL
+    // the MCP door returns), tenant-scoped. The id is tried as
+    // given, then with the "job:" prefix stripped, then added —
+    // the stored id carries the prefix the door minted, but a
+    // caller may quote it either way. A workflow job id falls
+    // through to the D1 job run records (matched on asyncJobId,
+    // then on jobId). Unknown in both → 404 FAILURE_NOT_FOUND.
+    // Both answer GET only and write nothing.
+    if (path === "/api/jobs" && request.method === "GET") {
+      const auth = await authenticateRequest(request, env);
+      if (!auth) {
+        return Response.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const tenantId = resolveIaaaTenant(env);
+      const limitRaw = Number(url.searchParams.get("limit") ?? "30");
+      const limit = Number.isFinite(limitRaw)
+        ? Math.min(100, Math.max(1, Math.floor(limitRaw)))
+        : 30;
+      try {
+        const { listProjectedWorkflowRunJobs } = await import(
+          "../../services/runLedgerReads"
+        );
+        const jobs = await listProjectedWorkflowRunJobs(env, {
+          tenantId,
+          sessionId: auth.sessionId,
+          limit,
+        });
+        return Response.json({ jobs, status: "ok" });
+      } catch (err) {
+        return Response.json(
+          {
+            error: `Job list unavailable: ${err instanceof Error ? err.message : String(err)}`,
+          },
+          { status: 503 },
+        );
+      }
+    }
+    // The {jobId} shape must not swallow the reserved sub-routes:
+    // /api/jobs/reconcile (and /api/jobs/history) are real routes
+    // handled by their own conditions below/above — matching them
+    // here would 401 at the auth gate instead of reaching the
+    // reconcile handler's unbound-AgentDB 503.
+    const jobIdMatch = /^\/api\/jobs\/(?!reconcile$|history$)([^/]+)$/.exec(path);
+    if (jobIdMatch && request.method === "GET") {
+      const auth = await authenticateRequest(request, env);
+      if (!auth) {
+        return Response.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const tenantId = resolveIaaaTenant(env);
+      const rawId = decodeURIComponent(jobIdMatch[1]);
+      const candidates = [rawId];
+      if (rawId.startsWith("job:")) candidates.push(rawId.slice("job:".length));
+      else candidates.push(`job:${rawId}`);
+      try {
+        const { createRunLedgerAdapter, ensureRunLedgerTables } = await import(
+          "../../data/createRunLedgerPorts"
+        );
+        const adapter = createRunLedgerAdapter(env);
+        if (!adapter) {
+          return Response.json(
+            { error: "Job status unavailable: AgentDB is not bound." },
+            { status: 503 },
+          );
+        }
+        await ensureRunLedgerTables(adapter);
+        for (const candidate of candidates) {
+          const job = await adapter.getAsyncJob(tenantId, candidate);
+          if (!job) continue;
+          return Response.json({
+            jobId: job.jobId,
+            status: job.status,
+            displayName: job.displayName,
+            capability: job.capability,
+            stage: job.stage,
+            createdAt: job.createdAt,
+            updatedAt: job.updatedAt,
+            startedAt: job.startedAt,
+            completedAt: job.completedAt,
+            error: job.error,
+            errorCode: job.errorCode,
+            result: job.resultJson ? JSON.parse(job.resultJson) : null,
+            statusUrl: `/api/jobs/${encodeURIComponent(job.jobId)}`,
+            historyUrl: job.chainId
+              ? `/api/jobs/history?chainId=${encodeURIComponent(job.chainId)}`
+              : null,
+          });
+        }
+        // Fallback: a workflow job id — the D1 job run records,
+        // matched on the async-job link first, then on the job id.
+        const { listD1JobRunRecords } = await import(
+          "../../services/jobRunRecordReads"
+        );
+        const records = await listD1JobRunRecords(env, 100);
+        const record =
+          records.find((r) => r.asyncJobId === rawId) ??
+          records.find((r) => r.jobId === rawId) ??
+          records.find((r) => r.asyncJobId && candidates.includes(r.asyncJobId)) ??
+          null;
+        if (record) {
+          return Response.json({
+            jobId: record.jobId,
+            status: record.outcome,
+            startedAt: record.started,
+            completedAt: record.finished,
+            workflowId: record.workflowId,
+            asyncJobId: record.asyncJobId,
+            error: record.error ?? null,
+            descriptor: record.descriptor ?? null,
+            statusUrl: `/api/jobs/${encodeURIComponent(rawId)}`,
+            historyUrl: `/api/jobs/history?chainId=${encodeURIComponent(record.jobId)}`,
+          });
+        }
+        return Response.json(
+          { error: "Not found", code: "FAILURE_NOT_FOUND", path },
+          { status: 404 },
+        );
+      } catch (err) {
+        return Response.json(
+          {
+            error: `Job status unavailable: ${err instanceof Error ? err.message : String(err)}`,
+          },
+          { status: 503 },
+        );
+      }
     }
 
     // --- Mesh trace read (issue #2000, Phase 5 slice 3) ---

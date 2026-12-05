@@ -23,7 +23,7 @@ export function createTelemetryAdapter(env: {
 }): D1TelemetryAdapter | null {
   if (!env.AGENT_DB) return null;
   return new D1TelemetryAdapter(
-    createD1TelemetryDb(env.AGENT_DB as D1Database),
+    createD1TelemetryDb(env.AGENT_DB as D1Database, env),
   );
 }
 

@@ -33,7 +33,6 @@ import { resolveEnvironmentConfig } from "../../config/environment";
 import { requireAuth } from "../auth";
 import type { Env } from "../../types";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
-import { ensureCsrfCookie } from "../../security/csrf";
 import { buildAdminOverview, computeAdminCounts } from "../../security/iaaaAdminOverview";
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../data/seedGovernanceRoute";
@@ -528,53 +527,10 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
  * next delegation exactly as the inline chain did.
  */
 export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
-    // --- User Profile API ---
-    if (path === "/api/me") {
-      const session = await requireAuth(request, env);
-      if (!session) {
-        return Response.json({ authenticated: false });
-      }
-      // Issue #3113 (#945 Q5): self-heal for pre-slice sessions —
-      // mint a CSRF token cookie on this authenticated GET when the
-      // request carries none, so the next mutation can carry it.
-      const meCsrfCookie = ensureCsrfCookie(request);
-      // #1274: login-provider display. Derived from the session's own
-      // providerIssuer (set at wired login from the binding, never
-      // from user input) via the provider registry — so a future
-      // provider displays with only a registry entry. Legacy sessions
-      // carry no internalUserId/providerIssuer, and unknown issuers
-      // resolve to null, so the key is absent in both cases.
-      const provider = session.internalUserId
-        ? getProviderByIssuer(session.providerIssuer)
-        : null;
-      return Response.json({
-        authenticated: true,
-        login: session.githubLogin,
-        name: session.githubName,
-        avatar: session.githubAvatar,
-        // #945 activation enabler (user-authorized): the caller's OWN
-        // stable internal id, present only on wired sessions (legacy
-        // sessions carry no internalUserId, so the key is absent for
-        // them). requireAuth guarantees this is the caller's own
-        // session; the id is an identifier, not a credential, and
-        // knowing it grants nothing without a login as that user
-        // plus the owner-controlled bootstrap env list. It lets the
-        // owner read the exact bootstrap value after a wired login
-        // instead of looking up their GitHub numeric subject.
-        ...(session.internalUserId
-          ? { internalUserId: session.internalUserId }
-          : {}),
-        ...(provider
-          ? {
-              provider: {
-                id: provider.providerId,
-                name: provider.displayName,
-                issuer: provider.issuer,
-              },
-            }
-          : {}),
-      }, meCsrfCookie ? { headers: { "Set-Cookie": meCsrfCookie } } : undefined);
-    }
+    // Issue #1024 P2 — GET /api/me moved to the one Hono adapter
+    // (src/api/handlers/me.ts, mounted from src/server/routes/core.ts):
+    // clean cutover, no fallback. The old branch lived here; the
+    // adapter serves it now, with the same response shape.
 
     // Issue Qunsultant/cfagent#488 — per-user email destination as data.
     // GET/POST/DELETE /api/user/email-destination: the caller's OWN

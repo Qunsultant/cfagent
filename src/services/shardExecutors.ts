@@ -1125,7 +1125,7 @@ export async function executeShardJob(
               // (#2621), not a second stock path.
               if (fmt === "xlsx") {
                 if (chain.screenType === "options") {
-                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("../trading");
+                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
                   const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                   return { fileName: optionsXlsxFileName(adapted), bytes: generateOptionsXlsx(adapted) };
                 }
@@ -1133,7 +1133,8 @@ export async function executeShardJob(
                 return generateStockTabularBytes("xlsx", ds as never);
               }
               if (chain.screenType === "options") {
-                const { generateOptionsCsv, optionsCsvFileName, adaptOpportunityScanToOptionScreenResult } = await import("../trading");
+                const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
+                const { adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
                 const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                 return { fileName: optionsCsvFileName(adapted), bytes: new TextEncoder().encode(generateOptionsCsv(adapted)) };
               }

@@ -2473,6 +2473,24 @@ export async function handleAgenticPaymentsRoutes(
         derivedPriceUSD = annualPriceUSD(monthly.priceUSD, annualDiscountPct);
         priceUSD = derivedPriceUSD;
       }
+      // S1 (#6115, item 6) — the product row is resolved BEFORE
+      // the plan, and the plan carries the resolved product's id.
+      // An explicitly supplied body.productId must name an existing
+      // product row — otherwise the create fails, and no plan ever
+      // points at a product that does not exist. Without one, the
+      // row is ensured by name and the plan carries the minted id.
+      // The old post-create ensure is gone: it swallowed its own
+      // failure and left the plan pointing at a name-derived id
+      // with no product row behind it.
+      const products = requireProducts();
+      if (products instanceof Response) return products;
+      await ensureProductSchema(products.db);
+      const suppliedProductId =
+        typeof body.productId === "string" && body.productId.trim() ? body.productId.trim() : null;
+      const product = suppliedProductId
+        ? await products.getProduct(suppliedProductId)
+        : await products.getOrCreateProduct({ name: body.name, kind: "subscription" });
+      if (!product) return codedOutcomeResponse("FAILURE_COMMERCIAL_REQUEST_INVALID");
       const plan = await subs.createPlan({
         id: body.id,
         name: body.name,
@@ -2483,10 +2501,9 @@ export async function handleAgenticPaymentsRoutes(
         // Issue #3289: a plan is a version of a product — the
         // version fields ride through; the version NUMBER is
         // server-assigned by the adapter (max+1), never the
-        // body's. The adapter derives the productId from the
-        // name when absent; the product row itself is ensured
-        // by the route below.
-        productId: body.productId,
+        // body's. The productId below is the resolved product
+        // row's id (above), never a name-derived guess.
+        productId: product.id,
         segment: body.segment,
         effectiveFromMs: body.effectiveFromMs,
         effectiveToMs: body.effectiveToMs,
@@ -2494,30 +2511,6 @@ export async function handleAgenticPaymentsRoutes(
         featuresJson: body.featuresJson,
         stripePriceId: body.stripePriceId,
       });
-      // Issue #3289: the product row for the version's product
-      // always exists after a plan create — the Products listing
-      // (slice 2) reads products, not plan rows. The product is
-      // name-derived (the adapter derived the same productId
-      // above); a duplicate name for a different billing
-      // cadence is a different product by design (monthly and
-      // annual of one name are separate products, each with its
-      // own version chain — the effective-version resolution is
-      // per product, so one chain cannot sell both cadences).
-      const products = requireProducts();
-      if (products instanceof Response) return products;
-      try {
-        await ensureProductSchema(products.db);
-        await products.getOrCreateProduct({ name: plan.name, kind: "subscription" });
-      } catch (err: any) {
-        // The plan is created; a product-row failure must not
-        // fail the create — it is a loud log, and the next plan
-        // create (or the slice-2 backfill) repairs it.
-        structuredLog.error("agenticPayments.productRowEnsureFailed", {
-          message: `[payments] product row ensure failed for plan ${plan.id}: ${err?.message || "unknown error"}`,
-          planId: plan.id,
-          error: err?.message || "unknown error",
-        });
-      }
       // Audit (#1969 acceptance): the record alone answers which code, what
       // happened, for which login — code + message + login + structured fields.
       const created = resolveOutcome("SUCCESS_PLAN_CREATED");

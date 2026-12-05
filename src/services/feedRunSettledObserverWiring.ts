@@ -12,6 +12,7 @@
 import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 import type { Env } from "../types";
 import { createFeedRunSettledObserver } from "./feedJobOutcomes";
 import { buildFeedJobRegistry, buildFeedStatus } from "./feedJobs";
@@ -46,7 +47,7 @@ export function feedRunSettledObserverForEnv(env: Env) {
         if (!ledgerStore) {
           throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
         }
-        await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(env), Date.now());
+        await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(env), resolvePlatformId(env.PLATFORM_ID), Date.now());
       } catch (err) {
         structuredLog.warn("feedRunSettledObserverWiring.feed_job_outcome_record_failed", {
           message:

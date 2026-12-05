@@ -17,6 +17,7 @@ import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
 import { resolveRunBrokerContext, type RunBrokerContext, type RunBrokerSelection } from "./runBrokerContext";
 import { optionsFailureAlertText, ensureCodedOutcome, claimNoticeDelivery } from "./optionsRunAlertFormat";
 import { renewETradeAccessToken, getStoredTokens, etradeIdentityFromLogin } from "../security/etradeOAuth";
+import { resolvePlatformId } from "../security/attributionEnvelope";
 import { createMessagingPorts } from "../messaging/createMessagingPorts";
 import { toScreenerEnvelope } from "../messaging/screenerEventEnvelope";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -132,7 +133,7 @@ import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 // OpportunityScanResult, not the OptionScreenResult the workbook
 // generator reads â€” adapt at this seam (XLSX; #1569 applies the
 // same adapter at the CSV seam below).
-import { adaptOpportunityScanToOptionScreenResult } from "../trading";
+import { adaptOpportunityScanToOptionScreenResult } from "../trading/optionsReportXlsx";
 import type { ScanRunStore } from "../trading";
 import type { ETradeCaptureDeps } from "../trading";
 import type {
@@ -945,6 +946,7 @@ export class ScheduledTasksService {
           ...input,
         },
         tickTenant.tenantId,
+        resolvePlatformId(this.env.PLATFORM_ID),
         Date.now(),
       );
     } catch (err) {
