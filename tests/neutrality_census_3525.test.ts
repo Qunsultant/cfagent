@@ -1127,6 +1127,24 @@ function measure(): Map<string, number> {
  * regenerated explorer file's own rows shrink or hold
  * (restEndpointsData.ts etrade 35 -> 30, alpaca 4, yahoo 3).
  * Baseline totals move 1455/11629 -> 1461/11692.
+ * Baseline update (#7221, 2026-12-05): the D1 home for trade drafts
+ * lands the trade port family — the D1 adapter, the in-memory twin,
+ * the port definitions and the trades-in-memory mode resolver. The
+ * new modules name the provider whose trades they serve (the E*TRADE
+ * adapter names, the broker id literals, the mode resolver's provider
+ * binding), dispositioned INTEGRATION — naming the provider is the
+ * adapters' job — and the 8 raises are the same naming landing in
+ * the modules the home touches (nlq/execution.ts etrade 78 -> 80,
+ * autopilot.ts 4 -> 7, brokerOrderCommands.ts 2 -> 4,
+ * cancelOrderCommands.ts 2 -> 6, publicCommands.ts 3 -> 5,
+ * server.ts 1 -> 3, brokerOrders.ts 31 -> 33,
+ * etradeBrokerOrders.ts 33 -> 34). 6 new rows
+ * (tradesInMemoryMode.ts 5, createTradePorts.ts 6,
+ * d1TradeAdapter.ts 2, inMemoryTradeAdapter.ts 1, tradePorts.ts 4,
+ * tradePortsProvider.ts 1). (Counted totals before this update are
+ * 1597/12804 — the header's last recorded 1461/11692 (#7056) is
+ * stale by 136 rows / 1112 lines of un-noted drift since, the same
+ * class the #6528 note records.) Totals move 1597/12804 -> 1603/12841.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1413,7 +1431,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/judge.ts", "etrade", 1],
   ["src/agents/judge.ts", "yahoo", 1],
   ["src/agents/nlq/execution.ts", "alpaca", 1],
-  ["src/agents/nlq/execution.ts", "etrade", 78],
+  ["src/agents/nlq/execution.ts", "etrade", 80],
   ["src/agents/nlq/execution.ts", "yahoo", 1],
   ["src/agents/nlq/formatting.ts", "etrade", 4],
   ["src/agents/nlq/llmPlanning.ts", "alpaca", 1],
@@ -1429,7 +1447,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
   ["src/agents/orchestrator.ts", "etrade", 22],
   ["src/agents/orchestrator/asyncJobs.ts", "etrade", 12],
-  ["src/agents/orchestrator/autopilot.ts", "etrade", 4],
+  ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
   ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
@@ -1493,7 +1511,7 @@ const BASELINE: Array<[string, string, number]> = [
   // helper dispatch); the two retired alpaca-only gates are replaced by
   // the two ledger conditionals, so the net is 6 -> 7.
   ["src/server/routes/handlers/brokerOrders.ts", "alpaca", 7],
-  ["src/server/routes/handlers/brokerOrders.ts", "etrade", 31],
+  ["src/server/routes/handlers/brokerOrders.ts", "etrade", 33],
   ["src/server/routes/handlers/brokerReads.ts", "alpaca", 1],
   ["src/server/routes/handlers/brokerReads.ts", "etrade", 1],
   ["src/server/routes/handlers/brokerRisk.ts", "alpaca", 1],
@@ -1523,7 +1541,7 @@ const BASELINE: Array<[string, string, number]> = [
   // E*TRADE mode-branch module, which now carries the family's switch
   // names (ETRADE_*_MODE_SWITCH, resolveEtrade*Mode, Etrade*Mode).
   ["src/server/routes/handlers/etradeBrokerModes.ts", "etrade", 90],
-  ["src/server/routes/handlers/etradeBrokerOrders.ts", "etrade", 33],
+  ["src/server/routes/handlers/etradeBrokerOrders.ts", "etrade", 34],
   ["src/server/routes/handlers/etradeBrokerPortfolioRisk.ts", "etrade", 28],
   ["src/server/routes/handlers/etradeBrokerPublish.ts", "etrade", 6],
   ["src/server/routes/handlers/etradeBrokerScreen.ts", "etrade", 28],
@@ -1705,6 +1723,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/reportGeneratorModes.ts", "yahoo", 3],
   ["src/config/restTwinsModes.ts", "alpaca", 1],
   ["src/config/restTwinsModes.ts", "etrade", 3],
+  // #7221 INTEGRATION: the trades in-memory mode resolver names the
+  // provider whose trades the mode gates.
+  ["src/config/tradesInMemoryMode.ts", "etrade", 5],
   ["src/config/tradingAgentConfig.ts", "alpaca", 5],
   ["src/config/tradingAgentConfig.ts", "etrade", 4],
   // Issue #6983 — the mode-sections composer references the E*TRADE
@@ -1720,6 +1741,9 @@ const BASELINE: Array<[string, string, number]> = [
   // #7126 INTEGRATION: the D1 token-family bucket guard names
   // the three credential buckets (public/etrade/ibkr).
   ["src/data/createTokenPorts.ts", "interactive brokers / ibkr", 3],
+  // #7221 INTEGRATION: the trade port factory names the provider its
+  // ports serve.
+  ["src/data/createTradePorts.ts", "etrade", 6],
   // #7126 INTEGRATION: the new D1 credential adapter — the
   // broker buckets (etrade/ibkr/public) as a KvLike, naming the
   // brokers whose token sets it stores (encrypted at rest).
@@ -1727,6 +1751,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/d1CredentialAdapter.ts", "interactive brokers / ibkr", 3],
   ["src/data/d1IvHistoryAdapter.ts", "etrade", 1],
   ["src/data/d1ProviderConfigAdapter.ts", "etrade", 6],
+  // #7221 INTEGRATION: the D1 trade adapter names the provider whose
+  // trades it stores.
+  ["src/data/d1TradeAdapter.ts", "etrade", 2],
   ["src/data/dataProviderPortsProvider.ts", "etrade", 1],
   ["src/data/discoveryRunPorts.ts", "alpaca", 2],
   ["src/data/discoveryRunPorts.ts", "etrade", 7],
@@ -1756,6 +1783,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/feedDatasetPorts.ts", "yahoo", 3],
   ["src/data/inMemoryProviderConfigAdapter.ts", "etrade", 6],
   ["src/data/inMemoryTokenFamilyAdapter.ts", "etrade", 6],
+  // #7221 INTEGRATION: the in-memory trade twin names the provider
+  // whose trades it holds.
+  ["src/data/inMemoryTradeAdapter.ts", "etrade", 1],
   ["src/data/ivHistoryPorts.ts", "alpaca", 3],
   ["src/data/ivHistoryPorts.ts", "etrade", 6],
   ["src/data/jobPipelinePorts.ts", "yahoo", 1],
@@ -1777,6 +1807,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/scanRunPorts.ts", "etrade", 5],
   ["src/data/tokenFamilyKvImpl.ts", "etrade", 48],
   ["src/data/tokenPorts.ts", "etrade", 49],
+  // #7221 INTEGRATION: the trade port definitions name the provider
+  // they serve, and the port provider names the provider it wires.
+  ["src/data/tradePorts.ts", "etrade", 4],
+  ["src/data/tradePortsProvider.ts", "etrade", 1],
   ["src/enrichment/enrichmentPorts.ts", "alpaca", 19],
   ["src/enrichment/enrichmentPorts.ts", "yahoo", 19],
   ["src/enrichment/enrichmentService.ts", "alpaca", 11],
@@ -1872,7 +1906,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/security/storeMetrics.ts", "etrade", 1],
   ["src/security/webhookReplay.ts", "etrade", 5],
   ["src/security/webhookSecurity.ts", "etrade", 1],
-  ["src/server.ts", "etrade", 1],
+  ["src/server.ts", "etrade", 3],
   ["src/server/routes/auth.ts", "etrade", 36],
   ["src/server/routes/auth.ts", "public.com", 3],
   ["src/server/routes/core.ts", "etrade", 3],
@@ -2656,7 +2690,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #4670 INTEGRATION: `resolveTradeEnvironmentFromSettings` is the shared
   // environment resolver the order tools all call; its name carries the brand as
   // an identifier, so the row is baselined rather than the helper rewritten.
-  ["src/mcps/openaimp/cancelOrderCommands.ts", "etrade", 2],
+  ["src/mcps/openaimp/cancelOrderCommands.ts", "etrade", 6],
   ["src/client/CancelAllControl.tsx", "alpaca", 8],
   // #3866 INTEGRATION: the lifecycle table names the brokers it covers.
   ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "etrade", 1],
@@ -2688,7 +2722,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/PublicTokenCard.tsx", "alpaca", 1],
   ["src/data/commercialPorts.ts", "yahoo", 2],
   ["src/mcps/openaimp/commands.ts", "public.com", 2],
-  ["src/mcps/openaimp/publicCommands.ts", "etrade", 3],
+  ["src/mcps/openaimp/publicCommands.ts", "etrade", 5],
   ["src/mcps/openaimp/publicCommands.ts", "public.com", 12],
   ["src/mcps/openaimp/publicCommands.ts", "alpaca", 4],
   ["src/mcps/public/publicTradingMcp.ts", "public.com", 1],
@@ -2950,7 +2984,7 @@ const BASELINE: Array<[string, string, number]> = [
   // environment through the exported helper whose identifier contains the
   // provider token. Renaming that shared helper would touch every broker
   // route for a census spelling, so the row is baselined instead.
-  ["src/mcps/openaimp/brokerOrderCommands.ts", "etrade", 2],
+  ["src/mcps/openaimp/brokerOrderCommands.ts", "etrade", 4],
   // #5515 INTEGRATION: docs/architecture/reference/vocabulary.md is the
   // registry's own reference — it names the axis values (provider ids and
   // their labels) because that IS its subject; neutralizing them would make

@@ -620,6 +620,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/staleAsyncJobReap.ts", "resolveStaleRunningReapMs", "standalone", 1, "CANONICAL"],
   ["src/config/staleAsyncJobReap.ts", "resolveStaleSweepBatchLimit", "standalone", 1, "CANONICAL"],
   ["src/config/stuckRunAlert.ts", "resolveStuckRunAlertThresholdMs", "standalone", 1, "CANONICAL"],
+  ["src/config/tradesInMemoryMode.ts", "resolveTradesInMemoryEnabled", "standalone", 1, "CANONICAL"],
   ["src/config/turnStepTimeout.ts", "resolveTurnStepTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveJobSubset", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveProviderDataset", "standalone", 1, "CANONICAL"],
@@ -1482,9 +1483,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
     //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
     //  #7146 moves 641 → 642 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
-    //  Implied copies at the seeded total: 642 − 318 = 324 … 642 − 283 = 359
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(324);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(359);
+    //  #7221 moves 642 → 643 with ONE new row (`resolveTradesInMemoryEnabled`, the trades
+    //  in-memory mode resolver).
+    //  Implied copies at the seeded total: 643 − 318 = 325 … 643 − 283 = 360
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(325);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(360);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1545,12 +1548,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(642);
+    expect(baselineTotal).toBe(643);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(608);
+    expect(byKind.get("standalone")).toBe(609);
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
