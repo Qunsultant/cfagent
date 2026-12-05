@@ -103,8 +103,8 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteDeps =>
     getScreenerAgent: () => ({}) as never,
     persistScreenerReportCanonical: vi.fn(),
     evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as never,
-    getAutopilotState: () => ({ running: false }),
-    incrementAutopilotOrdersToday: vi.fn(),
+    getAutopilotState: async () => ({ running: false }),
+    incrementAutopilotOrdersToday: vi.fn(async () => {}),
     schedule: async () => ({ id: "sched-1" }) as never,
     cancelSchedule: async () => true,
   }) as BrokerOrderRouteDeps;

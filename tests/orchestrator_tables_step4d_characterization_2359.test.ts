@@ -285,20 +285,20 @@ function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotDeps[
 }
 
 describe("characterization 4d [module]: autopilot state + verdicts", () => {
-  it("state round-trips through write/get; raw is {} before any write", () => {
+  it("state round-trips through write/get; raw is {} before any write", async () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
-    expect(readAutopilotStateRaw(undefined, undefined, ctx, "autopilot_state_v1")).toEqual({});
-    const next = writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { running: true });
+    expect(await readAutopilotStateRaw(undefined, undefined, ctx, "autopilot_state_v1")).toEqual({});
+    const next = await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { running: true });
     expect(next.running).toBe(true);
     expect(next.killSwitch).toBe(false);
-    const again = writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { killSwitch: true, killSwitchReason: "test halt" });
+    const again = await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { killSwitch: true, killSwitchReason: "test halt" });
     expect(again.running).toBe(true);
     expect(again.killSwitchReason).toBe("test halt");
-    expect(getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1").running).toBe(true);
+    expect((await getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1")).running).toBe(true);
   });
 
-  it("ordersToday rolls to 0 when the stored date is not today", () => {
+  it("ordersToday rolls to 0 when the stored date is not today", async () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
     agent.ensureTables();
@@ -308,7 +308,7 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
       JSON.stringify({ running: true, ordersToday: 7, ordersDate: "2000-01-01" }),
       "2000-01-01T00:00:00.000Z"
     );
-    const state = getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1");
+    const state = await getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1");
     expect(state.ordersToday).toBe(0);
     expect(state.ordersDate).toBe(new Date().toISOString().slice(0, 10));
     expect(state.running).toBe(true);

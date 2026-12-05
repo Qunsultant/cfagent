@@ -55,16 +55,16 @@ const TABLE_ADAPTERS: Array<[string, () => OrchestratorTablePorts]> = [
 
 for (const [name, make] of TABLE_ADAPTERS) {
   describe(`conformance 4d [${name}]: AutopilotStatePort`, () => {
-    it("ensure is idempotent; missing key reads null; put/get round-trips and overwrites", () => {
+    it("ensure is idempotent; missing key reads null; put/get round-trips and overwrites", async () => {
       const p = make();
-      p.autopilot.ensureSchema();
-      p.autopilot.ensureSchema();
-      expect(p.autopilot.getValue("k")).toBeNull();
-      p.autopilot.putValue("k", "v1", T0);
-      expect(p.autopilot.getValue("k")).toBe("v1");
-      p.autopilot.putValue("k", "v2", T1);
-      expect(p.autopilot.getValue("k")).toBe("v2");
-      expect(p.autopilot.getValue("other")).toBeNull();
+      await p.autopilot.ensureSchema();
+      await p.autopilot.ensureSchema();
+      expect(await p.autopilot.getValue("k")).toBeNull();
+      await p.autopilot.putValue("k", "v1", T0);
+      expect(await p.autopilot.getValue("k")).toBe("v1");
+      await p.autopilot.putValue("k", "v2", T1);
+      expect(await p.autopilot.getValue("k")).toBe("v2");
+      expect(await p.autopilot.getValue("other")).toBeNull();
     });
   });
 
@@ -93,26 +93,26 @@ for (const [name, make] of TABLE_ADAPTERS) {
       createdAt,
     });
 
-    it("insert + listRecent returns the projection newest-first with 0/1 flags", () => {
+    it("insert + listRecent returns the projection newest-first with 0/1 flags", async () => {
       const p = make();
-      p.verdicts.ensureSchema();
-      p.verdicts.insertVerdict(verdict("v1", T0));
-      p.verdicts.insertVerdict(verdict("v2", T1, "MSFT"));
-      const rows = p.verdicts.listRecent(25);
+      await p.verdicts.ensureSchema();
+      await p.verdicts.insertVerdict(verdict("v1", T0));
+      await p.verdicts.insertVerdict(verdict("v2", T1, "MSFT"));
+      const rows = await p.verdicts.listRecent(25);
       expect(rows.map((r) => r.id)).toEqual(["v2", "v1"]);
       expect(rows[0].dry_run).toBe(1);
       expect(rows[0].passed).toBe(1);
       expect(rows[0].execution_allowed).toBe(0);
       expect(rows[0].requires_approval).toBe(1);
       expect(rows[0].signature).toBe("sig-v2");
-      expect(p.verdicts.listRecent(1)).toHaveLength(1);
+      expect(await p.verdicts.listRecent(1)).toHaveLength(1);
     });
 
-    it("a duplicate verdict id throws (insert-or-throw, D-E.1)", () => {
+    it("a duplicate verdict id throws (insert-or-throw, D-E.1)", async () => {
       const p = make();
-      p.verdicts.ensureSchema();
-      p.verdicts.insertVerdict(verdict("v1", T0));
-      expect(() => p.verdicts.insertVerdict(verdict("v1", T1))).toThrow();
+      await p.verdicts.ensureSchema();
+      await p.verdicts.insertVerdict(verdict("v1", T0));
+      await expect(p.verdicts.insertVerdict(verdict("v1", T1))).rejects.toThrow();
     });
   });
 

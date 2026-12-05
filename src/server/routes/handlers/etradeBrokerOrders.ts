@@ -164,7 +164,7 @@ export async function completeEtradeOrderPreview(args: {
       orderId: preview.orderId,
       error: policyErr instanceof Error ? policyErr.message : String(policyErr),
     });
-    if (ctx.getAutopilotState().running) {
+    if ((await ctx.getAutopilotState()).running) {
       return Response.json(
         { error: "Autopilot policy check could not be completed; refusing to preview while autopilot is running." },
         { status: 503 }
@@ -305,7 +305,7 @@ export async function completeEtradeOrderExecution(args: {
         authorizerDid: userDid,
         updatedAt: new Date().toISOString(),
       });
-      ctx.incrementAutopilotOrdersToday();
+      await ctx.incrementAutopilotOrdersToday();
     }
   } else {
     result = await executor.executeOrder(orderId, userDid, decision);
