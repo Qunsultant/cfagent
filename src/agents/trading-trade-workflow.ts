@@ -22,6 +22,7 @@
  */
 
 import { PortThinkWorkflow } from "../workflows/portThinkWorkflow";
+import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
@@ -56,7 +57,7 @@ export interface TradeApprovalStep {
     name: string,
     options: { type: string; timeout?: string },
   ): Promise<{ payload: TradeApprovalDecision }>;
-  do<T>(name: string, fn: () => Promise<T>): Promise<T>;
+  do<T>(name: string, fn: (ctx: PlatformStepContext) => Promise<T>): Promise<T>;
 }
 
 export type TradeApprovalOutcome =
@@ -193,13 +194,15 @@ export async function runTradeApprovalFlow(
     return { status: "expired", orderId: params.orderId };
   }
   await traceTradeStep(env, params, "await-approval");
-  const result = await step.do("settle-trade", () =>
-    settleThroughApprovalDoor(env, params, decision),
-  );
+  let settleAttempt = 1;
+  const result = await step.do("settle-trade", async (ctx) => {
+    settleAttempt = ctx?.attempt ?? 1;
+    return settleThroughApprovalDoor(env, params, decision);
+  });
   // The completed settlement step is the durable artifact the message
   // references; publish only after it returns.
   await emitBoundary(env, params, "settle-trade");
-  await traceTradeStep(env, params, "settle-trade");
+  await traceTradeStep(env, params, "settle-trade", `attempt ${settleAttempt}`);
   return { status: "settled", orderId: params.orderId, decision: decision.decision, result };
 }
 

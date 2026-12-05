@@ -689,9 +689,9 @@ describe("J1 substrates — DO adapters, queue composition root, workflow flow",
         steps: createBuiltinStepRegistry(),
       },
       {
-        do: async (name, fn) => {
+        do: async (name, configOrFn, maybeFn) => {
           journaled.push(name);
-          return fn();
+          return typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
         },
       },
       { jobId: "dummy", trigger: "scheduled" },

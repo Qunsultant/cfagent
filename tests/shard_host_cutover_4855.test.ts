@@ -174,9 +174,9 @@ function recordingJournal() {
   return {
     names,
     step: {
-      do: async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+      do: async <T>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => {
         names.push(name);
-        return fn();
+        return (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name, count: 1 }, attempt: 1, config: configOrFn } as never));
       },
     },
   };

@@ -190,7 +190,7 @@ function stampedGoalRequest(
 /** A journal that executes the handler (the #4290 recording-journal idiom, without recording). */
 const passthroughJournal = {
   step: {
-    do: async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn(),
+    do: async <T>(_name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn } as never)),
   },
 };
 
