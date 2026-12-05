@@ -671,8 +671,11 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_async_jobs: { layer: ["src/data/doSqliteAsyncJobAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
   mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts", "src/data/schemaComponent/doCatalogue.ts"] },
+  // #7223: migration 0112's CREATE TABLE + indexes live in
+  // d1Catalogue.ts, so it joins the layer (same precedent as
+  // mas_trades).
+  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
+  mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   // #7146: migration 0110's CREATE TABLE + indexes live in
   // d1Catalogue.ts, so it joins the layer (same precedent as
   // mas_opportunity_scans / mas_discovery_runs).

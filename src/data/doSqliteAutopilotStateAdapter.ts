@@ -18,11 +18,11 @@ import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 export class DoSqliteAutopilotStateStore implements AutopilotStatePort {
   constructor(private readonly sql: OrchestratorTableSqlExecutor) {}
 
-  ensureSchema(): void {
+  async ensureSchema(): Promise<void> {
     this.sql.exec(doTableSql("mas_autopilot"));
   }
 
-  getValue(key: string): string | null {
+  async getValue(key: string): Promise<string | null> {
     const rows = executeDoDml<Array<{ value: string }>>(
       DO_DML_CATALOGUE,
       this.sql as never,
@@ -32,7 +32,7 @@ export class DoSqliteAutopilotStateStore implements AutopilotStatePort {
     return rows[0]?.value ?? null;
   }
 
-  putValue(key: string, value: string, updatedAt: string): void {
+  async putValue(key: string, value: string, updatedAt: string): Promise<void> {
     executeDoDml(
       DO_DML_CATALOGUE,
       this.sql as never,

@@ -115,8 +115,8 @@ describe("Issue #5061 — autopilot verdict trend", () => {
       ensureTables: () => ({}),
       env: {} as any,
       audit: () => {},
-      getAutopilotState: () => ({ running: true, killSwitch: false }),
-      writeAutopilotState: () => ({}),
+      getAutopilotState: async () => ({ running: true, killSwitch: false }),
+      writeAutopilotState: async () => ({}),
       evaluateAndRecordAutopilotVerdict: async () => {
         throw new Error("not used");
       },
