@@ -23,6 +23,7 @@ import { invalidateSessionCache } from "../../security/sessionCache";
 import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
+import { handleContractApiRoutes } from "../../api/honoAdapter";
 import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
 import { handlePlatformAdminWorkerRoutes } from "./platformAdminApi";
@@ -178,6 +179,14 @@ export async function handleCoreLateRoutes(
       // Unreachable in practice: the docs app claims every GET /api/docs.
       return docsResponse ?? new Response("Not found", { status: 404 });
     }
+
+    // Issue #1024 P2 — the one Hono adapter claims its mounted
+    // routes before the generic /api/* fallthrough to the DO:
+    // contract routes run in the Worker behind the adapter. The
+    // mount returns null for any path no contract route defines,
+    // so the dispatch falls through exactly as today.
+    const contractResponse = await handleContractApiRoutes(request, env, path);
+    if (contractResponse) return contractResponse;
 
     // Issue #6731 — the Opportunity Hunt Hono app (Worker) claims the
     // hunt paths before the generic /api/* fallthrough to the DO: the

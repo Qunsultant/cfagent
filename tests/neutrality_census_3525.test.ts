@@ -3203,6 +3203,23 @@ const BASELINE: Array<[string, string, number]> = [
   // 1590/12792 -> 1592/12794.
   ["src/api/platformDocsApp.ts", "etrade", 1],
   ["docs/architecture/application/api-domains.md", "etrade", 1],
+  // Baseline update (#1024 P2, 2026-12-04): the CTO lane's Technology
+  // platform doc (`docs/agentic-org/platforms-cto.md`, landed with this
+  // PR) names the non-SupraHub products the lane consumes — the
+  // brokerage provider and the market-data complement — dispositioned
+  // INTEGRATION, a platform doc naming the providers it covers (the
+  // #3866 lifecycle-doc precedent: baselined, not edited from the
+  // approving lane's doc). 2 new rows (platforms-cto.md etrade 1 /
+  // yahoo 1). Totals move 1593/12800 -> 1595/12802.
+  ["docs/agentic-org/platforms-cto.md", "etrade", 1],
+  ["docs/agentic-org/platforms-cto.md", "yahoo", 1],
+  // Baseline update (#1024 P2, 2026-12-05): the API model/stack doc
+  // (`docs/architecture/application/api-model-stack.md`, landed with this
+  // PR) names the `/api/etrade` route prefix in its Trading & brokerage
+  // family row — route inventory data, not platform framing (the #6801
+  // api-domains.md precedent); disposition INTEGRATION. 1 new row
+  // (api-model-stack.md etrade 1). Totals move 1595/12802 -> 1596/12803.
+  ["docs/architecture/application/api-model-stack.md", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

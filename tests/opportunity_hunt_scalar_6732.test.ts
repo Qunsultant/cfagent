@@ -42,7 +42,7 @@ import {
 import { handleCoreLateRoutes } from "../src/server/routes/core";
 import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "../src/security/openapiSpec";
 
-const CALLER = { userLogin: "test-user", principalKind: "session" as const };
+const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 const HUNT_ENV = { AGENT_DB: {} } as never;
 const DOCS_PATH = "/api/opportunity-hunt/docs";
 

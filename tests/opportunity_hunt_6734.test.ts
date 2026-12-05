@@ -81,7 +81,7 @@ import { MockD1Database } from "./mock-d1";
 import type { StructuredLogger } from "../src/observability/structuredLogger";
 import type { YahooDailyBar } from "../src/trading/technicals";
 
-const CALLER = { userLogin: "test-user", principalKind: "session" as const };
+const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 const NOW = new Date("2026-11-23T12:00:00.000Z");
 
 function makeLogger() {
