@@ -150,9 +150,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  product_versions) + 40 new FK indexes + FK constraints on the
  *  26 re-created tables (53 REFERENCES). No new overlap (all six
  *  tables and all forty indexes are D1-only). Re-seeded via
- *  computeCombinedUnion. */
+ *  computeCombinedUnion.
+ *  #7146 (migration 0110) re-seeds it: mas_report_confirmations +
+ *  2 indexes. The table already lived in the union via the DO
+ *  plane, so the table count is unchanged at 221; the 2 indexes
+ *  are D1-only (no new overlap), indexes 188 → 190. Re-seeded
+ *  via computeCombinedUnion — this also re-aligns
+ *  mas_report_confirmations to its D1-plane position, which the
+ *  previous hand-merged seed had left at its DO-plane position. */
 export const COMBINED_FIXTURE_SHA256 =
-  "f9de0f73dadbb3fb68be2940b63334902882ddf8aec7f21ad8fa3346dd5eb013";
+  "782b13fb915cdf78e3c8674bf4c940cfe1297bfc643200ca76fc40d789bacf46";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

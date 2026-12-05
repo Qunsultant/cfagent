@@ -381,10 +381,11 @@ function dispatchCtx(agent: any): ReportDispatchDeps {
 }
 
 describe("characterization 4d [module]: report confirmations + settings pair", () => {
-  it("create/get/decide round-trips a confirmation with its report link", () => {
+  it("create/get/decide round-trips a confirmation with its report link", async () => {
     const { agent } = makeAgent();
     const ctx = dispatchCtx(agent);
-    const id = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c" }), "rep_1");
+    // #7146: createReportConfirmation is async (D1-first creation).
+    const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c" }), "rep_1");
     expect(id).toMatch(/^rc_/);
     const row = getReportConfirmation(undefined, undefined, ctx, id);
     expect(row.status).toBe("pending");
@@ -398,7 +399,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     expect(getReportConfirmation(undefined, undefined, ctx, "rc_missing")).toBeNull();
   });
 
-  it("create sweeps pending confirmations older than the TTL, keeps fresh ones", () => {
+  it("create sweeps pending confirmations older than the TTL, keeps fresh ones", async () => {
     const { agent, sql } = makeAgent();
     const ctx = dispatchCtx(agent);
     agent.ensureTables();
@@ -411,7 +412,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
       null
     );
-    const fresh = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "webhook", "{}", null);
+    const fresh = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "webhook", "{}", null);
     expect(getReportConfirmation(undefined, undefined, ctx, "rc_old")).toBeNull();
     expect(getReportConfirmation(undefined, undefined, ctx, fresh)).not.toBeNull();
   });
@@ -432,7 +433,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     // The live row is created FIRST (creation itself sweeps expired
     // pendings); the stale row is inserted afterwards so the ROUTE's
     // expiry path — not the create sweep — is what this pin drives.
-    const live = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }), null);
+    const live = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }), null);
     sql.exec(
       "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at, report_id) VALUES (?, ?, ?, ?, ?, ?)",
       "rc_stale",
@@ -479,7 +480,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       env,
     );
     expect(stored).not.toBeNull();
-    const cid = createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", JSON.stringify({ delivery: { channel: "email" } }), stored!.reportId);
+    const cid = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", JSON.stringify({ delivery: { channel: "email" } }), stored!.reportId);
     const res = await handleReportsRoutes(undefined, undefined, {
         ensureTables: () => agent.ensureTables(),
         env,

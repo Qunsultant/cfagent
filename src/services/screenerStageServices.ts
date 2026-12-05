@@ -53,7 +53,7 @@ import {
   attachTechnicals,
   bindNasdaqUniverseDeps,
   buildAllStocks,
-  DEFAULT_SCREENER_CONFIG,
+  getScreenerConfig,
   DynamicMarketScreener,
   fetchPlatformTechnicalsBatch,
   nasdaqUniverseProviderFromRoute,
@@ -465,7 +465,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       const bySymbol = new Map(allStocks.map((s) => [s.symbol, s]));
       let opportunities = selectStandouts(
         screenResult.stocks,
-        req.maxItems ?? DEFAULT_SCREENER_CONFIG.acquisition.defaultMaxItems,
+        req.maxItems ?? getScreenerConfig(env).acquisition.defaultMaxItems,
       ).map((s) => {
         const opp = toOpportunityStock(s);
         const graded = bySymbol.get(s.symbol);

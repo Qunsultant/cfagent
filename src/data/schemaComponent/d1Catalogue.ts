@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 562 statements. The
+ * Contents: 566 statements. The
  * pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -7106,6 +7106,58 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7146 (Gap 4b) — the report-confirmation holds on D1
+    // (migration 0110). Renumbered from 0109 at rebase: main's 0109
+    // is #6115's D1 referential spine. Same columns as the DO table
+    // mas_report_confirmations (id, kind, payload_json, status,
+    // created_at, decided_at, decided_by, report_id, created_by);
+    // the table starts EMPTY: no rows are seeded, copied, or
+    // backfilled from the DO store — new holds write here
+    // natively via the D1 adapter, and old DO rows stay where
+    // they are, frozen and unread. This is the migration that
+    // clears the live pending-queue 503 ("Could not load the
+    // pending-review queue"): the list route no longer needs a
+    // DO sql handle.
+    code: "schema.d1.mas_report_confirmations.create_table",
+    plane: "d1",
+    table: "mas_report_confirmations",
+    statement: `CREATE TABLE IF NOT EXISTS mas_report_confirmations (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  decided_by TEXT,
+  report_id TEXT,
+  created_by TEXT
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7146 (Gap 4b) — the pending-queue read orders by
+    // created_at newest-first (migration 0110).
+    code: "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
+    plane: "d1",
+    table: "mas_report_confirmations",
+    index: "mas_report_confirmations_created_at_idx",
+    statement: `CREATE INDEX IF NOT EXISTS mas_report_confirmations_created_at_idx ON mas_report_confirmations (created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #7146 (Gap 4b) — the per-report confirmations join
+    // filters by report_id newest-first (migration 0110).
+    code: "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",
+    plane: "d1",
+    table: "mas_report_confirmations",
+    index: "mas_report_confirmations_report_id_idx",
+    statement: `CREATE INDEX IF NOT EXISTS mas_report_confirmations_report_id_idx ON mas_report_confirmations (report_id, created_at DESC)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -7943,10 +7995,17 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "seed.d1.unified_schedules.update_retire_index_refresh_wikipedia",
     "seed.d1.unified_schedules.update_retire_index_refresh_holdings",
   ],
+  // Issue #7146 (Gap 4b) — the report-confirmation holds on D1
+  // (1 table + 2 indexes): 3 statements.
+  110: [
+    "schema.d1.mas_report_confirmations.create_table",
+    "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_created_at_idx",
+    "schema.d1.mas_report_confirmations.create_index_mas_report_confirmations_report_id_idx",
+  ],
 };
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
 
 export interface D1MigrationSqlShape {
   /** Text before the first statement: "\n" or "". */

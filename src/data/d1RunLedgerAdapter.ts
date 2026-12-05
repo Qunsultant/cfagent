@@ -111,4 +111,28 @@ export class D1RunLedgerAdapter {
     return rows.map(toProjectedRow);
   }
 
+  /**
+   * Issue #7146 — one async job by id, tenant-scoped. The status
+   * URL the MCP door returns (GET /api/jobs/{jobId}) reads through
+   * this, never the DO. Returns null when no such job exists in
+   * this tenant (the caller answers 404).
+   */
+  async getAsyncJob(
+    tenantId: string,
+    jobId: string,
+  ): Promise<ProjectedAsyncJobRow | null> {
+    await this.ensure();
+    const rows = await this.db
+      .select()
+      .from(agentAsyncJobs)
+      .where(
+        and(
+          eq(agentAsyncJobs.tenantId, tenantId),
+          eq(agentAsyncJobs.jobId, jobId),
+        ),
+      )
+      .limit(1);
+    return rows.length === 0 ? null : toProjectedRow(rows[0]);
+  }
+
 }
