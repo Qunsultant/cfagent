@@ -8351,6 +8351,161 @@
         }
       ],
       "constraints": {}
+    },
+    "mas_autopilot": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_policy_verdicts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "quantity",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "notional",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "dry_run",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "passed",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "execution_allowed",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "requires_approval",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "binding_rule",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "detail",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "limits_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "projections_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "findings_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "signature",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "signing_key_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposer_did",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "authorizer_did",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_type",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "account_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "binding_scope",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "binding_source",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
@@ -9549,6 +9704,13 @@
       "table": "mas_trades",
       "columns": [
         "status",
+        "created_at DESC"
+      ],
+      "unique": false
+    },
+    "idx_mas_policy_verdicts_created": {
+      "table": "mas_policy_verdicts",
+      "columns": [
         "created_at DESC"
       ],
       "unique": false

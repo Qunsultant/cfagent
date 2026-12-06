@@ -257,11 +257,13 @@ describe("4d family census: writer sets", () => {
     // doIndexSql. The writer set is the adapter + the
     // statement's home.
     expect(writerSet("mas_autopilot")).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
       "src/data/schemaComponent/doDmlEntries.ts",
     ]);
     expect(writerSet("mas_policy_verdicts")).toEqual([
       "src/data/doSqlitePolicyVerdictAdapter.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
     // #7146 (Gap 4b): migration 0110 moved mas_report_confirmations
