@@ -96,9 +96,16 @@ async function isDlqOperator(env: unknown, login: string | null): Promise<boolea
 function sendersFromEnv(env: unknown): Record<string, ReplaySender> {
   const bindings = env as Record<string, { send?: (body: unknown) => Promise<void> } | undefined>;
   const senders: Record<string, ReplaySender> = {};
-  for (const queue of ["screener-events", "screener-events-delivery"]) {
-    const binding = bindings[queue === "screener-events" ? "SCREENER_EVENTS" : "SCREENER_EVENTS_DELIVERY"];
-    const send = binding?.send;
+  // Issue #7156 — job-pipeline-events is a replay source too: a
+  // managed webhook delivery that dead-lettered (no consumer yet)
+  // re-drives to the same queue once its consumer lands.
+  const queueBindings: Record<string, string> = {
+    "screener-events": "SCREENER_EVENTS",
+    "screener-events-delivery": "SCREENER_EVENTS_DELIVERY",
+    "job-pipeline-events": "JOB_PIPELINE_EVENTS",
+  };
+  for (const [queue, bindingName] of Object.entries(queueBindings)) {
+    const send = bindings[bindingName]?.send;
     if (typeof send === "function") senders[queue] = { send };
   }
   return senders;

@@ -331,6 +331,15 @@
  * resolver is its lookup plus the fail-hard refusal for unmapped,
  * empty, or ambiguous kinds). Disposition: CANONICAL — one question,
  * one home.
+ * Issue #7156 (2026-12-06) moves the baseline 646 → 648 with TWO new
+ * rows: `resolveWebhookEndpoint` and `resolveWebhookEndpointSecret`
+ * (`src/config/webhookEndpoints.ts`, standalone, CANONICAL) — the
+ * single home for NEW questions no existing resolver answers (which
+ * registered managed-webhook endpoint an id names, and which Worker
+ * secret verifies it; the registry itself is data,
+ * `config/webhook-endpoints.json`, and the resolvers are its lookup
+ * plus the fail-closed missing-secret refusal). Disposition:
+ * CANONICAL — one registry, one reader.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -636,6 +645,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/vocabulary.ts", "resolveJobSubset", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveProviderDataset", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveValue", "standalone", 1, "CANONICAL"],
+  ["src/config/webhookEndpoints.ts", "resolveWebhookEndpoint", "standalone", 1, "CANONICAL"],
+  ["src/config/webhookEndpoints.ts", "resolveWebhookEndpointSecret", "standalone", 1, "CANONICAL"],
   ["src/config/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
   ["src/data/auditPolicyPorts.ts", "resolveAuditPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUnlimitedFreeGrantUpdate", "standalone", 1, "CANONICAL"],
@@ -1505,9 +1516,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #7221 adds resolveTradesInMemoryEnabled; #7223 adds resolveInMemoryMode.
     //  #5781 adds ONE new row (`resolveStepExecutionConfig`, the platform-wide
     //  per-step config resolver replacing the payment-only mapping): 645 → 646.
-    //  Implied copies at the seeded total: 646 − 318 = 328 … 646 − 283 = 363.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(328);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(363);
+    //  #7156 adds TWO new rows (`resolveWebhookEndpoint` +
+    //  `resolveWebhookEndpointSecret`, the managed-webhook registry reader):
+    //  646 → 648.
+    //  Implied copies at the seeded total: 648 − 318 = 330 … 648 − 283 = 365.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(330);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(365);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1568,12 +1582,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(646);
+    expect(baselineTotal).toBe(648);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(612); // #7221 + #7223 + #5781 rows
+    expect(byKind.get("standalone")).toBe(614); // #7221 + #7223 + #5781 + #7156 rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

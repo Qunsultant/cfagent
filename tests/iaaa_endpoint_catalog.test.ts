@@ -40,7 +40,8 @@ describe("API endpoint catalog", () => {
     // Issue #7056 (G2): 145 + 38 Worker-prefix-router entries (29
     // explorer routes + 9 schema/etrade/market-data routes). A route
     // addition updates this count deliberately, with its inventory.
-    expect(API_ENDPOINT_CATALOG.length).toBe(183);
+    // Issue #7156 adds the managed webhook route — 183 → 184.
+    expect(API_ENDPOINT_CATALOG.length).toBe(184);
     const seen = new Map<string, string>();
     for (const e of API_ENDPOINT_CATALOG) {
       expect(e.method).toBeTruthy();

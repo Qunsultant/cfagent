@@ -82,6 +82,18 @@ while in-flight carriage remains SupraQue's. A schedule or event that enters
 through SupraVia still needs a registered job/definition (SupraReg) and a
 SupraWho context where acting identity is required.
 
+### Managed webhook ingress
+
+External webhooks enter through one managed door (#7156):
+`POST /api/webhooks/:endpointId`. The endpoint is registered data
+(`config/webhook-endpoints.json`, read by `src/config/webhookEndpoints.ts`):
+it names the Worker secret that verifies it, the event types it may carry,
+its consumer family, and its body/timestamp/replay/throttle limits. Ingress
+verifies the HMAC signature fail-closed before parsing, validates the
+registered event type and timestamp window, claims the replay nonce, records
+the receipt, and hands a claim-check envelope to SupraQue. Every refusal is
+coded by name; an unverified or unregistered event is never queued.
+
 ## 3. Landed vs open
 
 **Landed on main:**
@@ -92,6 +104,8 @@ SupraWho context where acting identity is required.
 - Mesh/chat/MCP doors for stock/options screens, Stock Copilot, stage
   control, config, and payments budget reads, dispatching into existing
   engine/capability surfaces.
+- Managed webhook ingress (#7156): registered endpoints, fail-closed
+  verification, receipt records, and SupraQue delivery with DLQ/replay.
 
 **Open:**
 
@@ -155,6 +169,7 @@ that reader's validation, not copied into this document as a second list.
 | Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts` |
 | MCP/API doors | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts` |
 | Schedule/event doors | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required | `supratik.md`, `JOB_RUN_TRIGGERS` |
+| Managed webhook ingress | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156 |
 | Route-gap retirement surface | #6916 reports/run details; #6917 job definitions/controls; #6918 research/screening/adaptation; #6919 options reads; #6922 maintenance; #6923 misc; #6942 broker order drafts read — open | #6924 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
