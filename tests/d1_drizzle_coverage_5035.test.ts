@@ -5,22 +5,81 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getTableName } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/sqlite-core";
 import * as drizzleSchema from "../src/data/drizzleSchema";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
+import {
+  D1_CATALOGUE_ENTRIES,
+  D1_MIGRATION_CODES,
+} from "../src/data/schemaComponent/d1Catalogue";
+
+function getDrizzleTables(): Map<string, unknown> {
+  const tables = new Map<string, unknown>();
+  for (const value of Object.values(drizzleSchema)) {
+    if (value && typeof value === "object") {
+      try {
+        tables.set(getTableName(value as never), value);
+      } catch {
+        // Ignore non-table exports.
+      }
+    }
+  }
+  return tables;
+}
+
+function getCreateTableColumns(statement: string): string[] {
+  const match = statement.match(
+    /CREATE TABLE(?:\s+IF NOT EXISTS)?\s+[a-zA-Z0-9_]+\s*\(([\s\S]*)\)/i,
+  );
+  if (!match) return [];
+
+  const definitions: string[] = [];
+  let depth = 0;
+  let quote: "'" | '"' | "`" | null = null;
+  let current = "";
+  const body = match[1];
+  for (let index = 0; index < body.length; index += 1) {
+    const character = body[index];
+    if (quote) {
+      current += character;
+      if (character === quote) {
+        if (body[index + 1] === quote) {
+          current += body[index + 1];
+          index += 1;
+        } else {
+          quote = null;
+        }
+      }
+    } else if (character === "'" || character === '"' || character === "`") {
+      quote = character;
+      current += character;
+    } else if (character === "(") {
+      depth += 1;
+      current += character;
+    } else if (character === ")") {
+      depth -= 1;
+      if (depth < 0) break;
+      current += character;
+    } else if (character === "," && depth === 0) {
+      definitions.push(current.trim());
+      current = "";
+    } else {
+      current += character;
+    }
+  }
+  if (current.trim()) definitions.push(current.trim());
+
+  return definitions
+    .filter((definition) => !/^(PRIMARY KEY|UNIQUE|FOREIGN KEY|CHECK|CONSTRAINT)\b/i.test(definition))
+    .map((definition) => {
+      const column = definition.match(/^(?:"([^"]+)"|`([^`]+)`|([a-zA-Z0-9_]+))/);
+      return column?.[1] ?? column?.[2] ?? column?.[3] ?? "";
+    })
+    .filter(Boolean);
+}
 
 describe("#5035 D1 Drizzle coverage and table map", () => {
   it("D-3: every CREATE TABLE in D1_CATALOGUE_ENTRIES has a Drizzle sqliteTable definition", () => {
-    const drizzleByTable = new Map<string, string>();
-    for (const [exportName, val] of Object.entries(drizzleSchema)) {
-      if (val && typeof val === "object") {
-        try {
-          const tableName = getTableName(val as never);
-          if (tableName) drizzleByTable.set(tableName, exportName);
-        } catch {
-          // non-table export
-        }
-      }
-    }
+    const drizzleByTable = getDrizzleTables();
 
     const d1Tables = new Set<string>();
     for (const entry of D1_CATALOGUE_ENTRIES) {
@@ -31,6 +90,23 @@ describe("#5035 D1 Drizzle coverage and table map", () => {
     const missing = [...d1Tables].filter((t) => !drizzleByTable.has(t)).sort();
     expect(missing).toEqual([]);
     expect(d1Tables.size).toBeGreaterThanOrEqual(101);
+  });
+
+  it("D-12: migration 0114 Drizzle columns match the D1 catalogue", () => {
+    const drizzleByTable = getDrizzleTables();
+    const migrationCodes = new Set(D1_MIGRATION_CODES[114] ?? []);
+    const entries = D1_CATALOGUE_ENTRIES.filter(
+      (entry) => migrationCodes.has(entry.code) && entry.table,
+    );
+
+    for (const entry of entries) {
+      const table = drizzleByTable.get(entry.table!);
+      expect(table, `Drizzle mapping for ${entry.table}`).toBeDefined();
+      const mappedColumns = getTableConfig(table as never).columns.map((column) => column.name);
+      expect(mappedColumns, `columns for ${entry.table}`).toEqual(
+        getCreateTableColumns(entry.statement),
+      );
+    }
   });
 
   it("D-11: resolves Drizzle exports cleanly from drizzleSchema.ts", () => {
