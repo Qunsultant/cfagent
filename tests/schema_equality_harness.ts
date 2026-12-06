@@ -173,7 +173,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  index are D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "eef286eddd9a376ba4a01ac4ed48f0abbce1b4dc34b2aeac32e9a82c504b578f";
+  "bc09238b77c64c59aff634c4dded50027e96f690ee0f54a1d26d9756a7b6ae06";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

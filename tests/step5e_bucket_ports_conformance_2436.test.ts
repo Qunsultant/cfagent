@@ -250,7 +250,7 @@ function memoryComposition(): Composition {
 
 /**
  * Issue #7195 (#6803 DO-exit): the D1 composition — claims on
- * the D1 ClaimPort (migration 0110 `iaaa_claims`), bucket Kvs
+ * the D1 ClaimPort (migration 0113 `iaaa_claims`), bucket Kvs
  * on the DO fake. The claim tests prove the D1 ClaimPort
  * honors the same three-outcome contract as the DO and
  * in-memory adapters; the registry-dispatch test proves the

@@ -803,14 +803,14 @@ export const iaaaUserQuotas = sqliteTable(
 
 /**
  * Issue #7195 (#6803 DO-exit slice) — the atomic claim store
- * on D1 (migration 0110). Grain: one row per (bucket, key).
+ * on D1 (migration 0113). Grain: one row per (bucket, key).
  * The claim is a single-flight lock, not token storage: `value`
  * is the holder's marker, `expiresAtMs` the claim deadline
  * (UTC ms). An expired claim is treated as no claim. The
  * PRIMARY KEY makes a single INSERT ... ON CONFLICT DO NOTHING
  * atomic, and the D1 ClaimPort's single batch() serializes
  * the read-modify-write. Column names match
- * migration 0110 exactly; the test pins the two together.
+ * migration 0113 exactly; the test pins the two together.
  */
 export const iaaaClaims = sqliteTable(
   "iaaa_claims",
@@ -825,11 +825,11 @@ export const iaaaClaims = sqliteTable(
 
 /**
  * Issue #7195 (#6803 DO-exit slice) — the user email
- * destination store on D1 (migration 0110). Grain: one row per
+ * destination store on D1 (migration 0113). Grain: one row per
  * user login. The columns carry the record the KvLike store
  * produces (email, updated_at_ms, updated_by) so the table is
  * queryable without parsing JSON. Column names match
- * migration 0110 exactly; the test pins the two together.
+ * migration 0113 exactly; the test pins the two together.
  */
 export const iaaaUserEmailDestinations = sqliteTable(
   "iaaa_user_email_destinations",

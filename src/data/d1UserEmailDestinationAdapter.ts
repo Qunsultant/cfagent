@@ -1,6 +1,6 @@
 /**
  * Issue #7195 (#6803 DO-exit slice) — the user email
- * destination store on D1 (migration 0110, table
+ * destination store on D1 (migration 0113, table
  * `iaaa_user_email_destinations`).
  *
  * The destination a user set for delivery paths (see
@@ -27,7 +27,7 @@ import { eq } from "drizzle-orm";
 import { iaaaUserEmailDestinations } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0110_DO_EXIT,
+  MIGRATION_0113_DO_EXIT,
   type MigrationDb,
 } from "./migrationRunner";
 import type { KvLike } from "../security/kvResilience";
@@ -55,12 +55,12 @@ export function createD1UserEmailDestinationDb(
   });
 }
 
-/** Idempotent schema-ensure: applies migration 0110 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0113 if unapplied. */
 export async function ensureIaaaUserEmailDestinationsSchema(
   db: IaaaUserEmailDestinationsDb,
 ): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0110_DO_EXIT,
+    MIGRATION_0113_DO_EXIT,
   ]);
 }
 

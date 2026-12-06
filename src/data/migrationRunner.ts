@@ -2119,6 +2119,8 @@ export const MIGRATION_0112_AUTOPILOT_HOME: DataMigration = {
   name: "0112_autopilot_home",
   sql: d1MigrationSql(112),
 };
+
+/**
  * Migration 0113 — the DO-exit slice on D1 (#7195,
  * #6803 slice 8; renumbered from 0110 at rebase — main took
  * 0110/0111/0112 while this branch was built). Clean-slate cutover with zero historical

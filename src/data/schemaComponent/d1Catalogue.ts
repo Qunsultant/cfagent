@@ -7307,7 +7307,7 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
-];
+  {
     // Issue #7195 (#6803 DO-exit slice) — the user email
     // destination store on D1 (migration 0113). One row per
     // user login; the destination a user set for delivery
