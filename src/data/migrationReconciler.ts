@@ -44,6 +44,17 @@
  * Runs under the caller's `PRAGMA foreign_keys = OFF` session (the
  * migration runner sets it before invoking this module); this module
  * never issues the pragma itself.
+ *
+ * #7296 — empty-shell convergence: a partial 0109 apply under the old
+ * (pre-#7245) runner left production with `agent_referral_codes` in
+ * its pre-0109 shape while `agent_referral_codes_legacy` also exists
+ * — a state the migration cannot produce (the live table was
+ * re-created as an empty shell after its rename). The reconciler now
+ * converges exactly that state: a live table in a non-0109 shape
+ * with a legacy table present AND zero rows is dropped before its
+ * 0109 re-create, so the verbatim copy restores the rows from legacy
+ * and the legacy drop completes the table. A non-empty live table
+ * still fails closed — the guard never weakens.
  */
 import { sql } from "drizzle-orm";
 import { D1_CATALOGUE, D1_MIGRATION_CODES } from "./schemaComponent/d1Catalogue";
@@ -58,6 +69,12 @@ export interface ReferentialSpineReconcileSummary {
   copiesRun: number;
   legacyDropped: number;
   indexesCreated: number;
+  /**
+   * #7296 — empty live shells dropped before their 0109 re-create:
+   * a live table in a non-0109 shape with a legacy table present
+   * and zero rows is a re-created shell, not a second truth.
+   */
+  emptyShellsDropped: number;
   /** Entries whose effect was already present (nothing ran for them). */
   alreadyComplete: number;
 }
@@ -157,6 +174,7 @@ export async function reconcileReferentialSpine(
     copiesRun: 0,
     legacyDropped: 0,
     indexesCreated: 0,
+    emptyShellsDropped: 0,
     alreadyComplete: 0,
   };
   // The 0109 CREATE per re-created table, for the rename guard's shape
@@ -200,6 +218,28 @@ export async function reconcileReferentialSpine(
       // catalogue CREATE — the rename has not run for this table yet;
       // the rename entry above runs first in catalogue order, so by
       // the time this entry is reached the live table is gone).
+      //
+      // #7296 — empty-shell convergence: a live table in a non-0109
+      // shape with a legacy table present is a state this migration
+      // cannot produce, and the guard below fails closed on it —
+      // UNLESS the live table is EMPTY. An empty live table holds no
+      // truth: it is a shell re-created after the rename (the legacy
+      // table holds the rows), so dropping it loses nothing and lets
+      // the 0109 create + verbatim copy + legacy drop converge the
+      // table deterministically. A NON-empty live table still throws
+      // below: two live copies is a human disposition, never a guess.
+      const shell = await readSchema(db);
+      const shellLive = shell.tables.get(table);
+      if (
+        shellLive !== undefined &&
+        normalizeSql(shellLive) !== normalizeSql(statement) &&
+        shell.tables.has(`${table}_legacy`) &&
+        (await tableRowCount(db, table)) === 0
+      ) {
+        assertIdentifier(table, "table");
+        await db.run(sql.raw(`DROP TABLE ${table}`));
+        summary.emptyShellsDropped += 1;
+      }
       const ran = await applyWhen(
         db,
         statement,
@@ -217,6 +257,10 @@ export async function reconcileReferentialSpine(
           // a rename ran after this table was re-created — prior churn
           // or manual intervention, never the 0109 order itself: every
           // FK target's rename precedes its dependents' creates.)
+          // #7296: an EMPTY live table never reaches this throw — the
+          // shell-drop above converges it first. Reaching here means
+          // the live table holds rows: two live copies, human
+          // disposition, never a guess.
           if (schema.tables.has(`${table}_legacy`)) {
             throw new Error(
               `migrationReconciler: table "${table}" exists in its pre-0109 shape while "${table}_legacy" also exists — refusing to guess which copy is the truth.`,
