@@ -295,7 +295,7 @@ These are independent architecture views, not separate deployables. Cross-view c
 
 **Boundary:** Keep a cohesive modular monolith at the Worker application boundary: channel controllers call use-case services; use cases call domain policy and narrow persistence/provider ports; adapters own Cloudflare and vendor SDK details. Synchronous execution is bounded and returns either a complete result or a durable run reference. Workflows coordinate long-lived cases without becoming a second domain layer.
 
-**Platform and quality:** Worker modules, D1, Queue, Workflow, and R2 are selected per use case. Cohesion, correctness, idempotency, debuggability, testability, and evolvability are protected by module/import boundaries, contract tests, failure-injection tests, and explicit budgets. Reuse existing TypeScript, Hono/Zod, Drizzle, and Vitest capabilities when present and supported; do not introduce a second router, ORM, validation framework, or dependency-injection container.
+**Platform and quality:** Worker modules, D1, Queue, Workflow, and R2 are selected per use case. Cohesion, correctness, idempotency, debuggability, testability, and evolvability are protected by module/import boundaries, contract tests, failure-injection tests, and explicit budgets. Reuse existing TypeScript, Hono/Zod, Drizzle, and Vitest capabilities when present and supported; do not introduce a second router, ORM, validation framework, or dependency-injection container. The owning docs are the [API model and stack](../application/api-model-stack.md) (one schema, one door, one docs page), the [API adapter contract](../application/api-adapter-contract.md), the [API/MCP](../application/api-mcp.md) view, and the [supraway](../../supra/supraway.md) for building APIs, MCPs, services, and routes.
 
 #### 5.4.4 Agentic architecture
 
@@ -355,7 +355,7 @@ These are independent architecture views, not separate deployables. Cross-view c
 
 **Boundary:** One correlation context links request, user/tenant-safe identifiers, task/run, Queue, Workflow, provider, and terminal outcome. Apply cross-cutting concerns at composition boundaries: structured/redacted logging, metrics, tracing, coded errors/outcomes, externalized configuration, authorization, idempotency, and transaction boundaries. Keep audit evidence distinct from diagnostic telemetry; apply retention and cardinality controls.
 
-**Platform and quality:** Reuse the existing OTel dependencies, structured logger, outcome catalog/aspects, and Analytics Engine where configured; verify actual OTLP export and downstream alerting. Observability, analyzability, inspectability, debuggability, failure transparency, and operability require end-to-end trace tests, dashboard/alert checks, redaction tests, and runbook exercises. An OTel Collector is an optional FOSS export gateway outside the Worker runtime if a measured routing/processing gap exists; it must not duplicate the existing logger or replace the audit funnel.
+**Platform and quality:** Reuse the existing OTel dependencies, structured logger, outcome catalog/aspects, and Analytics Engine where configured; verify actual OTLP export and downstream alerting. Observability, analyzability, inspectability, debuggability, failure transparency, and operability require end-to-end trace tests, dashboard/alert checks, redaction tests, and runbook exercises. An OTel Collector is an optional FOSS export gateway outside the Worker runtime if a measured routing/processing gap exists; it must not duplicate the existing logger or replace the audit funnel. The owning docs are [OBSERVABILITY](../../OBSERVABILITY.md) and the [Grafana Cloud OTLP](../observability/grafana-cloud-otlp-5164.md) setup; the AOP implementation is the [cross-cutting aspects](../code/14-cross-cutting-aspects.md) inventory.
 
 #### 5.4.14 Operational architecture
 
@@ -379,7 +379,7 @@ These are independent architecture views, not separate deployables. Cross-view c
 
 **Boundary:** Keep domain code cohesive and deterministic; use SOLID/GRASP selectively, explicit ports, narrow interfaces, versioned schemas, a composition root, and tests at module/contract/integration boundaries. Platform APIs are isolated in adapters. Avoid broad shared utilities, cyclic dependencies, layer bypasses, and one-class-per-capability DOs without a runtime reason.
 
-**Platform and quality:** TypeScript, existing test/build tooling, Worker/workerd tests, CI, and repository import conventions provide enforcement. Modularity, simplicity, understandability, analyzability, debuggability, maintainability, modifiability, reusability, orthogonality, testability, and reproducibility are evidenced by dependency-boundary checks, focused tests, reproducible builds, and reviewable changes. FOSS additions must pass section 5.4.16.
+**Platform and quality:** TypeScript, existing test/build tooling, Worker/workerd tests, CI, and repository import conventions provide enforcement. Modularity, simplicity, understandability, analyzability, debuggability, maintainability, modifiability, reusability, orthogonality, testability, and reproducibility are evidenced by dependency-boundary checks, focused tests, reproducible builds, and reviewable changes. FOSS additions must pass section 5.4.16. The operational home for code standards is [docs/architecture/code/](../code/README.md) (01–15 + README); the design bar is [12-design-principles](../code/12-design-principles.md) (SOLID, GRASP, GoF, 15-factor) and the AOP inventory is [14-cross-cutting-aspects](../code/14-cross-cutting-aspects.md).
 
 #### 5.4.18 Sustainability and resource efficiency
 
@@ -500,7 +500,7 @@ Logical platforms may share deployments and runtime components. Owners below gov
 
 ### 7.4 Architecture-dimension crosswalk to SupraHub and SupraStack
 
-This table ties each independently documented view in section 5.4 to the Supra capability boundary and accountable platform. Cross-cutting capabilities intentionally recur: SupraSec guards all; SupraLin observes/records all; SupraAud independently evaluates relevant outcomes; SupraFlo executes durable jobs.
+This table ties each independently documented view in section 5.4 to the Supra capability boundary and accountable platform. The hub and capability definition is [SupraHub](../../supra/suprahub.md). Cross-cutting capabilities intentionally recur: SupraSec guards all; SupraLin observes/records all; SupraAud independently evaluates relevant outcomes; SupraFlo executes durable jobs.
 
 | Architecture view | SupraHub alignment | SupraStack alignment | Cloudflare / application realization |
 |---|---|---|---|
@@ -788,7 +788,7 @@ The following source paths are the primary evidence locations inspected for this
 | Ticker and WebSocket | `src/agents/ticker-agent.ts`, `src/api/wsRoutes.ts`, `src/server.ts`. |
 | Reports/search/browser/sandbox | `src/agents/report-asset-agent.ts`, `src/agents/aiSearchAgent.ts`, `src/agents/browserAgent.ts`, `src/agents/sandbox-agent.ts`, `src/services/sandboxAgent.ts`. |
 | Client/product surfaces | `src/client/`, including chat, options, trading, quotes, scheduled-job, search, billing, API-key, and agent panels. |
-| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/technology/tech-stack.md`, `docs/agents/product-architecture.md`, `docs/agents/tech-standards.md`, `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`. |
+| Architecture/technology documents | `docs/architecture/enterprise/ADD-guidelines.md`, `docs/architecture/standards/standards.md`, `docs/architecture/code/12-design-principles.md`, `docs/architecture/code/14-cross-cutting-aspects.md`, `docs/architecture/code/README.md`, `docs/technology/tech-stack.md`, `docs/agents/product-architecture.md`, `docs/agents/tech-standards.md`, `docs/agents/skills.md`, `docs/agentic-org/architecture.md`, `docs/agentic-org/platforms.md`, `docs/architecture/application/api-model-stack.md`, `docs/architecture/application/api-adapter-contract.md`, `docs/architecture/application/api-mcp.md`, `docs/supra/supraway.md`, `docs/supra/suprahub.md`, `docs/OBSERVABILITY.md`, `docs/architecture/observability/grafana-cloud-otlp-5164.md`. |
 
 ### 14.1 Existing guidance and conflict handling
 
