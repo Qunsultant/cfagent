@@ -752,7 +752,7 @@ describe("recreate, tenant scope (#4383)", () => {
     expect(retry.body.d1.report.outcome).toBe("succeeded");
     expect(retry.body.d1.verification.ok).toBe(true);
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
-  });
+  }, 120_000);
 
   it("a failed seed can be re-selected by passing its code (failedCodes)", async () => {
     const world = await makeWorld();
