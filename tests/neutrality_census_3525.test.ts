@@ -839,6 +839,10 @@ function measure(): Map<string, number> {
  * comments naming the platform, and the service type reference).
  * Baseline totals move 1308/10537 -> 1309/10542 (re-based onto
  * c26e0d2c).
+ * Baseline update (#6116): the D1 options schema preserves the E*TRADE
+ * broker default on `mas_trades`, and the D1 discovery source explicitly
+ * selects E*TRADE. These are integration identifiers, not platform framing:
+ * drizzleSchema.ts 7->8 and etradeOptionsEvaluate.ts 29->30.
  * Baseline update (#4896, 2026-11-17): the comparison legs cut
  * over to the comparison workflow host, gated — the gate
  * derivations name the provider they integrate, dispositioned
@@ -1561,7 +1565,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/etradeBrokerScreen.ts", "etrade", 28],
   ["src/server/routes/handlers/etradeOptions.ts", "etrade", 66],
   ["src/server/routes/handlers/etradeOptionsDiscoveryReport.ts", "etrade", 4],
-  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "etrade", 29],
+  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "etrade", 30],
   ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "nasdaq", 1],
   ["src/server/routes/handlers/etradeOptionsNoView.ts", "etrade", 7],
   ["src/server/routes/handlers/etradeOptionsProfiles.ts", "etrade", 7],
@@ -1786,7 +1790,7 @@ const BASELINE: Array<[string, string, number]> = [
   // (`etrade:token:<env>:<login>`, `ibkr:token:<login>`) and
   // the broker column default name the brokers whose token
   // sets the table stores.
-  ["src/data/drizzleSchema.ts", "etrade", 7],
+  ["src/data/drizzleSchema.ts", "etrade", 8],
   ["src/data/drizzleSchema.ts", "interactive brokers / ibkr", 3],
   // #4431 INTEGRATION: the corrected "Absent row = alpaca" comments
   // name the code default DEFAULT_TENANT_PROVIDERS.
