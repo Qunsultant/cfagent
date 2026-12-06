@@ -27,9 +27,17 @@
  * Nasdaq-100 universe copy, the copy every quotes job reads.
  */
 import type { DataProvider, DataProviderId, IndexId } from "../trading";
-import type { Env } from "../types";
+import type {
+  BrokerOptionChain,
+  BrokerOptionExpireDate,
+  Env,
+} from "../types";
 import type { IndexListStore } from "../data/indexListPorts";
-import type { FeedDatasetStore } from "../data/feedDatasetPorts";
+import type {
+  FeedDatasetArtifact,
+  FeedDatasetStore,
+  FeedOptionsChainRow,
+} from "../data/feedDatasetPorts";
 import type { FeedProviderWiringDeps } from "./feedProviderWiring";
 import { resolveProviderDataset } from "../config/vocabulary";
 import {
@@ -77,6 +85,25 @@ import {
 /** The step names a feed job's configuration references. */
 export const FEED_PULL_STEP = "feed.pull";
 export const FEED_UNIVERSE_STEP = "feed.universe";
+/**
+ * #7245 — the collation step: merges a sharded options-chains
+ * run's per-unit partial artifacts into the ONE merged dataset
+ * artifact (the collate child of a sharded options-chains
+ * definition). Monolith jobs never carry it.
+ */
+export const FEED_COLLATE_STEP = "feed.collate";
+
+/**
+ * #7245 — the static shard keys for an options-chains run:
+ * `s0`..`sN-1` from the configured shard count. Static labels
+ * only: the step partitions the CURRENT universe round-robin
+ * over them (feedShardSymbols), so the definition never
+ * enumerates a universe that changes over time.
+ */
+export function optionsChainsShardKeys(count: number): string[] {
+  const n = Math.max(1, Math.floor(count));
+  return Array.from({ length: n }, (_, i) => `s${i}`);
+}
 
 /**
  * @deprecated #6799 — the standalone Nasdaq-100 universe job is
@@ -440,19 +467,69 @@ export function resolveFeedJob(
 }
 
 /** The raw J1 definition (configuration alone) for one #3530 feed job. */
-export function buildFeedPipelineJobDefinition(def: FeedJobDefinition): unknown {
+export function buildFeedPipelineJobDefinition(
+  def: FeedJobDefinition,
+  // #7245 — the options-chains shard count (the resolved config's
+  // per-job value when the caller has it; absent ⇒ the file
+  // default, 100). Read only for dataset "options-chains".
+  optionsChainsShards?: number,
+): unknown {
+  const root: Record<string, unknown> = {
+    kind: "feed",
+    steps: [{ step: FEED_PULL_STEP, params: { feedJobId: def.id } }],
+    inputs: { sources: [def.sourceId], datasets: [def.dataset] },
+    schedule: {
+      enabled: true,
+      interval: `every ${def.cadenceMinutes} minutes`,
+    },
+  };
+  // #7245 — options-chains ONLY (the three chains sources):
+  // the monolith leg cannot complete inside its 240s bound
+  // (≈40,000 provider calls over 101 symbols, sequential), so
+  // the root fans out over static shard labels and a monolith
+  // collate child merges the units' partial artifacts into the
+  // ONE dataset artifact latestUsable serves. The units run
+  // concurrently under the engine's own fan-out cap
+  // (maxParallelShards, default 4 — stageMaxParallel); the
+  // schedule stays on the root. Every other dataset keeps the
+  // exact flat monolith definition above.
+  if (def.dataset === "options-chains") {
+    const shards = optionsChainsShardKeys(
+      optionsChainsShards ?? FEED_JOB_DEFAULTS.optionsChainsShards,
+    );
+    // The pull step's params carry the same shard list the
+    // processing declares: unitPartitionSymbols falls back to
+    // string entries in ctx.params.shards when the host's
+    // shardsFor read returns none (a definitions store the run
+    // never ensured — the #4065 residency harness reads a
+    // different store than the control executes), so a unit
+    // partitions correctly instead of silently pulling the
+    // whole universe 100 times over. The list is declared once
+    // (processing.shards) and referenced here, never a second
+    // enumeration of the universe.
+    root.steps = [{ step: FEED_PULL_STEP, params: { feedJobId: def.id, shards: [...shards] } }];
+    root.processing = { shards };
+    root.executionMode = { shape: "sharded", concurrency: "parallel" };
+    // The collate child MUST declare its own monolith mode:
+    // a child without one inherits the root's sharded mode
+    // (effectiveMode merges the root mode over the node's), so
+    // the collation would fan out once per shard key — twelve
+    // merges, each pruning the partials the next one still
+    // needs, and latestUsable ending on the last (smallest)
+    // merge. One monolith unit reads the whole byShard hand-off.
+    root.children = [
+      {
+        kind: "feed",
+        steps: [{ step: FEED_COLLATE_STEP, params: { feedJobId: def.id } }],
+        inputs: { sources: [def.sourceId], datasets: [def.dataset] },
+        executionMode: { shape: "monolith", concurrency: "sequential" },
+      },
+    ];
+  }
   return {
     jobId: def.id,
     name: `Feed — ${def.sourceId} ${def.dataset} (${def.universe.label})`,
-    root: {
-      kind: "feed",
-      steps: [{ step: FEED_PULL_STEP, params: { feedJobId: def.id } }],
-      inputs: { sources: [def.sourceId], datasets: [def.dataset] },
-      schedule: {
-        enabled: true,
-        interval: `every ${def.cadenceMinutes} minutes`,
-      },
-    },
+    root,
   };
 }
 
@@ -539,7 +616,15 @@ export function buildAllFeedPipelineJobDefinitions(
         `Feed catalog entry "${entry.jobId}" has no #3530 feed job registered — the catalog and the registry have drifted.`,
       );
     }
-    return buildFeedPipelineJobDefinition(def);
+    // #7245 — an options-chains definition shards over the
+    // resolved per-job count (env > D1 row > file default);
+    // every other dataset keeps its flat monolith definition.
+    return entry.dataset === "options-chains"
+      ? buildFeedPipelineJobDefinition(
+          def,
+          feedJobConfig?.optionsChainsShards(entry.jobId),
+        )
+      : buildFeedPipelineJobDefinition(def);
   });
   return definitions;
 }
@@ -559,9 +644,20 @@ export async function ensureFeedPipelineJobs(
   feedJobConfig?: ResolvedFeedJobConfig,
 ): Promise<string[]> {
   const ensured: string[] = [];
+  // #7245 — one list read, not one read per job: the Data Providers
+  // panel builds a fresh pipeline control per job per door list, so
+  // one GET issues ~700 ensure calls on one binding and the per-job
+  // getDefinition was 16,400 SELECTs (~40s of CPU) per request.
+  // The compare/define logic is unchanged — the map is just the
+  // same rows read once. A concurrent define landing mid-loop is
+  // missed by this snapshot and re-defined, exactly as today's
+  // racing ensures already do.
+  const storedById = new Map(
+    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
+  );
   for (const raw of buildAllFeedPipelineJobDefinitions(env, feedJobConfig)) {
     const jobId = (raw as { jobId: string }).jobId;
-    const existing = await stores.definitions.getDefinition(jobId);
+    const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);
@@ -817,6 +913,86 @@ export function unitPartitionSymbols(
 }
 
 /**
+ * #7245 — merge one symbol's chains rows across sharded units
+ * into the dataset contract's order: rows sorted by symbol,
+ * each row's expiries deduped and ascending, its chains one per
+ * eligible expiry (deduped by selectedExpiry, first wins) in
+ * ascending-expiry order, fetchErrors unioned. Invents no rows:
+ * the merge carries only what the units produced.
+ */
+export function mergeFeedOptionsChainRows(
+  rowsByUnit: readonly (readonly FeedOptionsChainRow[])[],
+): FeedOptionsChainRow[] {
+  const bySymbol = new Map<string, FeedOptionsChainRow>();
+  const expiryMs = (e: BrokerOptionExpireDate): number =>
+    Date.UTC(e.year, e.month - 1, e.day);
+  const chainMs = (c: BrokerOptionChain): number =>
+    c.selectedExpiry ? expiryMs(c.selectedExpiry) : Number.MAX_SAFE_INTEGER;
+  const byExpiry = (e: BrokerOptionExpireDate): string =>
+    `${e.year}-${e.month}-${e.day}`;
+  for (const rows of rowsByUnit) {
+    for (const row of rows) {
+      const existing = bySymbol.get(row.symbol);
+      if (!existing) {
+        bySymbol.set(row.symbol, {
+          symbol: row.symbol,
+          expiries: [...row.expiries],
+          chains: [...row.chains],
+          fetchErrors: [...row.fetchErrors],
+        });
+        continue;
+      }
+      const seenExpiries = new Set(existing.expiries.map(byExpiry));
+      for (const expiry of row.expiries) {
+        if (!seenExpiries.has(byExpiry(expiry))) {
+          seenExpiries.add(byExpiry(expiry));
+          existing.expiries.push(expiry);
+        }
+      }
+      const seenChains = new Set(
+        existing.chains.map((c) =>
+          c.selectedExpiry ? byExpiry(c.selectedExpiry) : "",
+        ),
+      );
+      for (const chain of row.chains) {
+        const key = chain.selectedExpiry ? byExpiry(chain.selectedExpiry) : "";
+        if (!seenChains.has(key)) {
+          seenChains.add(key);
+          existing.chains.push(chain);
+        }
+      }
+      const seenErrors = new Set(existing.fetchErrors);
+      for (const error of row.fetchErrors) {
+        if (!seenErrors.has(error)) {
+          seenErrors.add(error);
+          existing.fetchErrors.push(error);
+        }
+      }
+    }
+  }
+  const merged = [...bySymbol.values()];
+  for (const row of merged) {
+    row.expiries.sort((a, b) => expiryMs(a) - expiryMs(b));
+    row.chains.sort((a, b) => chainMs(a) - chainMs(b));
+  }
+  merged.sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
+  return merged;
+}
+
+/** #7245 — shard keys in run order: `s0`..`sN-1` numerically, any other key lexicographically after. */
+export function sortFeedShardKeys(keys: readonly string[]): string[] {
+  const rank = (key: string): [number, number, string] => {
+    const m = /^s(\d+)$/.exec(key);
+    return m ? [0, Number.parseInt(m[1], 10), key] : [1, 0, key];
+  };
+  return [...keys].sort((a, b) => {
+    const [a0, a1, a2] = rank(a);
+    const [b0, b1, b2] = rank(b);
+    return a0 - b0 || a1 - b1 || (a2 < b2 ? -1 : a2 > b2 ? 1 : 0);
+  });
+}
+
+/**
  * The feed step registry: the J1 built-ins plus the two feed
  * steps. Hosts compose this wherever a pipeline control plane is
  * built for feed work (the ScheduledAgent host, the workflow
@@ -978,6 +1154,37 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       symbols = unitPartitionSymbols(ctx, shards, universeSymbols) ?? undefined;
     }
 
+    // #7245 — an empty partition succeeds TRIVIALLY with zero
+    // counts and NO runner call. Without this, an empty
+    // `symbols: []` falls through to the whole-universe pull
+    // (an empty array is truthy nowhere it matters — the runner
+    // reads it as "no partition"), duplicating the universe in
+    // that unit and blowing the leg bound. The collation reads
+    // the null artifact id as a zero-count unit.
+    if (ctx.shardKey && symbols !== undefined && symbols.length === 0) {
+      return {
+        output: {
+          feedJobId: def.id,
+          sourceId: def.sourceId,
+          dataset: def.dataset,
+          feedRunId: ctx.runId,
+          artifactId: null,
+          status: "completed",
+          requested: 0,
+          received: 0,
+          failed: 0,
+          missingSymbols: [],
+          connector: def.sourceId,
+          connectorVersion: "unversioned",
+          snapshotId: null,
+          freshness: ctx.now,
+          startedAt: ctx.now,
+        },
+        descriptor: `feed ${def.sourceId}/${def.dataset}: empty partition for shard ${ctx.shardKey} (0 symbols)`,
+        counts: { requested: 0, received: 0, failed: 0, outputRows: 0 },
+      };
+    }
+
     const runOpts = {
       // Issue #4767 — the feed pull records the run's dispatch
       // trigger, threaded in by the engine through the step
@@ -986,6 +1193,12 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       trigger: ctx.trigger,
       kind: ctx.runKind,
       runId: ctx.runId,
+      // #7245 — a sharded options-chains unit's partial
+      // artifact defers the dataset prune until the collation
+      // reads it (see FeedDatasetStoreInput.deferPrune).
+      ...(ctx.shardKey && def.dataset === "options-chains"
+        ? { deferDatasetPrune: true }
+        : {}),
       ...(deps.userLogin ? { userLogin: deps.userLogin } : {}),
       // #5954: symbols mode passes the explicit list and no
       // universe (the runner resolves the job's default list
@@ -1050,10 +1263,15 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
                   runOpts,
                 )
               : await runFeedJob(deps.registry, runnerDeps, def.id, runOpts);
-    if (result.status === "failed") {
+    if (result.status === "failed" && !(ctx.shardKey && def.dataset === "options-chains")) {
       // The feed run recorded its own failure in the dataset
       // store; the pipeline run fails with the same coded error
       // so the job's run record and the dataset record agree.
+      // #7245 — a SHARDED options-chains unit does NOT throw:
+      // its (empty) output + artifact id ride to the collation,
+      // which merges all units and fails the run only when the
+      // merged outcome fails. A monolith failed run still throws
+      // here, exactly as before.
       throw new Error(
         `${result.codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${result.runId} failed (${result.requested} requested, ${result.received} received).`,
       );
@@ -1097,6 +1315,9 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         connectorVersion: "unversioned",
         snapshotId: result.artifactId,
         freshness: result.finishedAt,
+        // #7245 — the run's start, so the collation can take
+        // min(startedAt) / max(finishedAt) over the units.
+        startedAt: result.startedAt,
         ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
       },
       descriptor: `feed ${def.sourceId}/${def.dataset}: ${result.received}/${result.requested} rows persisted (artifact ${result.artifactId})`,
@@ -1109,6 +1330,232 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
         outputRows: result.received,
       },
       ...(result.artifactId ? { refs: { artifactIds: [result.artifactId] } } : {}),
+    };
+  });
+
+  /**
+   * #7245 — the collation step (the child of a sharded
+   * options-chains root). Its input is the parent's composed
+   * hand-off: the byShard map of pull-unit outputs. It loads
+   * each unit's partial artifact by id (never listRuns+find),
+   * merges the chains rows by symbol, and stores ONE merged
+   * artifact under the job run's runId — so latestUsable is
+   * the complete dataset, never one unit's partial copy.
+   *
+   * Merge semantics (from the runner's return paths): a unit
+   * stores rows only on completed/partial; a failed unit
+   * stores zero rows. The merged status is "failed" only when
+   * EVERY unit failed, or when the merged run received 0 rows
+   * with requested > 0 — otherwise "completed" with the merged
+   * failed count (a partial unit's missing symbols ride the
+   * merged missingSymbols). A failed merge still stores its
+   * (empty) artifact, then throws with the merged coded error,
+   * so the run fails named, as a monolith failure does.
+   *
+   * The ledger: the engine writes ONE job_run_records row per
+   * run at terminal settle (recordTerminal) — the collation
+   * writes no ledger row. The dataset artifact's run record IS
+   * the run's record (the #3530 family), with merged totals.
+   */
+  registry.register(FEED_COLLATE_STEP, async (ctx: JobStepContext) => {
+    const feedJobId =
+      typeof ctx.params.feedJobId === "string" && ctx.params.feedJobId
+        ? ctx.params.feedJobId
+        : ctx.jobId;
+    const def = deps.registry.get(feedJobId);
+    if (!def) {
+      throw new Error(
+        `${FEED_JOB_CODES.jobNotFound}: step "${FEED_COLLATE_STEP}" names feed job "${feedJobId}", which is not in the feed registry.`,
+      );
+    }
+    if (def.dataset !== "options-chains") {
+      throw new Error(
+        `${FEED_JOB_CODES.fetchFailed}: step "${FEED_COLLATE_STEP}" serves options-chains only; feed job "${def.id}" carries dataset "${def.dataset}".`,
+      );
+    }
+    if (!deps.datasetStore) throw feedNotConfigured(def.id, "the feed-dataset store");
+    const input = ctx.input;
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new Error(
+        `${FEED_JOB_CODES.fetchFailed}: step "${FEED_COLLATE_STEP}" for feed job "${def.id}" run ${ctx.runId} expected the sharded pull hand-off (a byShard map of unit outputs); the hand-off was absent or malformed. Refusing rather than fabricating a dataset.`,
+      );
+    }
+    const shardKeys = sortFeedShardKeys(Object.keys(input as Record<string, unknown>));
+    if (shardKeys.length === 0) {
+      throw new Error(
+        `${FEED_JOB_CODES.fetchFailed}: step "${FEED_COLLATE_STEP}" for feed job "${def.id}" run ${ctx.runId} received an empty byShard hand-off; no unit ran. Refusing rather than fabricating a dataset.`,
+      );
+    }
+    const byShard = input as Record<string, unknown>;
+    const units: Array<{
+      shardKey: string;
+      status: string;
+      requested: number;
+      artifact: FeedDatasetArtifact | undefined;
+      artifactMissing: boolean;
+      missingSymbols: string[];
+      requestedSymbols: string[];
+    }> = [];
+    for (const shardKey of shardKeys) {
+      const raw = byShard[shardKey];
+      if (!raw || typeof raw !== "object") {
+        throw new Error(
+          `${FEED_JOB_CODES.fetchFailed}: step "${FEED_COLLATE_STEP}" for feed job "${def.id}" run ${ctx.runId} received a malformed unit output for shard "${shardKey}". Refusing rather than fabricating a dataset.`,
+        );
+      }
+      const out = raw as Record<string, unknown>;
+      const artifactId =
+        typeof out.artifactId === "string" && out.artifactId ? out.artifactId : null;
+      const artifact = artifactId
+        ? await deps.datasetStore.get(artifactId)
+        : undefined;
+      const requestedSymbols = Array.isArray(out.requestedSymbols)
+        ? (out.requestedSymbols.filter((s): s is string => typeof s === "string"))
+        : [];
+      const missingSymbols = Array.isArray(out.missingSymbols)
+        ? (out.missingSymbols.filter((s): s is string => typeof s === "string"))
+        : [];
+      const numeric = (value: unknown): number =>
+        typeof value === "number" && Number.isFinite(value) ? value : 0;
+      units.push({
+        shardKey,
+        status:
+          artifact?.run.status ??
+          (typeof out.status === "string" ? out.status : "failed"),
+        requested: artifact?.run.requested ?? numeric(out.requested),
+        artifact,
+        artifactMissing: artifactId !== null && artifact === undefined,
+        missingSymbols: artifact?.run.missingSymbols ?? missingSymbols,
+        requestedSymbols,
+      });
+    }
+
+    const rowsByUnit = units.map((u) => u.artifact?.chains ?? []);
+    const mergedRows = mergeFeedOptionsChainRows(rowsByUnit);
+    const requested = units.reduce((sum, u) => sum + u.requested, 0);
+    const received = mergedRows.length;
+    const failed = Math.max(0, requested - received);
+    const missingSymbols: string[] = [];
+    for (const u of units) {
+      // A unit whose partial artifact could not be loaded
+      // contributes its whole partition as missing: its rows
+      // are unrecoverable, never silently dropped.
+      const missing = u.artifactMissing ? u.requestedSymbols : u.missingSymbols;
+      for (const symbol of missing) {
+        if (!missingSymbols.includes(symbol)) missingSymbols.push(symbol);
+      }
+    }
+    const firstArtifact = units.find((u) => u.artifact)?.artifact;
+    const universe: FeedDatasetArtifact["universe"] = firstArtifact
+      ? { ...firstArtifact.universe, size: requested }
+      : {
+          kind: "index",
+          index: def.universe.index,
+          label: def.universe.label,
+          snapshotDate: null,
+          sourceLabel: null,
+          size: requested,
+        };
+    const startedMs = units
+      .map((u) => (u.artifact ? Date.parse(u.artifact.run.startedAt) : NaN))
+      .filter((ms) => Number.isFinite(ms));
+    const finishedMs = units
+      .map((u) => (u.artifact ? Date.parse(u.artifact.run.finishedAt) : NaN))
+      .filter((ms) => Number.isFinite(ms));
+    const startedAt =
+      startedMs.length > 0 ? new Date(Math.min(...startedMs)).toISOString() : ctx.now;
+    const finishedAt =
+      finishedMs.length > 0 ? new Date(Math.max(...finishedMs)).toISOString() : ctx.now;
+    const everyUnitFailed =
+      units.length > 0 && units.every((u) => u.status === "failed");
+    const mergedStatus =
+      everyUnitFailed || (received === 0 && requested > 0) ? "failed" : "completed";
+    const codedError =
+      mergedStatus === "failed"
+        ? (units.map((u) => u.artifact?.run.codedError).find((c) => c) ??
+          (units.some((u) => u.artifactMissing)
+            ? FEED_JOB_CODES.fetchFailed
+            : FEED_JOB_CODES.noChainsReturned))
+        : null;
+    const errorMessage =
+      mergedStatus === "failed"
+        ? (units.map((u) => u.artifact?.run.errorMessage).find((m) => m) ??
+          `Provider "${def.sourceId}" returned no chains for the ${universe.label} universe; nothing was persisted as data.`)
+        : null;
+    const merged = await deps.datasetStore.store({
+      jobId: def.id,
+      sourceId: def.sourceId,
+      dataset: def.dataset,
+      elements: firstArtifact ? [...firstArtifact.elements] : [...def.elements],
+      universe,
+      providerId: def.sourceId,
+      asOf: finishedAt,
+      quotes: [],
+      chains: mergedRows,
+      run: {
+        runId: ctx.runId,
+        trigger: firstArtifact?.run.trigger ?? ctx.trigger,
+        kind: firstArtifact?.run.kind ?? ctx.runKind,
+        startedAt,
+        finishedAt,
+        status: mergedStatus,
+        requested,
+        received,
+        failed,
+        missingSymbols,
+        codedError,
+        errorMessage,
+      },
+      // #7245 — the merged artifact's createdAt is one
+      // millisecond past the latest unit finish (asOf stays
+      // finishedAt, the run's true end): partials and the merge
+      // can share a millisecond, and newest-first reads and the
+      // keep-10 prune order by (createdAt desc, id desc) — a
+      // tie would let a random partial outrank the merge, so
+      // latestUsable could serve a partial. The +1ms is an
+      // ordering step only, not data; when every unit was
+      // trivial (no finishes) it falls back to ctx.now.
+      nowIso:
+        finishedMs.length > 0
+          ? new Date(Math.max(...finishedMs) + 1).toISOString()
+          : ctx.now,
+    });
+    if (mergedStatus === "failed") {
+      // The merged failure is stored (like the runner's own
+      // failed record), then the run fails named with the merged
+      // coded error — as a monolith failure does.
+      throw new Error(
+        `${codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${ctx.runId} failed (${requested} requested, ${received} received).`,
+      );
+    }
+    const requestedSymbols = units.flatMap((u) => u.requestedSymbols);
+    return {
+      output: {
+        feedJobId: def.id,
+        sourceId: def.sourceId,
+        dataset: def.dataset,
+        feedRunId: ctx.runId,
+        artifactId: merged.id,
+        status: mergedStatus,
+        requested,
+        received,
+        failed,
+        missingSymbols,
+        connector: def.sourceId,
+        connectorVersion: "unversioned",
+        snapshotId: merged.id,
+        freshness: finishedAt,
+        startedAt,
+        ...(requestedSymbols.length > 0 ? { requestedSymbols } : {}),
+      },
+      descriptor: `feed ${def.sourceId}/${def.dataset}: collated ${units.length} shard unit(s) into one dataset (${received}/${requested} rows persisted, artifact ${merged.id})`,
+      counts: {
+        requested,
+        received,
+        failed,
+        outputRows: received,
+      },
+      refs: { artifactIds: [merged.id] },
     };
   });
 

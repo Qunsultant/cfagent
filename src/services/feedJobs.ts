@@ -293,6 +293,23 @@ export function resolveFeedJobStaleMinutes(
   return resolveMinutesKnob(env, jobId, "STALE_MINUTES", fallback);
 }
 
+/**
+ * #7245 — the options-chains shard count: how many fan-out units
+ * an options-chains run splits its universe across (one symbol
+ * per unit at the default universe size). Env knob
+ * `FEED_JOB_<JOB_ID>_OPTIONS_CHAINS_SHARDS` wins; an absent or
+ * invalid env value reads the fallback (the D1 row, else the
+ * file default) — the cadence resolver's idiom, never a throw
+ * for a bad env string.
+ */
+export function feedJobOptionsChainsShardsValue(
+  env: Record<string, string | undefined>,
+  jobId: string,
+  fallback: number,
+): number {
+  return resolveMinutesKnob(env, jobId, "OPTIONS_CHAINS_SHARDS", fallback);
+}
+
 export const YAHOO_NASDAQ100_QUOTES_JOB_ID = "yahoo-nasdaq100-quotes";
 export const YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID = "yahoo-nasdaq100-fundamentals";
 export const YAHOO_NASDAQ100_TECHNICALS_JOB_ID = "yahoo-nasdaq100-technicals";
@@ -332,6 +349,14 @@ export const PUBLIC_OPTIONS_CHAINS_JOB_ID = "public-options-chains";
 export const FEED_JOB_DEFAULTS = {
   cadenceMinutes: 43200,
   staleAfterMinutes: 44640,
+  /**
+   * #7245 — the options-chains shard count: 100 units, one
+   * symbol per unit at the default universe size —
+   * the screener's proven chains shape. Configurable per job
+   * (env > D1 row > this default); the definition generates
+   * `s0`..`sN-1` from it.
+   */
+  optionsChainsShards: 100,
 } as const;
 
 /**
@@ -833,6 +858,15 @@ export interface RunFeedJobOptions {
   minDte?: number;
   maxDte?: number;
   maxExpirationsPerSymbol?: number;
+  /**
+   * #7245 — a sharded options-chains unit's artifact defers the
+   * dataset store's keep-per-dataset prune (see
+   * FeedDatasetStoreInput.deferPrune): the collation reads every
+   * unit's partial artifact by id after all units settle, and
+   * the prune would delete all but the newest 10 before it
+   * runs. Set by the feed.pull step for sharded units only.
+   */
+  deferDatasetPrune?: boolean;
   /** Injectable clock (tests). */
   now?: () => Date;
 }
@@ -2514,6 +2548,9 @@ export async function runFeedOptionsChainsJob(
       chains: args.rows,
       run,
       nowIso: finishedAt.toISOString(),
+      // #7245 — a sharded unit's partial artifact survives until
+      // the collation reads it (see RunFeedJobOptions).
+      ...(opts.deferDatasetPrune ? { deferPrune: true } : {}),
     });
     if (args.status === "failed") {
       structuredLog.warn(FEED_JOB_RUN_FAILED, {
