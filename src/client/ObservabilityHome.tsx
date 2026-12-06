@@ -19,7 +19,7 @@
  * views unmount (TabPanel default).
  */
 import { useEffect, useState } from "react";
-import { Card, CardHeader, PageShell, Tabs, TabPanel, type TabOption } from "./components/ui";
+import { Card, CardHeader, PageTemplate, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { OtelArchivePanel } from "./OtelArchivePanel";
 import { OtelConfigPanel } from "./OtelConfigPanel";
 import { SloPanel } from "./SloPanel";
@@ -57,7 +57,7 @@ export function ObservabilityHome() {
   };
 
   return (
-    <PageShell
+    <PageTemplate
       title="Observability"
       scopeNote="The archived OTel telemetry — raw OTLP JSONL in R2, listed by date"
     >
@@ -100,6 +100,6 @@ export function ObservabilityHome() {
           <SloPanel tenantId={deepLink.tenantId} />
         </Card>
       </TabPanel>
-    </PageShell>
+    </PageTemplate>
   );
 }

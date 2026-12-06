@@ -40,7 +40,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Queue events | `docs/supra/supraque.md` |
 | Record a run | `docs/supra/suprarec.md` |
 | Generate a report | `docs/supra/supradoc.md` |
-| Render a surface | `docs/supra/superexp.md` (rename candidate — see Open items) |
+| Render a surface | `docs/supra/supraexp.md` |
 | Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
@@ -84,7 +84,6 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - Principle 6 enforcement (#7188) and the suprareg.md module-binding line (#7187) — filed, unbuilt.
 - Per-lane platform docs: only platforms-coo.md exists; the operating plan promises one per lane.
 - Repo-root AGENTS.md still says "28 ownable capabilities" — separate small PR (#7201).
-- `docs/supra/superexp.md` rename candidate (`supraexp`) — own issue/PR (#7202); the file is linked today, so a rename needs link updates.
 - The directory move (`src/supra/` + src/platforms/) is DEFERRED, not missing (suprahub.md §4).
 
 ## 6. Keeping this skill true

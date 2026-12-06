@@ -54,11 +54,13 @@ import { NavSettingsPage } from "../src/client/NavSettingsPage";
 import { OptionsScreenerPage } from "../src/client/OptionsScreenerPage";
 import { SecurityHubHome } from "../src/client/SecurityHubHome";
 import { DataHubHome } from "../src/client/DataHubHome";
+import { ObservabilityHome } from "../src/client/ObservabilityHome";
 import { ORDER_TICKET_TABS } from "../src/client/OrderTicketPanel";
 import { AUTOPILOT_SUB_TABS } from "../src/client/components/AutopilotControlCenter";
 import { OPTIONS_HUB_TAB_ITEMS } from "../src/client/OptionsHub";
 import { SECURITY_HUB_VIEWS, SECURITY_HUB_VIEW_LABELS } from "../src/client/securityHubView";
 import { DATA_HUB_VIEWS, DATA_HUB_VIEW_LABELS } from "../src/client/dataHubView";
+import { OBSERVABILITY_VIEWS, OBSERVABILITY_VIEW_LABELS } from "../src/client/observabilityView";
 import { NAV_SETTINGS_VIEWS, NAV_SETTINGS_VIEW_LABELS } from "../src/client/navSettingsView";
 import { leftNavConfigIds } from "../src/client/navPresets";
 import { ToastProvider } from "../src/client/components/ui/Toast";
@@ -112,6 +114,11 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // DataProvidersPanel, which would double the visible panels —
   // pipeline-policy has no nested tabs (see STANDALONE_SEARCH).
   "data-hub": DataHubHome,
+  // observability mounts standalone, as Chat mounts it: the
+  // default archive view renders no nested Tabs
+  // (OtelArchivePanel has none), so the canonical URL mounts
+  // with exactly one visible panel.
+  "observability": () => <ObservabilityHome />,
 };
 
 /** Standalone routes whose mount needs a deeper URL than `/?tab=<id>`. */
@@ -148,6 +155,7 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   ),
   "security-hub": SECURITY_HUB_VIEWS.map((id) => SECURITY_HUB_VIEW_LABELS[id]),
   "data-hub": DATA_HUB_VIEWS.map((id) => DATA_HUB_VIEW_LABELS[id]),
+  "observability": OBSERVABILITY_VIEWS.map((id) => OBSERVABILITY_VIEW_LABELS[id]),
   // Issue #6147 S4: the Settings page is sub-tabbed (Broker, Data
   // provider, Display, Ticker, Navigation) — its strip renders from
   // navSettingsView. #6938 merged Environment & Connection into the
