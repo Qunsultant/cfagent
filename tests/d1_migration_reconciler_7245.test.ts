@@ -337,8 +337,104 @@ describe("d1 referential-spine reconciler (#7245)", () => {
     expect(count).toBe(1);
   });
 
-  it("a failing migration rolls back its chunk on the batch path and records no marker", async () => {
+  /**
+   * #7296 — the production state: the 0109 rename for
+   * agent_referral_codes ran under the old (pre-#7245) runner, then
+   * the live table was re-created in its pre-0109 shape as an EMPTY
+   * shell while the legacy table holds the row. (The exact production
+   * transition into this state is not derivable from code — the
+   * recreate route refuses it when a legacy table exists and the
+   * 0066 re-run is marker-gated — so the test reproduces the STATE,
+   * not a guessed transition: rename + old-shape re-create.)
+   */
+  async function reproduce7296ShellState(db: TestMigrationDb): Promise<void> {
+    await applyBefore0109(db);
+    // A profile row so the 0109 copy can resolve the issuer's tenant.
+    await db.execRaw(
+      `INSERT INTO agent_user_profiles (user_login, display_name, phone, email, updated_at_ms, internal_user_id, tenant_id, idp_issuer, idp_attributes_json, provenance_json, idp_updated_at_ms) VALUES ('issuer-login', NULL, NULL, NULL, 1000, 'user-issuer', 'tenant-abc', NULL, NULL, NULL, NULL)`,
+    );
+    await db.execRaw(
+      `INSERT INTO agent_referral_code_rules (id, product_id, issuer, runs_per_code, reusable, expiry_days, attribution_mode, max_redemptions_per_code, max_redemptions_per_login, global_cap, redemption_count, active, created_at_ms, updated_at_ms) VALUES ('rule-7296', 'test-product', 'platform_admin', 5, 0, 30, 'attribution', 1, 1, NULL, 0, 0, 1000, 1000)`,
+    );
+    await db.execRaw(
+      `INSERT INTO agent_referral_codes (id, code_hash, display_prefix, rule_id, product_id, kind, issuer_login, issuer_kind, referrer_user_id, tenant_scope, runs, reusable, expires_at_ms, revoked_at_ms, redemption_count, created_at_ms) VALUES ('code-7296', 'hash-7296', 'TEST', 'rule-7296', 'test-product', 'single', 'issuer-login', 'platform_admin', NULL, NULL, 5, 0, NULL, NULL, 0, 1000)`,
+    );
+    const rename = D1_CATALOGUE.get(
+      "schema.d1.agent_referral_codes.alter_table_rename_to_agent_referral_codes_legacy",
+    );
+    await db.execRaw(rename.statement);
+    const shell = D1_CATALOGUE.get("schema.d1.agent_referral_codes.create_table");
+    await db.execRaw(shell.statement);
+    expect(db.tableExists("agent_referral_codes")).toBe(true);
+    expect(db.tableExists("agent_referral_codes_legacy")).toBe(true);
+    const live = (
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM agent_referral_codes").get() as { n: number }
+    ).n;
+    expect(live).toBe(0);
+    const legacy = (
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM agent_referral_codes_legacy").get() as { n: number }
+    ).n;
+    expect(legacy).toBe(1);
+  }
+
+  it("an empty-shell live table with legacy present converges (#7296)", async () => {
     const db = new TestMigrationDb();
+    await reproduce7296ShellState(db);
+    // The pre-fix reconciler throws here — the production error.
+    const summary = await reconcileReferentialSpine(db);
+    expect(summary.emptyShellsDropped).toBe(1);
+    expect(db.tableExists("agent_referral_codes_legacy")).toBe(false);
+    expect(await isReferentialSpineComplete(db)).toBe(true);
+    // The verbatim copy restored the row from legacy, tenant resolved.
+    const row = db.sqlite
+      .prepare("SELECT tenant_id FROM agent_referral_codes WHERE id = 'code-7296'")
+      .get() as { tenant_id: string };
+    expect(row).toEqual({ tenant_id: "tenant-abc" });
+  });
+
+  it("the #7296 production state converges through applyMigrations and unblocks 0110–0113", async () => {
+    const db = new TestMigrationDb();
+    await reproduce7296ShellState(db);
+    await expect(
+      applyMigrations(
+        db,
+        ALL_MIGRATIONS.filter((m) => m.version <= 113),
+        Date.now(),
+      ),
+    ).resolves.toContain(109);
+    expect(db.markerVersion(109)?.name).toBe("0109_d1_referential_spine");
+    for (const version of [110, 111, 112, 113]) {
+      expect(db.markerVersion(version)).toBeDefined();
+    }
+    expect(db.indexExists("job_run_records_identity_idx")).toBe(true);
+    expect(await isReferentialSpineComplete(db)).toBe(true);
+    expect(db.tableExists("agent_referral_codes_legacy")).toBe(false);
+  });
+
+  it("a non-empty live table with legacy present still fails closed (#7296 guard)", async () => {
+    const db = new TestMigrationDb();
+    await reproduce7296ShellState(db);
+    // A second truth in the live shell: a conflicting row.
+    await db.execRaw(
+      `INSERT INTO agent_referral_codes (id, code_hash, display_prefix, rule_id, product_id, kind, issuer_login, issuer_kind, referrer_user_id, tenant_scope, runs, reusable, expires_at_ms, revoked_at_ms, redemption_count, created_at_ms) VALUES ('code-shell', 'hash-shell', 'SHEL', 'rule-7296', 'test-product', 'single', 'issuer-login', 'platform_admin', NULL, NULL, 5, 0, NULL, NULL, 0, 1000)`,
+    );
+    await expect(
+      applyMigrations(db, [MIGRATION_0109_D1_REFERENTIAL_SPINE], Date.now()),
+    ).rejects.toThrow("refusing to guess which copy is the truth");
+    expect(db.markerVersion(109)).toBeUndefined();
+    // Nothing was dropped or copied: both copies intact, no data loss.
+    expect(db.tableExists("agent_referral_codes_legacy")).toBe(true);
+    const live = (
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM agent_referral_codes").get() as { n: number }
+    ).n;
+    expect(live).toBe(1);
+    const legacy = (
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM agent_referral_codes_legacy").get() as { n: number }
+    ).n;
+    expect(legacy).toBe(1);
+  });
+
+  it("a failing migration rolls back its chunk on the batch path and records no marker", async () => {    const db = new TestMigrationDb();
     const failing: DataMigration = {
       version: 9001,
       name: "9001_batch_rollback_probe",
