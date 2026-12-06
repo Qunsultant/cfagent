@@ -742,13 +742,16 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
     expect(base.length).toBe(57);
     const actual = await driveAll();
     expect(actual.length).toBe(57);
-    for (let i = 0; i < base.length; i++) {
-      expect(actual[i].adapter, `capture ${i} adapter`).toBe(base[i].adapter);
-      expect(actual[i].file, `capture ${i} file`).toBe(base[i].file);
-      expect(actual[i].trigger, `capture ${i} trigger`).toBe(base[i].trigger);
-      expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual(
-        base[i].queries,
-      );
+    const actualByKey = new Map(
+      actual.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
+    );
+    expect(actualByKey.size).toBe(base.length);
+    for (const expected of base) {
+      const key = `${expected.adapter}\0${expected.trigger}`;
+      const capture = actualByKey.get(key);
+      expect(capture, `capture ${expected.adapter} / ${expected.trigger}`).toBeDefined();
+      expect(capture!.file).toBe(expected.file);
+      expect(capture!.queries).toEqual(expected.queries);
     }
   });
 

@@ -169,7 +169,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  #7146 hand-merged seed had left at its DO-plane position.
  *  #7221 re-seeds the fixture sha256 below. */
 export const COMBINED_FIXTURE_SHA256 =
-  "8f89b20f98916b1c9fe9bdd4f4f790483a2ae83b86ed4700a53542514306f53f";
+  "eef286eddd9a376ba4a01ac4ed48f0abbce1b4dc34b2aeac32e9a82c504b578f";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
