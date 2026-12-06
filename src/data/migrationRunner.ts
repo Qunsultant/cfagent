@@ -2139,6 +2139,16 @@ export const MIGRATION_0113_DO_EXIT: DataMigration = {
   name: "0113_do_exit",
   sql: d1MigrationSql(113),
 };
+/**
+ * Migration 0114 — complete the remaining DO-to-D1 moves (#6116).
+ * Moved tables start empty; no rows are copied or backfilled from DO.
+ */
+export const MIGRATION_0114_DO_TO_D1_MOVES: DataMigration = {
+  version: 114,
+  name: "0114_do_to_d1_moves",
+  sql: d1MigrationSql(114),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2252,6 +2262,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0111_TRADES,
   MIGRATION_0112_AUTOPILOT_HOME,
   MIGRATION_0113_DO_EXIT,
+  MIGRATION_0114_DO_TO_D1_MOVES,
 ];
 
 function splitStatements(sqlText: string): string[] {

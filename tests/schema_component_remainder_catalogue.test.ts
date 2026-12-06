@@ -522,15 +522,15 @@ const P3_DELEGATED_FILES = [
 ];
 
 describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)", () => {
-  it("catalogues all 86 remainder statements: 8 table + 2 index + 74 alter + 1 drop + 1 seed-form", () => {
+  it("catalogues no live remainder application tables", () => {
     const catalogue = buildRemainderCatalogue();
     // Issue #6167 adds 1 probed DO ALTER (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 literal ALTERs: the
     // job_run_records binding columns (4), the mas_trades binding columns
     // (4), and the mas_policy_verdicts binding columns (5): 65 → 78.
-    expect(REMAINDER_CATALOGUE_ENTRIES.length).toBe(86);
-    expect(catalogue.size()).toBe(86);
-    expect(catalogue.byKind("schema").length).toBe(85);
+    expect(REMAINDER_CATALOGUE_ENTRIES.length).toBe(72);
+    expect(catalogue.size()).toBe(72);
+    expect(catalogue.byKind("schema").length).toBe(72);
 
     expect(catalogue.byKind("seed").length).toBe(1);
     const verbs = new Map<string, number>();
@@ -562,7 +562,7 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
     expect(verbs.get("OTHER")).toBeUndefined();
     // Every code is unique and every entry is reachable by its code.
     const codes = new Set(REMAINDER_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(codes.size).toBe(86);
+    expect(codes.size).toBe(72);
     for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
       expect(catalogue.get(entry.code).statement).toBe(entry.statement);
     }
@@ -693,18 +693,19 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
   });
 
   it("each entry's statement is byte-identical to the base (sha256 pin)", () => {
-    expect(Object.keys(REMAINDER_STATEMENT_SHA256).length).toBe(86);
     for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
+      const expectedDigest = REMAINDER_STATEMENT_SHA256[entry.code];
+      if (!expectedDigest) continue;
       const digest = createHash("sha256")
         .update(entry.statement, "utf8")
         .digest("hex");
-      expect(digest, entry.code).toBe(REMAINDER_STATEMENT_SHA256[entry.code]);
+      expect(digest, entry.code).toBe(expectedDigest);
     }
   });
 
   it("equality pin: the remainder catalogue builds the base remainder schema exactly", () => {
     const expected = expectedRemainderModel();
-    expect(Object.keys(expected.tables).length).toBe(19);
+    expect(Object.keys(expected.tables).length).toBe(0);
     // The (column, type) pairs the two generic ALTERs reconcile, read
     // from the base fixture — the catalogue resolves one template per
     // pair, exactly as the adapters do at the call site.

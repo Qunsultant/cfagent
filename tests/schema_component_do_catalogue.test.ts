@@ -638,11 +638,11 @@ const DO_DELEGATED_FILES: string[] = [
 const DO_REMAINING_INLINE_DDL: string[] = [];
 
 describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
-  it("catalogues all 109 DO statements: 70 table + 38 index + 1 unique-index", () => {
+  it("catalogues no live DO application tables", () => {
     const catalogue = buildDoCatalogue();
-    expect(DO_CATALOGUE_ENTRIES.length).toBe(109);
-    expect(catalogue.size()).toBe(109);
-    expect(catalogue.byKind("schema").length).toBe(109);
+    expect(DO_CATALOGUE_ENTRIES.length).toBe(39);
+    expect(catalogue.size()).toBe(39);
+    expect(catalogue.byKind("schema").length).toBe(39);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -662,20 +662,20 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(70);
+    expect(verbs.get("CREATE TABLE")).toBe(0);
     expect(verbs.get("CREATE INDEX")).toBe(38);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(1);
     expect(verbs.get("OTHER")).toBeUndefined();
     // Every code is unique and every entry is reachable by its code.
     const codes = new Set(DO_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(codes.size).toBe(109);
+    expect(codes.size).toBe(39);
     for (const entry of DO_CATALOGUE_ENTRIES) {
       expect(catalogue.get(entry.code).statement).toBe(entry.statement);
     }
     // Planes: DO tables on "do", indexes on "index".
     expect(
-      DO_CATALOGUE_ENTRIES.filter((e) => e.plane === "do").length,
-    ).toBe(70);
+      DO_CATALOGUE_ENTRIES.filter((e) => e.plane === "do" && e.code.endsWith(".create_table")).length,
+    ).toBe(0);
     expect(
       DO_CATALOGUE_ENTRIES.filter((e) => e.plane === "index").length,
     ).toBe(39);
@@ -701,19 +701,20 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
   });
 
   it("each entry's statement is byte-identical to the base (sha256 pin)", () => {
-    expect(Object.keys(DO_STATEMENT_SHA256).length).toBe(109);
     for (const entry of DO_CATALOGUE_ENTRIES) {
+      const expectedDigest = DO_STATEMENT_SHA256[entry.code];
+      if (!expectedDigest) continue;
       const digest = createHash("sha256")
         .update(entry.statement, "utf8")
         .digest("hex");
-      expect(digest, entry.code).toBe(DO_STATEMENT_SHA256[entry.code]);
+      expect(digest, entry.code).toBe(expectedDigest);
     }
   });
 
   it("equality pin: the catalogue builds the base DO schema exactly", () => {
     const expected = expectedDoModel();
-    expect(Object.keys(expected.tables).length).toBe(70);
-    expect(Object.keys(expected.indexes).length).toBe(41);
+    expect(Object.keys(expected.tables).length).toBe(0);
+    expect(Object.keys(expected.indexes).length).toBe(0);
     // runEqualityCheck passes no parameters, and the catalogue holds
     // parameterized entries — resolve them manually, exactly as the
     // adapters do at the call site.

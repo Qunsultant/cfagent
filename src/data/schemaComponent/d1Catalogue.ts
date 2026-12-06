@@ -7325,7 +7325,1046 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   email TEXT NOT NULL,
   updated_at_ms INTEGER NOT NULL,
   updated_by TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.kv_store.create_table",
+    plane: "d1",
+    table: "kv_store",
+    statement: `CREATE TABLE IF NOT EXISTS kv_store (
+         ns TEXT NOT NULL,
+         key TEXT NOT NULL,
+         value TEXT NOT NULL,
+         expires_at INTEGER,
+         PRIMARY KEY (ns, key)
+       )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_adaptation_audit.create_table",
+    plane: "d1",
+    table: "mas_adaptation_audit",
+    statement: `CREATE TABLE IF NOT EXISTS mas_adaptation_audit (
+    id TEXT PRIMARY KEY,
+    actor TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    parameter TEXT NOT NULL,
+    before_value TEXT NOT NULL,
+    after_value TEXT NOT NULL,
+    delta REAL,
+    rationale TEXT NOT NULL,
+    data_window TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'applied',
+    block_reason TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_agent_workspace_files.create_table",
+    plane: "d1",
+    table: "mas_agent_workspace_files",
+    statement: `CREATE TABLE IF NOT EXISTS mas_agent_workspace_files (
+        user_login TEXT NOT NULL,
+        path TEXT NOT NULL,
+        content TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (user_login, path)
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_async_jobs.create_table",
+    plane: "d1",
+    table: "mas_async_jobs",
+    statement: `CREATE TABLE IF NOT EXISTS mas_async_jobs (
+        job_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        capability TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        status TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        result_json TEXT,
+        response_status INTEGER,
+        error TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        started_at TEXT,
+        completed_at TEXT,
+        tenant_id TEXT
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_challenger_approvals.create_table",
+    plane: "d1",
+    table: "mas_challenger_approvals",
+    statement: `CREATE TABLE IF NOT EXISTS mas_challenger_approvals (
+    id TEXT PRIMARY KEY,
+    challenger_id TEXT NOT NULL,
+    user_login TEXT NOT NULL,
+    approver TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CONSTRAINT fk_mas_challenger_approvals_challenger_id FOREIGN KEY (challenger_id) REFERENCES mas_challengers(id) ON DELETE NO ACTION
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_challenger_promotions.create_table",
+    plane: "d1",
+    table: "mas_challenger_promotions",
+    statement: `CREATE TABLE IF NOT EXISTS mas_challenger_promotions (
+    id TEXT PRIMARY KEY,
+    challenger_id TEXT NOT NULL,
+    user_login TEXT NOT NULL,
+    action TEXT NOT NULL,
+    prior_json TEXT NOT NULL,
+    applied_json TEXT NOT NULL,
+    weights_version INTEGER,
+    actor TEXT NOT NULL,
+    reason TEXT,
+    created_at TEXT NOT NULL,
+    CONSTRAINT fk_mas_challenger_promotions_challenger_id FOREIGN KEY (challenger_id) REFERENCES mas_challengers(id) ON DELETE NO ACTION
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_challengers.create_table",
+    plane: "d1",
+    table: "mas_challengers",
+    statement: `CREATE TABLE IF NOT EXISTS mas_challengers (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    regime TEXT,
+    spec_json TEXT NOT NULL,
+    criteria_json TEXT NOT NULL,
+    eval_set_version TEXT NOT NULL,
+    source_proposal_id TEXT,
+    status TEXT NOT NULL,
+    evaluation_json TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    CONSTRAINT fk_mas_challengers_source_proposal_id FOREIGN KEY (source_proposal_id) REFERENCES mas_strategy_bank_proposals(id) ON DELETE NO ACTION
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_comparison_arm_outcomes.create_table",
+    plane: "d1",
+    table: "mas_comparison_arm_outcomes",
+    statement: `CREATE TABLE IF NOT EXISTS mas_comparison_arm_outcomes (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, arm TEXT NOT NULL, candidate_id TEXT NOT NULL, structure TEXT NOT NULL, symbol TEXT NOT NULL, status TEXT NOT NULL, provenance TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_data_captures.create_table",
+    plane: "d1",
+    table: "mas_data_captures",
+    statement: `CREATE TABLE IF NOT EXISTS mas_data_captures (
+    id TEXT PRIMARY KEY,
+    provider_id TEXT NOT NULL,
+    capability TEXT NOT NULL,
+    request_params_json TEXT NOT NULL DEFAULT '{}',
+    run_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL,
+    user_login TEXT,
+    fetched_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    raw_kind TEXT,
+    raw_blob_ref TEXT,
+    raw_byte_size INTEGER,
+    raw_sha256 TEXT,
+    normalized_digest TEXT,
+    retention_class TEXT NOT NULL,
+    failure_error TEXT,
+    failure_kind TEXT,
+    failure_message TEXT,
+    created_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_data_provider_routes.create_table",
+    plane: "d1",
+    table: "mas_data_provider_routes",
+    statement: `CREATE TABLE IF NOT EXISTS mas_data_provider_routes (
+    capability TEXT PRIMARY KEY,
+    primary_provider_id TEXT NOT NULL,
+    gap_fill_provider_id TEXT,
+    min_tier TEXT NOT NULL DEFAULT 'freemium',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_data_providers.create_table",
+    plane: "d1",
+    table: "mas_data_providers",
+    statement: `CREATE TABLE IF NOT EXISTS mas_data_providers (
+    id TEXT PRIMARY KEY,
+    adapter_kind TEXT NOT NULL,
+    lifecycle_state TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    precedence INTEGER NOT NULL,
+    credential_ref TEXT,
+    config_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_discovery_alerts.create_table",
+    plane: "d1",
+    table: "mas_discovery_alerts",
+    statement: `CREATE TABLE IF NOT EXISTS mas_discovery_alerts (id TEXT PRIMARY KEY, run_id TEXT NOT NULL, scope_key TEXT NOT NULL, symbol TEXT NOT NULL, thesis TEXT NOT NULL, score REAL NOT NULL, day TEXT NOT NULL, evidence TEXT NOT NULL, fired_signals TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(scope_key, symbol, thesis, day))`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_discovery_setup_runs.create_table",
+    plane: "d1",
+    table: "mas_discovery_setup_runs",
+    statement: `CREATE TABLE IF NOT EXISTS mas_discovery_setup_runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, scope_key TEXT NOT NULL, user_login TEXT, run_json TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_do_schema_marker.create_table",
+    plane: "d1",
+    table: "mas_do_schema_marker",
+    statement: `CREATE TABLE IF NOT EXISTS mas_do_schema_marker (
+  id INTEGER PRIMARY KEY,
+  version INTEGER NOT NULL,
+  updated_at_ms INTEGER NOT NULL
 )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_enrichment_runs.create_table",
+    plane: "d1",
+    table: "mas_enrichment_runs",
+    statement: `CREATE TABLE IF NOT EXISTS mas_enrichment_runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL, stage TEXT NOT NULL, record_json TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_feed_snapshots.create_table",
+    plane: "d1",
+    table: "mas_feed_snapshots",
+    statement: `CREATE TABLE IF NOT EXISTS mas_feed_snapshots (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, user_login TEXT NOT NULL, symbol TEXT NOT NULL, as_of TEXT NOT NULL, data_source TEXT NOT NULL, snapshot_json TEXT NOT NULL, load_params_json TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_goals.create_table",
+    plane: "d1",
+    table: "mas_goals",
+    statement: `CREATE TABLE IF NOT EXISTS mas_goals (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL,
+    source TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_index_lists.create_table",
+    plane: "d1",
+    table: "mas_index_lists",
+    statement: `CREATE TABLE IF NOT EXISTS mas_index_lists (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, index_id TEXT NOT NULL, snapshot_date TEXT NOT NULL, source TEXT NOT NULL, source_label TEXT NOT NULL, derived_from_holdings INTEGER NOT NULL, members_json TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_iv_history.create_table",
+    plane: "d1",
+    table: "mas_iv_history",
+    statement: `CREATE TABLE IF NOT EXISTS mas_iv_history (symbol TEXT NOT NULL, date TEXT NOT NULL, atm_iv REAL NOT NULL, spot REAL NOT NULL, expiry_date TEXT NOT NULL, dte INTEGER NOT NULL, collected_at TEXT NOT NULL, broker TEXT NOT NULL DEFAULT 'etrade', PRIMARY KEY (symbol, date))`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_job_outcomes.create_table",
+    plane: "d1",
+    table: "mas_job_outcomes",
+    statement: `CREATE TABLE IF NOT EXISTS mas_job_outcomes (id TEXT PRIMARY KEY, kind TEXT, trigger TEXT, status TEXT, scanned INTEGER, matched INTEGER, coded_error TEXT, report_url TEXT, pdf_key TEXT, xlsx_key TEXT, csv_key TEXT, delivery_json TEXT, origin TEXT, created_at TEXT)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_job_outcomes_meta.create_table",
+    plane: "d1",
+    table: "mas_job_outcomes_meta",
+    statement: `CREATE TABLE IF NOT EXISTS mas_job_outcomes_meta (k TEXT PRIMARY KEY, v TEXT)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_outcome_tracking.create_table",
+    plane: "d1",
+    table: "mas_outcome_tracking",
+    statement: `CREATE TABLE IF NOT EXISTS mas_outcome_tracking (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    recommendation_ref TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    event_kind TEXT NOT NULL,
+    event_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_outcomes.create_table",
+    plane: "d1",
+    table: "mas_outcomes",
+    statement: `CREATE TABLE IF NOT EXISTS mas_outcomes (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    goal_id TEXT,
+    scenario_id TEXT,
+    recommendation_ref TEXT,
+    screen_run_ref TEXT,
+    kind TEXT NOT NULL,
+    metrics_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CONSTRAINT fk_mas_outcomes_goal_id FOREIGN KEY (goal_id) REFERENCES mas_goals(id) ON DELETE NO ACTION,
+    CONSTRAINT fk_mas_outcomes_scenario_id FOREIGN KEY (scenario_id) REFERENCES mas_scenarios(id) ON DELETE NO ACTION
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_run_aliases.create_table",
+    plane: "d1",
+    table: "mas_run_aliases",
+    statement: `CREATE TABLE IF NOT EXISTS mas_run_aliases (
+    alias TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_runs.create_table",
+    plane: "d1",
+    table: "mas_runs",
+    statement: `CREATE TABLE IF NOT EXISTS mas_runs (
+    run_id TEXT PRIMARY KEY,
+    family TEXT,
+    job_kind TEXT,
+    trigger TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_scenarios.create_table",
+    plane: "d1",
+    table: "mas_scenarios",
+    statement: `CREATE TABLE IF NOT EXISTS mas_scenarios (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    goal_id TEXT NOT NULL,
+    portfolio_ref_kind TEXT NOT NULL,
+    portfolio_ref TEXT,
+    shocks_json TEXT NOT NULL,
+    constraints_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    CONSTRAINT fk_mas_scenarios_goal_id FOREIGN KEY (goal_id) REFERENCES mas_goals(id) ON DELETE NO ACTION
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_schema_migrations.create_table",
+    plane: "d1",
+    table: "mas_schema_migrations",
+    statement: `CREATE TABLE IF NOT EXISTS mas_schema_migrations (
+  store TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  applied_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (store, version)
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_screener_presets.create_table",
+    plane: "d1",
+    table: "mas_screener_presets",
+    statement: `CREATE TABLE IF NOT EXISTS mas_screener_presets (
+        id TEXT PRIMARY KEY,
+        user_login TEXT NOT NULL,
+        name TEXT NOT NULL,
+        asset_class TEXT NOT NULL,
+        criteria_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_screening_activity.create_table",
+    plane: "d1",
+    table: "mas_screening_activity",
+    statement: `CREATE TABLE IF NOT EXISTS mas_screening_activity (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    detail_json TEXT,
+    ref_id TEXT,
+    actor TEXT,
+    created_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_settings.create_table",
+    plane: "d1",
+    table: "mas_settings",
+    statement: `CREATE TABLE IF NOT EXISTS mas_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_bank_active.create_table",
+    plane: "d1",
+    table: "mas_strategy_bank_active",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_bank_active (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    strategies_json TEXT NOT NULL,
+    challenger_id TEXT,
+    created_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_bank_proposals.create_table",
+    plane: "d1",
+    table: "mas_strategy_bank_proposals",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_bank_proposals (
+    id TEXT PRIMARY KEY,
+    user_login TEXT NOT NULL,
+    regime TEXT NOT NULL,
+    proposal_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_gates.create_table",
+    plane: "d1",
+    table: "mas_strategy_gates",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_gates (
+    strategy TEXT PRIMARY KEY,
+    gated_off INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_profiles.create_table",
+    plane: "d1",
+    table: "mas_strategy_profiles",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_profiles (id TEXT PRIMARY KEY, user_login TEXT NOT NULL, name TEXT NOT NULL, version INTEGER NOT NULL, spec_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_reviews.create_table",
+    plane: "d1",
+    table: "mas_strategy_reviews",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_reviews (
+    id TEXT PRIMARY KEY,
+    symbol TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    rank INTEGER NOT NULL,
+    rationale TEXT NOT NULL,
+    quant_status TEXT NOT NULL DEFAULT 'unverified',
+    decision TEXT NOT NULL DEFAULT 'pending',
+    decided_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_weight_caps.create_table",
+    plane: "d1",
+    table: "mas_strategy_weight_caps",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_weight_caps (
+    strategy TEXT PRIMARY KEY,
+    cap REAL NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_weight_versions.create_table",
+    plane: "d1",
+    table: "mas_strategy_weight_versions",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_weight_versions (
+    id TEXT PRIMARY KEY,
+    version INTEGER NOT NULL,
+    strategy TEXT NOT NULL,
+    regime TEXT NOT NULL,
+    before_weight REAL,
+    after_weight REAL NOT NULL,
+    signal REAL,
+    evaluated INTEGER NOT NULL DEFAULT 0,
+    win_rate_after_cost REAL,
+    avg_r_after_cost REAL,
+    actor TEXT NOT NULL,
+    rationale TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_strategy_weights_v2.create_table",
+    plane: "d1",
+    table: "mas_strategy_weights_v2",
+    statement: `CREATE TABLE IF NOT EXISTS mas_strategy_weights_v2 (
+    strategy TEXT NOT NULL,
+    regime TEXT NOT NULL,
+    weight REAL NOT NULL,
+    version INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (strategy, regime)
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.paused_schedules.create_table",
+    plane: "d1",
+    table: "paused_schedules",
+    statement: `CREATE TABLE IF NOT EXISTS paused_schedules (
+      id TEXT PRIMARY KEY,
+      callback TEXT NOT NULL,
+      payload_json TEXT,
+      sched_type TEXT NOT NULL,
+      cron TEXT,
+      interval_seconds INTEGER,
+      time INTEGER,
+      delay_seconds INTEGER,
+      paused_at TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.pending_schedule_approvals.create_table",
+    plane: "d1",
+    table: "pending_schedule_approvals",
+    statement: `CREATE TABLE IF NOT EXISTS pending_schedule_approvals (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      requested_by TEXT NOT NULL,
+      agent_id TEXT NOT NULL,
+      requested_at TEXT NOT NULL,
+      definition_json TEXT NOT NULL,
+      approval_reasons_json TEXT NOT NULL,
+      status TEXT NOT NULL,
+      decided_by TEXT,
+      decided_at TEXT
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.research_evaluations.create_table",
+    plane: "d1",
+    table: "research_evaluations",
+    statement: `CREATE TABLE IF NOT EXISTS research_evaluations (
+      id TEXT PRIMARY KEY, run_id TEXT NOT NULL, evaluated_at TEXT NOT NULL,
+      evaluation_json TEXT NOT NULL,
+      CONSTRAINT fk_research_evaluations_run_id FOREIGN KEY (run_id) REFERENCES research_runs(run_id) ON DELETE NO ACTION
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.research_runs.create_table",
+    plane: "d1",
+    table: "research_runs",
+    statement: `CREATE TABLE IF NOT EXISTS research_runs (
+      run_id TEXT PRIMARY KEY, trigger TEXT NOT NULL, user_login TEXT NOT NULL,
+      created_at TEXT NOT NULL, rules_version TEXT NOT NULL, status TEXT NOT NULL,
+      ideas_count INTEGER NOT NULL, report_json TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.research_settings.create_table",
+    plane: "d1",
+    table: "research_settings",
+    statement: `CREATE TABLE IF NOT EXISTS research_settings (
+      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.research_task_store.create_table",
+    plane: "d1",
+    table: "research_task_store",
+    statement: `CREATE TABLE IF NOT EXISTS research_task_store (
+      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.screen_run_locks.create_table",
+    plane: "d1",
+    table: "screen_run_locks",
+    statement: `CREATE TABLE IF NOT EXISTS screen_run_locks (
+      user_login TEXT NOT NULL,
+      universe TEXT NOT NULL,
+      token TEXT NOT NULL,
+      started_at INTEGER NOT NULL,
+      PRIMARY KEY (user_login, universe)
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.stock_copilot_activity.create_table",
+    plane: "d1",
+    table: "stock_copilot_activity",
+    statement: `CREATE TABLE IF NOT EXISTS stock_copilot_activity (
+        id TEXT PRIMARY KEY,
+        user_login TEXT NOT NULL,
+        cycle_at TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        entries_json TEXT NOT NULL,
+        exits_json TEXT NOT NULL,
+        detail TEXT,
+        session TEXT
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.stock_copilot_control.create_table",
+    plane: "d1",
+    table: "stock_copilot_control",
+    statement: `CREATE TABLE IF NOT EXISTS stock_copilot_control (
+        user_login TEXT PRIMARY KEY,
+        paused INTEGER NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.stock_copilot_learnings.create_table",
+    plane: "d1",
+    table: "stock_copilot_learnings",
+    statement: `CREATE TABLE IF NOT EXISTS stock_copilot_learnings (
+        id TEXT PRIMARY KEY,
+        user_login TEXT NOT NULL,
+        cycle_id TEXT,
+        timestamp TEXT NOT NULL,
+        category TEXT NOT NULL,
+        insight TEXT NOT NULL,
+        source_verdict TEXT,
+        suggested_action TEXT
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.stock_copilot_positions.create_table",
+    plane: "d1",
+    table: "stock_copilot_positions",
+    statement: `CREATE TABLE IF NOT EXISTS stock_copilot_positions (
+        id TEXT PRIMARY KEY,
+        user_login TEXT NOT NULL,
+        symbol TEXT NOT NULL,
+        strategy TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        entry_price REAL NOT NULL,
+        stop_price REAL NOT NULL,
+        target_price REAL NOT NULL,
+        broker_order_ref TEXT NOT NULL,
+        status TEXT NOT NULL,
+        opened_at TEXT NOT NULL,
+        closed_at TEXT,
+        exit_broker_order_ref TEXT,
+        exit_price REAL,
+        exit_reason TEXT,
+        entry_session TEXT,
+        entry_order_type TEXT
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.usage_events.create_table",
+    plane: "d1",
+    table: "usage_events",
+    statement: `CREATE TABLE IF NOT EXISTS usage_events (
+      id TEXT PRIMARY KEY,
+      user_login TEXT NOT NULL,
+      run_id TEXT NOT NULL,
+      category TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      detail_json TEXT,
+      tenant_id TEXT
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_messages.create_table",
+    plane: "d1",
+    table: "mas_messages",
+    statement: `CREATE TABLE IF NOT EXISTS mas_messages (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        agent TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_memory.create_table",
+    plane: "d1",
+    table: "mas_memory",
+    statement: `CREATE TABLE IF NOT EXISTS mas_memory (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_referrals.create_table",
+    plane: "d1",
+    table: "mas_referrals",
+    statement: `CREATE TABLE IF NOT EXISTS mas_referrals (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        url TEXT NOT NULL,
+        category TEXT NOT NULL,
+        reward_text TEXT NOT NULL,
+        clicks INTEGER DEFAULT 0,
+        signups INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_ads.create_table",
+    plane: "d1",
+    table: "mas_ads",
+    statement: `CREATE TABLE IF NOT EXISTS mas_ads (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        tagline TEXT NOT NULL,
+        sponsor TEXT NOT NULL,
+        badge TEXT NOT NULL,
+        url TEXT NOT NULL,
+        cta_text TEXT NOT NULL,
+        accent_color TEXT NOT NULL,
+        impressions INTEGER DEFAULT 0,
+        clicks INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_watchlists.create_table",
+    plane: "d1",
+    table: "mas_watchlists",
+    statement: `CREATE TABLE IF NOT EXISTS mas_watchlists (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        user_login TEXT NOT NULL,
+        symbols_json TEXT NOT NULL,
+        items_json TEXT,
+        source TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_transactions.create_table",
+    plane: "d1",
+    table: "mas_transactions",
+    statement: `CREATE TABLE IF NOT EXISTS mas_transactions (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        amount REAL NOT NULL,
+        currency TEXT NOT NULL,
+        customer TEXT NOT NULL,
+        gateway TEXT NOT NULL,
+        gateway_ref TEXT,
+        status TEXT NOT NULL,
+        checkout_url TEXT,
+        proposer_did TEXT NOT NULL,
+        authorizer_did TEXT,
+        proof_signature TEXT,
+        note TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        tenant_id TEXT,
+        CONSTRAINT fk_mas_transactions_tenant_id FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE NO ACTION
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_promotions.create_table",
+    plane: "d1",
+    table: "mas_promotions",
+    statement: `CREATE TABLE IF NOT EXISTS mas_promotions (
+        id TEXT PRIMARY KEY,
+        candidate_id TEXT NOT NULL,
+        stage TEXT NOT NULL DEFAULT 'shadow',
+        stage_started_at TEXT NOT NULL,
+        baseline_json TEXT NOT NULL DEFAULT '{}',
+        applied_json TEXT NOT NULL DEFAULT '{}',
+        last_check_json TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_categories.create_table",
+    plane: "d1",
+    table: "mas_categories",
+    statement: `CREATE TABLE IF NOT EXISTS mas_categories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        description TEXT NOT NULL,
+        icon TEXT NOT NULL,
+        is_active INTEGER DEFAULT 1,
+        sort_order INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_external_ads.create_table",
+    plane: "d1",
+    table: "mas_external_ads",
+    statement: `CREATE TABLE IF NOT EXISTS mas_external_ads (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        network TEXT NOT NULL,
+        placement TEXT NOT NULL,
+        title TEXT NOT NULL,
+        tagline TEXT NOT NULL,
+        cta_text TEXT NOT NULL,
+        target_url TEXT NOT NULL,
+        banner_image_url TEXT,
+        cpm_rate REAL DEFAULT 15.0,
+        cpc_rate REAL DEFAULT 1.25,
+        impressions INTEGER DEFAULT 0,
+        clicks INTEGER DEFAULT 0,
+        earnings REAL DEFAULT 0.0,
+        is_active INTEGER DEFAULT 1,
+        created_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.webhook_replay_nonces.create_table",
+    plane: "d1",
+    table: "webhook_replay_nonces",
+    statement: `CREATE TABLE IF NOT EXISTS webhook_replay_nonces (
+        nonce TEXT PRIMARY KEY,
+        source TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_options_chain_cache.create_table",
+    plane: "d1",
+    table: "mas_options_chain_cache",
+    statement: `CREATE TABLE IF NOT EXISTS mas_options_chain_cache (
+        id TEXT PRIMARY KEY,
+        symbol TEXT NOT NULL,
+        expirations_json TEXT NOT NULL,
+        chains_json TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        contract_count INTEGER NOT NULL DEFAULT 0
+      )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_cancel_previews.create_table",
+    plane: "d1",
+    table: "mas_cancel_previews",
+    statement: `CREATE TABLE IF NOT EXISTS mas_cancel_previews (token TEXT PRIMARY KEY, ids_json TEXT, created_at TEXT, expires_at TEXT, used_at TEXT)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_ladder_states.create_table",
+    plane: "d1",
+    table: "mas_ladder_states",
+    statement: `CREATE TABLE IF NOT EXISTS mas_ladder_states (ladder_id TEXT PRIMARY KEY, symbol TEXT, entry_mode TEXT, spec_json TEXT, plan_json TEXT, placed_json TEXT, committed_notional REAL, stopped_by TEXT, created_at TEXT, updated_at TEXT)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_learnings.create_table",
+    plane: "d1",
+    table: "mas_learnings",
+    statement: `CREATE TABLE IF NOT EXISTS mas_learnings (
+    id TEXT PRIMARY KEY,
+    domain TEXT NOT NULL,
+    observation TEXT NOT NULL,
+    evidence_refs TEXT NOT NULL DEFAULT '[]',
+    confidence REAL NOT NULL DEFAULT 0.5,
+    source TEXT NOT NULL DEFAULT 'reflection',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    superseded_by TEXT,
+    CONSTRAINT fk_mas_learnings_superseded_by FOREIGN KEY (superseded_by) REFERENCES mas_learnings(id) ON DELETE NO ACTION
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6116 — moved from the DO catalogue.
+    code: "schema.d1.mas_stage_claims.create_table",
+    plane: "d1",
+    table: "mas_stage_claims",
+    statement: `CREATE TABLE IF NOT EXISTS mas_stage_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)`,
     kind: "schema",
     form: "literal",
   },
@@ -8190,10 +9229,78 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_claims.create_index_iaaa_claims_expires_at_ms_idx",
     "schema.d1.iaaa_user_email_destinations.create_table",
   ],
-};
+
+  // Issue #6116 — remaining DO/ORM/remainder homes move to D1 with no data copy.
+  114: [
+    "schema.d1.kv_store.create_table",
+    "schema.d1.mas_adaptation_audit.create_table",
+    "schema.d1.mas_agent_workspace_files.create_table",
+    "schema.d1.mas_async_jobs.create_table",
+    "schema.d1.mas_challenger_approvals.create_table",
+    "schema.d1.mas_challenger_promotions.create_table",
+    "schema.d1.mas_challengers.create_table",
+    "schema.d1.mas_comparison_arm_outcomes.create_table",
+    "schema.d1.mas_data_captures.create_table",
+    "schema.d1.mas_data_provider_routes.create_table",
+    "schema.d1.mas_data_providers.create_table",
+    "schema.d1.mas_discovery_alerts.create_table",
+    "schema.d1.mas_discovery_setup_runs.create_table",
+    "schema.d1.mas_do_schema_marker.create_table",
+    "schema.d1.mas_enrichment_runs.create_table",
+    "schema.d1.mas_feed_snapshots.create_table",
+    "schema.d1.mas_goals.create_table",
+    "schema.d1.mas_index_lists.create_table",
+    "schema.d1.mas_iv_history.create_table",
+    "schema.d1.mas_job_outcomes.create_table",
+    "schema.d1.mas_job_outcomes_meta.create_table",
+    "schema.d1.mas_outcome_tracking.create_table",
+    "schema.d1.mas_outcomes.create_table",
+    "schema.d1.mas_run_aliases.create_table",
+    "schema.d1.mas_runs.create_table",
+    "schema.d1.mas_scenarios.create_table",
+    "schema.d1.mas_schema_migrations.create_table",
+    "schema.d1.mas_screener_presets.create_table",
+    "schema.d1.mas_screening_activity.create_table",
+    "schema.d1.mas_settings.create_table",
+    "schema.d1.mas_strategy_bank_active.create_table",
+    "schema.d1.mas_strategy_bank_proposals.create_table",
+    "schema.d1.mas_strategy_gates.create_table",
+    "schema.d1.mas_strategy_profiles.create_table",
+    "schema.d1.mas_strategy_reviews.create_table",
+    "schema.d1.mas_strategy_weight_caps.create_table",
+    "schema.d1.mas_strategy_weight_versions.create_table",
+    "schema.d1.mas_strategy_weights_v2.create_table",
+    "schema.d1.paused_schedules.create_table",
+    "schema.d1.pending_schedule_approvals.create_table",
+    "schema.d1.research_evaluations.create_table",
+    "schema.d1.research_runs.create_table",
+    "schema.d1.research_settings.create_table",
+    "schema.d1.research_task_store.create_table",
+    "schema.d1.screen_run_locks.create_table",
+    "schema.d1.stock_copilot_activity.create_table",
+    "schema.d1.stock_copilot_control.create_table",
+    "schema.d1.stock_copilot_learnings.create_table",
+    "schema.d1.stock_copilot_positions.create_table",
+    "schema.d1.usage_events.create_table",
+    "schema.d1.mas_messages.create_table",
+    "schema.d1.mas_memory.create_table",
+    "schema.d1.mas_referrals.create_table",
+    "schema.d1.mas_ads.create_table",
+    "schema.d1.mas_watchlists.create_table",
+    "schema.d1.mas_transactions.create_table",
+    "schema.d1.mas_promotions.create_table",
+    "schema.d1.mas_categories.create_table",
+    "schema.d1.mas_external_ads.create_table",
+    "schema.d1.webhook_replay_nonces.create_table",
+    "schema.d1.mas_options_chain_cache.create_table",
+    "schema.d1.mas_cancel_previews.create_table",
+    "schema.d1.mas_ladder_states.create_table",
+    "schema.d1.mas_learnings.create_table",
+    "schema.d1.mas_stage_claims.create_table",
+  ],};
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
 
 export interface D1MigrationSqlShape {
   /** Text before the first statement: "\n" or "". */
