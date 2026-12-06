@@ -184,8 +184,31 @@ export async function runJobPipelineWorkflowFlow(
         name: string,
         fn: (platform?: PlatformStepContext) => Promise<T>,
         meta?: { config?: StepExecutionConfig },
-      ): Promise<T> =>
-        meta?.config ? step.do(name, meta.config, (ctx) => fn(ctx)) : step.do(name, () => fn(undefined)),
+      ): Promise<T> => {
+        // Issue #6681 — terminal coded failures fail fast: the
+        // platform honors errors named "NonRetryableError" by
+        // skipping remaining attempts. The engine's terminal
+        // classification is reused exactly (a coded error other
+        // than job_step_failed can never succeed on retry); the
+        // instance is preserved so the engine still settles the
+        // run with its coded error named.
+        const guarded = async (platform?: PlatformStepContext): Promise<T> => {
+          try {
+            return await fn(platform);
+          } catch (error) {
+            if (
+              error instanceof JobPipelineError &&
+              error.code !== "job_step_failed"
+            ) {
+              error.name = "NonRetryableError";
+            }
+            throw error;
+          }
+        };
+        return meta?.config
+          ? step.do(name, meta.config, (ctx) => guarded(ctx))
+          : step.do(name, () => guarded(undefined));
+      },
     },
   }, { ...(deps.env ? { env: deps.env } : {}) });
   const workflowInstanceId = opts?.workflowInstanceId;
