@@ -5328,7 +5328,22 @@ export class JobPipelineControl {
             stepOverride?.bucket && isRetryBucketName(stepOverride.bucket)
               ? this.policy.retry[stepOverride.bucket]
               : budget;
-          if (retryable && tries < attemptBudget.maxAttempts) {
+          // Issue #6681 — one retry owner per residency. In workflow
+          // residency the platform step config owns retry (the journal
+          // hands the resolved bucket config to step.do), so the engine
+          // aspect does not re-retry inside a platform-retried step:
+          // engine attempts == 1 per platform attempt. The residency
+          // selector is the host's invocation kind — no second switch.
+          // Non-workflow residencies keep engine retry unchanged.
+          const platformOwnsRetry =
+            (this.deps.invocation ?? "sync") === "workflow-shard";
+          if (retryable && platformOwnsRetry) {
+            // The leg's coded error settles by name below; record it
+            // so a whole-run deadline that fires later still names
+            // the leg instead of masking it (#6278 discipline).
+            ctx.lastLegError = { message, attempt: attemptNow };
+          }
+          if (retryable && !platformOwnsRetry && tries < attemptBudget.maxAttempts) {
             // Issue #6278 — record the attempt's error before
             // the backoff, so the deadline catch in executeRun
             // can name the last leg error when the run dies at
@@ -5934,7 +5949,32 @@ export class JobPipelineControl {
         (stepConfig as { retry?: { bucket?: string } }).retry?.bucket ??
         (eff as { retryBucket?: string }).retryBucket ??
         "report";
-      const stepConfigResolved = resolveStepExecutionConfig(stepBucket as never);
+      const resolvedStepConfig = resolveStepExecutionConfig(
+        stepBucket as never,
+        this.policy,
+      );
+      // Issue #6681 — bound composition: when a whole-run execution
+      // budget applies, the per-attempt step timeout is derived
+      // against the remaining budget so the platform's attempts fit
+      // inside it and a failing leg exhausts its retries with its
+      // coded error named, instead of racing the run deadline.
+      const remainingBudgetMs =
+        ctx.executionBudgetMs !== undefined
+          ? ctx.executionBudgetMs - (Date.now() - ctx.runStartedAtMs)
+          : undefined;
+      const stepConfigResolved =
+        remainingBudgetMs !== undefined && remainingBudgetMs > 0
+          ? {
+              ...resolvedStepConfig,
+              timeout: Math.min(
+                resolvedStepConfig.timeout,
+                Math.max(
+                  1,
+                  Math.floor(remainingBudgetMs / resolvedStepConfig.retries.limit),
+                ),
+              ),
+            }
+          : resolvedStepConfig;
       let result;
       try {
         result = await journal.do(
