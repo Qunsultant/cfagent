@@ -41,6 +41,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Record a run | `docs/supra/suprarec.md` |
 | Generate a report | `docs/supra/supradoc.md` |
 | Render a surface | `docs/supra/superexp.md` (rename candidate — see Open items) |
+| Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
 | Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md` |

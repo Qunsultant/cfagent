@@ -427,15 +427,12 @@ silently pick one.
 
 1. Define the composition: nav config entry + preset (computed from the nav config) +
    platform-context (which tier/role sees it).
-2. Build surfaces only from `components/ui/` primitives with token-only styling; every
-   tab/sub-tab gets its own unique URL.
+2. Build surfaces per the page-touch checklist (`consistent-ux-standards-and-patterns.md` §8 — SW-49's verification): primitives only, token-only styling, every tab/sub-tab on its own unique URL.
 3. Wire the contract legs it needs (§6); no direct server imports, no shared mutable
    state.
 4. Route every world-touching action through the approvals queue; refusals shown by
    name (SupraPre).
-5. Pass the gates: #4825 composed-page gate (every route fills ≥1 slot or renders ≥1
-   card), template conformance, contrast pins (AA), trading-boundary if it adds/moves
-   imports.
+5. Pass the gates the page-touch checklist (§8) names: #4825 composed-page gate, template conformance, contrast pins (AA), trading-boundary if it adds/moves imports.
 6. Deploy through the UX docker (#6946); a product change redeploys only the UX.
 7. Record it: product table (§3), capability matrix (§7), configuration (§13) — the
    doc stays the build record.
