@@ -1,6 +1,6 @@
 /**
  * Issue #7195 (#6803 DO-exit slice) — the atomic claim store
- * on D1 (migration 0110, table `iaaa_claims`).
+ * on D1 (migration 0113, table `iaaa_claims`).
  *
  * The named ClaimPort's consume contract (Q-6, see
  * src/data/bucketPorts.ts) moved off the SessionStore DO.
@@ -53,7 +53,7 @@ import { and, eq, lte } from "drizzle-orm";
 import { iaaaClaims } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0110_DO_EXIT,
+  MIGRATION_0113_DO_EXIT,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -75,12 +75,12 @@ export function createD1ClaimDb(d1: D1Database): IaaaClaimsDb {
   });
 }
 
-/** Idempotent schema-ensure: applies migration 0110 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0113 if unapplied. */
 export async function ensureIaaaClaimsSchema(
   db: IaaaClaimsDb,
 ): Promise<number[]> {
   return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0110_DO_EXIT,
+    MIGRATION_0113_DO_EXIT,
   ]);
 }
 

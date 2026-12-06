@@ -9,7 +9,7 @@
  * Issue #7195 (#6803 DO-exit): the CLAIM moved to D1.
  * `createBucketPorts(env)` composes the family's `claims`
  * from the D1 ClaimPort (src/data/d1ClaimAdapter.ts,
- * migration 0110 `iaaa_claims`) and the bucket Kvs from
+ * migration 0113 `iaaa_claims`) and the bucket Kvs from
  * the DO (the residual families' records still live in
  * the SessionStore DO). The D1ClaimPort owns consume AND
  * release over iaaa_claims — the DO family's release

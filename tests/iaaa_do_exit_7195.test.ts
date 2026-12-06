@@ -18,7 +18,7 @@
  * connection is not a second transaction).
  *
  * Contract under test:
- *  - Migration 0110 creates iaaa_claims and
+ *  - Migration 0113 creates iaaa_claims and
  *    iaaa_user_email_destinations and the Drizzle schema
  *    mapping agrees with its DDL (drift pin: if they drift,
  *    the migration wins and this test is the alarm).
@@ -61,7 +61,7 @@ import {
 } from "../src/data/d1UserEmailDestinationAdapter";
 import {
   MIGRATION_0096_IAAA_SESSIONS,
-  MIGRATION_0110_DO_EXIT,
+  MIGRATION_0113_DO_EXIT,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -167,7 +167,7 @@ async function freshClaimPort() {
 }
 
 describe("DO-exit slice on D1 (#7195)", () => {
-  it("migration 0110 creates iaaa_claims + iaaa_user_email_destinations and the Drizzle schema agrees with its DDL", async () => {
+  it("migration 0113 creates iaaa_claims + iaaa_user_email_destinations and the Drizzle schema agrees with its DDL", async () => {
     const { db } = await freshClaimPort();
     expect(Object.keys(getTableColumns(iaaaClaims)).sort()).toEqual([
       "bucket",
@@ -180,7 +180,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
     ).toEqual(["email", "updatedAtMs", "updatedBy", "userLogin"]);
     // The migration constant is registered and applies cleanly twice.
     const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0110_DO_EXIT,
+      MIGRATION_0113_DO_EXIT,
     ]);
     expect(applied).toEqual([]);
   });

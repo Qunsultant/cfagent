@@ -4,7 +4,7 @@
  * SCREENER_EMAIL_TO (and OPTIONS_EMAIL_TO) are deployment-global env vars:
  * every user's screener mail goes to the same address, or nowhere. This
  * module makes the destination per-user data instead, stored on D1
- * (migration 0110, table `iaaa_user_email_destinations`, #7195 —
+ * (migration 0113, table `iaaa_user_email_destinations`, #7195 —
  * moved off the SessionStore Durable Object), keyed by the caller's
  * login.
  *
