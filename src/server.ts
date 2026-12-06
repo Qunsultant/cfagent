@@ -28,28 +28,13 @@ import {
 import { handleVoiceWebSocketConnection, createOrchestratorVoiceTurnForwarder } from "./trading";
 import { acceptMarketQuotesWebSocket } from "./services/marketStream";
 
-import { buildDataProviderPorts } from "./data/buildDataProviderPorts";
-import { registerDataProviderPortsBuilder } from "./data/dataProviderPortsProvider";
-import { createTradePorts } from "./data/createTradePorts";
-import { registerTradePortsBuilder } from "./data/tradePortsProvider";
+import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
 import { aspectTransactionRunner } from "./data/transactionRunner";
 import { registerTransactionRunner } from "./data/transactionRunnerProvider";
 import { resolveJobPipelineControlObservers } from "./observability/otelJobPipelineObservers";
 import { setJobPipelineControlOtelResolver } from "./services/jobPipelineControlFactory";
 
-// #2303 (#1976 step 1): register the data-provider ports
-// builder for the client-bundle-reachable consumers
-// (ETradeService, ETradeTradingPlatform) that cannot import
-// the builder themselves — see dataProviderPortsProvider.ts.
-registerDataProviderPortsBuilder(buildDataProviderPorts);
-
-// #7221 (#6935 S7 pre-work): register the trades-ports builder
-// for the same client-bundle-reachable consumers — they resolve
-// the TradePort through tradePortsProvider.ts, never by
-// importing the D1 graph themselves.
-registerTradePortsBuilder((env, orm) =>
-  Promise.resolve(createTradePorts(env, orm)),
-);
+registerServerPortBuilders();
 
 // #2337 (#1976 step 2): register the transaction runner for
 // the options/discovery adapters' withTransaction wraps — the

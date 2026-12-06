@@ -50,10 +50,10 @@ import {
   eq,
   gt,
   gte,
+  ilike,
   lt,
   lte,
   or,
-  sql,
   type AnyColumn,
   type SQL,
 } from "drizzle-orm";
@@ -172,7 +172,7 @@ function valueCondition(
       if (typeof bound !== "string") {
         throw new Error("Repository where $like pattern must be a string");
       }
-      conditions.push(sql`lower(${column}) like lower(${bound})`);
+      conditions.push(ilike(column, bound));
     }
   }
   if (conditions.length === 0) return undefined;
