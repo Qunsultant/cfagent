@@ -183,7 +183,7 @@ async function runSupraDocResearchGenerate(
   report: ResearchReport,
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
 ): Promise<ResearchPublication> {
-  const { JobStepRegistry } = await import("../../services/jobPipelineSteps");
+  const { JobStepRegistry, directStepContextFields } = await import("../../services/jobPipelineSteps");
   const { GenerateJobRegistry } = await import("../../services/generateJobs");
   const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
     "../../supra/supradoc/generateApply"
@@ -214,6 +214,7 @@ async function runSupraDocResearchGenerate(
     now: new Date().toISOString(),
     trigger: opts.trigger,
     runKind: "original",
+    ...directStepContextFields(GENERATE_APPLY_STEP),
   });
   return publicationFromGenerateStageOutput(output);
 }

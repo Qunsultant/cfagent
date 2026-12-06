@@ -17,6 +17,10 @@
  * time, and the persisted artifact is simply rewritten.
  */
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
+import {
+  resolveStepExecutionConfig,
+  type StepExecutionConfig,
+} from "../supra/supraflo/config/stepExecutionPolicy";
 import type {
   JobRunKind,
   JobRunTrigger,
@@ -61,6 +65,19 @@ export interface JobStepContext {
    * already the NODE kind (e.g. "feed") on this context.
    */
   runKind: JobRunKind;
+  /**
+   * Issue #5781 — the platform attempt (1-indexed count of platform
+   * executions of this step). One meaning platform-wide: on workflow
+   * residency it is the platform's own attempt; elsewhere the
+   * engine's recorded unit attempt. Consumers may branch on it
+   * (attempt-aware fallback) without residency-specific meaning.
+   */
+  attempt: number;
+  /** Issue #5781 — the step's declared name and its position count within the node. */
+  stepName: string;
+  stepCount: number;
+  /** Issue #5781 — the step's resolved execution config (SupraSet policy via the one resolver). */
+  config: StepExecutionConfig;
 }
 
 export interface JobStepResult {
@@ -84,6 +101,15 @@ export interface JobStepResult {
 }
 
 export type JobStepHandler = (ctx: JobStepContext) => Promise<JobStepResult>;
+
+/**
+ * Issue #5781 — the step-context fields for direct (non-engine)
+ * invocations: a single platform attempt under the job-stage
+ * default bucket, resolved through the one resolver.
+ */
+export function directStepContextFields(stepName: string): Pick<JobStepContext, "attempt" | "stepName" | "stepCount" | "config"> {
+  return { attempt: 1, stepName, stepCount: 1, config: resolveStepExecutionConfig("report") };
+}
 
 /**
  * Issue #5886 (#4437 slice 6d) — the coded refusal a market-only

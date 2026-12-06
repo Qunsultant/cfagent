@@ -231,7 +231,7 @@ describe("pipeline host wiring (#3543)", () => {
         // real flow over the workflow deps, as the binding would.
         void runJobPipelineWorkflowFlow(
           createJobPipelineWorkflowDeps(ctx.env),
-          { do: async (_name, fn) => fn() },
+          { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
           { jobId, ...opts },
           { workflowInstanceId: "wf-firing-1" },
         ).catch(() => undefined);
