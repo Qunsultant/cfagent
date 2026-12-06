@@ -2288,7 +2288,31 @@ export async function applyMigrations(
         continue;
       }
       for (const statement of splitStatements(migration.sql)) {
-        await db.run(sql.raw(statement));
+        try {
+          await db.run(sql.raw(statement));
+        } catch (err) {
+          // Issue #6681 — concurrent ensures both observe the version
+          // unrecorded and both execute the statements before either
+          // writes the marker. An ADD COLUMN statement is not
+          // IF-NOT-EXISTS shaped, so the loser's copy fails with a
+          // duplicate-column error even though the winner applied
+          // the identical statement: that outcome is convergence,
+          // not failure (the marker race below still arbitrates
+          // which caller records the migration). Every other
+          // statement error still fails loud.
+          const message = err instanceof Error ? err.message : String(err);
+          const cause =
+            err instanceof Error && err.cause instanceof Error
+              ? err.cause.message
+              : "";
+          if (
+            /ADD COLUMN/i.test(statement) &&
+            /duplicate column name/i.test(`${message} ${cause}`)
+          ) {
+            continue;
+          }
+          throw err;
+        }
       }
       // Commit marker LAST (see header): no row means not applied.
       let markerError: unknown;
