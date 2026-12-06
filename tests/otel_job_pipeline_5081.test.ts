@@ -234,7 +234,8 @@ describe("createOtelJobStepJournal — stage step start/complete/fail", () => {
     const { sink, events } = recordingSink();
     const innerCalls: string[] = [];
     const inner: JobStepJournal = {
-      do: async (name, fn) => {
+      do: async (name, configOrFn, maybeFn) => {
+          const fn = typeof configOrFn === "function" ? configOrFn : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
         innerCalls.push(name);
         return fn();
       },

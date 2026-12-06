@@ -323,7 +323,7 @@ describe("feed workflow residency (#4171)", () => {
     const workflow = await makeParityHarness("workflow-shard");
     const workflowOutcome = await runJobPipelineWorkflowFlow(
       workflow.deps,
-      { do: async (_name, fn) => fn() },
+      { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
       { jobId: "yahoo-nasdaq100-quotes", trigger: "manual" },
       { workflowInstanceId: "wf-parity-1" },
     );

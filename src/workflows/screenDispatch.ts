@@ -349,7 +349,21 @@ export async function runScreenOnGenericHost(
   if (prepared.kind === "refused") return prepared.collation;
   const outcome = await runJobPipelineWorkflowFlow(
     flowDeps,
-    step,
+    {
+      ...step,
+      // Issue #5781 — configured-step adapter over the 2-arg step:
+      // one platform attempt, config carried for the callback.
+      do: async <T,>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> =>
+        typeof configOrFn === "function"
+          ? step.do(name, configOrFn as () => Promise<T>)
+          : step.do(name, () =>
+              (maybeFn as (ctx: never) => Promise<T>)({
+                step: { name, count: 1 },
+                attempt: 1,
+                config: configOrFn,
+              } as never),
+            ),
+    },
     {
       jobId: prepared.command.jobId,
       trigger: prepared.command.trigger,
