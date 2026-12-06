@@ -168,6 +168,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  mas_report_confirmations to its D1-plane position, which the
  *  #7146 hand-merged seed had left at its DO-plane position.
  *  #7221 re-seeds the fixture sha256 below. */
+/** #7195 (DO-exit, migration 0113) re-seeds it: iaaa_claims +
+ *  iaaa_user_email_destinations + 1 index. Both tables and the
+ *  index are D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
   "eef286eddd9a376ba4a01ac4ed48f0abbce1b4dc34b2aeac32e9a82c504b578f";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */

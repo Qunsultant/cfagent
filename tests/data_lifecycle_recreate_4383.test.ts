@@ -453,7 +453,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // twin is skipped): 539 → 541.
     // #7223 adds migration 0112 (autopilot + policy-verdict tables
     // and the verdict index): 541 → 544.
-    expect(body.d1.selected).toHaveLength(544);
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 544 → 547.
+    expect(body.d1.selected).toHaveLength(547);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -611,7 +612,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // 2 indexes, all executed on this world — but the D1 CREATE
     // carries the table, so the ORM CREATE twin is now skipped
     // instead: +3 −1): 539 → 544.
-    expect(body.d1.report.executed).toHaveLength(544);
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 544 → 547.
+    expect(body.d1.report.executed).toHaveLength(547);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
