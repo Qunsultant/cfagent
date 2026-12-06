@@ -12,6 +12,15 @@
  *    version is already recorded is skipped, and a migration's
  *    statements are all `IF NOT EXISTS` / `OR IGNORE` shaped, so a
  *    partial apply (crash between statements) converges on retry.
+ *    EXCEPTION (#7245): migration 0109's re-create statements are NOT
+ *    idempotent (bare RENAME / CREATE TABLE / plain INSERT SELECT /
+ *    DROP TABLE), so a partial 0109 apply does NOT converge on retry —
+ *    the retry fails at the first statement whose precondition no
+ *    longer holds. 0109 is reconciled, not retried: before attempting
+ *    it, `applyMigrations` runs `reconcileReferentialSpine` (which
+ *    completes 0109 from whatever partial state exists) and records
+ *    the marker when the spine is complete. See
+ *    `src/data/migrationReconciler.ts`.
  *  - The `_migrations` row is written LAST for each migration, so
  *    the row is the commit marker: no row means "not applied",
  *    regardless of how many statements already landed.
@@ -21,14 +30,21 @@
  *    row, and only a row matching the migration's version and name
  *    reads as already applied by the winner; every other outcome
  *    (no row, or a row under a different name) still fails.
- *  - Deliberately NOT wrapped in a multi-statement transaction:
- *    drizzle-orm/d1 implements `db.transaction()` as sequential
- *    BEGIN/COMMIT statements, which is not Postgres-equivalent
- *    atomicity on D1's request-per-statement API. Slice 0 needs no
- *    multi-statement atomicity (every statement is idempotent and
- *    the marker is last); a future multi-statement need must use
- *    the store's atomic primitive (D1 `batch()`) explicitly, not
- *    `db.transaction()` on D1. See the ADR.
+ *  - Atomicity (#7245): each migration's statements (+ the marker
+ *    insert) run as ONE D1 batch when the db exposes the raw client's
+ *    prepare/batch (the store's atomic primitive — D1 `batch()` — as
+ *    this header always required for a multi-statement need, never
+ *    `db.transaction()`, which drizzle-orm/d1 implements as sequential
+ *    BEGIN/COMMIT statements and is not Postgres-equivalent atomicity
+ *    on D1's request-per-statement API). A batch failure rolls back
+ *    the whole chunk, so a migration can never again be left
+ *    half-applied inside a chunk. Batches are chunked (50 statements)
+ *    to stay within D1's batch limits; a failure between chunks leaves
+ *    a chunk-boundary partial state, which the 0109 reconciler
+ *    converges (other migrations keep the pre-existing retry
+ *    behavior). A db without a batch-capable raw client (e.g. the
+ *    node:sqlite test doubles) falls back to the statement loop,
+ *    unchanged.
  *  - Migration SQL constraint: statements are split on `;`, so a
  *    migration file must not contain a semicolon inside a string
  *    literal. All slice-0 DDL satisfies this.
@@ -44,6 +60,11 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import { resetD1ForeignKeysGate, resolveD1ForeignKeysKey } from "./d1ForeignKeys";
+import {
+  isReferentialSpineComplete,
+  REFERENTIAL_SPINE_MIGRATION_VERSION,
+  reconcileReferentialSpine,
+} from "./migrationReconciler";
 import { d1MigrationSql } from "./schemaComponent/d1Catalogue";
 
 export interface DataMigration {
@@ -2245,8 +2266,9 @@ async function readMigrationMarker(
 
 // #7249 — statement-level already-achieved skips.
 //
-// The runner executes a migration's statements one by one, NOT in a
-// transaction, and writes the marker LAST. A half-applied migration
+// In the non-batch fallback path (see applyOneMigration), the runner
+// executes a migration's statements one by one, NOT in a transaction,
+// and writes the marker LAST. A half-applied migration
 // (a statement failed, or two concurrent ensures raced — both read
 // "not applied" and both ran the DDL, e.g. the pin run's
 // "duplicate column name: tier_source" 3ms after the same statement
@@ -2480,6 +2502,163 @@ async function runMigrationStatement(
   }
 }
 
+/**
+ * Insert a migration's `_migrations` marker row (commit marker LAST).
+ * A concurrent ensure may have won the PRIMARY KEY race after this
+ * caller's initial read. Verify the winning row before treating that
+ * loss as "already applied": no row means this insert failed for
+ * another reason, and a row under another name is bookkeeping drift,
+ * not this migration.
+ */
+async function recordMigrationMarker(
+  db: MigrationDb,
+  migration: DataMigration,
+  nowMs: number,
+): Promise<void> {
+  let markerError: unknown;
+  let markerInserted = true;
+  try {
+    await db.run(sql`
+      INSERT INTO _migrations (version, name, applied_at_ms)
+      VALUES (${migration.version}, ${migration.name}, ${nowMs})
+    `);
+  } catch (err) {
+    markerInserted = false;
+    markerError = err;
+  }
+  if (!markerInserted) {
+    const recorded = await readMigrationMarker(db, migration);
+    if (!recorded) throw markerError;
+    if (recorded.name !== migration.name) {
+      throw migrationMarkerMismatchError(migration, recorded.name);
+    }
+  }
+}
+
+/** Minimal raw-client surface the atomic batch needs (D1Database). */
+interface RawBatchClient {
+  prepare(sqlText: string): {
+    bind(...params: unknown[]): { run(): Promise<unknown> };
+  };
+  batch(statements: Array<{ run(): Promise<unknown> }>): Promise<unknown[]>;
+}
+
+/**
+ * The db's raw client when it can batch, else undefined. `db.$client`
+ * is the raw binding every wrapper around it shares (see the finally
+ * in applyMigrations); a db that never went through the wrapper — or
+ * whose raw client has no batch (node:sqlite test doubles) — simply
+ * has no batch path, and the caller falls back to the statement loop.
+ *
+ * The capability check MUST run against the RAW binding, not the
+ * client as seen: the query-logger Proxy synthesizes `batch` (its get
+ * trap returns a wrapper that calls `target.batch`), so a duck-type
+ * check on the wrapped client passes even when the underlying binding
+ * has no batch at all — and the call then throws `target.batch is not
+ * a function` (the resource-goals schedule adapter's minimal D1
+ * stand-in, #7245 shard 1). The logger registers every proxy it builds
+ * in the FK-key registry, so `resolveD1ForeignKeysKey` recovers the raw
+ * binding; an unregistered client resolves to itself. The WRAPPED
+ * client is still what is returned (and used): its batch unwraps the
+ * logger's statements and forwards to the real batch.
+ */
+function batchClientFor(db: MigrationDb): RawBatchClient | undefined {
+  const raw = (db as unknown as { $client?: unknown }).$client;
+  if (!raw || typeof raw !== "object") return undefined;
+  const target = resolveD1ForeignKeysKey(raw) as Partial<RawBatchClient>;
+  if (typeof target.prepare !== "function" || typeof target.batch !== "function") {
+    return undefined;
+  }
+  return raw as RawBatchClient;
+}
+
+/** Statements per atomic batch chunk (#7245 — stays within D1's batch limits). */
+const MIGRATION_BATCH_CHUNK_SIZE = 50;
+
+/**
+ * Apply one unrecorded migration. When the db exposes the raw client's
+ * batch, the migration's statements (+ the marker insert, last) run as
+ * chunked atomic batches: a batch failure rolls back its whole chunk,
+ * so the migration can never be left half-applied inside a chunk. Any
+ * failure is checked against the marker first — a concurrent ensure may
+ * have applied the migration while this caller was running, in which
+ * case the failure is the winner's commit, not a defect. Without a
+ * batch-capable client the statement loop runs instead, unchanged.
+ */
+async function applyOneMigration(
+  db: MigrationDb,
+  migration: DataMigration,
+  nowMs: number,
+): Promise<void> {
+  const statements = splitStatements(migration.sql);
+  const client = batchClientFor(db);
+  if (!client) {
+    for (const statement of statements) {
+      // #7249: a statement whose effect already landed (half-applied
+      // migration, or a concurrent ensure racing the same DDL) is
+      // skipped after catalog verification — see
+      // runMigrationStatement / isAlreadyAchieved above.
+      await runMigrationStatement(db, statement);
+    }
+    await recordMigrationMarker(db, migration, nowMs);
+    return;
+  }
+  try {
+    const chunks: string[][] = [];
+    for (let i = 0; i < statements.length; i += MIGRATION_BATCH_CHUNK_SIZE) {
+      chunks.push(statements.slice(i, i + MIGRATION_BATCH_CHUNK_SIZE));
+    }
+    for (let c = 0; c < chunks.length; c++) {
+      const chunk = chunks[c];
+      const isLast = c === chunks.length - 1;
+      const markerSql =
+        "INSERT INTO _migrations (version, name, applied_at_ms) VALUES (?, ?, ?)";
+      let prepared: Array<{ run(): Promise<unknown> }>;
+      try {
+        prepared = chunk.map((s) => client.prepare(s).bind());
+        if (isLast) {
+          prepared.push(client.prepare(markerSql).bind(migration.version, migration.name, nowMs));
+        }
+      } catch {
+        // This client's prepare validates against the current schema
+        // (node:sqlite test doubles do; D1 does not): a statement
+        // later in the chunk names an object an earlier statement in
+        // the same chunk creates (e.g. 0094's CREATE INDEX on a table
+        // its own CREATE TABLE just made), so the chunk cannot be
+        // pre-prepared. Nothing has executed yet — prepare each
+        // statement at execution time instead, inside the SAME atomic
+        // batch, so a failure still rolls the whole chunk back. (This
+        // path cannot trigger on D1, whose prepare never validates;
+        // it exists for the eager-validating clients. A genuinely
+        // invalid statement still fails — at execution, inside the
+        // batch — exactly as it would have at preparation.)
+        const lazy = (sqlText: string, params: unknown[] = []) => ({
+          async run(): Promise<unknown> {
+            return client.prepare(sqlText).bind(...params).run();
+          },
+        });
+        prepared = chunk.map((s) => lazy(s));
+        if (isLast) {
+          prepared.push(lazy(markerSql, [migration.version, migration.name, nowMs]));
+        }
+      }
+      await client.batch(prepared);
+    }
+    if (chunks.length === 0) {
+      await recordMigrationMarker(db, migration, nowMs);
+    }
+  } catch (error) {
+    const recorded = await readMigrationMarker(db, migration);
+    if (recorded) {
+      if (recorded.name !== migration.name) {
+        throw migrationMarkerMismatchError(migration, recorded.name);
+      }
+      return;
+    }
+    throw error;
+  }
+}
+
 /** Apply every unapplied migration in version order. Idempotent. */
 export async function applyMigrations(
   db: MigrationDb,
@@ -2508,6 +2687,13 @@ export async function applyMigrations(
   // pre-migration state would re-introduce node:sqlite's default-ON).
   await db.run(sql.raw("PRAGMA foreign_keys = OFF"));
   try {
+    // D5e — the marker table is created on EVERY call, exactly as
+    // the old statement loop did: it is the ensure's DDL probe. A
+    // DB that cannot create it fails the ensure loudly instead of
+    // the fast path below silently returning "already applied" on a
+    // read-only or broken connection. The identity ensure pin
+    // (tests/identity_coded_outcomes_3335.test.ts) depends on this:
+    // a CREATE TABLE failure at route time must surface as 503.
     await db.run(sql`
       CREATE TABLE IF NOT EXISTS _migrations (
         version INTEGER PRIMARY KEY,
@@ -2515,8 +2701,128 @@ export async function applyMigrations(
         applied_at_ms INTEGER NOT NULL
       )
     `);
-    const applied: number[] = [];
-    for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
+    // #7245 — double-checked locking. The batch path holds a
+    // transaction across awaits, so concurrent ensures on one
+    // connection must serialize when there is work to do
+    // (D1QuotaPort runs three ensures concurrently over three
+    // handles on the same binding — the second BEGIN threw
+    // "cannot start a transaction within a transaction"). But
+    // serializing EVERY call is a bottleneck of its own: the
+    // Data Providers panel builds a fresh pipeline control per
+    // job per door list, and one GET /data-providers issues
+    // ~1,000 ensure calls on one binding — serializing the
+    // already-applied case turned a 2.9s route into 11.3s (the
+    // 25s test timeout in shard 2). Marker reads are plain
+    // autocommit SELECTs, safe under concurrency exactly as in
+    // the old statement loop, so the hot path skips the lock:
+    // a lock-free scan first, and the lock only when a marker
+    // is missing (or unreadable — a fresh DB has no _migrations
+    // table yet). The inner loop re-checks the markers under
+    // the lock, so a caller that waited while another applied
+    // the migration still skips it instead of re-applying.
+    const client = (db as unknown as { $client?: object }).$client ?? db;
+    const bindingKey = resolveD1ForeignKeysKey(client as object);
+    if (!(await hasUnappliedMigrations(db, migrations))) {
+      return [];
+    }
+    // One lock per RAW binding (see withBindingLock): the key
+    // is the FK-registry resolution of db.$client — the same
+    // object every wrapper around one binding shares — so those
+    // three handles serialize onto one lock; a db with no
+    // $client falls back to itself.
+    const applied = await withBindingLock(bindingKey, () =>
+      applyMigrationsInner(db, migrations, nowMs),
+    );
+    return applied;
+  } finally {
+    // Forget the gate memo for this binding (see the S1 comment
+    // above): the next gated write re-evaluates the flag and
+    // re-issues PRAGMA ON if it is ON. `db.$client` is a wrapped
+    // binding the gate is registered against, so it resolves to
+    // the raw binding every wrapper around it shares; a db that
+    // never went through the wrapper simply has no memo to
+    // forget, and the fallback keeps the call total.
+    const client = (db as unknown as { $client?: object }).$client ?? db;
+    resetD1ForeignKeysGate(resolveD1ForeignKeysKey(client as object));
+  }
+}
+
+/**
+ * Lock-free scan: true when any requested migration still needs
+ * work. A missing marker, an unreadable marker (a fresh DB has
+ * no `_migrations` table yet — the read throws), or a name
+ * mismatch all count as "needs work": the locked path re-does
+ * the reads and surfaces the real outcome (creates the table,
+ * applies the migration, or throws the mismatch), so this scan
+ * never masks an error — it only decides whether the lock is
+ * needed at all.
+ */
+async function hasUnappliedMigrations(
+  db: MigrationDb,
+  migrations: DataMigration[],
+): Promise<boolean> {
+  for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
+    let existing: MigrationMarkerRow | undefined;
+    try {
+      existing = await readMigrationMarker(db, migration);
+    } catch {
+      return true;
+    }
+    if (!existing || existing.name !== migration.name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Per-binding promise-chain lock (#7245). Several ensures share
+ * one connection and must serialize when they hold a transaction
+ * or converge shared state: `applyMigrations` holds BEGIN…COMMIT
+ * across awaits (a second BEGIN throws "cannot start a
+ * transaction within a transaction"), and the pipeline ensures
+ * converge the same stored definitions (concurrent first-round
+ * ensures redundantly re-define every job). One lock per raw
+ * binding serializes the critical section on that connection.
+ * The lock is a promise chain (no new dependency, no polling):
+ * each call awaits its predecessor, runs, and releases in a
+ * finally, so a failure never wedges the chain; a predecessor's
+ * rejection is swallowed by the gate so it never poisons the
+ * next waiter. Callers resolve the key the same way (the
+ * FK-registry resolution of the binding, or the binding
+ * itself) so handles over one binding share one lock.
+ */
+const bindingLocks = new WeakMap<object, Promise<void>>();
+
+async function withBindingLock<T>(key: object, run: () => Promise<T>): Promise<T> {
+  const prev = bindingLocks.get(key);
+  const gate = (prev ?? Promise.resolve()).then(
+    () => undefined,
+    () => undefined,
+  );
+  let release!: () => void;
+  const mine = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  bindingLocks.set(key, gate.then(() => mine));
+  await gate;
+  try {
+    return await run();
+  } finally {
+    release();
+  }
+}
+
+async function applyMigrationsInner(
+  db: MigrationDb,
+  migrations: DataMigration[],
+  nowMs: number = Date.now(),
+): Promise<number[]> {
+  // The PRAGMA + marker-table CREATE run in applyMigrations (the
+  // outer call) on every call, before the fast-path scan — this
+  // inner loop only applies unapplied migrations, under the lock.
+  const applied: number[] = [];
+  for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
       const existing = await readMigrationMarker(db, migration);
       if (existing) {
         if (existing.name !== migration.name) {
@@ -2524,50 +2830,40 @@ export async function applyMigrations(
         }
         continue;
       }
-      for (const statement of splitStatements(migration.sql)) {
-        // #7249: a statement whose effect already landed (half-applied
-        // migration, or a concurrent ensure racing the same DDL) is
-        // skipped after catalog verification — see
-        // runMigrationStatement / isAlreadyAchieved above.
-        await runMigrationStatement(db, statement);
-      }
-      // Commit marker LAST (see header): no row means not applied.
-      let markerError: unknown;
-      let markerInserted = true;
-      try {
-        await db.run(sql`
-          INSERT INTO _migrations (version, name, applied_at_ms)
-          VALUES (${migration.version}, ${migration.name}, ${nowMs})
-        `);
-      } catch (err) {
-        markerInserted = false;
-        markerError = err;
-      }
-      if (!markerInserted) {
-        // A concurrent ensure may have won the PRIMARY KEY race after
-        // this caller's initial read. Verify the winning row before
-        // treating that loss as "already applied": no row means this
-        // insert failed for another reason, and a row under another
-        // name is bookkeeping drift, not this migration.
-        const recorded = await readMigrationMarker(db, migration);
-        if (!recorded) throw markerError;
-        if (recorded.name !== migration.name) {
-          throw migrationMarkerMismatchError(migration, recorded.name);
+      // #7245 — 0109 is not resumable by retry (see the header): a
+      // partial 0109 apply must be reconciled, not re-run. Complete
+      // the spine from whatever partial state exists; when the spine
+      // is complete, record the marker and treat 0109 as applied.
+      // When it is still incomplete (the reconciler cannot converge
+      // it — e.g. a state it refuses to guess), fall through to the
+      // plain application below, which fails loudly as before.
+      if (migration.version === REFERENTIAL_SPINE_MIGRATION_VERSION) {
+        await reconcileReferentialSpine(db);
+        if (await isReferentialSpineComplete(db)) {
+          await recordMigrationMarker(db, migration, nowMs);
+          applied.push(migration.version);
+          continue;
         }
-        continue;
+      }
+      try {
+        await applyOneMigration(db, migration, nowMs);
+      } catch (error) {
+        // A concurrent ensure may have applied this migration while
+        // this caller was running its statements (the winner's commit
+        // makes this caller's redundant statements fail — e.g. a
+        // duplicate ADD COLUMN). Verify the marker before treating
+        // the failure as real: a recorded row under this migration's
+        // name means the migration IS applied, whoever applied it.
+        const recorded = await readMigrationMarker(db, migration);
+        if (recorded) {
+          if (recorded.name !== migration.name) {
+            throw migrationMarkerMismatchError(migration, recorded.name);
+          }
+          continue;
+        }
+        throw error;
       }
       applied.push(migration.version);
-    }
-    return applied;
-  } finally {
-    // Forget the gate memo for this binding (see the header comment
-    // above): the next gated write re-evaluates the flag and re-issues
-    // PRAGMA ON if it is ON. `db.$client` is a wrapped binding the
-    // gate is registered against, so it resolves to the raw binding
-    // every wrapper around it shares; a db that never went through
-    // the wrapper simply has no memo to forget, and the fallback
-    // keeps the call total.
-    const client = (db as unknown as { $client?: object }).$client ?? db;
-    resetD1ForeignKeysGate(resolveD1ForeignKeysKey(client as object));
   }
+  return applied;
 }
