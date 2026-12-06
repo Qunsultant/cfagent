@@ -620,13 +620,18 @@ export async function runResearchAndPublish(
       const { recordUsageEvent } = await import("../../services/scheduledReports");
       const { resolveAccountTenantId } = await import("../../services/accountTenant");
       const tenantId = await resolveAccountTenantId(deps.env, login);
-      recordUsageEvent(deps.agentCtx.storage.sql, {
+      // Issue #6935 (slice 6, D9) — the D1 post needs env: the
+      // row's D1 primary write runs first (it is the record), and
+      // without env the row would reach D1 only via the sweep.
+      // Metering is advisory, so the call is awaited but the row
+      // is written regardless of whether the D1 post succeeds.
+      await recordUsageEvent(deps.agentCtx.storage.sql, {
         userLogin: login,
         runId: report.runId,
         category: "research_run",
         detail: { trigger, ideas: report.ideas.length, taskId },
         tenantId,
-      });
+      }, deps.env);
     } catch {
       // Metering is advisory; the published result stands either way.
     }
