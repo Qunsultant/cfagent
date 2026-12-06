@@ -3,19 +3,13 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue
-numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-18 (SW-17, the
-replacement way, added 2026-12-03 by #6935 slice 4; SW-18, the service way,
-added 2026-12-04 by #7167); the #7131 ways below are named here only and
-are not SW-numbered yet (SW-19+ numbering is a follow-up decision, not
-taken in this PR).
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-49. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
-guard. Named here only, not SW-numbered (SW-19+ numbering is a follow-up
-decision, not taken in this PR).
+guard. Numbered SW-43 by #7266 (2026-12-06).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -168,7 +162,7 @@ data migration and no backfill: the old DO history stays frozen in place
 Each entry below names its mechanism on main where one exists, and is marked
 PROPOSED where it does not.
 
-#### Residency-agnostic code way
+#### Residency-agnostic code way (SW-19)
 
 Handlers depend on ports, not on the host: the same code deploys on a Durable
 Object and/or a Worker without change, and residency is configuration.
@@ -182,7 +176,7 @@ by configuration, with R2 the preferred default"); the engine's journal ports
 Landed as directive plus ports; R1 still hosts the scheduled pipeline today
 and is low priority, so the way is proven on R2 evidence only.
 
-#### Full-deps, no `as never` way
+#### Full-deps, no `as never` way (SW-20)
 
 A dispatcher passes the full handler deps, typed; a cast hiding missing deps
 is forbidden. Intent: a missing dependency fails at build/review time, never
@@ -198,7 +192,7 @@ function". This way prevents the #7047 bug class. Landed as a rule with the
 (`src/workflows/manualOptionsResidency.ts`), so the way is enforced by review
 at each dispatch seam, not by a lint gate.
 
-#### Failed-load-is-never-an-empty-state way
+#### Failed-load-is-never-an-empty-state way (SW-21)
 
 A failed load shows error + Retry, never an empty-state text. Intent: the
 user can tell "nothing ran" from "the load failed". Determinism:
@@ -214,7 +208,7 @@ The remaining run tables still render their `EmptyState` ("No runs yet")
 underneath the notice when the load fails; the way lands for them when the
 empty state is suppressed on failed load the same way.
 
-#### One-implementation-irrespective-of-dispatch-mode way
+#### One-implementation-irrespective-of-dispatch-mode way (SW-22)
 
 Manual and scheduled dispatch run the same pipeline on the same residency:
 one implementation, two doors. Intent: dispatch mode changes when and who,
@@ -228,7 +222,7 @@ host and the same registered definition (`screener` in
 `src/config/jobDefinitionCatalog.ts`). Landed for the screener by #6836
 (manual) and #7131 (scheduled joins the same job).
 
-#### Run-ledger-as-the-one-record way
+#### Run-ledger-as-the-one-record way (SW-23)
 
 The run record in SupraRec D1 is the one record of a run. Intent: one run,
 one row, one place to look. Determinism: deterministic. Dispatch: any.
@@ -242,7 +236,7 @@ the same-named DO table is frozen pre-cutover history. **No migration in
 frozen in place and is read as history, never merged into the D1 ledger.
 Landed.
 
-#### Thin-agent way
+#### Thin-agent way (SW-24)
 
 An agent owns the turn and the improvement loop, and delegates logic, data,
 and execution to the platform; it never executes domain logic itself. Intent:
@@ -259,7 +253,7 @@ delegated run's checkpoints. Mechanism: the orchestrator pattern
 is agent-backed (`tests/workflow_residency_no_agent_calls_6699.test.ts`).
 Landed.
 
-#### Copilot way
+#### Copilot way (SW-25)
 
 Human-in-the-loop, assisted: the agent proposes, the human approves each
 consequential step or approves the plan; the loop pauses at decision points.
@@ -275,7 +269,7 @@ per-step approval pause relies on flow-specific waits — a general SupraFlo
 HITL stage type is #6844 (open), and the MCP trade path has no HITL gate
 today (#3661).
 
-#### Autopilot way — PROPOSED
+#### Autopilot way (SW-26) — PROPOSED
 
 Fully autonomous: the agent runs the loop 24/7, decides within its mandate
 and budget; humans approve only the exceptions — money movement, order
@@ -290,7 +284,7 @@ resumable autonomous loop entity on main — no mandate/budget record, no
 24/7 loop runner — so the way has no mechanism yet. It is the Autopilot mode
 of the loop way below, not a second system.
 
-#### Loop way — PROPOSED
+#### Loop way (SW-27) — PROPOSED
 
 The loop is a named, resumable entity, not a one-shot run. Intent: a standing
 research/strategy loop the user starts, pauses, resumes, and stops.
@@ -304,7 +298,7 @@ configuration in D1 today. "Resume the loop" must continue from recorded
 state, never restart — that continuation has no mechanism until the loop
 record lands.
 
-#### One-loop-two-modes way — PROPOSED
+#### One-loop-two-modes way (SW-28) — PROPOSED
 
 Copilot and Autopilot are modes of the SAME loop, not two systems; mode is
 configuration in SupraSet, switchable without changing logic or data. Intent:
@@ -316,7 +310,7 @@ with no loop entity and no mode value in SupraSet, the switch has nothing to
 switch. Mode is configuration (SW-14 the configured way) once the loop
 record exists.
 
-#### RSI self-learning way — PROPOSED
+#### RSI self-learning way (SW-29) — PROPOSED
 
 The loop improves over agentic loops: outcomes recorded in SupraRec, judged
 by SupraAud, evaluated by SupraSim; learning feeds back into strategy;
@@ -332,7 +326,7 @@ loop exists (SupraAud verdicts, the improvement plane in
 measures the improvement, or pins the evaluation criteria against
 self-rewrite. RSI is Phase 6, last, per the governed sequence.
 
-#### Engine-improvement way
+#### Engine-improvement way (SW-30)
 
 A fix lands in SupraFlo so all jobs benefit, not in a job; the screener is
 the first consumer, not the only one. Intent: one fix, every job improved.
@@ -344,7 +338,7 @@ only new engine capability, sync-await, lands in SupraFlo for every job, with
 the screener as first consumer. Landed as the pattern; each instance names
 its engine change.
 
-#### Definition-as-data way
+#### Definition-as-data way (SW-31)
 
 A job is a registered definition in SupraReg; the engine executes it; the
 pipeline is config, not code. Intent: the definition is the job. Determinism:
@@ -357,7 +351,7 @@ definitions are defined/stored through the job-definition API into D1
 ([`supraflo.md`](supraflo.md) §3). Landed. Catalogue→D1 seeding and UX stage
 editing remain #6897 (open).
 
-#### Idempotent-start way
+#### Idempotent-start way (SW-32)
 
 The same run id returns the same run; safe to retry; a SupraFlo run contract
 for every job. Intent: a retried start never mints a second run.
@@ -370,7 +364,7 @@ repeat start returns the existing instance; `src/workflows/sagaLegPort.ts`
 mirrors the same contract. Steps are idempotent at their boundaries
 (`src/services/jobPipelineSteps.ts`). Landed.
 
-#### Sync-await way — PROPOSED
+#### Sync-await way (SW-33) — PROPOSED
 
 A manual door can await a workflow run synchronously and return its result,
 as well as fire-and-forget for scheduled doors. Intent: the manual caller
@@ -386,7 +380,7 @@ started instance to `complete`/`errored`/`terminated` under a named deadline
 Note the engine guard: online+sync is refused (`src/services/jobPipelineConfig.ts`),
 because sync cannot await an unbounded stream's terminal state.
 
-#### One-workflow way
+#### One-workflow way (SW-34)
 
 One host per job; all doors dispatch to it. Intent: one job, one host, no
 parallel hosts to drift. Determinism: as the job's. Dispatch: any door to the
@@ -398,7 +392,7 @@ wrangler binding) so screens dispatch through `JobPipelineWorkflow`;
 for the remaining hosts (discrete-job, payment, trade, saga) is the #7131
 follow-on, not this way's claim.
 
-#### Merge-into-the-engine way
+#### Merge-into-the-engine way (SW-35)
 
 Unifying implementations merges capabilities into the engine — lossless and
 additive; the survivor is the host that carries the union. Intent: retirement
@@ -412,7 +406,7 @@ generic host) and #7131 (three stockscr implementations merged into
 only once. A capability with no home in the survivor is a defect, not a
 dropped feature. Landed as the pattern.
 
-#### Two-questions-plus-singularity way
+#### Two-questions-plus-singularity way (SW-36)
 
 The governance gate every change must pass. Intent: no change proceeds
 unless it is the right platform change, done the platform-right way, and
@@ -440,7 +434,7 @@ defect: the write path and the read path disagreed about where the
 record lives. These ways pin the agreement: one D1 record, one read
 path, one store for holds, and every advertised URL served.
 
-#### D1 read-back way
+#### D1 read-back way (SW-37)
 
 A completed run is visible through the one D1 read path. Intent: the
 Stock Hub and `GET /api/screener/latest` show the runs the engine
@@ -458,7 +452,7 @@ the DO history stays frozen and unread (no migration, no backfill).
 Evidence: the pin test (`tests/stockscr_7146_pins.test.ts`, Gap 1)
 and `latestScreenerRunsFromD1` in `screenerResearch.ts`.
 
-#### Job-status way
+#### Job-status way (SW-38)
 
 Every advertised job-status URL resolves. Intent: an MCP-triggered run
 is trackable to completion from the URL the door returns. Determinism:
@@ -471,7 +465,7 @@ A route the MCP surface advertises but no Worker router serves is a
 gap, not a client error. Evidence: the pin test
 (`tests/stockscr_7146_pins.test.ts`, Gap 2) and `privacy.ts`.
 
-#### One-confirmation-store way
+#### One-confirmation-store way (SW-39)
 
 One store for report-confirmation holds, read and write agreeing.
 Intent: a hold created by any path (email, webhook, screener
@@ -486,25 +480,25 @@ than the write consulted finds nothing — that split is the defect
 (`tests/stockscr_7146_pins.test.ts`, Gap 4b),
 `D1ReportConfirmationAdapter`, and `canonical-report.test.ts`.
 
-### API and MCP generation way
+### API and MCP generation way (SW-40)
 
 The one way to build an API operation and an MCP tool (G1, #7055, programme #6439): write the operation once, as one zod schema. Everything after that is generated — the MCP `inputSchema` is derived from the zod schema at catalogue build (`buildMcpCatalog()` via `zodSchemaToJsonSchema`, which wraps zod v4's native `z.toJSONSchema`), the OpenAPI document is generated from the route zod schemas by chanfana (`huntOpenApiDocument()` is the worked example), the same zod schemas validate requests, and the docs render from the generated spec. No hand-written schema literal exists anywhere in the tool definitions: `IMcpToolCommand` carries `zodSchema` only, and a pin test fails the build if any tool carries a hand-written `jsonSchema` or if an advertised `inputSchema` differs from its zod-derived schema (`tests/mcp_inputschema_derived_7055.test.ts`). Descriptions and constraints live in the zod schema (`.describe()`, enums, bounds) — that is where a model, a client, and the catalogue all read them from. A field the handler reads but the zod schema omits is a gap, not a second schema: it is added to the zod schema.
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same zod schema produces the same generated outputs on every build. Evidence is the pin test, the generated `/openapi.json`, and the served MCP catalogue (`GET /api/mcp/catalog`).
 
-### Route-building way
+### Route-building way (SW-41)
 
 The one way to build an API route (G2, #7056, programme #6439): the route is inventoried once in the API endpoint catalog (`API_ENDPOINT_CATALOG` in `src/client/iaaaEndpointCatalog.ts` — method + path + auth, verified from the handler branch, never from a second catalogue), its component schemas live once as zod schemas (`src/api/routeSchemas.ts` — the pilot + stock registry), and the served spec is generated from those two sources by the one generator (`buildOpenApiSpec()`). The explorer catalogue (`REST_APIS_CATALOG`) is a generated view of the same spec joined with a small presentation overlay (`src/client/restEndpointOverlay.ts` — which routes the explorer shows, their titles, and their runner samples) by `src/client/restCatalogGenerator.ts`, written by `scripts/generate-rest-catalog.mjs` (`npm run rest-catalog:gen`). No hand-written route schema or catalogue entry exists for a generated route: a pin test fails the build if a generated component differs from its frozen served shape (`tests/route_schemas_7056.test.ts`), if the checked-in catalogue drifts from the generator, or if an overlay entry names a route the spec does not carry (`tests/rest_catalog_generated_7056.test.ts`). A route the Worker does not serve cannot be inventoried and cannot appear in the explorer — four stale explorer entries retired with the hand-written catalogue for exactly that reason. The hunt stays the chanfana pattern: its routes are defined once in the chanfana app and the whole document is the hunt set (the hand-maintained `HUNT_SPEC_PATHS` gate is gone). The catalog itself cannot become generated without the #1024 router migration, which is out of scope for this slice — the inventory stays hand-read from the handlers, and the generated view is the explorer catalogue + the spec's schemas.
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same catalog entry and zod schema produce the same spec and explorer catalogue on every build. Evidence is the pin tests, the generated `/openapi.json`, and the generated explorer catalogue.
 
-### API adapter way
+### API adapter way (SW-42)
 
 The one way to serve an API route (P2, #1024, programme #6439): the route is a framework-free contract handler (`src/api/handlers/` — `ApiRequest` in, `ApiResponse` out, `ApiError` for failures) plus one definition in the contract route table (`src/api/contractRoutes.ts` — method, path, family tags, summary, description, request/response zod schemas, response-schema registry key, auth mode). The one Hono adapter (`src/api/honoAdapter.ts`) mounts the table on one chanfana app: it resolves the auth context once per request (session first, service token second — `resolveApiCaller`, whose caller carries the wired session so no handler re-resolves auth), validates the JSON body against the definition's zod schema before the handler runs, maps errors to the one coded shape (`{ ok: false, code, error }`), and passes `env` through untouched (Durable Object bindings are `env` properties the adapter never touches — no DOs in the adapter path). The served spec gains the mounted routes from the adapter's chanfana document (`contractPaths()` in `src/security/openapiSpec.ts`, the hunt pattern); components are never merged from that document — the zod registry stays the one source for component schemas, and a pin test fails the build if a definition's response schema is not the registry's schema for its name (`tests/api_adapter_contract_1024.test.ts`). No handler imports the framework (same pin); no route runs behind both the adapter and the old router — a family cuts over cleanly, and the old router retires when the last family moves.
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same definition and zod schema produce the same mounted route and spec entry on every build. Evidence is the pin tests, the generated `/openapi.json`, and the adapter-served route (`GET /api/me`, the proof route).
 
-### Singular responsibility and implementation way
+### Singular responsibility and implementation way (SW-43)
 
 A responsibility and its implementation must be singular, and a change must be holistic, platform-wide, and full-stack. Intent: one responsibility has exactly one owner and exactly one implementation — a second implementation is drift unless the owner approves it as distinct. A change moves the whole responsibility (all surfaces, all layers), not a narrow patch. Determinism: n/a (build rule). Dispatch: n/a. Residency: n/a. Evidence: the one implementation's home (a single `src/supra/<capability>/` directory), a pin test that fails on any second implementation of the same responsibility, and the §15 completion report naming the one home.
 
@@ -514,25 +508,48 @@ Mechanism: the responsibility is named in the capability doc (docs/supra/); the 
 
 First application (#7165, SupraPub): delivery is one responsibility with one implementation at `src/supra/suprapub/`. The scheduled screen was delivered twice (the event-bus publisher, then the followup chain over A2A) and the per-minute dedup guard in the OrchestratorAgent suppressed the symptom (a second run) instead of the cause (a second delivery). The SupraPub build removes the duplicate delivery and removes the guard entirely — it is not moved to SupraTik, SupraFlo, or D1.
 
-### The isolate way — PROPOSED
+### The isolate way (SW-44) — PROPOSED
 
 Intent: a capability is one logical unit — it works as a single logical unit, but may be physically deployed across one or many workers. It scales, deploys, and fails independently as a unit. A platform of several capabilities may deploy them all on one worker or spread them across many. Determinism: as the capability's. Dispatch: any door to the capability. Residency: R2. Exec mode: as the capability's. Attendance: n/a. Evidence: the run records naming the capability as one logical unit. Granularity is logical (user, 2026-12-04): "one Worker per hub" in suprahub.md §4 is the physical deployment shape, not a logical constraint.
 
-### The consume way — PROPOSED
+### The consume way (SW-45) — PROPOSED
 
 Intent: platforms consume each other only through defined ports, never direct imports. Value: swap an implementation without touching any consumer. Determinism: as the consumed capability's. Dispatch: through the port contract. Residency: as the consumed capability's. Exec mode: as the consumed capability's. Attendance: n/a. Evidence: the port contract version recorded on the run record. Mechanism (module level): one barrel per capability (`index.ts`); one alias map (`tsconfig` paths `@supra/*`); one registry (SupraReg name → module binding, single composition root). Forbidden: deep relative imports, importing another capability's internals, hardcoded paths in routes or config. Enforced by lint.
 
-### The compose way — PROPOSED
+### The compose way (SW-46) — PROPOSED
 
 Intent: workflow-of-workflows on SupraFlo. Value: one engine, one scheduler, one ledger; no parallel orchestrators. Determinism: as the composed job's. Dispatch: any door to the one engine. Residency: R2. Exec mode: as the composed job's. Attendance: as the composed job's. Evidence: the one run record naming the composed workflow. Generalizes the landed one-workflow way (screener) to every job family.
 
-### The unify way — PROPOSED
+### The unify way (SW-47) — PROPOSED
 
 Intent: one ledger, one registry, one config via SupraRec / SupraReg / SupraSet. Value: one source of truth across all platforms. Determinism: n/a (substrate). Dispatch: n/a. Residency: n/a. Exec mode: n/a. Attendance: n/a. Evidence: the single SupraRec record, the single SupraReg identity, the single SupraSet definition for the value in question. A second ledger, registry, or config path is drift.
 
-### The reside way — PROPOSED
+### The reside way (SW-48) — PROPOSED
 
 Intent: R2 workflow residency by default. Value: deterministic work, no DOs. Determinism: as the job's. Dispatch: any. Residency: R2. Exec mode: as the job's. Attendance: as the job's. Evidence: the run record's residency field naming R2. Sharpens the landed residency ways (R2 already the target and preferred default) with the no-DO rule: nothing executes in a DO except agent code.
+
+### The conforming-surface way (SW-49)
+
+**Intent:** every surface a person sees renders conforming — one shell, the
+released primitives only, token-only styling, every control named, every
+tab/sub-tab/menu/sub-menu on its own unique URL, step-up confirmation for
+consequential actions, price freshness and provenance where money is shown.
+A surface is done only when conforming on all axes; there is no partial
+conformance. **Determinism:** deterministic — the rules are checked by gates,
+not by judgment at runtime. **Dispatch:** n/a (build rule, checked at PR
+time). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a.
+**Evidence:** the §8 page-touch checklist
+(`docs/architecture/UX/consistent-ux-standards-and-patterns.md` §8) and the
+gates that enforce it — the WCAG gate (`tests/wcag_gate_3830.test.ts`), the
+template conformance gate (`tests/template_conformance_3136.test.ts`), the
+#4825 composed-page gate, the rule-of-three gate
+(`tests/template_rule_of_three_4913.test.ts`), the neutrality census
+(`tests/neutrality_census_3525.test.ts`), and the primitives inventory pin.
+The #3837 gate automation runs the checklist on every UX change; items that
+are judgment rather than a test carry a recorded exception, never a silent
+skip. **Mechanism:** SupraExp — its §12.4 build-out checklist is the
+per-product form of these rules; §8 is the per-touch form. Grounded on main
+by the #3695 programme (28/37 sub-issues closed, gates green) and the #3830audit baseline (`tests/wcag_baseline_3830.json`).
 
 ## 3. Per-capability ways
 
@@ -548,7 +565,7 @@ Intent: R2 workflow residency by default. Value: deterministic work, no DOs. Det
 | SupraRec | Evidence ways: checkpointed stage record, stamped run detail, malformed-row refusal. |
 | SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. |
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
-| SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. |
+| SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 
 ## 4. Proposed vs landed
@@ -639,6 +656,13 @@ that reader's validation, not copied into this document as a second list.
 | API and MCP generation way | One zod schema per operation; MCP `inputSchema` derived at catalogue build; API spec generated by chanfana; no hand-written schema literals | `buildMcpCatalog()`, `zodSchemaToJsonSchema`, `huntOpenApiDocument()`, #7055 |
 | Route-building way | Route inventoried once in the catalog; component schemas once as zod; spec generated by the one generator; explorer catalogue generated from the spec + overlay; no hand-written route schema or catalogue entry for a generated route | `API_ENDPOINT_CATALOG`, `routeSchemas.ts`, `buildOpenApiSpec()`, `restCatalogGenerator.ts`, #7056 |
 | API adapter way | One Hono adapter; framework-free contract handlers; auth resolved once; bodies validated from zod; spec merged from the adapter's chanfana document; no handler imports the framework; no fallback to the old router | `honoAdapter.ts`, `handlerContract.ts`, `contractRoutes.ts`, #1024 P2 |
+| Singular responsibility and implementation way (SW-43) | One responsibility, one owner, one implementation; holistic platform-wide full-stack change; no extraneous guards | `src/supra/<capability>/`, §15 report naming the one home |
+| Isolate way (SW-44, PROPOSED) | One logical unit, physically one or many workers; scales, deploys, fails independently as a unit | run records naming the capability as one logical unit |
+| Consume way (SW-45, PROPOSED) | Ports only, never direct imports; one barrel, one alias map, one registry; lint-enforced | `tsconfig` paths `@supra/*`, SupraReg |
+| Compose way (SW-46, PROPOSED) | Workflow-of-workflows on SupraFlo; one engine, one scheduler, one ledger | the one run record naming the composed workflow |
+| Unify way (SW-47, PROPOSED) | One ledger, one registry, one config via SupraRec / SupraReg / SupraSet | the single SupraRec record, SupraReg identity, SupraSet definition |
+| Reside way (SW-48, PROPOSED) | R2 workflow residency by default; no DOs except agent code | the run record's residency field naming R2 |
+| Conforming-surface way (SW-49) | One shell, primitives only, token-only styling, every control named, unique URLs, step-up confirmation; verified by the §8 checklist | `consistent-ux-standards-and-patterns.md` §8, WCAG/template/#4825/rule-of-three/census/pin gates |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive

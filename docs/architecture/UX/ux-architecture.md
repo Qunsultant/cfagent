@@ -775,9 +775,7 @@ A feature is complete only when:
 - No placeholder activity is represented as real.
 - Telemetry and privacy behavior are documented.
 - Tests and known limitations are recorded.
-- On a tabbed page, rendered tabs equal the page's registry tabs
-  (count + labels, in registry order), asserted by the composed-page
-  gate — DOM presence of tabs is not visibility.
+- Satisfies the page-touch checklist (`consistent-ux-standards-and-patterns.md` §8 — SW-49's verification), including the composed-page rule: on a tabbed page, rendered tabs equal the page's registry tabs (count + labels, in registry order) — DOM presence of tabs is not visibility.
 
 ## 21. Instructions to the implementation agent
 

@@ -402,22 +402,128 @@ The platform avoids the false dichotomy of "Chatbot vs. Traditional Dashboard." 
 
 ## 8. Implementation Roadmap & Quality Checklist
 
-For all future UI changes, features, and agentic workflows, follow this implementation checklist:
+SupraWay: SW-49 (the conforming-surface way) — this checklist is its verification; the way names the pattern, the checklist proves it. Finalized 2026-12-06 (#7266).
 
-- [ ] **Standards Adherence**:
-  - [ ] All clickable elements meet 24x24px minimum (44x44px for primary order buttons).
-  - [ ] Visible `:focus-visible` ring on all interactive elements.
-  - [ ] Screen reader announcements configured via `aria-live` appropriately.
-- [ ] **Design System Integrity**:
-  - [ ] Built exclusively from `src/client/components/ui/` primitives.
-  - [ ] Adheres to the Rule of Three (maximum 3 variants per element family).
-  - [ ] Zero raw hex codes or inline styles; all styles derive from semantic design tokens.
-- [ ] **Agentic Transparency & Safety**:
-  - [ ] High-consequence financial actions require explicit step-up confirmation.
-  - [ ] Price data surfaces freshness timestamps and provenance indicators.
-  - [ ] Copilot responses provide interactive action chips for next logical turns.
-- [ ] **Automated Verification**:
-  - [ ] Passes typecheck (`npm run typecheck`).
-  - [ ] Passes UI test suite (`npm run test:ui`).
-  - [ ] Passes brand neutrality census (`tests/neutrality_census_3525.test.ts`).
-  - [ ] Passes zero-deletions gitops gate policy (§22).
+Scope: any change touching a UX
+surface — a page, tab, sub-tab, menu, sub-menu, or a shared primitive those
+use. "Touch" means edit, migrate, or add. A surface is done only when
+conforming on all axes (holistic, Ceos 2026-11-18) — no partial conformance.
+Each item names its proof — the gate or test that enforces it. Where the proof
+is judgment rather than a test, the exception is recorded with justification
+(#3837); there is no silent skip. §3.6 exceptions register is VOID — no new
+exceptions there.
+
+### A. Surface shape — shell, template, nav
+
+- [ ] Renders through **PageTemplate** (the one shell). The single registered
+      exception is chat. No new exceptions.
+- [ ] **#4825 rule:** every template-state route fills ≥1 slot or renders ≥1
+      card. Proof: composed-page gate (`tests/template_conformance_3136.test.ts`
+      + #4825 gate).
+- [ ] **Unique URL** for the menu / sub-menu / tab / sub-tab. Navigating
+      between them never carries another tab's query params. Proof: composition
+      test — URL round-trip for the sub-view.
+- [ ] **Nav contract:** the nav entry follows the nav contract (#6991) and is
+      a nav-config item (#6994); sub-items use the sub-item default (#6995).
+- [ ] **Preset:** the surface conforms to one of the 8 presets (alltabs,
+      research, trading, payment, marketing, platform, minimal, none);
+      `none` persists.
+- [ ] **One tab system:** the `Tabs` primitive only. No `CapabilityNavBar`.
+      (Migration of the 8 remaining consumers is #7046 — halted until Ceos
+      says go; do not start it from this checklist.)
+- [ ] **Composition, not DOM presence:** the fix carries a composition test —
+      shell count on the mounted page + URL round-trip for a sub-view.
+      Per-file tests never render the composed page, so they do not prove the
+      surface works. Proof: verified in the live app (agent.openaimp.com),
+      not only in CI.
+
+### B. Primitives and styling
+
+- [ ] Built **only from `src/client/components/ui/` primitives** (ADR-0004).
+      Proof: `ui_primitives_inventory` pin (run `npm run test:pins` — the pin
+      is NOT in `test:pins`, run it explicitly).
+- [ ] **Token-only styling. Zero bespoke CSS; zero raw hex; zero inline
+      styles.** "Don't delete, deprecate" (CSS only): rename to
+      `foo.deprecated.css`, frozen.
+- [ ] **Rule of Three:** max 3 variants per element family. **Margins family:**
+      only the 3 survivors (#7011 — 7 → 3). Proof:
+      `tests/template_rule_of_three_4913.test.ts` + survivors register
+      (`tests/rule_of_three_survivors_3833.json`).
+- [ ] **Small-header primitive** (#5004): no bespoke h5/h6 headers.
+- [ ] **Buttons:** variants primary / secondary / danger only.
+- [ ] **Tables:** `tableSort.ts` + SortHeader, `.ui-scroll-frame`.
+- [ ] **Feedback:** global toast for transient feedback, inline Notice for
+      persistent state. No `alert()` / `confirm()`.
+- [ ] No `#NNNN` issue numbers in client prose.
+
+### C. Accessibility — WCAG 2.2 AA
+
+- [ ] **Every control named** (#7002): pass the matching `id`, or use the
+      control's own `label` prop (which wires `FieldShell` correctly). `title`
+      and `placeholder` do not name a control. `FieldShell` generates the `id`
+      and hands it to the child — `htmlFor` never dangles. Proof: WCAG gate
+      (`tests/wcag_gate_3830.test.ts`) — no NEW unnamed controls, counts only
+      shrink against `tests/wcag_baseline_3830.json`.
+- [ ] **Every clickable keyboard-operable** (#7003): the pinned
+      keyboard-operable clickable pattern. No clickable that only works with a
+      pointer.
+- [ ] **Visible `:focus-visible` ring** on all interactive elements; no
+      unpaired focus suppression (#7004).
+- [ ] **Live regions** (#7005): state changes announced via `aria-live`
+      appropriately; chat stream live region + explicit assertive region.
+- [ ] **Target size:** 24px minimum everywhere, 44px for primary actions
+      (#7006).
+- [ ] **Reduced motion** respected (#7006).
+
+### D. Safety and transparency (agentic surfaces)
+
+- [ ] High-consequence financial actions require explicit step-up confirmation.
+- [ ] Price data surfaces freshness timestamps and provenance indicators.
+- [ ] Copilot responses provide interactive action chips for next logical turns.
+
+### E. Verification — the proof before merge
+
+- [ ] Typecheck green (`npm run typecheck`).
+- [ ] Tier 1 green (`bash scripts/verify-tier1.sh`) + `npm run test:pins`
+      explicitly.
+- [ ] WCAG gate green; template conformance + #4825 gate green; neutrality
+      census green (`tests/neutrality_census_3525.test.ts` — no provider brand
+      names in repo docs, including filenames).
+- [ ] Zero-deletions gitops gate policy (§22) green.
+- [ ] **Per-slice §15 completion report** filed; §18.2 done bar met (blobs
+      byte-exact on merge commit, changelog fragment on main, post-merge CI 0
+      non-success among gating checks).
+- [ ] **Live verification:** rendered and checked in the live app before
+      calling the surface done. A green CI run is not proof the page works.
+
+### References — minimal graph
+
+One home (§8), one discovery pointer, enforcement in CI. No other doc gains a
+reference — each doc that restates a rule collapses to the pointer instead.
+
+- **Home:** §8 of `docs/architecture/UX/consistent-ux-standards-and-patterns.md`.
+- **Discovery (one pointer):** `docs/agents/skills.md` §2 router gains one row
+  — "touch a UX surface → §8 checklist". The router is the fleet's single
+  discovery point; every agent starts there.
+- **Enforcement:** the CI gates the checklist names, wrapped by the #3837 gate
+  automation. Gates enforce mechanically; they need the test files, not doc
+  links.
+- **Collapses, not references:** `superexp.md` §12.4 items 2 and 5 and
+  `ux-architecture.md` §20's tab rule currently restate these rules — each
+  becomes the single pointer to §8 (or is deleted where the gate already
+  states it). The gitops.md issue templates' per-doc conformance checklist
+  does not name §8 directly; it reaches it through the router.
+
+### What this replaces
+
+- The old §8 per-change checklist (four groups, no template/nav/primitives
+  detail).
+- The audit-enumeration pattern: audit findings become checklist rows here,
+  not standalone issues. #7002–#7006, #7011, #6991/#6994/#6995/#6996 are
+  folded into this checklist + the Wave 2 migration slices (one issue per
+  defect class, fixed in the same pass as the file's other work).
+- Sequencing change: #3837 was LAST (gate enforces the rest). Split —
+  **definition first (this checklist, SW-49's verification), automation last
+  (the gate)**. The gate automates this checklist where checkable and records
+  explicit exceptions where it is judgment; pin tests cover pass, fail, and
+  exception.

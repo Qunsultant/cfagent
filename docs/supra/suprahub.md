@@ -828,7 +828,7 @@ Source: Zero Trust per NIST SP 800-207 (§9.2); §9.3 item 6; §9.4 principle 3.
 
 ## 11. SupraWay catalogue
 
-**18 named operating patterns (SW-1…SW-18):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), and one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct). The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
+**49 named operating patterns (SW-1…SW-49):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, proposed 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot, and a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
 
 ### SW-1 — the metadata way
 
@@ -1014,25 +1014,449 @@ Combines: SupraReg, SupraRec, SupraFlo.
 
 Owned by: TekHub.
 
+### SW-19 — the residency-agnostic code way
+
+Handlers depend on ports, not on the host: the same code deploys on a Durable
+Object and/or a Worker without change, and residency is configuration, with R2
+the preferred default. The engine's journal ports and the workflow port
+factories are the mechanism; proven on R2 evidence only. Added 2026-12-06 by
+#7266; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraFlo, SupraReg.
+
+Owned by: TekHub.
+
+### SW-20 — the full-deps, no `as never` way
+
+A dispatcher passes the full handler deps, typed; a cast hiding missing deps
+is forbidden. A missing dependency fails at build/review time, never as a live
+`is not a function` — the #7007 fix pattern. Enforced by review at each
+dispatch seam, not by a lint gate. Added 2026-12-06 by #7266; the name is
+a draft for the user to correct.
+
+Implements: REQ-9.
+
+Combines: SupraFlo.
+
+Owned by: TekHub.
+
+### SW-21 — the failed-load-is-never-an-empty-state way
+
+A failed load shows error + Retry, never an empty-state text. The user can
+tell "nothing ran" from "the load failed". PROPOSED — the error notice +
+Refresh exist in `JobsPanel.tsx`; suppressing the empty state on failed load
+does not. Added 2026-12-06 by #7266; the name is a draft for the user to
+correct.
+
+Implements: REQ-8.
+
+Combines: SupraExp, SupraRec.
+
+Owned by: ExpHub (SupraExp), WisHub (SupraRec).
+
+### SW-22 — the one-implementation-irrespective-of-dispatch-mode way
+
+Manual and scheduled dispatch run the same pipeline on the same residency:
+one implementation, two doors. Dispatch mode changes when and who, never what
+runs. Grounded by #6836 (manual) and #7131 (scheduled joins the same job).
+Added 2026-12-06 by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraFlo, SupraTik, SupraVia.
+
+Owned by: TekHub.
+
+### SW-23 — the run-ledger-as-the-one-record way
+
+The run record in SupraRec D1 is the one record of a run: one run, one row,
+one place to look. The same-named DO table is frozen pre-cutover history,
+read as history, never merged into the D1 ledger. Added 2026-12-06 by
+#7266; the name is a draft for the user to correct.
+
+Implements: REQ-3, REQ-8.
+
+Combines: SupraRec, SupraLin.
+
+Owned by: WisHub.
+
+### SW-24 — the thin-agent way
+
+An agent owns the turn and the improvement loop, and delegates logic, data,
+and execution to the platform; it never executes domain logic itself.
+Enforced by the #6699 guard — a workflow step must not call an agent unless
+the stage itself is agent-backed. Added 2026-12-06 by #7266; the name is
+a draft for the user to correct.
+
+Implements: REQ-9.
+
+Combines: SupraFlo, SupraVia, SupraSyn.
+
+Owned by: TekHub (SupraFlo, SupraVia), RSIHub (SupraSyn).
+
+### SW-25 — the copilot way
+
+Human-in-the-loop, assisted: the agent proposes, the human approves each
+consequential step or approves the plan; the loop pauses at decision points.
+Landed as the assisted loop; the general per-step approval pause relies on
+flow-specific waits — a general SupraFlo HITL stage type is #6844 (open).
+Added 2026-12-06 by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-4, REQ-13.
+
+Combines: SupraExp, SupraFlo, SupraWho.
+
+Owned by: ExpHub (SupraExp), TekHub (SupraFlo, SupraWho).
+
+### SW-26 — the autopilot way
+
+Fully autonomous: the agent runs the loop 24/7, decides within its mandate
+and budget; humans approve only the exceptions — money movement, order
+placement, anything irreversible. PROPOSED — no named, resumable autonomous
+loop entity on main: no mandate/budget record, no 24/7 loop runner. Added
+2026-12-06 by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-4, REQ-13.
+
+Combines: SupraFlo, SupraPre, SupraExp.
+
+Owned by: TekHub (SupraFlo), GRCHub (SupraPre), ExpHub (SupraExp).
+
+### SW-27 — the loop way
+
+The loop is a named, resumable entity, not a one-shot run: state
+running/paused/resumed, sessions, universe, strategy set in D1. "Resume the
+loop" continues from recorded state, never restarts. PROPOSED — no loop
+entity exists on main. Added 2026-12-06 by #7266; the name is a draft for
+the user to correct.
+
+Implements: REQ-3, REQ-8.
+
+Combines: SupraRec, SupraFlo.
+
+Owned by: WisHub (SupraRec), TekHub (SupraFlo).
+
+### SW-28 — the one-loop-two-modes way
+
+Copilot and Autopilot are modes of the SAME loop, not two systems; mode is
+configuration in SupraSet, switchable without changing logic or data.
+PROPOSED — depends on the loop way. Added 2026-12-06 by #7266; the name
+is a draft for the user to correct.
+
+Implements: REQ-1, REQ-2.
+
+Combines: SupraSet, SupraFlo.
+
+Owned by: TekHub.
+
+### SW-29 — the RSI self-learning way
+
+The loop improves over agentic loops: outcomes recorded in SupraRec, judged
+by SupraAud, evaluated by SupraSim; learning feeds back into strategy;
+improvement is measured, not assumed; the loop never rewrites its own
+evaluation criteria. PROPOSED — no mechanism feeds judged outcomes back into
+a loop's strategy yet. Added 2026-12-06 by #7266; the name is a draft for
+the user to correct.
+
+Implements: REQ-8, REQ-12.
+
+Combines: SupraRec, SupraAud, SupraSim.
+
+Owned by: WisHub (SupraRec), SecHub (SupraAud), InvHub (SupraSim).
+
+### SW-30 — the engine-improvement way
+
+A fix lands in SupraFlo so all jobs benefit, not in a job; the screener is
+the first consumer, not the only one. Grounded by #6836, #6554, and #7131
+(sync-await). Added 2026-12-06 by #7266; the name is a draft for the user
+to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraFlo.
+
+Owned by: TekHub.
+
+### SW-31 — the definition-as-data way
+
+A job is a registered definition in SupraReg; the engine executes it; the
+pipeline is config, not code. Definitions are defined/stored through the
+job-definition API into D1. Added 2026-12-06 by #7266; the name is a
+draft for the user to correct.
+
+Implements: REQ-1, REQ-2, REQ-5.
+
+Combines: SupraReg, SupraFlo.
+
+Owned by: TekHub.
+
+### SW-32 — the idempotent-start way
+
+The same run id returns the same run; safe to retry; a SupraFlo run contract
+for every job. A repeat start returns the existing instance with the
+`existing` flag. Added 2026-12-06 by #7266; the name is a draft for the
+user to correct.
+
+Implements: REQ-8, REQ-11.
+
+Combines: SupraFlo, SupraRec.
+
+Owned by: TekHub (SupraFlo), WisHub (SupraRec).
+
+### SW-33 — the sync-await way
+
+A manual door can await a workflow run synchronously and return its result,
+as well as fire-and-forget for scheduled doors. PROPOSED — the pattern exists
+for discrete jobs; no sync-await exists for JobPipelineWorkflow pipeline
+runs. Added 2026-12-06 by #7266; the name is a draft for the user to
+correct.
+
+Implements: REQ-11.
+
+Combines: SupraVia, SupraFlo.
+
+Owned by: TekHub.
+
+### SW-34 — the one-workflow way
+
+One host per job; all doors dispatch to it. Grounded by #6836
+(ScreenerScreenWorkflow retired) and #7131 (DO runScreen path joins
+job:screener). Added 2026-12-06 by #7266; the name is a draft for the user
+to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraFlo, SupraReg.
+
+Owned by: TekHub.
+
+### SW-35 — the merge-into-the-engine way
+
+Unifying implementations merges capabilities into the engine — lossless and
+additive; the survivor is the host that carries the union. A capability with
+no home in the survivor is a defect, not a dropped feature. Added 2026-12-06
+by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraFlo, SupraReg.
+
+Owned by: TekHub.
+
+### SW-36 — the two-questions-plus-singularity way
+
+The governance gate every change must pass: (1) right platform — the change
+serves the §10 Requirements; (2) platform right — the change follows the
+SupraWays, the §15 quality attributes, and conformance; (3) singularity —
+exactly one of everything. If any answer is no, the change doesn't proceed.
+Recorded in the §15 completion report. Added 2026-12-06 by #7266; the name
+is a draft for the user to correct.
+
+Implements: REQ-9, REQ-12.
+
+Combines: SupraAud, SupraKno, SupraRec.
+
+Owned by: SecHub (SupraAud), WisHub (SupraKno, SupraRec).
+
+### SW-37 — the D1 read-back way
+
+A completed run is visible through the one D1 read path: the read resolves
+the stored body before parsing it, and a parent collation row's timestamp
+comes from the row's createdAtMs with opportunities merged from its
+childReportIds shard rows. The DO history stays frozen and unread. Added
+2026-12-06 by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-3, REQ-8.
+
+Combines: SupraRec, SupraTap.
+
+Owned by: WisHub.
+
+### SW-38 — the job-status way
+
+Every advertised job-status URL resolves: the Worker serves GET /api/jobs and
+GET /api/jobs/{jobId} from D1, with the same auth and tenant scoping as GET
+/api/jobs/history. A route the MCP surface advertises but no Worker router
+serves is a gap, not a client error. Added 2026-12-06 by #7266; the name
+is a draft for the user to correct.
+
+Implements: REQ-5, REQ-8.
+
+Combines: SupraVia, SupraRec.
+
+Owned by: TekHub (SupraVia), WisHub (SupraRec).
+
+### SW-39 — the one-confirmation-store way
+
+One store for report-confirmation holds, read and write agreeing: D1
+mas_report_confirmations is the single store; the pending list, the
+per-report list, and the confirm route all read and decide through it. The DO
+table is the fallback only when AGENT_DB is unbound. Added 2026-12-06 by
+#7266; the name is a draft for the user to correct.
+
+Implements: REQ-3, REQ-9.
+
+Combines: SupraRec.
+
+Owned by: WisHub.
+
+### SW-40 — the API and MCP generation way
+
+The one way to build an API operation and an MCP tool: write the operation
+once, as one zod schema. Everything after that is generated — the MCP
+inputSchema, the OpenAPI document, request validation, and the docs. No
+hand-written schema literal exists anywhere in the tool definitions; a pin
+test fails the build if one appears. Added 2026-12-06 by #7266; the name
+is a draft for the user to correct.
+
+Implements: REQ-1, REQ-5.
+
+Combines: SupraVia, SupraReg, SupraSyn.
+
+Owned by: TekHub (SupraVia, SupraReg), RSIHub (SupraSyn).
+
+### SW-41 — the route-building way
+
+The one way to build an API route: the route is inventoried once in the API
+endpoint catalog, its component schemas live once as zod schemas, and the
+served spec is generated from those two sources by the one generator. The
+explorer catalogue is a generated view of the same spec. Added 2026-12-06 by
+#7266; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-5.
+
+Combines: SupraVia, SupraReg.
+
+Owned by: TekHub.
+
+### SW-42 — the API adapter way
+
+The one way to serve an API route: a framework-free contract handler plus one
+definition in the contract route table, mounted by the one Hono adapter —
+auth resolved once per request, bodies validated from zod, errors mapped to
+the one coded shape. No handler imports the framework; no route runs behind
+both the adapter and the old router. Added 2026-12-06 by #7266; the name
+is a draft for the user to correct.
+
+Implements: REQ-5, REQ-9, REQ-10.
+
+Combines: SupraVia, SupraReg.
+
+Owned by: TekHub.
+
+### SW-43 — the singular responsibility and implementation way
+
+A responsibility and its implementation must be singular, and a change must
+be holistic, platform-wide, and full-stack: one responsibility has exactly
+one owner and exactly one implementation; a change moves the whole
+responsibility; a guard that suppresses a symptom is not a fix — when a
+defect is found, the cause is fixed and the guard is removed. Added
+2026-12-06 by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraReg, SupraFlo.
+
+Owned by: TekHub.
+
+### SW-44 — the isolate way
+
+A capability is one logical unit — it works as a single logical unit, but may
+be physically deployed across one or many workers. It scales, deploys, and
+fails independently as a unit. Granularity is logical (user, 2026-12-04).
+PROPOSED. Added 2026-12-06 by #7266; the name is a draft for the user to
+correct.
+
+Implements: REQ-1, REQ-10.
+
+Combines: SupraReg, SupraFlo.
+
+Owned by: TekHub.
+
+### SW-45 — the consume way
+
+Platforms consume each other only through defined ports, never direct
+imports: one barrel per capability, one alias map, one registry. Forbidden:
+deep relative imports, importing another capability's internals, hardcoded
+paths in routes or config. Enforced by lint. PROPOSED. Added 2026-12-06 by
+#7266; the name is a draft for the user to correct.
+
+Implements: REQ-5, REQ-9.
+
+Combines: SupraReg, SupraVia.
+
+Owned by: TekHub.
+
+### SW-46 — the compose way
+
+Workflow-of-workflows on SupraFlo: one engine, one scheduler, one ledger; no
+parallel orchestrators. Generalizes the landed one-workflow way (screener) to
+every job family. PROPOSED. Added 2026-12-06 by #7266; the name is a
+draft for the user to correct.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraFlo, SupraQue.
+
+Owned by: TekHub.
+
+### SW-47 — the unify way
+
+One ledger, one registry, one config via SupraRec / SupraReg / SupraSet: one
+source of truth across all platforms. A second ledger, registry, or config
+path is drift. PROPOSED. Added 2026-12-06 by #7266; the name is a draft
+for the user to correct.
+
+Implements: REQ-1, REQ-2, REQ-3.
+
+Combines: SupraRec, SupraReg, SupraSet.
+
+Owned by: WisHub (SupraRec), TekHub (SupraReg, SupraSet).
+
+### SW-48 — the reside way
+
+R2 workflow residency by default: deterministic work, no DOs. Sharpens the
+landed residency ways with the no-DO rule — nothing executes in a DO except
+agent code. PROPOSED. Added 2026-12-06 by #7266; the name is a draft for
+the user to correct.
+
+Implements: REQ-10, REQ-11.
+
+Combines: SupraFlo, SupraTik.
+
+Owned by: TekHub.
+
+### SW-49 — the conforming-surface way
+
+Every surface a person sees renders conforming: one shell (PageTemplate), the released ui/ primitives only, token-only styling, every control named, every tab/sub-tab/menu/sub-menu on its own unique URL, step-up confirmation for consequential actions. A surface is done only when conforming on all axes. The way names the pattern; the §8 page-touch checklist proves it — the checklist's items each name their proof gate, and the #3837 gate automation runs the checklist on every UX change. Grounded on main by the #3695 programme and the #3830 audit baseline. Added 2026-12-06 by #7266; the name is a draft for the user to correct.
+
+Implements: REQ-1, REQ-4, REQ-9.
+
+Combines: SupraExp, SupraSec, SupraReg.Owned by: ExpHub (SupraExp), SecHub (SupraSec), TekHub (SupraReg).
+
 ### Mapping: requirement ↔ SupraWay
 
 Every requirement maps to at least one SupraWay; every SupraWay maps to at least one requirement.
 
 | Requirement | SupraWay(s) |
 |---|---|
-| REQ-1 | SW-1 (the metadata way), SW-14 (the configured way), SW-17 (the replacement way), SW-18 (the service way) |
-| REQ-2 | SW-1 (the metadata way), SW-13 (the registered way), SW-14 (the configured way) |
-| REQ-3 | SW-2 (the isolation way), SW-15 (the recorded way), SW-16 (the attributed way) |
-| REQ-4 | SW-3 (the zero-trust way), SW-12 (the guarded way) |
-| REQ-5 | SW-4 (the api-first way), SW-13 (the registered way), SW-18 (the service way) |
+| Requirement | SupraWay(s) |
+|---|---|
+| REQ-1 | SW-1 (the metadata way), SW-14 (the configured way), SW-17 (the replacement way), SW-18 (the service way), SW-19 (the residency-agnostic code way), SW-22 (the one-implementation-irrespective-of-dispatch-mode way), SW-28 (the one-loop-two-modes way), SW-30 (the engine-improvement way), SW-31 (the definition-as-data way), SW-34 (the one-workflow way), SW-35 (the merge-into-the-engine way), SW-40 (the API and MCP generation way), SW-41 (the route-building way), SW-43 (the singular responsibility and implementation way), SW-44 (the isolate way), SW-46 (the compose way), SW-47 (the unify way), SW-49 (the conforming-surface way) |
+| REQ-2 | SW-1 (the metadata way), SW-13 (the registered way), SW-14 (the configured way), SW-28 (the one-loop-two-modes way), SW-31 (the definition-as-data way), SW-47 (the unify way) |
+| REQ-3 | SW-2 (the isolation way), SW-15 (the recorded way), SW-16 (the attributed way), SW-23 (the run-ledger-as-the-one-record way), SW-27 (the loop way), SW-37 (the D1 read-back way), SW-39 (the one-confirmation-store way), SW-47 (the unify way) |
+| REQ-4 | SW-3 (the zero-trust way), SW-12 (the guarded way), SW-25 (the copilot way), SW-26 (the autopilot way), SW-49 (the conforming-surface way) |
+| REQ-5 | SW-4 (the api-first way), SW-13 (the registered way), SW-18 (the service way), SW-31 (the definition-as-data way), SW-38 (the job-status way), SW-40 (the API and MCP generation way), SW-41 (the route-building way), SW-42 (the API adapter way), SW-45 (the consume way) |
 | REQ-6 | SW-5 (the quota way), SW-14 (the configured way) |
 | REQ-7 | SW-6 (the preview way) |
-| REQ-8 | SW-7 (the one-trace way), SW-15 (the recorded way), SW-16 (the attributed way) |
-| REQ-9 | SW-8 (the clean-core way), SW-13 (the registered way), SW-17 (the replacement way), SW-18 (the service way) |
-| REQ-10 | SW-9 (the stateless way), SW-18 (the service way) |
-| REQ-11 | SW-10 (the event-driven way), SW-16 (the attributed way) |
-| REQ-12 | SW-11 (the governed way) |
-| REQ-13 | SW-3 (the zero-trust way), SW-12 (the guarded way), SW-16 (the attributed way) |
+| REQ-8 | SW-7 (the one-trace way), SW-15 (the recorded way), SW-16 (the attributed way), SW-21 (the failed-load-is-never-an-empty-state way), SW-23 (the run-ledger-as-the-one-record way), SW-27 (the loop way), SW-29 (the RSI self-learning way), SW-32 (the idempotent-start way), SW-37 (the D1 read-back way), SW-38 (the job-status way) |
+| REQ-9 | SW-8 (the clean-core way), SW-13 (the registered way), SW-17 (the replacement way), SW-18 (the service way), SW-19 (the residency-agnostic code way), SW-20 (the full-deps, no `as never` way), SW-22 (the one-implementation-irrespective-of-dispatch-mode way), SW-24 (the thin-agent way), SW-30 (the engine-improvement way), SW-34 (the one-workflow way), SW-35 (the merge-into-the-engine way), SW-36 (the two-questions-plus-singularity way), SW-39 (the one-confirmation-store way), SW-42 (the API adapter way), SW-43 (the singular responsibility and implementation way), SW-45 (the consume way), SW-46 (the compose way), SW-49 (the conforming-surface way) |
+| REQ-10 | SW-9 (the stateless way), SW-18 (the service way), SW-42 (the API adapter way), SW-44 (the isolate way), SW-48 (the reside way) |
+| REQ-11 | SW-10 (the event-driven way), SW-16 (the attributed way), SW-32 (the idempotent-start way), SW-33 (the sync-await way), SW-48 (the reside way) |
+| REQ-12 | SW-11 (the governed way), SW-29 (the RSI self-learning way), SW-36 (the two-questions-plus-singularity way) |
+| REQ-13 | SW-3 (the zero-trust way), SW-12 (the guarded way), SW-16 (the attributed way), SW-25 (the copilot way), SW-26 (the autopilot way) |
 
 | SupraWay | Requirement(s) |
 |---|---|
@@ -1054,8 +1478,39 @@ Every requirement maps to at least one SupraWay; every SupraWay maps to at least
 | SW-16 (the attributed way) | REQ-3, REQ-8, REQ-11, REQ-13 |
 | SW-17 (the replacement way) | REQ-1, REQ-9 |
 | SW-18 (the service way) | REQ-1, REQ-5, REQ-9, REQ-10 |
+| SW-19 (the residency-agnostic code way) | REQ-1, REQ-9 |
+| SW-20 (the full-deps, no `as never` way) | REQ-9 |
+| SW-21 (the failed-load-is-never-an-empty-state way) | REQ-8 |
+| SW-22 (the one-implementation-irrespective-of-dispatch-mode way) | REQ-1, REQ-9 |
+| SW-23 (the run-ledger-as-the-one-record way) | REQ-3, REQ-8 |
+| SW-24 (the thin-agent way) | REQ-9 |
+| SW-25 (the copilot way) | REQ-4, REQ-13 |
+| SW-26 (the autopilot way) | REQ-4, REQ-13 |
+| SW-27 (the loop way) | REQ-3, REQ-8 |
+| SW-28 (the one-loop-two-modes way) | REQ-1, REQ-2 |
+| SW-29 (the RSI self-learning way) | REQ-8, REQ-12 |
+| SW-30 (the engine-improvement way) | REQ-1, REQ-9 |
+| SW-31 (the definition-as-data way) | REQ-1, REQ-2, REQ-5 |
+| SW-32 (the idempotent-start way) | REQ-8, REQ-11 |
+| SW-33 (the sync-await way) | REQ-11 |
+| SW-34 (the one-workflow way) | REQ-1, REQ-9 |
+| SW-35 (the merge-into-the-engine way) | REQ-1, REQ-9 |
+| SW-36 (the two-questions-plus-singularity way) | REQ-9, REQ-12 |
+| SW-37 (the D1 read-back way) | REQ-3, REQ-8 |
+| SW-38 (the job-status way) | REQ-5, REQ-8 |
+| SW-39 (the one-confirmation-store way) | REQ-3, REQ-9 |
+| SW-40 (the API and MCP generation way) | REQ-1, REQ-5 |
+| SW-41 (the route-building way) | REQ-1, REQ-5 |
+| SW-42 (the API adapter way) | REQ-5, REQ-9, REQ-10 |
+| SW-43 (the singular responsibility and implementation way) | REQ-1, REQ-9 |
+| SW-44 (the isolate way) | REQ-1, REQ-10 |
+| SW-45 (the consume way) | REQ-5, REQ-9 |
+| SW-46 (the compose way) | REQ-1, REQ-9 |
+| SW-47 (the unify way) | REQ-1, REQ-2, REQ-3 |
+| SW-48 (the reside way) | REQ-10, REQ-11 |
+| SW-49 (the conforming-surface way) | REQ-1, REQ-4, REQ-9 |
 
-Coverage: 13 requirements, 13 rows in the requirement table, all 13 REQ ids referenced in §11 definitions; 18 SupraWays, 18 rows in the reverse table, all 18 SW ids defined above. No requirement is unmapped; no SupraWay is unmapped.
+Coverage: 13 requirements, 13 rows in the requirement table, all 13 REQ ids referenced in §11 definitions; 49 SupraWays, 49 rows in the reverse table, all 49 SW ids defined above. No requirement is unmapped; no SupraWay is unmapped.
 
 ## 12. Extensibility, customization, enhancement, and plug-ins
 
