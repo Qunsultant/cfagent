@@ -322,6 +322,30 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     what: "References the job-pipeline events handler by name in a dated RCA comment; dispatches nothing.",
     supratikPath: "A comment reference only: the file schedules nothing and sends nothing — accounted for so the marker scan stays total.",
   },
+  {
+    file: "src/server/routes/managedWebhooks.ts",
+    kind: "queue-dispatch",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Managed webhook route (#7156): builds its SupraQue producer from the job-pipeline messaging composition root for webhook deliveries.",
+    supratikPath: "Consumes the SupraTik queue composition; it sends through the one messaging root, it does not build a queue of its own.",
+  },
+  {
+    file: "src/supra/supravia/webhookIngress.ts",
+    kind: "queue-dispatch",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Managed webhook ingress (#7156): sends the claim-check delivery envelope through the injected SupraQue producer port; the job-pipeline events consumer owns delivery.",
+    supratikPath: "Consumes the queue composition through the producer port; it builds no queue of its own.",
+  },
+  {
+    file: "src/server/routes/handlers/dlq.ts",
+    kind: "queue-dispatch",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "DLQ operator routes: replay re-drives a dead-lettered record to its source queue binding, including job-pipeline-events (#7156).",
+    supratikPath: "An operator replay path over the existing queue bindings; it creates no dispatch of its own.",
+  },
   // --- Workflow dispatch: SupraTik dispatches TO the workflow residency. ---
   {
     file: "src/agents/scheduledTasksPipeline.ts",
