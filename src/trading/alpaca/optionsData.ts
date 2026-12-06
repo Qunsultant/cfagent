@@ -35,7 +35,12 @@ import type {
 } from "../dataProviders/contract";
 import type { OptionRequestBudget } from "../interfaces";
 import type { TradingMode } from "../../config/modeSwitch";
-import { normalizeAlpacaBaseUrl } from "./credentials";
+import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "./credentials";
+import {
+  FEED_JOB_TIMEOUT_KNOBS,
+  FEED_JOB_TIMEOUTS,
+  resolveFeedJobTimeoutMs,
+} from "../../supra/supraflo/config/feedJobTimeouts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
@@ -56,6 +61,16 @@ export interface AlpacaOptionsConfig {
   headers: Record<string, string>;
   /** Options feed; `indicative` works without an OPRA subscription. */
   feed?: string;
+  /**
+   * Issue #7245 D3+D4 — per-call fetch timeout, in milliseconds. Resolved
+   * in `buildAlpacaOptionsConfig` from the FEED_JOB_FETCH_MS env knob
+   * (default FEED_JOB_TIMEOUTS.fetchMs, 60_000); an explicit constructor
+   * argument wins over the knob. Every contracts/snapshots fetch passes
+   * `AbortSignal.timeout(fetchTimeoutMs)`, so a hung call aborts per call
+   * instead of hanging the 240s feed leg. Literal configs (tests, direct
+   * callers) that omit it fall back to FEED_JOB_TIMEOUTS.fetchMs.
+   */
+  fetchTimeoutMs?: number;
   /**
    * Issue #3515 S1: the shared Alpaca outbound limiter (the platform
    * adapter passes its provider's `outboundLimiter`). When supplied,
@@ -168,33 +183,86 @@ export function resolveAlpacaTradingBase(
 }
 
 /**
- * Issue #3990: the options config, built once from env. The platform
+ * Issue #7245 D3+D4 — the options config, built once from env. The platform
  * adapter's `optionsConfig()` and the data adapter's options source
  * both read this — one construction, no second copy of the key/feed
  * resolution. Without an override the base resolves by inference
  * (paper host when unconfigured), so a data read never silently
  * targets a live host.
+ *
+ * Credential resolution is the ONE path (`withAlpacaCredentials`,
+ * credentials.ts): the env is normalized FIRST, so the deployed
+ * side-specific pair (ALPACA_PAPER_* / ALPACA_LIVE_*) lands on the
+ * generic names before anything reads them — the options config
+ * used to read only the plain ALPACA_API_KEY/SECRET keys, which
+ * deploy never sets, so every deployed fetch sent empty headers
+ * and 401d. A generic value already present always wins (the
+ * resolver's own precedence; not re-implemented here).
+ *
+ * `fetchTimeoutMs`: an explicit argument wins; otherwise the
+ * FEED_JOB_FETCH_MS env knob, resolved via resolveFeedJobTimeoutMs
+ * against the FEED_JOB_TIMEOUTS.fetchMs default.
  */
 export function buildAlpacaOptionsConfig(
   env: Env | undefined,
   rateLimiter?: AlpacaOptionsConfig["rateLimiter"],
   overrideEnv?: TradingMode,
+  fetchTimeoutMs?: number,
 ): AlpacaOptionsConfig {
   const safeEnv = (env ?? {}) as Env;
-  const { baseUrl } = resolveAlpacaTradingBase(safeEnv, overrideEnv);
+  // Issue #7245: normalize FIRST — one credential path for the provider.
+  const resolvedEnv = withAlpacaCredentials(safeEnv, overrideEnv);
+  const { baseUrl } = resolveAlpacaTradingBase(resolvedEnv, overrideEnv);
+  let resolvedFetchTimeoutMs: number;
+  if (fetchTimeoutMs !== undefined) {
+    if (!Number.isFinite(fetchTimeoutMs) || fetchTimeoutMs <= 0) {
+      throw new Error(
+        `Invalid options fetch timeout ${String(fetchTimeoutMs)}: the bound must be a positive finite number of milliseconds.`,
+      );
+    }
+    resolvedFetchTimeoutMs = fetchTimeoutMs;
+  } else {
+    // Raw Env has no index signature, hence the cast through unknown
+    // (the asyncJobs.ts idiom for reading a named knob off raw Env).
+    resolvedFetchTimeoutMs = resolveFeedJobTimeoutMs(
+      resolvedEnv as unknown as Record<string, unknown>,
+      FEED_JOB_TIMEOUT_KNOBS.fetchMs,
+      FEED_JOB_TIMEOUTS.fetchMs,
+    );
+  }
   return {
     tradingUrl: baseUrl,
-    dataUrl: safeEnv.ALPACA_DATA_URL || "https://data.alpaca.markets",
+    dataUrl: resolvedEnv.ALPACA_DATA_URL || "https://data.alpaca.markets",
     headers: {
-      "APCA-API-KEY-ID": safeEnv.ALPACA_API_KEY || safeEnv.ALPACA_API_KEY_ID || "",
-      "APCA-API-SECRET-KEY": safeEnv.ALPACA_SECRET_KEY || safeEnv.ALPACA_API_SECRET_KEY || "",
+      "APCA-API-KEY-ID": resolvedEnv.ALPACA_API_KEY || resolvedEnv.ALPACA_API_KEY_ID || "",
+      "APCA-API-SECRET-KEY": resolvedEnv.ALPACA_SECRET_KEY || resolvedEnv.ALPACA_API_SECRET_KEY || "",
     },
     // Issue 6498 (#6237): the documented default, implemented here once so
     // every consumer of this config gets the same feed. An empty env value is
     // "unset", not a deliberate blank that would omit the required parameter.
-    feed: safeEnv.ALPACA_OPTIONS_FEED || DEFAULT_OPTIONS_FEED,
+    feed: resolvedEnv.ALPACA_OPTIONS_FEED || DEFAULT_OPTIONS_FEED,
+    fetchTimeoutMs: resolvedFetchTimeoutMs,
     rateLimiter,
   };
+}
+
+/**
+ * Issue #7245 D3+D4 — fail fast, never send empty credentials. Both
+ * header values empty means no key resolved anywhere (generic, paper,
+ * or live); the fetch would 401 with a misleading "unavailable"
+ * message, so the caller gets the named cause before any request is
+ * sent — and before a rate-limiter token is consumed. The configured
+ * case keeps its existing 401 text unchanged.
+ */
+export const ALPACA_OPTIONS_CREDENTIALS_UNCONFIGURED =
+  "Alpaca option credentials unconfigured: set ALPACA_API_KEY/ALPACA_SECRET_KEY or the paper/live pair (ALPACA_PAPER_API_KEY/ALPACA_PAPER_SECRET_KEY or ALPACA_LIVE_API_KEY/ALPACA_LIVE_SECRET_KEY).";
+
+function assertAlpacaOptionCredentialsConfigured(cfg: AlpacaOptionsConfig): void {
+  const key = cfg.headers?.["APCA-API-KEY-ID"] ?? "";
+  const secret = cfg.headers?.["APCA-API-SECRET-KEY"] ?? "";
+  if (!key && !secret) {
+    throw new Error(ALPACA_OPTIONS_CREDENTIALS_UNCONFIGURED);
+  }
 }
 
 function num(value: unknown): number | undefined {
@@ -227,6 +295,9 @@ export async function fetchAlpacaOptionContracts(
     chainType?: "CALL" | "PUT" | "CALLPUT";
   },
 ): Promise<AlpacaOptionContractRow[]> {
+  // Issue #7245 D3+D4: fail fast on unconfigured credentials, before any
+  // request (and before consuming a rate-limiter token).
+  assertAlpacaOptionCredentialsConfigured(cfg);
   const rows: AlpacaOptionContractRow[] = [];
   let pageToken: string | undefined;
 
@@ -254,7 +325,13 @@ export async function fetchAlpacaOptionContracts(
     const url = `${cfg.tradingUrl.replace(/\/$/, "")}/v2/options/contracts?${query.toString()}`;
     // Issue #3515 S1: one Alpaca token per page fetch, shared with the provider.
     await cfg.rateLimiter?.acquire();
-    const res = await fetch(url, { headers: cfg.headers });
+    // Issue #7245 D3+D4: per-call bound — a hung call aborts instead of
+    // hanging the 240s feed leg. Literal configs omit fetchTimeoutMs;
+    // the FEED_JOB_TIMEOUTS.fetchMs default applies.
+    const res = await fetch(url, {
+      headers: cfg.headers,
+      signal: AbortSignal.timeout(cfg.fetchTimeoutMs ?? FEED_JOB_TIMEOUTS.fetchMs),
+    });
     if (!res.ok) {
       throw new Error(`Alpaca option contracts unavailable [HTTP ${res.status}].`);
     }
@@ -316,6 +393,9 @@ export async function fetchAlpacaOptionSnapshots(
 ): Promise<Map<string, AlpacaOptionQuoteRow>> {
   const out = new Map<string, AlpacaOptionQuoteRow>();
   if (symbols.length === 0) return out;
+  // Issue #7245 D3+D4: fail fast on unconfigured credentials — no symbols
+  // were fetched above, so this is still before any request is sent.
+  assertAlpacaOptionCredentialsConfigured(cfg);
 
   for (let i = 0; i < symbols.length; i += SNAPSHOT_SYMBOL_LIMIT) {
     const chunk = symbols.slice(i, i + SNAPSHOT_SYMBOL_LIMIT);
@@ -328,7 +408,11 @@ export async function fetchAlpacaOptionSnapshots(
     )}?${query.toString()}`;
     // Issue #3515 S1: one Alpaca token per snapshot fetch, shared with the provider.
     await cfg.rateLimiter?.acquire();
-    const res = await fetch(url, { headers: cfg.headers });
+    // Issue #7245 D3+D4: per-call bound, as in fetchAlpacaOptionContracts.
+    const res = await fetch(url, {
+      headers: cfg.headers,
+      signal: AbortSignal.timeout(cfg.fetchTimeoutMs ?? FEED_JOB_TIMEOUTS.fetchMs),
+    });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       structuredLog.error("alpacaOptionsSnapshots.unavailable", {
