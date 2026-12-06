@@ -36,6 +36,14 @@ queues) carry stage events and delivery signals, with Worker consumers and D1
 for replay/audit state where recorded. Queues carry stage events and delivery;
 event-driven execution paths are not the production norm.
 
+Managed webhook deliveries (#7156) ride `JOB_PIPELINE_EVENTS` as
+`webhook.received` claim-check envelopes: the envelope names the receipt,
+endpoint, event type, and payload hash; the payload stays on the receipt
+record. The consumer routes each delivery to its registered consumer, retries
+real routing failures, and dead-letters unrouted deliveries by name with the
+envelope persisted, so the DLQ replay route can re-drive them to
+`job-pipeline-events` once their consumer lands.
+
 ## 3. Boundaries
 
 - **SupraQue vs SupraFlo:** SupraQue delivers event triggers into SupraFlo.
@@ -54,6 +62,9 @@ event-driven execution paths are not the production norm.
 **Landed on main:**
 
 - Queues + DLQs carry stage events and delivery signals.
+- Managed webhook deliveries (#7156): claim-check envelopes, named
+  dead-letter landings for unrouted deliveries, and replay to
+  `job-pipeline-events` through the DLQ replay route.
 
 **Open:**
 
@@ -79,6 +90,7 @@ that reader's validation, not copied into this document as a second list.
 | Queues | `JOB_PIPELINE_EVENTS`; screener event/delivery queues; Worker consumers | Cloudflare Queues, supralab.md §3 |
 | DLQs | Named dead-letter entries for undeliverable signals | Cloudflare DLQs, supralab.md §3 |
 | Replay/audit state | D1 replay/audit state where recorded | D1, supralab.md §3 |
+| Webhook delivery | `webhook.received` claim-check envelopes on `job-pipeline-events`; registered-consumer routing; retry on routing failure; `no_handler` DLQ landing with envelope persisted; replay re-drives to `job-pipeline-events` | `src/supra/supraque/webhookDelivery.ts`, #7156 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,

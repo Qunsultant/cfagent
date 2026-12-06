@@ -42,6 +42,12 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import type { JobStageEventRecord } from "../data/jobStageEventPorts";
 import { stageEventFromEnvelope } from "../services/jobStageEvents";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import {
+  isWebhookNoHandlerError,
+  parseWebhookDelivery,
+  WEBHOOK_RECEIVED_EVENT_TYPE,
+  type WebhookDelivery,
+} from "../supra/supraque/webhookDelivery";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -128,6 +134,13 @@ export interface JobPipelineEventsHandlerDeps {
    * #3958; this is the persistence behind it.
    */
   recordStageEvent?: (event: JobStageEventRecord) => Promise<boolean>;
+  /**
+   * Issue #7156 — route one managed webhook delivery to its
+   * registered consumer. Absent, or a `WebhookNoHandlerError`, the
+   * delivery dead-letters by name (`no_handler`) with its envelope
+   * persisted for replay; any other throw becomes "retry".
+   */
+  routeWebhookEvent?: (delivery: WebhookDelivery) => Promise<void>;
   /** Dead-letter sink for terminal drops; defaults to the console sink. */
   onDeadLetter?: DeadLetterSink;
   /** Optional persistence for terminal drops (the #2000 closure). */
@@ -143,6 +156,59 @@ export function createJobPipelineEventsHandler(
 ): MessageHandler {
   const sink = deps.onDeadLetter ?? consoleDeadLetterSink;
   return async (envelope): Promise<ConsumeOutcome> => {
+    // Issue #7156 — a managed webhook delivery routes to its
+    // registered consumer, or dead-letters by name for replay.
+    if (envelope.type === WEBHOOK_RECEIVED_EVENT_TYPE) {
+      const delivery = parseWebhookDelivery(envelope);
+      if (!delivery) {
+        const record = createDeadLetterRecord({
+          queue: "job-pipeline-events",
+          reason: "invalid_envelope",
+          messageId: envelope.id,
+          runId: envelope.subject ?? envelope.id,
+          unitId: envelope.id,
+          detail: "Webhook envelope carries no receipt/endpoint/event identity — nothing to route, and redelivery would loop.",
+        });
+        sink.record(record);
+        await deps.persistDeadLetter?.(record, envelope);
+        return "drop";
+      }
+      const deadLetterNoHandler = async (detail: string): Promise<ConsumeOutcome> => {
+        const record = createDeadLetterRecord({
+          queue: "job-pipeline-events",
+          reason: "no_handler",
+          messageId: envelope.id,
+          runId: delivery.receiptId,
+          unitId: envelope.id,
+          subscriber: delivery.targetKind,
+          detail,
+        });
+        sink.record(record);
+        await deps.persistDeadLetter?.(record, envelope);
+        return "drop";
+      };
+      if (!deps.routeWebhookEvent) {
+        return deadLetterNoHandler(
+          `No managed webhook consumer is registered for target "${delivery.targetKind}" (endpoint "${delivery.endpointId}", event "${delivery.eventType}") — dropping to the DLQ for replay.`,
+        );
+      }
+      try {
+        await deps.routeWebhookEvent(delivery);
+        return "processed";
+      } catch (error) {
+        if (isWebhookNoHandlerError(error)) {
+          return deadLetterNoHandler(error instanceof Error ? error.message : String(error));
+        }
+        structuredLog.warn("job_pipeline.webhook_routing_failed", {
+          message: `[job-pipeline] routing webhook receipt "${delivery.receiptId}" (endpoint "${delivery.endpointId}", event "${delivery.eventType}") failed; the message will retry: ${error instanceof Error ? error.message : String(error)}`,
+          receiptId: delivery.receiptId,
+          endpointId: delivery.endpointId,
+          eventType: delivery.eventType,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return "retry";
+      }
+    }
     // Issue #4360 — a stage publication is persisted before it is acked.
     // Dedup lives in the store (the #2869 claim key + action + instant), so
     // a re-delivery is "processed" without a second row.

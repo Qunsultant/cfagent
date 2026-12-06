@@ -62,6 +62,7 @@ import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRou
 import { handleTradingScheduleRoutes, handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleMessagingSagaRoutes, handleMessagingSocialRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
 import { handleScheduleWebhookRoutes } from "./server/routes/scheduleWebhook";
+import { handleManagedWebhookRoutes } from "./server/routes/managedWebhooks";
 import { handlePlatformTelemetryRoutes, handlePlatformRetrievalRoutes, handlePlatformMcpRoutes, handlePlatformPaymentsRoutes, handlePlatformBrowserRoutes } from "./server/routes/platform";
 import { handleOtelRoutes } from "./server/routes/otel";
 import { handleOtelArchiveRoutes } from "./server/routes/otelArchive";
@@ -179,6 +180,9 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // same ingress shape, separate handler module.
     const scheduleWebhookResponse = await handleScheduleWebhookRoutes(request, env, url, path, throttle);
     if (scheduleWebhookResponse) return scheduleWebhookResponse;
+    // Issue #7156: managed webhook ingress — POST /api/webhooks/:endpointId.
+    const managedWebhookResponse = await handleManagedWebhookRoutes(request, env, url, path, throttle);
+    if (managedWebhookResponse) return managedWebhookResponse;
     // Slice 5 (#2902): /api/schedule/* moved to src/server/routes/trading.ts —
     // goals, operations, ticks, runs, systems.
     const tradingScheduleResponse = await handleTradingScheduleRoutes(request, env, url, path);

@@ -118,6 +118,17 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     source: "src/server.ts branch: POST /api/schedules/webhook/followup",
   },
   {
+    id: "managed-webhook",
+    method: "POST",
+    path: "/api/webhooks/:endpointId",
+    aliases: [],
+    kind: "http",
+    auth: "webhook-signature",
+    authNote: "Registered endpoint (config/webhook-endpoints.json) HMAC-SHA256 plus registered event type, timestamp window, and replay protection; the endpoint secret named by secretEnv is required (503 when unconfigured). Verified receipts record to the D1 event log and queue to job-pipeline-events (#7156).",
+    source: "src/server.ts branch: POST /api/webhooks/:endpointId",
+    prefixes: ["/api/webhooks/"],
+  },
+  {
     id: "login-page",
     method: "GET",
     path: "/login",

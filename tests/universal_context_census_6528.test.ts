@@ -147,15 +147,17 @@
  * inside the 77 — §0 enumerates 70 before misc (implying 7 misc) while
  * §1.5 excludes 2 JSON files from the 18 (implying 68 + 9 misc); the total
  * is 77 either way. This pin therefore does NOT recompute the 77 from
- * parts: it asserts the 73 enumerated components exist (25 named
- * components + 48 files: 25 `*Modes` files, 21 `config/*.json` files,
+ * parts: it asserts the 74 enumerated components exist (25 named
+ * components + 49 files: 25 `*Modes` files, 22 `config/*.json` files,
  * `environment.config.json`, `wrangler.jsonc`), asserts all 24 misc
- * objects named in §1.5 exist (a superset check), and records 80 as
+ * objects named in §1.5 exist (a superset check), and records 81 as
  * census data. The §0 reading (70 + 7) is the one stated in the census
  * seed; the §1.5 reading (68 + 9) is recorded alongside it.
  * Issue #6709 adds `config/brand.json` after the seed; the current
  * `deployment-rollout.json` and `quality-gates.json` bring the JSON-file
  * inventory to 21, the enumerated count to 73, and the recorded total to 80.
+ * Issue #7156 adds `config/webhook-endpoints.json` (the managed-webhook
+ * endpoint registry): inventory 22, enumerated 74, recorded total 81.
  *
  * Unitemized Tier A allowance (SEED GAP, flagged not hidden):
  * the survey reports 17 Tier A definitions but itemizes 15 by name; the 2
@@ -214,10 +216,10 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
   "CONFIG-ENTRY",
 ]);
 
-/** Recorded census data (see the header — 80 and 2 are recorded, not recomputed). */
-const RECORDED_CONFIG_TOTAL = 80;
+/** Recorded census data (see the header — 81 and 2 are recorded, not recomputed). */
+const RECORDED_CONFIG_TOTAL = 81;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 132; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context)
+const RECORDED_APP_CREATED_TOTAL = 133; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY)
 
 /** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -382,7 +384,7 @@ const MODES_FILES: string[] = [
   "src/config/screenerModes.ts",
 ];
 
-/** The 21 `config/*.json` files (one entry each in the 80). */
+/** The 22 `config/*.json` files (one entry each in the 81). */
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
@@ -405,6 +407,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/shard-pacing.json",
   "config/social-rewards.json",
   "config/vocabulary.json",
+  "config/webhook-endpoints.json",
 ];
 
 /** [file, name] — the 24 misc `*Config` objects named in survey §1.5 (superset check). */
@@ -710,9 +713,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(21);
+    expect(CONFIG_JSON_FILES.length).toBe(22);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(21);
+    expect(jsonOnDisk.length).toBe(22);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
