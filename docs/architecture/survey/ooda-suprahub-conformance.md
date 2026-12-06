@@ -219,8 +219,8 @@ research dispatch touches it.
 - Doc claim: "Research — Stock + options screening; idea discovery;
   reading; reporting; AI Search. Surfaces: Screeners (stock +
   options), Research Hub, reports, AI Search."
-  (`docs/supra/superexp.md:55-57`). "SupraExp renders and gathers. It
-  executes nothing (SupraFlo)…" (`docs/supra/superexp.md:20-23`).
+  (`docs/supra/supraexp.md:55-57`). "SupraExp renders and gathers. It
+  executes nothing (SupraFlo)…" (`docs/supra/supraexp.md:20-23`).
 - Code: the OODA page triggers the manual door
   (`src/client/jobsApi.ts:320-326`, `triggerResearchRun()` posts
   `POST /api/research/run`); the page reads run stages

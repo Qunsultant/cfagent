@@ -295,7 +295,7 @@ const CONFORMING_ROUTES: Record<string, string> = {
   "security-hub": "src/client/SecurityHubHome.tsx",
   // Issue #5169: the Observability home renders from the shell
   // (Chat.tsx TAB_CONTENT → ObservabilityHome), which carries the
-  // PageShell.
+  // PageTemplate.
   observability: "src/client/ObservabilityHome.tsx",
   // Issue 4682: the Marketing Hub renders from the shell (Chat.tsx
   // SHELL_CONTENT → MarketingHubHome), which carries the PageShell.
