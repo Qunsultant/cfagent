@@ -26,7 +26,6 @@ import type { AutopilotRouteDeps } from "./autopilot";
 import { deriveOrderExecutionTerms } from "./orderExecutionTerms";
 import { markDraftCancelledIfPresent } from "./brokerOrders";
 import { createTradePorts } from "../../../data/createTradePorts";
-import { sessionScopeWhere } from "../../../data/tradePorts";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { generateHedgeProposals } from "../../../services/hedgeProposals";
 import { normalizeBundleCandidates } from "../../../services/recommendationBundle";
@@ -63,6 +62,7 @@ import {
   completeEtradeOrderPreview,
   completeEtradeOrderExecution,
   completeEtradeOrderRejection,
+  handleEtradeOrderHistory,
 } from "./etradeBrokerOrders";
 import {
   handleTradingSetupCatalog,
@@ -708,34 +708,7 @@ export async function handleEtradeBrokerRoutes(
 
   // Order History & Trade Audit Ledger
   if (path.endsWith("/etrade/orders") && request.method === "GET") {
-    try {
-      // #7221: the audit listing reads the D1 trades home
-      // through the port, scoped by the caller's own identity
-      // set (session key + login) — the same family as the
-      // /broker/orders approvals queue. Unscoped before, it
-      // showed every draft in the per-login DO; in the shared
-      // D1 table it must not leak another principal's rows,
-      // and in the Worker (no DO handle) it must not 500.
-      const userLogin = request.headers.get("x-user-login");
-      const trades = await createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw });
-      const rows = trades
-        ? await trades.findMany({
-            where: sessionScopeWhere(sessionId, userLogin),
-            orderBy: "created_at DESC",
-            limit: 50,
-          })
-        : [];
-      // Issue #1703 (A3-a): each listed draft carries its payload
-      // version, computed server-side from the stored fields — the same
-      // fields execution reads — so the approval card shows exactly
-      // what will execute. Existing fields pass through untouched.
-      const tradesWithVersions = await Promise.all(
-        rows.map(async (trade: any) => ({ ...trade, payloadHash: await orderPayloadHash(trade) }))
-      );
-      return Response.json({ count: tradesWithVersions.length, trades: tradesWithVersions });
-    } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch order history" }, { status: 500 });
-    }
+    return handleEtradeOrderHistory(deps, request, sessionId);
   }
 
   // Real E*TRADE REST API: Remote Orders on Exchange

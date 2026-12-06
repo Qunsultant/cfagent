@@ -100,7 +100,7 @@ describe("portfolio repair remainders registry (#1732)", () => {
     expect(brokerSrc).toContain("Failed to generate repair proposals");
     // … while the bundle route swallows it and still returns a bundle.
     expect(brokerSrc).toContain(
-      "generateRepairProposals(etrade).catch(() => null)",
+      "generateRepairProposals(etrade, sessionId).catch(() => null)",
     );
     const pin = portfolioRepairPin("PR-3")!;
     expect(pin.defaultBehavior).toMatch(/analyze.*500/);

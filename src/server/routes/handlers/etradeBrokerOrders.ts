@@ -20,6 +20,7 @@ import { orderPayloadHash } from "./orderPayloadHash";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { PolicyVerdict } from "../../../services/riskPolicyEngine";
 import { createTradePorts } from "../../../data/createTradePorts";
+import { sessionScopeWhere } from "../../../data/tradePorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -28,6 +29,30 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/etradeBrokerOrders",
 });
+
+export async function handleEtradeOrderHistory(
+  ctx: EtradeBrokerRouteDeps,
+  request: Request,
+  sessionId: string,
+): Promise<Response> {
+  try {
+    const userLogin = request.headers.get("x-user-login");
+    const trades = await createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+    const rows = trades
+      ? await trades.findMany({
+          where: sessionScopeWhere(sessionId, userLogin),
+          orderBy: "created_at DESC",
+          limit: 50,
+        })
+      : [];
+    const tradesWithVersions = await Promise.all(
+      rows.map(async (trade: any) => ({ ...trade, payloadHash: await orderPayloadHash(trade) })),
+    );
+    return Response.json({ count: tradesWithVersions.length, trades: tradesWithVersions });
+  } catch (err) {
+    return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch order history" }, { status: 500 });
+  }
+}
 
 /**
  * #1726: the execute route's rejection tail, moved here from the
