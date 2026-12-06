@@ -140,6 +140,21 @@ class D1MarketplaceRepository<T extends Record<string, any>>
     return record;
   }
 
+  /**
+   * #7252: insert-or-ignore — a concurrent second seed of the same
+   * row is a no-op instead of a UNIQUE failure. The seed path only;
+   * the port's create stays insert-or-throw.
+   */
+  async createIfNotExists(record: T): Promise<T> {
+    await executeDmlSql(
+      DML_CATALOGUE,
+      this.db,
+      `dml.d1.${this.tableName}.create_if_not_exists`,
+      { record: record as Record<string, unknown> },
+    );
+    return record;
+  }
+
   async update(id: string, updates: Partial<T>): Promise<T | null> {
     // No updatable fields: the read-back, same as before.
     const updatable = Object.entries(updates).filter(
@@ -245,8 +260,13 @@ class D1AdRepository
   }
 }
 
-/** The four D1 marketplace adapters over one Drizzle handle. */
-export function createD1MarketplacePorts(db: MarketplaceDb): MarketplacePorts {
+/**
+ * The four D1 marketplace repositories over one Drizzle handle —
+ * the concrete construction, shared by the ports factory and the
+ * ensure below so the ensure can call the concrete seed method
+ * (createIfNotExists) without a cast or a port-interface change.
+ */
+function createD1MarketplaceRepositories(db: MarketplaceDb) {
   return {
     categories: new D1MarketplaceRepository<CategoryRecord>(db, {
       table: "agent_categories",
@@ -271,22 +291,35 @@ export function createD1MarketplacePorts(db: MarketplaceDb): MarketplacePorts {
   };
 }
 
+/** The four D1 marketplace adapters over one Drizzle handle. */
+export function createD1MarketplacePorts(db: MarketplaceDb): MarketplacePorts {
+  return createD1MarketplaceRepositories(db);
+}
+
 /**
  * Idempotent schema-ensure + seed: applies pending migrations
  * (0021 creates the tables), then seeds each marketplace
  * table iff it is empty, from the canonical seed data.
+ *
+ * #7252: each seed row goes through createIfNotExists (INSERT OR
+ * IGNORE), so two concurrent ensures converge instead of racing —
+ * the second insert of the same row is a no-op, not a UNIQUE
+ * failure. The count() guard stays as an optimization; with the
+ * insert atomic it no longer decides correctness.
  */
 export async function ensureD1Marketplace(db: MarketplaceDb): Promise<void> {
   await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
-  const ports = createD1MarketplacePorts(db);
+  const ports = createD1MarketplaceRepositories(db);
   const seeds = marketplaceSeedData(new Date().toISOString());
   if ((await ports.categories.count()) === 0) {
-    for (const cat of seeds.categories) await ports.categories.create(cat);
+    for (const cat of seeds.categories)
+      await ports.categories.createIfNotExists(cat);
   }
   if ((await ports.externalAds.count()) === 0) {
-    for (const ad of seeds.externalAds) await ports.externalAds.create(ad);
+    for (const ad of seeds.externalAds)
+      await ports.externalAds.createIfNotExists(ad);
   }
   if ((await ports.ads.count()) === 0) {
-    for (const ad of seeds.ads) await ports.ads.create(ad);
+    for (const ad of seeds.ads) await ports.ads.createIfNotExists(ad);
   }
 }

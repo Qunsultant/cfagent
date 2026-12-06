@@ -65,6 +65,7 @@ import {
 } from "../src/data/drizzleSchema";
 import {
   ALL_MIGRATIONS,
+  applyMigrations,
   MIGRATION_0021_MARKETPLACE,
 } from "../src/data/migrationRunner";
 import type { RepositoryPort } from "../src/data/repositoryPorts";
@@ -558,6 +559,25 @@ describe("marketplace revenue: identical across residencies", () => {
     expect((await mp.categories.findById(seeds.categories[0].id))?.name).toBe(
       seeds.categories[0].name,
     );
+  });
+
+  it("D1 concurrent ensures seed exactly once (#7252)", async () => {
+    // #7252: two concurrent ensures both read count 0 and both
+    // INSERT the same seed row; the second hit the UNIQUE
+    // constraint and failed the run with an unhandled rejection.
+    // The seed insert is atomic (INSERT OR IGNORE), so the second
+    // ensure is a no-op instead of a failure.
+    // Migrations are pre-applied: concurrent first-time DDL is a
+    // separate race (out of scope for #7252); the seed race as
+    // proved runs against applied migrations and empty tables.
+    const mock = new MockD1Database();
+    const db = createD1MarketplaceDb(mock as never);
+    await applyMigrations(db as never, ALL_MIGRATIONS);
+    await Promise.all([ensureD1Marketplace(db), ensureD1Marketplace(db)]);
+    const mp = createD1MarketplacePorts(db);
+    expect(await mp.categories.count()).toBe(5);
+    expect(await mp.externalAds.count()).toBe(4);
+    expect(await mp.ads.count()).toBe(2);
   });
 });
 

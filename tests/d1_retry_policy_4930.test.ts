@@ -523,21 +523,24 @@ describe("DML catalogue retry census pin (#4930)", () => {
     );
   }
 
-  it("the catalogue holds 68 entries: 58 executed, 10 fragments", () => {
+  it("the catalogue holds 72 entries: 62 executed, 10 fragments", () => {
     // #6699 adds the conditional quota charge (upsert, executed):
     // 67 → 68 entries, 57 → 58 executed.
-    expect(DML_CATALOGUE_ENTRIES).toHaveLength(68);
+    // #7252 adds the marketplace seed insert (INSERT OR IGNORE,
+    // upsert, executed) on the four marketplace tables:
+    // 68 → 72 entries, 58 → 62 executed.
+    expect(DML_CATALOGUE_ENTRIES).toHaveLength(72);
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const fragments = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "fragment",
     );
-    expect(executed).toHaveLength(58);
+    expect(executed).toHaveLength(62);
     expect(fragments).toHaveLength(10);
   });
 
-  it("executed entries split read 26 / upsert 5 / insert 11 / update 10 / delete 6", () => {
+  it("executed entries split read 26 / upsert 9 / insert 11 / update 10 / delete 6", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
@@ -546,13 +549,15 @@ describe("DML catalogue retry census pin (#4930)", () => {
     expect(byOp("read")).toBe(26);
     // #6699: the quota charge is an upsert (INSERT OR IGNORE on the
     // run PK): upsert 4 → 5.
-    expect(byOp("upsert")).toBe(5);
+    // #7252: the four marketplace seed inserts are upserts (INSERT
+    // OR IGNORE on the id PK): upsert 5 → 9.
+    expect(byOp("upsert")).toBe(9);
     expect(byOp("insert")).toBe(11);
     expect(byOp("update")).toBe(10);
     expect(byOp("delete")).toBe(6);
   });
 
-  it("41 executed entries are fully retryable; 17 are did-not-run-only", () => {
+  it("45 executed entries are fully retryable; 17 are did-not-run-only", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
@@ -560,7 +565,9 @@ describe("DML catalogue retry census pin (#4930)", () => {
     const didNotRunOnly = executed.filter((e) => !isFullyRetryable(e));
     // #6699: the quota-charge upsert is fully retryable by kind
     // (INSERT OR IGNORE on the run PK): 40 → 41.
-    expect(fully).toHaveLength(41);
+    // #7252: the four marketplace seed inserts are fully retryable
+    // by kind (INSERT OR IGNORE on the id PK): 41 → 45.
+    expect(fully).toHaveLength(45);
     expect(didNotRunOnly).toHaveLength(17);
     // The did-not-run-only set is exactly the plain inserts plus the
     // non-idempotent updates (batch transition + counter increments).
