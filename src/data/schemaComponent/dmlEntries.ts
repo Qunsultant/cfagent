@@ -876,6 +876,34 @@ function marketplaceCreate(
   };
 }
 
+/**
+ * #7252 — the seed insert: INSERT OR IGNORE, mirroring
+ * marketplaceCreate exactly except the verb. A concurrent second
+ * seed of the same row is a no-op instead of a UNIQUE failure, so
+ * two concurrent ensures converge instead of racing. Registered
+ * as operation "upsert" per the #6699 precedent (INSERT OR IGNORE
+ * is the upsert form).
+ */
+function marketplaceCreateIfNotExists(
+  table: string,
+  columnMap: MarketplaceColumnMap,
+): (params: DmlParams) => SQL {
+  return (params) => {
+    const record = reqRecord(params, "record");
+    const cols: string[] = [];
+    const values: unknown[] = [];
+    for (const [prop, val] of Object.entries(record)) {
+      cols.push(marketplaceCol(table, columnMap, prop));
+      values.push(typeof val === "boolean" ? (val ? 1 : 0) : val);
+    }
+    const placeholders = sql.join(
+      values.map((v) => sql`${v}`),
+      sql`, `,
+    );
+    return sql`INSERT OR IGNORE INTO ${sql.identifier(table)} (${sql.raw(cols.join(", "))}) VALUES (${placeholders})`;
+  };
+}
+
 function marketplaceUpdate(
   table: string,
   columnMap: MarketplaceColumnMap,
@@ -955,6 +983,18 @@ function marketplaceTableEntries(
       form: "build",
       mode: "run",
       build: marketplaceCreate(table, columnMap),
+    },
+    {
+      // #7252: the seed insert — INSERT OR IGNORE, so a concurrent
+      // second ensure is a no-op instead of a UNIQUE failure.
+      // operation "upsert" per the #6699 precedent; upserts are
+      // fully retryable by kind, so no idempotent flag.
+      code: `dml.d1.${table}.create_if_not_exists`,
+      table,
+      operation: "upsert",
+      form: "build",
+      mode: "run",
+      build: marketplaceCreateIfNotExists(table, columnMap),
     },
     {
       code: `dml.d1.${table}.update`,
