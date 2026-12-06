@@ -1,5 +1,5 @@
-## 6116
+### Changed
 
-- Moved the remaining DO/ORM/remainder application homes to D1 through migration 0113.
-- Removed live application CREATE TABLE entries from the DO, ORM, and remainder catalogues.
-- Updated the #6437 DO-resident table baseline to the empty set.
+- Added the D1 schema migration for remaining DO/ORM/remainder application tables as migration 0114.
+- Retained existing DO schema registrations and runtime writers; runtime cutover remains out of scope.
+- Updated schema pins to account for the additional D1 migration catalogue entries.

@@ -76,8 +76,7 @@
  */
 
 import type { Env } from "../../types";
-import type { DatabaseORM, SqlStorage } from "../../orm";
-import type { OptionsStageStorage } from "../../workflows/optionsScreenPorts";
+import type { DatabaseORM } from "../../orm";
 import {
   UNIVERSES,
   TradingPlatformRegistry,
@@ -406,15 +405,6 @@ export async function runOptionsStrategyScreenViaDoor(
   const run = deps.runOptionsStrategy ?? runOptionsStrategyAction;
   const result = await run(runPort, "options_opportunities", filters, {
     userLogin: login,
-    // Issue #4066: the door's storage IS the host DO's storage (the
-    // MCP context carries the caller's OrchestratorAgent DO handle),
-    // so its .sql is the same handle the manual route records over:
-    // thread it as the stage storage (the scan leg's artifacts persist
-    // in the DO, not in memory) and as the engine stores, so the
-    // door's run is addressable by a later per-stage control action.
-    // Absent, the leg runs fully in-memory and control refuses by name.
-    pipelineStorage: deps.storage as unknown as OptionsStageStorage | undefined,
-    engineSql: (deps.storage as unknown as { sql?: SqlStorage } | undefined)?.sql,
     // Issue #4469: thread the worker env so the scan leg can gate
     // onto the strategy workflow host, as the NLQ host does.
     env: deps.env,

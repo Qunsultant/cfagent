@@ -37,6 +37,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  D1_CATALOGUE_ENTRIES,
+  D1_MIGRATION_CODES,
+} from "../src/data/schemaComponent/d1Catalogue";
 
 const SRC_FILES: string[] = [];
 /**
@@ -728,6 +732,14 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   resource_comparison_reports: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
 };
 
+// #6116 installs D1 schema through the migration catalogue while the legacy
+// DO adapters remain active; pin both schema homes until runtime cutover.
+const S2_D1_SCHEMA_TABLES = new Set(
+  (D1_MIGRATION_CODES[114] ?? [])
+    .map((code) => D1_CATALOGUE_ENTRIES.find((entry) => entry.code === code)?.table)
+    .filter((table): table is string => Boolean(table)),
+);
+
 const WRITE_VERB =
   "(?:INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE|DELETE\\s+FROM|CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|CREATE\\s+(?:UNIQUE\\s+)?INDEX(?:\\s+IF\\s+NOT\\s+EXISTS)?[^;]*?ON)";
 
@@ -780,6 +792,9 @@ describe("global D-D census: writer sets by table for ported tables", () => {
       const expected = PORTED_TABLE_WRITERS[table];
       const allowed = new Set([
         ...expected.layer,
+        ...(S2_D1_SCHEMA_TABLES.has(table)
+          ? ["src/data/schemaComponent/d1Catalogue.ts"]
+          : []),
         ...Object.keys(expected.bypass ?? {}),
       ]);
       const actual = SRC_FILES.filter((f) => fileWritesTable(f, table));
@@ -814,15 +829,12 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
   });
 
   it("the only DDL ensurer is the settings port's adapter", () => {
-    // #4282 P2b: the mas_settings CREATE moved from the adapter
-    // into the DO catalogue (src/data/schemaComponent/
-    // doCatalogue.ts), so the catalogue is now the SOLE file
-    // holding the statement text — the adapter still executes
-    // it, through MAS_SETTINGS_DDL. The DDL has exactly one
-    // home, as the pin requires; only the file changed.
+    // #6116 adds the D1 migration DDL while the existing DO schema remains
+    // registered until runtime writers are migrated.
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+mas_settings(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
     expect(actual).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });
@@ -1053,15 +1065,12 @@ describe("global D-D census: step 5 — kv_store writer set (#2432)", () => {
   });
 
   it("the only DDL ensurer is the SessionStore DO's statement adapter", () => {
-    // #4282 P2b: the kv_store CREATE moved from the adapter
-    // into the DO catalogue (src/data/schemaComponent/
-    // doCatalogue.ts), so the catalogue is now the SOLE file
-    // holding the statement text — the adapter still executes
-    // it, through doTableSql. The DDL has exactly one home, as
-    // the pin requires; only the file changed.
+    // #6116 adds the D1 migration DDL while the existing DO schema remains
+    // registered until runtime writers are migrated.
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+kv_store(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
     expect(actual).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });

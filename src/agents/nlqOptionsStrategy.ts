@@ -46,18 +46,15 @@ import {
   memoryStageStorage,
 } from "../workflows/optionsScreenWorkflow";
 import {
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromEnv,
   optionsEngineStoresInMemory,
+  optionsStageStorageFromArtifactsDeferred,
   runStrategyScreenViaEngine,
 } from "../workflows/optionsScreenEngine";
-import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { JobRunRecorder } from "../services/jobPipelineEngine";
-import {
-  optionsArtifactKey,
-  type OptionsStageStorage,
-} from "../workflows/optionsScreenPorts";
+import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
@@ -660,29 +657,6 @@ export interface OptionsStrategyDeps {
   scanRunStore?: ScanRunStore;
   profileStore?: StrategyProfileStore;
   userLogin?: string;
-  /**
-   * Issue #4066: the turn host's raw DO SQLite handle for the engine
-   * stores. When present, the panel/scan legs record the engine run
-   * durably in the host DO (definitions + instance + artifacts), so a
-   * later per-stage control action from the copilot turn can address
-   * the run by (runId, stageId). Absent, the legs run over in-memory
-   * engine stores — the #4069 accepted-absent discipline — and a later
-   * control action refuses by name (the run has no durable engine
-   * record in this DO). The handle is the host DO's own SQL; the NLQ
-   * execution and mesh door thread it from their storage object.
-   */
-  engineSql?: SqlStorage;
-  /**
-   * Issue #3186: the one pipeline's stage storage + queue for the
-   * panel leg. The NLQ execution host threads its blob handle +
-   * SCREENER_EVENTS binding; absent (the mesh door), the leg runs on
-   * in-memory stage storage with no queue - the same no-persistence
-   * behavior as the direct run it replaces, not a regression.
-   * Durable stage claims need sql, which the NLQ runtime does not
-   * thread; claims here are in-memory (follow-up, not a blocker -
-   * today's direct run has no checkpoint at all).
-   */
-  pipelineStorage?: OptionsStageStorage;
   pipelineQueue?: StageQueueSend | null;
   /**
    * Issue #3327: the broker whose chains this run reads. Stamped on the saved
@@ -798,12 +772,10 @@ async function runComparisonAction(
     // the host gate can resolve — absent, the run stays on the
     // sync dispatch, exactly as before.
     userLogin: deps.userLogin,
-    // Issue #4276: a SQL handle records the comparison run durably
-    // in the host DO (the #4066 pattern), so a later per-stage
-    // control action can address it; absent, in-memory stores
-    // (the #4069 accepted-absent discipline).
-    ...(deps.engineSql
-      ? { engineStores: optionsEngineStoresFromSql(deps.engineSql, deps.env) }
+    // Issue #4276: a configured engine handle requires D1-backed
+    // state so later per-stage control actions address the same run.
+    ...(deps.env?.AGENT_DB
+      ? { engineStores: optionsEngineStoresFromEnv(deps.env) }
       : {}),
   });
   if (!outcome.ok || !outcome.result) {
@@ -935,7 +907,16 @@ export async function runOptionsStrategyAction(
   // leaf minter; the engine job id is opaque
   // (`strategy-screen:run:<body>`).
   const panelRunId = newRunId();
-  const panelStorage = deps?.pipelineStorage ?? memoryStageStorage();
+  const panelEngineStores = deps?.env?.AGENT_DB
+    ? optionsEngineStoresFromEnv(deps.env)
+    : undefined;
+  const panelStageStorageScope = panelEngineStores ? {} : undefined;
+  const panelStorage = panelEngineStores && panelStageStorageScope
+    ? optionsStageStorageFromArtifactsDeferred(
+        panelEngineStores.stores.artifacts,
+        panelStageStorageScope,
+      )
+    : memoryStageStorage();
   // Issue #4271: the panel is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   const panelOutcome = await runStrategyScreenViaEngine(
@@ -962,12 +943,10 @@ export async function runOptionsStrategyAction(
       }),
       claims: memoryStageClaims(),
       queue: deps?.pipelineQueue ?? null,
-      // Issue #4066: a SQL handle records the engine run durably in
-      // the host DO, so a later per-stage control action from the
-      // copilot turn can address it; absent, in-memory stores
-      // (the #4069 accepted-absent discipline).
-      ...(deps?.engineSql
-        ? { engineStores: optionsEngineStoresFromSql(deps.engineSql, deps.env) }
+      // Issue #4066: a configured engine handle requires D1-backed
+      // state for later per-stage control actions.
+      ...(panelEngineStores
+        ? { engineStores: panelEngineStores, stageStorageScope: panelStageStorageScope }
         : {}),
     },
   );
@@ -1204,12 +1183,10 @@ async function runDiscoveryAction(
       minRewardRisk: filters?.request?.minRewardRisk ?? 1.5,
     },
     userLogin,
-    // Issue #4276: a SQL handle records the discovery run's panel
-    // expressions durably in the host DO (the #4066 pattern), so a
-    // later per-stage control action can address them; absent,
-    // in-memory stores (the #4069 accepted-absent discipline).
-    ...(deps.engineSql
-      ? { engineStores: optionsEngineStoresFromSql(deps.engineSql, deps.env) }
+    // Issue #4276: a configured engine handle requires D1-backed
+    // state so later per-stage control actions address this run.
+    ...(deps.env?.AGENT_DB
+      ? { engineStores: optionsEngineStoresFromEnv(deps.env) }
       : {}),
   });
   return {
@@ -1504,7 +1481,16 @@ async function runOpportunityScan(
   const scanUserLogin = deps?.userLogin;
   // Issue #5175 slice 3: same leaf mint as the panel leg above.
   const scanPipelineRunId = newRunId();
-  const scanStorage = deps?.pipelineStorage ?? memoryStageStorage();
+  const scanEngineStores = deps?.env?.AGENT_DB
+    ? optionsEngineStoresFromEnv(deps.env)
+    : undefined;
+  const scanStageStorageScope = scanEngineStores ? {} : undefined;
+  const scanStorage = scanEngineStores && scanStageStorageScope
+    ? optionsStageStorageFromArtifactsDeferred(
+        scanEngineStores.stores.artifacts,
+        scanStageStorageScope,
+      )
+    : memoryStageStorage();
   // Issue #4271: the scan is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   // The envelope is built once: the sync dispatch and the host
@@ -1595,11 +1581,10 @@ async function runOpportunityScan(
         }),
         claims: memoryStageClaims(),
         queue: deps?.pipelineQueue ?? null,
-        // Issue #4066: as the panel leg — a SQL handle records the
-        // engine run durably in the host DO for later per-stage
-        // control; absent, in-memory stores.
-        ...(deps?.engineSql
-          ? { engineStores: optionsEngineStoresFromSql(deps.engineSql, deps.env) }
+        // Issue #4066: a configured engine handle requires D1-backed
+        // state for later per-stage control.
+        ...(scanEngineStores
+          ? { engineStores: scanEngineStores, stageStorageScope: scanStageStorageScope }
           : {}),
       },
     );

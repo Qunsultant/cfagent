@@ -8,8 +8,8 @@
  *    `options-chain:<chainId>`, `options-screen:<runId>`, `pipeline-feed-quotes`).
  *  - 5892-P02: Inner shard-scan D1 records never leak as standalone top-level rows in
  *    `GET /workflow-runs`, `GET /api/runs?kind=all`, or `listD1JobRunRecordSummaries`, while
- *    `readInnerShardScanStages` falls back to D1 (`AGENT_DB`) when the shard checkpoint
- *    lives in D1 rather than DO SQLite.
+ *    `readInnerShardScanStages` reads shard checkpoints from the D1
+ *    job-pipeline store.
  *  - 5892-P03: `runOptionsChainFeedUnit` buffers `runRecorder.recordRun` across `withRetry`
  *    attempts so a symbol that skips across all attempts records at most ONE `"skipped"`
  *    record (never 3 false `"success"` records), and a symbol that skips once then succeeds
@@ -177,8 +177,7 @@ describe("5892-P02 top-level surfaces filter inner shard scans & D1 stage fallba
     expect(summaryIds).toContain(d1JobRunRecordId(top));
   });
 
-  it("readInnerShardScanStages falls back to D1 (AGENT_DB) when DO SQLite has no checkpoint", async () => {
-    const sql = new MockSqlStorage();
+  it("readInnerShardScanStages reads the shard checkpoint from D1", async () => {
     const d1 = new MockD1Database();
     const d1Db = d1 as unknown as D1Database;
     await ensureJobPipelineSchema(createD1JobPipelineDb(d1Db));
@@ -205,13 +204,21 @@ describe("5892-P02 top-level surfaces filter inner shard scans & D1 stage fallba
     if (dispatch.completion) await dispatch.completion;
 
     const stagesMap = await readInnerShardScanStages(
-      sql as any,
       [{ shardJobId: "shard-goog", engineJobId: INNER_JOB_ID }],
       d1Db,
     );
     const read = stagesMap.get("shard-goog");
     expect(read).toBeDefined();
     expect(read!.stages.map((s) => s.kind)).toEqual(["scan", "risk"]);
+  });
+
+  it("readInnerShardScanStages fails explicitly when D1 is unbound", async () => {
+    await expect(
+      readInnerShardScanStages(
+        [{ shardJobId: "shard-goog", engineJobId: INNER_JOB_ID }],
+        null,
+      ),
+    ).rejects.toThrow("requires the AGENT_DB D1 binding");
   });
 });
 

@@ -9,7 +9,7 @@
  * per-stage body (runOptionsStageOnce — the same body the thin composer
  * calls), and returns the exact outcome shape the call sites consume.
  * These tests prove the equivalence with the direct composer, the
- * failure stop, the concurrency, the claim-skip, and the durable SQL
+ * failure stop, the concurrency, the claim-skip, and the durable engine
  * run record.
  */
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
 import type { SqlStorage } from "../src/orm";
 import {
+  optionsEngineStoresInMemory,
   optionsEngineStoresFromSql,
   optionsScreenJobDefinition,
   optionsScreenJobId,
@@ -359,6 +360,8 @@ describe("options screen on the J engine (#4068)", () => {
         undefined,
         { underlyingSymbols: ["AAPL"] },
         "tester",
+        undefined,
+        optionsEngineStoresInMemory(),
       );
       expect(result.contracts.length).toBeGreaterThan(0);
       expect(result.matchedCount).toBe(result.contracts.length);
@@ -372,6 +375,12 @@ describe("options screen on the J engine (#4068)", () => {
     await expect(
       runOptionsPlainScreenViaEngine(undefined, { underlyingSymbols: ["AAPL"] }, ""),
     ).rejects.toThrow("a real userLogin is required");
+  });
+
+  it("the plain-screen helper requires explicit engine stores", async () => {
+    await expect(
+      runOptionsPlainScreenViaEngine(undefined, { underlyingSymbols: ["AAPL"] }, "tester"),
+    ).rejects.toThrow("requires shared D1 engine stores");
   });
 
   it("the scan helper returns the result + save receipt and stamps the save", async () => {
