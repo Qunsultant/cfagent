@@ -10,8 +10,8 @@
  *
  * #4282 P6a (#4384): the insert + reads + prune DELETE are
  * catalogue entries (dml.d1.mas_index_lists.*), executed
- * through the DML executor. The CREATE comes from the D1 schema
- * catalogue and is issued via db.run(sql.raw(...)).
+ * through the DML executor. The CREATE stays the DDL
+ * catalogue's text, issued via db.run(sql.raw(...)).
  */
 import { sql } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
@@ -23,7 +23,7 @@ import type {
   IndexListStoreOptions,
 } from "./indexListPorts";
 import { masIndexLists } from "./drizzleSchema";
-import { d1TableSql } from "./schemaComponent/d1Catalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
@@ -39,7 +39,7 @@ export function createD1IndexListDb(d1: D1Database): IndexListD1Db {
   });
 }
 
-const CREATE_TABLE_SQL = d1TableSql("mas_index_lists");
+const CREATE_TABLE_SQL = doTableSql("mas_index_lists");
 
 interface IndexListRow {
   id: string;

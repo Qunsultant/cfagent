@@ -22,11 +22,14 @@
  * plumbing is pinned by #2581.
  */
 import { describe, expect, it, afterEach } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import type { SqlStorage } from "../src/orm";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import { DynamicOptionsScreener, OptionsDataAgent } from "../src/trading";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { optionsEngineStoresFromD1 } from "../src/workflows/optionsScreenEngine";
+import { optionsEngineStoresFromSql } from "../src/workflows/optionsScreenEngine";
 import { runManualPanelViaPipeline } from "../src/workflows/manualPanelScreen";
+import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
 import { MockD1Database } from "./mock-d1";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {
@@ -66,6 +69,30 @@ function makeChain(symbol: string): ETradeOptionChain {
   } as unknown as ETradeOptionChain;
 }
 
+function memoryStorage(): OptionsStageStorage & { keys(): string[] } {
+  const map = new Map<string, unknown>();
+  return {
+    put: async (key, value) => {
+      map.set(key, value);
+    },
+    get: async <T>(key: string) => map.get(key) as T | undefined,
+    keys: () => [...map.keys()],
+  };
+}
+
+/** The node:sqlite DO-storage double (tests/feed_pipeline_host_3543 idiom). */
+class SqliteTestStorage {
+  readonly sqlite = new DatabaseSync(":memory:");
+  exec(query: string, ...params: unknown[]): unknown[] {
+    const stmt = this.sqlite.prepare(query);
+    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
+      return stmt.all(...(params as never[])) as unknown[];
+    }
+    stmt.run(...(params as never[]));
+    return [];
+  }
+}
+
 function etradeStub() {
   return {
     client: new DynamicOptionsScreener(undefined),
@@ -91,11 +118,8 @@ function baseStrategyRequest() {
   };
 }
 
-async function assertStrategyJobOnly(d1: MockD1Database) {
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
+async function assertStrategyJobOnly(sql: SqliteTestStorage, d1: MockD1Database) {
+  const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
   const definitions = await engineStores.stores.definitions.listDefinitions();
   const strategyJobs = definitions.filter(
     (definition) => (definition.root as { kind?: string }).kind === "strategy-screen",
@@ -120,6 +144,8 @@ afterEach(() => {
 describe("strategy entry-point routing (#4273)", () => {
   it("the NLQ panel leg defines a strategy job (not an options job), durably", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
+    const storage = memoryStorage();
+    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
     const res = await runOptionsStrategyAction(
       etradeStub(),
@@ -133,6 +159,8 @@ describe("strategy entry-point routing (#4273)", () => {
       } as never,
       {
         userLogin: "owner@example.com",
+        pipelineStorage: storage,
+        engineSql: sql as unknown as SqlStorage,
         env: { AGENT_DB: d1 },
       },
     );
@@ -141,11 +169,13 @@ describe("strategy entry-point routing (#4273)", () => {
     // not a candidate.
     expect(["ranked_candidates", "no_candidates"]).toContain(res.status);
     expect(res.summary).toContain("AAPL");
-    await assertStrategyJobOnly(d1);
+    await assertStrategyJobOnly(sql, d1);
   });
 
   it("the NLQ scan leg defines a strategy job (not an options job), durably", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL"), MSFT: makeChain("MSFT") });
+    const storage = memoryStorage();
+    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
     const saved: Array<Record<string, unknown>> = [];
     const scanRunStore = {
@@ -182,27 +212,31 @@ describe("strategy entry-point routing (#4273)", () => {
       } as never,
       {
         userLogin: "owner@example.com",
+        pipelineStorage: storage,
         scanRunStore: scanRunStore as never,
+        engineSql: sql as unknown as SqlStorage,
         env: { AGENT_DB: d1 },
       },
     );
     expect(["ranked_opportunities", "no_opportunities"]).toContain(res.status);
     expect(res.summary).toContain("AAPL");
     expect(saved).toHaveLength(1);
-    await assertStrategyJobOnly(d1);
+    await assertStrategyJobOnly(sql, d1);
   });
 
   it("the manual panel route defines a strategy job (not an options job), durably", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
+    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
     const result = await runManualPanelViaPipeline({
       userLogin: "owner@example.com",
       strategyRequest: baseStrategyRequest() as never,
       dataAgent: new OptionsDataAgent(new DynamicOptionsScreener(undefined)),
+      getSql: () => sql as unknown as SqlStorage,
       env: { AGENT_DB: d1 },
     });
     expect(result).toBeDefined();
     expect(Array.isArray(result.ranked)).toBe(true);
-    await assertStrategyJobOnly(d1);
+    await assertStrategyJobOnly(sql, d1);
   });
 });

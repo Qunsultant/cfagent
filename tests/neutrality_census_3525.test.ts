@@ -1565,7 +1565,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/etradeBrokerScreen.ts", "etrade", 28],
   ["src/server/routes/handlers/etradeOptions.ts", "etrade", 66],
   ["src/server/routes/handlers/etradeOptionsDiscoveryReport.ts", "etrade", 4],
-  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "etrade", 30],
+  ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "etrade", 29],
   ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "nasdaq", 1],
   ["src/server/routes/handlers/etradeOptionsNoView.ts", "etrade", 7],
   ["src/server/routes/handlers/etradeOptionsProfiles.ts", "etrade", 7],

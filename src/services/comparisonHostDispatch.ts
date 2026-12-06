@@ -45,7 +45,7 @@ import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import {
   COMPARISON_RESULT_ARTIFACT,
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresFromSql,
   optionsStageStorageFromArtifacts,
   runComparisonViaEngine,
 } from "../workflows/optionsScreenEngine";
@@ -286,7 +286,7 @@ export async function runPanelComparison(args: {
             },
           },
         },
-        engineStores: optionsEngineStoresFromEnv(args.env),
+        engineStores: optionsEngineStoresFromSql(storageSql, args.env),
       },
       () => runProductionComparison({ ...args.coreArgs, runId }),
     );

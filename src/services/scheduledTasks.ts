@@ -109,7 +109,7 @@ import {
   memoryStageStorage,
 } from "../workflows/optionsScreenWorkflow";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresFromSql,
   runOptionsPanelViaEngineWithAgents,
   runStrategyScreenViaEngine,
 } from "../workflows/optionsScreenEngine";
@@ -4837,9 +4837,7 @@ export class ScheduledTasksService {
               userLogin: userLogin ?? this.userLogin,
               trigger: "scheduled",
               runId,
-              engineStores: this.engineSql || this.env?.AGENT_DB
-                ? optionsEngineStoresFromEnv(this.env)
-                : null,
+              engineStores: this.engineSql ? optionsEngineStoresFromSql(this.engineSql, this.env) : null,
               queue: this.stageQueue ?? null,
             });
       const snapshot = result.snapshot;

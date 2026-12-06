@@ -206,7 +206,7 @@ import {
   type ScheduledReportInput,
 } from "../services/scheduledReports";
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
-import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromSql } from "../data/createJobPipelinePorts";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import {
   type JobPipelineControl,
@@ -1193,25 +1193,22 @@ export class OrchestratorAgent extends PortThink {
 
   /**
    * Issue #6554 (F1) — the orchestrator's async-capability engine:
-   * one control per instance: its stores and run recorder live in
-   * D1 (#6101),
+   * one control per instance: its working stores live on the same DO
+   * SQLite the queue lives in, while its run recorder is D1 (#6101),
    * built through the one factory so the OTel run-settled observers
-   * wire exactly once (#6250). Construction does no I/O — the stores
-   * ensure their schema on first use.
+   * wire exactly once (#6250). Its run records are the engine's
+   * record of async units; the mas_async_jobs row stays the durable
+   * truth until the F5 ledger unification (#6101). Construction does
+   * no I/O — the stores ensure their schema on first use.
    */
   private asyncCapabilityEngineControl?: JobPipelineControl;
 
   private asyncCapabilityEngine(): JobPipelineControl {
     if (this.asyncCapabilityEngineControl) return this.asyncCapabilityEngineControl;
-    const d1 = this.env.AGENT_DB;
-    if (!d1) {
-      throw new Error(
-        "Orchestrator async-capability engine requires the AGENT_DB D1 binding",
-      );
-    }
+    const sql = this.ctx.storage.sql;
     const control = createJobPipelineControl(
       {
-        stores: createJobPipelineStoresFromD1(d1),
+        stores: createJobPipelineStoresFromSql(sql as never),
         runRecorder: jobRunRecorderFromEnv(this.env),
         publisher: null,
         steps: createAsyncCapabilityStepRegistry(ASYNC_CAPABILITY_HANDLERS),

@@ -67,7 +67,7 @@ import {
   type JobStageView,
   type JobStagesRead,
 } from "../../../services/jobPipelineEngine";
-import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
+import { createJobPipelineStoresFromD1, createJobPipelineStoresFromSql } from "../../../data/createJobPipelinePorts";
 import { createResearchStorePorts } from "../../../data/createResearchStorePorts";
 import { readResearchStages } from "../../../workflows/researchScreenEngine";
 import { RESEARCH_JOB_ID_PREFIX } from "../../../workflows/researchDataPorts";
@@ -712,23 +712,26 @@ export async function readResearchRunStages(
 
 /**
  * Issue #4420 — the inner engine stages of options feed shards, read from
- * the shared D1 pipeline store. One projection —
- * readStagesFromPipelineStores — shares the job-status surface's stage
- * rule; a shard with no stored definition answered an honest empty.
+ * the pipeline store the shard executor wrote them to (this host's own
+ * SQLite: a shard runs on the Orchestrator, and so does this read). One
+ * projection — readStagesFromPipelineStores — shares the job-status
+ * surface's stage rule; a shard with no stored definition answered an
+ * honest empty rather than being dropped from the page.
  */
 export async function readInnerShardScanStages(
+  sql: SqlStorage | undefined,
   refs: Array<{ shardJobId: string; engineJobId: string }>,
-  d1Db: D1Database | null | undefined,
+  d1Db?: D1Database | null,
 ): Promise<Map<string, JobStagesRead>> {
   const out = new Map<string, JobStagesRead>();
   if (refs.length === 0) return out;
-  if (!d1Db) {
-    throw new Error("Inner shard stage read requires the AGENT_DB D1 binding");
-  }
-  const stores = createJobPipelineStoresFromD1(d1Db);
+  const stores = sql ? createJobPipelineStoresFromSql(sql) : null;
+  const d1Stores = d1Db ? createJobPipelineStoresFromD1(d1Db) : null;
   for (const ref of refs) {
     try {
-      const read = await readStagesFromPipelineStores(stores, ref.engineJobId);
+      const read =
+        (stores ? await readStagesFromPipelineStores(stores, ref.engineJobId) : null) ??
+        (d1Stores ? await readStagesFromPipelineStores(d1Stores, ref.engineJobId) : null);
       out.set(ref.shardJobId, read ?? { stages: [], checkpointRunId: null, checkpointKind: null });
     } catch (err) {
       // A shard whose read fails keeps the page honest: the caller names
@@ -1119,9 +1122,10 @@ export async function handleWorkflowRunsRoutes(
   }
   // Issue #4420 — the shard detail's inner engine stages. An options feed
   // shard dispatches its per-symbol scan under an identity derived from its
-  // own payload, and that checkpoint is written into shared D1, so the read
-  // is store-direct and bounded by the same stage-read knob. Never a second
-  // stage read: the rows are the one stagesFromEngineViews projection. A shard with no checkpoint gets an
+  // own payload, and that checkpoint is written into THIS host's SQLite (the
+  // shard executor runs here), so the read is store-direct and bounded by
+  // the same stage-read knob. Never a second stage read: the rows are the
+  // one stagesFromEngineViews projection. A shard with no checkpoint gets an
   // empty list (rendered as an honest empty), and a failing read is named in
   // storeErrors instead of inventing stages or hiding runs.
   const innerShardStages = new Map<string, { jobId: string; stages: WorkflowRunStage[] }>();
@@ -1138,6 +1142,7 @@ export async function handleWorkflowRunsRoutes(
         deps.innerShardStageReader ??
         ((items: Array<{ shardJobId: string; engineJobId: string }>) =>
           readInnerShardScanStages(
+            deps.ensureTables?.(),
             items,
             (deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB ?? null,
           ));

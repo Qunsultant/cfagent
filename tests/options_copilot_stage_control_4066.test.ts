@@ -24,9 +24,8 @@ import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import type { SqlStorage } from "../src/orm";
 import {
-  optionsEngineStoresFromD1,
+  optionsEngineStoresFromSql,
   optionsScreenJobId,
-  optionsStageStorageFromArtifactsDeferred,
   runOptionsPlainScreenViaEngine,
   runOptionsScreenViaEngine,
 } from "../src/workflows/optionsScreenEngine";
@@ -205,8 +204,8 @@ function scanRequest(runId: string) {
 }
 
 async function dispatchManual(
-  _sql: SqlStorage,
-  _storage: OptionsStageStorage,
+  sql: SqlStorage,
+  storage: OptionsStageStorage,
   runId: string,
   d1: MockD1Database,
 ) {
@@ -214,21 +213,12 @@ async function dispatchManual(
     ...MANUAL_REQUEST,
     runIdentity: { runId },
   };
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
-  const stageStorageScope = {};
-  const stageStorage = optionsStageStorageFromArtifactsDeferred(
-    engineStores.stores.artifacts,
-    stageStorageScope,
-  );
   const outcome = await runOptionsScreenViaEngine(
     { runId, userLogin: "tester", request },
     {
       stages: createOptionsScreenPorts({
         screener: new DynamicOptionsScreener(undefined),
-        storage: stageStorage,
+        storage,
         shapeReport: async ({ screen }) => screen,
         deliver: async () => ({
           terminal: "completed",
@@ -239,16 +229,15 @@ async function dispatchManual(
       queue: null,
       // #6101: the engine settlement records the run to D1;
       // without AGENT_DB the recorder fails closed.
-      engineStores,
-      stageStorageScope,
+      engineStores: optionsEngineStoresFromSql(sql, { AGENT_DB: d1 }),
     },
   );
-  return { ...outcome, storage: stageStorage };
+  return outcome;
 }
 
 async function dispatchPanel(
-  _sql: SqlStorage,
-  _storage: OptionsStageStorage,
+  sql: SqlStorage,
+  storage: OptionsStageStorage,
   runId: string,
   d1: MockD1Database,
 ) {
@@ -256,64 +245,44 @@ async function dispatchPanel(
     ...PANEL_REQUEST,
     runIdentity: { runId },
   };
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
-  const stageStorageScope = {};
-  const stageStorage = optionsStageStorageFromArtifactsDeferred(
-    engineStores.stores.artifacts,
-    stageStorageScope,
-  );
   const outcome = await runOptionsScreenViaEngine(
     { runId, userLogin: "tester", request },
     {
       stages: createStrategyScreenPorts({
         agents: createStrategyScreenAgents(undefined),
-        storage: stageStorage,
+        storage,
       }),
       claims: memoryStageClaims(),
       queue: null,
       // #6101: the engine settlement records the run to D1;
       // without AGENT_DB the recorder fails closed.
-      engineStores,
-      stageStorageScope,
+      engineStores: optionsEngineStoresFromSql(sql, { AGENT_DB: d1 }),
     },
   );
-  return { ...outcome, storage: stageStorage };
+  return outcome;
 }
 
 async function dispatchScan(
-  _sql: SqlStorage,
-  _storage: OptionsStageStorage,
+  sql: SqlStorage,
+  storage: OptionsStageStorage,
   runId: string,
   d1: MockD1Database,
 ) {
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
-  const stageStorageScope = {};
-  const stageStorage = optionsStageStorageFromArtifactsDeferred(
-    engineStores.stores.artifacts,
-    stageStorageScope,
-  );
   const outcome = await runOptionsScreenViaEngine(
     { runId, userLogin: "tester", request: scanRequest(runId) },
     {
       stages: createScannerScreenPorts({
         agents: createStrategyScreenAgents(undefined),
-        storage: stageStorage,
+        storage,
       }),
       claims: memoryStageClaims(),
       queue: null,
       // #6101: the engine settlement records the run to D1;
       // without AGENT_DB the recorder fails closed.
-      engineStores,
-      stageStorageScope,
+      engineStores: optionsEngineStoresFromSql(sql, { AGENT_DB: d1 }),
     },
   );
-  return { ...outcome, storage: stageStorage };
+  return outcome;
 }
 
 async function expectControlError(
@@ -339,7 +308,7 @@ describe("options copilot stage control (#4066)", () => {
       const runId = "control-manual:1";
       const outcome = await dispatchManual(sql, storage, runId, d1);
       expect(outcome.outcome).toBe("completed");
-      const before = await outcome.storage.get(`options:${runId}:screen`);
+      const before = await storage.get(`options:${runId}:screen`);
       expect(before).toBeDefined();
 
       const result = await controlOptionsStage({
@@ -360,7 +329,7 @@ describe("options copilot stage control (#4066)", () => {
       expect(result.stageUnits.some((u) => u.status === "completed")).toBe(true);
       // The re-run re-read the chainFetch artifact and re-wrote the
       // screen artifact — same keys, same shape.
-      const after = await outcome.storage.get(`options:${runId}:screen`);
+      const after = await storage.get(`options:${runId}:screen`);
       expect(after).toBeDefined();
     } finally {
       DynamicOptionsScreener.clearTestChainsFixture();
@@ -425,7 +394,7 @@ describe("options copilot stage control (#4066)", () => {
       });
       expect(recovered.state).toBe("completed");
       expect(recovered.stageUnits.some((u) => u.status === "completed")).toBe(true);
-      const screenArtifact = await outcome.storage.get<{ result?: { contracts?: unknown[] } }>(
+      const screenArtifact = await storage.get<{ result?: { contracts?: unknown[] } }>(
         `options:${runId}:screen`,
       );
       expect(screenArtifact?.result?.contracts?.length).toBeGreaterThan(0);
@@ -504,10 +473,8 @@ describe("options copilot stage control (#4066)", () => {
 
   it("an unknown run refuses job_not_found by name", async () => {
     const { sql, storage } = makeDoStorage();
-    const d1 = new MockD1Database();
     const error = await expectControlError(
       controlOptionsStage({
-        env: { AGENT_DB: d1 },
         sql,
         storage,
         runId: "control-manual:never-dispatched",
@@ -531,10 +498,7 @@ describe("options copilot stage control (#4066)", () => {
       // Simulate a pre-#4066 definition: the run completed, but the
       // stored definition carries no dispatch request (the request
       // rode only the step deps then, not the definition).
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromSql(sql, { AGENT_DB: d1 });
       const jobId = optionsScreenJobId(runId);
       const definition = await stores.stores.definitions.getDefinition(jobId);
       expect(definition).toBeDefined();
@@ -573,7 +537,7 @@ describe("options copilot stage control (#4066)", () => {
     }
   });
 
-  it("an in-memory run refuses stage control when no D1 residency is bound", async () => {
+  it("an in-memory run refuses job_not_found — no durable record in this DO", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
     try {
       // Dispatched over in-memory engine stores (the paid-screen
@@ -606,7 +570,7 @@ describe("options copilot stage control (#4066)", () => {
           operation: "rerun",
           userLogin: "tester",
         }),
-        "stage_control_unavailable",
+        "job_not_found",
       );
     } finally {
       DynamicOptionsScreener.clearTestChainsFixture();
@@ -729,10 +693,7 @@ describe("options copilot stage control (#4066)", () => {
       // host DO, and it carries the dispatch request. Issue #4271:
       // the panel is a strategy screen, so its job is the strategy
       // job (strategy-screen:<runId>), not the options job.
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromSql(sql, { AGENT_DB: d1 });
       const definitions = await stores.stores.definitions.listDefinitions();
       // #5175 slice 3: the strategy job is strategy-screen:<runId>; the panel run id mints run: now.
       const panelJob = definitions.find((d) => d.jobId.startsWith("strategy-screen:"));
@@ -782,10 +743,7 @@ describe("options copilot stage control (#4066)", () => {
       );
       expect(result.status).toBe("ranked_opportunities");
       expect(result.count).toBeGreaterThan(0);
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromSql(sql, { AGENT_DB: d1 });
       const definitions = await stores.stores.definitions.listDefinitions();
       // Issue #4271: the scan is a strategy screen, so its job is the
       // strategy job (strategy-screen:<runId>), not the options job.
@@ -812,23 +770,18 @@ describe("options copilot stage control (#4066)", () => {
   it("the paid-screen engine entry returns the same screen result as the manual engine run (one pipeline)", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
     try {
-      const d1 = new MockD1Database();
       const paid = await runOptionsPlainScreenViaEngine(
         undefined,
         { underlyingSymbols: ["AAPL"] },
         "tester",
-        undefined,
-        optionsEngineStoresFromD1(
-          d1 as unknown as D1Database,
-          { AGENT_DB: d1 },
-        ),
       );
       expect(paid.contracts.length).toBeGreaterThan(0);
       const { sql, storage } = makeDoStorage();
+      const d1 = new MockD1Database();
       const runId = "control-manual:paid-parity";
       const outcome = await dispatchManual(sql, storage, runId, d1);
       expect(outcome.outcome).toBe("completed");
-      const manual = await outcome.storage.get<{ result?: { contracts?: unknown[] } }>(
+      const manual = await storage.get<{ result?: { contracts?: unknown[] } }>(
         `options:${runId}:screen`,
       );
       expect(manual?.result?.contracts?.length).toBe(paid.contracts.length);

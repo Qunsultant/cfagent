@@ -176,11 +176,11 @@ class RecordingSqlStorage extends MockSqlStorage {
 }
 
 describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => {
-  it("catalogues no live ORM application tables", () => {
+  it("catalogues all 35 ORM/index statements: 13 CREATE TABLE + 8 ALTER TABLE + 14 CREATE INDEX", () => {
     const catalogue = buildOrmCatalogue();
-    expect(ORM_CATALOGUE_ENTRIES.length).toBe(14);
-    expect(catalogue.size()).toBe(14);
-    expect(catalogue.byKind("schema").length).toBe(14);
+    expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
+    expect(catalogue.size()).toBe(35);
+    expect(catalogue.byKind("schema").length).toBe(35);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -206,10 +206,7 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
     expect(verbs.get("OTHER")).toBeUndefined();
     // Every code is unique and every entry is reachable by its code.
     const codes = new Set(ORM_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(codes.size).toBe(14);
-    expect(
-      ORM_CATALOGUE_ENTRIES.filter((entry) => entry.plane === "orm").length,
-    ).toBe(0);
+    expect(codes.size).toBe(35);
     for (const entry of ORM_CATALOGUE_ENTRIES) {
       expect(catalogue.get(entry.code).statement).toBe(entry.statement);
     }
@@ -223,21 +220,20 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
   });
 
   it("each entry's statement is byte-identical to the base (sha256 pin)", () => {
+    expect(Object.keys(ORM_STATEMENT_SHA256).length).toBe(35);
     for (const entry of ORM_CATALOGUE_ENTRIES) {
-      const expectedDigest = ORM_STATEMENT_SHA256[entry.code];
-      if (!expectedDigest) continue;
       const digest = createHash("sha256")
         .update(entry.statement, "utf8")
         .digest("hex");
-      expect(digest, entry.code).toBe(expectedDigest);
+      expect(digest, entry.code).toBe(ORM_STATEMENT_SHA256[entry.code]);
     }
   });
 
   it("equality pin: the catalogue builds the base ORM + index schema exactly", async () => {
     const catalogue = buildOrmCatalogue();
     const expected = expectedOrmModel();
-    expect(Object.keys(expected.tables).length).toBe(0);
-    expect(Object.keys(expected.indexes).length).toBe(0);
+    expect(Object.keys(expected.tables).length).toBe(13);
+    expect(Object.keys(expected.indexes).length).toBe(14);
     const { diff, report } = await runEqualityCheck(catalogue, expected);
     expect(report).toBe(
       "schema diff: no differences — the catalogue-built schema equals the expected schema",
