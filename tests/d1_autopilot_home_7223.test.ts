@@ -425,7 +425,7 @@ describe("autopilot D1 home (#7223)", () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         else if (entry.name.endsWith(".ts")) {
-          const rel = path.relative(path.resolve(__dirname, ".."), full);
+          const rel = path.relative(path.resolve(__dirname, ".."), full).replaceAll("\\", "/");
           if (allowed.has(rel)) continue;
           const text = fs.readFileSync(full, "utf8");
           if (
