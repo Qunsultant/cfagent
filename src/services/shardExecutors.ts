@@ -69,7 +69,8 @@ import {
   memoryStageStorage,
 } from "../workflows/optionsScreenWorkflow";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresFromD1,
+  optionsEngineStoresFromSql,
   runStrategyScreenViaEngine,
 } from "../workflows/optionsScreenEngine";
 import { shardScanRunId } from "./executionTreeIds";
@@ -843,8 +844,18 @@ async function executeOptionsSymbol(
           }),
           claims: memoryStageClaims(),
           queue: (deps.env.SCREENER_EVENTS as unknown as StageQueueSend | null) ?? null,
-          // The run and stage state is shared through D1.
-          engineStores: optionsEngineStoresFromEnv(deps.env),
+          // Issue #4068: the engine run record is durable in the
+          // shard executor's SQLite.
+          // Issue #6926 — the inner-shard checkpoints live in D1
+          // whenever AGENT_DB is bound, so the Workflow Runs
+          // inner-shard read is D1-first (the host branch already
+          // writes D1 through the workflow host; this sync branch
+          // was the remaining DO writer). With no D1 binding
+          // (tests/dev) the DO stores stay the leg, exactly the
+          // scan-run cutover shape.
+          engineStores: (deps.env.AGENT_DB as D1Database | undefined)
+            ? optionsEngineStoresFromD1(deps.env.AGENT_DB as D1Database, deps.env as { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown })
+            : optionsEngineStoresFromSql(deps.sql, deps.env),
         },
       );
       if (shardOutcome.outcome !== "completed") {

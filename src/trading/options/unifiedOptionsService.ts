@@ -63,11 +63,10 @@ import {
   type StrategyCandidate,
 } from "./index";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresFromSql,
   runOptionsPanelViaEngine,
   runOptionsPlainScreenViaEngine,
   runOptionsScanViaEngine,
-  type OptionsEngineStores,
 } from "../../workflows/optionsScreenEngine";
 import { OpportunityScanner, type OpportunityScanResult, type ScanMode, type ScanRequestRecord, type ScanRequestTemplate, type ScanSymbolOverride } from "./opportunityScanner";
 import type { ScanRunStore } from "./scanRunStore";
@@ -530,7 +529,6 @@ export class UnifiedOptionsService {
     request: StrategyRequest,
     options: PipelineOptions = {},
     userLogin?: string,
-    engineStores?: OptionsEngineStores | null,
   ): Promise<PipelineResult> {
     // Issue #4068: the service's panel runs go through the one
     // engine-routed panel pipeline (runOptionsPanelViaEngine) instead
@@ -538,7 +536,7 @@ export class UnifiedOptionsService {
     // execute() panel cases (strategies / best_trade, compare,
     // llm_ideas) ride, so one change migrates them all for every
     // caller (unified handler, NLQ screen path).
-    return runOptionsPanelViaEngine(source, request, options, userLogin, undefined, engineStores);
+    return runOptionsPanelViaEngine(source, request, options, userLogin);
   }
 
   /**
@@ -847,13 +845,7 @@ export class UnifiedOptionsService {
             underlyingSymbols: req.symbols || (req.symbol ? [req.symbol.toUpperCase()] : undefined),
             limit: req.limit || this.config.screener.maxReturnedContracts,
           };
-          const screenResult = await runOptionsPlainScreenViaEngine(
-            engineClient,
-            filter,
-            this.userLogin,
-            undefined,
-            optionsEngineStoresFromEnv(this.env),
-          );
+          const screenResult = await runOptionsPlainScreenViaEngine(engineClient, filter, this.userLogin);
           executionData = screenResult;
           summary = `Screened ${screenResult.matchedCount} options contracts across ${screenResult.totalUnderlyingsScanned} symbols.`;
           break;
@@ -944,7 +936,7 @@ export class UnifiedOptionsService {
             // per-stage control action can address them. The guard
             // above refuses when the seam is absent, so the handle
             // is present here; an unwired host never reaches this.
-            engineStores: optionsEngineStoresFromEnv(this.env),
+            engineStores: optionsEngineStoresFromSql(this.discoverySql, this.env),
             // Issue #18: a resolved profile biases pick selection
             // by its allowed strategy types (ranking only — the
             // "all" sentinel prefers nothing in particular).
@@ -987,7 +979,6 @@ export class UnifiedOptionsService {
               riskProfile: req.riskProfile || "balanced",
             },
             this.userLogin,
-            optionsEngineStoresFromEnv(this.env),
           );
 
           // Issue #26: every single-name pipeline result carries the
@@ -1120,7 +1111,6 @@ export class UnifiedOptionsService {
             trigger: req.trigger,
             scanRunStore: this.scanRunStore,
             userLogin: this.userLogin,
-            engineStores: optionsEngineStoresFromEnv(this.env),
           });
           executionData = scanResult;
           summary = buildOpportunityScanSummary(scanResult);
@@ -1179,7 +1169,6 @@ export class UnifiedOptionsService {
               riskProfile: req.riskProfile || "balanced",
             },
             this.userLogin,
-            optionsEngineStoresFromEnv(this.env),
           );
           const candidates = pipelineResult.ranked.slice(0, 10).map((r) => r.candidate);
           let llmJudgment: any = null;
@@ -1251,7 +1240,6 @@ export class UnifiedOptionsService {
               riskProfile: req.riskProfile || "balanced",
             },
             this.userLogin,
-            optionsEngineStoresFromEnv(this.env),
           );
           const candidates = pipelineResult.ranked.slice(0, 10).map((r) => r.candidate);
           let llmJudgment: any = null;

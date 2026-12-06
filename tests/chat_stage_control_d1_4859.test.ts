@@ -10,9 +10,15 @@
  * drives the SAME record the workflow instance drives — definitions,
  * instances, run records, and artifacts — with no cross-DO path.
  *
- * This file pins the D1-only control slice:
- * - the door requires AGENT_DB and never accepts a DO SQL fallback;
- * - control resolves and drives the stage only over D1 stores;
+ * This file pins the D1 control slice:
+ * - the door builds a D1 context without the DO's SQL handle when
+ *   env.AGENT_DB is present, and refuses door_unavailable only when
+ *   neither is bound;
+ * - control resolves the job over the DO stores first, then the D1
+ *   stores, and drives the stage over whichever holds the record;
+ * - the #4274 goal guard lifts ONLY where the record resolved over
+ *   the D1 bundle, and stays for DO-store goal runs (the #4274 pin
+ *   file keeps pinning the DO case);
  * - a run carrying a broker stage input resolves its chain source
  *   from the descriptor (the #3960 factory), never silently through
  *   the turn's default client; without a factory it refuses by name;
@@ -50,7 +56,7 @@ import {
   type OptionsWorkflowStepDeps,
 } from "../src/services/optionsPipelineJobs";
 import {
-  optionsEngineStoresFromD1,
+  optionsEngineStoresFromSql,
   optionsEngineStoresInMemory,
   optionsScreenJobDefinition,
   optionsScreenJobId,
@@ -239,33 +245,65 @@ async function dispatchGoalOverBundle(
   return outcome.runId;
 }
 
+/** The real goal leg over DO SQL stores (the #4274 dispatch idiom). */
+async function dispatchGoalOverSql(
+  sql: SqlStorage,
+  storage: OptionsStageStorage,
+  runId: string,
+  d1?: MockD1Database,
+) {
+  const request = {
+    assetClass: "options",
+    runIdentity: { runId },
+    trigger: "manual",
+    classInput: {
+      goalPlan: {
+        optionsFilter: { underlyingSymbols: ["AAPL"] },
+        structures: ["long_call"],
+      },
+    },
+  };
+  return runOptionsScreenViaEngine(
+    { runId, userLogin: "tester", request },
+    {
+      stages: createOptionsScreenPorts({
+        screener: new DynamicOptionsScreener(undefined),
+        storage,
+        ...createGoalOptionsLegDelivery({ goalRunId: `goal-screen:${runId}` }),
+      }),
+      claims: memoryStageClaims(),
+      queue: null,
+      engineStores: optionsEngineStoresFromSql(sql, d1 ? { AGENT_DB: d1 } : undefined),
+    },
+  );
+}
+
 describe("chat stage control over D1 stores (#4859)", () => {
-  it("the door builds its engine stores from env.AGENT_DB", () => {
+  it("the door builds a D1 context without the DO SQL handle when env.AGENT_DB is present", () => {
     const context = meshOptionsStageControlDoorContextFromMcp({
       env: { AGENT_DB: {} } as unknown as Env,
       orm: {} as never,
       sessionId: "session-1",
       audit: () => {},
     } as never);
+    expect(context.sql).toBeUndefined();
     expect(context.d1Stores).toBeDefined();
     expect(context.env).toBeDefined();
   });
 
-  it("the door refuses when AGENT_DB is unbound", () => {
-    const { storage } = makeDoStorage();
+  it("the door refuses door_unavailable when neither SQL nor AGENT_DB is bound", () => {
     expect(() =>
       meshOptionsStageControlDoorContextFromMcp({
         env: {} as Env,
         orm: {} as never,
         sessionId: "session-1",
-        storage: storage as never,
         audit: () => {},
       } as never),
     ).toThrowError(expect.objectContaining({ code: "door_unavailable" }));
   });
 
-  it("the door keeps host stage storage separate from D1 engine stores", () => {
-    const { storage } = makeDoStorage();
+  it("the door keeps the SQL handle and builds D1 stores when both are present", () => {
+    const { sql, storage } = makeDoStorage();
     const context = meshOptionsStageControlDoorContextFromMcp({
       env: { AGENT_DB: {} } as unknown as Env,
       orm: {} as never,
@@ -273,8 +311,8 @@ describe("chat stage control over D1 stores (#4859)", () => {
       storage: storage as never,
       audit: () => {},
     } as never);
+    expect(context.sql).toBe(sql);
     expect(context.d1Stores).toBeDefined();
-    expect(context.storage).toBe(storage);
   });
 
   it("the door threads d1Stores + chainSourceFor to the control seam without requiring SQL", async () => {
@@ -400,13 +438,15 @@ describe("chat stage control over D1 stores (#4859)", () => {
     }
   });
 
-  it("resolves a job from D1 stores", async () => {
+  it("resolves over D1 when the DO stores hold no record (dual resolution, DO first)", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
     try {
       const bundle = optionsEngineStoresInMemory();
+      const { sql } = makeDoStorage();
       const runId = "d1-goal:4";
       await dispatchGoalOverBundle(bundle, runId, stampedGoalRequest(runId));
       const result = await controlOptionsStage({
+        sql,
         d1Stores: bundle,
         runId,
         stage: "screen",
@@ -420,10 +460,12 @@ describe("chat stage control over D1 stores (#4859)", () => {
     }
   });
 
-  it("a run absent from D1 refuses job_not_found", async () => {
+  it("a run in neither store set refuses job_not_found naming both residencies", async () => {
     const bundle = optionsEngineStoresInMemory();
+    const { sql } = makeDoStorage();
     const error = await expectControlError(
       controlOptionsStage({
+        sql,
         d1Stores: bundle,
         runId: "d1-goal:missing",
         stage: "screen",
@@ -435,7 +477,34 @@ describe("chat stage control over D1 stores (#4859)", () => {
     expect(error.message).toContain("d1-goal:missing");
   });
 
-  it("refuses by name when D1 stores are unbound", async () => {
+  it("the #4274 guard REMAINS for a goal run whose record lives in the DO stores, even with D1 stores passed", async () => {
+    DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
+    try {
+      const { sql, storage } = makeDoStorage();
+      const bundle = optionsEngineStoresInMemory();
+      const runId = "d1-goal:5";
+      const d1 = new MockD1Database();
+      expect((await dispatchGoalOverSql(sql, storage, runId, d1)).outcome).toBe("completed");
+      const error = await expectControlError(
+        controlOptionsStage({
+          sql,
+          storage,
+          d1Stores: bundle,
+          runId,
+          stage: "screen",
+          operation: "rerun",
+          userLogin: "tester",
+        }),
+        "stage_port_unavailable",
+      );
+      expect(error.message).toContain("#4274");
+      expect(error.message).toContain(runId);
+    } finally {
+      DynamicOptionsScreener.clearTestChainsFixture();
+    }
+  });
+
+  it("refuses by name when neither SQL nor D1 stores are addressable", async () => {
     const error = await expectControlError(
       controlOptionsStage({
         runId: "d1-goal:6",
@@ -638,15 +707,14 @@ describe("broker descriptor resolution + concurrency + #5194 non-reachability (#
           }),
           claims: memoryStageClaims(),
           queue: null,
-          engineStores: optionsEngineStoresFromD1(
-            d1 as unknown as D1Database,
-            { AGENT_DB: d1 },
-          ),
+          engineStores: optionsEngineStoresFromSql(sql, { AGENT_DB: d1 }),
         },
       );
       expect(outcome.outcome).toBe("completed");
       const calls: Array<[string, unknown, string]> = [];
       const result = await controlOptionsStage({
+        sql,
+        storage,
         env: { AGENT_DB: d1 },
         runId,
         stage: "screen",

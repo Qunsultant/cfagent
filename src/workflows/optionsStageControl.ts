@@ -3,8 +3,8 @@
  *
  * The Options Copilot turn (NLQ + the `run_options_strategy_screen`
  * mesh door) dispatches an options screen through the engine-routed
- * workflow, and the engine records the run durably in shared D1
- * (definitions + instance + artifacts) when AGENT_DB is bound.
+ * workflow, and the engine records the run durably in the host DO
+ * (definitions + instance + artifacts) when the leg has a SQL handle.
  * This module is the other half of that record: given (runId, stageId)
  * it drives ONE stage of that run through the engine's own control
  * plane (`*ByVocabulary`, #4061 / #3945) — run / re-run / stop /
@@ -59,17 +59,31 @@
  *   stand in so the other six stages' ports can still be built.
  *   Panel/scanner shapes build their own shapeReport/deliver, so
  *   all eight stages are controllable for them.
- * - Goal, options, and strategy job records resolve from shared D1;
- *   there is no DO-resident engine-store path. Their shapeReport and
- *   deliver ports are rebuilt from the stored request as before.
+ * - The goal leg's job record is addressable from the chat host
+ *   ONLY where the host seam persisted it in the D1 residency
+ *   (#4859): the goal leg dispatches through the workflow host
+ *   (#4858), which defines the job over the D1 stores before the
+ *   workflow instance runs — and the chat turn's env carries the
+ *   same AGENT_DB binding, so the control resolves the SAME record
+ *   the workflow instance drives (definitions, instances, run
+ *   records, artifacts) with no cross-DO path. The #4274
+ *   decided-not-to stands for any goal run whose record is NOT
+ *   D1-addressable: a goal-shape execution op on a record resolved
+ *   over the DO stores still refuses `stage_port_unavailable` by
+ *   name. (The goal leg's shapeReport/deliver are pure functions
+ *   of their inputs and ARE rebuildable — the blocker was the job
+ *   record, not the ports, and the host seam removed it for
+ *   host-dispatched runs.)
  * - A comparison run (#4276) is a single engine step, not a staged
  *   pipeline: the control resolves its `comparison:<runId>` job and
  *   decodes its shape, but run / re-run / resume refuse
  *   `stage_port_unavailable` (no stage ports exist to rebuild) and
  *   stop / cancel refuse the engine's `stage_vocabulary_unknown`
  *   (no stage node exists in the job) — both by name, never silent.
- * - Runs dispatched on another host without a shared D1 record, and
- *   in-memory paid-screen runs, refuse by name (`job_not_found`).
+ * - Runs on other DOs, and in-memory paid-screen runs, have no
+ *   durable record in this DO or the D1 residency: the control
+ *   refuses them by name (`job_not_found`), never by pretending
+ *   they ran here.
  * - A run carrying a broker stage input (#3960) resolves its chain
  *   source from the descriptor through the injected `chainSourceFor`
  *   factory — the resolving steps' signature — never silently
@@ -90,7 +104,6 @@ import { createBuiltinStepRegistry } from "../services/jobPipelineSteps";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
-import type { OptionsStageStorage } from "./optionsScreenPorts";
 import type { DynamicOptionsScreener, OptionChainSource } from "../trading";
 import type { ScanRunStore } from "../data/scanRunPorts";
 import {
@@ -101,7 +114,7 @@ import {
 } from "./stageRuntimeIds";
 import {
   comparisonJobId,
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresFromSql,
   optionsScreenJobId,
   optionsStageStorageFromArtifacts,
   registerOptionsScreenStep,
@@ -110,6 +123,7 @@ import {
 } from "./optionsScreenEngine";
 import {
   optionsArtifactKey,
+  type OptionsStageStorage,
 } from "./optionsScreenPorts";
 import {
   memoryStageStorage,
@@ -149,16 +163,34 @@ export type OptionsStageControlDecodedShape =
   | "unknown";
 
 export interface OptionsStageControlInput {
-  /** @deprecated Superseded by D1 stores from src/workflows/optionsScreenEngine.ts. */
+  /**
+   * The host DO's raw SQLite handle — the engine stores are built
+   * over it. Optional since #4859: a control variant over the D1
+   * residency bundle alone (d1Stores) needs no SQL handle. At least
+   * one of sql / d1Stores is required (stage_control_unavailable
+   * otherwise).
+   */
   sql?: SqlStorage;
-  /** @deprecated Ignored; stage artifacts are read from the D1 engine store. */
-  storage?: OptionsStageStorage;
   /**
    * The pre-built engine stores bundle for the D1 residency
-   * (#4859). Production resolves this from env.AGENT_DB; no DO
-   * fallback is allowed.
+   * (#4859) — production builds it from env.AGENT_DB via
+   * optionsWorkflowRunDepsFromEnv. Resolution tries the DO stores
+   * first, then this bundle; whichever holds the job record drives
+   * the stage. A goal-shape execution op lifts the #4274 guard
+   * only when the record resolved over this bundle.
    */
   d1Stores?: OptionsEngineStores;
+  /**
+   * The stage storage the original leg used (the host DO's storage in
+   * a chat/MCP turn). Absent, the threaded storage stands in: the
+   * engine stores' artifact store scoped by the run's current engine
+   * run id, where a panel dispatch since #4400 wrote the stage
+   * artifacts — so a re-run reads the earlier stages' artifacts from
+   * the same stores. A run whose artifacts live in neither refuses
+   * by name (stage_storage_unavailable) before any execution,
+   * instead of reporting a completion it did not execute.
+   */
+  storage?: OptionsStageStorage;
   /** The Worker env — the manual leg's canonical leg needs it. */
   env?: Env;
   /** The options run id (the job is `options-screen:<runId>` for an
@@ -244,7 +276,8 @@ function asControlError(error: unknown): OptionsStageControlError {
 /**
  * Drive one stage of one options run through the engine's control
  * plane. The stage is validated against the #4067 pin first; the job
- * must exist in the D1 engine stores (#4859); run / re-run / resume need the stored dispatch
+ * must exist in the host DO's engine stores or the D1 residency
+ * stores (#4859); run / re-run / resume need the stored dispatch
  * request. Failures throw OptionsStageControlError carrying the code
  * + the stage + the reason — never a silent absence.
  */
@@ -303,19 +336,27 @@ export async function controlOptionsStage(
     );
   }
   const optionsStage = stage as OptionsPipelineStage;
-  // Issue #6116 — resolve persistent engine state only from D1.
+  // Issue #4859 — dual resolution: the DO stores first (the
+  // pre-existing path, unchanged), then the D1 residency bundle.
+  // Whichever holds the job record drives the stage, and the
+  // residency the record resolved over decides the #4274 guard.
   const candidates: Array<{
     stores: OptionsEngineStores;
+    addressedOver: "do" | "d1";
   }> = [];
+  if (input.sql !== undefined) {
+    candidates.push({
+      stores: optionsEngineStoresFromSql(input.sql, input.env),
+      addressedOver: "do",
+    });
+  }
   if (input.d1Stores !== undefined) {
-    candidates.push({ stores: input.d1Stores });
-  } else if (input.env?.AGENT_DB) {
-    candidates.push({ stores: optionsEngineStoresFromEnv(input.env) });
+    candidates.push({ stores: input.d1Stores, addressedOver: "d1" });
   }
   if (candidates.length === 0) {
     throw new OptionsStageControlError(
       "stage_control_unavailable",
-      `options run ${runId}: stage ${stage} cannot be driven (${operation}) — the AGENT_DB D1 binding is not available, so no persistent engine record is addressable; re-dispatch the screen from a turn with D1 bound`,
+      `options run ${runId}: stage ${stage} cannot be driven (${operation}) — neither the host DO's SQL handle nor the D1 residency stores are bound in this turn, so no engine record is addressable; re-dispatch the screen from a turn that binds one`,
     );
   }
   try {
@@ -328,6 +369,7 @@ export async function controlOptionsStage(
     // through to the next, and any other failure surfaces.
     let resolved: {
       stores: OptionsEngineStores;
+      addressedOver: "do" | "d1";
       jobId: string;
       view: Awaited<ReturnType<JobPipelineControl["getJob"]>>;
       reader: JobPipelineControl;
@@ -364,10 +406,10 @@ export async function controlOptionsStage(
       }
       throw new OptionsStageControlError(
         "job_not_found",
-        `options run ${runId}: no engine record for job ${optionsScreenJobId(runId)}, ${strategyScreenJobId(runId)}, or ${comparisonJobId(runId)} in the D1 stores — the run was dispatched on another host, in-memory, or before the engine routing; re-dispatch the screen from a D1-bound turn`,
+        `options run ${runId}: no engine record for job ${optionsScreenJobId(runId)}, ${strategyScreenJobId(runId)}, or ${comparisonJobId(runId)} in this host's DO stores or the D1 residency stores — the run was dispatched on another host, in-memory, or before the engine routing; re-dispatch the screen from this turn`,
       );
     }
-    const { stores: engineStores, jobId, view, reader } = resolved;
+    const { stores: engineStores, addressedOver, jobId, view, reader } = resolved;
     const rawConfig = (view.definition as { rawConfig?: unknown }).rawConfig;
     const request = (rawConfig as { request?: unknown } | null)?.request;
     const needsExecution =
@@ -383,6 +425,19 @@ export async function controlOptionsStage(
     // execution op always has its request by the check above.
     const shape: OptionsStageControlDecodedShape =
       request === undefined ? "unknown" : decodeOptionsRequestShape(request, runId);
+    // The goal leg's job record is not addressable from the chat
+    // host (decided-not-to, #4274) — UNLESS the record resolved
+    // over the D1 residency bundle (#4859): the host seam
+    // persisted it there, so the record IS addressable and the
+    // guard lifts for exactly those runs. A goal-shape execution
+    // op on a record resolved over the DO stores still refuses by
+    // name, with the #4274 message unchanged.
+    if (shape === "goal" && needsExecution && addressedOver !== "d1") {
+      throw new OptionsStageControlError(
+        "stage_port_unavailable",
+        `options run ${runId}: the goal leg's job record is not addressable from this turn (decided-not-to, #4274) — the goal leg runs over in-memory engine stores on the ScreenerAgent DO, so no durable job exists in this host; a goal-leg stage cannot be controlled from chat; re-dispatch from the goal leg`,
+      );
+    }
     // The comparison leg's run is a single engine step, not a staged
     // pipeline (#4276): there are no stage ports to rebuild, so an
     // execution op on a comparison-shape run refuses by name.
@@ -445,8 +500,15 @@ export async function controlOptionsStage(
     // the dispatch wrote. No current run means the engine refuses
     // downstream (stage_no_run); the fresh store stands in only so
     // that refusal, not a storage error, is what surfaces.
+    // Issue #4859 — over the D1 residency the caller's DO storage
+    // is never the run's store: a host dispatch wrote its artifacts
+    // to the residency's artifact store, so the threaded storage
+    // stands in and the #4400 probe below runs against it.
+    const effectiveStorageInput =
+      addressedOver === "d1" ? undefined : input.storage;
     const engineRunId = view.instance?.currentRunId ?? null;
     const storage =
+      effectiveStorageInput ??
       (engineRunId
         ? optionsStageStorageFromArtifacts(engineStores.stores.artifacts, engineRunId)
         : memoryStageStorage());
@@ -460,6 +522,7 @@ export async function controlOptionsStage(
     // contract and is never probed.
     if (
       needsExecution &&
+      effectiveStorageInput === undefined &&
       engineRunId !== null &&
       stage !== OPTIONS_PIPELINE_STAGES[0]
     ) {
@@ -470,7 +533,7 @@ export async function controlOptionsStage(
       if (!threaded) {
         throw new OptionsStageControlError(
           "stage_storage_unavailable",
-          `options run ${runId}: stage ${stage} cannot be driven (${operation}) — no stage artifacts for this run exist in the D1 engine stores; the run was dispatched before stage-storage threading (#4400), so the stage has no persisted input to read; re-dispatch the screen`,
+          `options run ${runId}: stage ${stage} cannot be driven (${operation}) — no stage artifacts for this run exist in this host's engine stores; the run was dispatched before stage-storage threading (#4400) or over per-call storage, so the stage has no persisted input to read; re-dispatch the screen`,
         );
       }
     }

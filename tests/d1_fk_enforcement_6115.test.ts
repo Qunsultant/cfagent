@@ -158,6 +158,15 @@ const FK_NAMES = [
   "fk_job_run_records_tenant_id",
   "fk_job_run_records_user",
   "fk_job_stage_events_job_id",
+  "fk_mas_challenger_approvals_challenger_id",
+  "fk_mas_challenger_promotions_challenger_id",
+  "fk_mas_challengers_source_proposal_id",
+  "fk_mas_learnings_superseded_by",
+  "fk_mas_outcomes_goal_id",
+  "fk_mas_outcomes_scenario_id",
+  "fk_mas_scenarios_goal_id",
+  "fk_mas_transactions_tenant_id",
+  "fk_research_evaluations_run_id",
 ] as const;
 
 const SCHEMA = {
@@ -206,18 +215,18 @@ async function seedIdentity(db: Awaited<ReturnType<typeof migratedMock>>["db"]) 
 }
 
 describe("D1 FK enforcement (#6115)", () => {
-  it("(e) declares all 53 REFERENCES with the designed names", async () => {
+  it("(e) declares all 62 REFERENCES with the designed names", async () => {
     const { mock } = await migratedMock(true);
     const rows = mock.sqlite
       .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND sql IS NOT NULL")
       .all() as Array<{ sql: string }>;
     const ddl = rows.map((r) => r.sql).join("\n");
     const names = ddl.match(/CONSTRAINT (fk_[a-z0-9_]+)/g) ?? [];
-    expect(names).toHaveLength(53);
+    expect(names).toHaveLength(62);
     for (const name of FK_NAMES) {
       expect(ddl).toContain(`CONSTRAINT ${name}`);
     }
-    expect(new Set(names)).toHaveLength(53);
+    expect(new Set(names)).toHaveLength(62);
   });
 
   it("(a) a version move naming a missing plan fails with the flag ON", async () => {
@@ -670,24 +679,19 @@ describe("Migration 0109 fixture (#6115)", () => {
       .all() as Array<{ sql: string }>;
     const ddl = rows.map((r) => r.sql).join("\n");
     const fkClauses = ddl.match(/FOREIGN KEY \([^)]*\)/g) ?? [];
-    expect(fkClauses).toHaveLength(53);
-    // Exact column names: credit_run_id is a legitimate FK column
-    // (row 41) and merely contains "run_id" as a substring.
-    for (const clause of fkClauses) {
-      const cols = clause
-        .replace(/^FOREIGN KEY \(/i, "")
-        .replace(/\)$/, "")
-        .split(",")
-        .map((c) => c.trim().replace(/["`]/g, ""));
-      expect(cols).not.toContain("run_id");
-      expect(cols).not.toContain("current_run_id");
-    }
-    // The five columns exist, as TEXT, with their labels intact.
+    expect(fkClauses).toHaveLength(62);
+    // The five columns exist and remain free of FKs; unrelated
+    // run_id relationships (e.g. research_evaluations) are valid.
     for (const table of ["job_pipeline_instances", "job_pipeline_artifacts", "agent_thesis_realizations", "agent_data_captures", "job_stage_events"]) {
       const row = mock.sqlite
         .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?")
         .get(table) as { sql: string } | undefined;
       expect(row?.sql).toBeDefined();
+      const foreignKeys = mock.sqlite
+        .prepare(`PRAGMA foreign_key_list(${table})`)
+        .all() as Array<{ from: string }>;
+      expect(foreignKeys.map(({ from }) => from)).not.toContain("run_id");
+      expect(foreignKeys.map(({ from }) => from)).not.toContain("current_run_id");
     }
   });
 });

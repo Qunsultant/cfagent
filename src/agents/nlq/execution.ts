@@ -34,10 +34,11 @@ import {
   controlOptionsStage,
   type OptionsStageControlOperation,
 } from "../../workflows/optionsStageControl";
-import type { DatabaseORM } from "../../orm";
+import type { DatabaseORM, SqlStorage } from "../../orm";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createTradePorts } from "../../data/createTradePorts";
 import { sessionScopeWhere } from "../../data/tradePorts";
+import type { OptionsStageStorage } from "../../workflows/optionsScreenPorts";
 import type { ScanRunStore, StrategyProfileStore } from "../../trading";
 import type { AgentScheduleItem, Env, OptionScreenResult } from "../../types";
 import { formatMarketCap, formatTradingQuoteBidAsk, formatTradingQuoteHeadline } from "./formatting";
@@ -2566,7 +2567,21 @@ async function executeNLQQueryAsyncCore(
         profileStore: deps?.profileStore,
         discoveryRunner: deps?.discoveryRunner,
         fitDiscoveryRunner: deps?.fitDiscoveryRunner,
+        // Issue #3186: the panel leg's stage storage + queue - the
+        // NLQ host's blob handle and the SCREENER_EVENTS binding, so
+        // NLQ panel runs persist + publish like the other legs. The
+        // blob get is untyped (Promise<unknown>); the cast is safe -
+        // the stored value is the stage artifact the pipeline wrote.
+        pipelineStorage: deps?.storage as unknown as OptionsStageStorage | undefined,
         pipelineQueue: (env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
+        // Issue #4066: the host DO's raw SQLite handle for the engine
+        // stores — the NLQ host's storage object IS the DO storage
+        // (chatTurnHelpers threads ctx.storage), so its .sql is the
+        // same handle the manual route records over. The cast is the
+        // established shape (the stock door reads context.storage.sql
+        // the same way); absent, the legs run in-memory and a later
+        // per-stage control action refuses by name.
+        engineSql: (deps?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql,
         // #1257 comparison surfacing: the runner is built from the
         // session's E*TRADE client + environment + orm ledger sink.
         // The runner itself refuses without env, and reports
@@ -2618,6 +2633,7 @@ async function executeNLQQueryAsyncCore(
       const controlRunId = typeof controlFilters.runId === "string" ? controlFilters.runId.trim() : "";
       const controlStage = typeof controlFilters.stage === "string" ? controlFilters.stage.trim() : "";
       const controlOperation = controlFilters.operation as OptionsStageControlOperation | undefined;
+      const controlSql = (deps?.storage as unknown as { sql?: SqlStorage } | undefined)?.sql;
       if (!controlRunId || !controlStage || !controlOperation) {
         return {
           plan,
@@ -2631,21 +2647,25 @@ async function executeNLQQueryAsyncCore(
           executedAt,
         };
       }
-      if (!env?.AGENT_DB) {
+      if (!controlSql) {
         return {
           plan,
           domain: "trading",
           targetTable: "etrade_options_stage_control",
           count: 0,
           status: "invalid_request",
-          summary: `Options run ${controlRunId}: the stage-control action requires the AGENT_DB D1 binding, so no engine record can be addressed.`,
-          validationError: `Options run ${controlRunId}: the stage-control action requires the AGENT_DB D1 binding, so no engine record can be addressed.`,
+          summary: `Options run ${controlRunId}: the stage-control action cannot access SQLite in this turn, so no engine record can be addressed.`,
+          validationError: `Options run ${controlRunId}: the stage-control action cannot access SQLite in this turn, so no engine record can be addressed.`,
           rows: [],
           executedAt,
         };
       }
       try {
         const controlResult = await controlOptionsStage({
+          sql: controlSql,
+          ...(deps?.storage
+            ? { storage: deps.storage as unknown as OptionsStageStorage | undefined }
+            : {}),
           env,
           runId: controlRunId,
           stage: controlStage,

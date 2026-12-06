@@ -457,7 +457,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — 17 ORM steps leave the D1
     // selection (11 creates + 6 indexes): 547 → 530.
-    expect(body.d1.selected).toHaveLength(530);
+    // #6116 adds migration 0114 (DO→D1 table definitions).
+    expect(body.d1.selected).toHaveLength(595);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -475,7 +476,9 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the 27 ORM steps skipped on a
     // fresh D1 store leave this world's skipped set too: 73 → 46.
-    expect(body.d1.skipped).toHaveLength(46);
+    // #6116 adds migration 0114 (+11 skipped CREATEs for tables already
+    // present from earlier migrations on this world): 46 → 57.
+    expect(body.d1.skipped).toHaveLength(57);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -628,7 +631,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — 17 ORM steps leave the D1
     // execution (11 creates + 6 indexes): 547 → 530.
-    expect(body.d1.report.executed).toHaveLength(530);
+    // #6116 adds migration 0114 (DO→D1 table definitions).
+    expect(body.d1.report.executed).toHaveLength(595);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {

@@ -41,8 +41,6 @@ import {
   D1_CATALOGUE_ENTRIES,
   D1_MIGRATION_CODES,
 } from "../src/data/schemaComponent/d1Catalogue";
-import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
 
 const SRC_FILES: string[] = [];
 /**
@@ -734,8 +732,8 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   resource_comparison_reports: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
 };
 
-// #6116 makes the D1 catalogue the single DDL source; legacy DO adapters can
-// still resolve table statements through doTableSql's D1 fallback.
+// #6116 adds migration 0114 D1 table definitions alongside legacy DO entries
+// until the follow-up issue retires remaining DO callers.
 const S2_D1_SCHEMA_TABLES = new Set(
   (D1_MIGRATION_CODES[114] ?? [])
     .map((code) => D1_CATALOGUE_ENTRIES.find((entry) => entry.code === code)?.table)
@@ -793,15 +791,7 @@ describe("global D-D census: writer sets by table for ported tables", () => {
     it(`${table} is written only by its port (+ named bypasses)`, () => {
       const expected = PORTED_TABLE_WRITERS[table];
       const allowed = new Set([
-        ...expected.layer.filter((file) => {
-          if (file === "src/data/schemaComponent/doCatalogue.ts") {
-            return DO_CATALOGUE_ENTRIES.some((entry) => entry.table === table);
-          }
-          if (file === "src/data/schemaComponent/ormCatalogue.ts") {
-            return ORM_CATALOGUE_ENTRIES.some((entry) => entry.table === table);
-          }
-          return true;
-        }),
+        ...expected.layer,
         ...(S2_D1_SCHEMA_TABLES.has(table)
           ? ["src/data/schemaComponent/d1Catalogue.ts"]
           : []),
@@ -839,11 +829,14 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
   });
 
   it("the only DDL ensurer is the settings port's adapter", () => {
-    // #6116 moves the canonical DDL to D1; the DO adapter resolves it through
-    // doTableSql's fallback while its runtime path is being cut over.
+    // #6116 adds the canonical D1 CREATE in migration 0114; doCatalogue
+    // retains the legacy DO entry until #7282 retires remaining DO callers.
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+mas_settings(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
-    expect(actual).toEqual(["src/data/schemaComponent/d1Catalogue.ts"]);
+    expect(actual).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/schemaComponent/doCatalogue.ts",
+    ]);
   });
 });
 
@@ -1072,11 +1065,14 @@ describe("global D-D census: step 5 — kv_store writer set (#2432)", () => {
   });
 
   it("the only DDL ensurer is the SessionStore DO's statement adapter", () => {
-    // #6116 moves the canonical DDL to D1; the DO adapter resolves it through
-    // doTableSql's fallback while its runtime path is being cut over.
+    // #6116 adds the canonical D1 CREATE in migration 0114; doCatalogue
+    // retains the legacy DO entry until #7282 retires remaining DO callers.
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+kv_store(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
-    expect(actual).toEqual(["src/data/schemaComponent/d1Catalogue.ts"]);
+    expect(actual).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/schemaComponent/doCatalogue.ts",
+    ]);
   });
 });
 
