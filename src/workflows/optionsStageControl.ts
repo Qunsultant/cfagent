@@ -149,7 +149,7 @@ export type OptionsStageControlDecodedShape =
   | "unknown";
 
 export interface OptionsStageControlInput {
-  /** @deprecated Ignored after the DO job-pipeline cutover; D1 is required. */
+  /** @deprecated Superseded by D1 stores from src/workflows/optionsScreenEngine.ts. */
   sql?: SqlStorage;
   /** @deprecated Ignored; stage artifacts are read from the D1 engine store. */
   storage?: OptionsStageStorage;
