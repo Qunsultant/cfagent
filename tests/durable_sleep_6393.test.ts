@@ -139,7 +139,8 @@ describe("6393-P03 the sleep is never journaled", () => {
     const h = makeControl({
       sleep: async () => undefined,
       journal: {
-        do: async (name, fn) => {
+        do: async (name, configOrFn, maybeFn) => {
+          const fn = typeof configOrFn === "function" ? configOrFn : () => maybeFn({ step: { name, count: 1 }, attempt: 1, config: configOrFn });
           journaled.push(name);
           return fn();
         },
@@ -263,7 +264,7 @@ describe("6393-P08 the workflow flow merges the channel", () => {
     const outcome = await runJobPipelineWorkflowFlow(
       deps,
       {
-        do: async <T>(_name: string, fn: () => Promise<T>) => fn(),
+        do: async <T>(_name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>) => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn } as never)),
         sleep: async (name: string, durationMs: number) => {
           slept.push({ name, durationMs });
         },
