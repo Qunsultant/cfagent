@@ -76,6 +76,7 @@
 import type { CatalogueEntry } from "./catalogueTypes";
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import { resolveStatementText } from "./executor";
+import { D1_CATALOGUE_ENTRIES } from "./d1Catalogue";
 
 /** The remainder section: every statement in scope, in code order. */
 export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
@@ -380,7 +381,8 @@ export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     statement: `ALTER TABLE mas_async_jobs ADD COLUMN schedule_id TEXT`,
     kind: "schema",
     form: "literal",
-  },  {
+  },
+  {
     code: "schema.do.mas_async_jobs.alter_table_add_column_attempts_json",
     plane: "do",
     table: "mas_async_jobs",
@@ -421,14 +423,6 @@ export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
-    code: "schema.do.mas_cancel_previews.create_table",
-    plane: "do",
-    table: "mas_cancel_previews",
-    statement: `CREATE TABLE IF NOT EXISTS mas_cancel_previews (token TEXT PRIMARY KEY, ids_json TEXT, created_at TEXT, expires_at TEXT, used_at TEXT)`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
     code: "schema.do.mas_data_captures.alter_table_add_column_failure_kind",
     plane: "do",
     table: "mas_data_captures",
@@ -453,14 +447,6 @@ export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
-    code: "schema.do.mas_delivery_claims.create_table",
-    plane: "do",
-    table: "mas_delivery_claims",
-    statement: `CREATE TABLE IF NOT EXISTS mas_delivery_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
     code: "schema.d1.mas_feed_datasets.create_table",
     plane: "d1",
     table: "mas_feed_datasets",
@@ -473,31 +459,6 @@ export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     plane: "do",
     table: "mas_iv_history",
     statement: `ALTER TABLE mas_iv_history ADD COLUMN broker TEXT NOT NULL DEFAULT 'etrade'`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.do.mas_ladder_states.create_table",
-    plane: "do",
-    table: "mas_ladder_states",
-    statement: `CREATE TABLE IF NOT EXISTS mas_ladder_states (ladder_id TEXT PRIMARY KEY, symbol TEXT, entry_mode TEXT, spec_json TEXT, plan_json TEXT, placed_json TEXT, committed_notional REAL, stopped_by TEXT, created_at TEXT, updated_at TEXT)`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.do.mas_learnings.create_table",
-    plane: "do",
-    table: "mas_learnings",
-    statement: `CREATE TABLE IF NOT EXISTS mas_learnings (
-    id TEXT PRIMARY KEY,
-    domain TEXT NOT NULL,
-    observation TEXT NOT NULL,
-    evidence_refs TEXT NOT NULL DEFAULT '[]',
-    confidence REAL NOT NULL DEFAULT 0.5,
-    source TEXT NOT NULL DEFAULT 'reflection',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    superseded_by TEXT
-  )`,
     kind: "schema",
     form: "literal",
   },
@@ -626,98 +587,6 @@ export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "parameterized",
     parameters: ["TABLE"],
-  },
-  {
-    code: "schema.do.mas_stage_claims.create_table",
-    plane: "do",
-    table: "mas_stage_claims",
-    statement: `CREATE TABLE IF NOT EXISTS mas_stage_claims (key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL)`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.alter_table_add_column_broker",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN broker TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.alter_table_add_column_price_source",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN price_source TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.alter_table_add_column_mode",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN mode TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    // Issue #4654 (matrix gap 4): the ticket typed a stop price and the hub
-    // never sent it, so STOP/STOP_LIMIT could not be placed from the UI on any
-    // broker. The draft row has to carry it from preview to execute — `price`
-    // is the quote (or the limit), never the stop. Same guarded-ALTER
-    // precedent as broker/price_source/mode; legacy rows keep NULL.
-    code: "schema.orm.mas_trades.alter_table_add_column_stop_price",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN stop_price REAL`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    // Issue #4656 (matrix gap 5): the ticket's time-in-force. The execute path
-    // must send the value the user approved, not the broker's hardcoded
-    // default, so the draft carries it (legacy rows keep NULL → default).
-    code: "schema.orm.mas_trades.alter_table_add_column_time_in_force",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN time_in_force TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    // Issue #5100 (F3 of #5094): the resolved binding tuple, stamped on
-    // the draft at preview time so execute can prove the draft's account
-    // (re-resolve + compare, 409 on mismatch). Same guarded-ALTER
-    // precedent; legacy rows keep NULL.
-    code: "schema.orm.mas_trades.alter_table_add_column_account_id",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN account_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.alter_table_add_column_account_type",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN account_type TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.alter_table_add_column_binding_scope",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN binding_scope TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.alter_table_add_column_binding_source",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `ALTER TABLE mas_trades ADD COLUMN binding_source TEXT`,
-    kind: "schema",
-    form: "literal",
   },
   {
     code: "schema.do.stock_copilot_activity.alter_table_add_column_critic_verdict_json",
@@ -856,7 +725,7 @@ export const REMAINDER_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     statement: `ALTER TABLE job_stage_events ADD COLUMN tenant_id TEXT`,
     kind: "schema",
     form: "literal",
-  },
+  }
 ];
 
 /** Build a fresh catalogue holding the remainder section. */
@@ -873,7 +742,15 @@ export const REMAINDER_CATALOGUE: SchemaCatalogue = buildRemainderCatalogue();
 
 /** The table statement for one DO-plane remainder table, byte-identical to the base. */
 export function remainderTableSql(table: string): string {
-  return REMAINDER_CATALOGUE.get(`schema.do.${table}.create_table`).statement;
+  try {
+    return REMAINDER_CATALOGUE.get(`schema.do.${table}.create_table`).statement;
+  } catch {
+    const entry = D1_CATALOGUE_ENTRIES.find(
+      (candidate) => candidate.table === table && candidate.code.endsWith(".create_table"),
+    );
+    if (!entry) throw new Error(`no remainder or D1 catalogue entry for table ${table}`);
+    return entry.statement;
+  }
 }
 
 /** The table statement for one D1-plane remainder table, byte-identical to the base. */
@@ -905,7 +782,13 @@ export function remainderAlterSql(table: string, column: string): string {
     (e) => e.table === table && e.code.endsWith(`alter_table_add_column_${column}`),
   );
   if (!entry) {
-    throw new Error(`no remainder catalogue entry for ALTER ${table}.${column}`);
+    const d1Entry = D1_CATALOGUE_ENTRIES.find(
+      (candidate) =>
+        candidate.table === table &&
+        candidate.code.endsWith(`alter_table_add_column_${column}`),
+    );
+    if (!d1Entry) throw new Error(`no remainder or D1 catalogue entry for ALTER ${table}.${column}`);
+    return d1Entry.statement;
   }
   return entry.statement;
 }

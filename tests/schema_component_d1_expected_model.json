@@ -8564,6 +8564,2931 @@
         }
       ],
       "constraints": {}
+    },
+    "kv_store": {
+      "columns": [
+        {
+          "name": "ns",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "ns",
+            "key"
+          ]
+        }
+      }
+    },
+    "mas_adaptation_audit": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "subject",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "parameter",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "before_value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "after_value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "delta",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "rationale",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "data_window",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "block_reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_agent_workspace_files": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "path",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "size",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "user_login",
+            "path"
+          ]
+        }
+      }
+    },
+    "mas_async_jobs": {
+      "columns": [
+        {
+          "name": "job_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "capability",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "result_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "response_status",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "error",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "started_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "completed_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_challenger_approvals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "challenger_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "approver",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decision",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_challenger_approvals_challenger_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "challenger_id"
+          ]
+        }
+      }
+    },
+    "mas_challenger_promotions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "challenger_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "prior_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "applied_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "weights_version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_challenger_promotions_challenger_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "challenger_id"
+          ]
+        }
+      }
+    },
+    "mas_challengers": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "regime",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "spec_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "criteria_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "eval_set_version",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source_proposal_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "evaluation_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_challengers_source_proposal_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "source_proposal_id"
+          ]
+        }
+      }
+    },
+    "mas_comparison_arm_outcomes": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "arm",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "candidate_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "structure",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "provenance",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_data_captures": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "provider_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "capability",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "request_params_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "fetched_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "raw_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "raw_blob_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "raw_byte_size",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "raw_sha256",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "normalized_digest",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "retention_class",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "failure_error",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "failure_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "failure_message",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_data_provider_routes": {
+      "columns": [
+        {
+          "name": "capability",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "primary_provider_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "gap_fill_provider_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "min_tier",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_data_providers": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "adapter_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "lifecycle_state",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "enabled",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "precedence",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "credential_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "config_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_discovery_alerts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "scope_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "thesis",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "score",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "day",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "evidence",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "fired_signals",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "unique:scope_key,symbol,thesis,day": {
+          "kind": "unique",
+          "columns": [
+            "scope_key",
+            "symbol",
+            "thesis",
+            "day"
+          ]
+        }
+      }
+    },
+    "mas_discovery_setup_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "scope_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_do_schema_marker": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": 1
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_enrichment_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "job_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "stage",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_feed_snapshots": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "as_of",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "data_source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "snapshot_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "load_params_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_goals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_index_lists": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "index_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "snapshot_date",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source_label",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "derived_from_holdings",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "members_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_iv_history": {
+      "columns": [
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "date",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "atm_iv",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "spot",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "expiry_date",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "dte",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "collected_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "symbol",
+            "date"
+          ]
+        }
+      }
+    },
+    "mas_job_outcomes": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "trigger",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "scanned",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "matched",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "coded_error",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "report_url",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "pdf_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "xlsx_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "csv_key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "delivery_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "origin",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_job_outcomes_meta": {
+      "columns": [
+        {
+          "name": "k",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "v",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_outcome_tracking": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "recommendation_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "seq",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "event_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "event_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_outcomes": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "goal_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "scenario_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "recommendation_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "screen_run_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "metrics_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_outcomes_goal_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "goal_id"
+          ]
+        },
+        "fk_mas_outcomes_scenario_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "scenario_id"
+          ]
+        }
+      }
+    },
+    "mas_run_aliases": {
+      "columns": [
+        {
+          "name": "alias",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_runs": {
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "family",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "job_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "trigger",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_scenarios": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "goal_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "portfolio_ref_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "portfolio_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "shocks_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "constraints_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_scenarios_goal_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "goal_id"
+          ]
+        }
+      }
+    },
+    "mas_schema_migrations": {
+      "columns": [
+        {
+          "name": "store",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "applied_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "store",
+            "version"
+          ]
+        }
+      }
+    },
+    "mas_screener_presets": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "asset_class",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "criteria_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_screening_activity": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "summary",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "detail_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "ref_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_settings": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_bank_active": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "strategies_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "challenger_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_bank_proposals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "regime",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposal_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_gates": {
+      "columns": [
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "gated_off",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_profiles": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "spec_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_reviews": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "candidate_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "label",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "rank",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "rationale",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "quant_status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decision",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_weight_caps": {
+      "columns": [
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "cap",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_weight_versions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "regime",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "before_weight",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "after_weight",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "signal",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "evaluated",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "win_rate_after_cost",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "avg_r_after_cost",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "rationale",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_strategy_weights_v2": {
+      "columns": [
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "regime",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "weight",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "strategy",
+            "regime"
+          ]
+        }
+      }
+    },
+    "paused_schedules": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "callback",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "sched_type",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cron",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "interval_seconds",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "time",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "delay_seconds",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "paused_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "pending_schedule_approvals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "requested_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "agent_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "requested_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "definition_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "approval_reasons_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "decided_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "research_evaluations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "evaluated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "evaluation_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_research_evaluations_run_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "run_id"
+          ]
+        }
+      }
+    },
+    "research_runs": {
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "trigger",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "rules_version",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "ideas_count",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "report_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "research_settings": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "research_task_store": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "screen_run_locks": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "universe",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "token",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "started_at",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "user_login",
+            "universe"
+          ]
+        }
+      }
+    },
+    "stock_copilot_activity": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cycle_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "outcome",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "entries_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "exits_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "detail",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "session",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "stock_copilot_control": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "paused",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "stock_copilot_learnings": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cycle_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "timestamp",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "insight",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source_verdict",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "suggested_action",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "stock_copilot_positions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "strategy",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "quantity",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "entry_price",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "stop_price",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "target_price",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "broker_order_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "opened_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "closed_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "exit_broker_order_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "exit_price",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "exit_reason",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "entry_session",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "entry_order_type",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "usage_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "detail_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_messages": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "agent",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_memory": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_referrals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "url",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "reward_text",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "clicks",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "signups",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_ads": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tagline",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "sponsor",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "badge",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "url",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cta_text",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "accent_color",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "impressions",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "clicks",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_watchlists": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "symbols_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "items_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_transactions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "session_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "amount",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "currency",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "customer",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "gateway",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "gateway_ref",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "checkout_url",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proposer_did",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "authorizer_did",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "proof_signature",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_transactions_tenant_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id"
+          ]
+        }
+      }
+    },
+    "mas_promotions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "candidate_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "stage",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "stage_started_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "baseline_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "applied_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "last_check_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_categories": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "slug",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "icon",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "is_active",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_external_ads": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "network",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "placement",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tagline",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cta_text",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "target_url",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "banner_image_url",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cpm_rate",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "cpc_rate",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "impressions",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "clicks",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "earnings",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "is_active",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "webhook_replay_nonces": {
+      "columns": [
+        {
+          "name": "nonce",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_options_chain_cache": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expirations_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "chains_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "fetched_at",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "expires_at",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "contract_count",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_cancel_previews": {
+      "columns": [
+        {
+          "name": "token",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "ids_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "used_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_ladder_states": {
+      "columns": [
+        {
+          "name": "ladder_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "symbol",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "entry_mode",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "spec_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "plan_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "placed_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "committed_notional",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "stopped_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "mas_learnings": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "domain",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "observation",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "evidence_refs",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "confidence",
+          "type": "REAL",
+          "pk": 0
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "superseded_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "fk_mas_learnings_superseded_by": {
+          "kind": "foreignKey",
+          "columns": [
+            "superseded_by"
+          ]
+        }
+      }
+    },
+    "mas_stage_claims": {
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "claimed_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
