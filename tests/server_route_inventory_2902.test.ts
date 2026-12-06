@@ -187,6 +187,8 @@
  * is unchanged (handleAuthMeRoutes still handles the remaining routes;
  * handleCoreLateRoutes still mounts the adapter). The /api/me smoke
  * test below still fetches the worker live and still passes.
+ * (#7156: POST /api/webhooks/:endpointId joins the webhook family —
+ * 166 → 167 descriptors.)
  */
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -525,6 +527,7 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/health",
   "POST /api/qa/investigate",
   "POST /api/memory/search",
+  "POST PREFIX /api/webhooks/",
   "GET /api/ledger/runs",
   "ANY PREFIX /api/schedule/",
   "ANY /api/social/brief",
@@ -707,11 +710,14 @@ describe("server route inventory pin (#2902)", () => {
     // #6151 S1 adds the nav-availability delegation right after
     // the AuthMe delegation (the platform-context endpoint it
     // belongs to).
+    // #7156 adds the managed webhook delegation right after the
+    // schedule webhook delegation (the webhook family it belongs to).
     expect(calls).toEqual([
       "handleCoreEarlyRoutes",
       "handlePrivacyRoutes",
       "handleMessagingSagaRoutes",
       "handleScheduleWebhookRoutes",
+      "handleManagedWebhookRoutes",
       "handleTradingScheduleRoutes",
       "handleMessagingSocialRoutes",
       "handleAuthMeRoutes",
@@ -1004,6 +1010,7 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["POST", "/api/trading/nlq/webhook", 503],
       ["POST", "/api/nlq/webhook", 503],
       ["POST", "/api/schedules/webhook/followup", 503],
+      ["POST", "/api/webhooks/platform-events", 503],
       ["POST", "/api/qa/investigate", 401],
       ["POST", "/api/memory/search", 401],
       ["GET", "/api/social/brief", 401],

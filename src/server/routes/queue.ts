@@ -41,6 +41,8 @@ import { isPlatformServiceProvisioned } from "../../security/serviceDispatch";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
+import { auditEventPort } from "../../data/createAuditEventPorts";
+import { WebhookNoHandlerError } from "../../supra/supraque/webhookDelivery";
 import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
@@ -660,6 +662,32 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
             );
           }
           return recorded;
+        },
+        routeWebhookEvent: async (delivery) => {
+          // Issue #7156 — the record target is delivered by
+          // recording its outcome; every other target names its
+          // consumer issue (#3970 stage-event bridge) and
+          // dead-letters for replay until that consumer lands.
+          if (delivery.targetKind !== "record") {
+            throw new WebhookNoHandlerError(delivery);
+          }
+          const port = await auditEventPort(env);
+          if (!port) throw new Error("Webhook receipt recording is not available.");
+          await port.create({
+            id: `${delivery.receiptId}:outcome:delivered`,
+            sessionId: delivery.endpointId,
+            type: "webhook.outcome",
+            agent: "webhook",
+            payload: {
+              receiptId: delivery.receiptId,
+              endpointId: delivery.endpointId,
+              eventType: delivery.eventType,
+              outcome: "delivered",
+              at: new Date().toISOString(),
+            },
+            createdAt: new Date().toISOString(),
+            correlationId: delivery.receiptId,
+          });
         },
         persistDeadLetter,
       });

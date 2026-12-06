@@ -1,0 +1,23 @@
+{
+    "endpoints": [
+        {
+            "eventTypes": [
+                "platform.test"
+            ],
+            "id": "platform-events",
+            "label": "Platform events",
+            "maxBodyBytes": 65536,
+            "replayTtlMs": 86400000,
+            "secretEnv": "INBOUND_MANAGED_WEBHOOK_SECRET",
+            "target": {
+                "kind": "stage-event"
+            },
+            "throttle": {
+                "maxRequests": 30,
+                "windowMs": 60000
+            },
+            "timestampWindowMs": 300000
+        }
+    ],
+    "version": 1
+}
