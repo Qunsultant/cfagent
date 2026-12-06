@@ -469,6 +469,14 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A backoff pause inside a retry: it delays the current attempt, it never schedules a future run.",
   },
   {
+    file: "src/data/d1ClaimAdapter.ts",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Claim retry backoff sleep: an awaitable delay between SQLITE_BUSY retry attempts on the D1 claim batch.",
+    supratikPath: "A backoff pause inside a retry: it delays the current attempt, it never schedules a future run.",
+  },
+  {
     file: "src/gateway/gatewayPorts.ts",
     kind: "timer",
     count: 1,
