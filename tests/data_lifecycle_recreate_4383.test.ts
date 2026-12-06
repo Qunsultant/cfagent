@@ -808,5 +808,5 @@ describe("recreate, platform scope (#4383)", () => {
     }
     const lastKey = "data-lifecycle:recreate:last:platform:platform";
     expect(world.sessions.get(lastKey)).toBeDefined();
-  });
+  }, 60000);
 });

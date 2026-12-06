@@ -83,7 +83,7 @@
  */
 
 import type { SqlStorage } from "../orm";
-import type { ScheduledReportRecord } from "../types";
+import type { Env, ScheduledReportRecord } from "../types";
 import { DataFoundationCode } from "../aspects/errorCodes";
 import {
   createCanonicalReportStorePorts,
@@ -121,6 +121,7 @@ export { reportBodyR2Key } from "./documentPublish";
 // Issue #6659 — the ONE access point for report bodies (bounded reads,
 // terminal absence, negative cache, per-caller metrics).
 import { createReportBodyStore } from "./reportBodyStore";
+import { postUsageEventBestEffort } from "./usageEventProjectionPosting";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { withProvenanceTuple } from "../observability/provenanceTuple";
@@ -1937,19 +1938,28 @@ export function ensureUsageEventsTable(sql: SqlStorage): void {
  * through the reconcile sweep (POST /api/ops/usage-events-reconcile,
  * once per instance). The live hook covers the async sites (the
  * meter route, agenticPayments).
+ *
+ * Issue #6935 (slice 6, D9) — D1-primary: when `env` is supplied,
+ * the D1 row is written FIRST (it is the record) and the DO insert
+ * below is cache maintenance. A failed D1 post loud-logs and falls
+ * through to the DO write, never throws — and the Worker-side sweep
+ * cannot backstop a DO-only row, so the failure is named, not
+ * silent. Without `env` the DO-only write below preserves the old
+ * behavior for env-less callers (tests).
  */
-export function recordUsageEvent(
+export async function recordUsageEvent(
   sql: SqlStorage,
-  input: UsageEventInput
-): string | null {
+  input: UsageEventInput,
+  env?: Partial<Env> | null,
+  sourceInstance?: string | null,
+): Promise<string | null> {
   try {
     if (!input || !input.userLogin || !input.runId || !input.category)
       return null;
-    ensureUsageEventsTable(sql);
     const id = `use_${Date.now().toString(36)}_${Math.random()
       .toString(36)
       .slice(2, 8)}`;
-    storePorts(sql).usage.insertEvent({
+    const row = {
       id,
       userLogin: input.userLogin,
       runId: input.runId,
@@ -1957,7 +1967,22 @@ export function recordUsageEvent(
       createdAt: new Date().toISOString(),
       detailJson: input.detail === undefined ? null : JSON.stringify(input.detail),
       tenantId: input.tenantId ?? null,
-    });
+    };
+    if (env) {
+      const posted = await postUsageEventBestEffort(
+        env,
+        { ...row, sourceInstance: sourceInstance ?? null },
+        Date.now(),
+      );
+      if (!posted.posted) {
+        structuredLog.error("recordUsageEvent.d1_primary_failed", {
+          message: `[scheduledReports] D1-primary write failed for run ${input.runId} (${posted.skipped ?? "unknown"}); DO cache write follows, sweep cannot backstop it.`,
+          runId: input.runId,
+        });
+      }
+    }
+    ensureUsageEventsTable(sql);
+    storePorts(sql).usage.insertEvent(row);
     return id;
   } catch (err) {
     // Issue #876: never silent at a persistence seam — metering failures

@@ -245,7 +245,7 @@ function mppRequest(extraHeaders: Record<string, string> = {}): Request {
 }
 
 /** Run one gated MPP payment through a payer-bound service, capturing the receipt. */
-async function payWithMpp(orm: DatabaseORM, env: Env = mockEnv) {
+async function payWithMpp(orm: DatabaseORM, env: Env = makeD1Env().env) {
   const service = new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, {
     payerBound: true,
   });

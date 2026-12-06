@@ -12,7 +12,13 @@
  * and types (no env, no DOM, no node APIs), which is why a client picker and a
  * Worker handler can share it.
  */
-import { axisEntries, universeValues, type Axis, type VocabularyEntry } from "../config/vocabulary";
+import {
+  axisEntries,
+  submittedUniverseValue,
+  universeValues,
+  type Axis,
+  type VocabularyEntry,
+} from "../config/vocabulary";
 
 export interface AxisOption {
   /** What the surface submits — the spelling the API already accepts. */
@@ -20,20 +26,6 @@ export interface AxisOption {
   label: string;
   /** True for a stored value no longer offered by the registry. */
   legacy?: boolean;
-}
-
-/**
- * The submitted spelling for a universe entry.
- *
- * The screener paths submit the historical upper-case ids (`NASDAQ100`), and
- * the registry carries that spelling as the entry's alias. A stored index list
- * has no upper-case history, so it submits the canonical id (`dow`). Keeping
- * the spelling the API already accepts means this slice changes *which values
- * are offered*, never how a chosen value travels.
- */
-function submittedValue(entry: VocabularyEntry): string {
-  const alias = (entry.aliases ?? []).find((a) => a === a.toUpperCase());
-  return alias ?? entry.id;
 }
 
 /**
@@ -55,7 +47,7 @@ export function universeOptions(kind: "screener" | "index"): AxisOption[] {
     // The stored-list family submits its canonical id (`dow`); the screener
     // family keeps the historical upper-case spelling the criteria schema and
     // the routes have always accepted (`NASDAQ100`).
-    value: kind === "index" ? e.id : submittedValue(e),
+    value: kind === "index" ? e.id : submittedUniverseValue(e),
     label: e.label,
   }));
 }

@@ -93,11 +93,16 @@ export interface SupraDocGenerateRequest {
    * The family run result for the bespoke PDF generators, when the
    * caller has one (route/door call sites do; the generate.apply step
    * hand-off does not — the analyze step's output is ids + counts, so
-   * on the step path the bespoke PDF fails by name and the document
-   * formats still ship). Absent ⇒ the PDF thunk falls back to
-   * `analyzedArtifact`, except when that is an analyzed dataset, where
-   * it fails by name (SUPRADOC_NO_FAMILY_RESULT) instead of
-   * misrendering a dataset as a run result.
+   * on the step path the bespoke PDF refuses by name
+   * (SUPRADOC_NO_FAMILY_RESULT) and the pdf format renders the
+   * document PDF when a document model exists (the pdf dispatch,
+   * #7174 — the input shape selects the renderer up front, not a
+   * fallback); with no document the pdf outcome fails by name and
+   * the document formats still ship). Absent ⇒ the PDF thunk
+   * falls back to `analyzedArtifact`, except when that is an
+   * analyzed dataset, where it fails by name
+   * (SUPRADOC_NO_FAMILY_RESULT) instead of misrendering a dataset
+   * as a run result.
    */
   result?: unknown;
   config?: SupraDocGenerateConfig;
@@ -145,11 +150,13 @@ export const identitySupraDocJournal: SupraDocJournal = {
 /** Coded SupraDoc errors — every refusal names what it refused. */
 export const SUPRADOC_UNKNOWN_TYPE = "SUPRADOC_UNKNOWN_TYPE";
 export const SUPRADOC_UNKNOWN_FORMAT = "SUPRADOC_UNKNOWN_FORMAT";
+export const SUPRADOC_UNKNOWN_REPORT = "SUPRADOC_UNKNOWN_REPORT";
 export const SUPRADOC_FORMATS_REQUIRED = "SUPRADOC_FORMATS_REQUIRED";
 export const SUPRADOC_RENDERER_UNREGISTERED = "SUPRADOC_RENDERER_UNREGISTERED";
 export const SUPRADOC_UNSUPPORTED_FORMAT = "SUPRADOC_UNSUPPORTED_FORMAT";
 export const SUPRADOC_NO_FAMILY_RESULT = "SUPRADOC_NO_FAMILY_RESULT";
 export const SUPRADOC_TYPE_REQUIRED = "SUPRADOC_TYPE_REQUIRED";
+export const SUPRADOC_TYPE_MISMATCH = "SUPRADOC_TYPE_MISMATCH";
 export const SUPRADOC_NOT_CONFIGURED = "SUPRADOC_NOT_CONFIGURED";
 export const SUPRADOC_NO_ANALYZED_ARTIFACT = "SUPRADOC_NO_ANALYZED_ARTIFACT";
 

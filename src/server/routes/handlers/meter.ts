@@ -1,14 +1,15 @@
 /**
  * #2041 G-METERING: meter route (POST /api/meter/event).
  *
- * Writes one usage_events row per saga paid run, via the DO usage
- * port (createCanonicalReportStorePorts(deps.sql).usage) — the same
- * port the premium route meters through. The workflow reaches this
- * route endpoint-mediated (recordMeterUsageEvent in
- * src/services/cfpayLedger.ts posts through the ORCHESTRATOR_AGENT
- * stub), because workflow steps run in the Worker with no DO sql
- * accessor — the same reachability shape as the saga audit
- * forwarder posting to /api/audit/event.
+ * Writes one usage_events row per saga paid run — D1-primary
+ * (issue #6935, slice 6, D9): the D1 post is the meter record
+ * and the gate, and the DO usage port below is cache maintenance
+ * only. The workflow reaches this route endpoint-mediated
+ * (recordMeterUsageEvent in src/services/cfpayLedger.ts posts
+ * through the ORCHESTRATOR_AGENT stub), because workflow steps
+ * run in the Worker with no DO sql accessor — the same
+ * reachability shape as the saga audit forwarder posting to
+ * /api/audit/event.
  *
  * Trust model: identical to the audit route. server.ts does NOT
  * route this path publicly, so the only caller is the internal
@@ -50,7 +51,7 @@ import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
 import type { StoreTier } from "../../../data/commercialPorts";
 import { resolveMeteredTier } from "../../../services/meteredPaymentGate";
-import { projectUsageEventBestEffort } from "../../../services/usageEventProjectionHooks";
+import { postUsageEventBestEffort } from "../../../services/usageEventProjectionPosting";
 import type { Env } from "../../../types";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
@@ -155,7 +156,6 @@ export async function handleMeterRoutes(
       userLogin,
     );
     const meter = createCanonicalReportStorePorts(deps.sql).usage;
-    meter.ensureSchema();
     const row = {
       id: `use_${receiptId}`,
       userLogin,
@@ -165,31 +165,39 @@ export async function handleMeterRoutes(
       detailJson: JSON.stringify({ receiptId, priceUSD, tier, protocol }),
       tenantId: stampedTenantId,
     };
-    try {
-      meter.insertEvent(row);
-    } catch (err) {
-      // #5606 (G-3): a duplicate id is a retried step — 201
-      // duplicate. Any other store failure propagates to the
-      // outer catch.
-      if (err instanceof DuplicateUsageEventError) {
-        // Issue #3185 (bridge slice): the row already exists in
-        // this DO — project it anyway (INSERT OR IGNORE in the
-        // mirror): the first attempt's live hook may have missed
-        // it, and a retried step is the repair path for it.
-        await projectUsageEventBestEffort({ env: deps.env as Env, row });
-        return Response.json({ id: row.id, duplicate: true }, { status: 201 });
-      }
-      throw err;
-    }
-    // Issue #3185 (bridge slice): project the row into the D1
-    // mirror. Best-effort, never a gate condition — the hook
-    // never throws, so a projection failure cannot turn this
-    // 201 into a 500 (the reconcile sweep backstops it).
+    // Issue #6935 (slice 6, D9) — D1-primary: the D1 post is the
+    // meter record and the gate. posted:false (unbound AGENT_DB or
+    // store error) fails closed — the outer catch answers 500, so
+    // a run never completes unmetered. An already-current row is
+    // the retried step: 201 duplicate. The DO insert below is
+    // cache maintenance only: best-effort, never a gate — a cache
+    // failure is logged, never a 500.
     // sourceInstance is unknown here — the route carries no
     // instance label — so the mirror row records null; the
     // reconcile sweep labels its own instance.
-    await projectUsageEventBestEffort({ env: deps.env as Env, row });
-    return Response.json({ id: row.id, duplicate: false }, { status: 201 });
+    const posted = await postUsageEventBestEffort(deps.env as Env, row, Date.now());
+    if (!posted.posted) {
+      throw new Error(
+        `meter event failed: D1-primary write refused (${posted.skipped ?? "unknown"})`,
+      );
+    }
+    try {
+      meter.ensureSchema();
+      meter.insertEvent(row);
+    } catch (err) {
+      if (err instanceof DuplicateUsageEventError) {
+        // Already cached; the D1 row above is the record.
+      } else {
+        structuredLog.error("meter.cache_write_failed", {
+          message: `[meter] DO cache write failed for ${row.id}; D1 row is the record.`,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+    return Response.json(
+      { id: row.id, duplicate: !posted.projected },
+      { status: 201 },
+    );
   } catch (err) {
     // #5606 (G-3): no raw store text reaches the caller; the
     // detail stays in the server log.

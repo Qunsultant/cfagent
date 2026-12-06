@@ -24,6 +24,20 @@ import {
 } from "../src/workflows/paymentWorkflowFlow";
 import { handleMeterRoutes } from "../src/server/routes/handlers/meter";
 import type { CanonicalReportStoreSqlExecutor } from "../src/data/canonicalReportStorePorts";
+import {
+  createD1UsageEventMirrorDb,
+  D1UsageEventMirrorAdapter,
+  ensureUsageEventMirrorSchema,
+} from "../src/data/d1UsageEventMirrorAdapter";
+import {
+  createD1CommercialDb,
+  ensureCommercialSchema,
+} from "../src/data/d1CommercialAdapter";
+import {
+  createD1SubscriptionDb,
+  ensureSubscriptionSchema,
+} from "../src/data/d1SubscriptionAdapter";
+import { MockD1Database } from "./mock-d1";
 
 /* ------------------------------------------------------------------ */
 /* Payment-flow harness: fake gate + fake step + capturing deps.       */
@@ -265,14 +279,41 @@ function meterRequest(body: Record<string, unknown>): Request {
 
 const METER_URL = new URL("https://agent.internal/api/meter/event");
 
+/** Issue #6935 (slice 6, D9) — the meter route is D1-primary, so the
+ * harness binds a fresh D1 mirror store per world. A world is shared
+ * across the calls of one test when the second call must see the
+ * first call's D1 rows (the duplicate test). Pass env: {} to
+ * exercise the unbound (fail-closed) leg. */
+async function makeD1World() {
+  const mockD1 = new MockD1Database();
+  const adapter = new D1UsageEventMirrorAdapter(
+    createD1UsageEventMirrorDb(mockD1 as never),
+  );
+  await ensureUsageEventMirrorSchema(adapter.db);
+  // The meter route resolves the tier from the D1 commercial store
+  // when AGENT_DB is bound, so the world ensures that schema too
+  // (no account rows → Free, as the unbound leg resolved before).
+  // The subscription read needs the full 0109 shape, so the
+  // subscription ensure applies ALL_MIGRATIONS (same pattern as
+  // the ads enforcement tests).
+  await ensureCommercialSchema(createD1CommercialDb(mockD1 as never));
+  await ensureSubscriptionSchema(createD1SubscriptionDb(mockD1 as never));
+  return { env: { AGENT_DB: mockD1 }, adapter };
+}
+
 async function postMeter(
   sql: FakeSql,
   body: Record<string, unknown>,
-  opts: { resolveTier?: (userLogin: string) => Promise<string | null> } = {},
+  opts: {
+    resolveTier?: (userLogin: string) => Promise<string | null>;
+    env?: any;
+    world?: Awaited<ReturnType<typeof makeD1World>>;
+  } = {},
 ) {
+  const world = opts.world ?? (opts.env ? undefined : await makeD1World());
   return handleMeterRoutes(undefined, undefined, {
     sql: sql as unknown as CanonicalReportStoreSqlExecutor,
-    env: {},
+    env: (opts.env ?? world!.env) as never,
     ...(opts.resolveTier ? { resolveTier: opts.resolveTier } : {}),
   }, meterRequest(body), METER_URL, "/api/meter/event", "test-session");
 }
@@ -280,17 +321,24 @@ async function postMeter(
 describe("meter route (issue #2041 G-METERING)", () => {
   it("stripe happy path writes one saga row, tier Free when no tier store", async () => {
     const sql = new FakeSql();
+    const world = await makeD1World();
     const res = await postMeter(sql, {
       receiptId: "cs_test_1",
       protocol: "stripe",
       userLogin: "u1login",
       priceUSD: 0.1,
       category: "saga",
-    });
+    }, { world });
     expect(res).not.toBeNull();
     expect(res!.status).toBe(201);
     expect(await res!.json()).toEqual({ id: "use_cs_test_1", duplicate: false });
     expect(sql.rows.size).toBe(1);
+    // Issue #6935 (slice 6, D9): the D1 row is the record; the DO
+    // row is the cache.
+    const d1Rows = await world.adapter.listAll();
+    expect(d1Rows).toHaveLength(1);
+    expect(d1Rows[0].id).toBe("use_cs_test_1");
+    expect(d1Rows[0].category).toBe("saga");
     const row = sql.rows.get("use_cs_test_1")!;
     expect(row.userLogin).toBe("u1login");
     expect(row.runId).toBe("cs_test_1");
@@ -307,6 +355,7 @@ describe("meter route (issue #2041 G-METERING)", () => {
 
   it("stamps the body's tenantId on the row (issue #3185)", async () => {
     const sql = new FakeSql();
+    const world = await makeD1World();
     const res = await postMeter(sql, {
       receiptId: "cs_test_1",
       protocol: "stripe",
@@ -314,9 +363,10 @@ describe("meter route (issue #2041 G-METERING)", () => {
       priceUSD: 0.1,
       category: "saga",
       tenantId: "t1",
-    });
+    }, { world });
     expect(res!.status).toBe(201);
     expect(sql.rows.get("use_cs_test_1")!.tenantId).toBe("t1");
+    expect((await world.adapter.listAll())[0].tenantId).toBe("t1");
   });
 
   it("rejects a non-string tenantId as a malformed body (issue #3185)", async () => {
@@ -354,6 +404,7 @@ describe("meter route (issue #2041 G-METERING)", () => {
 
   it("retried insert dedupes: second identical post reports duplicate, still one row", async () => {
     const sql = new FakeSql();
+    const world = await makeD1World();
     const body = {
       receiptId: "cs_test_1",
       protocol: "stripe",
@@ -361,16 +412,18 @@ describe("meter route (issue #2041 G-METERING)", () => {
       priceUSD: 0.1,
       category: "saga",
     };
-    const first = await postMeter(sql, body);
+    const first = await postMeter(sql, body, { world });
     expect(first!.status).toBe(201);
-    const second = await postMeter(sql, body);
+    const second = await postMeter(sql, body, { world });
     expect(second!.status).toBe(201);
     expect(await second!.json()).toEqual({ id: "use_cs_test_1", duplicate: true });
     expect(sql.rows.size).toBe(1);
+    expect(await world.adapter.listAll()).toHaveLength(1);
   });
 
   it("validation failures are 400: bad category, missing receipt, bad price, bad protocol", async () => {
     const sql = new FakeSql();
+    const world = await makeD1World();
     const base = {
       receiptId: "cs_test_1",
       protocol: "stripe",
@@ -385,24 +438,43 @@ describe("meter route (issue #2041 G-METERING)", () => {
       { protocol: "mpp" },
       { userLogin: "" },
     ]) {
-      const res = await postMeter(sql, { ...base, ...over });
+      const res = await postMeter(sql, { ...base, ...over }, { world });
       expect(res!.status).toBe(400);
     }
     expect(sql.rows.size).toBe(0);
+    expect(await world.adapter.listAll()).toHaveLength(0);
   });
 
-  it("store failure fails closed with 500, never a silent swallow", async () => {
+  it("unbound D1 store fails closed with 500, never a silent swallow", async () => {
     const sql = new FakeSql();
-    sql.throwOnInsert = new Error("database is locked");
     const res = await postMeter(sql, {
       receiptId: "cs_test_1",
       protocol: "stripe",
       userLogin: "u1login",
       priceUSD: 0.1,
       category: "saga",
-    });
+    }, { env: {} });
     expect(res!.status).toBe(500);
     expect(sql.rows.size).toBe(0);
+  });
+
+  it("a DO cache failure does not fail the meter: D1 is the record", async () => {
+    const sql = new FakeSql();
+    sql.throwOnInsert = new Error("database is locked");
+    const world = await makeD1World();
+    const res = await postMeter(sql, {
+      receiptId: "cs_test_1",
+      protocol: "stripe",
+      userLogin: "u1login",
+      priceUSD: 0.1,
+      category: "saga",
+    }, { world });
+    expect(res!.status).toBe(201);
+    expect(await res!.json()).toEqual({ id: "use_cs_test_1", duplicate: false });
+    expect(sql.rows.size).toBe(0);
+    const d1Rows = await world.adapter.listAll();
+    expect(d1Rows).toHaveLength(1);
+    expect(d1Rows[0].id).toBe("use_cs_test_1");
   });
 
   it("tier resolves from the store when the resolver returns one", async () => {

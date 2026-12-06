@@ -304,10 +304,9 @@
         "type": "string",
         "enum": [
           "NASDAQ100",
-          "SP500",
           "SP100",
+          "SP500",
           "RUSSELL2000",
-          "TECH",
           "ETF",
           "LEV_ETF",
           "ALL"
