@@ -190,7 +190,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 2 indexes, each one step): 803 → 806.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes, each one step): 806 → 812.
-    expect(p.steps).toHaveLength(812);
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
+    // each one step): 812 → 815.
+    expect(p.steps).toHaveLength(815);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -274,7 +276,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 2 indexes, each one step): 803 → 806.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes, each one step): 806 → 812.
-    expect(harness).toHaveLength(812);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
+    // each one step): 812 → 815.
+    expect(harness).toHaveLength(815);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -507,7 +511,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // 2 indexes, all selected on a fresh D1 leg — but the D1
     // CREATE carries the table, so the ORM CREATE twin is now
     // skipped instead: +3 −1): 501 → 506.
-    expect(selected.schema).toHaveLength(506);
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
+    // all selected on a fresh D1 leg): 506 → 509.
+    expect(selected.schema).toHaveLength(509);
     // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
     // re-created table; the 2 plan-update seeds + the default-rules
     // seed were already selected pre-0109): 21 → 47.

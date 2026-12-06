@@ -194,37 +194,38 @@ export class D1ClaimPort implements ClaimPort {
         // pin #4937 (sequential BEGIN/COMMIT, not atomic),
         // and the transaction aspect's D1 leg is write-only
         // (it cannot return the INSERT's outcome). The batch
-        // holds two statements, rendered from the Drizzle
-        // schema so the table/column names have one home:
-        // DELETE any expired claim for the key, then INSERT
-        // ... ON CONFLICT DO NOTHING. The batch applies
-        // atomically (all or nothing) and D1 serializes
-        // concurrent batches, so exactly one claimant's
-        // INSERT lands. The INSERT's meta.changes decides:
-        // 1 = this caller's INSERT landed ("consumed"),
-        // 0 = it conflicted with a live claim ("duplicate").
-        // The row's value alone cannot decide — two
-        // claimants may pass the same value (the renewal
-        // lock's value is the constant "1").
-        const d1 = this.db.$client;
-        const deleteSql = this.db
-          .delete(iaaaClaims)
-          .where(
-            and(
-              eq(iaaaClaims.bucket, bucket),
-              eq(iaaaClaims.key, key),
-              lte(iaaaClaims.expiresAtMs, now),
+        // holds two Drizzle-built statements, so the
+        // table/column names have one home: DELETE any
+        // expired claim for the key, then INSERT ... ON
+        // CONFLICT DO NOTHING. The batch applies atomically
+        // (all or nothing) and D1 serializes concurrent
+        // batches, so exactly one claimant's INSERT lands.
+        // The INSERT's meta.changes decides: 1 = this
+        // caller's INSERT landed ("consumed"), 0 = it
+        // conflicted with a live claim ("duplicate"). The
+        // row's value alone cannot decide — two claimants
+        // may pass the same value (the renewal lock's value
+        // is the constant "1"). Drizzle's db.batch() renders
+        // and prepares the statements internally, so no
+        // .prepare( call lives in this file (pin #4384:
+        // zero inline raw DML outside the catalogue) and
+        // the batch's mapped run results still carry the
+        // raw D1 meta (mapRunResult returns the result
+        // unchanged), so meta.changes survives.
+        const results = await this.db.batch([
+          this.db
+            .delete(iaaaClaims)
+            .where(
+              and(
+                eq(iaaaClaims.bucket, bucket),
+                eq(iaaaClaims.key, key),
+                lte(iaaaClaims.expiresAtMs, now),
+              ),
             ),
-          )
-          .toSQL();
-        const insertSql = this.db
-          .insert(iaaaClaims)
-          .values({ bucket, key, value, expiresAtMs })
-          .onConflictDoNothing()
-          .toSQL();
-        const results = await d1.batch([
-          d1.prepare(deleteSql.sql).bind(...deleteSql.params),
-          d1.prepare(insertSql.sql).bind(...insertSql.params),
+          this.db
+            .insert(iaaaClaims)
+            .values({ bucket, key, value, expiresAtMs })
+            .onConflictDoNothing(),
         ]);
         const insertMeta = (
           results?.[1] as { meta?: { changes?: unknown } } | undefined

@@ -87,7 +87,8 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // (report-confirmation holds: 1 table + 2 indexes): D1 563 → 566.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes): D1 566 → 572.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(572);
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): D1 572 → 575.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(575);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

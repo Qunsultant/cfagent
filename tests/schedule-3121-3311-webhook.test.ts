@@ -605,8 +605,11 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
 
   it("PDP denial fails closed with 403 + denied audit and mints nothing", async () => {
     const { namespace } = makeFakeSessionStore();
+    // #7195: the PDP principal lookup reads the D1 alias store now,
+    // so the PDP-on path needs a bound AGENT_DB (an empty one resolves
+    // no principal, and the PDP denies — the 403 this test pins).
     const { ctx, audits, submitted } = doCtx({
-      env: { SESSION_STORE: namespace, IAAA_PDP_ENABLED: "1" },
+      env: { SESSION_STORE: namespace, AGENT_DB: new MockD1Database(), IAAA_PDP_ENABLED: "1" },
     } as Partial<SchedulesRouteDeps>);
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-pdpdeny" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(403);

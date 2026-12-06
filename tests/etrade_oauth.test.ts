@@ -13,6 +13,7 @@ import {
   storeAccessTokens,
 } from "../src/services/etradeOAuth";
 import { ETradeService } from "../src/services/etrade";
+import { createBucketPorts } from "../src/data/createBucketPorts";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 
@@ -233,16 +234,18 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
       expect(fetchSpy2).toHaveBeenCalledTimes(1);
     });
 
-    it("#1245: a held claim from another door serves the stored tokens without an upstream call", async () => {
+    it("#1245: a held claim serves the stored tokens without an upstream call (#7195: the claim lives on the D1 ClaimPort now, so the pre-claim goes through the same port the renewal consumes — a claim held on the retired DO ClaimPort is invisible to it)", async () => {
       await storeAccessTokens(env, userLogin, "token_to_renew", "secret_to_renew");
-      // Pre-claim the renewal lock, as a concurrent cron renewal would.
-      const stub = (env.SESSION_STORE as unknown as { get: (id: unknown) => { fetch: (r: Request) => Promise<Response> } })
-        .get("kv");
-      const claim = await stub.fetch(new Request("https://store/", {
-        method: "POST",
-        body: JSON.stringify({ op: "consume", ns: "etrade", key: "etrade:renew-lock:paper:trader_alice", value: "1", ttl: 120 }),
-      }));
-      expect((await claim.json() as { consumed?: boolean }).consumed).toBe(true);
+      // Pre-claim the renewal lock through the D1 ClaimPort, as a
+      // concurrent cron renewal would — the renewal consumes the
+      // same port (same D1), so it sees the held claim.
+      const claim = await createBucketPorts(env).claims.consume(
+        "etrade",
+        "etrade:renew-lock:paper:trader_alice",
+        "1",
+        120,
+      );
+      expect(claim).toBe("consumed");
       const fetchSpy = vi.spyOn(globalThis, "fetch");
       const result = await renewETradeAccessToken(env, userLogin);
       expect(result?.accessToken).toBe("token_to_renew");
