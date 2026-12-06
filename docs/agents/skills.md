@@ -51,6 +51,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Roles | `docs/agentic-org/agentic-roles.md` |
 | Make an architecture decision | `docs/architecture/enterprise/ADD.md` |
 | Follow a code standard | `docs/architecture/code/` (01–15 + README) |
+| Build an API or MCP | `docs/architecture/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/code/` 09 API and 10 MCP standards |
 | Agents, workflows, schedules, queues lifecycle | `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
 | Settle what a word means | `docs/architecture/reference/vocabulary.md` |
 | Retire or deprecate something | `docs/architecture/transition/deprecations.md` |

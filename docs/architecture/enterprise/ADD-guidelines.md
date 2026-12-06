@@ -34,6 +34,11 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 - [Screener](../application/screener.md) and
   [API / MCP](../application/api-mcp.md) (CPO lane).
+- [API model and stack](../application/api-model-stack.md) — one
+  schema, one door, one docs page; the [adapter
+  contract](../application/api-adapter-contract.md); the
+  [supraway](../../supra/supraway.md) for building APIs, MCPs,
+  services, and routes.
 - A consolidated `application.md` is pending as follow-up under this
   parent issue (#1449); until it lands, the two docs above are the
   application architecture of record.
@@ -142,6 +147,61 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - [Product architecture](../../agents/product-architecture.md) (CPO lane).
 - Related assessment: [assessment-01](../product/assessment/assessment-01.md).
 
+## Blocks
+
+- **Pending — home decision open in #7250.** Whether `blocks/` is a
+  live area with an owning doc or archive is decided under #7250; no
+  home is assigned by guess.
+- Related material: [block-onboarding-contract](../blocks/block-onboarding-contract.md),
+  [contract-stack-mapping](../blocks/contract-stack-mapping.md).
+
+## CI/CD
+
+- **Pending — home decision open in #7250.** Whether CI/CD is a live
+  area with an owning doc or archive is decided under #7250; no home
+  is assigned by guess.
+- Related material: [CI/CD selective testing
+  strategy](../cicd-selective-testing-strategy.md).
+
+## Retention
+
+- **Pending — home decision open in #7250.** Whether `retention/` is
+  a live area with an owning doc or archive is decided under #7250; no
+  home is assigned by guess.
+- Related material: [retention-1766](../retention/retention-1766.md).
+
+## Technical
+
+- **Pending — home decision open in #7250.** Whether `technical/` is
+  a live area with an owning doc or archive is decided under #7250; no
+  home is assigned by guess.
+- Related material: [cloudflare-01](../technical/cloudflare-01.md).
+
+## Performance
+
+- [Performance](../performance/performance.md) — the area doc.
+- Related: [performance-analysis](../performance/performance-analysis.md),
+  [assessment-02](../performance/assessment-02.md).
+
+## Business
+
+- **Pending — home decision open in #7250.** Whether `business/` has
+  a consolidated doc or stays a folder of area docs is decided under
+  #7250; no home is assigned by guess.
+- Related material under [business/](../business/):
+  [platform-capabilities](../business/platform-capabilities.md),
+  [brokerage-data-matrix](../business/brokerage-data-matrix.md),
+  [entitlements-01](../business/entitlements-01.md),
+  [current-state-rules](../business/current-state-rules.md).
+
+## Strategy
+
+- [Strategy](../strategy/strategy-01.md) — the area doc.
+
+## Evolution
+
+- [Evolution](../evolution/evolution-01.md) — the area doc.
+
 ## Standards conformance
 
 - [Standards](../standards/standards.md) and
@@ -181,6 +241,11 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 Every change to this container or to any doc it links gets a changelog
 entry here, newest first:
 
+- 2026-12-06 — Container completion (#7250): Application section links
+  the API model/stack, adapter contract, and supraway; new sections
+  for blocks, CI/CD, retention, technical, performance, business,
+  strategy, evolution (blocks, CI/CD, retention, technical pending
+  home decision under #7250).
 - 2026-11-29 — Independent future-state enterprise ADD linked:
   [enterprise/ADD](./ADD.md), the current-state assessment
   and proposed target architecture (issue #6777).
