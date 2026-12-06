@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 entries, #7223 adds migration 0112's 3 entries (2 tables + 1 index), 566 → 572; #7195 adds migration 0113's 3 schema entries (2 tables + 1 index), 572 → 575.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 entries, #7223 adds migration 0112's 3 entries (2 tables + 1 index), 566 → 572; #7195 adds migration 0113's 3 schema entries (2 tables + 1 index), 572 → 575; #6892 adds migration 0114's 4 entries (4 tables), 575 → 579.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -7329,6 +7329,72 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #6892 — the four research stores on D1 (migration 0114).
+    // Same columns as the DO tables (doCatalogue.ts): research_settings
+    // and research_task_store are key/value/updated_at; research_runs
+    // carries the report_json record; research_evaluations is
+    // append-only. The tables start EMPTY: no rows are seeded, copied,
+    // or backfilled from the DO store — new rows write here natively
+    // via the D1 adapter, and old DO rows stay where they are, frozen
+    // and unread. This is the migration that lets workflow residency
+    // compute research stages with no DO sql handle.
+    code: "schema.d1.research_settings.create_table",
+    plane: "d1",
+    table: "research_settings",
+    statement: `CREATE TABLE IF NOT EXISTS research_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6892 — the durable research task ledger on D1 (migration 0114).
+    code: "schema.d1.research_task_store.create_table",
+    plane: "d1",
+    table: "research_task_store",
+    statement: `CREATE TABLE IF NOT EXISTS research_task_store (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6892 — the published research runs on D1 (migration 0114).
+    code: "schema.d1.research_runs.create_table",
+    plane: "d1",
+    table: "research_runs",
+    statement: `CREATE TABLE IF NOT EXISTS research_runs (
+  run_id TEXT PRIMARY KEY,
+  trigger TEXT NOT NULL,
+  user_login TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  rules_version TEXT NOT NULL,
+  status TEXT NOT NULL,
+  ideas_count INTEGER NOT NULL,
+  report_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6892 — the §9 evaluation rows on D1 (migration 0114).
+    code: "schema.d1.research_evaluations.create_table",
+    plane: "d1",
+    table: "research_evaluations",
+    statement: `CREATE TABLE IF NOT EXISTS research_evaluations (
+  id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL,
+  evaluated_at TEXT NOT NULL,
+  evaluation_json TEXT NOT NULL
+)`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -8190,10 +8256,18 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.iaaa_claims.create_index_iaaa_claims_expires_at_ms_idx",
     "schema.d1.iaaa_user_email_destinations.create_table",
   ],
+  // #6892 research stores on D1 (4 tables, no indexes).
+  // Renumbered from 0113 at rebase — main's 0113 is #7195's DO-exit slice.
+  114: [
+    "schema.d1.research_settings.create_table",
+    "schema.d1.research_task_store.create_table",
+    "schema.d1.research_runs.create_table",
+    "schema.d1.research_evaluations.create_table",
+  ],
 };
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
 
 export interface D1MigrationSqlShape {
   /** Text before the first statement: "\n" or "". */

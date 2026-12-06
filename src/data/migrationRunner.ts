@@ -2139,6 +2139,27 @@ export const MIGRATION_0113_DO_EXIT: DataMigration = {
   name: "0113_do_exit",
   sql: d1MigrationSql(113),
 };
+
+/**
+ * Issue #6892 — the four research stores on D1 (research_settings,
+ * research_task_store, research_runs, research_evaluations).
+ * Same columns as the DO tables. The tables start EMPTY: no rows
+ * are seeded, copied, or backfilled from the DO store — new rows
+ * write here natively via the D1 adapter, and old DO rows stay
+ * where they are, frozen and unread. This is the migration that
+ * lets workflow residency compute research stages with no DO sql
+ * handle. ADR D-0 reversal (the four tables stay DO-resident) is
+ * recorded on #6892: the residency rule changed — deterministic
+ * machinery runs on Worker + D1, and the research stage bodies are
+ * deterministic computation over these stores, not agent reasoning.
+ * Renumbered from 0113 at rebase — main's 0113 is #7195's
+ * DO-exit slice (iaaa_claims + iaaa_user_email_destinations).
+ */
+export const MIGRATION_0114_RESEARCH_STORES: DataMigration = {
+  version: 114,
+  name: "0114_research_stores",
+  sql: d1MigrationSql(114),
+};
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2252,6 +2273,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0111_TRADES,
   MIGRATION_0112_AUTOPILOT_HOME,
   MIGRATION_0113_DO_EXIT,
+  MIGRATION_0114_RESEARCH_STORES,
 ];
 
 function splitStatements(sqlText: string): string[] {

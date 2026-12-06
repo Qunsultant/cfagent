@@ -435,6 +435,18 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   reuses the existing `research:<login>` address, mints no new
     //   research id, same kind as the :1102 bridge site. Count moves
     //   10 -> 11 with this site.)
+    // - src/services/researchWorkflowStageServices.ts:409,418,498 —
+    //   `research:${trigger}:${login}:${previousRunId}` (#6892: the D1
+    //   stage services write the task ledger's EXISTING idempotency-key
+    //   scheme — the same keys ResearchTaskLedger mints — so the task
+    //   rows dedup against the same idempotency space, not a new mint;
+    //   :418 is the same key's prefix for the lookup. Count moves
+    //   11 -> 14 with these three sites.)
+    // - src/services/researchWorkflowStageServices.ts:590 —
+    //   `research:${report.runId}` (#6892: the generate stage names the
+    //   research engine job as the SupraDoc step's job id — the SAME job
+    //   id the run was dispatched under, the :199 researchPublish
+    //   precedent. Count moves 14 -> 15 with this site.)
     // One prose mention — a backtick inside a `"..."` MCP tool
     // description string, not a template and not a mint:
     // - src/mcps/openaimp/researchJobCommands.ts:41
@@ -442,7 +454,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`research:/g),
       "research: templates: a new one is a new research-id mint outside the leaf",
-    ).toBe(11);
+    ).toBe(15);
   });
 
   it("P12 saga- family is exactly 7", () => {

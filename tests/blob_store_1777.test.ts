@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createBlobStore } from "../src/services/blobStoreR2Adapter";
 import type { BlobStore } from "../src/services/blobStorePorts";
+import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import { putReportPdf, getReportPdf } from "../src/services/reportBlobStore";
 import { putKnowledgeDoc, getKnowledgeDoc } from "../src/services/knowledgeCorpus";
 import {
@@ -37,58 +38,7 @@ interface FakeObject {
   customMetadata?: Record<string, string>;
 }
 
-function makeFakeBucket() {
-  const objects = new Map<string, FakeObject>();
-  const puts: Array<{ key: string; options?: unknown }> = [];
-  return {
-    objects,
-    puts,
-    async put(key: string, value: Uint8Array | string, options?: Record<string, unknown>) {
-      const bytes =
-        typeof value === "string" ? new TextEncoder().encode(value) : value;
-      objects.set(key, {
-        bytes,
-        contentType: (options?.httpMetadata as { contentType?: string } | undefined)
-          ?.contentType,
-        customMetadata: options?.customMetadata as Record<string, string> | undefined,
-      });
-      puts.push({ key, options });
-    },
-    async get(key: string) {
-      const obj = objects.get(key);
-      if (!obj) return null;
-      return {
-        async arrayBuffer() {
-          return obj.bytes.buffer.slice(
-            obj.bytes.byteOffset,
-            obj.bytes.byteOffset + obj.bytes.byteLength
-          ) as ArrayBuffer;
-        },
-        async text() {
-          return new TextDecoder().decode(obj.bytes);
-        },
-        httpMetadata: obj.contentType ? { contentType: obj.contentType } : {},
-        customMetadata: obj.customMetadata ?? {},
-      };
-    },
-    async delete(key: string) {
-      objects.delete(key);
-    },
-    async list(options?: { prefix?: string; cursor?: string; limit?: number }) {
-      const keys = [...objects.keys()]
-        .filter((k) => !options?.prefix || k.startsWith(options.prefix))
-        .sort();
-      const start = options?.cursor ? Number(options.cursor) : 0;
-      const limit = options?.limit ?? 1000;
-      const page = keys.slice(start, start + limit);
-      return {
-        objects: page.map((key) => ({ key })),
-        truncated: start + limit < keys.length,
-        cursor: start + limit < keys.length ? String(start + limit) : undefined,
-      };
-    },
-  };
-}
+
 
 function makeInMemoryBlobStore(): BlobStore {
   const objects = new Map<string, FakeObject>();
@@ -130,7 +80,7 @@ describe("#1777 BlobStore port (R2 adapter)", () => {
   });
 
   it("round-trips put/get with contentType + customMetadata, null on missing", async () => {
-    const bucket = makeFakeBucket();
+    const bucket = makeFakeR2Bucket();
     const store = createBlobStore({ REPORTS_BUCKET: bucket as never })!;
     expect(store).not.toBeNull();
     await store.put("reports/a.json", '{"ok":true}', {
@@ -146,7 +96,7 @@ describe("#1777 BlobStore port (R2 adapter)", () => {
   });
 
   it("deletes, and lists with prefix + cursor pagination", async () => {
-    const bucket = makeFakeBucket();
+    const bucket = makeFakeR2Bucket();
     const store = createBlobStore({ REPORTS_BUCKET: bucket as never })!;
     await store.put("reports/1.json", "1");
     await store.put("reports/2.json", "2");
@@ -168,7 +118,7 @@ describe("#1777 BlobStore port (R2 adapter)", () => {
 
 describe("#1777 corpus docs through the port", () => {
   it("ingests and reads a corpus doc via R2", async () => {
-    const bucket = makeFakeBucket();
+    const bucket = makeFakeR2Bucket();
     const storage = makeStorage();
     const env = { REPORTS_BUCKET: bucket as never };
     const bytes = new TextEncoder().encode("corpus bytes");
@@ -201,7 +151,7 @@ describe("#1777 corpus docs through the port", () => {
 
 describe("#1777 canonical report bodies through the port", () => {
   it("resolves an R2-backed body, and null when unbound or missing", async () => {
-    const bucket = makeFakeBucket();
+    const bucket = makeFakeR2Bucket();
     const env = { REPORTS_BUCKET: bucket as never };
     await bucket.put("reports/r1.json", '{"title":"t"}');
     const hit = {
@@ -219,7 +169,7 @@ describe("#1777 canonical report bodies through the port", () => {
 
 describe("#1777 capture blobs through the port", () => {
   it("round-trips via R2 and keeps the legacy base64 fallback when unbound", async () => {
-    const bucket = makeFakeBucket();
+    const bucket = makeFakeR2Bucket();
     const storage = makeStorage();
     const env = { REPORTS_BUCKET: bucket as never };
     const bytes = new TextEncoder().encode('{"payload":1}');
@@ -241,7 +191,7 @@ describe("#1777 capture blobs through the port", () => {
 
 describe("#1777 report PDFs through the generalised port", () => {
   it("stores a pointer in DO storage and reads back from R2", async () => {
-    const bucket = makeFakeBucket();
+    const bucket = makeFakeR2Bucket();
     const storage = makeStorage();
     const env = { REPORTS_BUCKET: bucket as never };
     const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
