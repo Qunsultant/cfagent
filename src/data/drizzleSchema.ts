@@ -11,6 +11,7 @@
  * columns. If they ever drift, the DDL wins and this mapping is fixed
  * to match.
  */
+import { sql } from "drizzle-orm";
 import {
   foreignKey,
   integer,
@@ -3642,3 +3643,697 @@ export const accountBindingRegistries = sqliteTable(
     updatedBy: text("updated_by"),
   },
 );
+
+/** D1 schema mappings for the tables introduced by migration 0114 (#6116). */
+
+export const kvStore = sqliteTable("kv_store", {
+  ns: text("ns").notNull(),
+  key: text("key").notNull(),
+  value: text("value").notNull(),
+  expiresAt: integer("expires_at"),
+}, (table) => [
+  primaryKey({ columns: [table.ns, table.key] }),
+]);
+
+export const masAdaptationAudit = sqliteTable("mas_adaptation_audit", {
+  id: text("id").primaryKey(),
+  actor: text("actor").notNull(),
+  subject: text("subject").notNull(),
+  parameter: text("parameter").notNull(),
+  beforeValue: text("before_value").notNull(),
+  afterValue: text("after_value").notNull(),
+  delta: real("delta"),
+  rationale: text("rationale").notNull(),
+  dataWindow: text("data_window").notNull(),
+  status: text("status").notNull().default("applied"),
+  blockReason: text("block_reason"),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masAgentWorkspaceFiles = sqliteTable("mas_agent_workspace_files", {
+  userLogin: text("user_login").notNull(),
+  path: text("path").notNull(),
+  content: text("content").notNull(),
+  size: integer("size").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userLogin, table.path] }),
+]);
+
+export const masAsyncJobs = sqliteTable("mas_async_jobs", {
+  jobId: text("job_id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  capability: text("capability").notNull(),
+  displayName: text("display_name").notNull(),
+  status: text("status").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  resultJson: text("result_json"),
+  responseStatus: integer("response_status"),
+  error: text("error"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  startedAt: text("started_at"),
+  completedAt: text("completed_at"),
+  tenantId: text("tenant_id"),
+});
+
+export const masChallengerApprovals = sqliteTable("mas_challenger_approvals", {
+  id: text("id").primaryKey(),
+  challengerId: text("challenger_id").notNull(),
+  userLogin: text("user_login").notNull(),
+  approver: text("approver").notNull(),
+  decision: text("decision").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masChallengerPromotions = sqliteTable("mas_challenger_promotions", {
+  id: text("id").primaryKey(),
+  challengerId: text("challenger_id").notNull(),
+  userLogin: text("user_login").notNull(),
+  action: text("action").notNull(),
+  priorJson: text("prior_json").notNull(),
+  appliedJson: text("applied_json").notNull(),
+  weightsVersion: integer("weights_version"),
+  actor: text("actor").notNull(),
+  reason: text("reason"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masChallengers = sqliteTable("mas_challengers", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  regime: text("regime"),
+  specJson: text("spec_json").notNull(),
+  criteriaJson: text("criteria_json").notNull(),
+  evalSetVersion: text("eval_set_version").notNull(),
+  sourceProposalId: text("source_proposal_id"),
+  status: text("status").notNull(),
+  evaluationJson: text("evaluation_json"),
+  createdBy: text("created_by").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masComparisonArmOutcomes = sqliteTable("mas_comparison_arm_outcomes", {
+  id: text("id").primaryKey(),
+  runId: text("run_id").notNull(),
+  arm: text("arm").notNull(),
+  candidateId: text("candidate_id").notNull(),
+  structure: text("structure").notNull(),
+  symbol: text("symbol").notNull(),
+  status: text("status").notNull(),
+  provenance: text("provenance").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masDataCaptures = sqliteTable("mas_data_captures", {
+  id: text("id").primaryKey(),
+  providerId: text("provider_id").notNull(),
+  capability: text("capability").notNull(),
+  requestParamsJson: text("request_params_json").notNull().default("{}"),
+  runId: text("run_id").notNull(),
+  tenantId: text("tenant_id").notNull(),
+  userLogin: text("user_login"),
+  fetchedAt: text("fetched_at").notNull(),
+  status: text("status").notNull(),
+  rawKind: text("raw_kind"),
+  rawBlobRef: text("raw_blob_ref"),
+  rawByteSize: integer("raw_byte_size"),
+  rawSha256: text("raw_sha256"),
+  normalizedDigest: text("normalized_digest"),
+  retentionClass: text("retention_class").notNull(),
+  failureError: text("failure_error"),
+  failureKind: text("failure_kind"),
+  failureMessage: text("failure_message"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masDataProviderRoutes = sqliteTable("mas_data_provider_routes", {
+  capability: text("capability").primaryKey(),
+  primaryProviderId: text("primary_provider_id").notNull(),
+  gapFillProviderId: text("gap_fill_provider_id"),
+  minTier: text("min_tier").notNull().default("freemium"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masDataProviders = sqliteTable("mas_data_providers", {
+  id: text("id").primaryKey(),
+  adapterKind: text("adapter_kind").notNull(),
+  lifecycleState: text("lifecycle_state").notNull(),
+  enabled: integer("enabled").notNull().default(0),
+  precedence: integer("precedence").notNull(),
+  credentialRef: text("credential_ref"),
+  configJson: text("config_json").notNull().default("{}"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masDiscoveryAlerts = sqliteTable("mas_discovery_alerts", {
+  id: text("id").primaryKey(),
+  runId: text("run_id").notNull(),
+  scopeKey: text("scope_key").notNull(),
+  symbol: text("symbol").notNull(),
+  thesis: text("thesis").notNull(),
+  score: real("score").notNull(),
+  day: text("day").notNull(),
+  evidence: text("evidence").notNull(),
+  firedSignals: text("fired_signals").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masDiscoverySetupRuns = sqliteTable("mas_discovery_setup_runs", {
+  id: text("id").primaryKey(),
+  createdAt: text("created_at").notNull(),
+  scopeKey: text("scope_key").notNull(),
+  userLogin: text("user_login"),
+  runJson: text("run_json").notNull(),
+});
+
+export const masDoSchemaMarker = sqliteTable("mas_do_schema_marker", {
+  id: integer("id").primaryKey(),
+  version: integer("version").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+export const masEnrichmentRuns = sqliteTable("mas_enrichment_runs", {
+  id: text("id").primaryKey(),
+  createdAt: text("created_at").notNull(),
+  jobId: text("job_id").notNull(),
+  stage: text("stage").notNull(),
+  recordJson: text("record_json").notNull(),
+});
+
+export const masFeedSnapshots = sqliteTable("mas_feed_snapshots", {
+  id: text("id").primaryKey(),
+  createdAt: text("created_at").notNull(),
+  userLogin: text("user_login").notNull(),
+  symbol: text("symbol").notNull(),
+  asOf: text("as_of").notNull(),
+  dataSource: text("data_source").notNull(),
+  snapshotJson: text("snapshot_json").notNull(),
+  loadParamsJson: text("load_params_json").notNull(),
+});
+
+export const masGoals = sqliteTable("mas_goals", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  status: text("status").notNull(),
+  source: text("source").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masIvHistory = sqliteTable("mas_iv_history", {
+  symbol: text("symbol").notNull(),
+  date: text("date").notNull(),
+  atmIv: real("atm_iv").notNull(),
+  spot: real("spot").notNull(),
+  expiryDate: text("expiry_date").notNull(),
+  dte: integer("dte").notNull(),
+  collectedAt: text("collected_at").notNull(),
+  broker: text("broker").notNull().default("etrade"),
+}, (table) => [
+  primaryKey({ columns: [table.symbol, table.date] }),
+]);
+
+export const masJobOutcomes = sqliteTable("mas_job_outcomes", {
+  id: text("id").primaryKey(),
+  kind: text("kind"),
+  trigger: text("trigger"),
+  status: text("status"),
+  scanned: integer("scanned"),
+  matched: integer("matched"),
+  codedError: text("coded_error"),
+  reportUrl: text("report_url"),
+  pdfKey: text("pdf_key"),
+  xlsxKey: text("xlsx_key"),
+  csvKey: text("csv_key"),
+  deliveryJson: text("delivery_json"),
+  origin: text("origin"),
+  createdAt: text("created_at"),
+});
+
+export const masJobOutcomesMeta = sqliteTable("mas_job_outcomes_meta", {
+  k: text("k").primaryKey(),
+  v: text("v"),
+});
+
+export const masOutcomeTracking = sqliteTable("mas_outcome_tracking", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  recommendationRef: text("recommendation_ref").notNull(),
+  seq: integer("seq").notNull(),
+  eventKind: text("event_kind").notNull(),
+  eventJson: text("event_json").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masOutcomes = sqliteTable("mas_outcomes", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  goalId: text("goal_id"),
+  scenarioId: text("scenario_id"),
+  recommendationRef: text("recommendation_ref"),
+  screenRunRef: text("screen_run_ref"),
+  kind: text("kind").notNull(),
+  metricsJson: text("metrics_json").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masRunAliases = sqliteTable("mas_run_aliases", {
+  alias: text("alias").primaryKey(),
+  runId: text("run_id").notNull(),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masRuns = sqliteTable("mas_runs", {
+  runId: text("run_id").primaryKey(),
+  family: text("family"),
+  jobKind: text("job_kind"),
+  trigger: text("trigger"),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masScenarios = sqliteTable("mas_scenarios", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  goalId: text("goal_id").notNull(),
+  portfolioRefKind: text("portfolio_ref_kind").notNull(),
+  portfolioRef: text("portfolio_ref"),
+  shocksJson: text("shocks_json").notNull(),
+  constraintsJson: text("constraints_json").notNull(),
+  status: text("status").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masSchemaMigrations = sqliteTable("mas_schema_migrations", {
+  store: text("store").notNull(),
+  version: integer("version").notNull(),
+  name: text("name").notNull(),
+  appliedAtMs: integer("applied_at_ms").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.store, table.version] }),
+]);
+
+export const masScreenerPresets = sqliteTable("mas_screener_presets", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  name: text("name").notNull(),
+  assetClass: text("asset_class").notNull(),
+  criteriaJson: text("criteria_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masScreeningActivity = sqliteTable("mas_screening_activity", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  kind: text("kind").notNull(),
+  summary: text("summary").notNull(),
+  detailJson: text("detail_json"),
+  refId: text("ref_id"),
+  actor: text("actor"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masSettings = sqliteTable("mas_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masStrategyBankActive = sqliteTable("mas_strategy_bank_active", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  version: integer("version").notNull(),
+  strategiesJson: text("strategies_json").notNull(),
+  challengerId: text("challenger_id"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masStrategyBankProposals = sqliteTable("mas_strategy_bank_proposals", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  regime: text("regime").notNull(),
+  proposalJson: text("proposal_json").notNull(),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masStrategyGates = sqliteTable("mas_strategy_gates", {
+  strategy: text("strategy").primaryKey(),
+  gatedOff: integer("gated_off").notNull().default(0),
+  updatedAt: text("updated_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  name: text("name").notNull(),
+  version: integer("version").notNull(),
+  specJson: text("spec_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
+  id: text("id").primaryKey(),
+  symbol: text("symbol").notNull(),
+  candidateId: text("candidate_id").notNull(),
+  label: text("label").notNull(),
+  rank: integer("rank").notNull(),
+  rationale: text("rationale").notNull(),
+  quantStatus: text("quant_status").notNull().default("unverified"),
+  decision: text("decision").notNull().default("pending"),
+  decidedAt: text("decided_at"),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masStrategyWeightCaps = sqliteTable("mas_strategy_weight_caps", {
+  strategy: text("strategy").primaryKey(),
+  cap: real("cap").notNull(),
+  updatedAt: text("updated_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masStrategyWeightVersions = sqliteTable("mas_strategy_weight_versions", {
+  id: text("id").primaryKey(),
+  version: integer("version").notNull(),
+  strategy: text("strategy").notNull(),
+  regime: text("regime").notNull(),
+  beforeWeight: real("before_weight"),
+  afterWeight: real("after_weight").notNull(),
+  signal: real("signal"),
+  evaluated: integer("evaluated").notNull().default(0),
+  winRateAfterCost: real("win_rate_after_cost"),
+  avgRAfterCost: real("avg_r_after_cost"),
+  actor: text("actor").notNull(),
+  rationale: text("rationale").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masStrategyWeightsV2 = sqliteTable("mas_strategy_weights_v2", {
+  strategy: text("strategy").notNull(),
+  regime: text("regime").notNull(),
+  weight: real("weight").notNull(),
+  version: integer("version").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.strategy, table.regime] }),
+]);
+
+export const pausedSchedules = sqliteTable("paused_schedules", {
+  id: text("id").primaryKey(),
+  callback: text("callback").notNull(),
+  payloadJson: text("payload_json"),
+  schedType: text("sched_type").notNull(),
+  cron: text("cron"),
+  intervalSeconds: integer("interval_seconds"),
+  time: integer("time"),
+  delaySeconds: integer("delay_seconds"),
+  pausedAt: text("paused_at").notNull(),
+});
+
+export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  requestedBy: text("requested_by").notNull(),
+  agentId: text("agent_id").notNull(),
+  requestedAt: text("requested_at").notNull(),
+  definitionJson: text("definition_json").notNull(),
+  approvalReasonsJson: text("approval_reasons_json").notNull(),
+  status: text("status").notNull(),
+  decidedBy: text("decided_by"),
+  decidedAt: text("decided_at"),
+});
+
+export const researchEvaluations = sqliteTable("research_evaluations", {
+  id: text("id").primaryKey(),
+  runId: text("run_id").notNull(),
+  evaluatedAt: text("evaluated_at").notNull(),
+  evaluationJson: text("evaluation_json").notNull(),
+});
+
+export const researchRuns = sqliteTable("research_runs", {
+  runId: text("run_id").primaryKey(),
+  trigger: text("trigger").notNull(),
+  userLogin: text("user_login").notNull(),
+  createdAt: text("created_at").notNull(),
+  rulesVersion: text("rules_version").notNull(),
+  status: text("status").notNull(),
+  ideasCount: integer("ideas_count").notNull(),
+  reportJson: text("report_json").notNull(),
+});
+
+export const researchSettings = sqliteTable("research_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const researchTaskStore = sqliteTable("research_task_store", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const screenRunLocks = sqliteTable("screen_run_locks", {
+  userLogin: text("user_login").notNull(),
+  universe: text("universe").notNull(),
+  token: text("token").notNull(),
+  startedAt: integer("started_at").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.userLogin, table.universe] }),
+]);
+
+export const stockCopilotActivity = sqliteTable("stock_copilot_activity", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  cycleAt: text("cycle_at").notNull(),
+  outcome: text("outcome").notNull(),
+  entriesJson: text("entries_json").notNull(),
+  exitsJson: text("exits_json").notNull(),
+  detail: text("detail"),
+  session: text("session"),
+});
+
+export const stockCopilotControl = sqliteTable("stock_copilot_control", {
+  userLogin: text("user_login").primaryKey(),
+  paused: integer("paused").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
+
+export const stockCopilotLearnings = sqliteTable("stock_copilot_learnings", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  cycleId: text("cycle_id"),
+  timestamp: text("timestamp").notNull(),
+  category: text("category").notNull(),
+  insight: text("insight").notNull(),
+  sourceVerdict: text("source_verdict"),
+  suggestedAction: text("suggested_action"),
+});
+
+export const stockCopilotPositions = sqliteTable("stock_copilot_positions", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  symbol: text("symbol").notNull(),
+  strategy: text("strategy").notNull(),
+  quantity: real("quantity").notNull(),
+  entryPrice: real("entry_price").notNull(),
+  stopPrice: real("stop_price").notNull(),
+  targetPrice: real("target_price").notNull(),
+  brokerOrderRef: text("broker_order_ref").notNull(),
+  status: text("status").notNull(),
+  openedAt: text("opened_at").notNull(),
+  closedAt: text("closed_at"),
+  exitBrokerOrderRef: text("exit_broker_order_ref"),
+  exitPrice: real("exit_price"),
+  exitReason: text("exit_reason"),
+  entrySession: text("entry_session"),
+  entryOrderType: text("entry_order_type"),
+});
+
+export const usageEvents = sqliteTable("usage_events", {
+  id: text("id").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  runId: text("run_id").notNull(),
+  category: text("category").notNull(),
+  createdAt: text("created_at").notNull(),
+  detailJson: text("detail_json"),
+  tenantId: text("tenant_id"),
+});
+
+export const masMessages = sqliteTable("mas_messages", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  agent: text("agent").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masMemory = sqliteTable("mas_memory", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masReferrals = sqliteTable("mas_referrals", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  category: text("category").notNull(),
+  rewardText: text("reward_text").notNull(),
+  clicks: integer("clicks").default(0),
+  signups: integer("signups").default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masAds = sqliteTable("mas_ads", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  tagline: text("tagline").notNull(),
+  sponsor: text("sponsor").notNull(),
+  badge: text("badge").notNull(),
+  url: text("url").notNull(),
+  ctaText: text("cta_text").notNull(),
+  accentColor: text("accent_color").notNull(),
+  impressions: integer("impressions").default(0),
+  clicks: integer("clicks").default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const masWatchlists = sqliteTable("mas_watchlists", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  userLogin: text("user_login").notNull(),
+  symbolsJson: text("symbols_json").notNull(),
+  itemsJson: text("items_json"),
+  source: text("source").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masTransactions = sqliteTable("mas_transactions", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  action: text("action").notNull(),
+  amount: real("amount").notNull(),
+  currency: text("currency").notNull(),
+  customer: text("customer").notNull(),
+  gateway: text("gateway").notNull(),
+  gatewayRef: text("gateway_ref"),
+  status: text("status").notNull(),
+  checkoutUrl: text("checkout_url"),
+  proposerDid: text("proposer_did").notNull(),
+  authorizerDid: text("authorizer_did"),
+  proofSignature: text("proof_signature"),
+  note: text("note"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+  tenantId: text("tenant_id"),
+});
+
+export const masPromotions = sqliteTable("mas_promotions", {
+  id: text("id").primaryKey(),
+  candidateId: text("candidate_id").notNull(),
+  stage: text("stage").notNull().default("shadow"),
+  stageStartedAt: text("stage_started_at").notNull(),
+  baselineJson: text("baseline_json").notNull().default("{}"),
+  appliedJson: text("applied_json").notNull().default("{}"),
+  lastCheckJson: text("last_check_json"),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+});
+
+export const masCategories = sqliteTable("mas_categories", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull(),
+  isActive: integer("is_active").default(1),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const masExternalAds = sqliteTable("mas_external_ads", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  network: text("network").notNull(),
+  placement: text("placement").notNull(),
+  title: text("title").notNull(),
+  tagline: text("tagline").notNull(),
+  ctaText: text("cta_text").notNull(),
+  targetUrl: text("target_url").notNull(),
+  bannerImageUrl: text("banner_image_url"),
+  cpmRate: real("cpm_rate").default(15.0),
+  cpcRate: real("cpc_rate").default(1.25),
+  impressions: integer("impressions").default(0),
+  clicks: integer("clicks").default(0),
+  earnings: real("earnings").default(0.0),
+  isActive: integer("is_active").default(1),
+  createdAt: text("created_at").notNull(),
+});
+
+export const webhookReplayNonces = sqliteTable("webhook_replay_nonces", {
+  nonce: text("nonce").primaryKey(),
+  source: text("source").notNull(),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const masOptionsChainCache = sqliteTable("mas_options_chain_cache", {
+  id: text("id").primaryKey(),
+  symbol: text("symbol").notNull(),
+  expirationsJson: text("expirations_json").notNull(),
+  chainsJson: text("chains_json").notNull(),
+  fetchedAt: integer("fetched_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  contractCount: integer("contract_count").notNull().default(0),
+});
+
+export const masCancelPreviews = sqliteTable("mas_cancel_previews", {
+  token: text("token").primaryKey(),
+  idsJson: text("ids_json"),
+  createdAt: text("created_at"),
+  expiresAt: text("expires_at"),
+  usedAt: text("used_at"),
+});
+
+export const masLadderStates = sqliteTable("mas_ladder_states", {
+  ladderId: text("ladder_id").primaryKey(),
+  symbol: text("symbol"),
+  entryMode: text("entry_mode"),
+  specJson: text("spec_json"),
+  planJson: text("plan_json"),
+  placedJson: text("placed_json"),
+  committedNotional: real("committed_notional"),
+  stoppedBy: text("stopped_by"),
+  createdAt: text("created_at"),
+  updatedAt: text("updated_at"),
+});
+
+export const masLearnings = sqliteTable("mas_learnings", {
+  id: text("id").primaryKey(),
+  domain: text("domain").notNull(),
+  observation: text("observation").notNull(),
+  evidenceRefs: text("evidence_refs").notNull().default("[]"),
+  confidence: real("confidence").notNull().default(0.5),
+  source: text("source").notNull().default("reflection"),
+  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+  supersededBy: text("superseded_by"),
+});
+
+export const masStageClaims = sqliteTable("mas_stage_claims", {
+  key: text("key").primaryKey(),
+  claimedAt: text("claimed_at").notNull(),
+});
