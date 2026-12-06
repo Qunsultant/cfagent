@@ -1146,13 +1146,14 @@ function measure(): Map<string, number> {
  * autopilot.ts 4 -> 7, brokerOrderCommands.ts 2 -> 4,
  * cancelOrderCommands.ts 2 -> 6, publicCommands.ts 3 -> 5,
  * server.ts 1 -> 3, brokerOrders.ts 31 -> 33,
- * etradeBrokerOrders.ts 33 -> 34). 6 new rows
+ * etradeBrokerOrders.ts 33 -> 37). 7 new rows
  * (tradesInMemoryMode.ts 5, createTradePorts.ts 6,
  * d1TradeAdapter.ts 2, inMemoryTradeAdapter.ts 1, tradePorts.ts 4,
- * tradePortsProvider.ts 1). (Counted totals before this update are
+ * tradePortsProvider.ts 1, registerServerPortBuilders.ts 2).
+ * (Counted totals before this update are
  * 1597/12804 — the header's last recorded 1461/11692 (#7056) is
  * stale by 136 rows / 1112 lines of un-noted drift since, the same
- * class the #6528 note records.) Totals move 1597/12804 -> 1603/12841.
+ * class the #6528 note records.) Totals move 1597/12804 -> 1604/12846.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1554,7 +1555,7 @@ const BASELINE: Array<[string, string, number]> = [
   // E*TRADE mode-branch module, which now carries the family's switch
   // names (ETRADE_*_MODE_SWITCH, resolveEtrade*Mode, Etrade*Mode).
   ["src/server/routes/handlers/etradeBrokerModes.ts", "etrade", 90],
-  ["src/server/routes/handlers/etradeBrokerOrders.ts", "etrade", 34],
+  ["src/server/routes/handlers/etradeBrokerOrders.ts", "etrade", 37],
   ["src/server/routes/handlers/etradeBrokerPortfolioRisk.ts", "etrade", 28],
   ["src/server/routes/handlers/etradeBrokerPublish.ts", "etrade", 6],
   ["src/server/routes/handlers/etradeBrokerScreen.ts", "etrade", 28],
@@ -1814,6 +1815,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/providerConfigPorts.ts", "alpaca", 3],
   ["src/data/providerConfigPorts.ts", "etrade", 10],
   ["src/data/providerConfigPorts.ts", "yahoo", 4],
+  // #7221 INTEGRATION: the server-only port-builder registration
+  // composes provider and trade factories at the worker entry.
+  ["src/data/registerServerPortBuilders.ts", "etrade", 2],
   ["src/data/quoteSourcePorts.ts", "alpaca", 2],
   ["src/data/quoteSourcePorts.ts", "yahoo", 2],
   ["src/data/scanRunPorts.ts", "alpaca", 2],
