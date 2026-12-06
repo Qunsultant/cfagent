@@ -271,6 +271,17 @@ export type FeedDatasetStoreInput = Omit<
 > & {
   /** Injectable clock (tests); defaults to now. */
   nowIso?: string;
+  /**
+   * #7245 — a sharded run's unit artifact: skip the
+   * keep-per-dataset prune on THIS store. The collation reads
+   * every unit's partial artifact by id after all units settle,
+   * and the prune (newest 10) would delete all but the last 10
+   * units' artifacts before it runs — 90 of 100 symbols lost.
+   * The collation's own merged store prunes normally, so the
+   * family stays bounded (merged + the newest partials).
+   * Absent/false ⇒ prune as before.
+   */
+  deferPrune?: boolean;
 };
 
 /** The feed-dataset store port (reader + the write side). */
@@ -278,6 +289,15 @@ export interface FeedDatasetStore {
   /** Store one run's artifact and prune to the newest
    *  keepPerDataset rows for its (source, dataset). */
   store(input: FeedDatasetStoreInput): Promise<FeedDatasetArtifact>;
+  /**
+   * #7245 — the artifact with this id, whatever its
+   * (source, dataset) or status; undefined when no row carries
+   * it (or the table is missing). The collation reads each
+   * sharded unit's partial artifact by the id the unit's output
+   * names — never through listRuns+find, which is scoped by
+   * (source, dataset) and bounded.
+   */
+  get(id: string): Promise<FeedDatasetArtifact | undefined>;
   /** The newest artifact for (source, dataset) — the LAST RUN,
    *  whatever its outcome; undefined when the job has never run. */
   latest(
