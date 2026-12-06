@@ -57,6 +57,8 @@ import {
 } from "../trading";
 import type { DataProviderPorts } from "../data/buildDataProviderPorts";
 import { buildRegisteredDataProviderPorts } from "../data/dataProviderPortsProvider";
+import { buildRegisteredTradePorts } from "../data/tradePortsProvider";
+import { sessionScopeWhere, SyncTradePortAdapter, type TradePort } from "../data/tradePorts";
 import { getCuratedStockBySymbol } from "../config/curatedStockUniverse";
 import { resolveEnvironmentConfig } from "../config/environment";
 import {
@@ -107,6 +109,44 @@ export class ETradeService {
         buildRegisteredDataProviderPorts(this.env);
     }
     return this.dataProviderPortsPromise;
+  }
+
+  /**
+   * Issue #7221 (#6935 S7 pre-work): the trades port for this
+   * service instance — the D1 adapter when AGENT_DB is bound
+   * (resolved through the registered provider, exactly like
+   * dataProviderPorts above: this module is client-bundle
+   * reachable, so the D1 graph is never imported here), else
+   * the DO adapter over this instance's sync trades
+   * repository, else undefined (no persist — today's absence
+   * behaviour). Memoized per service instance. The fallback
+   * matters where no builder is registered: tests (which
+   * never load the worker entry) and any direct import — the
+   * registered builder is the production path (wrangler main
+   * is src/server.ts, so the registration runs in every
+   * isolate that loads the bundle, Worker and DO alike), and
+   * the fallback keeps the pre-move behaviour (the service
+   * used this.orm.trades whenever present) in the contexts
+   * that never register. The service never touches a D1 or
+   * DO binding directly — it talks only to the TradePort
+   * interface, so this code runs on any isolate.
+   */
+  private tradePortsPromise?: Promise<TradePort | undefined>;
+
+  private tradePorts(): Promise<TradePort | undefined> {
+    if (!this.tradePortsPromise) {
+      this.tradePortsPromise = buildRegisteredTradePorts(
+        this.env,
+        this.orm,
+      ).then(
+        (ports) =>
+          ports ??
+          (this.orm?.trades
+            ? new SyncTradePortAdapter(this.orm.trades)
+            : undefined),
+      );
+    }
+    return this.tradePortsPromise;
   }
 
   setScreenerUniverse(universe: ScreenedStockItem[]): void {
@@ -384,9 +424,12 @@ export class ETradeService {
   }
 
   /**
-   * Preview a proposed trade order and generate cryptographic Agent DID attestation
+   * Preview a proposed trade order and generate cryptographic Agent DID attestation.
+   * Async since #7221: the draft persists through the trades
+   * port (D1 home) — the persist failure still only warns, as
+   * before; the draft is returned either way.
    */
-  previewOrder(params: OrderPreviewParams): ETradeOrderDraft {
+  async previewOrder(params: OrderPreviewParams): Promise<ETradeOrderDraft> {
     const symbol = params.symbol.trim().toUpperCase();
     const action = (params.action || params.orderAction || "BUY") as "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
     const quote = this.getQuote(symbol);
@@ -462,9 +505,10 @@ export class ETradeService {
       placedAt: new Date().toISOString(),
     };
 
-    if (this.orm?.trades) {
+    const trades = await this.tradePorts();
+    if (trades) {
       try {
-        this.orm.trades.create({
+        await trades.create({
           id: orderId,
           sessionId,
           symbol,
@@ -516,14 +560,28 @@ export class ETradeService {
   }
 
   /**
-   * Retrieve active positions and portfolio balances (dynamic, data-driven from executed trades or broker)
+   * Retrieve active positions and portfolio balances (dynamic, data-driven from executed trades or broker).
+   * Async since #7221: the executed-trades aggregation reads
+   * the D1 home through the trades port, scoped by the
+   * caller's own identity set (sessionScopeWhere — the
+   * session key passed in, plus this service's login, which
+   * is the MCP session id in MCP contexts and the stamp of
+   * MCP-previewed drafts). No port → no executed trades →
+   * the unconnected account, as before.
    */
-  getPositions(): { account: ETradeAccount; positions: ETradePosition[] } {
+  async getPositions(
+    sessionId?: string,
+  ): Promise<{ account: ETradeAccount; positions: ETradePosition[] }> {
     const envConfig = resolveEnvironmentConfig(this.env);
 
     // If trades exist in ORM, aggregate open positions dynamically from confirmed executions
-    if (this.orm?.trades) {
-      const records = this.orm.trades.findMany({ where: { status: "executed" } });
+    const trades = await this.tradePorts();
+    if (trades) {
+      const records = await trades.findMany({
+        where: sessionScopeWhere(sessionId, this.userLogin, {
+          status: "executed",
+        }),
+      });
       if (records.length > 0) {
         const positionsMap = new Map<string, { quantity: number; costBasis: number; symbol: string }>();
         for (const r of records) {
@@ -601,10 +659,12 @@ export class ETradeService {
   }
 
   /**
-   * Retrieve broker accounts list
+   * Retrieve broker accounts list. Async since #7221 (it reads
+   * positions); the optional sessionId threads the caller's
+   * session key into the positions aggregation.
    */
-  getAccounts(): ETradeAccount[] {
-    return [this.getPositions().account];
+  async getAccounts(sessionId?: string): Promise<ETradeAccount[]> {
+    return [(await this.getPositions(sessionId)).account];
   }
 
   /**
@@ -736,12 +796,16 @@ export class ETradeService {
   /**
    * Real E*TRADE REST API: Fetch live portfolio positions with OAuth 1.0a
    */
-  async fetchPortfolioRemote(accountKey?: string, includeBalance: boolean = false): Promise<{ account: ETradeAccount; positions: ETradePosition[] }> {
+  async fetchPortfolioRemote(
+    accountKey?: string,
+    includeBalance: boolean = false,
+    sessionId?: string,
+  ): Promise<{ account: ETradeAccount; positions: ETradePosition[] }> {
     const res = await this.platform.getPositions(accountKey, includeBalance);
     if (res && res.account && res.account.accountId !== "unconnected") {
       return res;
     }
-    return this.getPositions();
+    return this.getPositions(sessionId);
   }
 
   /**

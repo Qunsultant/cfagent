@@ -448,8 +448,8 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
       assertNoFullIds(res);
     });
 
-    it("refuses binding intents in the sync executor (#923 pattern)", () => {
-      const res = executeNLQQuery(orm, sessionId, plan({ action: "binding_show", broker: "alpaca", mode: "paper" }), env);
+    it("refuses binding intents in the sync executor (#923 pattern)", async () => {
+      const res = await executeNLQQuery(orm, sessionId, plan({ action: "binding_show", broker: "alpaca", mode: "paper" }), env);
       expect(res.status).toBe("error");
       expect(res.summary).toContain("asynchronous NLQ executor");
     });

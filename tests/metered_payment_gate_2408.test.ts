@@ -16,8 +16,10 @@
  * - Served paid call → exactly one usage_event (category = paid
  *   service id, runId = receipt id, tier recorded). Refused calls
  *   (unpaid / failed / simulated / replayed) meter nothing.
- * - Meter failure → typed refusal, nothing served (x402 tx hash
- *   released, as on fulfill failure, so a retry can succeed).
+ * - D1 meter failure (unbound AGENT_DB or a failed D1 post) →
+ *   typed refusal, nothing served (x402 tx hash released, as on
+ *   fulfill failure, so a retry can succeed). A DO cache-write
+ *   failure never refuses: the D1 row is the record (#6935 S6 D9).
  * - Missing meter → typed refusal, nothing served: an unmetered
  *   paid serve through the gate is impossible after this slice.
  * - Tier: no resolver / resolver-null / unbound store → Free
@@ -50,6 +52,12 @@ import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalR
 import type { StoreTier } from "../src/data/commercialPorts";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import {
+  createD1UsageEventMirrorDb,
+  D1UsageEventMirrorAdapter,
+  ensureUsageEventMirrorSchema,
+} from "../src/data/d1UsageEventMirrorAdapter";
+import { MockD1Database } from "./mock-d1";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
 
 // #5609 (G-7): the gate takes its price as an argument — the caller
@@ -148,18 +156,34 @@ class FailOnceMeter extends CapturingMeter {
   }
 }
 
-function makeService(claimVerifier: X402ClaimVerifier = verifyingClaim, extraEnv: Record<string, unknown> = {}) {
+/**
+ * Issue #6935 (slice 6, D9) — the paid gates are D1-primary, so the
+ * harness binds a fresh D1 mirror store per service. Pass
+ * { unboundD1: true } to exercise the fail-closed leg (no AGENT_DB
+ * at all, as the old harness built by default).
+ */
+async function makeService(
+  claimVerifier: X402ClaimVerifier = verifyingClaim,
+  extraEnv: Record<string, unknown> = {},
+  opts: { unboundD1?: boolean } = {},
+) {
   const sql = new MockSqlStorage();
   const orm = new DatabaseORM(sql);
   orm.initializeSchema("trader_session_1");
+  const mockD1 = opts.unboundD1 ? undefined : new MockD1Database();
+  const adapter = mockD1
+    ? new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mockD1 as never))
+    : undefined;
+  if (adapter) await ensureUsageEventMirrorSchema(adapter.db);
   const env = {
     X402_NETWORK: "base-sepolia",
     X402_RECIPIENT_ADDRESS: RECIPIENT,
     X402_FACILITATOR_URL: "https://x402.org/facilitator",
+    ...(mockD1 ? { AGENT_DB: mockD1 } : {}),
     ...extraEnv,
   } as unknown as Env;
   const service = new ETradeAgenticPaymentService(orm, env, "trader_session_1", claimVerifier);
-  return { orm, service };
+  return { orm, service, adapter };
 }
 
 function paidRequest(service: ETradeAgenticPaymentService, tier: { resource: string; priceUSD: number }, txHash: string) {
@@ -252,7 +276,7 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
   const def = { ...TRADING_PAID_SERVICES.OPTIONS_SCREENER, priceUSD: OPTIONS_SCAN_PRICE };
 
   it("verified payment serves AND records exactly one usage_event", async () => {
-    const { service } = makeService();
+    const { service, adapter } = await makeService();
     const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ served: true });
     const res = await service.handleGatedEndpoint(
@@ -266,6 +290,10 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
     expect(res.status).toBe(200);
     expect(fulfill).toHaveBeenCalledTimes(1);
     expect(meter.rows).toHaveLength(1);
+    // Issue #6935 (slice 6, D9): the D1 row is the record; the DO
+    // row is the cache.
+    expect(await adapter!.listAll()).toHaveLength(1);
+    expect((await adapter!.listAll())[0].category).toBe("options_screener");
     expect(meter.rows[0].category).toBe("options_screener");
     expect(meter.rows[0].userLogin).toBe(payerScopeId(PAYER));
     expect(meter.rows[0].runId).toMatch(/^rcpt_x402_/);
@@ -275,7 +303,7 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
   });
 
   it("records the resolved tier on the usage_event (session traffic)", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const meter = new CapturingMeter();
     const req = paidRequest(service, def, nextTxHash());
     req.headers.set("x-user-login", "owner-login");
@@ -298,7 +326,7 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
   });
 
   it("unpaid request gets 402 and meters nothing", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ served: true });
     const res = await service.handleGatedEndpoint(
@@ -315,7 +343,7 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
   });
 
   it("replayed transaction is refused and meters only the first serve", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ served: true });
     const txHash = nextTxHash();
@@ -328,7 +356,7 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
   });
 
   it("missing meter refuses a verified payment with a typed error and serves nothing", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const fulfill = vi.fn().mockResolvedValue({ served: true });
     const txHash = nextTxHash();
     const refused = await service.handleGatedEndpoint(
@@ -356,9 +384,43 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
     expect(meter.rows).toHaveLength(1);
   });
 
-  it("meter failure refuses with a typed error, serves nothing, and releases the tx for retry", async () => {
-    const { service } = makeService();
+  it("a DO cache failure does not refuse a verified payment: D1 is the record", async () => {
+    const { service, adapter } = await makeService();
     const meter = new FailOnceMeter();
+    const fulfill = vi.fn().mockResolvedValue({ served: true });
+    const txHash = nextTxHash();
+    const served = await service.handleGatedEndpoint(
+      paidRequest(service, def, txHash),
+      def.resource,
+      def.priceUSD,
+      def.description,
+      fulfill,
+      meteredOptions(meter, def.id),
+    );
+    // Issue #6935 (slice 6, D9): the DO insert is cache
+    // maintenance now — its throw never refuses a verified,
+    // D1-metered payment. The tx hash stays claimed (the call
+    // served), so a retry with the same hash is a replay refusal.
+    expect(served.status).toBe(200);
+    expect(fulfill).toHaveBeenCalledTimes(1);
+    expect(meter.rows).toHaveLength(0);
+    expect(await adapter!.listAll()).toHaveLength(1);
+    const retry = await service.handleGatedEndpoint(
+      paidRequest(service, def, txHash),
+      def.resource,
+      def.priceUSD,
+      def.description,
+      fulfill,
+      meteredOptions(meter, def.id),
+    );
+    expect(retry.status).toBe(402);
+    expect(fulfill).toHaveBeenCalledTimes(1);
+    expect(await adapter!.listAll()).toHaveLength(1);
+  });
+
+  it("unbound D1 store refuses a verified payment with a typed error and serves nothing", async () => {
+    const { service } = await makeService(verifyingClaim, {}, { unboundD1: true });
+    const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ served: true });
     const txHash = nextTxHash();
     const refused = await service.handleGatedEndpoint(
@@ -370,11 +432,15 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
       meteredOptions(meter, def.id),
     );
     expect(refused.status).toBe(503);
+    // Fulfill runs BEFORE the meter post in the x402 flow, so the
+    // result was computed once — then discarded, never served.
     expect(fulfill).toHaveBeenCalledTimes(1);
     expect((await refused.json()) as any).toMatchObject({ error: "MeteringUnavailable" });
     expect(meter.rows).toHaveLength(0);
-    const retry = await service.handleGatedEndpoint(
-      paidRequest(service, def, txHash),
+    // The tx hash is released on the refusal, so a retry with a meter serves.
+    const { service: retryService, adapter } = await makeService();
+    const retry = await retryService.handleGatedEndpoint(
+      paidRequest(retryService, def, txHash),
       def.resource,
       def.priceUSD,
       def.description,
@@ -383,10 +449,11 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
     );
     expect(retry.status).toBe(200);
     expect(meter.rows).toHaveLength(1);
+    expect(await adapter!.listAll()).toHaveLength(1);
   });
 
   it("tier-store failure refuses with a typed error and serves nothing", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const meter = new CapturingMeter();
     const req = paidRequest(service, def, nextTxHash());
     req.headers.set("x-user-login", "owner-login");
@@ -408,7 +475,7 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
   });
 
   it("invalid tier value refuses with a typed error and serves nothing", async () => {
-    const { service } = makeService();
+    const { service } = await makeService();
     const meter = new CapturingMeter();
     const req = paidRequest(service, def, nextTxHash());
     req.headers.set("x-user-login", "owner-login");
@@ -431,22 +498,32 @@ describe("x402 branch: served calls are metered, refused calls are not (#2408)",
 describe("MPP branch: served calls are metered the same way (#2408)", () => {
   const def = { ...TRADING_PAID_SERVICES.OPTIONS_SCREENER, priceUSD: OPTIONS_SCAN_PRICE };
 
-  function mppService() {
+  async function mppService() {
     const sql = new MockSqlStorage();
     const orm = new DatabaseORM(sql);
     orm.initializeSchema("mpp_payer_test");
+    // Issue #6935 (slice 6, D9) — the MPP gate is D1-primary too.
+    const mockD1 = new MockD1Database();
+    const adapter = new D1UsageEventMirrorAdapter(
+      createD1UsageEventMirrorDb(mockD1 as never),
+    );
+    await ensureUsageEventMirrorSchema(adapter.db);
     const env = {
       X402_NETWORK: "base-sepolia",
       X402_RECIPIENT_ADDRESS: RECIPIENT,
       X402_FACILITATOR_URL: "https://x402.org/facilitator",
       MPP_SECRET_KEY: "test-mpp-secret-700",
+      AGENT_DB: mockD1,
     } as unknown as Env;
-    return new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, { payerBound: true });
+    return {
+      service: new ETradeAgenticPaymentService(orm, env, "gateway-instance-id", undefined, { payerBound: true }),
+      adapter,
+    };
   }
 
   it("verified MPP payment serves AND records exactly one usage_event", async () => {
     mppFake.source = `did:pkh:eip155:8453:${MPP_PAYER}`;
-    const service = mppService();
+    const { service, adapter } = await mppService();
     const meter = new CapturingMeter();
     const fulfill = vi.fn().mockResolvedValue({ data: "paid" });
     const res = await service.handleGatedEndpoint(
@@ -462,11 +539,13 @@ describe("MPP branch: served calls are metered the same way (#2408)", () => {
     expect(meter.rows).toHaveLength(1);
     expect(meter.rows[0].category).toBe("options_screener");
     expect(meter.rows[0].userLogin).toBe(payerScopeId(MPP_PAYER));
+    expect(await adapter.listAll()).toHaveLength(1);
+    expect((await adapter.listAll())[0].category).toBe("options_screener");
   });
 
   it("MPP payment without a meter is refused and serves nothing", async () => {
     mppFake.source = `did:pkh:eip155:8453:${MPP_PAYER}`;
-    const service = mppService();
+    const { service } = await mppService();
     const fulfill = vi.fn().mockResolvedValue({ data: "paid" });
     const res = await service.handleGatedEndpoint(
       new Request(`https://agent.test${def.resource}`, { method: "GET", headers: { Authorization: 'Payment id="cred-700"' } }),

@@ -33,7 +33,7 @@ type Row = Record<string, unknown>;
 
 function makeStore(initial: Row[] = []) {
   const rows = new Map<string, Row>();
-  for (const r of initial) rows.set(r.id as string, { ...r });
+  for (const r of initial) rows.set(r.id as string, { sessionId: "alice", ...r });
   return {
     rows,
     trades: {
@@ -49,6 +49,16 @@ function makeStore(initial: Row[] = []) {
         return next;
       },
       findById: (id: string) => rows.get(id) ?? null,
+      findOne: (where: Record<string, unknown>) =>
+        [...rows.values()].find((row) =>
+          Object.entries(where).every(([key, value]) =>
+            key === "$or"
+              ? (value as Array<Record<string, unknown>>).some((branch) =>
+                  Object.entries(branch).every(([field, expected]) => row[field] === expected),
+                )
+              : row[key] === value,
+          ),
+        ) ?? null,
       findMany: () => [...rows.values()],
     },
   };
@@ -75,7 +85,7 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteDeps =>
  * D1 (AGENT_DB) store with alice's Alpaca paper stock account bound.
  */
 async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteDeps> {
-  const env = { AGENT_DB: new MockD1Database() } as never;
+  const env = { AGENT_DB: new MockD1Database(), TRADES_D1_ENABLED: "false" } as never;
   await upsertAccountBinding(env as never, "alice", {
     broker: "alpaca",
     mode: "paper",

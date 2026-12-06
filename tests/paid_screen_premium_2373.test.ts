@@ -50,14 +50,16 @@ import { createCanonicalReportStorePorts } from "../src/data/createCanonicalRepo
 import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalReportStorePorts";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
+import { createCommercialAdapter, ensureCommercialSchema } from "../src/data/createCommercialPorts";
+import { createSubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/createSubscriptionPorts";
 import type { Env, X402PaymentProof } from "../src/types";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import { APPROVED_PREMIUM_PRICES, approvedPremiumCatalogue } from "./premiumPriceCatalogueFixture";
 
 // #5609 (G-7): the premium routes resolve their price from the
-// catalogue (getApprovedPremiumPrice). This suite binds no D1, so
-// the catalogue resolves from the approved in-memory fixture —
-// the real port semantics, with the binding stubbed, never the price.
+// approved in-memory catalogue fixture. Paid metering still binds D1:
+// the D1 usage-event mirror is the authoritative record (#6935).
 const STOCK_SIGNALS_PRICE = APPROVED_PREMIUM_PRICES["stock-signals"];
 
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
@@ -199,7 +201,17 @@ interface Harness {
   meterRows: (userLogin: string) => Array<{ id: string; userLogin: string; runId: string; category: string; createdAt: string }>;
 }
 
-function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: string } = {}): Harness {
+async function createPaymentD1(): Promise<MockD1Database> {
+  const d1 = new MockD1Database();
+  const commercial = createCommercialAdapter({ AGENT_DB: d1 });
+  const subscriptions = createSubscriptionAdapter({ AGENT_DB: d1 });
+  if (!commercial || !subscriptions) throw new Error("test D1 binding was not created");
+  await ensureCommercialSchema(commercial.db);
+  await ensureSubscriptionSchema(subscriptions.db);
+  return d1;
+}
+
+async function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: string } = {}): Promise<Harness> {
   const meterSql = new MockSqlStorage();
   const ormSql = new MockSqlStorage();
   const orm = new DatabaseORM(ormSql);
@@ -214,6 +226,7 @@ function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: string } = 
   });
   const persist = vi.fn().mockResolvedValue(undefined);
   const env = {
+    AGENT_DB: await createPaymentD1(),
     X402_NETWORK: "base-sepolia",
     X402_RECIPIENT_ADDRESS: RECIPIENT,
     X402_FACILITATOR_URL: "https://x402.org/facilitator",
@@ -365,7 +378,7 @@ for (const flagOn of [true, false]) {
   // against a stored serving provider.
   describe(`real stock-signals handler, monetization flag ${flagOn ? "ON" : "OFF"} (#2373 Slice B)`, () => {
     it("unpaid async request -> 402, nothing served, no meter row", async () => {
-      const h = makeHarness(flagOn);
+      const h = await makeHarness(flagOn);
       const res = await callStockSignals(
         h,
         stockSignalsRequest({ method: "POST", body: { symbols: ["NVDA"], async: true } }),
@@ -380,7 +393,7 @@ for (const flagOn of [true, false]) {
     });
 
     it("unpaid sync request -> 402, nothing served", async () => {
-      const h = makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
+      const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const res = await callStockSignals(
         h,
         stockSignalsRequest({ method: "GET", query: "?symbols=NVDA" }),
@@ -392,7 +405,7 @@ for (const flagOn of [true, false]) {
     });
 
     it("verified x402 session traffic, sync branch -> served + metered under the login", async () => {
-      const h = makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
+      const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "GET",
         query: "?symbols=NVDA",
@@ -417,7 +430,7 @@ for (const flagOn of [true, false]) {
 
     it("verified x402 session traffic, async branch -> workflow handle served, sync engine not run", async () => {
       workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
-      const h = makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
+      const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "POST",
         body: { symbols: ["NVDA"], async: true },
@@ -436,7 +449,7 @@ for (const flagOn of [true, false]) {
     });
 
     it("verified x402 anonymous traffic (no login), sync branch -> served via the payer scope, not the gateway identity", async () => {
-      const h = makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
+      const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "GET",
         query: "?symbols=NVDA",
@@ -455,7 +468,7 @@ for (const flagOn of [true, false]) {
 
     it("verified x402 anonymous traffic (no login), async branch -> workflow handle served via the payer scope", async () => {
       workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
-      const h = makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
+      const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "POST",
         body: { symbols: ["NVDA"], async: true },
@@ -472,7 +485,7 @@ for (const flagOn of [true, false]) {
 
     it("verified MPP anonymous traffic (no login), sync branch -> served via the verified MPP payer scope", async () => {
       mppFake.source = `did:pkh:eip155:1:${MPP_PAYER}`;
-      const h = makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
+      const h = await makeHarness(flagOn, { tenantDataProviderId: "yahoo" });
       const req = stockSignalsRequest({
         method: "GET",
         query: "?symbols=NVDA",
@@ -496,6 +509,7 @@ describe("stock-signals gate: tier never waives payment (#2373 Slice B)", () => 
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema("trader_session_1");
     const env = {
+      AGENT_DB: new MockD1Database(),
       X402_NETWORK: "base-sepolia",
       X402_RECIPIENT_ADDRESS: RECIPIENT,
       X402_FACILITATOR_URL: "https://x402.org/facilitator",
@@ -602,7 +616,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   }
 
   it("stored provider yahoo + sync → served with provider yahoo", async () => {
-    const h = makeHarness(true, { tenantDataProviderId: "yahoo" });
+    const h = await makeHarness(true, { tenantDataProviderId: "yahoo" });
     const req = stockSignalsRequest({
       method: "GET",
       query: "?symbols=NVDA",
@@ -616,7 +630,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
 
   it("stored provider yahoo + async → workflow command carries provider yahoo", async () => {
     workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
-    const h = makeHarness(true, { tenantDataProviderId: "yahoo" });
+    const h = await makeHarness(true, { tenantDataProviderId: "yahoo" });
     const req = stockSignalsRequest({
       method: "POST",
       body: { symbols: ["NVDA"], async: true },
@@ -629,7 +643,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   });
 
   it("stored provider etrade + sync → served with the provider OMITTED (engine default)", async () => {
-    const h = makeHarness(true, { tenantDataProviderId: "etrade" });
+    const h = await makeHarness(true, { tenantDataProviderId: "etrade" });
     const req = stockSignalsRequest({
       method: "GET",
       query: "?symbols=NVDA",
@@ -643,7 +657,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
 
   it("stored provider etrade + async → workflow command omits the provider", async () => {
     workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
-    const h = makeHarness(true, { tenantDataProviderId: "etrade" });
+    const h = await makeHarness(true, { tenantDataProviderId: "etrade" });
     const req = stockSignalsRequest({
       method: "POST",
       body: { symbols: ["NVDA"], async: true },
@@ -655,7 +669,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   });
 
   it("no provider stored + sync → refused outright, no screen run (#4431)", async () => {
-    const h = makeHarness(true);
+    const h = await makeHarness(true);
     const req = stockSignalsRequest({
       method: "GET",
       query: "?symbols=NVDA",
@@ -672,7 +686,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
   });
 
   it("stored provider public + sync → plain refusal, no screen run, no fallback", async () => {
-    const h = makeHarness(true, { tenantDataProviderId: "public" });
+    const h = await makeHarness(true, { tenantDataProviderId: "public" });
     const req = stockSignalsRequest({
       method: "GET",
       query: "?symbols=NVDA",
@@ -688,7 +702,7 @@ describe("stock-signals fulfilment provider resolution (#2373 S1b, F9)", () => {
 
   it("stored provider public + async → plain refusal, no workflow started", async () => {
     workflowFake.handle = { jobId: "job_symbols_test", workflowId: "wf_test", statusUrl: "/api/jobs/job_symbols_test" };
-    const h = makeHarness(true, { tenantDataProviderId: "public" });
+    const h = await makeHarness(true, { tenantDataProviderId: "public" });
     const req = stockSignalsRequest({
       method: "POST",
       body: { symbols: ["NVDA"], async: true },

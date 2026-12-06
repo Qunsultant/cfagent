@@ -121,25 +121,23 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
     vi.restoreAllMocks();
   });
 
-  it("a LIMIT draft with no user limit and no live quote is refused and creates no draft record", () => {
+  it("a LIMIT draft with no user limit and no live quote is refused and creates no draft record", async () => {
     const quote = etrade.getQuote("AAPL");
     expect(quote.lastPrice).toBeGreaterThan(0);
     expect(quote.quoteStatus).not.toBe("REALTIME");
 
-    expect(() =>
-      etrade.previewOrder({
+    await expect(etrade.previewOrder({
         sessionId: "trader_session_001",
         symbol: "AAPL",
         orderAction: "BUY",
         quantity: 10,
         orderType: "LIMIT",
-      }),
-    ).toThrow(/no limit price was supplied|ask.*limit|provide a limit price/i);
+      })).rejects.toThrow(/no limit price was supplied|ask.*limit|provide a limit price/i);
     expect(orm.trades.findMany({ where: { symbol: "AAPL" } })).toHaveLength(0);
   });
 
-  it("a LIMIT draft with a user-supplied limit is created with user price provenance", () => {
-    const draft = etrade.previewOrder({
+  it("a LIMIT draft with a user-supplied limit is created with user price provenance", async () => {
+    const draft = await etrade.previewOrder({
       sessionId: "trader_session_001",
       symbol: "AAPL",
       orderAction: "BUY",
@@ -155,8 +153,8 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
     expect(saved?.priceSourceJson).toBe(JSON.stringify({ kind: "user" }));
   });
 
-  it("a MARKET draft carries price provenance (estimated in the sandbox test env)", () => {
-    const draft = etrade.previewOrder({
+  it("a MARKET draft carries price provenance (estimated in the sandbox test env)", async () => {
+    const draft = await etrade.previewOrder({
       sessionId: "trader_session_001",
       symbol: "AAPL",
       orderAction: "BUY",

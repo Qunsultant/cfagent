@@ -141,6 +141,45 @@ export const agentSynthesizedSource = sqliteTable(
 );
 
 /**
+ * Issue #7221 (#6935 S7 pre-work) — the trade drafts on D1.
+ * Column names match migration 0111 exactly; the test pins the two
+ * together. The table mirrors the DO `mas_trades` table
+ * column-for-column (no rows are copied — D1 starts empty).
+ * `price_source` holds the JSON-encoded price provenance
+ * (the *Json idiom — the repository binds values directly, so an
+ * object field would fail on real SQLite); decode with
+ * decodeOrderPriceSource. Tenancy key is `session_id`.
+ */
+export const masTrades = sqliteTable("mas_trades", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  symbol: text("symbol").notNull(),
+  action: text("action").notNull(),
+  orderType: text("order_type").notNull(),
+  quantity: real("quantity").notNull(),
+  price: real("price").notNull(),
+  totalValue: real("total_value").notNull(),
+  status: text("status").notNull(),
+  orderRef: text("order_ref"),
+  proposerDid: text("proposer_did").notNull(),
+  authorizerDid: text("authorizer_did"),
+  proofSignature: text("proof_signature").notNull(),
+  previewNotes: text("preview_notes"),
+  expirationScheduleId: text("expiration_schedule_id"),
+  broker: text("broker"),
+  priceSource: text("price_source"),
+  mode: text("mode"),
+  stopPrice: real("stop_price"),
+  timeInForce: text("time_in_force"),
+  accountId: text("account_id"),
+  accountType: text("account_type"),
+  bindingScope: text("binding_scope"),
+  bindingSource: text("binding_source"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/**
  * Issue #6503 — the one unified schedule store, now D1-resident.
  * Column names match migration 0092 exactly; the test pins the two
  * together. The table mirrors the DO `unified_schedules` table

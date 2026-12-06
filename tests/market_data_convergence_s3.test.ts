@@ -49,9 +49,8 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 // #5609 (G-7): the premium routes resolve their price from the
-// catalogue (getApprovedPremiumPrice). This suite binds no D1, so
-// the catalogue resolves from the approved in-memory fixture —
-// the real port semantics, with the binding stubbed, never the price.
+// approved in-memory catalogue fixture. Paid metering also binds D1
+// for the authoritative usage-event mirror (#6935).
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
@@ -401,6 +400,7 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
     const orm = new DatabaseORM(sql as any);
     (orm as any).initializeSchema("s3_test");
     const env = {
+      AGENT_DB: new MockD1Database(),
       X402_NETWORK: "base-sepolia",
       X402_RECIPIENT_ADDRESS: "0x71C8363837918a211797E3c76A8B3C4258759550",
       X402_FACILITATOR_URL: "https://x402.org/facilitator",

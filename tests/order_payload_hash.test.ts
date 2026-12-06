@@ -95,8 +95,9 @@ describe("Issue #1703 — order payload version", () => {
 
   it("orders list handler attaches the server-computed version (source pin)", () => {
     const routes = readFileSync("src/server/routes/handlers/etradeBroker.ts", "utf8");
-    expect(routes).toContain("payloadHash: await orderPayloadHash(trade)");
+    expect(routes).toContain("handleEtradeOrderHistory(deps, request, sessionId)");
     const orders = readFileSync("src/server/routes/handlers/etradeBrokerOrders.ts", "utf8");
+    expect(orders).toContain("payloadHash: await orderPayloadHash(trade)");
     expect(orders).toContain("payloadHash: previewPayloadHash");
     expect(orders).toContain("payloadHash: executedPayloadHash");
   });

@@ -25,6 +25,7 @@ import type { AutopilotRouteDeps } from "./autopilot";
 // #4654/#4656: draft→placement terms, shared with the neutral route.
 import { deriveOrderExecutionTerms } from "./orderExecutionTerms";
 import { markDraftCancelledIfPresent } from "./brokerOrders";
+import { createTradePorts } from "../../../data/createTradePorts";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { generateHedgeProposals } from "../../../services/hedgeProposals";
 import { normalizeBundleCandidates } from "../../../services/recommendationBundle";
@@ -61,6 +62,7 @@ import {
   completeEtradeOrderPreview,
   completeEtradeOrderExecution,
   completeEtradeOrderRejection,
+  handleEtradeOrderHistory,
 } from "./etradeBrokerOrders";
 import {
   handleTradingSetupCatalog,
@@ -429,7 +431,7 @@ export async function handleEtradeBrokerRoutes(
         if (optionLegs && optionLegs.length > 0) {
           return Response.json({ error: "Local preview rejects option legs; use broker preview." }, { status: 400 });
         }
-        return Response.json(etradePreviewLocal({ etrade, symbol, orderAction, quantity, orderType, limitPrice, stopPrice, sessionId }));
+        return Response.json(await etradePreviewLocal({ etrade, symbol, orderAction, quantity, orderType, limitPrice, stopPrice, sessionId }));
       }
       const preview = await etrade.previewOrderRemote({
         assetClass,
@@ -472,7 +474,7 @@ export async function handleEtradeBrokerRoutes(
       // #1726 E04: shared gate.
       let existingRecord: any;
       try {
-        existingRecord = checkEtradeExecuteGate(deps.getOrm?.() as DatabaseORM, { orderId, authorizerDid: userDid });
+        existingRecord = await checkEtradeExecuteGate(createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw }), { orderId, authorizerDid: userDid, sessionId, login: userLogin });
       } catch (gateErr) {
         const gateResponse = etradeGateErrorResponse(gateErr);
         if (gateResponse) return gateResponse;
@@ -550,9 +552,9 @@ export async function handleEtradeBrokerRoutes(
       const positionsMode = etradeModeFromSection(universal, deps, "positions", url.searchParams.get("mode"), "rest");
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       if (positionsMode === "mcp") {
-        return Response.json(await etradePositionsMcpEnvelope(etrade));
+        return Response.json(await etradePositionsMcpEnvelope(etrade, sessionId));
       }
-      return Response.json(await getPositionsWithCodedError(etrade));
+      return Response.json(await getPositionsWithCodedError(etrade, sessionId));
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch positions" }, { status: 500 });
     }
@@ -635,7 +637,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const { generateRepairProposals } = await import("../../../services/repairProposals");
-      const repairAnalysis = await generateRepairProposals(etrade).catch(() => null);
+      const repairAnalysis = await generateRepairProposals(etrade, sessionId).catch(() => null);
 
       // C5 (#1361): completion lives in etradeBrokerBundle (the #995
       // split pattern) so this file stays under the #359 50 KB target.
@@ -697,7 +699,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const { generateRepairProposals } = await import("../../../services/repairProposals");
-      const analysis = await generateRepairProposals(etrade);
+      const analysis = await generateRepairProposals(etrade, sessionId);
       return Response.json(analysis);
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to generate repair proposals" }, { status: 500 });
@@ -706,20 +708,7 @@ export async function handleEtradeBrokerRoutes(
 
   // Order History & Trade Audit Ledger
   if (path.endsWith("/etrade/orders") && request.method === "GET") {
-    try {
-      const orm = deps.getOrm?.() as DatabaseORM;
-      const trades = orm.trades.findMany({ orderBy: "created_at DESC", limit: 50 });
-      // Issue #1703 (A3-a): each listed draft carries its payload
-      // version, computed server-side from the stored fields — the same
-      // fields execution reads — so the approval card shows exactly
-      // what will execute. Existing fields pass through untouched.
-      const tradesWithVersions = await Promise.all(
-        trades.map(async (trade: any) => ({ ...trade, payloadHash: await orderPayloadHash(trade) }))
-      );
-      return Response.json({ count: tradesWithVersions.length, trades: tradesWithVersions });
-    } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to fetch order history" }, { status: 500 });
-    }
+    return handleEtradeOrderHistory(deps, request, sessionId);
   }
 
   // Real E*TRADE REST API: Remote Orders on Exchange
@@ -759,7 +748,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const result = await etrade.cancelOrderRemote(orderId);
-      if (result.success) markDraftCancelledIfPresent(deps, orderId);
+      if (result.success) await markDraftCancelledIfPresent(createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw }), orderId);
       deps.audit("etrade.order_cancelled", "trading", { orderId, success: result.success });
       return Response.json(result, { status: result.success ? 200 : 400 });
     } catch (err) {

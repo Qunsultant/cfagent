@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 643 fails;
+ *  - the resolver definition total above its baselined 644 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -630,6 +630,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/staleAsyncJobReap.ts", "resolveStaleRunningReapMs", "standalone", 1, "CANONICAL"],
   ["src/config/staleAsyncJobReap.ts", "resolveStaleSweepBatchLimit", "standalone", 1, "CANONICAL"],
   ["src/config/stuckRunAlert.ts", "resolveStuckRunAlertThresholdMs", "standalone", 1, "CANONICAL"],
+  ["src/config/tradesInMemoryMode.ts", "resolveTradesInMemoryEnabled", "standalone", 1, "CANONICAL"],
   ["src/config/turnStepTimeout.ts", "resolveTurnStepTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveJobSubset", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveProviderDataset", "standalone", 1, "CANONICAL"],
@@ -1500,11 +1501,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #6115 moves 639 → 641 with TWO new rows (`resolveD1ForeignKeysKey`, the FK gate-memo
     //  key, + `resolveIssuerTenant`, the referral-issuer tenant resolver).
     //  #7146 moves 641 → 642 with ONE new row (`resolveScreenerRowBody`, the D1 read-back adapter).
-    //  Merged 639 → 643 (main +3, #7174 +1).
-    //  #5781 moves 643 → 644 with ONE new row (`resolveStepExecutionConfig`, the platform-wide per-step config resolver replacing the payment-only mapping).
-    //  Implied copies at the seeded total: 644 − 318 = 326 … 644 − 283 = 361
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(326);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(361);
+    //  Merged 639 → 643 (main +3, #7174 +1); #7221 adds ONE new row
+    //  (`resolveTradesInMemoryEnabled`, the trades in-memory mode resolver), for 644.
+    //  #5781 moves 644 → 645 with ONE new row (`resolveStepExecutionConfig`, the platform-wide per-step config resolver replacing the payment-only mapping).
+    //  Implied copies at the seeded total: 645 − 318 = 327 … 645 − 283 = 362
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(327);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(362);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1565,12 +1567,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(644);
+    expect(baselineTotal).toBe(645);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(610); // #5781: + resolveStepExecutionConfig
+    expect(byKind.get("standalone")).toBe(611); // #7221 + #5781 rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

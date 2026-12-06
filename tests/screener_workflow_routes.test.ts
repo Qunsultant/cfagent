@@ -199,7 +199,7 @@ describe("market-data screen async path", () => {
       { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       throwingAgent,
     );
-    const url = new URL("https://x/market-data/screen?universe=TECH&async=1");
+    const url = new URL("https://x/market-data/screen?universe=NASDAQ100&async=1");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
     const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(202);
@@ -213,7 +213,7 @@ describe("market-data screen async path", () => {
       { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       {},
     );
-    const url = new URL("https://x/market-data/screen?universe=TECH");
+    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
     const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(200);

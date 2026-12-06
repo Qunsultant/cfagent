@@ -1368,13 +1368,16 @@ export class ResearchAgent extends PortThink {
           "../services/accountTenant"
         );
         const tenantId = await resolveAccountTenantId(this.env, login);
-        recordUsageEvent(this.ctx.storage.sql, {
+        // Issue #6935 (slice 6, D9) — pass env so the D1 post runs
+        // first (the row is the record), and the source instance
+        // so the mirror row names its origin.
+        await recordUsageEvent(this.ctx.storage.sql, {
           userLogin: login,
           runId,
           category: "research_evaluation",
           detail: { ideas: evaluation.ideas.length },
           tenantId,
-        });
+        }, this.env, `research:${login}`);
       } catch {
         // Metering is advisory.
       }

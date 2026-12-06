@@ -102,7 +102,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
       expect(res.note).toContain("starting credit");
     });
 
-    it("NLQ wallet_status summary and rows disclose the simulated balance", () => {
+    it("NLQ wallet_status summary and rows disclose the simulated balance", async () => {
       const plan = {
         domain: "agentic_payments" as const,
         operation: "list" as const,
@@ -112,7 +112,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
         since: null,
         limit: 1,
       };
-      const result: any = executeNLQQuery(orm, "session_trader", plan, mockEnv);
+      const result: any = await executeNLQQuery(orm, "session_trader", plan, mockEnv);
       expect(result.summary).toContain("SIMULATED local-ledger balance");
       expect(result.summary).toContain("$50.00 local starting credit");
       expect(result.summary).toContain("not an on-chain wallet balance");

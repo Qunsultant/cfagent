@@ -737,7 +737,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       // executeNLQQueryAsync with an injected NLQSchedulingPort
       // (covered in tests/nlq_scheduling.test.ts).
       const createPlan = await planNLQ(env, "remind me to check AAPL in 10 minutes");
-      const createResult = executeNLQQuery(orm, sessionId, createPlan, env);
+      const createResult = await executeNLQQuery(orm, sessionId, createPlan, env);
 
       expect(createResult.domain).toBe("scheduling");
       expect(createResult.status).toBe("error");
@@ -746,13 +746,13 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       expect(createResult.summary).toContain("executeNLQQueryAsync");
 
       const listPlan = await planNLQ(env, "list all scheduled tasks");
-      const listResult = executeNLQQuery(orm, sessionId, listPlan, env);
+      const listResult = await executeNLQQuery(orm, sessionId, listPlan, env);
 
       expect(listResult.status).toBe("error");
       expect(listResult.rows).toEqual([]);
 
       const cancelPlan = await planNLQ(env, "cancel schedule sched_delayed_test");
-      const cancelResult = executeNLQQuery(orm, sessionId, cancelPlan, env);
+      const cancelResult = await executeNLQQuery(orm, sessionId, cancelPlan, env);
 
       expect(cancelResult.status).toBe("error");
       expect(cancelResult.summary).not.toContain("cancelled successfully");

@@ -8,6 +8,8 @@
  */
 
 import type { AgentContext } from "agents";
+import { createTradePorts } from "../../data/createTradePorts";
+import { sessionScopeWhere } from "../../data/tradePorts";
 import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
 import type { DatabaseORM } from "../../orm";
 import type { AgentName, Env } from "../../types";
@@ -202,24 +204,38 @@ export async function fetchBrokerBalanceSnapshot(
  * Net open exposure for a symbol from the executed trade ledger. A canonical
  * live-book feed is a follow-up; until then this is the book view available
  * server-side, and a null result makes the envelope fail closed.
+ *
+ * Async since #7221: the ledger reads the D1 home through the
+ * trades port (agent code resolves the composition root
+ * directly — createTradePorts — the DO isolate may not have
+ * run the server.ts registration), scoped by the caller's own
+ * identity set (sessionScopeWhere: the session key and the
+ * login). No port → null, exactly as a missing trades handle
+ * returned null before.
  */
-export function openNotionalForSymbol(
+export async function openNotionalForSymbol(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AutopilotDeps,
   symbol: string,
-): number | null {
+  sessionId: string,
+  userLogin: string,
+): Promise<number | null> {
   void execution;
   void universal;
   try {
-    const trades = deps.getOrm().trades?.findMany({}) as Array<Record<string, any>> | undefined;
+    const trades = await createTradePorts(deps.env, deps.getOrm());
     if (!trades) return null;
     const target = symbol.toUpperCase();
+    const rows = await trades.findMany({
+      where: sessionScopeWhere(sessionId, userLogin, {
+        symbol: target,
+        status: "executed",
+      }),
+    });
     let net = 0;
-    for (const t of trades) {
-      if (String(t.symbol || "").toUpperCase() !== target) continue;
-      if (String(t.status || "") !== "executed") continue;
+    for (const t of rows) {
       const qty = Number(t.quantity) || 0;
       const price = Number(t.price) || 0;
       net += String(t.action || "").toUpperCase().startsWith("SELL") ? -qty * price : qty * price;
@@ -263,7 +279,7 @@ export async function evaluateAndRecordAutopilotVerdict(
     asOf: new Date().toISOString(),
   });
   // Overlay the per-symbol exposure a balance payload cannot express.
-  accountState.positionNotionalForSymbol = openNotionalForSymbol(execution, universal, deps, params.intent.symbol);
+  accountState.positionNotionalForSymbol = await openNotionalForSymbol(execution, universal, deps, params.intent.symbol, params.sessionId, params.userLogin);
 
   const verdict = evaluatePolicy({
     intent: params.intent,

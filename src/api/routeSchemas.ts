@@ -41,6 +41,7 @@
  */
 import { z } from "zod";
 import { zodSchemaToJsonSchema } from "./commercialSchemas";
+import { screenerUniverseSpellings } from "../config/vocabulary";
 
 /** The zod safe-integer bounds `z.number().int()` emits (stripped). */
 const ZOD_INT_MIN = -9007199254740991;
@@ -154,7 +155,11 @@ const StockScreenRequestSchema = z
     sector: z.string().describe("Sector filter (ALL when absent).").optional(),
     search: z.string().describe("Symbol/name search text.").optional(),
     universe: z
-      .enum(["NASDAQ100", "SP500", "SP100", "RUSSELL2000", "TECH", "ETF", "LEV_ETF", "ALL"])
+      // Issue #6683: the enum is derived from the whole-set vocabulary's
+      // screener universes (#5515), so the API can never drift from the
+      // picker again. TECH is absent — it is a sector
+      // (`sector-information-technology`), not a universe.
+      .enum(screenerUniverseSpellings() as [string, ...string[]])
       .describe("Universe to screen; ALL shards across universes.")
       .optional(),
     minPrice: z.number().optional(),

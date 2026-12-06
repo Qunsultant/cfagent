@@ -25,7 +25,7 @@ type Row = Record<string, unknown>;
 
 function makeStore(initial: Row[] = []) {
   const rows = new Map<string, Row>();
-  for (const r of initial) rows.set(r.id as string, { ...r });
+  for (const r of initial) rows.set(r.id as string, { sessionId: "alice", ...r });
   return {
     rows,
     trades: {
@@ -41,6 +41,16 @@ function makeStore(initial: Row[] = []) {
         return next;
       },
       findById: (id: string) => rows.get(id) ?? null,
+      findOne: (where: Record<string, unknown>) =>
+        [...rows.values()].find((row) =>
+          Object.entries(where).every(([key, value]) =>
+            key === "$or"
+              ? (value as Array<Record<string, unknown>>).some((branch) =>
+                  Object.entries(branch).every(([field, expected]) => row[field] === expected),
+                )
+              : row[key] === value,
+          ),
+        ) ?? null,
       findMany: () => [...rows.values()],
     },
   };
@@ -69,7 +79,9 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteDeps =>
  * Tests that assert a refusal use the unbound baseCtx instead.
  */
 async function boundCtx(store: ReturnType<typeof makeStore>): Promise<BrokerOrderRouteDeps> {
-  const env = { AGENT_DB: new MockD1Database() } as any;
+  // These route tests pin the broker/order contract through the DO port;
+  // the dedicated #7221 suite covers the D1 trade adapter itself.
+  const env = { AGENT_DB: new MockD1Database(), TRADES_D1_ENABLED: "false" } as any;
   for (const binding of [
     { broker: "alpaca", mode: "paper", accountType: "stock", scope: "tenant", accountId: "PA-900" },
     { broker: "alpaca", mode: "live", accountType: "stock", scope: "tenant", accountId: "PA-900" },

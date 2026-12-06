@@ -374,7 +374,6 @@
       },
       "universes": {
         "defaultMaxSymbols": {
-          "TECH": 50,
           "NASDAQ100": 100,
           "SP100": 100,
           "SP500": 500,

@@ -86,8 +86,8 @@ export async function sizeCandidateForPortfolio(
  * it carries the coded message, never the raw lastError string.
  * The 200 envelope shape is unchanged.
  */
-export async function getPositionsWithCodedError(etrade: ETradeService) {
-  const holdings = await etrade.fetchPortfolioRemote(undefined, true);
+export async function getPositionsWithCodedError(etrade: ETradeService, sessionId?: string) {
+  const holdings = await etrade.fetchPortfolioRemote(undefined, true, sessionId);
   const codedError =
     holdings.account.accountId === "unconnected"
       ? codedBrokerMessage(etrade, "positions")
