@@ -78,7 +78,6 @@ import {
   runComparePanelViaPipeline,
   runManualPanelViaPipeline,
 } from "../../../workflows/manualPanelScreen";
-import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
 import { buildComparisonQuestion, kernelSnapshotFromDataSnapshot, listComparisonOutcomes, type ProductionComparisonDeps } from "../../../services/comparisonRunner";
 import { runPanelComparison } from "../../../services/comparisonHostDispatch";
 import { getSymbolEventCalendar, toEventCalendarInfo } from "../../../services/eventCalendar";
@@ -524,8 +523,6 @@ export async function handleEtradeOptionsRoutes(
           riskProfile: body.riskProfile,
           alternatives: body.alternatives,
           dataAgent: new OptionsDataAgent(new DynamicOptionsScreener(etrade.client, undefined, await etrade.getUniverseDeps?.(deps.agentCtx?.storage))),
-          storage: deps.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
-          getSql: deps.agentCtx?.storage?.sql ? () => deps.agentCtx!.storage.sql : undefined,
           // Issue #6101: thread deps.env so the engine run record lands in D1 — without it
           // the settlement gets the fail-closed unbound recorder and the route answers 500.
           env: deps.env,
@@ -739,8 +736,6 @@ export async function handleEtradeOptionsRoutes(
           riskProfile: parsedDiscovery.value.riskProfile,
           alternatives: parsedDiscovery.value.alternatives,
           dataAgent,
-          storage: deps.agentCtx?.storage as unknown as OptionsStageStorage | undefined,
-          getSql: deps.agentCtx?.storage?.sql ? () => deps.agentCtx!.storage.sql : undefined,
           env: deps.env,
           queue: deps.env.SCREENER_EVENTS ?? null,
         });

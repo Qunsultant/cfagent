@@ -2809,7 +2809,9 @@ const BASELINE: Array<[string, string, number]> = [
   // #7126 INTEGRATION: migration 0105's catalogue comment names
   // the full broker key (etrade/ibkr/public) — the credential
   // table's id shape. 4 -> 5.
-  ["src/data/schemaComponent/d1Catalogue.ts", "etrade", 5],
+  // #6116: migration 0113 moves mas_iv_history's existing broker
+  // default into the D1 catalogue; it remains data-bearing schema.
+  ["src/data/schemaComponent/d1Catalogue.ts", "etrade", 6],
   ["src/data/schemaComponent/d1Catalogue.ts", "interactive brokers / ibkr", 1],
   // #4441 HISTORICAL/INTEGRATION: the measured autopilot-capabilities
   // inventory names the broker integrations it measured (E*TRADE,

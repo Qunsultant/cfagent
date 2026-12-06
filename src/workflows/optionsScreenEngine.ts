@@ -15,15 +15,11 @@
  * definition + instance rows accumulate one per run (the same order as run
  * records); a retention/reaper for one-shot job definitions is a follow-up.
  *
- * Engine stores: legs WITH a Durable Object SQL handle (the manual route,
- * the unified route, the manual panel when getSql is present, the shard
- * executor) run over that SQL — the run record is durable in the caller's
- * DO. Legs WITHOUT one (the strategy service, the NLQ legs, the goal leg,
- * the scheduled scan) run over in-memory engine stores: the #4069
- * accepted-absent discipline — the durable record for those runs is the
- * canonical write + downstream record, and the engine run record is
- * run-duration only. The caller chooses explicitly; there is no silent
- * fallback to in-memory.
+ * Persistent engine state is shared through AGENT_DB: job definitions,
+ * instances, stage artifacts, and run records all use D1 regardless of
+ * which workflow entry point dispatched the run. In-memory stores remain
+ * an explicit option for ephemeral runs and tests; runtime composition
+ * fails closed when AGENT_DB is absent.
  *
  * Feed interaction (#4065, PR #4176 still open, not on main): legs that
  * need the feed use the live-pull chainFetch exactly as on main. This
@@ -350,21 +346,19 @@ export interface OptionsEngineStores {
   runRecorder: JobRunRecorder;
 }
 
+export interface OptionsEngineEnv {
+  AGENT_DB?: unknown;
+  IAAA_TENANT_ID?: unknown;
+  PLATFORM_ID?: unknown;
+}
+
 /**
- * Engine stores over a host Durable Object's SQLite: the run record is
- * durable in the caller's DO (the same handle the leg's stage claims and
- * delivery suppressor already use).
- *
- * Issue #6101 — the run record itself lives in D1, not the DO: the
- * recorder resolves from `env` (AGENT_DB + the ledger attribution).
- * A host with no env binding gets the fail-closed recorder — a write
- * throws a named error rather than silently vanishing, reads return
- * empty. The pipeline stores stay DO (`job_pipeline_*` framework
- * state); only the run recorder moved.
+ * Legacy adapter for tests that exercise the synchronous SQLite store.
+ * Runtime composition must use optionsEngineStoresFromEnv/D1.
  */
 export function optionsEngineStoresFromSql(
   sql: SqlStorage,
-  env?: { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown } | null,
+  env?: OptionsEngineEnv | null,
 ): OptionsEngineStores {
   return {
     stores: createJobPipelineStoresFromSql(sql),
@@ -379,15 +373,14 @@ export function optionsEngineStoresFromSql(
  * Issue #6926 — the inner-shard write side: the options feed
  * shard's sync branch ran over the DO stores, so its checkpoints
  * lived in the OrchestratorAgent SQLite and the Workflow Runs
- * inner-shard read had to join the DO first. With AGENT_DB bound
- * the shard writes D1, and the read is D1-first (see
- * readInnerShardScanStages); the DO leg survives only for hosts
- * with no D1 binding (tests/dev), exactly the scan-run cutover
- * shape. The run recorder is the same D1 recorder either way.
+ * inner-shard read had to join the DO first. Runtime callers now
+ * write and read these records through D1 (see
+ * readInnerShardScanStages); no DO-resident pipeline-store fallback
+ * remains.
  */
 export function optionsEngineStoresFromD1(
   d1: D1Database,
-  env?: { AGENT_DB?: unknown; IAAA_TENANT_ID?: unknown; PLATFORM_ID?: unknown } | null,
+  env?: OptionsEngineEnv | null,
 ): OptionsEngineStores {
   return {
     stores: createJobPipelineStoresFromD1(d1),
@@ -395,10 +388,21 @@ export function optionsEngineStoresFromD1(
   };
 }
 
+/** Require the shared D1 binding for persistent runtime engine state. */
+export function optionsEngineStoresFromEnv(
+  env?: OptionsEngineEnv | null,
+): OptionsEngineStores {
+  if (!env?.AGENT_DB) {
+    throw new Error(
+      "Options engine requires the AGENT_DB D1 binding for persistent job-pipeline state",
+    );
+  }
+  return optionsEngineStoresFromD1(env.AGENT_DB as D1Database, env);
+}
+
 /**
- * In-memory engine stores: the run record lives only for the run's
- * duration (the #4069 accepted-absent discipline for legs with no SQL
- * handle). Constructed explicitly — never a silent fallback.
+ * In-memory engine stores are only for explicitly ephemeral runs and
+ * tests. Constructed explicitly — never a silent runtime fallback.
  */
 export function optionsEngineStoresInMemory(): OptionsEngineStores {
   return {
@@ -770,9 +774,9 @@ export async function runOptionsPanelViaEngineWithAgents(
  * contract is preserved for callers that pass a stored snapshot. The
  * service holds no DO storage/queue handle, so stage storage/claims are
  * the shared in-memory helpers and publishing is skipped (queue null);
- * the durable record for these runs is the caller's downstream record,
- * unchanged. The engine stores are in-memory (the #4069 accepted-absent
- * discipline for legs with no SQL handle).
+ * the caller's downstream record remains unchanged. Runtime callers pass
+ * the shared D1 engine stores; in-memory stores are for explicit tests
+ * and ephemeral runs.
  *
  * Issue #4275: delegates to runOptionsPanelViaEngineWithAgents with
  * freshly constructed agents — one panel routing, not two.
@@ -784,11 +788,9 @@ export async function runOptionsPanelViaEngine(
   userLogin?: string,
   universeDeps?: NasdaqUniverseDeps,
   /**
-   * Issue #4066: the engine stores the panel run records over. Absent,
-   * in-memory stores are built explicitly (the #4069 accepted-absent
-   * discipline) — a leg that has a SQL handle passes
-   * optionsEngineStoresFromSql(sql) instead, so the run is addressable
-   * by a later per-stage control action from the copilot turn.
+   * Shared engine stores for persistent runtime records. Production
+   * callers pass the D1-backed stores so chat control can address the
+   * same record.
    */
   engineStores?: OptionsEngineStores | null,
 ): Promise<PipelineResult> {
@@ -814,9 +816,8 @@ export async function runOptionsPanelViaEngine(
  * screener + filter); the shapeReport stage returns the screen result
  * itself and the deliver stage defers to the caller, so no PDF, no
  * delivery, and no canonical row is produced (the persist stage records
- * the honest omission). The caller owns the run's durable record (the
- * route's response / the service's cache + downstream record). The
- * engine stores are in-memory (no SQL handle on either caller). A real
+ * the honest omission). The caller owns the downstream result while the
+ * pipeline state persists in shared D1 engine stores. A real
  * userLogin is required: the plain ports are owner-scoped (requireLogin
  * in persist/shapeReport/deliver) — callers fail closed without one,
  * exactly as the manual route does.
@@ -826,9 +827,13 @@ export async function runOptionsPlainScreenViaEngine(
   filter: OptionScreenerFilter,
   userLogin: string,
   config?: Partial<EtapiScreenerConfig>,
+  engineStores?: OptionsEngineStores | null,
 ): Promise<OptionScreenResult> {
   if (!userLogin) {
     throw new Error("options plain screen: a real userLogin is required (the plain ports are owner-scoped)");
+  }
+  if (!engineStores) {
+    throw new Error("options plain screen requires shared D1 engine stores");
   }
   const screener = new DynamicOptionsScreener(source, config);
   // Issue #4068 (fix): the direct screen (DynamicOptionsScreener.screenOptions)
@@ -863,7 +868,11 @@ export async function runOptionsPlainScreenViaEngine(
     };
   }
   const runId = newRunId();
-  const storage = memoryStageStorage();
+  const stageStorageScope = {};
+  const storage = optionsStageStorageFromArtifactsDeferred(
+    engineStores.stores.artifacts,
+    stageStorageScope,
+  );
   const outcome = await runOptionsScreenViaEngine(
     {
       runId,
@@ -887,6 +896,8 @@ export async function runOptionsPlainScreenViaEngine(
       }),
       claims: memoryStageClaims(),
       queue: null,
+      engineStores,
+      stageStorageScope,
     },
   );
   if (outcome.outcome !== "completed") {
@@ -932,11 +943,9 @@ export async function runOptionsPlainScreenViaEngine(
  * assessScanRisk → collateScanResult). The persist stage attaches the
  * caller's requestRecord and saves via the scanRunStore when one is
  * bound (never failing the scan); the shapeReport stage returns the
- * result + save receipt, which is what this helper returns. The engine
- * stores are in-memory (no SQL handle on the caller) unless the caller
- * passes engineStores (Issue #4271: mirrors runOptionsPanelViaEngine —
- * a SQL handle records the engine run durably in the host DO, so a
- * later per-stage control action can address it).
+ * result + save receipt, which is what this helper returns. Runtime
+ * callers pass shared D1 engine stores so stage control addresses the
+ * same durable record.
  */
 export async function runOptionsScanViaEngine(
   source: OptionChainSource | undefined,
@@ -950,16 +959,20 @@ export async function runOptionsScanViaEngine(
     scanRunStore?: ScanRunStore;
     userLogin?: string;
     /**
-     * Issue #4271: the engine stores the scan run records over. Absent,
-     * in-memory stores are built explicitly (the #4069 accepted-absent
-     * discipline) — a leg that has a SQL handle passes
-     * optionsEngineStoresFromSql(sql) instead.
+     * Shared D1 engine stores for persistent runtime records. Tests and
+     * explicitly ephemeral callers may pass in-memory stores.
      */
     engineStores?: OptionsEngineStores | null;
   } = {},
 ): Promise<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }> {
   const runId = `options-scan:service:${new Date().toISOString()}`;
-  const storage = memoryStageStorage();
+  const stageStorageScope = options.engineStores ? {} : undefined;
+  const storage = options.engineStores && stageStorageScope
+    ? optionsStageStorageFromArtifactsDeferred(
+        options.engineStores.stores.artifacts,
+        stageStorageScope,
+      )
+    : memoryStageStorage();
   // Issue #4271: the scan is a strategy screen — it defines the
   // strategy job (strategy-screen:<runId>), not the options job.
   const outcome = await runStrategyScreenViaEngine(
@@ -996,6 +1009,7 @@ export async function runOptionsScanViaEngine(
       claims: memoryStageClaims(),
       queue: null,
       ...(options.engineStores ? { engineStores: options.engineStores } : {}),
+      ...(stageStorageScope ? { stageStorageScope } : {}),
     },
   );
   if (outcome.outcome !== "completed") {
@@ -1017,9 +1031,8 @@ export interface OptionsScreenEngineDeps {
   queue?: OptionsScreenWorkflowDeps["queue"];
   warn?: OptionsScreenWorkflowDeps["warn"];
   /**
-   * The engine stores to run over. Absent, in-memory stores are built
-   * explicitly (the #4069 accepted-absent discipline) — a leg that has a
-   * SQL handle passes optionsEngineStoresFromSql(sql) instead.
+   * The engine stores to run over. Runtime callers pass shared D1 stores;
+   * in-memory stores are for explicit tests and ephemeral runs.
    */
   engineStores?: OptionsEngineStores | null;
   /**

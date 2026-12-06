@@ -12,19 +12,20 @@
  * the #359 50 KB ratchet (tests/etrade_routes_resplit_995.test.ts)
  * and the pipeline construction does not fit in it.
  *
- * Storage/claims are the DO handles when the caller passes them,
- * in-memory otherwise; the identity is the caller's (already
- * fail-closed at the route), never invented here.
+ * The engine state and stage artifacts share the caller's D1 binding;
+ * the identity is the caller's (already fail-closed at the route),
+ * never invented here.
  */
-import { createSqlStageClaimStore } from "../data/stageClaimsStore";
-import type { SqlStorage } from "../orm";
 import type { Env } from "../types";
-import { optionsArtifactKey, type OptionsStageStorage } from "./optionsScreenPorts";
+import { optionsArtifactKey } from "./optionsScreenPorts";
 import {
   memoryStageClaims,
-  memoryStageStorage,
 } from "./optionsScreenWorkflow";
-import { optionsEngineStoresFromSql, runStrategyScreenViaEngine } from "./optionsScreenEngine";
+import {
+  optionsEngineStoresFromEnv,
+  optionsStageStorageFromArtifactsDeferred,
+  runStrategyScreenViaEngine,
+} from "./optionsScreenEngine";
 import {
   createStrategyScreenPorts,
   panelResultToPipelineResult,
@@ -51,12 +52,8 @@ export interface ManualPanelScreenInput {
   alternatives?: number;
   /** The route's data agent; the loadSnapshot adapter is the one the route built inline before. */
   dataAgent: OptionsDataAgent;
-  storage?: OptionsStageStorage | null;
-  getSql?: (() => SqlStorage) | null;
-  /** Issue #6101 — the Worker env, so the engine run record lands
-   *  in D1 (AGENT_DB + the ledger attribution) rather than the DO.
-   *  Without it the recorder is fail-closed. */
-  env?: Env;
+  /** Shared D1 binding for the durable engine state and stage artifacts. */
+  env: Env;
   queue?: StageQueueSend | null;
 }
 
@@ -64,10 +61,13 @@ export async function runManualPanelViaPipeline(
   input: ManualPanelScreenInput,
 ): Promise<PanelDiscoveryResult> {
   const runId = `options-panel:route:${input.strategyRequest.symbol}:${new Date().toISOString()}`;
-  const storage = input.storage ?? memoryStageStorage();
-  const claims = input.getSql
-    ? createSqlStageClaimStore(input.getSql)
-    : memoryStageClaims();
+  const engineStores = optionsEngineStoresFromEnv(input.env);
+  const stageStorageScope = {};
+  const storage = optionsStageStorageFromArtifactsDeferred(
+    engineStores.stores.artifacts,
+    stageStorageScope,
+  );
+  const claims = memoryStageClaims();
   // Issue #4271: the manual panel is a strategy screen — it defines
   // the strategy job (strategy-screen:<runId>), not the options job.
   const outcome = await runStrategyScreenViaEngine(
@@ -110,14 +110,8 @@ export async function runManualPanelViaPipeline(
       }),
       claims,
       queue: input.queue ?? null,
-      // Issue #4068: the engine run record is durable in the route's
-      // SQLite when it passes getSql; in-memory otherwise (the leg's
-      // own stage storage is in-memory in that case too).
-      // Issue #6101 — the run record itself lives in D1 (env
-      // carries AGENT_DB); the pipeline stores stay DO.
-      engineStores: input.getSql
-        ? optionsEngineStoresFromSql(input.getSql(), input.env ?? null)
-        : null,
+      engineStores,
+      stageStorageScope,
     },
   );
   if (outcome.outcome !== "completed") {
