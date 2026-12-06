@@ -215,9 +215,15 @@ export async function ensureAnalyzePipelineJobs(
   env: Record<string, string | undefined>,
 ): Promise<string[]> {
   const ensured: string[] = [];
+  // #7245 — one list read, not one read per job (see the feed
+  // ensure's note): the per-job getDefinition was 16,400 SELECTs
+  // per Data Providers panel read. Same rows, same compare.
+  const storedById = new Map(
+    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
+  );
   for (const raw of buildAllAnalyzePipelineJobDefinitions(env)) {
     const jobId = (raw as { jobId: string }).jobId;
-    const existing = await stores.definitions.getDefinition(jobId);
+    const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);

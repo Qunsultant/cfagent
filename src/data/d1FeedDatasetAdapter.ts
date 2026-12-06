@@ -18,7 +18,7 @@
  * through the DML executor. The CREATE stays the DDL
  * catalogue's text, issued via db.run(sql.raw(...)).
  */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { DataProviderId } from "../trading";
@@ -73,7 +73,7 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
   }
 
   async store(input: FeedDatasetStoreInput): Promise<FeedDatasetArtifact> {
-    const { nowIso, ...rest } = input;
+    const { nowIso, deferPrune, ...rest } = input;
     const artifact: FeedDatasetArtifact = {
       ...rest,
       id: this.idFactory(),
@@ -95,18 +95,44 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
       },
     });
     // Prune: keep the newest keepPerDataset rows for (source, dataset).
-    const ids = (await executeDml(
-      DML_CATALOGUE,
-      this.db,
-      "dml.d1.mas_feed_datasets.list_ids",
-      { sourceId: artifact.sourceId, dataset: artifact.dataset },
-    )) as Array<{ id: string }>;
-    for (const row of ids.slice(this.keepPerDataset)) {
-      await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_feed_datasets.prune_delete", {
-        id: row.id,
-      });
+    // #7245 — a sharded unit's artifact defers the prune (see
+    // FeedDatasetStoreInput.deferPrune): the collation reads it
+    // by id after all units settle.
+    if (!deferPrune) {
+      const ids = (await executeDml(
+        DML_CATALOGUE,
+        this.db,
+        "dml.d1.mas_feed_datasets.list_ids",
+        { sourceId: artifact.sourceId, dataset: artifact.dataset },
+      )) as Array<{ id: string }>;
+      for (const row of ids.slice(this.keepPerDataset)) {
+        await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_feed_datasets.prune_delete", {
+          id: row.id,
+        });
+      }
     }
     return artifact;
+  }
+
+  async get(id: string): Promise<FeedDatasetArtifact | undefined> {
+    try {
+      // #7245 — read by primary key. No DML catalogue entry
+      // exists for a read-by-id on this table (the catalogue
+      // carries only the (source, dataset)-scoped reads), so this
+      // one builder select reads through the same Drizzle handle
+      // the catalogue entries run on; a catalogue
+      // `dml.d1.mas_feed_datasets.read_by_id` entry is the
+      // follow-up that moves it onto the catalogue. Missing
+      // table ⇒ undefined, like the other reads.
+      const rows = await this.db
+        .select({ artifact_json: masFeedDatasets.artifactJson })
+        .from(masFeedDatasets)
+        .where(eq(masFeedDatasets.id, id))
+        .limit(1);
+      return rows[0] ? parseArtifact(rows[0]) : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   async latest(

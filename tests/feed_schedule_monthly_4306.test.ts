@@ -103,6 +103,9 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
     expect(FEED_JOB_DEFAULTS).toEqual({
       cadenceMinutes: 43200,
       staleAfterMinutes: 44640,
+      // #7245 — the options-chains shard-count default (one
+      // symbol per unit at the default universe size).
+      optionsChainsShards: 100,
     });
     const registry = buildFeedJobRegistry({});
     for (const job of registry.list()) {

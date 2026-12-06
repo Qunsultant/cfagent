@@ -42,6 +42,7 @@ import {
   FEED_JOB_DEFAULTS,
   feedJobKnobKey,
   resolveFeedJobCadenceMinutes,
+  feedJobOptionsChainsShardsValue,
   resolveFeedJobStaleMinutes,
 } from "./feedJobs";
 import {
@@ -80,10 +81,18 @@ export interface ResolvedFeedJobConfig {
   cadenceMinutes(jobId: string): number;
   /** Per-job freshness bound, resolved env > D1 > file default. */
   staleAfterMinutes(jobId: string): number;
+  /**
+   * #7245 — per-job options-chains shard count, resolved
+   * env > D1 > file default (100). The definition generates
+   * `s0`..`sN-1` from it; only the options-chains jobs read it.
+   */
+  optionsChainsShards(jobId: string): number;
   /** Where the job's cadence came from (env knob / D1 row / file default). */
   cadenceSource(jobId: string): FeedJobConfigSource;
   /** Where the job's freshness bound came from. */
   staleSource(jobId: string): FeedJobConfigSource;
+  /** Where the job's options-chains shard count came from. */
+  optionsChainsShardsSource(jobId: string): FeedJobConfigSource;
   /**
    * The knobs record for `buildFeedJobRegistry`: the caller's env strings
    * plus D1 rows translated to knob names, filling only gaps the env does
@@ -116,6 +125,36 @@ function defaultIndexSourceByIndex(): Record<string, IndexSourceFamily> {
 }
 
 /**
+ * #7245 — the per-job options-chains shard-count key:
+ * `feedJob:<jobId>:optionsChainsShards`. Owned here (not in
+ * feedJobConfigPorts.ts): the ports module's key validator has
+ * no arm for it yet, so the resolver validates these rows
+ * itself, fail-closed, below — the route write path needs the
+ * matching arm before a UX edit can store one.
+ */
+export function feedJobOptionsChainsShardsKey(jobId: string): string {
+  return `feedJob:${jobId}:optionsChainsShards`;
+}
+
+/** Fail-closed parse of one shards D1 row (the #4312 idiom). */
+function parseOptionsChainsShardsRow(row: FeedJobConfigRow): number {
+  let value: unknown;
+  try {
+    value = JSON.parse(row.valueJson) as unknown;
+  } catch {
+    throw new Error(
+      `FEED_JOB_CONFIG_INVALID: invalid feed-job config value for "${row.key}": the stored JSON does not parse: ${row.valueJson.slice(0, 80)}.`,
+    );
+  }
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
+    throw new Error(
+      `FEED_JOB_CONFIG_INVALID: invalid feed-job config value for "${row.key}": the value must be a positive integer.`,
+    );
+  }
+  return value;
+}
+
+/**
  * Resolve the snapshot from the string env + the D1 rows as loaded. Throws
  * by name on an invalid stored row (fail-closed, #4312).
  */
@@ -125,7 +164,17 @@ export function resolveFeedJobConfig(
 ): ResolvedFeedJobConfig {
   const byKey = new Map<string, unknown>();
   for (const row of rows) {
-    byKey.set(row.key, parseFeedJobConfigRow(row));
+    // #7245 — the shards key is validated here (see
+    // feedJobOptionsChainsShardsKey): the shared row parser
+    // would refuse it as an unknown key.
+    if (
+      row.key.startsWith("feedJob:") &&
+      row.key.endsWith(":optionsChainsShards")
+    ) {
+      byKey.set(row.key, parseOptionsChainsShardsRow(row));
+    } else {
+      byKey.set(row.key, parseFeedJobConfigRow(row));
+    }
   }
   const hasRow = (key: string): boolean => byKey.has(key);
   const rowNumber = (key: string): number | undefined => {
@@ -167,6 +216,7 @@ export function resolveFeedJobConfig(
   const indexSourceByIndex = defaultIndexSourceByIndex();
   const cadenceByJob = new Map<string, number>();
   const staleByJob = new Map<string, number>();
+  const shardsByJob = new Map<string, number>();
   for (const [key, value] of byKey) {
     if (key.startsWith("feedJob:holdings:etf:") && typeof value === "string") {
       holdingsEtfByIndex[key.slice("feedJob:holdings:etf:".length)] = value;
@@ -188,6 +238,11 @@ export function resolveFeedJobConfig(
     } else if (key.startsWith("feedJob:") && key.endsWith(":staleAfterMinutes")) {
       staleByJob.set(
         key.slice("feedJob:".length, -":staleAfterMinutes".length),
+        value as number,
+      );
+    } else if (key.startsWith("feedJob:") && key.endsWith(":optionsChainsShards")) {
+      shardsByJob.set(
+        key.slice("feedJob:".length, -":optionsChainsShards".length),
         value as number,
       );
     }
@@ -233,6 +288,13 @@ export function resolveFeedJobConfig(
         staleByJob.get(jobId) ?? FEED_JOB_DEFAULTS.staleAfterMinutes,
       );
     },
+    optionsChainsShards(jobId: string): number {
+      return feedJobOptionsChainsShardsValue(
+        env,
+        jobId,
+        shardsByJob.get(jobId) ?? FEED_JOB_DEFAULTS.optionsChainsShards,
+      );
+    },
     cadenceSource(jobId: string): FeedJobConfigSource {
       return sourceOf(
         feedJobCadenceKey(jobId),
@@ -243,6 +305,12 @@ export function resolveFeedJobConfig(
       return sourceOf(
         feedJobStaleKey(jobId),
         feedJobKnobKey(jobId, "STALE_MINUTES"),
+      );
+    },
+    optionsChainsShardsSource(jobId: string): FeedJobConfigSource {
+      return sourceOf(
+        feedJobOptionsChainsShardsKey(jobId),
+        feedJobKnobKey(jobId, "OPTIONS_CHAINS_SHARDS"),
       );
     },
     mergedKnobs(envStrings: EnvStrings): EnvStrings {
@@ -291,6 +359,13 @@ export function resolveFeedJobConfig(
           feedJobStaleKey(jobId),
           snapshot.staleAfterMinutes(jobId),
           feedJobKnobKey(jobId, "STALE_MINUTES"),
+        );
+      }
+      for (const [jobId, shards] of shardsByJob) {
+        put(
+          feedJobOptionsChainsShardsKey(jobId),
+          snapshot.optionsChainsShards(jobId),
+          feedJobKnobKey(jobId, "OPTIONS_CHAINS_SHARDS"),
         );
       }
       for (const [index, etf] of Object.entries(holdingsEtfByIndex)) {

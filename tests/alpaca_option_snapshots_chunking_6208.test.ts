@@ -19,7 +19,9 @@ import type { AlpacaOptionsConfig } from "../src/trading/alpaca/optionsData";
 const ALPACA_CFG: AlpacaOptionsConfig = {
   tradingUrl: "https://paper-api.alpaca.markets",
   dataUrl: "https://data.alpaca.markets",
-  headers: {},
+  // Issue #7245: an unconfigured config fails fast before any request,
+  // so these chunking pins carry test credentials.
+  headers: { "APCA-API-KEY-ID": "test-key-id", "APCA-API-SECRET-KEY": "test-secret" },
 };
 
 afterEach(() => {

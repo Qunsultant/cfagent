@@ -251,6 +251,51 @@ describe("feed dataset store conformance (#3530 S1)", () => {
       expect(runs).toHaveLength(10);
       expect(runs[0].run.runId).toBe("feed-run-12");
     });
+
+    it(`${name}: get(id) returns the artifact by id, undefined for unknown or pruned ids`, async () => {
+      const store = make();
+      // The first artifact is the OLDEST (nowIso T0): the
+      // loop's later stores are newer, so the keep-10 prune
+      // drops it — without an explicit nowIso the first store
+      // would carry the wall clock (newer than the loop's
+      // 2026-11-06 fixtures) and survive the prune instead.
+      const stored = await store.store({ ...artifactInput(), nowIso: iso(T0) });
+      expect((await store.get(stored.id))?.run.runId).toBe("feed-run-1");
+      expect(await store.get("no-such-artifact")).toBeUndefined();
+      for (let i = 2; i <= 12; i++) {
+        await store.store({
+          ...artifactInput(),
+          nowIso: iso(T0 + i * 1000),
+          run: { ...artifactInput().run, runId: `feed-run-${i}` },
+        });
+      }
+      // The first artifact was pruned by the keep-10 rule.
+      expect(await store.get(stored.id)).toBeUndefined();
+    });
+
+    it(`${name}: deferPrune keeps a sharded unit's artifact past the prune until a normal store prunes`, async () => {
+      const store = make();
+      const ids: string[] = [];
+      for (let i = 1; i <= 12; i++) {
+        const stored = await store.store({
+          ...artifactInput(),
+          nowIso: iso(T0 + i * 1000),
+          run: { ...artifactInput().run, runId: `feed-run-${i}` },
+          deferPrune: true,
+        });
+        ids.push(stored.id);
+      }
+      // All 12 survive: no prune ran while the units stored.
+      expect((await store.listRuns("yahoo", "quotes", 50)).map((r) => r.run.runId)).toHaveLength(12);
+      expect((await store.get(ids[0]!))?.run.runId).toBe("feed-run-1");
+      // The collation's own (normal) store prunes back to 10.
+      await store.store({
+        ...artifactInput(),
+        nowIso: iso(T0 + 13 * 1000),
+        run: { ...artifactInput().run, runId: "feed-run-13" },
+      });
+      expect((await store.listRuns("yahoo", "quotes", 50))).toHaveLength(10);
+    });
   }
 
   it("d1: reads against a missing table resolve to undefined instead of throwing", async () => {
@@ -258,6 +303,7 @@ describe("feed dataset store conformance (#3530 S1)", () => {
     expect(await store.latest("yahoo", "quotes")).toBeUndefined();
     expect(await store.latestUsable("yahoo", "quotes")).toBeUndefined();
     expect(await store.listRuns("yahoo", "quotes")).toEqual([]);
+    expect(await store.get("no-such-artifact")).toBeUndefined();
   });
 });
 

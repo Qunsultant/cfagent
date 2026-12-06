@@ -1,11 +1,11 @@
 {
-  "generatedFrom": "dd6df86a724ff5411a9d7842be129f1483a8a2cd",
-  "generatedAt": "2026-11-14",
+  "generatedFrom": "38d4a5ae8",
+  "generatedAt": "2026-12-06",
   "totals": {
     "createTable": 1,
     "createIndex": 0,
     "createUniqueIndex": 0,
-    "alterTable": 0,
+    "alterTable": 2,
     "parameterizedDdl": 0
   },
   "files": {
@@ -14,6 +14,13 @@
       "createIndex": 0,
       "createUniqueIndex": 0,
       "alterTable": 0,
+      "parameterizedDdl": 0
+    },
+    "src/data/migrationReconciler.ts": {
+      "createTable": 0,
+      "createIndex": 0,
+      "createUniqueIndex": 0,
+      "alterTable": 2,
       "parameterizedDdl": 0
     }
   }
