@@ -31,7 +31,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/reportBlobStore",
 });
 
-interface BlobStorage {
+export interface BlobStorage {
   get<T>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
 }

@@ -3170,6 +3170,45 @@ export const agentPolicyVerdicts = sqliteTable("mas_policy_verdicts", {
 });
 
 /**
+ * Issue #6892 (migration 0113) — the D1 home of the four research
+ * stores, same columns as the DO tables (`doCatalogue.ts`). The DO
+ * tables are frozen and unread; new rows write here natively via the
+ * D1 adapter. The tables start EMPTY: no backfill.
+ */
+export const researchSettings = sqliteTable("research_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Issue #6892 (migration 0113) — the durable research task ledger on D1. */
+export const researchTaskStore = sqliteTable("research_task_store", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Issue #6892 (migration 0113) — the published research runs on D1. */
+export const researchRuns = sqliteTable("research_runs", {
+  runId: text("run_id").primaryKey(),
+  trigger: text("trigger").notNull(),
+  userLogin: text("user_login").notNull(),
+  createdAt: text("created_at").notNull(),
+  rulesVersion: text("rules_version").notNull(),
+  status: text("status").notNull(),
+  ideasCount: integer("ideas_count").notNull(),
+  reportJson: text("report_json").notNull(),
+});
+
+/** Issue #6892 (migration 0113) — the §9 evaluation rows on D1, append-only. */
+export const researchEvaluations = sqliteTable("research_evaluations", {
+  id: text("id").primaryKey(),
+  runId: text("run_id").notNull(),
+  evaluatedAt: text("evaluated_at").notNull(),
+  evaluationJson: text("evaluation_json").notNull(),
+});
+
+/**
  * Issue #4116 — the D1 projection of the DO mas_async_jobs ledger.
  * One row per async job (natural key job_id), mirroring the DO
  * columns the Workflow Runs read consumes, plus the tenant that

@@ -8,7 +8,8 @@
  *     run recorder; `ResearchTaskLedger` reconciles onto it via
  *     `reconcileResearchTaskWithRunRecord` with no silent second recorder.
  */
-import type { JobStepRegistry } from "./jobPipelineSteps";
+import type { JobStepContext, JobStepRegistry } from "./jobPipelineSteps";
+import type { StepExecutionConfig } from "../supra/supraflo/config/stepExecutionPolicy";
 import type { ResearchEvaluation, ResearchReport } from "./researchPipeline";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -83,6 +84,27 @@ export const RESEARCH_PIPELINE_CATALOG_ENTRY: ResearchPipelineCatalogEntry = {
   evaluateStep: EVALUATE_APPLY_STEP,
 };
 
+/**
+ * Issue #5781 / #6892 — the platform step context, forwarded by
+ * `registerResearchSteps` into every stage input as optional
+ * fields. Forward-only: the stage bodies do not branch on it yet
+ * (the #7256 gap was that `ResearchStepDeps` inputs carried no
+ * attempt/config/step fields at all and `registerResearchSteps`
+ * never forwarded them). A stage that needs the attempt or its
+ * resolved config reads it here; a caller that cannot supply it
+ * omits the fields.
+ */
+export interface ResearchStepContextFields {
+  /** The platform attempt (1-indexed count of platform attempts). */
+  attempt?: number;
+  /** The step's registered name. */
+  stepName?: string;
+  /** The job's step count. */
+  stepCount?: number;
+  /** The step's resolved execution config (SupraSet policy). */
+  config?: StepExecutionConfig;
+}
+
 export interface ResearchStepDeps {
   /** Issue #6093 — workflow-resident runs must consume the persisted stage outputs. */
   requireStageInputs?: boolean;
@@ -93,7 +115,7 @@ export interface ResearchStepDeps {
     trigger: "manual" | "scheduled";
     brokerId?: string;
     mode?: string;
-  }) => Promise<ResearchFeedStageOutput>;
+  } & ResearchStepContextFields) => Promise<ResearchFeedStageOutput>;
   /** Issue #6064 — the enrich stage: technicals and catalysts for the feed symbols. */
   runEnrichStage?: (input: {
     runId: string;
@@ -102,14 +124,14 @@ export interface ResearchStepDeps {
     feed: ResearchFeedStageOutput;
     brokerId?: string;
     mode?: string;
-  }) => Promise<ResearchEnrichStageOutput>;
+  } & ResearchStepContextFields) => Promise<ResearchEnrichStageOutput>;
   /** Issue #6066 — the generate stage: the document set + canonical row. */
   runGenerateStage?: (input: {
     runId: string;
     userLogin: string;
     trigger: "manual" | "scheduled";
     report: ResearchReport;
-  }) => Promise<unknown>;
+  } & ResearchStepContextFields) => Promise<unknown>;
   /** Issue #6066 — the deliver stage: Slack/email/webhook for the stored report. */
   runDeliverStage?: (input: {
     runId: string;
@@ -117,7 +139,7 @@ export interface ResearchStepDeps {
     trigger: "manual" | "scheduled";
     report: ResearchReport;
     publication: unknown;
-  }) => Promise<unknown>;
+  } & ResearchStepContextFields) => Promise<unknown>;
   /** Execute the OODA analysis loop and return the structured ResearchReport. */
   runOodaAnalysis: (input: {
     runId: string;
@@ -133,14 +155,24 @@ export interface ResearchStepDeps {
     enrich?: ResearchEnrichStageOutput;
     /** Issue #6066 — analyze stops at the report; generate/deliver own publication. */
     deferPublication?: boolean;
-  }) => Promise<ResearchReport | Record<string, unknown>>;
+  } & ResearchStepContextFields) => Promise<ResearchReport | Record<string, unknown>>;
   /** Execute the §9 outcome evaluation pass for a run or due runs. */
   runEvaluateStage?: (input: {
     runId: string;
     userLogin: string;
     evaluationStore?: ResearchEvaluationStorePort;
-  }) => Promise<ResearchEvaluation | null>;
+  } & ResearchStepContextFields) => Promise<ResearchEvaluation | null>;
   evaluationStore?: ResearchEvaluationStorePort;
+}
+
+/** Issue #5781 / #6892 — the platform step context, forwarded into every stage input. */
+function stepContextFields(ctx: JobStepContext): ResearchStepContextFields {
+  return {
+    attempt: ctx.attempt,
+    stepName: ctx.stepName,
+    stepCount: ctx.stepCount,
+    config: ctx.config,
+  };
 }
 
 /**
@@ -176,6 +208,7 @@ export function registerResearchSteps(
       trigger: params.trigger === "scheduled" ? "scheduled" : "manual",
       ...(params.brokerId ? { brokerId: params.brokerId } : {}),
       ...(params.mode ? { mode: params.mode } : {}),
+      ...stepContextFields(ctx),
     });
     return {
       output,
@@ -207,6 +240,7 @@ export function registerResearchSteps(
       feed: input,
       ...(params.brokerId ? { brokerId: params.brokerId } : {}),
       ...(params.mode ? { mode: params.mode } : {}),
+      ...stepContextFields(ctx),
     });
     return {
       output,
@@ -235,6 +269,7 @@ export function registerResearchSteps(
       userLogin,
       trigger: params.trigger === "scheduled" ? "scheduled" : "manual",
       report: report as ResearchReport,
+      ...stepContextFields(ctx),
     });
     return {
       output: { report, publication },
@@ -263,6 +298,7 @@ export function registerResearchSteps(
       trigger: params.trigger === "scheduled" ? "scheduled" : "manual",
       report: input.report,
       publication: input.publication,
+      ...stepContextFields(ctx),
     });
     return { output: delivery, descriptor: researchArtifactKey(runId, "deliver") };
   });
@@ -317,6 +353,7 @@ export function registerResearchSteps(
       ...(feed ? { feed } : {}),
       ...(enrich ? { enrich } : {}),
       ...(feed || enrich ? { deferPublication: true } : {}),
+      ...stepContextFields(ctx),
     });
     const ideaCount = Array.isArray((report as { ideas?: unknown[] }).ideas)
       ? (report as { ideas: unknown[] }).ideas.length
@@ -345,6 +382,7 @@ export function registerResearchSteps(
             runId,
             userLogin,
             evaluationStore: deps.evaluationStore,
+            ...stepContextFields(ctx),
           })
         : null;
       if (evaluation && deps.evaluationStore) {

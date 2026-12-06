@@ -1,4 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
+import {
+  MIGRATION_0113_RESEARCH_STORES,
+  applyMigrations,
+} from "../src/data/migrationRunner";
+import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
+import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import { registerResearchSteps } from "../src/services/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
@@ -80,13 +88,25 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
     expect(runOodaAnalysis.mock.calls[0][0]).toMatchObject({ feed, enrich });
   });
 
-  it("the dispatch door deps compose stages; workflow deps refuse by name (#6699)", async () => {
+  it("the dispatch door deps refuse by name; workflow deps compute the feed over D1 (#6892)", async () => {
     const door = {
       runResearchStage: vi.fn(async () => feed),
       runResearchEvaluate: vi.fn(async () => null),
       runResearchAndPublish: vi.fn(async () => ({ success: true, report: { runId: "run-6093", ideas: [] } })),
     };
+    // The workflow feed computes over the D1 provider build: the
+    // research stores + provider tables exist, no live provider
+    // resolves, so the feed degrades honestly to an empty universe.
+    const d1 = new FakeD1Database();
+    const db = createD1ResearchStoreDb(d1 as any);
+    await applyMigrations(db as any, [MIGRATION_0113_RESEARCH_STORES]);
+    const configPort = createProviderConfigAdapter({ AGENT_DB: d1 as any })!;
+    await ensureProviderConfigTables(configPort);
+    const capturePort = createProviderCaptureAdapter({ AGENT_DB: d1 as any })!;
+    await ensureProviderCaptureTables(capturePort);
+    await configPort.bootstrapDataProviders();
     const env = {
+      AGENT_DB: d1 as any,
       ORCHESTRATOR_AGENT: {
         idFromName: () => "id",
         get: () => door,
@@ -94,13 +114,12 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
     } as unknown as Env;
     const workflowDeps = createWorkflowResearchStepDeps(env);
     expect(workflowDeps.requireStageInputs).toBe(true);
-    await expect(
-      workflowDeps.runFeedStage!({
-        runId: "run-6093",
-        userLogin: "owner@example.com",
-        trigger: "manual",
-      }),
-    ).rejects.toThrow(/RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND/);
+    const feedOut = await workflowDeps.runFeedStage!({
+      runId: "run-6093",
+      userLogin: "owner@example.com",
+      trigger: "manual",
+    });
+    expect(feedOut.universeSize).toBe(0);
     expect(door.runResearchStage).not.toHaveBeenCalled();
 
     const deps = createDoorResearchStepDeps(env);
@@ -111,7 +130,7 @@ describe("issues #6092/#6093 — durable workflow stage inputs", () => {
         userLogin: "owner@example.com",
         trigger: "manual",
       }),
-    ).rejects.toThrow(/RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND/);
+    ).rejects.toThrow(/RESEARCH_STAGE_DOOR_UNWIRED/);
     expect(door.runResearchStage).not.toHaveBeenCalled();
   });
 });
