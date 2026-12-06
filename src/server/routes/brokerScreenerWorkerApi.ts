@@ -28,6 +28,8 @@ import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDi
 const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/watchlists",
   "/api/screener",
+  "/api/research",
+  "/api/options",
   "/api/market-data",
   "/api/integrations",
   "/api/broker/orders",
@@ -44,9 +46,18 @@ function isBrokerScreenerWorkerPath(path: string): boolean {
 }
 
 /**
- * Handles `/api/watchlists*`, `/api/screener*`, `/api/market-data*`,
- * `/api/integrations*`, `/api/broker/orders*`, `/api/broker/screen`, and
- * `/api/etrade*` in the Worker + D1.
+ * Handles `/api/watchlists*`, `/api/screener*`, `/api/research*`,
+ * `/api/options*`, `/api/market-data*`, `/api/integrations*`,
+ * `/api/broker/orders*`, `/api/broker/screen`, and `/api/etrade*` in
+ * the Worker + D1.
+ *
+ * #7249 — `/api/research` and `/api/options` were client-called and
+ * unmounted since #6858 retired the `/api/*` DO forwarder (both
+ * OODA run buttons 404'd at core.ts:366). They dispatch to the
+ * existing handler modules with Worker-only deps, exactly like
+ * `/api/screener` (#7131). `/api/options/flows/*` needs no carve-out
+ * here: server.ts runs handleTradingApproveRoutes BEFORE core.ts
+ * reaches this router, so flows routing is byte-identical.
  */
 export async function handleBrokerScreenerWorkerRoutes(
   request: Request,
@@ -91,6 +102,30 @@ export async function handleBrokerScreenerWorkerRoutes(
     const res = await handleScreenerResearchRoutes(undefined, undefined, {
         env,
       }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    if (res) return res;
+  }
+
+  if (subPath === "/research" || subPath.startsWith("/research/")) {
+    // Issue #7249 — same Worker-only deps as the /screener branch
+    // above (same handler module): POST /research/run 503s named
+    // ("no research pipeline is bound") until #6892 binds the
+    // engine path; latest/history answer honest empty; settings /
+    // evaluate 503 named. No DO fallback, no fabricated run.
+    const res = await handleScreenerResearchRoutes(undefined, undefined, {
+        env,
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    if (res) return res;
+  }
+
+  if (subPath === "/options" || subPath.startsWith("/options/")) {
+    // Issue #7249 — the options read surface (latest,
+    // strategy-reviews) dispatches to the existing options handler
+    // with the same deps as the branch below.
+    // /api/options/flows/* never reaches here (server.ts claims it
+    // first via handleTradingApproveRoutes). Latest answers honest
+    // empty — readOptionsRuns(undefined) returns [] — until the
+    // #7217 store move lands the options-discovery D1 tables.
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
