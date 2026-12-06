@@ -6,6 +6,10 @@ twenty-nine capabilities relate). **One-ledger contract:** [`suprarec.md`](supra
 **One-configuration contract:** [`supraset.md`](supraset.md).
 **One-registry contract:** [`suprareg.md`](suprareg.md).
 **One-delivery/publishing contract:** [`suprapub.md`](suprapub.md).
+**Report-generation contract:** [`supradoc.md`](supradoc.md) — SupraDoc is
+SupraFlo's one report path: the `generate` stage runs the SupraDoc engine
+(`src/supra/supradoc/generateApply.ts`), and no legacy generate handler is
+reachable from production composition (#7174).
 **Execution-context carrier:** [`suprawho.md`](suprawho.md).
 **Ingress discipline:** [`supravia.md`](supravia.md).
 **Ways of working:** [`supraway.md`](supraway.md). **Execution-tree slice:**
@@ -181,7 +185,7 @@ exercise are named with their covering job.
 
 | Capability | Stock screener | Covering job / issue |
 |---|---|---|
-| Stage kinds feed/enrich/analyze/generate/store/deliver | yes | — |
+| Stage kinds feed/enrich/analyze/generate/store/deliver | yes | generate runs the SupraDoc engine ([`supradoc.md`](supradoc.md), #7174) |
 | Sharding, exec modes, per-stage controls | yes | — |
 | Checkpoints/journal/run records | yes | — |
 | Delivery channels at run end | yes | — |
