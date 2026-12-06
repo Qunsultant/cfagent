@@ -222,9 +222,15 @@ export async function recordLoginCount(
 export async function getUserLoginCounts(
   env: Env,
   internalUserId: string,
+  // #7195: forward-port of main's time-aware read — the live
+  // active-session count is evaluated at nowMs, so callers
+  // (and tests) can read it at a fixed time instead of the
+  // wall clock. Without it the #6837 factories test reads at
+  // Date.now() and sees a T0 session as idle-expired.
+  nowMs: number = Date.now(),
 ): Promise<UserLoginCounts | null> {
   const d1 = d1SessionFamilyPorts(env);
-  return d1.loginCounts.get(internalUserId);
+  return d1.loginCounts.get(internalUserId, nowMs);
 }
 
 /** Membership store for this env. Memberships have moved to D1 (#7036). */

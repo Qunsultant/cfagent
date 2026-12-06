@@ -480,12 +480,21 @@ export async function evaluateAgentSchedulePdp(
 export function createAgentSchedulePdpDeps(env: Env): AgentSchedulePdpDeps {
   // #7195 (#6803 DO-exit): the principal lookup reads the D1 alias
   // store (#6989), never the SessionStore DO. An unbound AGENT_DB
-  // is a configuration error, not a DO fallback.
-  const store = createD1AliasKv(createD1SessionFamilyPorts(env).aliases);
+  // is a configuration error, not a DO fallback — but the store is
+  // built LAZILY: createAgentSchedulePdpDeps runs on every schedule
+  // route, including PDP-off paths that never resolve a principal
+  // (evaluateAgentSchedulePdp short-circuits before the lookup),
+  // so an eager build would throw a 500 on a route that never
+  // needed the alias store. The first lookup builds it.
+  let store: ReturnType<typeof createD1AliasKv> | null = null;
+  const getStore = () => {
+    if (!store) store = createD1AliasKv(createD1SessionFamilyPorts(env).aliases);
+    return store;
+  };
   return {
     env,
     isPdpEnabled,
-    resolvePrincipalInternalUserId: (login: string) => lookupInternalUserIdByLogin(store, login),
+    resolvePrincipalInternalUserId: (login: string) => lookupInternalUserIdByLogin(getStore(), login),
     authorize: async (input) => {
       const membershipStore = wiredMembershipStore(env);
       const denialStore = wiredPermissionDenialStore(env);

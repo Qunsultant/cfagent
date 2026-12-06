@@ -8167,6 +8167,64 @@
       ],
       "constraints": {}
     },
+    "iaaa_claims": {
+      "columns": [
+        {
+          "name": "bucket",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "key",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "expires_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "bucket",
+            "key"
+          ]
+        }
+      }
+    },
+    "iaaa_user_email_destinations": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "updated_by",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "kv_store": {
       "columns": [
         {
@@ -12733,6 +12791,13 @@
       "table": "agent_credit_claims",
       "columns": [
         "version_id"
+      ],
+      "unique": false
+    },
+    "iaaa_claims_expires_at_ms_idx": {
+      "table": "iaaa_claims",
+      "columns": [
+        "expires_at_ms"
       ],
       "unique": false
     },

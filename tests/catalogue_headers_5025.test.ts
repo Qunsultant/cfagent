@@ -84,7 +84,8 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // #6115 adds migration 0109 (D1 referential spine: 26 re-creates
     // × 4 statements + 6 new tables + 40 indexes + 36 preserved
     // indexes): D1 377 → 563.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(563);
+    // #7195 adds migration 0110 (DO-exit: 2 tables + 1 index): D1 563 → 566.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(566);
     expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
     // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4

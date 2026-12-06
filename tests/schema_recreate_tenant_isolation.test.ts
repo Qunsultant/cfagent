@@ -138,11 +138,11 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7173 adds migration 0108 (Quotas family: 1 table): 617 → 618.
     // #6115 adds migration 0109 (D1 referential spine: 186 entries,
     // each one step): 618 → 804.
-    expect(first.summary.totalSteps).toBe(804);
-    expect(first.summary.executed).toBe(804);
+    expect(first.summary.totalSteps).toBe(807);
+    expect(first.summary.executed).toBe(807);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(804);
+    expect(first.executed).toHaveLength(807);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -304,8 +304,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(804);
-    expect(partial.summary.totalSteps).toBe(804);
+    ).toBe(807);
+    expect(partial.summary.totalSteps).toBe(807);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

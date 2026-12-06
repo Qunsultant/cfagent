@@ -151,8 +151,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  26 re-created tables (53 REFERENCES). No new overlap (all six
  *  tables and all forty indexes are D1-only). Re-seeded via
  *  computeCombinedUnion. */
+/** #7195 (DO-exit, migration 0110) re-seeds it: iaaa_claims +
+ *  iaaa_user_email_destinations + 1 index. Both tables and the
+ *  index are D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "f9de0f73dadbb3fb68be2940b63334902882ddf8aec7f21ad8fa3346dd5eb013";
+  "b9a3563871e1f47d76813e649f283c34c614ce8a49798d5e198b1cd142f80ad0";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
