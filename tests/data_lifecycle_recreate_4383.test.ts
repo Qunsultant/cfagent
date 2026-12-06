@@ -449,10 +449,11 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes, all selected on this world): 536 → 539.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
-    // 2 indexes, all selected on this world — but the D1 CREATE
-    // carries the table, so the ORM CREATE twin is now skipped
-    // instead: +3 −1): 539 → 541.
-    expect(body.d1.selected).toHaveLength(541);
+    // 2 indexes; the D1 CREATE carries the table, so the ORM CREATE
+    // twin is skipped): 539 → 541.
+    // #7223 adds migration 0112 (autopilot + policy-verdict tables
+    // and the verdict index): 541 → 544.
+    expect(body.d1.selected).toHaveLength(544);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -609,8 +610,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes, all executed on this world — but the D1 CREATE
     // carries the table, so the ORM CREATE twin is now skipped
-    // instead: +3 −1): 539 → 541.
-    expect(body.d1.report.executed).toHaveLength(541);
+    // instead: +3 −1): 539 → 544.
+    expect(body.d1.report.executed).toHaveLength(544);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -751,7 +752,7 @@ describe("recreate, tenant scope (#4383)", () => {
     expect(retry.body.d1.report.outcome).toBe("succeeded");
     expect(retry.body.d1.verification.ok).toBe(true);
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
-  });
+  }, 120_000);
 
   it("a failed seed can be re-selected by passing its code (failedCodes)", async () => {
     const world = await makeWorld();

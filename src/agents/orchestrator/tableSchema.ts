@@ -60,7 +60,10 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   // limits, kill switch, and daily order budget. Previously all four lived in
   // browser localStorage, so a reload cleared the kill switch and a second
   // browser ran its own envelope.
-  tablePorts.autopilot.ensureSchema();
+  // Issue #7223: the two moved ports are async now — the DO adapters'
+  // ensureSchema bodies run synchronously when called (no await inside),
+  // so void preserves the legacy ensure order exactly.
+  void tablePorts.autopilot.ensureSchema();
   // Server-owned settings (issue #277): per-key runtime flags readable by
   // the agent and writable through the /trading/settings routes.
   // Issue #2390 (step 4g, gate G-7 ruled): the mas_settings DDL
@@ -82,7 +85,8 @@ export function ensureOrchestratorTables(sql: SqlStorage): SqlStorage {
   tablePorts.presets.ensureSchema();
   // Append-only verdict ledger: every policy decision, its inputs, and a
   // signature produced server-side where the decision is made.
-  tablePorts.verdicts.ensureSchema();
+  // Issue #7223: async port — see the autopilot ensure above.
+  void tablePorts.verdicts.ensureSchema();
   ensureSharedTable(sql, "mas_referrals");
   ensureSharedTable(sql, "mas_ads");
 

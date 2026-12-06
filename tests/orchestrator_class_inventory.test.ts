@@ -633,8 +633,12 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // their tables' composition for the class) is unchanged;
     // the statements moved behind the ports (same pattern as
     // the #2358 update above).
+    // #7223 pin update: autopilot.ts now composes through the
+    // D1-first autopilot root (createAutopilotPorts) instead of
+    // the DO-only family root — the marker's intent is unchanged;
+    // the composition moved to the D1 home's root.
     expect(src("agents/orchestrator/autopilot.ts")).toContain(
-      "createOrchestratorTablePorts(",
+      "createAutopilotPorts(",
     );
     expect(src("agents/orchestrator/autopilot.ts")).toContain(
       ".verdicts",

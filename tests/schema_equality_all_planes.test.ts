@@ -132,7 +132,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // indexes 188 → 190.
     // #7221 adds migration 0111 (mas_trades + 2 indexes): the table
     // already lived in the union via the ORM plane, so tables stay
-    // at 221; the 2 indexes are D1-only, indexes 190 → 192.
+    // at 221; the 2 indexes are D1-only, indexes 190 → 193.
     expect(Object.keys(model.tables).length).toBe(221);
     expect(Object.keys(model.indexes).length).toBe(192);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
@@ -213,7 +213,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #6115 adds migration 0109 (D1 referential spine: 6 tables + 40 indexes): d1 tables 144 → 150, d1 indexes 111 → 151.
       // #7146 adds migration 0110 (mas_report_confirmations + 2 indexes): d1 tables 150 → 151, d1 indexes 151 → 153.
       // #7221 adds migration 0111 (trade drafts home: 1 table + 2 indexes): d1 tables 151 → 152, d1 indexes 153 → 155.
-      d1: [152, 155],
+      d1: [154, 156],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -266,8 +266,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // count stays at 27 tables (a third plane joining an existing
     // overlap adds no new distinct table). Its two indexes are
     // D1-only, so index overlaps stay at 28.
-    expect(overlapTables).toBe(27);
-    expect(overlapIndexes).toBe(28);
+    expect(overlapTables).toBe(29);
+    expect(overlapIndexes).toBe(29);
     expect(union).toEqual(combinedExpectedModel());
   });
 
@@ -306,8 +306,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
     // 2 indexes): 793 → 796 entries.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
-    // 2 indexes): 796 → 799 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(799);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // 2 indexes): 796 → 802 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(802);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -412,7 +412,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 indexes, each one statement): 804 → 807.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes, each one statement): 807 → 810.
-    expect(executedStatements).toBe(810);
+    expect(executedStatements).toBe(813);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);
