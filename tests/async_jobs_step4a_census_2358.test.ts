@@ -126,13 +126,14 @@ describe("step-4a family census (#2358)", () => {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
         else if (entry.name.endsWith(".ts") && WRITER.test(readFileSync(path, "utf8"))) {
-          writers.push(path);
+          writers.push(path.replace(/\\/g, "/"));
         }
       }
     };
     walk("src");
     expect(writers).toEqual([
       "src/data/doSqliteAsyncJobAdapter.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
       "src/data/schemaComponent/remainderCatalogue.ts",
     ]);

@@ -279,6 +279,7 @@ describe("4d family census: writer sets", () => {
     ]);
     expect(writerSet("mas_screener_presets")).toEqual([
       "src/data/doSqliteScreenerPresetAdapter.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });
@@ -294,6 +295,7 @@ describe("4d family census: writer sets", () => {
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/doSqliteUsageEventAdapter.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });
@@ -315,6 +317,7 @@ describe("4d family census: writer sets", () => {
     // unchanged in kind (DML home + schema authority), only the
     // file moved.
     expect(writerSet("mas_messages")).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doDmlEntries.ts",
       "src/data/schemaComponent/ormCatalogue.ts",
     ]);
@@ -323,6 +326,7 @@ describe("4d family census: writer sets", () => {
     // #4386 (P6c): the DML moved into the DO DML catalogue
     // (see mas_messages above).
     expect(writerSet("mas_memory")).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doDmlEntries.ts",
       "src/data/schemaComponent/ormCatalogue.ts",
     ]);
@@ -332,12 +336,14 @@ describe("4d family census: writer sets", () => {
     // #4386 (P6c): the DML moved into the DO DML catalogue
     // (see mas_messages above).
     expect(writerSet("mas_transactions")).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doDmlEntries.ts",
       "src/data/schemaComponent/ormCatalogue.ts",
     ]);
     // mas_ads: orchestrator.ts seed bypass CLOSED.
     expect(writerSet("mas_ads")).toEqual([
       "src/data/doSqliteMarketplaceAdapter.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/ormCatalogue.ts",
     ]);
   });

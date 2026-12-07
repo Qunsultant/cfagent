@@ -169,6 +169,26 @@ describe("InMemorySchemaInstance (#4282 P0)", () => {
     });
   });
 
+  it("preserves an existing table for CREATE TABLE IF NOT EXISTS", async () => {
+    const instance = new InMemorySchemaInstance();
+    await instance.exec(
+      "CREATE TABLE IF NOT EXISTS probe_existing (id TEXT PRIMARY KEY, label TEXT, CONSTRAINT fk_probe FOREIGN KEY (label) REFERENCES labels(id))",
+    );
+    await instance.exec(
+      "CREATE TABLE IF NOT EXISTS probe_existing (id TEXT PRIMARY KEY, replacement TEXT)",
+    );
+
+    const table = (await instance.introspect()).tables.probe_existing;
+    expect(table.columns.map((column) => column.name)).toEqual([
+      "id",
+      "label",
+    ]);
+    expect(table.constraints.fk_probe).toEqual({
+      kind: "foreignKey",
+      columns: ["label"],
+    });
+  });
+
   it("removes a dropped index and ignores seed DML (seeds do not change schema)", async () => {
     const instance = new InMemorySchemaInstance();
     await instance.exec(

@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (202 tables / 128 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (223 tables / 193 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -135,6 +135,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // at 221; the 2 indexes are D1-only, indexes 190 → 193.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index, all
     // D1-only — no new overlap): tables 221 → 223, indexes 192 → 193.
+    // #6116 adds migration 0114 (65 D1 schema homes): the tables
+    // already exist on other planes, so the union remains 223 / 193.
     expect(Object.keys(model.tables).length).toBe(223);
     expect(Object.keys(model.indexes).length).toBe(193);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
@@ -217,7 +219,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #7221 adds migration 0111 (trade drafts home: 1 table + 2 indexes): d1 tables 151 → 152, d1 indexes 153 → 155.
       // #7223 adds migration 0112 (autopilot home: 2 tables + 1 index): d1 tables 152 → 154, d1 indexes 155 → 156.
       // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): d1 tables 154 → 156, d1 indexes 156 → 157.
-      d1: [156, 157],
+      // #6116 adds migration 0114 (65 D1 schema homes): d1 tables 156 → 221.
+      d1: [221, 157],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -270,7 +273,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // count stays at 27 tables (a third plane joining an existing
     // overlap adds no new distinct table). Its two indexes are
     // D1-only, so index overlaps stay at 28.
-    expect(overlapTables).toBe(29);
+    // #6116 adds 59 table overlaps from migration 0114: 29 → 88.
+    expect(overlapTables).toBe(88);
     expect(overlapIndexes).toBe(29);
     expect(union).toEqual(combinedExpectedModel());
   });
@@ -312,7 +316,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes): 796 → 802 entries.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 802 → 805 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(805);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6116 adds migration 0114 (65 D1 schema homes): 805 → 870 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(870);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -421,7 +426,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 1 index, each one statement): 810 → 813.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
     // 3 entries): 813 → 816.
-    expect(executedStatements).toBe(816);
+    // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
+    expect(executedStatements).toBe(881);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);
@@ -455,47 +461,14 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // The remainder DROP runs after the DO CREATE in catalogue order,
     // so the index the DO section just created is dropped and nothing
     // re-creates it. Exactly one index is missing.
-    // Issue #6099 adds a second catalogue-order loss: the DO CREATE
-    // TABLE job_run_records runs after the D1 ALTERs and replaces the
-    // table (the harness models CREATE TABLE as a replace, ignoring
-    // IF NOT EXISTS), wiping the D1-only projection columns
-    // tenant_id + projected_at_ms. kind / origin_run_id /
-    // definition_version survive because the remainder plane re-adds
-    // them after the DO CREATE; the 0079 columns have no remainder
-    // ALTER (the DO table has no tenant column by design). The
-    // identity index survives the replace — indexes live in a
-    // separate map, and only DROP TABLE clears them.
+    // Because parseCreateTable honors CREATE TABLE IF NOT EXISTS, the
+    // DO CREATE TABLE IF NOT EXISTS job_run_records is a no-op once D1
+    // already created the table, so no D1-only columns are wiped.
     expect(isEmptyDiff(diff)).toBe(false);
     expect(diff.missingIndexes).toEqual(["idx_mas_reports_generation"]);
     expect(diff.missingTables).toEqual([]);
     expect(diff.extraTables).toEqual([]);
-    // Issue #6006 adds nine more D1-only ALTERs (the outcome-facts
-    // migration 0086) that the DO CREATE also wipes: eleven columns in
-    // catalogue order (the harness sorts them by column name).
-    // #6101 adds five more D1-only ALTERs (migration 0093, the
-    // identity columns) that the DO CREATE also wipes: sixteen.
-    // #6734 adds three more D1-only run provenance columns: nineteen.
-    expect(diff.missingColumns).toEqual([
-      { table: "job_run_records", column: "bars_as_of" },
-      { table: "job_run_records", column: "bars_stale" },
-      { table: "job_run_records", column: "coded_error" },
-      { table: "job_run_records", column: "correlation_id" },
-      { table: "job_run_records", column: "csv_key" },
-      { table: "job_run_records", column: "delivery_states_json" },
-      { table: "job_run_records", column: "matched" },
-      { table: "job_run_records", column: "origin" },
-      { table: "job_run_records", column: "pdf_key" },
-      { table: "job_run_records", column: "platform_id" },
-      { table: "job_run_records", column: "projected_at_ms" },
-      { table: "job_run_records", column: "report_url" },
-      { table: "job_run_records", column: "rules_json" },
-      { table: "job_run_records", column: "scanned" },
-      { table: "job_run_records", column: "session_id" },
-      { table: "job_run_records", column: "tenant_id" },
-      { table: "job_run_records", column: "trace_id" },
-      { table: "job_run_records", column: "user_id" },
-      { table: "job_run_records", column: "xlsx_key" },
-    ]);
+    expect(diff.missingColumns).toEqual([]);
     expect(diff.extraColumns).toEqual([]);
     expect(diff.changedColumns).toEqual([]);
     expect(diff.extraIndexes).toEqual([]);
