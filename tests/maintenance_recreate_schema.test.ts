@@ -135,6 +135,9 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the count stays 142.
     expect(body.selected).toHaveLength(142);
     // Issue #4623 adds one probed DO statement (mas_async_jobs.tenant_id).
     // Issue #3185 adds one probed DO statement (usage_events.tenant_id):
@@ -144,6 +147,9 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // job_run_records + 5 mas_policy_verdicts literal ALTERs): the
     // fresh CREATE TABLEs already carry the binding columns, so the
     // ALTERs are probed-and-skipped: 37 → 46.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the count stays 53.
     expect(body.skipped).toHaveLength(53);
     expect(body.skipped.map((s: any) => s.code)).toContain(
       "schema.index.mas_reports.drop_index_idx_mas_reports_generation",
@@ -166,6 +172,9 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the count stays 142.
     expect(body.report.executed).toHaveLength(142);
     expect(body.report.failed).toEqual([]);
     expect(body.verification.ok).toBe(true);
@@ -227,6 +236,9 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the counts stay 142 / 142.
     expect(body.planned).toHaveLength(142);
     expect(body.notRequested).toHaveLength(142);
     expect(body.verification.ok).toBe(false); // fresh store, nothing executed
@@ -246,6 +258,9 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the counts stay 142 / 141.
     expect(body.planned).toHaveLength(142);
     expect(body.notRequested).toHaveLength(141);
     expect(body.notRequested.map((s: any) => s.code)).not.toContain(

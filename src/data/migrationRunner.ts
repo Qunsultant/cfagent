@@ -2355,8 +2355,8 @@ function batchClientFor(db: MigrationDb): RawBatchClient | undefined {
   return raw as RawBatchClient;
 }
 
-/** Statements per atomic batch chunk (#7245 — stays within D1's batch limits). */
-const MIGRATION_BATCH_CHUNK_SIZE = 50;
+/** Statements per atomic batch chunk (#7245 — stays within D1's batch limits). Shared with the recreate D1 leg (#7284): one definition for the D1 batch limit, reused by both batching paths. */
+export const MIGRATION_BATCH_CHUNK_SIZE = 50;
 
 /**
  * Apply one unrecorded migration. When the db exposes the raw client's
