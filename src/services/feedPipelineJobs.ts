@@ -1273,7 +1273,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // merged outcome fails. A monolith failed run still throws
       // here, exactly as before.
       throw new Error(
-        `${result.codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${result.runId} failed (${result.requested} requested, ${result.received} received).`,
+        `${result.codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${result.runId} failed (${result.requested} requested, ${result.received} received).${result.errorMessage ? ` Cause: ${result.errorMessage}` : ""}`,
       );
     }
     // Issue #6752 — the full requested symbol set rides the
@@ -1525,7 +1525,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // failed record), then the run fails named with the merged
       // coded error — as a monolith failure does.
       throw new Error(
-        `${codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${ctx.runId} failed (${requested} requested, ${received} received).`,
+        `${codedError ?? "FEED_FETCH_FAILED"}: feed job "${def.id}" run ${ctx.runId} failed (${requested} requested, ${received} received).${errorMessage ? ` Cause: ${errorMessage}` : ""}`,
       );
     }
     const requestedSymbols = units.flatMap((u) => u.requestedSymbols);
