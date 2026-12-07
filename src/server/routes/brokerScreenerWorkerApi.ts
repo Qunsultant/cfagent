@@ -118,15 +118,15 @@ export async function handleBrokerScreenerWorkerRoutes(
   }
 
   if (subPath === "/options" || subPath.startsWith("/options/")) {
-    // Issue #7249 — the options read surface (latest,
-    // strategy-reviews) dispatches to the existing options handler
-    // with the same deps as the branch below.
-    // /api/options/flows/* never reaches here (server.ts claims it
-    // first via handleTradingApproveRoutes). Latest answers honest
-    // empty — readOptionsRuns(undefined) returns [] — until the
-    // #7217 store move lands the options-discovery D1 tables.
-    const res = await handleEtradeOptionsRoutes(undefined, undefined, { env, requestedEnv }, normalizedRequest, normalizedUrl, subPath, sessionId);
-    if (res) return res;
+    // Issue #7249 — this API route has no D1 options-run store yet
+    // (#7217). Do not call the legacy handler: its latest-runs path
+    // reads the Durable Object options:last_runs key. A named 503 is
+    // honest until the D1 store move lands; `/api/options/flows/*`
+    // remains owned by handleTradingApproveRoutes in server.ts.
+    return Response.json({
+      error: "Options runs are not available from D1 yet.",
+      code: "OPTIONS_RUNS_D1_STORE_UNAVAILABLE",
+    }, { status: 503 });
   }
 
   if (subPath === "/market-data" || subPath.startsWith("/market-data/")) {

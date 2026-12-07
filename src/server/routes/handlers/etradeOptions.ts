@@ -150,7 +150,7 @@ export interface EtradeOptionsRouteDeps {
    * shared with the watchlists module (#359-12); passed through here). */
   requestedEnv?: TradingMode | undefined;
   /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerAgent()`). */
-  getScreenerAgent?(userLogin?: string): ScreenerAgent;
+  getScreenerAgent(userLogin?: string): ScreenerAgent;
 }
 
 /**
