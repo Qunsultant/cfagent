@@ -64,6 +64,7 @@ import {
 } from "./index";
 import {
   optionsEngineStoresIfAvailable,
+  optionsEngineStoresInMemory,
   runOptionsPanelViaEngine,
   runOptionsPlainScreenViaEngine,
   runOptionsScanViaEngine,
@@ -852,7 +853,7 @@ export class UnifiedOptionsService {
             filter,
             this.userLogin,
             undefined,
-            optionsEngineStoresIfAvailable(this.env),
+            optionsEngineStoresIfAvailable(this.env) ?? optionsEngineStoresInMemory(),
           );
           executionData = screenResult;
           summary = `Screened ${screenResult.matchedCount} options contracts across ${screenResult.totalUnderlyingsScanned} symbols.`;
