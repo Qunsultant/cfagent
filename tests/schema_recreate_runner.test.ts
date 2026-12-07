@@ -196,7 +196,8 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #7284 (owner correction): the ORM catalogue (35 entries) +
     // the 9 orm-plane remainder entries are excluded from the
     // recreate plan entirely: 815 → 771.
-    expect(p.steps).toHaveLength(771);
+    // #6116 adds migration 0114 (65 D1 schema homes): 771 → 836.
+    expect(p.steps).toHaveLength(836);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -282,7 +283,7 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 2 indexes, each one step): 806 → 812.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
     // each one step): 812 → 815.
-    expect(harness).toHaveLength(815);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    expect(harness).toHaveLength(880);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -569,7 +570,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — 17 ORM steps leave the fresh D1
     // selection (11 creates + 6 indexes): 509 → 492.
-    expect(selected.schema).toHaveLength(492);
+    // #6116 adds 65 D1 schema homes (selecting the ones not already
+    // represented by earlier D1 migrations).
+    expect(selected.schema).toHaveLength(557);
     // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
     // re-created table; the 2 plan-update seeds + the default-rules
     // seed were already selected pre-0109): 21 → 47.
@@ -585,9 +588,11 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the 27 ORM steps skipped on a
     // fresh D1 store leave this leg: 64 → 37.
-    expect(selected.skipped).toHaveLength(37);
+    // #6116 adds 65 D1 schema homes (some skipped because earlier D1
+    // migrations already represent them).
     // #7284: the D1 leg selects no ORM-catalogue step at all — the
     // ORM tables are excluded from the recreate plan entirely.
+    expect(selected.skipped).toHaveLength(48);
     expect(
       codesOf(selected.schema).some((c) => c.split(".")[1] === "orm"),
     ).toBe(false);

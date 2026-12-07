@@ -159,7 +159,7 @@ function walk(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) walk(path);
-    else if (entry.name.endsWith(".ts")) SRC_FILES.push(path);
+    else if (entry.name.endsWith(".ts")) SRC_FILES.push(path.replace(/\\/g, "/"));
   }
 }
 walk("src");
@@ -229,6 +229,7 @@ describe("G-7 ownership: one writer, one ensurer", () => {
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+mas_settings(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
     expect(actual).toEqual([
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });

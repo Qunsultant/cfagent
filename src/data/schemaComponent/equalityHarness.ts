@@ -175,6 +175,12 @@ function parseCreateTable(sql: string, model: SchemaModel): void {
     );
   }
   const table = head[1];
+  if (
+    model.tables[table] &&
+    /^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b/i.test(sql)
+  ) {
+    return;
+  }
   const openParen = sql.indexOf("(", head.index ?? 0);
   const body = balancedParenContent(sql, openParen);
   if (body === null) {

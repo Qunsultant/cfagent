@@ -8,8 +8,8 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 569 statements. The
- * pin tests (`tests/schema_component_*`) are the live source of truth
+ * Contents: 640 statements. Migration 0114 (#6116) adds 65 D1 schema homes.
+ * The pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
  * migrations updated the live catalogue to 283 entries; main added #6102

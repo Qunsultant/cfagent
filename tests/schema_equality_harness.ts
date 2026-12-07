@@ -10,7 +10,7 @@
  * test harness has no real SQLite).
  *
  * Combined catalogue: D1 + DO + ORM + remainder entries in plane
- * order, 414 entries, resolving to 425 statements (the mas_reports
+ * order, 870 entries, resolving to 881 statements (the mas_reports
  * generic ALTER expands to 11 pairs, the confirmations generic ALTER
  * to 2 — the pairs come from the frozen P3 base captures, the same
  * ground truth the P3 suite uses).
@@ -172,8 +172,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  iaaa_user_email_destinations + 1 index. Both tables and the
  *  index are D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. */
+/** #6116 (migration 0114) adds 65 D1 schema homes for tables already
+ *  represented on the DO/ORM/remainder planes. It adds 59 new
+ *  cross-plane overlaps and no new tables or indexes to the combined
+ *  union. Re-seeded via computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "bc09238b77c64c59aff634c4dded50027e96f690ee0f54a1d26d9756a7b6ae06";
+  "8bde9d2adffa952a68c8065a155bb635d4fcdc996034683d666fec71ac710511";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

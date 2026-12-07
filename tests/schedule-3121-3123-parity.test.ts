@@ -359,6 +359,8 @@ describe("3123-P03 pause is record state", () => {
     // home for unified_schedules, see 3123-P10). No other live
     // file may name the table.
     expect(liveSrcContaining("paused_schedules")).toEqual([
+      "src/data/drizzleSchema.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
       "src/privacy/privacyDsar.ts",
     ]);
@@ -691,6 +693,8 @@ describe("3123-P10 before/after counts", () => {
     // exists in deployed instances; the catalogue is the statement's
     // home since #4282 P2b.
     expect(liveSrcContaining("paused_schedules")).toEqual([
+      "src/data/drizzleSchema.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
       "src/privacy/privacyDsar.ts",
     ]);
