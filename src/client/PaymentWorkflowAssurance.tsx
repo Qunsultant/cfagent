@@ -70,6 +70,7 @@ import {
 import { Badge, Button, Card, CardHeader, Checkbox, Notice, PageSection, PageShell, Select, Table, Tabs, TabPanel, TextInput, type TabOption } from "./components/ui";
 import { StoreOperatorsPanel } from "./StoreOperatorsPanel";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { withCsrfInit, csrfHeaders } from "./apiFetch";
 
 import { commercialPath } from "../data/commercialUrlCatalog";
@@ -910,9 +911,9 @@ export function PaymentWorkflowAssurance({ userLogin }: { userLogin?: string }) 
   const [last, setLast] = useState<ScenarioResult | null>(null);
   const [suite, setSuite] = useState<Array<{ preset: Preset; result: ScenarioResult; pass: boolean }> | null>(null);
 
-  const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<AssuranceTab>({
+  const { activeTab, unknownView, visitedTabs, handleTabChange } = useUrlSyncedTabs<AssuranceTab>({
     param: "view",
-    defaultTab: "simulation",
+    registryTab: "payment-assurance",
     isValid: (v): v is AssuranceTab =>
       v === "simulation" || v === "live" || v === "prices" || v === "operators",
   });
@@ -1061,6 +1062,15 @@ export function PaymentWorkflowAssurance({ userLogin }: { userLogin?: string }) 
             onChange={handleTabChange}
           />
         </div>
+
+        {unknownView !== null && (
+          <UnknownView
+            routeId="payment-assurance"
+            view={unknownView}
+            defaultView={activeTab}
+            defaultViewLabel={ASSURANCE_TABS.find((t) => t.id === activeTab)?.label}
+          />
+        )}
 
         <TabPanel idBase="payment-assurance" tabId="simulation" active={activeTab === "simulation"} retain>
           <PageSection title="What this page is (and is not)">

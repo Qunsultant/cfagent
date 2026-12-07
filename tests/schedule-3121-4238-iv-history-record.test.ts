@@ -444,7 +444,13 @@ describe("the one management path serves internal records (#4238)", () => {
     const result = await triggerUnifiedSchedule({ store, alarms: port }, "iv-1", async (callback, payload) => {
       ran.push([callback, payload]);
     });
-    expect(result).toEqual({ ok: true, scheduleId: "iv-1", callback: "collectIvHistory" });
+    expect(result).toEqual({
+      ok: true,
+      scheduleId: "iv-1",
+      callback: "collectIvHistory",
+      code: "schedule.triggered",
+      message: "Triggered collectIvHistory",
+    });
     expect(ran).toHaveLength(1);
     expect((ran[0] as unknown[])[0]).toBe("collectIvHistory");
     expect((ran[0] as unknown[])[1]).toEqual(

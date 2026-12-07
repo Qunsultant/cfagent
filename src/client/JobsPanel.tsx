@@ -345,7 +345,7 @@ export function JobsPanel({ embedded = false }: JobsPanelProps = {}) {
             header: "Actions",
             render: (s: ScheduleListItem) => (
               <span>
-                <Button size="sm" variant="secondary" disabled={!!busy || !!s.paused} onClick={() => void withBusy(`trigger-${s.id}`, () => triggerSchedule(s.id))}>
+                <Button size="sm" variant="secondary" disabled={!!busy || !!s.paused} onClick={() => void withBusy(`trigger-${s.id}`, () => triggerSchedule(s.id).then(() => {}))}>
                   Run now
                 </Button>{" "}
                 <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void withBusy(`pause-${s.id}`, () => (s.paused ? resumeSchedule(s.id) : pauseSchedule(s.id)))}>

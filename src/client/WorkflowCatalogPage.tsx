@@ -17,7 +17,10 @@ import { useEffect, useState } from "react";
 import { PageSection, PageTemplate, TabPanel, Tabs, type TabOption } from "./components/ui";
 import { WorkflowCatalogPanel } from "./WorkflowCatalogPanel";
 import { WorkflowDefinitionFlow } from "./WorkflowDefinitionFlow";
-import { navigateToTab, parseViewFromSearch, subscribeToRouteChanges } from "./router";
+import { navigateToTab, subscribeToRouteChanges } from "./router";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 
 /** The page's views, in display order. */
 export const WORKFLOW_CATALOG_VIEWS = ["workflows", "define"] as const;
@@ -38,18 +41,26 @@ export function isWorkflowCatalogView(value: unknown): value is WorkflowCatalogV
   return typeof value === "string" && (WORKFLOW_CATALOG_VIEWS as readonly string[]).includes(value);
 }
 
-function readViewFromUrl(): WorkflowCatalogView {
-  if (typeof window === "undefined") return "workflows";
-  return (parseViewFromSearch(window.location.search, isWorkflowCatalogView) as WorkflowCatalogView | null) ?? "workflows";
+/** The view the URL names, plus a present-but-unknown value (#7320 S1). */
+function readViewFromUrl(): { view: WorkflowCatalogView; unknownView: string | null } {
+  if (typeof window === "undefined") {
+    return { view: getDefaultView("workflow-catalog") as WorkflowCatalogView, unknownView: null };
+  }
+  return resolveView(
+    getDefaultView("workflow-catalog") as WorkflowCatalogView,
+    isWorkflowCatalogView,
+    parseRawViewFromSearch(window.location.search),
+  );
 }
 
 export function WorkflowCatalogPage() {
-  const [view, setView] = useState<WorkflowCatalogView>(readViewFromUrl);
+  const [viewState, setViewState] = useState(readViewFromUrl);
+  const { view, unknownView } = viewState;
 
   useEffect(
     () =>
       subscribeToRouteChanges(() => {
-        setView(readViewFromUrl());
+        setViewState(readViewFromUrl());
       }),
     [],
   );
@@ -66,6 +77,15 @@ export function WorkflowCatalogPage() {
         value={view}
         onChange={(next) => navigateToTab("workflow-catalog", next)}
       />
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="workflow-catalog"
+          view={unknownView}
+          defaultView={view}
+          defaultViewLabel={WORKFLOW_CATALOG_VIEW_LABELS[view]}
+        />
+      )}
 
       <TabPanel idBase="workflow-catalog" tabId="workflows" active={view === "workflows"}>
         <PageSection

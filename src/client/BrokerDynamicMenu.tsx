@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import { navigateToTab } from "./router";
 import type { TradingMode } from "../config/modeSwitch";
 import type { NavSettingsView } from "./navSettingsView";
@@ -1380,7 +1381,7 @@ export function BrokerDynamicMenu({
               <Button
                 type="button"
                 className="btn-preset-mini"
-                href="?tab=nav-settings"
+                href={deepLinkHrefForNavNode(null, "nav-settings")}
                 onClick={(e) => {
                   e.preventDefault();
                   navigateToTab("nav-settings");

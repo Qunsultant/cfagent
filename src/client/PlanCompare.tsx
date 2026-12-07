@@ -29,6 +29,7 @@
  * rendered text.
  */
 import React, { useEffect, useState } from "react";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Badge, Button, CardHeader, Table } from "./components/ui";
 import {
   formatPeriodEnd,
@@ -301,7 +302,7 @@ export function PlanCompare({ payload, selectedPackVersionId, onChoosePlan, onBu
           {formatUSD(referral.totalEarnedUSD)} earned in total). Referrals earn{" "}
           {formatUSD(referral.earnAmountUSD)} per referred user.
           {referral.attributedReferrer && <> Referred by {referral.attributedReferrer}.</>}{" "}
-          <a href="?tab=billing">See your referral balance in Billing.</a>
+          <a href={deepLinkHrefForNavNode(null, "billing")}>See your referral balance in Billing.</a>
         </p>
       )}
       {freeAccess && (

@@ -42,6 +42,7 @@
  * not-deployed notice instead of an error.
  */
 import React from "react";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import {
   Badge,
   Button,
@@ -981,7 +982,7 @@ export function CheckoutPanel({ userLogin }: { userLogin: string }) {
               </Notice>
               <Notice tone="info">
                 Provider-managed (Billing) subscriptions are purchased from the{" "}
-                <a href="?tab=product-hub&view=products">Products catalog</a>. This panel buys native subscriptions — and cancels
+                <a href={deepLinkHrefForNavNode("product-hub", "products")}>Products catalog</a>. This panel buys native subscriptions — and cancels
                 subscriptions of either kind.
               </Notice>
               {subStatus && (

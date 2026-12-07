@@ -37,11 +37,13 @@
  * own PageShell, so under tab chrome the tab label is the title.
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { routeHref } from "./deepLinks";
 import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { PageShell, PageSection } from "./components/ui/PageShell";
 import { Tabs, TabPanel, type TabOption } from "./components/ui";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { fetchPlatformIdentity } from "./firstRunApi";
 import { receiptKindLabel } from "./agenticWalletApi";
@@ -153,11 +155,11 @@ function toSubscriptionViews(rows: unknown[]): SubscriptionView[] {
   });
 }
 export function BillingServicingPanel() {
-  const { activeTab, visitedTabs, handleTabChange } =
+  const { activeTab, unknownView, visitedTabs, handleTabChange } =
     useUrlSyncedTabs<BillingTab>({
       param: "view",
       isValid: isValidBillingTab,
-      defaultTab: "overview",
+      registryTab: "billing",
     });
   const [view, setView] = useState<BillingView | null>(null);
   const [subscriptionRows, setSubscriptionRows] = useState<SubscriptionView[]>([]);
@@ -267,6 +269,15 @@ export function BillingServicingPanel() {
         <>
           {/* Tabbed sections — mount on first visit, stay preserved. */}
 
+          {unknownView !== null && (
+            <UnknownView
+              routeId="billing"
+              view={unknownView}
+              defaultView={activeTab}
+              defaultViewLabel={BILLING_TAB_OPTIONS.find((t) => t.id === activeTab)?.label}
+            />
+          )}
+
           {visitedTabs.has("overview") && (
             <TabPanel
               idBase="billing"
@@ -282,7 +293,7 @@ export function BillingServicingPanel() {
                   <p>Subscriptions on file: {view.subscriptionCount}</p>
                   <p>
                     To cancel a subscription, go to{" "}
-                    <a href="?tab=checkout&checkoutTab=subscriptions">Checkout → Subscriptions</a>. This view never
+                    <a href={routeHref("checkout", { checkoutTab: "subscriptions" })}>Checkout → Subscriptions</a>. This view never
                     cancels — cancellation lives in Checkout (2.14).
                   </p>
                 </Card>

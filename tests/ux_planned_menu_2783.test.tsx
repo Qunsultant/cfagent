@@ -75,7 +75,10 @@ describe("Planned menu removal (issue #2972)", () => {
       expect(DEEP_LINK_OVERRIDES[key]).toBeUndefined();
     }
     for (const id of PLANNED_IDS) {
-      expect(deepLinkForNavNode("planned", id)).toEqual({ tab: "autopilot" });
+      // #7320 S1: no silent autopilot fallback — the retired parent
+      // resolves to its own address, which renders the explicit
+      // unknown-view state; it is never a rendered link.
+      expect(deepLinkForNavNode("planned", id)).toEqual({ tab: "planned", view: id });
       expect(deepLinkForNavNode("assets-hub", id)).toEqual({
         tab: "assets-hub",
         view: id,
@@ -84,7 +87,9 @@ describe("Planned menu removal (issue #2972)", () => {
         `?tab=assets-hub&view=${id}`,
       );
     }
-    expect(deepLinkForNavNode(null, "planned")).toEqual({ tab: "autopilot" });
+    // #7320 S1: no silent autopilot fallback — the retired parent id
+    // resolves to itself and renders the explicit unknown-tab state.
+    expect(deepLinkForNavNode(null, "planned")).toEqual({ tab: "planned" });
   });
 
   it("removes the hub-bar exclusion (issue #2438 filter is gone)", () => {

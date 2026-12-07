@@ -366,6 +366,10 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
     expect(body.applied).toBe(2);
     expect(body.already).toBe(6);
     expect(body.refused).toBe(0);
+    // Issue #7320 — the bulk outcome is service-composed and the API
+    // carries it: a stable code plus the one sentence the UI renders.
+    expect(body.code).toBe("bulk.pause.partial");
+    expect(body.message).toBe("Paused 2 of 8 schedules · 6 already paused.");
     expect(body.results.map((r: any) => [r.id, r.outcome])).toEqual([
       ["job-interval", "paused"],
       ["job-cron", "paused"],
@@ -529,6 +533,10 @@ describe("bulk pause / resume / trigger routes (#5878)", () => {
     expect(body.total).toBe(8);
     expect(body.applied).toBe(7);
     expect(body.refused).toBe(1);
+    // Issue #7320 — the bulk outcome is service-composed and the API
+    // carries it: a stable code plus the one sentence the UI renders.
+    expect(body.code).toBe("bulk.trigger.partial");
+    expect(body.message).toBe("Triggered 7 of 8 schedules · 1 refused.");
     expect(body.results.find((r: any) => r.id === "job-interval")?.outcome).toBe("triggered");
     expect(body.results.find((r: any) => r.id === "job-cron")?.outcome).toBe("refused");
     expect(body.results.find((r: any) => r.id === "job-cron")?.reason).toContain("paused");

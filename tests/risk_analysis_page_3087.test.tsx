@@ -73,10 +73,9 @@ describe("risk analysis page (#3087)", () => {
   });
 
   it("retargets order:risk-analysis to the order page's Risk tab (#3125)", () => {
-    expect(DEEP_LINK_OVERRIDES["order:risk-analysis"]).toEqual({
-      tab: "order",
-      params: { orderTab: "risk" },
-    });
+    // #7320 S1: the link lives on the sub-menu item's registry `url`;
+    // the override table now holds orphans only.
+    expect(DEEP_LINK_OVERRIDES["order:risk-analysis"]).toBeUndefined();
     expect(deepLinkForNavNode("order", "risk-analysis")).toEqual({
       tab: "order",
       params: { orderTab: "risk" },

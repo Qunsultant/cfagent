@@ -53,12 +53,15 @@ import { navigateToTab, subscribeToRouteChanges } from "./router";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { resolveRunLedgerDefaultFilter } from "../config/runLedgerModes";
 import {
+  SCHEDULES_HOME_TAB,
   SCHEDULES_HOME_VIEW_LABELS,
   SCHEDULES_HOME_VIEWS,
   parseSchedulesDeepLink,
   type SchedulesDeepLink,
   type SchedulesHomeView,
 } from "./schedulesHomeView";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 
 const SCHEDULES_HOME_TABS: TabOption<SchedulesHomeView>[] = SCHEDULES_HOME_VIEWS.map(
   (id) => ({ id, label: SCHEDULES_HOME_VIEW_LABELS[id] }),
@@ -80,7 +83,7 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
   const [deepLink, setDeepLink] = useState<SchedulesDeepLink>(() =>
     typeof window !== "undefined"
       ? parseSchedulesDeepLink(window.location.search)
-      : { view: "list", scheduleId: null, runId: null, kind: resolveRunLedgerDefaultFilter() },
+      : { view: getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView, unknownView: null, scheduleId: null, runId: null, kind: resolveRunLedgerDefaultFilter() },
   );
 
   useEffect(() => {
@@ -109,6 +112,15 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
           onChange={handleSelectView}
         />
       </PageSection>
+
+      {deepLink.unknownView !== null && (
+        <UnknownView
+          routeId={SCHEDULES_HOME_TAB}
+          view={deepLink.unknownView}
+          defaultView={deepLink.view}
+          defaultViewLabel={SCHEDULES_HOME_VIEW_LABELS[deepLink.view]}
+        />
+      )}
 
       <TabPanel idBase="schedules-home" tabId="list" active={deepLink.view === "list"}>
         <Card>

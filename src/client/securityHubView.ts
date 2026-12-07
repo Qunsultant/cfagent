@@ -43,6 +43,9 @@
  * so back/forward never re-lands on a retired address).
  */
 
+import { getDefaultView } from "./routes";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+
 /** The one SecurityHub home tab id. */
 export const SECURITY_HUB_TAB = "security-hub";
 
@@ -80,21 +83,33 @@ export function isSecurityHubView(value: unknown): value is SecurityHubView {
 
 /**
  * Canonicalize a raw `?view=` value: an unknown or missing view falls
- * back to `iaaa-admin`. Never throws, never returns an invalid view.
+ * back to the route's registry defaultView. Never throws,
+ * never returns an invalid view. Renderers must check the
+ * parse result's `unknownView` first — a present-but-unknown value
+ * resolves here for address resolution only.
  */
 export function normalizeSecurityHubView(value: unknown): SecurityHubView {
   if (isSecurityHubView(value)) return value;
-  return "iaaa-admin";
+  // #7320 S1: the default comes from the registry (the route's
+  // defaultView), not a literal here — the pin test proves the registry
+  // carries one for this route.
+  return getDefaultView(SECURITY_HUB_TAB) as SecurityHubView;
 }
 
 export interface SecurityHubDeepLink {
   view: SecurityHubView;
+  /**
+   * Present-but-unknown `?view=` value (#7320 S1); the home renders the
+   * explicit unknown-view state while set. Null when the address is fine.
+   */
+  unknownView: string | null;
 }
 
 /** Parse the home's deep link out of a query string. */
 export function parseSecurityHubDeepLink(search: string): SecurityHubDeepLink {
-  const params = new URLSearchParams(search);
-  return {
-    view: normalizeSecurityHubView(params.get("view")),
-  };
+  return resolveView(
+    getDefaultView(SECURITY_HUB_TAB) as SecurityHubView,
+    isSecurityHubView,
+    parseRawViewFromSearch(search),
+  );
 }

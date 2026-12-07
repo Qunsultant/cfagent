@@ -33,6 +33,9 @@
  * (`src/services/consolidatedScheduling.ts`) and dataHubView.ts.
  */
 
+import { getDefaultView } from "./routes";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+
 /** The one Marketing Hub home tab id. */
 export const MARKETING_HUB_TAB = "marketing-hub";
 
@@ -60,11 +63,16 @@ export function isMarketingHubView(value: unknown): value is MarketingHubView {
 
 /**
  * Canonicalize a raw `?view=` value: an unknown or missing view falls
- * back to `referrals`. Never throws, never returns an invalid view.
+ * back to the route's registry defaultView. Never throws,
+ * never returns an invalid view. Renderers must check the
+ * parse result's `unknownView` first — a present-but-unknown value
+ * resolves here for address resolution only.
  */
 export function normalizeMarketingHubView(value: unknown): MarketingHubView {
   if (isMarketingHubView(value)) return value;
-  return "referrals";
+  // #7320 S1: the default comes from the registry (the route's
+  // defaultView), not a literal here.
+  return getDefaultView(MARKETING_HUB_TAB) as MarketingHubView;
 }
 
 /** Inner-tab vocabularies, one nested param per section. */
@@ -110,12 +118,18 @@ export function isSocialInnerTab(value: unknown): value is SocialInnerTab {
 
 export interface MarketingHubDeepLink {
   view: MarketingHubView;
+  /**
+   * Present-but-unknown `?view=` value (#7320 S1); the home renders the
+   * explicit unknown-view state while set. Null when the address is fine.
+   */
+  unknownView: string | null;
 }
 
 /** Parse the home's deep link out of a query string. */
 export function parseMarketingHubDeepLink(search: string): MarketingHubDeepLink {
-  const params = new URLSearchParams(search);
-  return {
-    view: normalizeMarketingHubView(params.get("view")),
-  };
+  return resolveView(
+    getDefaultView(MARKETING_HUB_TAB) as MarketingHubView,
+    isMarketingHubView,
+    parseRawViewFromSearch(search),
+  );
 }

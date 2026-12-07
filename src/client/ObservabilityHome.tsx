@@ -25,12 +25,15 @@ import { OtelConfigPanel } from "./OtelConfigPanel";
 import { SloPanel } from "./SloPanel";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import {
+  OBSERVABILITY_TAB,
   OBSERVABILITY_VIEW_LABELS,
   OBSERVABILITY_VIEWS,
   parseObservabilityDeepLink,
   type ObservabilityDeepLink,
   type ObservabilityView,
 } from "./observabilityView";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 
 const OBSERVABILITY_TABS: TabOption<ObservabilityView>[] = OBSERVABILITY_VIEWS.map((id) => ({
   id,
@@ -41,7 +44,7 @@ export function ObservabilityHome() {
   const [deepLink, setDeepLink] = useState<ObservabilityDeepLink>(() =>
     typeof window !== "undefined"
       ? parseObservabilityDeepLink(window.location.search)
-      : { view: "archive", tenantId: "primary" },
+      : { view: getDefaultView(OBSERVABILITY_TAB) as ObservabilityView, unknownView: null, tenantId: "primary" },
   );
 
   useEffect(() => {
@@ -70,6 +73,15 @@ export function ObservabilityHome() {
           onChange={handleSelectView}
         />
       </div>
+
+      {deepLink.unknownView !== null && (
+        <UnknownView
+          routeId={OBSERVABILITY_TAB}
+          view={deepLink.unknownView}
+          defaultView={deepLink.view}
+          defaultViewLabel={OBSERVABILITY_VIEW_LABELS[deepLink.view]}
+        />
+      )}
 
       <TabPanel idBase="observability" tabId="archive" active={deepLink.view === "archive"}>
         <Card>

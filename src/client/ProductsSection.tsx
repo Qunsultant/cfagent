@@ -32,6 +32,7 @@
  * rules anywhere in this file.
  */
 import { useCallback, useEffect, useState } from "react";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { Button, CardHeader, Notice, Select, Stack, TextInput } from "./components/ui";
 import { Tabs, TabPanel, type TabOption } from "./components/ui/Tabs";
@@ -1164,7 +1165,7 @@ function ProductDetail({
                       {!plan && !pack && (
                         <div>
                           Per-run price approval is managed in{" "}
-                          <a href="?tab=payment-assurance">Payment assurance</a>. This section shows the status
+                          <a href={deepLinkHrefForNavNode(null, "payment-assurance")}>Payment assurance</a>. This section shows the status
                           only — it never approves a catalogue price.
                         </div>
                       )}
@@ -1527,7 +1528,7 @@ function NewCatalogueVersionForm({
       <p>
         A new catalogue version lands proposed. Per-run customers always pay their segment&apos;s current approved
         price — there is no move for per-run products. Approval is in{" "}
-        <a href="?tab=payment-assurance">Payment assurance</a>.
+        <a href={deepLinkHrefForNavNode(null, "payment-assurance")}>Payment assurance</a>.
       </p>
       <TextInput label="Price (USD)" value={price} onChange={(e) => setPrice(e.target.value)} />
       <TextInput

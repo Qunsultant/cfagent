@@ -81,10 +81,12 @@ describe("nav-config.json shape (issue #2977)", () => {
     for (const id of navData.hostedIds as string[]) expect(ids.has(id)).toBe(true);
   });
 
-  it("deepLinks: every tab target is a route", () => {
+  it("deepLinks: the orphan table only, every tab target is a route (#7320)", () => {
     const ids = new Set((navData.routes as { id: string }[]).map((r) => r.id));
     const entries = Object.entries(navData.deepLinks as Record<string, { tab?: string }>);
-    expect(entries.length).toBeGreaterThan(30);
+    // The count lives in the #7320 registry pin (tests/nav_registry_7320.test.ts);
+    // this test owns the shape: every entry's tab, when present, is a route.
+    expect(entries.length).toBeGreaterThan(0);
     for (const [, link] of entries) {
       if (link.tab) expect(ids.has(link.tab)).toBe(true);
     }

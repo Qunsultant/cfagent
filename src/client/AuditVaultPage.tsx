@@ -39,7 +39,10 @@ import {
   type TabOption,
 } from "./components/ui";
 import { AuditEventCard } from "./components/AuditEventCard";
-import { navigateToTab, parseViewFromSearch, subscribeToRouteChanges } from "./router";
+import { navigateToTab, subscribeToRouteChanges } from "./router";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 import type { AuditLogEvent, MemoryItem } from "./chat/types";
 
 /** The page's two views, in display order. */
@@ -61,9 +64,16 @@ export function isAuditVaultView(value: unknown): value is AuditVaultView {
   return typeof value === "string" && (AUDIT_VAULT_VIEWS as readonly string[]).includes(value);
 }
 
-function readViewFromUrl(): AuditVaultView {
-  if (typeof window === "undefined") return "audit";
-  return (parseViewFromSearch(window.location.search, isAuditVaultView) as AuditVaultView | null) ?? "audit";
+/** The view the URL names, plus a present-but-unknown value (#7320 S1). */
+function readViewFromUrl(): { view: AuditVaultView; unknownView: string | null } {
+  if (typeof window === "undefined") {
+    return { view: getDefaultView("audit-vault") as AuditVaultView, unknownView: null };
+  }
+  return resolveView(
+    getDefaultView("audit-vault") as AuditVaultView,
+    isAuditVaultView,
+    parseRawViewFromSearch(window.location.search),
+  );
 }
 
 interface BrowsedTable {
@@ -80,12 +90,13 @@ export interface AuditVaultPageProps {
 }
 
 export function AuditVaultPage({ isBusy = false, onAsk }: AuditVaultPageProps) {
-  const [view, setView] = useState<AuditVaultView>(readViewFromUrl);
+  const [viewState, setViewState] = useState(readViewFromUrl);
+  const { view, unknownView } = viewState;
 
   useEffect(
     () =>
       subscribeToRouteChanges(() => {
-        setView(readViewFromUrl());
+        setViewState(readViewFromUrl());
       }),
     [],
   );
@@ -181,6 +192,15 @@ export function AuditVaultPage({ isBusy = false, onAsk }: AuditVaultPageProps) {
         value={view}
         onChange={(next) => navigateToTab("audit-vault", next)}
       />
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="audit-vault"
+          view={unknownView}
+          defaultView={view}
+          defaultViewLabel={AUDIT_VAULT_VIEW_LABELS[view]}
+        />
+      )}
 
       <TabPanel idBase="audit-vault" tabId="audit" active={view === "audit"}>
         <PageSection

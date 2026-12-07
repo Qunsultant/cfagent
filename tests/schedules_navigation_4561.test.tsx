@@ -112,11 +112,9 @@ describe("4561-P03 every Schedules view resolves through the catalog (#4561)", (
         view,
       });
       expect(deepLinkHrefForNavNode("schedules", view)).toBe(`?tab=schedules&view=${view}`);
-      // The override keys are real nav-node keys, not legacy leftovers.
-      expect(DEEP_LINK_OVERRIDES[`schedules:${view}`]).toEqual({
-        tab: "schedules",
-        view,
-      });
+      // #7320 S1: the link lives on the sub-menu item's registry `url`;
+      // the override table now holds orphans only.
+      expect(DEEP_LINK_OVERRIDES[`schedules:${view}`]).toBeUndefined();
     }
   });
 });
@@ -161,7 +159,10 @@ describe("4561-P05 the three ids are gone from Platform Admin (#4561)", () => {
     // 9 → 5 in #4585: the JSON sub-menu was always a partial mirror of the
     // derived sections; the six moved sections had four entries here
     // (data-providers, iaaa-admin, users, downloads) and all four left.
-    expect(subIds).toHaveLength(5);
+    // 5 → 8 in #7320 S1: the migration completed the mirror — the nav
+    // renders 8 sections, so the sub-menu now carries all 8 (channels,
+    // engine-tuning, nav-config join the 5).
+    expect(subIds).toHaveLength(8);
   });
 
   it("the deep-link overrides are deleted and the platform-admin surface drops background-tasks", () => {

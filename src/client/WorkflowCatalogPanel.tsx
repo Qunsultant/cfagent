@@ -13,6 +13,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { routeHref } from "./deepLinks";
 import { Badge, Button, Card, CardHeader, Flex, Notice, Stack, Table } from "./components/ui";
 import {
   listWorkflows,
@@ -215,7 +216,7 @@ function WorkflowCard({
               ) : null}
               {/* Issue #3174: every workflow links to its own runs in the ledger. */}
               <Button
-                href={`?tab=workflow-runs&q=${encodeURIComponent(workflow.family)}`}
+                href={routeHref("workflow-runs", { q: workflow.family })}
                 variant="secondary"
                 size="sm"
               >
@@ -246,7 +247,7 @@ function WorkflowCard({
             {/* Issue #3163: the run id is the deep link into Workflow Runs,
                 where the full record (inputs, outputs, artifacts) lives. */}
             <Button
-              href={`?tab=workflow-runs&run=${encodeURIComponent(latest.id)}`}
+              href={routeHref("workflow-runs", { run: latest.id })}
               variant="secondary"
               size="sm"
             >

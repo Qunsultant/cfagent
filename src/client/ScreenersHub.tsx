@@ -1,6 +1,7 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useMemo } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { SCREENING_ASSET_CLASSES } from "./screeningAdapters";
 import type { ScreenedStockItem } from "../types";
 import { CapabilityNavBar, CopilotTriggerButton, type CapabilityTabItem } from "./components/CapabilityNavBar";
@@ -176,12 +177,12 @@ export function ScreenersHub({
   // Tabbed browsing via the shared hook (S2, #2027): canonical param is
   // `view`; `screenerTab` (and `tab`) stay as read-only legacy aliases so
   // existing bookmarks and hash links keep resolving.
-  const { activeTab: hubTab, visitedTabs, handleTabChange } =
+  const { activeTab: hubTab, unknownView, visitedTabs, handleTabChange } =
     useUrlSyncedTabs<ScreenersHubTab>({
       param: "view",
       aliases: ["screenerTab", "tab"],
       isValid: isValidScreenerTab,
-      defaultTab: "forex",
+      registryTab: "assets-hub",
       initialTab: initialTab ?? null,
       onTabChange,
     });
@@ -263,6 +264,15 @@ export function ScreenersHub({
           </div>
         }
       />
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="assets-hub"
+          view={unknownView}
+          defaultView={hubTab}
+          defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
+        />
+      )}
 
       {/* Tabbed Browsing Panels — reference multi-tab state retention:
           Panels mount on first visit and stay preserved in the DOM with role="tabpanel",

@@ -105,7 +105,10 @@ describe("Stock Hub split (#2896)", () => {
     expect(isValidScreenerTab("stocks")).toBe(false);
     expect(oldHubSrc).not.toContain('id="screener-tabpanel-stocks"');
     expect(oldHubSrc).not.toContain('id="screener-tabpanel-new-screen"');
-    expect(oldHubSrc).toContain('defaultTab: "forex"');
+    // #7320 S1: the default comes from the registry now — the hub
+    // names its route and the registry's defaultView is "forex"
+    // (pinned by tests/nav_registry_7320.test.ts).
+    expect(oldHubSrc).toContain('registryTab: "assets-hub"');
   });
 
   it("renders all three Hub tabs in the StockHub copy", () => {

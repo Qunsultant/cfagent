@@ -4,11 +4,9 @@
  * Follows the externalized-menu idiom (#2529 navConfig.ts, #2624
  * platformAdminConfig.ts): navigation is DATA, components stay layout-only.
  * To add or change a link, edit nav-config.json (issue #2977) — not
- * the nav components. Nodes without an override resolve by rule:
- * - `platform-admin:<section>` ids → ?tab=platform-admin&view=<section>
- *   (same destination as today's `?tab=platform-admin:<section>` parse);
- * - every other id → ?tab=<id>, with unknown ids falling back to autopilot
- *   via resolveRouteId, exactly like today's unknown-tab behavior.
+ * the nav components. Every node carries its own explicit `url` in the
+ * registry (#7320 S1); this module only READS it and parses it into a
+ * DeepLink. Nothing here derives an address from an id by convention.
  *
  * The catalog is keyed by nav-node key, not bare id: the top-level
  * `stock-hub` item and the `screeners` sub-item under it are different
@@ -22,7 +20,7 @@ import {
   type NavSubMenuItemConfig,
 } from "./navConfig";
 import { navigateToTab } from "./router";
-import { getRoute, resolveRouteId, type RouteId } from "./routes";
+import { getRoute, type RouteId } from "./routes";
 import { getRegisteredCopilots } from "./chat/copilotRegistry";
 import navConfigData from "./nav-config.json";
 
@@ -31,10 +29,11 @@ export type DeepLink =
   | { href: string; newTab?: boolean };
 
 /**
- * The editable surface: nodes whose link differs from the default rule.
- * Everything else in the nav resolves by rule, so this table stays small
- * and every entry here documents a real behavioral special case (today's
- * hardcoded branches in LeftNavBar.handleItemClick/handleSubItemClick).
+ * The orphan table (#7320 S1): links with no tree node — the OODA nav
+ * item (hardcoded in buildDefaultLeftNavConfig, not a route), the
+ * autopilot sub-tabs, and the best-trade research link. Everything
+ * else lives on its node as `url` in nav-config.json; this table holds
+ * only what no node owns, so it can never drift from the registry.
  */
 export const DEEP_LINK_OVERRIDES: Record<string, DeepLink> =
   navConfigData.deepLinks as unknown as Record<string, DeepLink>;
@@ -44,18 +43,89 @@ export function navNodeKey(parentId: string | null, id: string): string {
   return parentId ? `${parentId}:${id}` : id;
 }
 
-/** Deep link for one nav node: parent:key override, then bare-id override,
- *  then the default rules. */
+/** Parse a registry `url` into a DeepLink: a query address becomes
+ *  {tab, view?, params?}; an absolute path becomes {href, newTab?}. */
+export function deepLinkFromUrl(url: string, newTab?: boolean): DeepLink {
+  if (url.startsWith("/")) {
+    return newTab ? { href: url, newTab } : { href: url };
+  }
+  const params = new URLSearchParams(url.startsWith("?") ? url.slice(1) : url);
+  const tab = params.get("tab") ?? "";
+  const link: { tab: string; view?: string; params?: Record<string, string> } = {
+    tab,
+  };
+  const view = params.get("view");
+  if (view !== null) link.view = view;
+  const rest: Record<string, string> = {};
+  for (const [key, value] of params.entries()) {
+    if (key !== "tab" && key !== "view") rest[key] = value;
+  }
+  if (Object.keys(rest).length > 0) link.params = rest;
+  return link;
+}
+
+/**
+ * Deep link for one nav node (#7320 S1): the node's own registry `url`
+ * first, then an orphan override, then the explicit legacy
+ * `platform-admin:<section>` mapping (#4585 — the router still parses
+ * that form, so deep links resolve it the same way), then — only for a
+ * node the registry does not know (a hand-built test config) — the id
+ * as written, which renders the explicit unknown-route / unknown-view
+ * state. An unknown id is never silently rewritten to autopilot.
+ */
 export function deepLinkForNavNode(parentId: string | null, id: string): DeepLink {
+  if (parentId === null) {
+    const route = getRoute(id);
+    if (route) return deepLinkFromUrl(route.url);
+  } else {
+    const subMenus = navConfigData.subMenus as unknown as Record<
+      string,
+      { id?: unknown; url?: unknown; newTab?: unknown }[]
+    >;
+    const item = (subMenus[parentId] ?? []).find((entry) => entry.id === id);
+    if (item && typeof item.url === "string") {
+      return deepLinkFromUrl(item.url, item.newTab === true ? true : undefined);
+    }
+  }
   const keyed = DEEP_LINK_OVERRIDES[navNodeKey(parentId, id)];
   if (keyed) return keyed;
   if (parentId !== null) {
     const bare = DEEP_LINK_OVERRIDES[id];
     if (bare) return bare;
   }
-  const section = platformAdminSectionFromNavId(id);
-  if (section) return { tab: "platform-admin", view: section };
-  return { tab: resolveRouteId(id) };
+  // Legacy form (#4585): `platform-admin:<section>` nav ids predate the
+  // registry's explicit urls. Unvalidated, as before — an unknown
+  // section renders the platform-admin unknown-view state. The bare
+  // `platform-admin` id never reaches this branch: the registry lookup
+  // above returns its bare url (`?tab=platform-admin`, no `view=ads`).
+  const legacySection = platformAdminSectionFromNavId(id);
+  if (legacySection) return { tab: "platform-admin", view: legacySection };
+  // Bare sub-item id (#2776): the old table carried bare keys for
+  // sub-items addressable without their parent (only sandbox-checkout
+  // ever had one). A bare id matching exactly one sub-item resolves to
+  // that item's registry url; an ambiguous id falls through to the
+  // id-as-written fallback below.
+  if (parentId === null) {
+    const subMenus = navConfigData.subMenus as unknown as Record<
+      string,
+      { id?: unknown; url?: unknown; newTab?: unknown }[]
+    >;
+    const matches = Object.values(subMenus).flatMap((items) =>
+      items.filter((entry) => entry.id === id && typeof entry.url === "string"),
+    );
+    if (matches.length === 1) {
+      const only = matches[0];
+      return deepLinkFromUrl(only.url as string, only.newTab === true ? true : undefined);
+    }
+  }
+  if (parentId === null) return { tab: id };
+  // A parented id that is itself a route falls through to its own page
+  // (#2970: assets-hub:review resolves to the review route, not to a
+  // view under the hub) — only a genuinely parent-owned id becomes a
+  // view under the parent.
+  const route = getRoute(id);
+  if (route) return deepLinkFromUrl(route.url);
+  return { tab: parentId, view: id };
 }
 
 /** URL string for a deep link: query form for tabs, absolute path otherwise. */
@@ -73,6 +143,21 @@ export function deepLinkHref(link: DeepLink): string {
 /** URL string for one nav node. */
 export function deepLinkHrefForNavNode(parentId: string | null, id: string): string {
   return deepLinkHref(deepLinkForNavNode(parentId, id));
+}
+
+/**
+ * URL string for a route plus page-owned extra params (#7320 S1): the
+ * `?tab=` part always comes from the route's registry `url`; the extra
+ * params are the destination page's own params (TAB_PARAM_OWNERS), never
+ * a second address. Pages link to a route's bare address with its
+ * inner state through this — never by writing a `?tab=` literal.
+ */
+export function routeHref(routeId: string, extraParams?: Record<string, string>): string {
+  const base = getRoute(routeId)?.url ?? `?tab=${routeId}`;
+  if (!extraParams || Object.keys(extraParams).length === 0) return base;
+  const params = new URLSearchParams(base.startsWith("?") ? base.slice(1) : base);
+  for (const [key, value] of Object.entries(extraParams)) params.set(key, value);
+  return `?${params.toString()}`;
 }
 
 /** Follow a deep link: SPA navigation for tabs, page navigation for hrefs. */

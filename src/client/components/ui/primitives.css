@@ -764,6 +764,13 @@ div.ui-modal-title { font-size: inherit; font-weight: inherit; }
   gap: var(--space-5);
   width: 100%;
   min-height: 0;
+  /* #7320 S1 — the one content inset: the shell provides it when hosted
+   * directly in the viewport, so a page never starts cornered. A shell
+   * inside a `.ui-page-frame` inherits `--shell-inset: 0` from the frame
+   * (the frame already provides the inset), so the inset is applied
+   * exactly once, never doubled. */
+  padding-inline: var(--shell-inset, var(--content-inset));
+  box-sizing: border-box;
 }
 
 /* Issue #4927 (S-U5): the scroll-owning page frame for long tab pages —
@@ -779,7 +786,11 @@ div.ui-modal-title { font-size: inherit; font-weight: inherit; }
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
+  /* #7320 S1 — the frame provides the one content inset, and sets
+   * `--shell-inset: 0` so a PageShell hosted inside it adds no second
+   * inset (see `.ui-page-shell`). */
+  padding: var(--content-inset);
+  --shell-inset: 0;
   width: 100%;
   box-sizing: border-box;
   flex: 1 1 auto;
@@ -838,6 +849,25 @@ div.ui-modal-title { font-size: inherit; font-weight: inherit; }
   font-size: var(--font-size-body);
   color: var(--color-text-muted);
   margin: 0;
+}
+
+/* #7320 S1 — one content inset: a Card that IS the page surface (a
+ * .ui-card inside the shell sections with no .ui-card ancestor) carries
+ * no inline padding, so its text sits at exactly --content-inset
+ * instead of a second edge one card-pad further right. One descendant
+ * selector covers every real shape — direct child of the shell body,
+ * of a section, of a Stack, of a tab panel, at any depth, including
+ * cards inside a tab-chrome (nested) PageShell. Block padding
+ * (top/bottom) is untouched. Two exclusions, both by design: cards
+ * nested inside another Card keep their padding (nesting may step in),
+ * and cards inside a slot organism keep theirs — KpiRibbon tiles (a
+ * .ui-grid that is a direct child of the template Stack), ContextStrip,
+ * ActionBar, QueueFeed are tiles/organism surfaces, not page surfaces;
+ * the tile row starts at the inset, the tile's own text sits inside the
+ * tile. Placed after the `.ui-card.pad-*` rules so it wins at equal
+ * specificity; the :not() arguments add specificity on top. */
+.ui-page-shell-sections .ui-card:not(.ui-card .ui-card):not(.ui-page-shell-sections > .ui-stack > .ui-grid .ui-card):not(.ui-context-strip .ui-card):not(.ui-action-bar .ui-card):not(.ui-queue-feed .ui-card) {
+  padding-inline: 0;
 }
 
 /* Layout utilities (#2149) — token values only, so pages never need

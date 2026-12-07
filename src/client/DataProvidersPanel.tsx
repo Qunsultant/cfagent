@@ -50,6 +50,7 @@ import {
   type GenerateJobActionName,
   type GenerateJobView,
 } from "./dataProvidersApi";
+import { routeHref } from "./deepLinks";
 
 const ACTION_PAST: Record<DataProviderActionName, string> = {
   configure: "configured",
@@ -692,7 +693,7 @@ export function DataProvidersPanel() {
           {linkProviderName ? (
             <a
               className="ui-link"
-              href={`/?tab=platform-admin&view=data-providers&providerTab=${encodeURIComponent(view.id)}`}
+              href={routeHref("data-hub", { providerTab: view.id })}
               onClick={(event) => {
                 event.preventDefault();
                 handleTabChange(view.id);

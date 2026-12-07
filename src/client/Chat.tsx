@@ -87,14 +87,21 @@ export function Chat({ user }: { user: User }) {
   const [tab, setTab] = useState<NavTabId>(() => {
     // S1 (#1808): the URL is the source of truth for navigation.
     const fromUrl = readTabFromLocation();
-    // Issue #1806: Screener-first rollout — if default from url is autopilot, but autopilot is disabled and screener is enabled, start on assets-hub
-    if (fromUrl === "autopilot" && typeof window !== "undefined" && !window.location.search.includes("tab=autopilot")) {
-      if (isTabFeatureEnabled("assets-hub") && !isTabFeatureEnabled("autopilot")) {
-        return "assets-hub";
+    // Issue #1806: Screener-first rollout — a bare URL names no tab, so
+    // the default landing tab applies, and when autopilot is disabled
+    // the landing moves to assets-hub (or chat). An explicit
+    // ?tab=autopilot stays on autopilot even when it is disabled, and
+    // an unknown tab id passes through to the Missing-tab-content notice.
+    if (fromUrl === null) {
+      if (typeof window !== "undefined") {
+        if (isTabFeatureEnabled("assets-hub") && !isTabFeatureEnabled("autopilot")) {
+          return "assets-hub";
+        }
+        if (!isTabFeatureEnabled("autopilot")) {
+          return isTabFeatureEnabled("assets-hub") ? "assets-hub" : "chat";
+        }
       }
-      if (!isTabFeatureEnabled("autopilot")) {
-        return isTabFeatureEnabled("assets-hub") ? "assets-hub" : "chat";
-      }
+      return "autopilot";
     }
     return fromUrl;
   });
@@ -106,11 +113,10 @@ export function Chat({ user }: { user: User }) {
   // address never renders a surface — see schedulesHome.ts.
   useEffect(() => {
     const applyRoute = () => {
-      // Issue #4530 — redirects run BEFORE the tab is adopted: a retired
-      // address resolves through `resolveRouteId`, whose unknown-id fallback
-      // is "autopilot", so adopting first painted the wrong panel for one
-      // pass before the redirect landed. `replaceToTab` dispatches
-      // `routechange` synchronously, so the nested call adopts the target.
+      // Issue #4530 — redirects run BEFORE the tab is adopted:
+      // adopting first painted the wrong panel for one pass before the
+      // redirect landed. `replaceToTab` dispatches `routechange`
+      // synchronously, so the nested call adopts the target.
       if (typeof window !== "undefined") {
         const redirect = legacySchedulesRedirect(window.location.search);
         if (redirect) {
@@ -158,7 +164,10 @@ export function Chat({ user }: { user: User }) {
           return;
         }
       }
-      setTab(readTabFromLocation());
+      // #7320 S1: a bare URL names no tab, so the default landing tab
+      // applies; an unknown tab id passes through and renders the
+      // Missing-tab-content notice — never a silent landing on autopilot.
+      setTab(readTabFromLocation() ?? "autopilot");
       if (typeof window !== "undefined") {
         setRouteSearch(window.location.search);
       }
@@ -171,7 +180,10 @@ export function Chat({ user }: { user: User }) {
   // against the current URL tab, which mirrors tab state.
   const handleSelectTab = useCallback(
     (next: string | ((prev: NavTabId) => NavTabId)) => {
-      navigateToTab(typeof next === "function" ? next(readTabFromLocation()) : next);
+      // A bare URL names no tab, so an updater resolves against the
+      // default landing tab, exactly as readTabFromLocation resolved it
+      // before #7320.
+      navigateToTab(typeof next === "function" ? next(readTabFromLocation() ?? "autopilot") : next);
     },
     [],
   );

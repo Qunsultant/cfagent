@@ -1,4 +1,5 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
+import { routeHref } from "./deepLinks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { apiFetch as fetch } from "./apiFetch";
@@ -369,7 +370,7 @@ export type SagaProgressPhase = "polling" | "gate" | "done" | "stopped" | "error
  * param into its search on mount).
  */
 export function sagaWorkflowRunsLink(sagaId: string): string {
-  return `?tab=workflow-runs&run=${encodeURIComponent(sagaId)}`;
+  return routeHref("workflow-runs", { run: sagaId });
 }
 
 export function SagaStartSection({ userLogin }: { userLogin?: string }) {

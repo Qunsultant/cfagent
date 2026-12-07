@@ -38,6 +38,7 @@ let root: Root | null = null;
 let recorded: Array<{ url: string; method: string; body: any }> = [];
 
 function bulkSummary(verb: string, scope: string) {
+  const past = verb === "pause" ? "Paused" : verb === "resume" ? "Resumed" : "Triggered";
   return {
     success: true,
     verb,
@@ -55,6 +56,13 @@ function bulkSummary(verb: string, scope: string) {
         reason: `Schedule 'token-renewal' is a derived record with no alarm to ${verb}.`,
       },
     ],
+    // Issue #7320 — the mock mirrors the real server contract: the
+    // summary carries the service-composed outcome (`code` +
+    // `message`), which the panel renders verbatim as the Notice
+    // title. The sentence is composed exactly as the service
+    // composes it (see tests/bulk_schedules_5878.test.ts).
+    code: `bulk.${verb}.partial`,
+    message: `${past} 1 of 2 schedules · 1 refused.`,
   };
 }
 
@@ -161,7 +169,9 @@ describe("bulk schedule toolbar (#5878)", () => {
     // Nothing posted yet — the confirm gates the call.
     expect(recorded.filter((r) => r.url === "/api/schedules/pause")).toHaveLength(0);
     await click(buttonIn(dialog, "Pause all"));
-    await waitForText("Paused 1 schedule");
+    // Issue #7320 — the Notice title is the service's sentence,
+    // rendered verbatim (not the old client-composed "Paused 1 schedule").
+    await waitForText("Paused 1 of 2 schedules · 1 refused.");
     const pauseCalls = recorded.filter((r) => r.url === "/api/schedules/pause" && r.method === "POST");
     expect(pauseCalls).toHaveLength(1);
     expect(pauseCalls[0].body).toEqual({ scope: "all" });
@@ -183,7 +193,9 @@ describe("bulk schedule toolbar (#5878)", () => {
     expect(dialog.textContent).toContain("Pause Options schedules?");
     expect(dialog.textContent).toContain("1 schedule");
     await click(buttonIn(dialog, "Pause Options"));
-    await waitForText("Paused 1 schedule");
+    // Issue #7320 — the Notice title is the service's sentence,
+    // rendered verbatim.
+    await waitForText("Paused 1 of 2 schedules · 1 refused.");
     const pauseCalls = recorded.filter((r) => r.url === "/api/schedules/pause" && r.method === "POST");
     expect(pauseCalls).toHaveLength(1);
     expect(pauseCalls[0].body).toEqual({ scope: "options" });
@@ -195,7 +207,9 @@ describe("bulk schedule toolbar (#5878)", () => {
     const dialog = document.querySelector(".sched-confirm-modal") as HTMLElement;
     expect(dialog.textContent).toContain("Run all schedules now?");
     await click(buttonIn(dialog, "Run all now"));
-    await waitForText("Triggered 1 schedule");
+    // Issue #7320 — the Notice title is the service's sentence,
+    // rendered verbatim (not the old client-composed "Triggered 1 schedule").
+    await waitForText("Triggered 1 of 2 schedules · 1 refused.");
     const triggerCalls = recorded.filter((r) => r.url === "/api/schedules/trigger" && r.method === "POST");
     expect(triggerCalls).toHaveLength(1);
     expect(triggerCalls[0].body).toEqual({ scope: "all" });

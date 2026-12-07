@@ -30,6 +30,11 @@ export interface PlatformAdminMenuItemConfig {
   label: string;
   description: string;
   icon?: string;
+  /**
+   * The section's canonical address (#7320 S1), carried from the
+   * registry (nav-config.json platformAdminSections item `url`).
+   */
+  url?: string;
 }
 
 export interface PlatformAdminSectionConfig {
@@ -58,12 +63,15 @@ export const PLATFORM_ADMIN_NAV_ITEMS: Array<{
   shortLabel: string;
   description: string;
   icon?: string;
+  /** The section's canonical address, carried from the registry (#7320 S1). */
+  url?: string;
 }> = DEFAULT_PLATFORM_ADMIN_CONFIG.sections[0].items.map((item) => ({
   id: `platform-admin:${item.id}`,
   label: item.label,
   shortLabel: item.description,
   description: item.description,
   icon: item.icon,
+  url: item.url,
 }));
 
 /** Flatten a config's sections into one ordered item list (one section today). */

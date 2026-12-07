@@ -18,6 +18,7 @@ import { TextInput } from "../../components/ui/TextInput";
 import { FieldShell } from "../../components/ui/Field";
 import { Tabs, TabPanel } from "../../components/ui/Tabs";
 import { useUrlSyncedTabs } from "../../useUrlSyncedTabs";
+import { UnknownView } from "../../components/UnknownView";
 import { CardHeader, Grid, SmallHeader } from "../../components/ui";
 
 export interface RevenueTabProps {
@@ -95,10 +96,10 @@ const isRevenueTab = (v: unknown): v is RevenueTabId =>
  * to primitives and utilities; copy and handlers are unchanged.
  */
 export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSuccessMsg, categories, extAdErrorMsg, extAdSuccessMsg, externalAds, fetchCategories, fetchExternalAds, fetchRevenueSummary, fetchTables, googleAdFormat, googleAdsEnabled, googlePublisherId, googleSlotId, handleCreateCategory, handleCreateExternalAd, handleDeleteCategory, handleExternalAdClick, newCatDesc, newCatIcon, newCatName, newCatOrder, newExtCpc, newExtCpm, newExtCta, newExtNetwork, newExtPlacement, newExtTagline, newExtTitle, newExtUrl, revenueLoading, revenueSummary, savingCat, savingExtAd, setGoogleAdFormat, setGoogleAdsEnabled, setNewCatDesc, setNewCatIcon, setNewCatName, setNewCatOrder, setNewExtCpc, setNewExtCpm, setNewExtCta, setNewExtNetwork, setNewExtPlacement, setNewExtTagline, setNewExtTitle, setNewExtUrl, setSelectedBrowseTable, setTab, tables}: RevenueTabProps) {
-  const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<RevenueTabId>({
+  const { activeTab, unknownView, visitedTabs, handleTabChange } = useUrlSyncedTabs<RevenueTabId>({
     param: "view",
     isValid: isRevenueTab,
-    defaultTab: "metrics",
+    registryTab: "revenue",
   });
   return (
     <div>
@@ -129,6 +130,15 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
           ariaLabel="Revenue sections"
           idBase="revenue"
         />
+        {unknownView !== null && (
+          <UnknownView
+            routeId="revenue"
+            view={unknownView}
+            defaultView={activeTab}
+            defaultViewLabel={REVENUE_TABS.find((t) => t.id === activeTab)?.label}
+          />
+        )}
+
         <TabPanel idBase="revenue" tabId="metrics" active={activeTab === "metrics"} retain={visitedTabs.has("metrics")}>
           <PageSection title="Metrics">
           <Grid autoFit minColumnWidth="sm" gap="2">

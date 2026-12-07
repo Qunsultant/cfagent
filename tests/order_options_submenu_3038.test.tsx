@@ -107,10 +107,9 @@ describe("Order page sub-menu and layout (issue #3038)", () => {
   });
 
   it("resolves order:options-order to ?tab=order&assetClass=options", () => {
-    expect(DEEP_LINK_OVERRIDES["order:options-order"]).toEqual({
-      tab: "order",
-      params: { assetClass: "options" },
-    });
+    // #7320 S1: the link lives on the sub-menu item's registry `url`;
+    // the override table now holds orphans only.
+    expect(DEEP_LINK_OVERRIDES["order:options-order"]).toBeUndefined();
     expect(deepLinkForNavNode("order", "options-order")).toEqual({
       tab: "order",
       params: { assetClass: "options" },

@@ -339,12 +339,15 @@ describe("retired mounts and links are gone from the sources (#4626)", () => {
   });
 
   it("every ?tab=approvals link re-points to the approvals sub-tab", () => {
+    // #7320 S1: no `?tab=` literals in src/client — the links go through
+    // routeHref("order", { orderTab: "approvals" }), which renders exactly
+    // this address; the literal itself lives only in the registry pin.
     const ticket = read("src/client/OrderTicketPanel.tsx");
-    expect(ticket).toContain('href="?tab=order&orderTab=approvals"');
+    expect(ticket).toContain('routeHref("order", { orderTab: "approvals" })');
     expect(ticket).not.toContain('href="?tab=approvals"');
     expect(ticket).not.toContain("Open the full Approvals page");
     const queues = read("src/client/QueuesPage.tsx");
-    expect(queues).toContain('href="?tab=order&orderTab=approvals"');
+    expect(queues).toContain('routeHref("order", { orderTab: "approvals" })');
     expect(queues).not.toContain('href="?tab=approvals"');
   });
 });

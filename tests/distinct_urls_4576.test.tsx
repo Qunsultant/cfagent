@@ -189,7 +189,10 @@ describe("deep-link hygiene (#4576)", () => {
       expect(DEEP_LINK_OVERRIDES[key]).toBeUndefined();
     }
     for (const key of ["assets-hub:forex", "assets-hub:futures", "assets-hub:commodities", "assets-hub:bonds"]) {
-      expect(DEEP_LINK_OVERRIDES[key]).toBeDefined();
+      // #7320 S1: the live assets-hub keys resolve from the registry
+      // (their sub-menu items carry explicit urls), not the override table.
+      const [parent, id] = key.split(":");
+      expect(deepLinkForNavNode(parent, id)).toEqual({ tab: "assets-hub", view: id });
     }
   });
 
@@ -199,11 +202,10 @@ describe("deep-link hygiene (#4576)", () => {
     // through to the unknown-id fallback — never a rendered link. Its
     // checkout sub-item keeps the canonical address.
     expect(DEEP_LINK_OVERRIDES["sandbox"]).toBeUndefined();
-    expect(deepLinkForNavNode(null, "sandbox")).toEqual({ tab: "autopilot" });
-    expect(DEEP_LINK_OVERRIDES["sandbox-checkout"]).toEqual({
-      href: "/checkout/sandbox",
-      newTab: true,
-    });
+    // #7320 S1: no silent autopilot fallback — the destination-less
+    // parent resolves to the id as written and renders the explicit
+    // unknown-tab state; it is never a rendered link.
+    expect(deepLinkForNavNode(null, "sandbox")).toEqual({ tab: "sandbox" });
     expect(deepLinkForNavNode("sandbox", "sandbox-checkout")).toEqual({
       href: "/checkout/sandbox",
       newTab: true,

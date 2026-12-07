@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { routeHref } from "./deepLinks";
 import {
   Badge,
   Button,
@@ -448,7 +449,7 @@ export function OrderTicketPanel({ ticket }: { ticket: OrderTicketModel }) {
       queueRail={
         (activeTab === "stock" || activeTab === "options") ? (
           <PageSection title="Pending approvals">
-            <a href="?tab=order&orderTab=approvals">Review pending approvals in the approvals tab</a>
+            <a href={routeHref("order", { orderTab: "approvals" })}>Review pending approvals in the approvals tab</a>
           </PageSection>
         ) : undefined
       }

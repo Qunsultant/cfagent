@@ -54,6 +54,8 @@ import {
   listSchedules,
   pauseSchedule,
   resumeSchedule,
+  SERVICE_UNREACHABLE_MESSAGE,
+  serviceMessage,
   triggerSchedule,
   updateSchedule,
   type BulkScheduleResult,
@@ -164,7 +166,16 @@ import {
 } from "./tableSort";
 import { classifyScheduleKind, countSchedulesByKind } from "../services/scheduleKinds";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
+import { createClientLogger } from "./clientLogger";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import { resolveScheduleRowColumns } from "../config/scheduleRowModes";
+
+/**
+ * Issue #7320 — raw diagnostics go here (OTEL via the client logger),
+ * never the page: user-facing state carries only the service's message
+ * (via `serviceMessage`) or the one fixed transport notice.
+ */
+const log = createClientLogger("client/SchedulesPanel");
 
 /**
  * Translate a cron expression to human-readable English.
@@ -580,7 +591,11 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         (await listSchedules(envHeaders)) as unknown as ScheduleItem[],
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load schedules");
+      // Issue #7320 — the page shows the service's message when the
+      // call reached it, else the fixed transport notice; the raw
+      // failure goes to OTEL, never the page.
+      log.warn("schedules.load.failed", { error: err instanceof Error ? err.message : String(err) });
+      setError(serviceMessage(err) ?? "Failed to load schedules");
     } finally {
       setLoading(false);
     }
@@ -605,11 +620,16 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : "Failed to load IAAA overview.";
-        if (/403|Forbidden/.test(message)) {
+        // Issue #7320 — the gate is classified by status, never by
+        // matching text in the message: a 403 means "not an admin".
+        // Any other failure shows the service's message (or the fixed
+        // transport notice) and logs the raw failure to OTEL.
+        const status = (err as { status?: unknown } | null)?.status;
+        if (status === 403) {
           setEmptyGate("denied");
         } else {
-          setEmptyGateError(message);
+          log.warn("schedules.empty-gate.failed", { error: err instanceof Error ? err.message : String(err) });
+          setEmptyGateError(serviceMessage(err) ?? "Failed to load IAAA overview.");
           setEmptyGate("error");
         }
       });
@@ -618,16 +638,24 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     };
   }, []);
 
-  /** Shared mutating-action helper: run, surface errors, refresh. */
-  const runAction = async (fn: () => Promise<unknown>) => {
+  /**
+   * Shared mutating-action helper: run, surface errors, refresh.
+   * Issue #7320 — returns the action's value on success (`null` on
+   * failure) so callers can render the service's outcome message; a
+   * failure shows the service's message (or the fixed transport
+   * notice) and logs the raw failure to OTEL — never `err.message`
+   * into user-facing state.
+   */
+  const runAction = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
     setActionError(null);
     try {
-      await fn();
+      const result = await fn();
       await fetchSchedules();
-      return true;
+      return result;
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
-      return false;
+      log.warn("schedules.action.failed", { error: err instanceof Error ? err.message : String(err) });
+      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      return null;
     }
   };
 
@@ -643,20 +671,22 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   };
 
   const handleTriggerNow = async (s: ScheduleItem) => {
-    const ok = await runAction(() => triggerSchedule(s.id, envHeaders));
-    if (ok) {
-      toast.success(`Triggered ${s.callback}`);
+    // Issue #7320 — the toast renders the service's message verbatim
+    // (`result.message`); the client composes no trigger copy.
+    const result = await runAction(() => triggerSchedule(s.id, envHeaders));
+    if (result !== null) {
+      toast.success(result.message);
       setRefreshSignal((n) => n + 1);
     }
   };
 
   const handlePauseResume = async (s: ScheduleItem) => {
-    const ok = await runAction(() =>
+    const result = await runAction(() =>
       s.paused
         ? resumeSchedule(s.id, envHeaders)
         : pauseSchedule(s.id, envHeaders),
     );
-    if (ok) setRefreshSignal((n) => n + 1);
+    if (result !== null) setRefreshSignal((n) => n + 1);
   };
 
   /** Issue #5878 — the bulk toolbar's labels, per verb and scope. */
@@ -676,26 +706,6 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     return `${n} schedule${n === 1 ? "" : "s"} in scope`;
   };
 
-  /** "1 paused · 1 already paused · 6 refused" — the summary's count sentence. */
-  const bulkSummaryLine = (summary: BulkScheduleResult) => {
-    const appliedNoun =
-      summary.verb === "pause" ? "paused" : summary.verb === "resume" ? "resumed" : "triggered";
-    const parts = [`${summary.applied} ${appliedNoun}`];
-    if (summary.already > 0) {
-      parts.push(
-        `${summary.already} ${summary.verb === "pause" ? "already paused" : "already active"}`,
-      );
-    }
-    if (summary.refused > 0) parts.push(`${summary.refused} refused`);
-    return parts.join(" · ");
-  };
-
-  const bulkSummaryTitle = (summary: BulkScheduleResult) => {
-    const noun =
-      summary.verb === "pause" ? "Paused" : summary.verb === "resume" ? "Resumed" : "Triggered";
-    return `${noun} ${summary.applied} schedule${summary.applied === 1 ? "" : "s"}`;
-  };
-
   const runBulkAction = async () => {
     const target = bulkTarget;
     if (!target) return;
@@ -706,7 +716,10 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       await fetchSchedules();
       setRefreshSignal((n) => n + 1);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      // Issue #7320 — the bulk failure shows the service's message
+      // (or the fixed transport notice); the raw failure goes to OTEL.
+      log.warn("schedules.bulk.failed", { error: err instanceof Error ? err.message : String(err) });
+      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setBulkBusy(false);
       setBulkTarget(null);
@@ -745,7 +758,10 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     try {
       pausedDeleted = (await confirmClearTable("unified_schedules")).deleted;
     } catch (err) {
-      clearError = err instanceof Error ? err.message : String(err);
+      // Issue #7320 — the partial-wipe note carries the service's
+      // message (or the fixed transport notice), never `err.message`.
+      log.warn("schedules.wipe.clear.failed", { error: err instanceof Error ? err.message : String(err) });
+      clearError = serviceMessage(err) ?? "Failed to clear the schedule table.";
     }
     return { cancelResult, pausedDeleted, ...(clearError !== undefined ? { clearError } : {}) };
   };
@@ -760,7 +776,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       setEmptyPreview({ cancel, clear });
       setEmptyModalOpen(true);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      log.warn("schedules.empty.preview.failed", { error: err instanceof Error ? err.message : String(err) });
+      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setEmptyBusy(false);
     }
@@ -793,7 +810,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         unexpectedRemaining: freshSchedules.filter((s) => !expected.has(s.id)).map((s) => s.id),
       });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      log.warn("schedules.empty.confirm.failed", { error: err instanceof Error ? err.message : String(err) });
+      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setEmptyBusy(false);
       setEmptyModalOpen(false);
@@ -824,7 +842,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       setResetPreview({ cancel, clear, builtin, track1, needed });
       setResetModalOpen(true);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      log.warn("schedules.reset.preview.failed", { error: err instanceof Error ? err.message : String(err) });
+      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setResetBusy(false);
     }
@@ -881,7 +900,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         unexpectedRemaining: fresh.filter((s) => !expected.has(s.id)).map((s) => s.id),
       });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err));
+      log.warn("schedules.reset.confirm.failed", { error: err instanceof Error ? err.message : String(err) });
+      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setResetBusy(false);
       setResetModalOpen(false);
@@ -896,13 +916,17 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     setCadenceBusy(true);
     setCadenceError(null);
     try {
-      await updateSchedule(s.id, body, envHeaders);
+      // Issue #7320 — the toast renders the service's message
+      // verbatim; no toast at all beats a client-composed one, so a
+      // response without a message toasts nothing.
+      const updated = await updateSchedule(s.id, body, envHeaders);
       setCadenceTarget(null);
-      toast.success(`Cadence updated for ${s.id}`);
+      if (updated.message) toast.success(updated.message);
       await fetchSchedules();
       setRefreshSignal((n) => n + 1);
     } catch (err) {
-      setCadenceError(err instanceof Error ? err.message : String(err));
+      log.warn("schedules.cadence.failed", { error: err instanceof Error ? err.message : String(err) });
+      setCadenceError(serviceMessage(err) ?? "Failed to update the cadence.");
     } finally {
       setCadenceBusy(false);
     }
@@ -915,7 +939,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     try {
       setDetail(await getSchedule(s.id, envHeaders));
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : "Schedule details unavailable.");
+      log.warn("schedules.detail.failed", { error: err instanceof Error ? err.message : String(err) });
+      setDetailError(serviceMessage(err) ?? "Schedule details unavailable.");
     } finally {
       setDetailLoading(false);
     }
@@ -1390,8 +1415,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           if (!target) return;
           setDeleting(true);
           try {
-            const ok = await runAction(() => deleteSchedule(target.id, envHeaders));
-            if (ok) setRefreshSignal((n) => n + 1);
+            const deleted = await runAction(() => deleteSchedule(target.id, envHeaders));
+            if (deleted !== null) setRefreshSignal((n) => n + 1);
           } finally {
             setDeleting(false);
             setDeleteTarget(null);
@@ -1740,7 +1765,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       {emptyGate === "denied" && (
         <p className="ui-meta">
           Emptying the list and resetting to defaults are platform-admin actions — this account
-          is not a platform admin. The admin queue (?tab=schedules&amp;view=queue) holds the
+          is not a platform admin. The <a href={deepLinkHrefForNavNode("schedules", "queue")}>admin queue</a> holds the
           same wipe.
         </p>
       )}
@@ -1753,10 +1778,11 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       {bulkResult && (
         <Notice
           tone={bulkResult.refused > 0 ? "warning" : "success"}
-          title={bulkSummaryTitle(bulkResult)}
+          title={bulkResult.message}
           onDismiss={() => setBulkResult(null)}
         >
-          {bulkSummaryLine(bulkResult)}
+          {/* Issue #7320 — the title IS the service's outcome sentence,
+              rendered verbatim; only the refused rows add detail. */}
           {bulkResult.results.some((r) => r.outcome === "refused") && (
             <ul>
               {bulkResult.results

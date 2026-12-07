@@ -12,6 +12,7 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useEffect, useState } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import {
   CapabilityNavBar,
   CopilotTriggerButton,
@@ -247,12 +248,12 @@ export function OptionsHub({
   // so a legacy research= bookmark still lands on its tab; a valid
   // view param wins only when no initialTab is passed — which is how
   // the Trading Hub mounts the stock / screeners hubs (issue 4627).
-  const { activeTab: hubTab, visitedTabs, handleTabChange } =
+  const { activeTab: hubTab, unknownView, visitedTabs, handleTabChange } =
     useUrlSyncedTabs<OptionsHubTab>({
       param: "view",
       aliases: ["screenerTab", "tab"],
       isValid: isValidOptionsHubTab,
-      defaultTab: "strategy-scanner",
+      registryTab: "options",
       initialTab: legacyTabFromUrl() ?? initialTab ?? null,
       onTabChange,
     });
@@ -312,6 +313,15 @@ export function OptionsHub({
       </PageSection>
 
       {/* Tabbed Browsing Panels — mount on first visit, stay preserved. */}
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="options"
+          view={unknownView}
+          defaultView={hubTab}
+          defaultViewLabel={OPTIONS_HUB_TAB_ITEMS.find((t) => t.id === hubTab)?.label}
+        />
+      )}
 
       {visitedTabs.has("strategy-scanner") && (
         <TabPanel

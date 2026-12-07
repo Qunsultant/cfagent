@@ -212,11 +212,24 @@ describe("#6248 — broker binding lives in Settings only", () => {
 
   it("nav config: retired Assets Hub deep-links are gone", () => {
     const deepLinks = (navConfigData as { deepLinks: Record<string, unknown> }).deepLinks;
-    expect(Object.keys(deepLinks).filter((k) => k.startsWith("assets-hub:"))).toEqual([
-      "assets-hub:forex",
-      "assets-hub:futures",
-      "assets-hub:commodities",
-      "assets-hub:bonds",
+    // #7320 S1: the four live view links now live on the assets-hub
+    // sub-menu items' registry `url`s; the override table holds orphans
+    // only. The retired registry/binding links are gone from both.
+    expect(Object.keys(deepLinks).filter((k) => k.startsWith("assets-hub:"))).toEqual([]);
+    const subMenus = (
+      navConfigData as {
+        subMenus: Record<string, { id: string; url?: string }[]>;
+      }
+    ).subMenus;
+    expect(
+      subMenus["assets-hub"]
+        .filter((i) => ["forex", "futures", "commodities", "bonds"].includes(i.id))
+        .map((i) => i.url),
+    ).toEqual([
+      "?tab=assets-hub&view=forex",
+      "?tab=assets-hub&view=futures",
+      "?tab=assets-hub&view=commodities",
+      "?tab=assets-hub&view=bonds",
     ]);
   });
 });

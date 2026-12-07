@@ -31,6 +31,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import {
   PageSection,
@@ -87,11 +88,11 @@ export const PRODUCT_HUB_TAB_OPTIONS: TabOption<ProductHubTab>[] = [
 ];
 
 export function ProductHub() {
-  const { activeTab, visitedTabs, handleTabChange } =
+  const { activeTab, unknownView, visitedTabs, handleTabChange } =
     useUrlSyncedTabs<ProductHubTab>({
       param: "view",
       isValid: isValidProductHubTab,
-      defaultTab: "products",
+      registryTab: "product-hub",
       // Issue #4689 — the Admin Products section's nested `adminTab`
       // param belongs to admin-products only. The hook calls this
       // BEFORE its own pushState, so the strip (replaceState) lands
@@ -226,6 +227,15 @@ export function ProductHub() {
           collapses to body-only; the panel itself is never edited for
           the host it lands in. */}
       <PageChromeContext.Provider value="tab">
+      {unknownView !== null && (
+        <UnknownView
+          routeId="product-hub"
+          view={unknownView}
+          defaultView={activeTab}
+          defaultViewLabel={PRODUCT_HUB_TAB_OPTIONS.find((t) => t.id === activeTab)?.label}
+        />
+      )}
+
       {visitedTabs.has("products") && (
         <TabPanel
           idBase="product-hub"

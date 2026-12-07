@@ -83,6 +83,8 @@ import {
   resolveRunLedgerFilters,
   type RunLedgerFilter,
 } from "../config/runLedgerModes";
+import { getDefaultView } from "./routes";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
 
 /** The one schedules home tab id. */
 export const SCHEDULES_HOME_TAB = "schedules";
@@ -127,8 +129,11 @@ export function isSchedulesHomeView(value: unknown): value is SchedulesHomeView 
 
 /**
  * Canonicalize a raw `?view=` value: `ledger` → `runs`; an unknown or
- * missing view falls back to `runs` when a run is deep-linked, else
- * to `list`. Never throws, never returns an invalid view.
+ * missing view falls back to `runs` when a run is deep-linked, else to
+ * the route's registry defaultView. Never throws, never returns an
+ * invalid view. Renderers must check the parse result's `unknownView`
+ * first — a present-but-unknown value resolves here for address
+ * resolution only.
  */
 export function normalizeSchedulesHomeView(
   value: unknown,
@@ -136,11 +141,19 @@ export function normalizeSchedulesHomeView(
 ): SchedulesHomeView {
   if (value === "ledger") return "runs";
   if (isSchedulesHomeView(value)) return value;
-  return hasRunId ? "runs" : "list";
+  if (hasRunId) return "runs";
+  // #7320 S1: the default comes from the registry (the route's
+  // defaultView), not a literal here.
+  return getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView;
 }
 
 export interface SchedulesDeepLink {
   view: SchedulesHomeView;
+  /**
+   * Present-but-unknown `?view=` value (#7320 S1); the home renders the
+   * explicit unknown-view state while set. Null when the address is fine.
+   */
+  unknownView: string | null;
   /** `schedule=<id>`: one schedule (list detail / ledger filter). */
   scheduleId: string | null;
   /** `run=<id>`: one job's run history (ledger filter; a run row's identity is its jobId). */
@@ -172,8 +185,20 @@ export function parseSchedulesDeepLink(search: string): SchedulesDeepLink {
     rawKind && isRunLedgerFilter(rawKind) && filters.includes(rawKind)
       ? rawKind
       : resolveRunLedgerDefaultFilter({}, filters);
+  const rawView = parseRawViewFromSearch(search);
   return {
-    view: normalizeSchedulesHomeView(params.get("view"), runId !== null),
+    // #7320 S1: `ledger` is an alias of `runs`, so it resolves before
+    // validation; a `?run=` address lands on `runs` (the runId rule),
+    // every other bare address on the registry defaultView; a
+    // present-but-unknown view resolves to the default AND reports in
+    // `unknownView` for the explicit unknown-view state.
+    ...resolveView(
+      runId !== null
+        ? "runs"
+        : (getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView),
+      isSchedulesHomeView,
+      rawView === "ledger" ? "runs" : rawView,
+    ),
     scheduleId,
     runId,
     kind,

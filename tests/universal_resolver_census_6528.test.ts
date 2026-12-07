@@ -12,7 +12,7 @@
  *    function — a 6th fails);
  *  - a new definition whose NAME already exists in the baseline at another
  *    file fails as a same-question duplicate;
- *  - the resolver definition total above its baselined 644 fails;
+ *  - the resolver definition total above its baselined 645 fails;
  *  - decreases and vanished rows pass — that is the shrink the programme
  *    wants, and retiring a duplicate means lowering or removing its
  *    baseline entry in the same PR.
@@ -340,6 +340,16 @@
  * `config/webhook-endpoints.json`, and the resolvers are its lookup
  * plus the fail-closed missing-secret refusal). Disposition:
  * CANONICAL — one registry, one reader.
+ * Issue #7320 (2026-12-07) moves the baseline 648 → 649 with ONE new
+ * row: `resolveView` (`src/client/viewResolution.ts`, standalone,
+ * CANONICAL) — the single home for the view-resolution question (which
+ * view a raw `?view=` value names: absent → the route's registry
+ * default, valid → itself, present-but-unknown → default plus the raw
+ * value reported). It consolidates the per-module fallback chains
+ * (each view module's own normalize/parse pair) into one resolver;
+ * the modules keep their thin wrappers, so no baseline row retires
+ * in this PR — the next consolidation pass that removes a wrapper
+ * lowers its row. Disposition: CANONICAL — one question, one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -503,6 +513,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/quotes/symbolSetResolver.ts", "resolveTapeSymbols", "standalone", 1, "CANONICAL"],
   ["src/client/routes.ts", "resolveRouteId", "standalone", 1, "CANONICAL"],
   ["src/client/screeningAdapters.ts", "resolveInitialScreeningProviderId", "standalone", 1, "CANONICAL"],
+  ["src/client/viewResolution.ts", "resolveView", "standalone", 1, "CANONICAL"],
   ["src/config/adsRevenueModes.ts", "resolveAdsRevenueMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolveAgenticWalletMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsConfirmMode", "standalone", 1, "CANONICAL"],
@@ -1519,9 +1530,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #7156 adds TWO new rows (`resolveWebhookEndpoint` +
     //  `resolveWebhookEndpointSecret`, the managed-webhook registry reader):
     //  646 → 648.
-    //  Implied copies at the seeded total: 648 − 318 = 330 … 648 − 283 = 365.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(330);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(365);
+    //  #7320 adds ONE new row (`resolveView`, the one shared view
+    //  resolver): 648 → 649.
+    //  Implied copies at the seeded total: 649 − 318 = 331 … 649 − 283 = 366.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(331);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(366);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1582,12 +1595,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(648);
+    expect(baselineTotal).toBe(649);
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(614); // #7221 + #7223 + #5781 + #7156 rows
+    expect(byKind.get("standalone")).toBe(615); // #7221 + #7223 + #5781 + #7156 + #7320 rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

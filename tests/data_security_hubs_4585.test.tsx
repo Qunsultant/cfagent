@@ -174,7 +174,9 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
     for (const view of DATA_HUB_VIEWS_EXPECTED) {
       expect(deepLinkForNavNode("data-hub", view)).toEqual({ tab: "data-hub", view });
       expect(deepLinkHrefForNavNode("data-hub", view)).toBe(`?tab=data-hub&view=${view}`);
-      expect(DEEP_LINK_OVERRIDES[`data-hub:${view}`]).toEqual({ tab: "data-hub", view });
+      // #7320 S1: the link lives on the sub-menu item's registry `url`;
+      // the override table now holds orphans only.
+      expect(DEEP_LINK_OVERRIDES[`data-hub:${view}`]).toBeUndefined();
     }
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "data-hub");
     expect(surface).toBeDefined();
@@ -199,10 +201,9 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
       expect(deepLinkHrefForNavNode("security-hub", view)).toBe(
         `?tab=security-hub&view=${view}`,
       );
-      expect(DEEP_LINK_OVERRIDES[`security-hub:${view}`]).toEqual({
-        tab: "security-hub",
-        view,
-      });
+      // #7320 S1: the link lives on the sub-menu item's registry `url`;
+      // the override table now holds orphans only.
+      expect(DEEP_LINK_OVERRIDES[`security-hub:${view}`]).toBeUndefined();
     }
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
