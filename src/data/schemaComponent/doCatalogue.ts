@@ -473,7 +473,7 @@ export function doStatementSql(
         return resolveStatementText(
           {
             ...entry,
-            statement: entry.statement.replace(/\bmas_reports\b/, "${TABLE}"),
+            statement: entry.statement.replace(/\bmas_reports\b/, "$" + "{TABLE}"),
             form: "parameterized",
             parameters: ["TABLE"],
           },
