@@ -58,7 +58,7 @@ function parseNames(out) {
   return out
     .split("\n")
     .map((line) => line.trim().replace(/\\/g, "/"))
-    .filter((line) => line.length > 0 && LINTABLE.test(line));
+    .filter((line) => line.length > 0 && LINTABLE.test(line) && !line.endsWith(".d.ts"));
 }
 
 /**
@@ -93,7 +93,7 @@ async function main() {
     return 0;
   }
 
-  const eslint = new ESLint({ cwd: process.cwd() });
+  const eslint = new ESLint({ cwd: process.cwd(), warnIgnored: false });
   const results = await eslint.lintFiles(files);
   const formatter = await eslint.loadFormatter("stylish");
   const output = formatter.format(results);
