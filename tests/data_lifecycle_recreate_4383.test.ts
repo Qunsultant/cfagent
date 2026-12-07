@@ -454,7 +454,10 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7223 adds migration 0112 (autopilot + policy-verdict tables
     // and the verdict index): 541 → 544.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 544 → 547.
-    expect(body.d1.selected).toHaveLength(547);
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — 17 ORM steps leave the D1
+    // selection (11 creates + 6 indexes): 547 → 530.
+    expect(body.d1.selected).toHaveLength(530);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -469,7 +472,10 @@ describe("recreate, tenant scope (#4383)", () => {
     // skipped on this world — the indexes already exist): 36 → 72.
     // #7221 adds migration 0111 (the D1 CREATE carries mas_trades,
     // so the ORM CREATE twin is skipped): 72 → 73.
-    expect(body.d1.skipped).toHaveLength(73);
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the 27 ORM steps skipped on a
+    // fresh D1 store leave this world's skipped set too: 73 → 46.
+    expect(body.d1.skipped).toHaveLength(46);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -477,6 +483,9 @@ describe("recreate, tenant scope (#4383)", () => {
       // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
       // Issue #6167 adds one probed DO ALTER (mas_async_jobs.host_version):
       // 140 → 141.
+      // #7284 (owner correction): the ORM catalogue is excluded from
+      // the recreate plan entirely — the DO leg does not gain its
+      // steps, so the count stays 142.
       expect(inst.selected).toHaveLength(142);
       // Issue #4623 adds one probed DO statement (mas_async_jobs.tenant_id).
       // Issue #3185 adds one probed DO statement (usage_events.tenant_id):
@@ -486,6 +495,9 @@ describe("recreate, tenant scope (#4383)", () => {
       // job_run_records + 5 mas_policy_verdicts literal ALTERs): the
       // fresh CREATE TABLEs already carry the binding columns, so the
       // ALTERs are probed-and-skipped: 37 → 46.
+      // #7284 (owner correction): the ORM catalogue is excluded from
+      // the recreate plan entirely — the DO leg does not gain its
+      // steps, so the count stays 53.
       expect(inst.skipped).toHaveLength(53);
     }
     expect(body.uncreatableLayers).toHaveLength(5);
@@ -613,7 +625,10 @@ describe("recreate, tenant scope (#4383)", () => {
     // carries the table, so the ORM CREATE twin is now skipped
     // instead: +3 −1): 539 → 544.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 544 → 547.
-    expect(body.d1.report.executed).toHaveLength(547);
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — 17 ORM steps leave the D1
+    // execution (11 creates + 6 indexes): 547 → 530.
+    expect(body.d1.report.executed).toHaveLength(530);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -622,11 +637,16 @@ describe("recreate, tenant scope (#4383)", () => {
       // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
       // Issue #6167 adds one probed DO ALTER (mas_async_jobs.host_version):
       // 140 → 141.
+      // #7284 (owner correction): the ORM catalogue is excluded from
+      // the recreate plan entirely — the DO leg does not gain its
+      // steps, so the count stays 142.
       expect(inst.report.executed).toHaveLength(142);
       expect(inst.verification.ok).toBe(true);
     }
     expect(body.uncreatableLayers).toHaveLength(5);
-    expect(world.d1.batchCalls).toBe(1);
+    // #7284: the D1 leg runs in chunks of 50 now, so the 530-step
+    // leg takes 11 batches, not 1.
+    expect(world.d1.batchCalls).toBe(11);
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
     // Tenant scope touches only the tenant's member instances
     // (alice, bob) — the operator's own instance is not a member
@@ -711,8 +731,8 @@ describe("recreate, tenant scope (#4383)", () => {
     }
     // The second run's D1 leg selects zero steps, so no batch is
     // sent at all (the aspect only calls batch() when the unit
-    // buffered statements) — batchCalls stays at the first run's 1.
-    expect(world.d1.batchCalls).toBe(1);
+    // buffered statements) — batchCalls stays at the first run's 11.
+    expect(world.d1.batchCalls).toBe(11);
   });
 
   it("a failed D1 batch yields a truthful partial report and a safe re-run", async () => {

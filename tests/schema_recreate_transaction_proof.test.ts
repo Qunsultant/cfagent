@@ -4,14 +4,20 @@
  *
  * The recreate is the aspect's first production consumer, and this
  * suite PROVES it under the recreate's failure modes — it does not
- * merely call it. The D1 leg commits through ONE batch() call (the
- * aspect's D1 primitive); a failure anywhere in the leg — mid-DDL
- * or mid-seed — discards the whole batch, so no partial schema
- * ever lands. The DO leg cannot use the aspect at all: the DO
- * backend refuses async work and the executor is async, so the DO
- * leg stops at the first failure with an honest partial report and
- * claims no atomicity; a failed run is re-run safely because
- * selection is diff-based.
+ * merely call it. The D1 leg commits in chunked batches (#7284):
+ * at most MIGRATION_BATCH_CHUNK_SIZE statements per batch() call
+ * (the aspect's D1 primitive), each chunk its own atomic batch, run
+ * sequentially; a failure in one chunk discards that chunk's batch
+ * — earlier chunks stay executed and the report says so, later
+ * chunks are skipped, and a re-run re-selects the missing steps
+ * (selection is diff-based). A re-create sequence (rename, rebuild
+ * creation, copy-from-legacy seed, legacy drop) is never split
+ * across chunks, because a seed is re-selected only when its
+ * table's creation is selected. The DO leg cannot use the aspect at
+ * all: the DO backend refuses async work and the executor is async,
+ * so the DO leg stops at the first failure with an honest partial
+ * report and claims no atomicity; a failed run is re-run safely
+ * because selection is diff-based.
  *
  * The doubles are the #2288 idiom (MockD1Database with batchCalls;
  * MockDoStorage with transactionSync), copied here so this suite
@@ -35,11 +41,16 @@ import {
 } from "../src/aspects/errorCodes";
 import {
   buildCombinedCatalogue,
+  chunkD1LegSteps,
+  d1SchemaProbe,
   executeD1Leg,
   executeDoLeg,
+  expectedModelForLeg,
+  introspectSchema,
   planForLeg,
   resolveRecreatePlan,
   selectSteps,
+  verifyRecreate,
   type RecreateStep,
 } from "../src/data/schemaComponent/recreateRunner";
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
@@ -58,6 +69,8 @@ const GENERATION_INDEX_CODE =
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
   batchCalls = 0;
+  /** Fail this 1-based batch() call (0 = never): the batch-time failure double. */
+  failBatchCall = 0;
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -86,6 +99,9 @@ class MockD1Database {
   }
   async batch(statements: any[]) {
     this.batchCalls += 1;
+    if (this.failBatchCall !== 0 && this.batchCalls === this.failBatchCall) {
+      throw new Error("test double: the D1 batch failed");
+    }
     const results: any[] = [];
     this.sqlite.exec("BEGIN");
     try {
@@ -192,15 +208,16 @@ function tableExists(d1: MockD1Database, table: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* D1 leg — one batch, all-or-nothing                                  */
+/* D1 leg — chunked batches, per-chunk atomicity (#7284)              */
 /* ------------------------------------------------------------------ */
 
-describe("#4383 proof — D1 leg commits through ONE batch() call", () => {
-  it("commits the whole fresh D1 leg through exactly one batch, TX_COMMITTED", async () => {
+describe("#4383 proof — D1 leg commits in chunked batches", () => {
+  it("commits the whole fresh D1 leg in chunks of at most 50, TX_COMMITTED per chunk", async () => {
     const d1 = new MockD1Database();
     createFrameworkStubs(d1);
     const rec = outcomeRecorder();
     const steps = freshD1Steps();
+    const chunks = chunkD1LegSteps(steps);
     const report = await executeD1Leg(d1 as any, buildCombinedCatalogue(), steps, {
       emit: rec.emit,
     });
@@ -209,14 +226,163 @@ describe("#4383 proof — D1 leg commits through ONE batch() call", () => {
     expect(report.executed).toEqual(report.selected);
     expect(report.failed).toEqual([]);
     expect(report.rolledBack).toEqual([]);
-    expect(d1.batchCalls).toBe(1);
-    expect(rec.outcomes.map((o) => o.code)).toEqual([
-      DataFoundationCode.TX_COMMITTED,
-    ]);
+    // 539 steps in chunks of at most 50: 11 batches, one per chunk.
+    expect(chunks.length).toBe(11);
+    expect(chunks.every((c) => c.length <= 50)).toBe(true);
+    expect(d1.batchCalls).toBe(chunks.length);
+    expect(rec.outcomes.map((o) => o.code)).toEqual(
+      Array(chunks.length).fill(DataFoundationCode.TX_COMMITTED),
+    );
     // The leg's tables actually landed.
     expect(tableExists(d1, "agent_price_catalogue")).toBe(true);
     expect(tableExists(d1, "mas_reports")).toBe(false); // DO-only table
-    expect(tableExists(d1, "mas_transactions")).toBe(true);
+    // #7284 (owner correction): the ORM tables are excluded from
+    // the recreate plan entirely — the D1 leg creates none of them.
+    expect(tableExists(d1, "mas_transactions")).toBe(false);
+    expect(tableExists(d1, "mas_messages")).toBe(false);
+  });
+
+  it("never splits a re-create sequence across chunks (fresh leg)", async () => {
+    const steps = freshD1Steps();
+    const chunks = chunkD1LegSteps(steps);
+    const chunkOf = new Map<RecreateStep, number>();
+    chunks.forEach((chunk, i) => {
+      for (const s of chunk) chunkOf.set(s, i);
+    });
+    // Every rename's sequence (rename → rebuild creation →
+    // copy-from-legacy seed → legacy drop) lies in one chunk:
+    // find each sequence's legacy drop by scanning forward from
+    // the rename, whatever the sequence's length.
+    const renames = steps.filter((s) =>
+      /RENAME\s+TO/i.test(s.entry.statement),
+    );
+    expect(renames.length).toBeGreaterThan(0);
+    for (const rename of renames) {
+      const target = rename.entry.statement.match(
+        /RENAME\s+TO\s+["`]?([\w]+)/i,
+      )?.[1];
+      expect(target).toBeDefined();
+      const idx = steps.indexOf(rename);
+      const dropIdx = steps.findIndex(
+        (s, i) =>
+          i > idx &&
+          s.table === target &&
+          /^DROP TABLE/i.test(s.entry.statement.trim()),
+      );
+      expect(dropIdx).toBeGreaterThan(idx);
+      const chunkIdx = chunkOf.get(rename);
+      for (let i = idx; i <= dropIdx; i++) {
+        expect(chunkOf.get(steps[i])).toBe(chunkIdx);
+      }
+    }
+  });
+
+  it("moves a chunk boundary back to a sequence start instead of splitting it", async () => {
+    const steps = freshD1Steps();
+    // Take the first re-create sequence and place it straddling the
+    // 50-cut: 48 filler steps, then rename/create/seed/drop. A naive
+    // cut at 50 would split the creation from its seed; the chunker
+    // cuts at 48 instead, keeping the sequence whole.
+    const renameIdx = steps.findIndex((s) =>
+      /RENAME\s+TO/i.test(s.entry.statement),
+    );
+    const seq = steps.slice(renameIdx, renameIdx + 4);
+    expect(seq).toHaveLength(4);
+    const rest = steps.filter((s) => !seq.includes(s));
+    const synthetic = [...rest.slice(0, 48), ...seq, ...rest.slice(48)];
+    expect(synthetic).toHaveLength(steps.length);
+    const chunks = chunkD1LegSteps(synthetic);
+    expect(chunks[0]).toHaveLength(48);
+    expect(chunks[1].slice(0, 4)).toEqual(seq);
+    expect(chunks.every((c) => c.length <= 50)).toBe(true);
+  });
+
+  it("a mid-leg batch failure attributes to its chunk: earlier chunks stay, later chunks skip", async () => {
+    const d1 = new MockD1Database();
+    createFrameworkStubs(d1);
+    // The second batch call fails at batch time: chunk 1 commits,
+    // chunk 2 is discarded whole, chunks 3+ never run.
+    d1.failBatchCall = 2;
+    const rec = outcomeRecorder();
+    const steps = freshD1Steps();
+    const chunks = chunkD1LegSteps(steps);
+    const report = await executeD1Leg(d1 as any, buildCombinedCatalogue(), steps, {
+      emit: rec.emit,
+    });
+    expect(report.outcome).toBe("failed");
+    expect(report.executed).toEqual(chunks[0].map((s) => s.code));
+    expect(report.failed).toHaveLength(1);
+    expect(report.failed[0].code).toBe("schema.recreate.d1");
+    expect(report.failed[0].error).toContain("chunk 2 of 11");
+    expect(report.failed[0].error).toContain("steps 51-100 of 539");
+    expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
+    expect(report.skipped).toEqual(
+      chunks
+        .slice(2)
+        .flat()
+        .map((s) => s.code),
+    );
+    expect(d1.batchCalls).toBe(2);
+    expect(rec.outcomes.map((o) => o.code)).toEqual([
+      DataFoundationCode.TX_COMMITTED,
+      DataFoundationCode.TX_ROLLED_BACK,
+    ]);
+    // Chunk 1's tables landed; chunk 2's did not.
+    expect(tableExists(d1, chunks[0][0].table)).toBe(true);
+    expect(tableExists(d1, chunks[1][0].table)).toBe(false);
+  });
+
+  it("a partial leg is re-runnable through re-selection: applied steps are not re-selected", async () => {
+    const d1 = new MockD1Database();
+    createFrameworkStubs(d1);
+    d1.failBatchCall = 2;
+    const plan = resolveRecreatePlan();
+    const steps = freshD1Steps();
+    const chunks = chunkD1LegSteps(steps);
+    const failed = await executeD1Leg(
+      d1 as any,
+      buildCombinedCatalogue(),
+      steps,
+    );
+    expect(failed.outcome).toBe("failed");
+    expect(failed.executed).toHaveLength(chunks[0].length);
+    expect(d1.batchCalls).toBe(2);
+    // Re-select against the partially applied store: chunk 1's steps
+    // are gone from the selection, chunk 2's are back (rolled back),
+    // later chunks are untouched.
+    const actual = await introspectSchema(d1SchemaProbe(d1 as any));
+    const legPlan = planForLeg(plan, "d1");
+    const reselected = selectSteps(legPlan, actual, []);
+    const ordered = [...reselected.schema, ...reselected.seeds].sort(
+      (a, b) => a.order - b.order,
+    );
+    const chunk1Codes = new Set(chunks[0].map((s) => s.code));
+    expect(ordered.some((s) => chunk1Codes.has(s.code))).toBe(false);
+    // Chunk 2 was rolled back whole, so every one of its steps is
+    // back in the selection.
+    const chunk2Codes = new Set(chunks[1].map((s) => s.code));
+    expect(ordered.filter((s) => chunk2Codes.has(s.code))).toHaveLength(
+      chunks[1].length,
+    );
+    // The selection is strictly smaller than the fresh leg: the
+    // applied creations are gone, and so are the column-adds their
+    // creations already provide.
+    expect(ordered.length).toBeLessThan(steps.length);
+    // The re-run (healthy batches now) succeeds and completes the leg.
+    d1.failBatchCall = 0;
+    const retried = await executeD1Leg(
+      d1 as any,
+      buildCombinedCatalogue(),
+      ordered,
+    );
+    expect(retried.outcome).toBe("succeeded");
+    expect(retried.executed).toHaveLength(ordered.length);
+    expect(tableExists(d1, "agent_price_catalogue")).toBe(true);
+    // The leg is now complete: a fresh verification passes.
+    const after = await introspectSchema(d1SchemaProbe(d1 as any));
+    expect(verifyRecreate(expectedModelForLeg(plan, "d1"), after).ok).toBe(
+      true,
+    );
   });
 
   it("a mid-DDL throw discards the whole batch: the batch runs and fails whole, nothing lands, TX_ROLLED_BACK", async () => {

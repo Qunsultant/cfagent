@@ -44,21 +44,35 @@
  * (present with the wrong shape, or with no creation defining it).
  * The catalogue entry is untouched, so the P3 sha256 pin is untouched.
  *
- * Legs: a step's leg comes from its source catalogue (D1 and ORM
- * entries run on D1; DO entries run on a DO instance), except
- * remainder index entries, which resolve by their table's home. A
- * table that exists on both stores (the eight job tables) has its D1
- * copy and its DO copy recreated by their own legs, never by one
- * combined run against a single store.
+ * Legs: a step's leg comes from its source catalogue (D1 entries run
+ * on D1; DO entries run on a DO instance), except remainder
+ * index entries, which resolve by their table's home. The ORM
+ * catalogue is excluded from the recreate plan entirely (#7284,
+ * owner correction 2026-12-06): its tables live in DO storage and
+ * the DOs manage them via the existing lazy ensureTables path — the
+ * recreate creates no ORM table on any leg. A table that exists on
+ * both stores (the eight job tables) has its D1 copy and its DO copy
+ * recreated by their own legs, never by one combined run against a
+ * single store.
  *
  * Execution: the D1 leg runs inside transactionAspect's D1 batch
  * backend — every statement is buffered and one batch applies them
- * atomically. Each statement is still executed through the P0
- * executor, so the structured log carries its catalogue code; the
- * log line records the buffering, and the TX_COMMITTED outcome is
- * the application truth. On failure the batch is discarded and the
- * report lists nothing as executed, the throwing step as failed, the
- * buffered steps as rolled back, and the rest as skipped. The DO leg
+ * atomically — but in chunks of at most MIGRATION_BATCH_CHUNK_SIZE
+ * statements (#7284: the tenant apply ran as one 131-statement
+ * batch — past D1's batch limit; the migration runner chunks at 50
+ * for the same reason).
+ * Chunks run sequentially, each its own atomic batch with its own
+ * TX outcome; a re-create sequence (rename, rebuild creation,
+ * copy-from-legacy seed, legacy drop) is never split across chunks,
+ * because a seed is re-selected on re-run only when its table's
+ * creation is selected. Each statement is still executed through
+ * the P0 executor, so the structured log carries its catalogue
+ * code; the log line records the buffering, and the TX_COMMITTED
+ * outcome is the application truth. On failure the failing chunk's
+ * batch is discarded and the report lists the earlier chunks as
+ * executed, the failing chunk as failed (its step, or the chunk
+ * itself with its step range) and rolled back, and the later chunks
+ * as skipped — a re-run re-selects the missing steps. The DO leg
  * cannot use the aspect: the DO backend refuses async work, and the
  * executor is async, so the DO leg executes statement by statement
  * with stop-at-first-failure and an honest partial report — DO-leg
@@ -100,6 +114,7 @@ import {
   type D1BatchDatabase,
   type TransactionOutcome,
 } from "../../aspects/transactionAspect";
+import { MIGRATION_BATCH_CHUNK_SIZE } from "../migrationRunner";
 
 export type RecreateLeg = "d1" | "do";
 
@@ -325,6 +340,12 @@ function tableHomePlanes(table: string): Set<string> {
 }
 
 function remainderLeg(entry: CatalogueEntry): RecreateLeg {
+  // NOTE (#7284, owner correction 2026-12-06): orm-plane entries
+  // never reach this function from the recreate plan — they are
+  // excluded in resolveRecreatePlan below. The "orm" branches here
+  // exist only for the equality harness's phased-model key
+  // (tests/schema_equality_harness.ts tags the combined catalogue
+  // through legOfEntry); they assign no execution leg.
   if (entry.plane === "d1" || entry.plane === "orm") return "d1";
   if (entry.plane === "do") return "do";
   if (entry.plane === "index") {
@@ -345,6 +366,11 @@ export function legOfEntry(
   entry: CatalogueEntry,
   source: "d1" | "do" | "orm" | "remainder",
 ): RecreateLeg {
+  // NOTE (#7284, owner correction 2026-12-06): source "orm" never
+  // reaches this function from the recreate plan — the ORM catalogue
+  // is excluded in resolveRecreatePlan below. The branch exists only
+  // for the equality harness's phased-model key; it assigns no
+  // execution leg.
   if (source === "d1" || source === "orm") return "d1";
   if (source === "do") return "do";
   return remainderLeg(entry);
@@ -403,10 +429,25 @@ export function resolveRecreatePlan(): RecreatePlan {
   for (const entry of DO_CATALOGUE_ENTRIES) {
     tagged.push({ entry, leg: legOfEntry(entry, "do") });
   }
-  for (const entry of ORM_CATALOGUE_ENTRIES) {
-    tagged.push({ entry, leg: legOfEntry(entry, "orm") });
-  }
+  // #7284 (owner correction 2026-12-06): the ORM catalogue is
+  // excluded from the recreate plan entirely — neither leg creates
+  // an ORM table. The DOs manage their own tables via the existing
+  // lazy ensureTables path; the recreate does not manage ORM tables.
+  // (The ORM catalogue still exists for the equality harness's
+  // combined model and for the DO-side ORM itself; only the plan
+  // drops it.)
   for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
+    // #7284 (owner correction): orm-plane remainder entries are
+    // excluded like the ORM catalogue itself, and an index-plane
+    // entry whose table is ORM-homed only (no D1 or DO creation)
+    // is excluded too — it must not land on either leg.
+    if (entry.plane === "orm") continue;
+    if (entry.plane === "index") {
+      const planes = tableHomePlanes(entry.table);
+      if (planes.has("orm") && !planes.has("do") && !planes.has("d1")) {
+        continue;
+      }
+    }
     tagged.push({ entry, leg: legOfEntry(entry, "remainder") });
   }
 
@@ -696,28 +737,40 @@ function selectRebuildCreate(
 
 /**
  * A rename runs only while the old-shaped table is still there — the
- * live table's shape (columns + constraints) must match the shape the
- * plan builds just before the rename — or, on a fresh build, when the
- * table is absent and its original creation is selected (the creation
- * below builds the old table this rename clears). It never runs
- * against the rebuilt table that reuses the same name.
+ * table's shape in the projected model at the rename's position
+ * (columns + constraints) must match the shape the plan builds just
+ * before the rename — or, on a fresh build, when the table is absent
+ * and its original creation is selected (the creation below builds
+ * the old table this rename clears). It never runs against the
+ * rebuilt table that reuses the same name.
+ *
+ * The shape is read from the projected model, not the live store:
+ * a partial store (an earlier chunk already applied, its pre-rename
+ * column-adds not yet run) holds the old creation without the
+ * pre-rename columns, so the live shape never matches
+ * renameFromShape and the sequence would be dropped — leaving the
+ * table unrebuilt and a later index on a rebuilt-only column
+ * failing (#7284). The projected model at the rename's position
+ * already includes the column-adds selected earlier in the walk,
+ * so it matches; a store that already holds the rebuilt table
+ * still does not match, so the rename stays unselected there.
  */
 function selectRename(
   step: RecreateStep,
-  actual: SchemaModel,
+  projected: SchemaModel,
   selectedKeys: Set<string>,
   createsByTable: Map<string, RecreateStep[]>,
 ): boolean {
-  const actualTable = actual.tables[step.table];
+  const projectedTable = projected.tables[step.table];
   if (
-    actualTable !== undefined &&
+    projectedTable !== undefined &&
     step.renameFromShape !== undefined &&
     step.renameFromShape !== null &&
-    shapeKey(actualTable) === step.renameFromShape
+    shapeKey(projectedTable) === step.renameFromShape
   ) {
     return true;
   }
-  if (actualTable === undefined) {
+  if (projectedTable === undefined) {
     const creates = createsByTable.get(step.table) ?? [];
     const original = creates.find((c) => c.order < step.order);
     if (original && selectedKeys.has(stepKey(original))) return true;
@@ -729,7 +782,6 @@ function selectDrop(
   step: RecreateStep,
   plan: RecreatePlan,
   projected: SchemaModel,
-  actual: SchemaModel,
   selectedKeys: Set<string>,
   createsByTable: Map<string, RecreateStep[]>,
   renamesByTarget: Map<string, RecreateStep[]>,
@@ -740,11 +792,11 @@ function selectDrop(
     // includes a table a selected rename created earlier in the
     // walk — or when a rename targeting it will be selected (the
     // rename may follow the drop in the plan; its decision is
-    // computed on demand from the live shape and the original
+    // computed on demand from the projected shape and the original
     // creation's selection, both already known at this point).
     if (projected.tables[step.table] !== undefined) return true;
     for (const rename of renamesByTarget.get(step.table) ?? []) {
-      if (selectRename(rename, actual, selectedKeys, createsByTable)) {
+      if (selectRename(rename, projected, selectedKeys, createsByTable)) {
         return true;
       }
     }
@@ -785,12 +837,12 @@ function selectDrop(
  * at its position in the run. That is what makes a re-run safe and
  * what keeps a redundant column-add (a column a selected creation
  * already provides) from failing on real SQLite. Renames are
- * decided inline, against the live shape, because the parser does
- * not model them; the walk then applies a selected rename to the
- * projected model before deciding the steps that follow it. A seed
- * is selected only when its table's creation is selected (the table
- * is being built or rebuilt) or when the last report names it as
- * failed.
+ * decided inline, against the projected shape at their position in
+ * the walk, because the parser does not model them; the walk then
+ * applies a selected rename to the projected model before deciding
+ * the steps that follow it. A seed is selected only when its table's
+ * creation is selected (the table is being built or rebuilt) or when
+ * the last report names it as failed.
  */
 export function selectSteps(
   plan: RecreatePlan,
@@ -827,9 +879,10 @@ export function selectSteps(
   // model — the model the store will have after the steps selected
   // so far — and decides every step inline, against the projected
   // model as it stands at that step's position. Renames are decided
-  // against the live shape (the parser cannot tell the old table
-  // from the new), and the walk applies a selected rename to the
-  // projected model before deciding the steps that follow it.
+  // against the projected shape at their position (the parser
+  // cannot tell the old table from the new), and the walk applies a
+  // selected rename to the projected model before deciding the steps
+  // that follow it.
   // Original creations precede every rename in the plan, so their
   // decision is already made by the time a rename is reached; a
   // drop-table's rename link is computed on demand for the same
@@ -848,7 +901,7 @@ export function selectSteps(
   for (const step of plan.steps) {
     if (step.kind !== "schema") continue;
     if (renameTarget(step.entry) !== null) {
-      if (selectRename(step, actual, selectedKeys, createsByTable)) {
+      if (selectRename(step, projected, selectedKeys, createsByTable)) {
         select(step);
       }
       continue;
@@ -859,7 +912,6 @@ export function selectSteps(
           step,
           plan,
           projected,
-          actual,
           selectedKeys,
           createsByTable,
           renamesByTarget,
@@ -965,12 +1017,69 @@ export function d1SchemaProbe(d1: D1BatchDatabase): SchemaProbe {
 }
 
 /**
+ * Split the D1 leg's steps into sequential atomic batches (#7284).
+ * Each chunk holds at most MIGRATION_BATCH_CHUNK_SIZE statements —
+ * the shared D1 batch limit — and a chunk boundary never falls
+ * inside a re-create sequence (rename → rebuild creation →
+ * copy-from-legacy seed → legacy drop): a seed is re-selected on
+ * re-run only when its table's creation is selected, so splitting
+ * a creation from its seed would orphan the seed's data copy. A
+ * boundary inside a sequence moves back to the sequence's start;
+ * a sequence longer than the limit (never observed — sequences are
+ * a few steps) still cuts at the limit so chunking always makes
+ * progress.
+ */
+export function chunkD1LegSteps(steps: RecreateStep[]): RecreateStep[][] {
+  const spans: Array<{ start: number; end: number }> = [];
+  for (let i = 0; i < steps.length; i++) {
+    const target = renameTarget(steps[i].entry);
+    if (target === null) continue;
+    const dropIdx = steps.findIndex(
+      (s, j) =>
+        j > i &&
+        s.table === target &&
+        /^DROP TABLE/i.test(s.entry.statement.trim()),
+    );
+    if (dropIdx !== -1) spans.push({ start: i, end: dropIdx });
+  }
+  // A boundary b cuts between steps[b - 1] and steps[b]; it splits
+  // a span [s, e] when s < b <= e. Return the earliest such span's
+  // start, or -1 when the boundary is clean.
+  const splitStart = (boundary: number): number => {
+    let earliest = -1;
+    for (const span of spans) {
+      if (span.start < boundary && boundary <= span.end) {
+        earliest =
+          earliest === -1 ? span.start : Math.min(earliest, span.start);
+      }
+    }
+    return earliest;
+  };
+  const chunks: RecreateStep[][] = [];
+  let start = 0;
+  while (start < steps.length) {
+    let end = Math.min(
+      start + MIGRATION_BATCH_CHUNK_SIZE,
+      steps.length,
+    );
+    const back = splitStart(end);
+    if (back !== -1 && back > start) end = back;
+    chunks.push(steps.slice(start, end));
+    start = end;
+  }
+  return chunks;
+}
+
+/**
  * Execute the D1 leg inside the transaction aspect's D1 batch
  * backend: every statement is buffered through the executor (so the
- * structured log carries its catalogue code) and one batch applies
- * them atomically. On failure the batch is discarded and the report
- * lists nothing as executed — the buffered steps are rolled back,
- * the throwing step failed, the rest skipped.
+ * structured log carries its catalogue code) and each chunk applies
+ * as its own atomic batch, sequentially (#7284 — one batch for the
+ * whole leg exceeds D1's batch limit). On a chunk failure the
+ * earlier chunks stay executed, the failing chunk is discarded and
+ * reported (its throwing step, or the chunk itself with its step
+ * range when the failure surfaces at batch time), and the later
+ * chunks are skipped — a re-run re-selects the missing steps.
  */
 export async function executeD1Leg(
   d1: D1BatchDatabase,
@@ -979,77 +1088,93 @@ export async function executeD1Leg(
   options: LegExecuteOptions = {},
 ): Promise<LegReport> {
   const selected = steps.map((s) => s.code);
-  const buffered: string[] = [];
-  let failedIndex = -1;
-  let thrown: unknown = null;
-  const backend = d1BatchTransactionBackend(d1);
-  try {
-    await withTransaction(
-      backend,
-      {
-        operationName: options.operationName ?? "schema.recreate.d1",
-        emit: options.emit,
-      },
-      async (unit) => {
-        for (let i = 0; i < steps.length; i++) {
-          const step = steps[i];
-          try {
-            await executeStatement(
-              catalogue,
-              step.code,
-              {
-                exec: (sql: string) => {
-                  unit.exec(sql);
-                },
-              },
-              step.params,
-            );
-          } catch (err) {
-            failedIndex = i;
-            throw err;
-          }
-          buffered.push(step.code);
-        }
-      },
-    );
-  } catch (err) {
-    thrown = err;
-  }
-  if (thrown !== null) {
-    const code =
-      failedIndex >= 0
-        ? steps[failedIndex].code
-        : "schema.recreate.d1";
-    // A failure inside the wrapped call (failedIndex >= 0) means the
-    // steps after it were never attempted; a failure at batch time
-    // (failedIndex < 0) means every step was buffered and then
-    // discarded with the batch — none of them was "never attempted",
-    // so skipped is empty and rolledBack holds them all. The batch
-    // as a whole is the failed unit (its error text carries the
-    // cause); the runner cannot attribute a batch failure to one
-    // step, so it does not pretend to.
-    return {
-      leg: "d1",
-      selected,
-      executed: [],
-      failed: [
+  const chunks = chunkD1LegSteps(steps);
+  const executed: string[] = [];
+  for (let c = 0; c < chunks.length; c++) {
+    const chunk = chunks[c];
+    const buffered: string[] = [];
+    let failedIndex = -1;
+    let thrown: unknown = null;
+    const backend = d1BatchTransactionBackend(d1);
+    try {
+      await withTransaction(
+        backend,
         {
-          code,
-          error: thrown instanceof Error ? thrown.message : String(thrown),
+          operationName: options.operationName ?? "schema.recreate.d1",
+          emit: options.emit,
         },
-      ],
-      skipped:
-        failedIndex >= 0
-          ? steps.slice(failedIndex + 1).map((s) => s.code)
-          : [],
-      rolledBack: [...buffered],
-      outcome: "failed",
-    };
+        async (unit) => {
+          for (let i = 0; i < chunk.length; i++) {
+            const step = chunk[i];
+            try {
+              await executeStatement(
+                catalogue,
+                step.code,
+                {
+                  exec: (sql: string) => {
+                    unit.exec(sql);
+                  },
+                },
+                step.params,
+              );
+            } catch (err) {
+              failedIndex = i;
+              throw err;
+            }
+            buffered.push(step.code);
+          }
+        },
+      );
+    } catch (err) {
+      thrown = err;
+    }
+    if (thrown !== null) {
+      // A failure inside the wrapped call (failedIndex >= 0) names
+      // its step; a failure at batch time (failedIndex < 0) means
+      // the chunk was buffered and then discarded with the batch —
+      // the chunk as a whole is the failed unit (its error text
+      // carries the cause), so the report names the chunk and its
+      // step range rather than pretending to name one step. Steps
+      // after a buffer-time failure in this chunk were never
+      // attempted, so they are skipped with the later chunks.
+      const chunkStart = executed.length;
+      const errorText =
+        thrown instanceof Error ? thrown.message : String(thrown);
+      return {
+        leg: "d1",
+        selected,
+        executed,
+        failed: [
+          {
+            code:
+              failedIndex >= 0
+                ? chunk[failedIndex].code
+                : "schema.recreate.d1",
+            error:
+              failedIndex >= 0
+                ? errorText
+                : `chunk ${c + 1} of ${chunks.length} (steps ${chunkStart + 1}-${chunkStart + chunk.length} of ${selected.length}) failed: ${errorText}`,
+          },
+        ],
+        skipped: [
+          ...(failedIndex >= 0
+            ? chunk.slice(failedIndex + 1).map((s) => s.code)
+            : []),
+          ...chunks
+            .slice(c + 1)
+            .flat()
+            .map((s) => s.code),
+        ],
+        rolledBack: [...buffered],
+        outcome: "failed",
+      };
+    }
+    executed.push(...buffered);
   }
   return {
     leg: "d1",
     selected,
-    executed: [...buffered],
+    executed,
     failed: [],
     skipped: [],
     rolledBack: [],

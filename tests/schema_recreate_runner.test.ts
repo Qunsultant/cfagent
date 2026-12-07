@@ -48,10 +48,11 @@ import {
   resolveCombinedSteps,
   UNCREATABLE_LAYERS as HARNESS_UNCREATABLE_LAYERS,
 } from "./schema_equality_harness";
+import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
+import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue";
 import {
   diffSchema,
   emptySchemaModel,
-  isEmptyDiff,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
 
@@ -192,7 +193,10 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 2 indexes, each one step): 806 → 812.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
     // each one step): 812 → 815.
-    expect(p.steps).toHaveLength(815);
+    // #7284 (owner correction): the ORM catalogue (35 entries) +
+    // the 9 orm-plane remainder entries are excluded from the
+    // recreate plan entirely: 815 → 771.
+    expect(p.steps).toHaveLength(771);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -283,7 +287,22 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
     // to just before its source table's DROP.
-    const expected = [...harness];
+    // #7284 (owner correction): the production plan excludes the ORM
+    // catalogue entirely, so the harness side of this comparison
+    // drops the ORM steps too — identified by catalogue code, not by
+    // code segment, because the ORM catalogue's index-plane entries
+    // carry `schema.index.*` codes. The harness still resolves them
+    // for its combined model; only the plan drops them. (A remainder
+    // index entry on an ORM-only table is excluded by the plan too;
+    // none exists today — one would surface here as a count
+    // mismatch.)
+    const ormCodes = new Set([
+      ...ORM_CATALOGUE_ENTRIES.map((e) => e.code),
+      ...REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "orm").map(
+        (e) => e.code,
+      ),
+    ]);
+    const expected = harness.filter((s) => !ormCodes.has(s.code));
     const move = (code: string, beforeCode: string) => {
       const from = expected.findIndex((s) => s.code === code);
       const [step] = expected.splice(from, 1);
@@ -397,18 +416,52 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     expect(legOf(LEGACY_DROP_CODE)).toBe("d1");
   });
 
-  it("reproduces the frozen P4 expected model exactly", () => {
+  it("reproduces the frozen P4 expected model exactly, minus the ORM-managed objects", () => {
     // Structural equality via the P0 diff (the P4 pin's own
     // comparison): the fixture's column order follows the adapter's
     // ensure order, while the plan executes the catalogue's order,
     // so the two models differ in column ORDER only (mas_async_jobs
     // is the witness) — the diff is empty, which is the equality
     // that matters for the recreate.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely, so the production plan's model is
+    // the frozen combined model minus exactly the ORM-managed
+    // objects — the 11 ORM tables and their 6 indexes. Nothing else
+    // differs: no missing or changed column on any dual-homed table
+    // (mas_trades keeps its D1 shape), and no extra object.
     const diff = diffSchema(
       expectedModelForPlan(plan()),
       combinedExpectedModel(),
     );
-    expect(isEmptyDiff(diff)).toBe(true);
+    expect([...diff.missingTables].sort()).toEqual([
+      "mas_ads",
+      "mas_categories",
+      "mas_external_ads",
+      "mas_memory",
+      "mas_messages",
+      "mas_options_chain_cache",
+      "mas_promotions",
+      "mas_referrals",
+      "mas_transactions",
+      "mas_watchlists",
+      "webhook_replay_nonces",
+    ]);
+    expect(diff.missingColumns).toEqual([]);
+    expect([...diff.missingIndexes].sort()).toEqual([
+      "idx_cf_agents_jobs_exclusive_time",
+      "idx_cf_agents_jobs_singleflight_running",
+      "idx_cf_agents_jobs_time",
+      "idx_mas_messages_created",
+      "idx_mas_transactions_tenant_id",
+      "idx_promotions_candidate",
+    ]);
+    expect(diff.missingConstraints).toEqual([]);
+    expect(diff.changedColumns).toEqual([]);
+    expect(diff.changedIndexes).toEqual([]);
+    expect(diff.extraTables).toEqual([]);
+    expect(diff.extraColumns).toEqual([]);
+    expect(diff.extraIndexes).toEqual([]);
+    expect(diff.extraConstraints).toEqual([]);
   });
 });
 
@@ -513,7 +566,10 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // skipped instead: +3 −1): 501 → 506.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
     // all selected on a fresh D1 leg): 506 → 509.
-    expect(selected.schema).toHaveLength(509);
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — 17 ORM steps leave the fresh D1
+    // selection (11 creates + 6 indexes): 509 → 492.
+    expect(selected.schema).toHaveLength(492);
     // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
     // re-created table; the 2 plan-update seeds + the default-rules
     // seed were already selected pre-0109): 21 → 47.
@@ -526,13 +582,18 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // them): 27 → 63.
     // #7221 adds migration 0111 (the D1 CREATE carries mas_trades,
     // so the ORM CREATE twin is skipped): 63 → 64.
-    expect(selected.skipped).toHaveLength(64);
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the 27 ORM steps skipped on a
+    // fresh D1 store leave this leg: 64 → 37.
+    expect(selected.skipped).toHaveLength(37);
+    // #7284: the D1 leg selects no ORM-catalogue step at all — the
+    // ORM tables are excluded from the recreate plan entirely.
     expect(
-      codesOf(selected.skipped),
-    ).toContain("schema.orm.mas_transactions.alter_table_add_column_tenant_id");
+      codesOf(selected.schema).some((c) => c.split(".")[1] === "orm"),
+    ).toBe(false);
     expect(
-      codesOf(selected.skipped),
-    ).toContain("schema.orm.mas_trades.alter_table_add_column_mode");
+      codesOf(selected.seeds).some((c) => c.split(".")[1] === "orm"),
+    ).toBe(false);
   });
 
   it("selects every needed schema step on a fresh DO store", () => {
@@ -549,6 +610,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the count stays 142.
     expect(selected.schema).toHaveLength(142);
     expect(selected.seeds).toHaveLength(0);
     // Issue #3185 adds one probed DO statement (usage_events.tenant_id):
@@ -558,6 +622,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // job_run_records + 5 mas_policy_verdicts literal ALTERs): the
     // fresh CREATE TABLEs already carry the binding columns, so the
     // ALTERs are probed-and-skipped: 37 → 46.
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DO leg does not gain its
+    // steps, so the count stays 53.
     expect(selected.skipped).toHaveLength(53);
     expect(codesOf(selected.skipped)).toContain(DROP_INDEX_CODE);
   });
@@ -699,6 +766,14 @@ describe("P5 runner — per-leg expected models", () => {
     expect(doModel.tables["mas_reports"]).toBeDefined();
     expect(doModel.tables["mas_reports"].columns).toHaveLength(11);
     expect(doModel.tables["agent_price_catalogue"]).toBeUndefined();
+    // #7284 (owner correction): the ORM tables are excluded from
+    // the recreate plan entirely — neither leg's model has them.
+    expect(d1.tables["mas_transactions"]).toBeUndefined();
+    expect(d1.tables["mas_messages"]).toBeUndefined();
+    expect(d1.tables["mas_options_chain_cache"]).toBeUndefined();
+    expect(doModel.tables["mas_transactions"]).toBeUndefined();
+    expect(doModel.tables["mas_messages"]).toBeUndefined();
+    expect(doModel.tables["mas_options_chain_cache"]).toBeUndefined();
     // Dual-homed tables exist on both legs, and the two copies agree
     // on shape (the D1 copy and the DO copy are the same table).
     const d1Cols = d1.tables["job_pipeline_instances"].columns.map(
@@ -795,11 +870,29 @@ describe("P5 runner — probe (introspectSchema over real SQLite, per leg)", () 
   });
 
   it("does not select the redundant column-add whose column a selected creation already provides", () => {
-    const legPlan = planForLeg(plan(), "d1");
+    // The DO leg's usage_events tenant_id ALTER: the DO creation
+    // already provides the column, so the ALTER must not be
+    // selected. (#7284 owner correction: the ORM column-add twin
+    // this test used to pin is excluded from the plan entirely, so
+    // the pin moves to this DO step, which exercises the same rule.)
+    const legPlan = planForLeg(plan(), "do");
     const selected = selectSteps(legPlan, emptySchemaModel(), []);
     expect(
       codesOf(selected.schema),
-    ).not.toContain("schema.orm.mas_transactions.alter_table_add_column_tenant_id");
+    ).not.toContain("schema.do.usage_events.alter_table_add_column_tenant_id");
+  });
+
+  it("the plan contains no ORM-catalogue step on any leg", () => {
+    // #7284 (owner correction): the ORM catalogue is excluded from
+    // the recreate plan entirely — the DOs manage their own tables
+    // via the existing lazy ensureTables path.
+    const p = plan();
+    expect(
+      p.steps.some((s) => s.code.split(".")[1] === "orm"),
+    ).toBe(false);
+    expect(
+      p.skipped.some((s) => s.code.split(".")[1] === "orm"),
+    ).toBe(false);
   });
 });
 
