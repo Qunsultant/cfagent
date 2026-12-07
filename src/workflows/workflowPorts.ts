@@ -105,6 +105,7 @@ import type { BrokerId } from "../trading";
 import type { StockScreenDelivery } from "./stockScreenRunSpec";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { isYahooDataMode } from "./stockScreenPlanner";
+import { DEFAULT_PIPELINE_POLICY } from "../supra/supraflo/config/pipelinePolicy";
 
 /** Re-exported for workflow callers (single import surface). */
 export type { StageName };
@@ -133,8 +134,19 @@ export type WorkflowInstanceStatus =
 /** Default cap on concurrently executing shards (provider rate-limit guard). */
 export const DEFAULT_MAX_PARALLEL_SHARDS = 4;
 
-/** Default per-shard deadline (ms): generous vs a typical screen, bounded vs infinite. */
-export const DEFAULT_SHARD_TIMEOUT_MS = 10 * 60 * 1000;
+/**
+ * Default per-shard deadline (ms): generous vs a typical screen, bounded vs infinite.
+ *
+ * Issue #6757 — retired onto the stage-deadline knob: this is the pipeline
+ * policy's `stageTimeoutMs` default, not a second literal. The one literal
+ * home is `DEFAULT_PIPELINE_POLICY.stageTimeoutMs`; the engine resolves the
+ * effective value through `resolvePipelinePolicy` (settings > env
+ * `STAGE_TIMEOUT_MS` > default). Kept as an export because the frozen
+ * deprecated screener flow still imports it; its removal rides with #4776.
+ *
+ * @deprecated Use the pipeline policy (`pipeline.stageTimeoutMs`) instead.
+ */
+export const DEFAULT_SHARD_TIMEOUT_MS = DEFAULT_PIPELINE_POLICY.stageTimeoutMs;
 
 /** Default poll interval (ms) for the parent's shard-status loop. */
 export const DEFAULT_POLL_INTERVAL_MS = 15 * 1000;

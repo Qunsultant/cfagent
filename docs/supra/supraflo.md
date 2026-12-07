@@ -155,7 +155,7 @@ SupraFlo runs the deliver stage; SupraPub owns channel outcomes, duplicate
 suppression, deliver→store evidence, and named skips. Delivery resolves per
 run by precedence — envelope (door/schedule payload) > settings > env >
 default, first set wins — for one email recipient and one Slack channel under
-independent toggles (`resolveManualDelivery`, `src/services/pipelinePolicy.ts`).
+independent toggles (`resolveManualDelivery`, `src/supra/supraflo/config/pipelinePolicy.ts`).
 Job definitions cannot carry their own channel enables. Absent configuration
 produces a named skip state (`deliverSkipReason`), never silence. Per-stage
 delivery notifications are #6896 (open).
@@ -173,8 +173,9 @@ refuses by name; it never falls back to a code default. One canonical
 definition per value, one resolution path, no duplicated defaults.
 
 **Today (verified):** configuration is spread across ~9 files plus D1 settings
-and env vars; externalization is incomplete (#6755, #6756, #6757 open).
-Consolidation into one directory with a zero-config-in-code census pin is
+and env vars; externalization is incomplete (#6755 open; #6756 covered by
+#6799; #6757 landed — the shard timeout is retired onto the stage-deadline
+knob). Consolidation into one directory with a zero-config-in-code census pin is
 programme #6899 (open).
 
 ## 6. Reference implementation and coverage

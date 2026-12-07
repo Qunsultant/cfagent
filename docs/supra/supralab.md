@@ -369,7 +369,7 @@ Divergences flagged by name, not silently adopted:
 | SupraCap | Partial | Position sizing exists; dynamic multi-strategy allocation incomplete |
 | SupraPre | Partial | Guards exist; full deterministic risk engine incomplete |
 | SupraRec | Partial | Checkpoint/stamping/stage-view contracts landed (#6763/#6762/#6760); `mas_async_jobs` second-ledger retirement (#5769), ledger malformation (#6276), and one-store/read-seam decision (#5852) remain open |
-| SupraSet | Partial | Pipeline-policy resolver/settings UX landed; zero-config-in-code consolidation is #6899 (open), with #6755/#6756/#6757 open |
+| SupraSet | Partial | Pipeline-policy resolver/settings UX landed; zero-config-in-code consolidation is #6899 (open), with #6755 open; #6756 covered by #6799; #6757 landed |
 | SupraReg | Partial | Job catalogue/specs/vocabulary/capability/step registries exist; #5880, #6897, #3959, #6448/#6683 remain open |
 | SupraPub | Partial | Manual delivery resolution, deliver stage/dataset, and deliver→store evidence landed (#6761/#6895); per-stage delivery notifications are #6896 (open) |
 | SupraDoc | Partial | One PDF dispatch, canonical writer, serve/verify stage, and FOSS renderers exist; tabular legs, fetch paths, and the OODA generate stage are not yet consolidated |
