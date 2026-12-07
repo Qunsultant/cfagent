@@ -116,6 +116,10 @@ export function WorkflowDefinitionFlow() {
   const [stageMaxParallel, setStageMaxParallel] = useState<Record<string, string>>({});
   const [stageRetryBuckets, setStageRetryBuckets] = useState<Record<string, string>>({});
   const [stageProcessing, setStageProcessing] = useState<Record<string, string>>({});
+  // Issue #6755 — per-stage shard keys, as typed comma-separated text
+  // (the server splits, trims, and refuses an empty or duplicate key
+  // by name). Empty means "the definition default applies".
+  const [stageShardKeys, setStageShardKeys] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<{ jobId: string; intervalSeconds: number } | null>(null);
@@ -166,6 +170,7 @@ export function WorkflowDefinitionFlow() {
     setStageMaxParallel({});
     setStageRetryBuckets({});
     setStageProcessing({});
+    setStageShardKeys({});
     setActionError(null);
     setScheduled(null);
   };
@@ -194,9 +199,21 @@ export function WorkflowDefinitionFlow() {
       for (const [kind, value] of Object.entries(stageRetryBuckets)) {
         if (value.trim()) retryBucketValues[kind] = value;
       }
-      const processingValues: Record<string, { checkpointEverySteps: number }> = {};
+      const processingValues: Record<string, { checkpointEverySteps?: number; shards?: string[] }> = {};
       for (const [kind, value] of Object.entries(stageProcessing)) {
         if (value.trim()) processingValues[kind] = { checkpointEverySteps: Number(value) };
+      }
+      // Issue #6755 — shard keys post as the split array (a blank
+      // entry drops out here; the server still refuses an empty or
+      // duplicate key by name when one reaches it another way).
+      for (const [kind, value] of Object.entries(stageShardKeys)) {
+        const keys = value
+          .split(",")
+          .map((key) => key.trim())
+          .filter((key) => key !== "");
+        if (keys.length > 0) {
+          processingValues[kind] = { ...processingValues[kind], shards: keys };
+        }
       }
       const defined = await fetch(`/api/job-definitions/${encodeURIComponent(target.id)}/define`, {
         method: "POST",
@@ -466,6 +483,22 @@ export function WorkflowDefinitionFlow() {
                     onChange={(event) => {
                       const value = event.target.value;
                       setStageProcessing((current) => {
+                        const next = { ...current };
+                        if (value) next[stage.kind] = value;
+                        else delete next[stage.kind];
+                        return next;
+                      });
+                    }}
+                  />
+                </div>
+                <div>
+                  <span>{`${stage.kind} — shard keys (comma-separated)`}</span>
+                  <TextInput
+                    aria-label={`${stage.kind} shard keys (comma-separated)`}
+                    value={stageShardKeys[stage.kind] ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setStageShardKeys((current) => {
                         const next = { ...current };
                         if (value) next[stage.kind] = value;
                         else delete next[stage.kind];

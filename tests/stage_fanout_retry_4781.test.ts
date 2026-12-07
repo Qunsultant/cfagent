@@ -260,6 +260,52 @@ describe("define-time overrides (#4781 S2, Decision 4)", () => {
     expect(child.processing).toBeUndefined();
   });
 
+  it("shard keys bind and land on the matching nodes (#6755)", () => {
+    const perStage = bindStageOverrides(TEST_SPEC, {
+      stageProcessing: { feed: { shards: ["a", "b"] } },
+    });
+    expect(perStage.processing).toEqual({ feed: { shards: ["a", "b"] } });
+    const raw = buildJobConfigFromSpec(TEST_SPEC, "test-job", {}, perStage);
+    const root = raw.root as Record<string, unknown>;
+    expect(root.processing).toEqual({ shards: ["a", "b"] });
+    const child = (root.children as Array<Record<string, unknown>>)[0]!;
+    expect(child.processing).toBeUndefined();
+    const resolved = resolveJobDefinition(raw);
+    expect(resolved.config.processing.shards).toEqual(["a", "b"]);
+  });
+
+  it("shard keys compose with the checkpoint interval on one stage (#6755)", () => {
+    const perStage = bindStageOverrides(TEST_SPEC, {
+      stageProcessing: { feed: { checkpointEverySteps: 3, shards: ["a", "b"] } },
+    });
+    expect(perStage.processing).toEqual({
+      feed: { checkpointEverySteps: 3, shards: ["a", "b"] },
+    });
+    const raw = buildJobConfigFromSpec(TEST_SPEC, "test-job", {}, perStage);
+    expect((raw.root as Record<string, unknown>).processing).toEqual({
+      checkpointEverySteps: 3,
+      shards: ["a", "b"],
+    });
+  });
+
+  it("an invalid shard key set is refused by name at define time (#6755)", () => {
+    for (const raw of [[""], ["a", ""], ["a", "a"], "a", [1], [null], ["a", 2]]) {
+      expect(() =>
+        bindStageOverrides(TEST_SPEC, {
+          stageProcessing: { feed: { shards: raw as never } },
+        }),
+      ).toThrow(/feed/);
+      expect(() =>
+        bindStageOverrides(TEST_SPEC, {
+          stageProcessing: { feed: { shards: raw as never } },
+        }),
+      ).toThrow(/shards/);
+    }
+    expect(() =>
+      bindStageOverrides(TEST_SPEC, { stageProcessing: { nosuch: { shards: ["a"] } } }),
+    ).toThrow(/has no stage "nosuch"/);
+  });
+
   it("an invalid cap is refused by name at define time", () => {
     for (const raw of [0, -1, 1.5, "2"]) {
       expect(() =>
@@ -414,6 +460,26 @@ describe("define route (#4781 S2, Decision 4)", () => {
     const body = (await response.json()) as { error?: string };
     expect(body.error).toContain('Stage "feed"');
     expect(body.error).toContain("checkpointEverySteps");
+  });
+
+  it("shard keys reach the define call (#6755)", async () => {
+    const seen: Array<Record<string, unknown> | undefined> = [];
+    const response = await define(
+      { stageProcessing: { feed: { shards: ["a", "b"] } } },
+      seen,
+    );
+    expect(response.status).toBe(200);
+    expect(seen).toEqual([{ stageProcessing: { feed: { shards: ["a", "b"] } } }]);
+  });
+
+  it("an invalid shard key set refuses with 400, naming the stage (#6755)", async () => {
+    const seen: Array<Record<string, unknown> | undefined> = [];
+    const response = await define({ stageProcessing: { feed: { shards: ["a", ""] } } }, seen);
+    expect(response.status).toBe(400);
+    expect(seen).toEqual([]);
+    const body = (await response.json()) as { error?: string };
+    expect(body.error).toContain('Stage "feed"');
+    expect(body.error).toContain("shards");
   });
 
   it("the catalogue list carries the retry-bucket names for the define view", async () => {
@@ -709,5 +775,45 @@ describe("engine: an unset definition behaves exactly as today (#4781 S2, area g
     expect(descriptor).toContain("at maxParallel 4");
     expect(descriptor).toContain("1 unit(s) deferred");
     expect(h.sleepCalls).toContain(600_000);
+  });
+});
+
+describe("engine: shard keys set through the define round-trip take effect on the next run (#6755)", () => {
+  const SHARD_SPEC: JobDefinitionSpec = {
+    id: "shard-def",
+    name: "Shards",
+    version: 1,
+    stages: [
+      {
+        kind: "feed",
+        step: "track",
+        executionMode: { delivery: "sync", concurrency: "parallel", shape: "sharded" },
+      },
+    ],
+  };
+
+  it("a UX-set shard key set runs one unit per key on the next run", async () => {
+    const perStage = bindStageOverrides(SHARD_SPEC, {
+      stageProcessing: { feed: { shards: ["a", "b"] } },
+    });
+    const raw = buildJobConfigFromSpec(SHARD_SPEC, "shard-job", {}, perStage);
+    const resolved = resolveJobDefinition(raw);
+    expect(resolved.config.processing.shards).toEqual(["a", "b"]);
+    const h = makeHarness();
+    await h.control.defineJob(raw);
+    const dispatch = await h.control.runJob("shard-job");
+    expect(dispatch.state).toBe("completed");
+    expect(h.stepLog.filter((entry) => entry.step === "track")).toHaveLength(2);
+  });
+
+  it("without shard keys the sharded run refuses by name", async () => {
+    const perStage = bindStageOverrides(SHARD_SPEC, {});
+    const raw = buildJobConfigFromSpec(SHARD_SPEC, "shard-job-nokeys", {}, perStage);
+    const h = makeHarness();
+    await h.control.defineJob(raw);
+    const dispatch = await h.control.runJob("shard-job-nokeys");
+    expect(dispatch.state).toBe("failed");
+    const failed = (await h.control.getJob("shard-job-nokeys")).instance?.lastError ?? "";
+    expect(failed).toContain("names no shard keys (processing.shards)");
   });
 });

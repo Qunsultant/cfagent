@@ -2842,8 +2842,8 @@ export class ScheduledAgent extends PortThink {
         string,
         import("../workflows/stageRunnerPorts").StageRetryBucket
       >;
-      /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval). */
-      stageProcessing?: Record<string, { checkpointEverySteps?: number }>;
+      /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
+      stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
     },
   ): Promise<{ jobId: string; name: string; version: number; stages: number }> {
     return definePipelineJobFromSpec(undefined, undefined, this.pipelineContext(), specId, jobId, opts);

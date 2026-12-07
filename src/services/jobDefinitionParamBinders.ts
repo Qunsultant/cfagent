@@ -289,8 +289,11 @@ export function bindStageOverrides(
     stageMaxParallel?: Record<string, number>;
     /** Issue #4781 S2 — a stage's retry bucket. */
     stageRetryBuckets?: Record<string, StageRetryBucket>;
-    /** Issue #4781 S2 — a stage's processing overrides (checkpoint interval). */
-    stageProcessing?: Record<string, { checkpointEverySteps?: number }>;
+    /**
+     * Issue #4781 S2 — a stage's processing overrides (checkpoint
+     * interval); #6755 — a stage's shard keys (processing.shards).
+     */
+    stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
   },
 ): JobDefinitionPerStage {
   // Issue #6031 — a nested spec's children are addressable stages too.
@@ -427,9 +430,11 @@ export function bindStageOverrides(
     retryBuckets[kind] = bucket;
   }
   // Issue #4781 S2 — a stage's processing overrides (checkpoint
-  // interval). Refused by name (unknown stage, or a value that is
-  // not a positive integer); nothing partial is returned.
-  const processing: Record<string, { checkpointEverySteps?: number }> = {};
+  // interval), plus #6755 shard keys. Refused by name (unknown
+  // stage, a value that is not a positive integer, or a shard key
+  // set that is not an array of non-empty, non-duplicate strings);
+  // nothing partial is returned.
+  const processing: Record<string, { checkpointEverySteps?: number; shards?: string[] }> = {};
   for (const [kind, entry] of Object.entries(input.stageProcessing ?? {})) {
     if (!stages.has(kind)) {
       throw new Error(
@@ -452,8 +457,37 @@ export function bindStageOverrides(
         `Stage "${kind}" of job definition "${spec.id}" has an invalid checkpoint interval ${String(checkpointEverySteps)}: processing.checkpointEverySteps must be a positive integer.`,
       );
     }
+    const shards = (entry as { shards?: unknown }).shards;
+    let shardKeys: string[] | undefined;
+    if (shards !== undefined) {
+      if (!Array.isArray(shards)) {
+        throw new Error(
+          `Stage "${kind}" of job definition "${spec.id}" has an invalid shard key set ${JSON.stringify(shards)}: processing.shards must be an array of strings.`,
+        );
+      }
+      const trimmed = shards.map((key) => (typeof key === "string" ? key.trim() : ""));
+      const invalid = shards.find((key, index) => typeof key !== "string" || trimmed[index] === "");
+      if (invalid !== undefined) {
+        throw new Error(
+          `Stage "${kind}" of job definition "${spec.id}" has an invalid shard key ${JSON.stringify(invalid)}: processing.shards must be non-empty strings.`,
+        );
+      }
+      const seen = new Set<string>();
+      const duplicate = trimmed.find((key) => {
+        if (seen.has(key)) return true;
+        seen.add(key);
+        return false;
+      });
+      if (duplicate !== undefined) {
+        throw new Error(
+          `Stage "${kind}" of job definition "${spec.id}" has a duplicate shard key ${JSON.stringify(duplicate)}: processing.shards must not repeat a key.`,
+        );
+      }
+      shardKeys = trimmed;
+    }
     processing[kind] = {
       ...(checkpointEverySteps !== undefined ? { checkpointEverySteps } : {}),
+      ...(shardKeys !== undefined ? { shards: shardKeys } : {}),
     };
   }
   return {

@@ -46,8 +46,8 @@ export interface JobDefinitionsRouteDeps {
       stageMaxParallel?: Record<string, number>;
       /** Issue #4781 S2 — per-stage retry bucket. */
       stageRetryBuckets?: Record<string, StageRetryBucket>;
-      /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval). */
-      stageProcessing?: Record<string, { checkpointEverySteps?: number }>;
+      /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
+      stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
     },
   ) => Promise<JobDefinitionDefineResult>;
 }
@@ -185,9 +185,9 @@ function readStageRetryBuckets(
  */
 function readStageProcessing(
   value: unknown,
-): Record<string, { checkpointEverySteps?: number }> | undefined {
+): Record<string, { checkpointEverySteps?: number; shards?: string[] }> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
-  const out: Record<string, { checkpointEverySteps?: number }> = {};
+  const out: Record<string, { checkpointEverySteps?: number; shards?: string[] }> = {};
   for (const [kind, entry] of Object.entries(value as Record<string, unknown>)) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
       throw new Error(
@@ -195,16 +195,53 @@ function readStageProcessing(
       );
     }
     const raw = (entry as Record<string, unknown>).checkpointEverySteps;
-    if (raw === undefined) continue;
-    const parsed =
-      typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : Number.NaN;
-    if (!Number.isInteger(parsed) || parsed < 1) {
-      const shown = typeof raw === "string" ? `"${raw}"` : String(raw);
-      throw new Error(
-        `Stage "${kind}" processing.checkpointEverySteps ${shown} must be a positive integer.`,
-      );
+    let checkpointEverySteps: number | undefined;
+    if (raw !== undefined) {
+      const parsed =
+        typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : Number.NaN;
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        const shown = typeof raw === "string" ? `"${raw}"` : String(raw);
+        throw new Error(
+          `Stage "${kind}" processing.checkpointEverySteps ${shown} must be a positive integer.`,
+        );
+      }
+      checkpointEverySteps = parsed;
     }
-    out[kind] = { checkpointEverySteps: parsed };
+    // Issue #6755 — a stage's shard keys: an array of non-empty,
+    // non-duplicate strings, refused by name otherwise.
+    const rawShards = (entry as Record<string, unknown>).shards;
+    let shards: string[] | undefined;
+    if (rawShards !== undefined) {
+      if (!Array.isArray(rawShards)) {
+        throw new Error(
+          `Stage "${kind}" processing.shards must be an array of strings.`,
+        );
+      }
+      const trimmed = rawShards.map((key) => (typeof key === "string" ? key.trim() : ""));
+      const invalid = rawShards.find((key, index) => typeof key !== "string" || trimmed[index] === "");
+      if (invalid !== undefined) {
+        throw new Error(
+          `Stage "${kind}" processing.shards has an invalid shard key ${JSON.stringify(invalid)}: shard keys must be non-empty strings.`,
+        );
+      }
+      const seen = new Set<string>();
+      const duplicate = trimmed.find((key) => {
+        if (seen.has(key)) return true;
+        seen.add(key);
+        return false;
+      });
+      if (duplicate !== undefined) {
+        throw new Error(
+          `Stage "${kind}" processing.shards has a duplicate shard key ${JSON.stringify(duplicate)}: shard keys must not repeat.`,
+        );
+      }
+      shards = trimmed;
+    }
+    if (checkpointEverySteps === undefined && shards === undefined) continue;
+    out[kind] = {
+      ...(checkpointEverySteps !== undefined ? { checkpointEverySteps } : {}),
+      ...(shards !== undefined ? { shards } : {}),
+    };
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
