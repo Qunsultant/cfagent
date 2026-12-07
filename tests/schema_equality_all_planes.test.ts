@@ -137,6 +137,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // D1-only — no new overlap): tables 221 → 223, indexes 192 → 193.
     // #6116 adds migration 0114 (65 D1 schema homes): the tables
     // already exist on other planes, so the union remains 223 / 193.
+    // #6892 adds migration 0116 (research stores re-create under
+    // suffixed codes): no new tables or indexes, the union remains
+    // 223 / 193.
     expect(Object.keys(model.tables).length).toBe(223);
     expect(Object.keys(model.indexes).length).toBe(193);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
@@ -319,7 +322,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 802 → 805 entries.
     // #6116 adds migration 0114 (65 D1 schema homes): 805 → 870 entries.
     // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 870 → 766.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(766);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #6892 adds migration 0116 (4 research-store re-creates under
+    // suffixed codes): 766 → 770 entries.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(770);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -430,7 +435,9 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 3 entries): 813 → 816.
     // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
     // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
-    expect(executedStatements).toBe(777);
+    // #6892 adds migration 0116 (4 research-store re-creates, each one
+    // statement): 777 → 781.
+    expect(executedStatements).toBe(781);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

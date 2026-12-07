@@ -145,11 +145,13 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 813 → 816.
     // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
     // #7298 adds migration 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
-    expect(first.summary.totalSteps).toBe(777);
-    expect(first.summary.executed).toBe(777);
+    // #6892 adds migration 0116 (4 research-store re-creates, each one
+    // step): 777 → 781.
+    expect(first.summary.totalSteps).toBe(781);
+    expect(first.summary.executed).toBe(781);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(777);
+    expect(first.executed).toHaveLength(781);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -279,8 +281,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     });
     // The report is truthful: everything before the failing step
     // executed, the failing step is named, everything after it is
-    // skipped — and the three counts sum to the 813 resolved steps.
-    // (#6102 adds migration 0089: 523 → 530; #6557 adds 6: → 536; #6503 adds migration 0092: 536 → 546; #6101 adds migration 0093: 546 → 552, minus the removed carriers CREATE leg: 552 → 551; #6604 adds migration 0094: 551 → 557; #6768 adds migration 0095: 557 → 561; #6837 adds migration 0096: 561 → 568; #6699 adds migration 0097: 568 → 572; #6874 adds migration 0098: 572 → 574; #6926 adds migrations 0099/0100: 574 → 578; #7036 adds migration 0101: 578 → 582; #6734 adds migration 0102: 582 → 585; #6799 adds migration 0103: 585 → 588; #7080 adds migration 0104: 588 → 592; #7126 adds migration 0105: 592 → 601; #7143 adds migration 0106: 601 → 614; #7167 adds migration 0107: 614 → 617; #7173 adds migration 0108: 617 → 618; #6115 adds migration 0109: 618 → 804; #7146 adds migration 0110: 804 → 807; #7221 adds migration 0111: 807 → 813.)
+    // skipped — and the three counts sum to the 781 resolved steps.
+    // (#6102 adds migration 0089: 523 → 530; #6557 adds 6: → 536; #6503 adds migration 0092: 536 → 546; #6101 adds migration 0093: 546 → 552, minus the removed carriers CREATE leg: 552 → 551; #6604 adds migration 0094: 551 → 557; #6768 adds migration 0095: 557 → 561; #6837 adds migration 0096: 561 → 568; #6699 adds migration 0097: 568 → 572; #6874 adds migration 0098: 572 → 574; #6926 adds migrations 0099/0100: 574 → 578; #7036 adds migration 0101: 578 → 582; #6734 adds migration 0102: 582 → 585; #6799 adds migration 0103: 585 → 588; #7080 adds migration 0104: 588 → 592; #7126 adds migration 0105: 592 → 601; #7143 adds migration 0106: 601 → 614; #7167 adds migration 0107: 614 → 617; #7173 adds migration 0108: 617 → 618; #6115 adds migration 0109: 618 → 804; #7146 adds migration 0110: 804 → 807; #7221 adds migration 0111: 807 → 813; #7195 adds migration 0113: 813 → 816; #6116 adds migration 0114: 816 → 881; #7298 adds migration 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777; #6892 adds migration 0116: 777 → 781.)
     expect(partial.summary.failed).toBe(1);
     expect(partial.failed).toHaveLength(1);
     expect(partial.failed[0].code).toBe(UNIQUE_INDEX_CODE);
@@ -310,13 +312,19 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // 2 indexes): 804 → 807.
     // #7221 adds migration 0111 (trade drafts home: 1 table +
     // 2 indexes): 807 → 813.
+    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index):
+    // 813 → 816.
+    // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
+    // #7298 adds migration 0115 (+1) and retires 105 entries: 881 → 777.
+    // #6892 adds migration 0116 (4 research-store re-creates, each one
+    // step): 777 → 781.
 
     expect(
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(777);
-    expect(partial.summary.totalSteps).toBe(777);
+    ).toBe(781);
+    expect(partial.summary.totalSteps).toBe(781);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

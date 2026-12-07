@@ -4072,6 +4072,12 @@ export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals"
   decidedAt: text("decided_at"),
 });
 
+/**
+ * Issue #6892 — the four research stores on D1 (research_settings,
+ * research_task_store, research_runs, research_evaluations). Moved
+ * here by #6116's migration 0114; #6892's migration 0116 re-creates
+ * them under suffixed codes. Same columns as the DO tables.
+ */
 export const researchEvaluations = sqliteTable("research_evaluations", {
   id: text("id").primaryKey(),
   runId: text("run_id").notNull(),

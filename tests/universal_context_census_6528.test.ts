@@ -123,6 +123,14 @@
  * request, not a job run). `ContractAppContext` (ALIAS) is Hono's
  * `Context` for the contract app, the `HuntAppContext` precedent; an
  * alias cancels in the total, so it changes no total.
+ *
+ * Issue #6892 raises the total 132 → 133 with ONE new mirror row:
+ * `ResearchStepContextFields` (`src/services/researchPipelineJobs.ts`,
+ * MIRROR of the platform `JobStepContext` / `PlatformStepContext`) —
+ * the per-stage input carrier `registerResearchSteps` forwards the
+ * #5781 platform step context (attempt / stepName / stepCount /
+ * config) through; it names no new execution context of its own, so
+ * the shape is a mirror, not a canonical context.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -219,7 +227,7 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 81 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 81;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 133; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY)
+const RECORDED_APP_CREATED_TOTAL = 134; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context)
 
 /** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -269,6 +277,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/services/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
   ["src/services/jobPipelineSteps.ts", "JobStepContext", "execution-identity", "CANONICAL"],
   ["src/supra/supraflo/config/stepExecutionPolicy.ts", "PlatformStepContext", "execution-identity", "MIRROR"],
+  ["src/services/researchPipelineJobs.ts", "ResearchStepContextFields", "execution-identity", "MIRROR"],
   ["src/services/optionsProviderContext.ts", "TenantProviderContext", "security", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "ResolveRunBrokerContextInput", "services-io", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "RunBrokerContext", "execution-identity", "CANONICAL"],
@@ -737,7 +746,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(51); // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
+    expect(BASELINE.length).toBe(52); // #6892: 51 + ResearchStepContextFields (MIRROR) // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
     expect(EXCLUDED.length).toBe(46);
   });
 });

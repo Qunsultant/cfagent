@@ -685,6 +685,11 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
+  // #6892: migration 0116's CREATE TABLEs live in d1Catalogue.ts,
+  // so it joins the layer (same precedent as mas_trades /
+  // mas_report_confirmations). The D1 adapter writes through
+  // Drizzle (no write-verb + literal-table text), so the detector
+  // does not count it — same as the other D1 adapters.
   research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   research_task_store: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
   research_runs: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },

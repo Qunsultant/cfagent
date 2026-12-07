@@ -39,7 +39,7 @@ export type ResearchTaskStatus =
  * different mechanism (an explicit, default-off incident rollback,
  * not a silent second path) and does not ride this type.
  */
-export type ResearchExecutionPath = "agent";
+export type ResearchExecutionPath = "agent" | "workflow";
 
 export interface ResearchTaskTransition {
   status: ResearchTaskStatus;
@@ -110,8 +110,14 @@ export const DEFAULT_STALE_AFTER_MS = 30 * 60 * 1000;
 export const DEFAULT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 export const DEFAULT_ESCALATED_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
 
-const TASK_PREFIX = "task:";
-const IDEM_PREFIX = "idem:";
+/**
+ * Issue #6892 — the task-record key scheme, exported so the D1
+ * stage services write the same keys the ledger reads: a task
+ * created in workflow residency must be readable by the agent's
+ * ledger (and vice versa). One scheme, one home.
+ */
+export const TASK_PREFIX = "task:";
+export const IDEM_PREFIX = "idem:";
 const ACTIVE: ReadonlySet<ResearchTaskStatus> = new Set(["queued", "claimed", "running"]);
 
 /**

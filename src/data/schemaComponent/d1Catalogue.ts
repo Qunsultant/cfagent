@@ -8,7 +8,7 @@
  * bookkeeping table is runner infrastructure (created by
  * `applyMigrations`) and is NOT catalogued.
  *
- * Contents: 640 statements. Migration 0114 (#6116) adds 65 D1 schema homes.
+ * Contents: 645 statements. Migration 0114 (#6116) adds 65 D1 schema homes. Migration 0115 (#7298) adds 1 D1 schema entry (mas_reports D1 home). Migration 0116 (#6892) adds 4 D1 schema entries (re-create of the research stores under suffixed codes; the plain codes stay with 0114).
  * The pin tests (`tests/schema_component_*`) are the live source of truth
  * for exact entry membership as migrations land. (Historical baseline at
  * 534e8903 + 0053 was 221 statements; 0066 added 10 more, and subsequent
@@ -28,7 +28,7 @@
  * 0098's 2 schema entries (2 tables), 331 → 333; #6926 adds
  * migrations 0099/0100's 4 schema entries (2 tables +
  * 2 indexes), 333 → 337; #7036 adds migration 0101's 4 schema
- * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 entries, #7223 adds migration 0112's 3 entries (2 tables + 1 index), 566 → 572; #7195 adds migration 0113's 3 schema entries (2 tables + 1 index), 572 → 575.)
+ * entries (2 tables + 2 indexes), 337 → 341; #6734 adds migration 0102's 3 schema entries (3 ALTERs on job_run_records), 341 → 344; #6799 adds migration 0103's 3 entries (1 table + 2 tombstones), 344 → 347; #7080 adds migration 0104's 4 schema entries (1 table + 3 indexes), 347 → 351; #7126 adds migration 0105's 9 schema entries (4 tables + 5 indexes), 351 → 360; #7143 adds migration 0106's 13 schema entries (5 tables + 8 indexes), 360 → 373; #7167 adds migration 0107's 3 schema entries (1 table + 2 indexes), 373 → 376; #7173 adds migration 0108's 1 schema entry (1 table), 376 → 377; #6115 adds migration 0109's 186 entries (6 new tables + 26 re-creates + 40 indexes + 36 preserved indexes), 377 → 563; #7146 adds migration 0110's 3 schema entries (1 table + 2 indexes), 563 → 566; #7221 adds migration 0111's 3 entries, #7223 adds migration 0112's 3 entries (2 tables + 1 index), 566 → 572; #7195 adds migration 0113's 3 schema entries (2 tables + 1 index), 572 → 575; #6116 adds migration 0114's 65 entries (65 D1 schema homes), 575 → 640; #7298 adds migration 0115's 1 entry (mas_reports D1 home), 640 → 641; #6892 adds migration 0116's 4 entries (4 tables, re-create), 641 → 645.)
  *
  * Code naming (`<kind>.d1.<table>.<action>`):
  *  - CREATE TABLE: `create_table`. A re-create of an existing
@@ -8005,6 +8005,54 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     form: "literal",
   },
   {
+    // Issue #6892 — migration 0116 re-creates this store under a suffixed code; the plain code stays with migration 0114.
+    code: "schema.d1.research_evaluations.create_table_m116",
+    plane: "d1",
+    table: "research_evaluations",
+    statement: `CREATE TABLE IF NOT EXISTS research_evaluations (
+      id TEXT PRIMARY KEY, run_id TEXT NOT NULL, evaluated_at TEXT NOT NULL,
+      evaluation_json TEXT NOT NULL,
+      CONSTRAINT fk_research_evaluations_run_id FOREIGN KEY (run_id) REFERENCES research_runs(run_id) ON DELETE NO ACTION
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6892 — migration 0116 re-creates this store under a suffixed code; the plain code stays with migration 0114.
+    code: "schema.d1.research_runs.create_table_m116",
+    plane: "d1",
+    table: "research_runs",
+    statement: `CREATE TABLE IF NOT EXISTS research_runs (
+      run_id TEXT PRIMARY KEY, trigger TEXT NOT NULL, user_login TEXT NOT NULL,
+      created_at TEXT NOT NULL, rules_version TEXT NOT NULL, status TEXT NOT NULL,
+      ideas_count INTEGER NOT NULL, report_json TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6892 — migration 0116 re-creates this store under a suffixed code; the plain code stays with migration 0114.
+    code: "schema.d1.research_settings.create_table_m116",
+    plane: "d1",
+    table: "research_settings",
+    statement: `CREATE TABLE IF NOT EXISTS research_settings (
+      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
+    // Issue #6892 — migration 0116 re-creates this store under a suffixed code; the plain code stays with migration 0114.
+    code: "schema.d1.research_task_store.create_table_m116",
+    plane: "d1",
+    table: "research_task_store",
+    statement: `CREATE TABLE IF NOT EXISTS research_task_store (
+      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`,
+    kind: "schema",
+    form: "literal",
+  },
+  {
     // Issue #6116 — moved from the DO catalogue.
     code: "schema.d1.screen_run_locks.create_table",
     plane: "d1",
@@ -9319,10 +9367,18 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
   // Issue #7298: final S2 DO→D1 home for canonical mas_reports (base table DDL;
   // additive columns + indexes run on D1 via the catalogue).
   115: ["schema.d1.mas_reports.create_table"],
+
+  // #6892 research stores on D1 (re-create under suffixed codes; the plain codes stay with 0114).
+  116: [
+    "schema.d1.research_evaluations.create_table_m116",
+    "schema.d1.research_runs.create_table_m116",
+    "schema.d1.research_settings.create_table_m116",
+    "schema.d1.research_task_store.create_table_m116",
+  ],
 };
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116];
 
 export interface D1MigrationSqlShape {
   /** Text before the first statement: "\n" or "". */

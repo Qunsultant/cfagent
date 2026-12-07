@@ -256,6 +256,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   114: "8afd9ddaedd879484d1cc6a00bb476f33da668e7a1bd9e6098ac9fef8c706485",
   // #7298 adds migration 0115 (mas_reports D1 home): 1 statement.
   115: "6e4c8b1fbd15e8bf1803ff032311d1933d056478924a6215acb01033964dcf9c",
+  // #6892 adds migration 0116 (research stores re-create under suffixed codes: 4 tables).
+  116: "1e7b34e73a786282f044711cb8947f36b00796ee6f571f466640ef7e09e4820a",
 
 };
 
@@ -432,6 +434,8 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   114: 65,
   // #7298 adds migration 0115 (mas_reports D1 home): 1 statement.
   115: 1,
+  // #6892 adds migration 0116 (research stores re-create: 4 tables).
+  116: 4,
 
 };
 
@@ -489,7 +493,7 @@ function expectedD1Model(): SchemaModel {
 }
 
 describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
-  it("catalogues all 640 runner statements: 593 schema + 47 seed", () => {
+  it("catalogues all 645 runner statements: 598 schema + 47 seed", () => {
     const catalogue = buildD1Catalogue();
     // #5086 adds migration 0070 (otel_config_overrides table): 224 → 225.
     // #4767 adds migrations 0071/0072 (4 D1 ALTERs): 225 → 229.
@@ -542,9 +546,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 572 → 575.
     // #6116 adds migration 0114 (65 D1 schema homes): 575 → 640.
     // #7298 adds migration 0115 (mas_reports D1 home): 640 → 641.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(641);
-    expect(catalogue.size()).toBe(641);
-    expect(catalogue.byKind("schema").length).toBe(594);
+    // #6892 adds migration 0116 (research stores re-create: 4 tables): 641 → 645.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(645);
+    expect(catalogue.size()).toBe(645);
+    expect(catalogue.byKind("schema").length).toBe(598);
     expect(catalogue.byKind("seed").length).toBe(47);
 
     const verbs = new Map<string, number>();
@@ -588,7 +593,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // CREATE TABLE 182 → 184, CREATE INDEX 173 → 174.
     // #6116 adds migration 0114 (65 D1 schema homes) and #7298 adds
     // migration 0115 (mas_reports D1 home): CREATE TABLE 184 → 250.
-    expect(verbs.get("CREATE TABLE")).toBe(250);
+    // #6892 adds migration 0116 (4 tables, re-create):
+    // CREATE TABLE 250 → 254, CREATE INDEX 174 → 174.
+    expect(verbs.get("CREATE TABLE")).toBe(254);
     expect(verbs.get("CREATE INDEX")).toBe(174);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(19);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
@@ -668,8 +675,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7195 adds migration 0113 (DO-exit).
     // #6116 adds migration 0114 (DO-to-D1 schema homes).
     // #7298 adds migration 0115 (mas_reports D1 home).
+    // #6892 adds migration 0116 (research stores re-create).
     expect(versions).toEqual(
-      Array.from({ length: 115 }, (_, i) => i + 1),
+      Array.from({ length: 116 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];

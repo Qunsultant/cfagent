@@ -309,7 +309,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #7195 adds migration 0113 (DO-exit: claims + email destinations): 112 → 113.
     // #6116 adds migration 0114 (DO-to-D1 schema homes): 113 → 114.
     // #7298 adds migration 0115 (mas_reports D1 home): 114 → 115.
-    expect(rows[0].n).toBe(115);
+    // #6892 adds migration 0116 (research stores: 4 tables, re-create): 115 → 116.
+    expect(rows[0].n).toBe(116);
 
   });
 
@@ -340,7 +341,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     // #7195 adds migration 0113 (DO-exit: claims + email destinations): 112 → 113.
     // #6116 adds migration 0114 (DO-to-D1 schema homes): 113 → 114.
     // #7298 adds migration 0115 (mas_reports D1 home): 114 → 115.
-    expect(applied).toHaveLength(115);
+    // #6892 adds migration 0116 (research stores: 4 tables, re-create): 115 → 116.
+    expect(applied).toHaveLength(116);
 
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);
