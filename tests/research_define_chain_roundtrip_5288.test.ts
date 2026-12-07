@@ -60,6 +60,7 @@ vi.mock("../src/data/createJobPipelinePorts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/data/createJobPipelinePorts")>();
   return {
     ...actual,
+    createJobPipelineStoresFromD1: vi.fn(() => sharedStores),
     createJobPipelineStoresFromSql: vi.fn(() => sharedStores),
   };
 });
