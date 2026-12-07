@@ -411,3 +411,38 @@ export class ResearchConfigService {
     return JSON.parse(JSON.stringify(config)) as ResearchConfig;
   }
 }
+
+/**
+ * Issue #6892 — the async twin of `ResearchConfigService.load()`
+ * over the D1 settings port: stored overrides merged over spec
+ * defaults, same parse, same validation, same fail-closed-to-
+ * defaults on corrupt stored config. A D1 read failure fails
+ * closed the same way — never run with a partial filter set.
+ */
+export async function loadResearchConfig(
+  settings: import("../data/researchStoreD1Ports").ResearchSettingsPortAsync,
+): Promise<ResearchConfig> {
+  const config: ResearchConfig = { ...RESEARCH_CONFIG_DEFAULTS };
+  const errors: string[] = [];
+  for (const key of Object.keys(RESEARCH_CONFIG_DEFAULTS) as ResearchConfigKey[]) {
+    let raw: string | null;
+    try {
+      raw = await settings.get(`${RESEARCH_SETTING_PREFIX}${key}`);
+    } catch {
+      return { ...RESEARCH_CONFIG_DEFAULTS };
+    }
+    if (raw === null) continue;
+    try {
+      (config as unknown as Record<string, unknown>)[key] = parseStoredValue(key, raw);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+  const validation = validateResearchConfig(config);
+  if (validation.length > 0 || errors.length > 0) {
+    // Fail closed to defaults on corrupt stored config — never run with
+    // an unvalidated filter set.
+    return { ...RESEARCH_CONFIG_DEFAULTS };
+  }
+  return config;
+}

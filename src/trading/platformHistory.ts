@@ -122,7 +122,13 @@ export function yahooBarsProviderFromRoute(
  * rows need the handle — callers without one disclose that gap).
  */
 export async function resolveYahooHistoryProvider(args: {
-  sql: SqlStorage;
+  /**
+   * Issue #6892 — sql is optional when both D1 ports are present:
+   * workflow residency has no DO storage, so the config/capture
+   * ports are its only row paths (the #3941 capture precedent).
+   * The legacy agent path keeps passing sql unchanged.
+   */
+  sql?: SqlStorage;
   env: Env;
   userLogin: string;
   blobStorage?: CaptureBlobStorage;
@@ -136,11 +142,38 @@ export async function resolveYahooHistoryProvider(args: {
   capturePort?: ProviderCaptureStore | null;
 }): Promise<DataProvider> {
   const configPort = args.configPort ?? null;
+  const capturePort = args.capturePort ?? null;
+  // #4473 (route-bundle precedent): sql is optional only when
+  // both D1 ports are present — config reads and capture/outcome
+  // writes each need a store.
+  if (!configPort && !args.sql) {
+    throw new Error(
+      "resolveYahooHistoryProvider requires a sql handle or a config port — config reads need one of them (the legacy DO-sql path, or the D1 config port, #2303)",
+    );
+  }
+  if (!capturePort && !args.sql) {
+    throw new Error(
+      "resolveYahooHistoryProvider requires a sql handle or a capture port — capture/outcome writes need one of them (the legacy DO-sql path, or the D1 capture port, #2303)",
+    );
+  }
+  // The guards establish the invariant the legacy branches rest
+  // on: wherever a port is absent, sql is defined. The branches
+  // read it through this handle instead of asserting it at every
+  // use site, so the invariant is enforced at one point if the
+  // guards ever change.
+  const sqlHandle = (): SqlStorage => {
+    if (!args.sql) {
+      throw new Error(
+        "resolveYahooHistoryProvider: a legacy-path branch ran without a sql handle — the guards above reject every such configuration",
+      );
+    }
+    return args.sql;
+  };
   if (configPort) await configPort.bootstrapDataProviders();
-  else bootstrapDataProviders(args.sql);
+  else bootstrapDataProviders(sqlHandle());
   const config = configPort
     ? await configPort.getProviderConfig("yahoo")
-    : getProviderConfig(args.sql, "yahoo");
+    : getProviderConfig(sqlHandle(), "yahoo");
   if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
     const verifyDeps = {
       verifier: async () => verifyYahooDataProvider(args.env),
@@ -149,8 +182,8 @@ export async function resolveYahooHistoryProvider(args: {
       await transitionProviderViaPort(configPort, "yahoo", "verify", args.userLogin, verifyDeps);
       await transitionProviderViaPort(configPort, "yahoo", "enable", args.userLogin, {});
     } else {
-      await transitionProvider(args.sql, "yahoo", "verify", args.userLogin, verifyDeps);
-      await transitionProvider(args.sql, "yahoo", "enable", args.userLogin, {});
+      await transitionProvider(sqlHandle(), "yahoo", "verify", args.userLogin, verifyDeps);
+      await transitionProvider(sqlHandle(), "yahoo", "enable", args.userLogin, {});
     }
   }
   const registry = new DataProviderRegistry();
@@ -167,7 +200,7 @@ export async function resolveYahooHistoryProvider(args: {
       : {
           outcomeRecorder: args.capturePort
             ? args.capturePort.createFetchOutcomeRecorder()
-            : createCaptureFetchOutcomeRecorder(args.sql),
+            : createCaptureFetchOutcomeRecorder(sqlHandle()),
         }),
     // Issue #1745: platform Yahoo history runs behind the yahoo breaker.
     breaker: defaultBreakerRegistry().breakerFor("yahoo"),
@@ -177,10 +210,10 @@ export async function resolveYahooHistoryProvider(args: {
     registry,
     configPort
       ? await configPort.listProviderConfigs()
-      : listProviderConfigs(args.sql),
+      : listProviderConfigs(sqlHandle()),
     configPort
       ? await configPort.listCapabilityRoutes()
-      : listCapabilityRoutes(args.sql)
+      : listCapabilityRoutes(sqlHandle())
   );
 }
 
@@ -288,7 +321,8 @@ export function bindYahooHistoryDeps(
  * null technicals (the screener's coverage counters show it).
  */
 export async function resolveYahooHistoryDeps(args: {
-  sql: SqlStorage;
+  /** Issue #6892 — sql is optional when both D1 ports are present (see resolveYahooHistoryProvider). */
+  sql?: SqlStorage;
   env: Env;
   userLogin: string;
   blobStorage?: CaptureBlobStorage;

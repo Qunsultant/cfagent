@@ -34,6 +34,11 @@ import {
 import type { ResearchEnrichStageOutput } from "../../services/researchEnrichHandoff";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "../../security/executionContext";
+import {
+  failedPublication,
+  publicationFromGenerateStageOutput,
+  type ResearchPublication,
+} from "../../services/researchPublication";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -75,6 +80,24 @@ export interface ResearchPublishDeps {
 }
 
 /**
+ * Issue #6892 — the narrow deps `deliverResearchReport` actually
+ * consumes. The publish leg passes its full `ResearchPublishDeps`
+ * (structurally compatible); the workflow-resident deliver stage
+ * composes this from env + the D1 confirmations port, with no
+ * agent context, no DO sql, no agent stub, and no ORM: the email
+ * service sends through the EmailSender port and the webhook
+ * service audits through the D1 port, so neither outbound path
+ * uses the ORM it is constructed with.
+ */
+export interface ResearchDeliverDeps {
+  env: Env;
+  getReportDispatchHitl: () => boolean;
+  createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
+  /** Optional: the DO ORM the email/webhook services were built with. Absent in workflow residency. */
+  getOrm?: () => DatabaseORM | undefined;
+}
+
+/**
  * SupraDoc #7152 (named removal): generateAndStoreResearchReport was
  * removed — it generated the PDF (generateReportStage), the workbook +
  * CSV (ResearchAgent.generateAndStoreResearchArtifacts) and the
@@ -84,90 +107,6 @@ export interface ResearchPublishDeps {
  * the publish leg consumes the stage's output through
  * runSupraDocResearchGenerate below. The deliver leg is untouched.
  */
-
-/** The publication shape the publish/deliver legs consume. */
-interface ResearchPublication {
-  reportId: string | null;
-  created: boolean;
-  artifacts: ResearchReportArtifactOutcome;
-}
-
-/**
- * Map a generate stage's output into the publication shape. Accepts
- * both shapes the leg can receive: the generate.apply step's raw
- * output (formats matrix + per-format keys) and an already-mapped
- * publication (a caller that ran the stage first). Unknown/missing
- * fields read as failed, never as generated.
- */
-function publicationFromGenerateStageOutput(output: unknown): ResearchPublication {
-  const out = (output !== null && typeof output === "object" ? output : {}) as Record<
-    string,
-    unknown
-  >;
-  const existing = out.artifacts;
-  if (
-    existing !== null &&
-    typeof existing === "object" &&
-    typeof (existing as Record<string, unknown>).pdfStatus === "string" &&
-    typeof (existing as Record<string, unknown>).xlsxStatus === "string" &&
-    typeof (existing as Record<string, unknown>).csvStatus === "string"
-  ) {
-    return {
-      reportId: typeof out.reportId === "string" ? out.reportId : null,
-      created: out.created === true,
-      artifacts: existing as ResearchReportArtifactOutcome,
-    };
-  }
-  const formats = (out.formats !== null && typeof out.formats === "object" ? out.formats : {}) as Record<
-    string,
-    { status?: unknown; error?: unknown }
-  >;
-  const statusOf = (format: string): "generated" | "failed" =>
-    formats[format]?.status === "generated" ? "generated" : "failed";
-  const pdfKey = typeof out.pdfKey === "string" && out.pdfKey.length > 0 ? out.pdfKey : undefined;
-  const xlsxKey =
-    typeof out.xlsxKey === "string" && out.xlsxKey.length > 0 ? out.xlsxKey : undefined;
-  const csvKey = typeof out.csvKey === "string" && out.csvKey.length > 0 ? out.csvKey : undefined;
-  const errorOf = (format: string): string | undefined => {
-    const error = formats[format]?.error;
-    return typeof error === "string" && error.length > 0 ? error : undefined;
-  };
-  const pdfError = errorOf("pdf");
-  const xlsxError = errorOf("xlsx");
-  const csvError = errorOf("csv");
-  return {
-    reportId: typeof out.reportId === "string" ? out.reportId : null,
-    created: out.created === true,
-    artifacts: {
-      pdfStatus: statusOf("pdf"),
-      xlsxStatus: statusOf("xlsx"),
-      csvStatus: statusOf("csv"),
-      ...(pdfKey ? { pdfKey } : {}),
-      ...(xlsxKey ? { xlsxKey } : {}),
-      ...(csvKey ? { csvKey } : {}),
-      ...(pdfError ? { pdfError } : {}),
-      ...(xlsxError ? { xlsxError } : {}),
-      ...(csvError ? { csvError } : {}),
-    },
-  };
-}
-
-/** The all-failed publication for a generate stage that refused outright. */
-function failedPublication(error: unknown): ResearchPublication {
-  const message = error instanceof Error ? error.message : String(error);
-  return {
-    reportId: null,
-    created: false,
-    artifacts: {
-      pdfStatus: "failed",
-      pdfError: message,
-      xlsxStatus: "failed",
-      xlsxError: message,
-      csvStatus: "failed",
-      csvError: message,
-    },
-  };
-}
 
 /**
  * SupraDoc #7152 — invoke the generate.apply stage body for a research
@@ -723,7 +662,7 @@ export async function deliverResearchReport(
   // #6983: the composed pair leads every handler signature (see runResearchAndPublish).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
-  deps: ResearchPublishDeps,
+  deps: ResearchDeliverDeps,
   agent: { getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>; refreshIdeaQuotes(r: unknown, u?: string): Promise<Array<{ symbol: string; status: string; detail: string }>>; getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }> },
   report: {
     runId: string;
@@ -874,7 +813,7 @@ export async function deliverResearchReport(
           sent = r.ok;
         }
         if (!sent) {
-          const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm(), opts.userLogin);
+          const emailService = new ETradeEmailTradingService(deps.env, deps.getOrm?.(), opts.userLogin);
           sent = await emailService.sendOutboundEmail(
             cfg.emailTo,
             subject,
@@ -911,7 +850,7 @@ export async function deliverResearchReport(
     const webhookUrl = (deps.env as any).OUTBOUND_WEBHOOK_URL;
     if (webhookUrl) {
       const { ETradeWebhookService } = await import("../../services/tradingWebhooks");
-      const webhook = new ETradeWebhookService(deps.getOrm(), deps.env, opts.userLogin);
+      const webhook = new ETradeWebhookService(deps.getOrm?.(), deps.env, opts.userLogin);
       await webhook.dispatchOutboundWebhook("research.completed", {
         runId: report.runId,
         trigger: report.trigger,
