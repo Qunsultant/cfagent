@@ -1,0 +1,3 @@
+### Changed
+
+- **Eliminate transitive Worker/MCP DO gateway reach (`Qunsultant/cfagent#7323`, `Qunsultant/cfagent#6928` Redesign S8):** Extracted DO stub door constructors (`createPipelineDoDoors`, `createScreenerAgentDoor`, `buildDeliverDoor`) from `src/agents/scheduledTasksPipeline.ts` into `src/agents/scheduledTasksPipelineDoors.ts`, wired `ScheduledTasksPipelineDeps.doors` for `ScheduledAgent`, and defaulted non-Agent paths to D1/R2 workflow delivery services (`buildWorkflowDeliverService` / `screenerStepDepsForWorkflow` / `optionsChainStepDepsForWorkflow`). Removed all 25 transitive `cloudflareActorGateway` allowlist entries from `tests/unidirectional_do_boundary.test.ts`. #CDO-mha7

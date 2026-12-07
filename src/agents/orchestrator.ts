@@ -49,7 +49,7 @@ import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 
 import { sharedCorrelationService } from "../services/correlationService";
 import type { ScreenerAgent } from "./screener-agent";
-import { createScreenerAgentDoor } from "./scheduledTasksPipeline";
+import { createScreenerAgentDoor } from "./scheduledTasksPipelineDoors";
 import type { ResearchAgent } from "./research-agent";
 import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";

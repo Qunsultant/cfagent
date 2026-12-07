@@ -28,7 +28,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 });
 
 import { makeFakeSessionStore } from "./fake-session-store";
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipeline";
+import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";

@@ -24,7 +24,7 @@ import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { ScheduleWatchdogSweepResult } from "./scheduleWatchdog";
 import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { createScreenerAgentDoor } from "../scheduledTasksPipeline";
+import { createScreenerAgentDoor } from "../scheduledTasksPipelineDoors";
 import { workflowStageId } from "../../services/workflowStageSchedule";
 import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
 import { recordBlockingAuditAsync } from "../../security/auditChain";

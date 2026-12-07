@@ -280,6 +280,7 @@ import {
   type PipelineCompletionNote,
   type ScheduledTasksPipelineDeps,
 } from "./scheduledTasksPipeline";
+import { createPipelineDoDoors } from "./scheduledTasksPipelineDoors";
 import type { CompletionFiringResult } from "./scheduledTasksCompletion";
 import type { CompletionEvent } from "../services/completionTrigger";
 import type { ThinkScheduledTasks } from "../actors/thinkAdapter";
@@ -1147,6 +1148,7 @@ export class ScheduledAgent extends PortThink {
       // ./scheduledTasksPipeline.ts — this class file never
       // imports the agents package directly (conformance #1738).
       agentCtx: this.ctx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
+      doors: createPipelineDoDoors(this.env),
     };
   }
 

@@ -61,7 +61,7 @@ import {
   type ExecutionAccountContext,
 } from "../../../services/accountBindings";
 import { TradingPlatformRegistry, tradingTypeFor } from "../../../trading";
-import { createScreenerAgentDoor } from "../../../agents/scheduledTasksPipeline";
+import { createScreenerAgentDoor } from "../../../agents/scheduledTasksPipelineDoors";
 import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../../schedule";
 import type { BrokerAccount } from "../../../types";
 // Issue #5104 (DEFAULT part of B1): the brokerCatalog helpers are

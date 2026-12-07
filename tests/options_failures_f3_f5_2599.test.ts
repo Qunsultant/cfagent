@@ -35,7 +35,7 @@ import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipeline";
+import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
 import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
