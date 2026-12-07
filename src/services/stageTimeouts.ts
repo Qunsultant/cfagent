@@ -8,9 +8,10 @@
  * is the stage side's home, mirroring the feedJobTimeouts.ts idiom:
  * a defaults table, one env knob, and a fail-closed resolver.
  *
- * - The global default is STAGE_TIMEOUTS.stageMs (600_000, the
- *   recorded DEFAULT_SHARD_TIMEOUT_MS — the single literal home
- *   stays there; this table only references it).
+ * - The global default is STAGE_TIMEOUTS.stageMs (600_000, the recorded
+ *   `DEFAULT_PIPELINE_POLICY.stageTimeoutMs` — the single literal home,
+ *   #6757; this table only references it through the retired
+ *   `DEFAULT_SHARD_TIMEOUT_MS` alias).
  * - An operator changes the default by setting STAGE_TIMEOUT_MS,
  *   never by editing this file.
  * - Resolution is node → env-resolved default, with the run

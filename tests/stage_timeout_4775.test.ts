@@ -25,6 +25,9 @@
  * Defaults are unchanged: 600s stage / 240s run.
  */
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   resolveGoalScreenAwaitDeadlineMs,
   resolveStageTimeoutMs,
@@ -33,6 +36,11 @@ import {
   STAGE_TIMEOUT_KNOB,
   STAGE_TIMEOUTS,
 } from "../src/services/stageTimeouts";
+import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/workflows/workflowPorts";
+import {
+  DEFAULT_PIPELINE_POLICY,
+  resolvePipelinePolicy,
+} from "../src/supra/supraflo/config/pipelinePolicy";
 import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenViaEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
@@ -89,6 +97,33 @@ describe("stage timeout defaults (#4775 S1, Decision 2)", () => {
         /positive finite number of milliseconds/,
       );
     }
+  });
+});
+
+describe("stage default is the pipeline-policy stage deadline (#6757)", () => {
+  it("one literal home: the legacy shard timeout IS the policy stageTimeoutMs default", () => {
+    expect(DEFAULT_SHARD_TIMEOUT_MS).toBe(DEFAULT_PIPELINE_POLICY.stageTimeoutMs);
+    expect(STAGE_TIMEOUTS.stageMs).toBe(DEFAULT_PIPELINE_POLICY.stageTimeoutMs);
+    expect(resolveStageTimeoutMs({})).toBe(resolvePipelinePolicy().stageTimeoutMs);
+  });
+
+  it("the workflow port carries no second literal for the shard timeout", () => {
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+    const ports = readFileSync(resolve(root, "src/workflows/workflowPorts.ts"), "utf8");
+    expect(ports).not.toMatch(/DEFAULT_SHARD_TIMEOUT_MS\s*=\s*10\s*\*\s*60\s*\*\s*1000/);
+    expect(ports).toMatch(
+      /DEFAULT_SHARD_TIMEOUT_MS\s*=\s*DEFAULT_PIPELINE_POLICY\.stageTimeoutMs/,
+    );
+  });
+
+  it("the screen await deadlines derive from the same policy default (1x stock, 2x goal)", () => {
+    expect(resolveStockScreenAwaitDeadlineMs({})).toBe(
+      resolvePipelinePolicy().stageTimeoutMs,
+    );
+    expect(resolveGoalScreenAwaitDeadlineMs({})).toBe(
+      2 * resolvePipelinePolicy().stageTimeoutMs,
+    );
+    expect(GOAL_SCREEN_AWAIT_DEADLINE_MS).toBe(2 * DEFAULT_PIPELINE_POLICY.stageTimeoutMs);
   });
 });
 

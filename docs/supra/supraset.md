@@ -2,7 +2,7 @@
 
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Consolidation programme:**
-#6899 (open). **Reference resolver:** `src/services/pipelinePolicy.ts`.
+#6899 (open). **Reference resolver:** `src/supra/supraflo/config/pipelinePolicy.ts`.
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
@@ -45,7 +45,7 @@ boundary and the current state without claiming the programme is complete.
 
 ### Pipeline policy resolver
 
-`resolvePipelinePolicy` (`src/services/pipelinePolicy.ts`) is the current
+`resolvePipelinePolicy` (`src/supra/supraflo/config/pipelinePolicy.ts`) is the current
 reference implementation for pipeline operational policy. It resolves retry
 buckets, notification policy, manual delivery defaults, fetch timeout, wait
 and sleep bounds, stuck-unit bound, stage timeout, and parallel-shard cap
@@ -108,9 +108,21 @@ finished.
   config data layer; until then they are recorded defaults, not a second
   configuration system to copy.
 - **#6755 is open:** shard keys have no UX editor and remain definition-bound.
-- **#6756 is open:** feed timeout knobs remain env-only rather than
-  settings/UX-manageable.
-- **#6757 is open:** legacy shard/poll defaults remain code constants.
+- **#6756 is covered (no code in this cycle):** feed timeout knobs are
+  settings/UX-manageable through the feed-job config resolver (#6799,
+  landed): env > D1 > file default, validated by name, POST
+  `/api/data-providers/feed-jobs/config` + the Feed Job Config panel's
+  Timeouts card, pinned in `tests/feed_job_index_refresh_6799.test.ts`
+  (D1 override takes effect). The issue text's pipeline-policy route is
+  superseded — routing the same knobs through pipeline policy as well
+  would be a second resolver for the same values.
+- **#6757 is closed by this PR:** the legacy shard timeout is retired onto
+  the stage-deadline knob — `DEFAULT_SHARD_TIMEOUT_MS` is now
+  `DEFAULT_PIPELINE_POLICY.stageTimeoutMs` (one literal home), pinned in
+  `tests/stage_timeout_4775.test.ts`. `DEFAULT_POLL_INTERVAL_MS` is dead
+  code whose removal rides with #4776 (frozen deprecated-module removal);
+  the screen await deadlines' settings half (today env-only) is the
+  follow-up sub-issue #7306, filed under #6757.
 - **Deploy-time bindings are not UX settings.** Worker bindings, workflow
   concurrency, secrets, and provider credentials are deployment/platform
   configuration. SupraSet governs their canonical definition and resolution
@@ -163,13 +175,13 @@ that reader's validation, not copied into this document as a second list.
 
 | Product | Complete features | Evidence |
 |---|---|---|
-| Pipeline policy resolver (`PipelinePolicy`) | Retry buckets `acquisition`, `delivery`, `report`; each bucket `maxAttempts`, `baseDelayMs`, `maxDelayMs`, `jitterRatio`; notifications `enabled`, `slack`, `email`, `webhook`, events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered`; delivery `slack`, `email`, `emailTo`, `slackChannel`; `fetchTimeoutMs`, `waitDefaultTimeoutMs`, `sleepMaxDurationMs`, `stuckUnitAfterMs`, `stageTimeoutMs`, `maxParallelShards` | `src/services/pipelinePolicy.ts` |
+| Pipeline policy resolver (`PipelinePolicy`) | Retry buckets `acquisition`, `delivery`, `report`; each bucket `maxAttempts`, `baseDelayMs`, `maxDelayMs`, `jitterRatio`; notifications `enabled`, `slack`, `email`, `webhook`, events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered`; delivery `slack`, `email`, `emailTo`, `slackChannel`; `fetchTimeoutMs`, `waitDefaultTimeoutMs`, `sleepMaxDurationMs`, `stuckUnitAfterMs`, `stageTimeoutMs`, `maxParallelShards` | `src/supra/supraflo/config/pipelinePolicy.ts` |
 | Pipeline settings keys | All 31 keys: `pipeline.retry.attempts`, `pipeline.retry.baseDelayMs`, `pipeline.retry.maxDelayMs`, `pipeline.retry.jitterRatio`, `pipeline.retry.acquisition.attempts`, `pipeline.retry.acquisition.baseDelayMs`, `pipeline.retry.acquisition.maxDelayMs`, `pipeline.retry.acquisition.jitterRatio`, `pipeline.retry.delivery.attempts`, `pipeline.retry.delivery.baseDelayMs`, `pipeline.retry.delivery.maxDelayMs`, `pipeline.retry.delivery.jitterRatio`, `pipeline.retry.report.attempts`, `pipeline.retry.report.baseDelayMs`, `pipeline.retry.report.maxDelayMs`, `pipeline.retry.report.jitterRatio`, `pipeline.notifications.enabled`, `pipeline.notify.slack`, `pipeline.notify.email`, `pipeline.notify.webhook`, `pipeline.notify.events`, `pipeline.delivery.slack`, `pipeline.delivery.email`, `pipeline.delivery.emailTo`, `pipeline.delivery.slackChannel`, `pipeline.fetchTimeoutMs`, `pipeline.waitDefaultTimeoutMs`, `pipeline.sleepMaxDurationMs`, `pipeline.stuckUnitAfterMs`, `pipeline.stageTimeoutMs`, `pipeline.maxParallelShards` | `PIPELINE_POLICY_SETTING_KEYS` |
 | Settings validation | Unknown-key refusal; empty-value refusal; attempts whole-number/range; delay whole-ms/range; jitter number/range; `maxParallelShards` 1..64; timeout/range validation by key | `validatePipelinePolicySetting` |
 | Settings surface | `GET /api/trading/settings/pipeline-policy`, `POST /api/trading/settings/pipeline-policy`, Pipeline Policy panel enumerating the same key list | `src/server/routes/pipelinePolicyWorkerApi.ts`, `src/client/PipelinePolicyPanel.tsx` |
 | Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
 | Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
-| Consolidation programme | One config directory, D1-seeded UX-manageable values, census pin, duplicated-default removal — open, not landed | #6899, #6755, #6756, #6757 |
+| Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 open; census pin + duplicated-default removal still open | #6899, #6755 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
