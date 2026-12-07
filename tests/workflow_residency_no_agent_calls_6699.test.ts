@@ -13,12 +13,13 @@
  *    orchestrator/screener door builders.
  * 2. Runtime: the workflow deps build and their wired seams
  *    (claims suppressor, screener stage services, canonical
- *    record, store/deliver services, research refusal) execute
- *    against a D1 double with every agent namespace poisoned —
- *    any stub touch throws.
+ *    record, store/deliver services, research six-stage compute)
+ *    execute against a D1 double with every agent namespace
+ *    poisoned — any stub touch throws.
  */
 import { describe, expect, it } from "vitest";
-import { DatabaseSync } from "node:sqlite";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +33,15 @@ import {
 import { screenerStepDepsForWorkflow } from "../src/services/screenerPipelineJobs";
 import { createWorkflowResearchStepDeps } from "../src/workflows/researchWorkflowStageDeps";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
+import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
+import { applyMigrations } from "../src/data/migrationRunner";
+import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
+import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
+import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+import { registerResearchSteps } from "../src/services/researchPipelineJobs";
+import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
+import type { ResearchEnrichStageOutput } from "../src/services/researchEnrichHandoff";
+import type { ResearchReport } from "../src/services/researchPipeline";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 
@@ -140,6 +150,8 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
       "src/services/screenerStageServices.ts",
       "src/services/workflowScreenDelivery.ts",
       "src/services/followupChainServices.ts",
+      "src/services/researchWorkflowStageServices.ts",
+      "src/services/researchPublication.ts",
       "src/data/d1DeliveryClaimsAdapter.ts",
       "src/data/d1UserRequestQuotaAdapter.ts",
     ]) {
@@ -170,61 +182,6 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
 /* ------------------------------------------------------------------ */
 /* Runtime proof over a D1 double with poisoned agent namespaces       */
 /* ------------------------------------------------------------------ */
-
-class FakeD1Statement {
-  readonly #sqlite: DatabaseSync;
-  readonly #sql: string;
-  readonly #params: unknown[];
-  constructor(sqlite: DatabaseSync, sql: string, params: unknown[] = []) {
-    this.#sqlite = sqlite;
-    this.#sql = sql;
-    this.#params = params;
-  }
-  bind(...params: unknown[]): FakeD1Statement {
-    return new FakeD1Statement(this.#sqlite, this.#sql, params);
-  }
-  async run(): Promise<{ success: boolean; meta: Record<string, unknown>; results: unknown[] }> {
-    const info = this.#sqlite.prepare(this.#sql).run(...(this.#params as never[]));
-    return { success: true, meta: { changes: info.changes, last_row_id: info.lastInsertRowid }, results: [] };
-  }
-  async all(): Promise<{ success: boolean; meta: Record<string, unknown>; results: unknown[] }> {
-    const rows = this.#sqlite.prepare(this.#sql).all(...(this.#params as never[])) as unknown[];
-    return { success: true, meta: {}, results: rows };
-  }
-  async first<T = unknown>(colName?: string): Promise<T | null> {
-    const rows = this.#sqlite.prepare(this.#sql).all(...(this.#params as never[])) as Record<string, unknown>[];
-    if (rows.length === 0) return null;
-    const row = rows[0] as Record<string, unknown>;
-    return (colName === undefined ? row : row[colName]) as T;
-  }
-  async raw<T = unknown>(): Promise<T[]> {
-    const rows = this.#sqlite.prepare(this.#sql).all(...(this.#params as never[])) as Record<string, unknown>[];
-    return rows.map((row) => Object.values(row)) as T[];
-  }
-}
-
-class FakeD1Database {
-  readonly sqlite = new DatabaseSync(":memory:");
-  prepare(sql: string): FakeD1Statement {
-    return new FakeD1Statement(this.sqlite, sql);
-  }
-  async batch(statements: FakeD1Statement[]): Promise<unknown[]> {
-    const results: unknown[] = [];
-    this.sqlite.exec("BEGIN");
-    try {
-      for (const stmt of statements) results.push(await stmt.run());
-      this.sqlite.exec("COMMIT");
-    } catch (err) {
-      this.sqlite.exec("ROLLBACK");
-      throw err;
-    }
-    return results;
-  }
-  async exec(query: string): Promise<{ count: number; duration: number }> {
-    this.sqlite.exec(query);
-    return { count: 0, duration: 0 };
-  }
-}
 
 function poisonedNamespace(name: string): unknown {
   const boom = (): never => {
@@ -327,11 +284,91 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
     expect(rows.length).toBe(1);
   });
 
-  it("research stages refuse by name in workflow residency", async () => {
-    const { env } = makeEnv();
+  it("research stages compute all six stages in workflow residency over D1 (#6892)", async () => {
+    // The full OODA sequence through the registered steps, with
+    // every agent namespace poisoned: feed degrades honestly to
+    // an empty universe (no live provider resolves in the
+    // harness), analyze produces a 0-idea report, generate
+    // renders + writes the canonical row, deliver holds by the
+    // documented default, evaluate records a 0-evaluated row.
+    const d1 = new FakeD1Database();
+    const db = createD1ResearchStoreDb(d1 as any);
+    await applyMigrations(db as any);
+    const configPort = createProviderConfigAdapter({ AGENT_DB: d1 as any })!;
+    await ensureProviderConfigTables(configPort);
+    const capturePort = createProviderCaptureAdapter({ AGENT_DB: d1 as any })!;
+    await ensureProviderCaptureTables(capturePort);
+    await configPort.bootstrapDataProviders();
+    for (const name of ["yahoo", "nasdaq"]) {
+      await configPort.setProviderLifecycleState(name, "enabled");
+      await configPort.setProviderEnabled(name, true);
+    }
+    const bucket = makeFakeR2Bucket();
+    const env = {
+      AGENT_DB: d1 as any,
+      REPORTS_BUCKET: bucket as any,
+      APP_BASE_URL: "https://agent.openaimp.com",
+      ORCHESTRATOR_AGENT: poisonedNamespace("ORCHESTRATOR_AGENT"),
+      SCREENER_AGENT: poisonedNamespace("SCREENER_AGENT"),
+      RESEARCH_AGENT: poisonedNamespace("RESEARCH_AGENT"),
+      REPORT_ASSET_AGENT: poisonedNamespace("REPORT_ASSET_AGENT"),
+    } as unknown as Env;
     const deps = createWorkflowResearchStepDeps(env);
-    await expect(
-      deps.runFeedStage!({ runId: "run-r-1", userLogin: "owner@example.com", trigger: "manual" } as never),
-    ).rejects.toThrow(/RESEARCH_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND/);
+    const registry = registerResearchSteps(createBuiltinStepRegistry(), deps);
+    const params = { runId: "run-r-1", userLogin: "owner@example.com", trigger: "manual" };
+    const baseCtx = {
+      jobId: "research:run-r-1",
+      runId: "run-r-1",
+      nodePath: "",
+      kind: "feed",
+      stepIndex: 0,
+      item: null,
+      itemIndex: null,
+      items: [],
+      shardKey: null,
+      params,
+      input: null,
+      now: "2026-12-06T00:00:00.000Z",
+      trigger: "manual",
+      runKind: "original",
+    } as never;
+    const feedOut = (await registry.resolve("research.feed")(baseCtx))
+      .output as ResearchFeedStageOutput;
+    expect(feedOut.universeSize).toBe(0);
+    expect(feedOut.quotesRetrieved).toBe(0);
+    const enrichOut = (
+      await registry.resolve("research.enrich")({ ...baseCtx, kind: "enrich", input: feedOut })
+    ).output as ResearchEnrichStageOutput;
+    expect(enrichOut.bySymbol).toEqual({});
+    const report = (
+      await registry.resolve("analyze.ooda")({ ...baseCtx, kind: "analysis", input: enrichOut })
+    ).output as ResearchReport;
+    expect(report.runId).toBe("run-r-1");
+    expect(report.ideas).toEqual([]);
+    const genOut = (
+      await registry.resolve("research.generate")({ ...baseCtx, kind: "generate", input: report })
+    ).output as {
+      report: ResearchReport;
+      publication: { reportId: string | null; created: boolean };
+    };
+    expect(genOut.publication.reportId).toBeTruthy();
+    expect(genOut.publication.created).toBe(true);
+    const delivery = (
+      await registry.resolve("research.deliver")({
+        ...baseCtx,
+        kind: "deliver",
+        input: { report, publication: genOut.publication },
+      })
+    ).output as { held: boolean; confirmationId?: string };
+    expect(delivery.held).toBe(true);
+    expect(typeof delivery.confirmationId).toBe("string");
+    const evaluation = (
+      await registry.resolve("evaluate.apply")({ ...baseCtx, kind: "evaluate" })
+    ).output as { aggregates: { evaluated: number } } | null;
+    expect(evaluation?.aggregates.evaluated).toBe(0);
+    const evalRows = d1.sqlite
+      .prepare("SELECT run_id FROM research_evaluations WHERE run_id = ?")
+      .all("run-r-1") as unknown[];
+    expect(evalRows).toHaveLength(1);
   });
 });

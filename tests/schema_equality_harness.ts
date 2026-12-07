@@ -10,7 +10,7 @@
  * test harness has no real SQLite).
  *
  * Combined catalogue: D1 + DO + ORM + remainder entries in plane
- * order, 870 entries, resolving to 881 statements (the mas_reports
+ * order, 874 entries, resolving to 885 statements (the mas_reports
  * generic ALTER expands to 11 pairs, the confirmations generic ALTER
  * to 2 — the pairs come from the frozen P3 base captures, the same
  * ground truth the P3 suite uses).

@@ -1,0 +1,271 @@
+// @vitest-environment node
+/**
+ * Issue #6892 — the D1 home for the four research stores
+ * (`research_settings`, `research_task_store`, `research_runs`,
+ * `research_evaluations`). The async twin of the
+ * DO-SQLite ports (`researchStorePorts.ts`): same methods, same
+ * projections, same orders — but the rows live in D1, so workflow
+ * residency can read and write them with no DO sql handle. The DO
+ * tables are frozen and unread; new rows write here natively.
+ *
+ * Pinned contracts:
+ *  - The generated Drizzle SQL owns the four tables' DDL
+ *    (`0000_initial_schema`, #7279; the tables first landed on D1
+ *    via #6116's migration 0114 and the #7279 cutover externalized
+ *    them into the single schema); the Drizzle schema maps it
+ *    (columns agree, pinned both ways).
+ *  - The D1 ports round-trip: settings KV set/get overwrite;
+ *    task KV set/get/list/delete; runs replaceRun upserts by
+ *    run_id and list newest-first; evaluations append
+ *    insert-or-throw and list oldest-first.
+ *  - FAIL-SOFT reads are contract: settings/tasks get → null when
+ *    absent, list → [] when empty; run/evaluation reads keep the
+ *    legacy shape (callers wrap in try/catch).
+ *  - The tables start empty: no backfill of DO history.
+ *  - Composition root: bound AGENT_DB resolves to the D1 ports;
+ *    unbound resolves to null — never a throw, never silently to
+ *    the DO adapter or in-memory.
+ */
+import { describe, it, expect } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { getTableConfig } from "drizzle-orm/sqlite-core";
+import { externalTableSql } from "../src/data/externalDdl";
+import {
+  createD1ResearchStoreDb,
+  createD1ResearchStorePorts,
+  ensureResearchStoreSchema,
+} from "../src/data/d1ResearchStoreAdapter";
+import { createResearchStorePortsFromD1 } from "../src/data/createResearchStoreD1Ports";
+import {
+  researchSettings,
+  researchTaskStore,
+  researchRuns,
+  researchEvaluations,
+} from "../src/data/drizzleSchema";
+import type {
+  ResearchRunInsert,
+  ResearchEvaluationInsert,
+} from "../src/data/researchStorePorts";
+
+function externalColumns(table: string): string[] {
+  // Main's d1_unified_schedule pattern (#7279): execute the
+  // externalized CREATE TABLE on a real in-memory SQLite DB and
+  // read the columns back — no DDL-text parsing, so packed
+  // columns, FK clauses, and indexes cannot skew the comparison.
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys = OFF;");
+  db.exec(externalTableSql(table));
+  const rows = db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all() as Array<{ name: string }>;
+  db.close();
+  return rows.map((r) => r.name);
+}
+
+function schemaColumns(table: unknown): string[] {
+  const rawColumns = getTableConfig(table as any).columns as any;
+  return Array.isArray(rawColumns)
+    ? rawColumns.map((c: any) => c.name as string)
+    : Object.keys(rawColumns).map((s) =>
+        s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+      );
+}
+
+function runInsert(overrides: Partial<ResearchRunInsert> = {}): ResearchRunInsert {
+  return {
+    runId: "run-1",
+    trigger: "manual",
+    userLogin: "owner@example.com",
+    createdAt: "2026-12-06T10:00:00.000Z",
+    rulesVersion: "1",
+    status: "published",
+    ideasCount: 2,
+    reportJson: JSON.stringify({ runId: "run-1", ideas: [{}, {}] }),
+    ...overrides,
+  };
+}
+
+function evaluationInsert(
+  overrides: Partial<ResearchEvaluationInsert> = {},
+): ResearchEvaluationInsert {
+  return {
+    id: "eval-1",
+    runId: "run-1",
+    evaluatedAt: "2026-12-06T11:00:00.000Z",
+    evaluationJson: JSON.stringify({ runId: "run-1", aggregates: { evaluated: 2 } }),
+    ...overrides,
+  };
+}
+
+describe("research D1 home (#6892)", () => {
+  it("the generated Drizzle migrations create all four tables", async () => {
+    const mock = new FakeD1Database();
+    const db = createD1ResearchStoreDb(mock as any);
+    const applied = await ensureResearchStoreSchema(db);
+    expect(applied).toEqual([1, 2]);
+    for (const table of [
+      "research_settings",
+      "research_task_store",
+      "research_runs",
+      "research_evaluations",
+    ]) {
+      const found = mock.sqlite
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        )
+        .all(table);
+      expect(found).toHaveLength(1);
+    }
+    const tags = mock.sqlite
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
+      .all()
+      .map((row: any) => row.hash);
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds"]);
+  });
+
+  it("the Drizzle schema maps the generated DDL column for column", () => {
+    expect(externalColumns("research_settings").sort()).toEqual(
+      schemaColumns(researchSettings).sort(),
+    );
+    expect(externalColumns("research_task_store").sort()).toEqual(
+      schemaColumns(researchTaskStore).sort(),
+    );
+    expect(externalColumns("research_runs").sort()).toEqual(
+      schemaColumns(researchRuns).sort(),
+    );
+    expect(externalColumns("research_evaluations").sort()).toEqual(
+      schemaColumns(researchEvaluations).sort(),
+    );
+  });
+
+  it("settings KV round-trips; a second set overwrites the one row", async () => {
+    const mock = new FakeD1Database();
+    const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
+    expect(await ports.settings.get("research.quoteFreshnessSeconds")).toBeNull();
+    await ports.settings.set("research.quoteFreshnessSeconds", "3600");
+    expect(await ports.settings.get("research.quoteFreshnessSeconds")).toBe("3600");
+    await ports.settings.set("research.quoteFreshnessSeconds", "1800");
+    expect(await ports.settings.get("research.quoteFreshnessSeconds")).toBe("1800");
+    const count = mock.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM research_settings")
+      .get() as { n: number };
+    expect(count.n).toBe(1);
+  });
+
+  it("task KV round-trips with list-by-prefix and delete", async () => {
+    const mock = new FakeD1Database();
+    const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
+    expect(await ports.tasks.get("task-1")).toBeNull();
+    expect(await ports.tasks.list("task-")).toEqual([]);
+    await ports.tasks.set("task-1", JSON.stringify({ id: "task-1", status: "queued" }));
+    await ports.tasks.set("task-2", JSON.stringify({ id: "task-2", status: "running" }));
+    await ports.tasks.set("other-1", JSON.stringify({ id: "other-1" }));
+    expect(await ports.tasks.get("task-1")).toBe(
+      JSON.stringify({ id: "task-1", status: "queued" }),
+    );
+    expect((await ports.tasks.list("task-")).map((r) => r.key).sort()).toEqual([
+      "task-1",
+      "task-2",
+    ]);
+    await ports.tasks.delete("task-1");
+    expect(await ports.tasks.get("task-1")).toBeNull();
+    expect((await ports.tasks.list("task-")).map((r) => r.key)).toEqual(["task-2"]);
+    // Deleting an absent key is a no-op, never a throw.
+    await ports.tasks.delete("task-absent");
+  });
+
+  it("runs replaceRun upserts by run_id; reads list newest-first", async () => {
+    const mock = new FakeD1Database();
+    const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
+    expect(await ports.runs.getReportJsonValue("run-1")).toBeUndefined();
+    expect(await ports.runs.listReportJsonValues()).toEqual([]);
+    await ports.runs.replaceRun(runInsert());
+    await ports.runs.replaceRun(
+      runInsert({
+        runId: "run-2",
+        createdAt: "2026-12-06T11:00:00.000Z",
+        ideasCount: 0,
+        status: "no_qualifying",
+        reportJson: JSON.stringify({ runId: "run-2", ideas: [] }),
+      }),
+    );
+    expect(await ports.runs.getReportJsonValue("run-1")).toBe(
+      JSON.stringify({ runId: "run-1", ideas: [{}, {}] }),
+    );
+    // Newest first: run-2 (11:00) before run-1 (10:00).
+    const values = await ports.runs.listReportJsonValues();
+    expect(values).toEqual([
+      JSON.stringify({ runId: "run-2", ideas: [] }),
+      JSON.stringify({ runId: "run-1", ideas: [{}, {}] }),
+    ]);
+    // A second replaceRun for run-1 overwrites the one row.
+    await ports.runs.replaceRun(
+      runInsert({ status: "no_qualifying", ideasCount: 0 }),
+    );
+    const count = mock.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM research_runs")
+      .get() as { n: number };
+    expect(count.n).toBe(2);
+    expect(await ports.runs.getReportJsonValue("run-1")).toBe(
+      JSON.stringify({ runId: "run-1", ideas: [{}, {}] }),
+    );
+    const refs = await ports.runs.listRunRefs();
+    expect(refs.map((r) => r.runId).sort()).toEqual(["run-1", "run-2"]);
+  });
+
+  it("evaluations append insert-or-throw and list oldest-first", async () => {
+    const mock = new FakeD1Database();
+    const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
+    expect(await ports.evaluations.listEvaluationJsonValues()).toEqual([]);
+    expect(await ports.evaluations.listEvaluatedRunIds()).toEqual([]);
+    await ports.evaluations.insertEvaluation(evaluationInsert());
+    await ports.evaluations.insertEvaluation(
+      evaluationInsert({
+        id: "eval-2",
+        evaluatedAt: "2026-12-06T12:00:00.000Z",
+        evaluationJson: JSON.stringify({ runId: "run-1", aggregates: { evaluated: 0 } }),
+      }),
+    );
+    expect(await ports.evaluations.listEvaluationJsonValues()).toEqual([
+      JSON.stringify({ runId: "run-1", aggregates: { evaluated: 2 } }),
+      JSON.stringify({ runId: "run-1", aggregates: { evaluated: 0 } }),
+    ]);
+    expect(await ports.evaluations.listEvaluatedRunIds()).toEqual(["run-1", "run-1"]);
+    // A duplicate id surfaces the storage error, never overwrites.
+    await expect(
+      ports.evaluations.insertEvaluation(evaluationInsert()),
+    ).rejects.toThrow();
+  });
+
+  it("the D1 ports self-ensure lazily via the generated Drizzle migrations", async () => {
+    const mock = new FakeD1Database();
+    const db = createD1ResearchStoreDb(mock as any);
+    expect(await ensureResearchStoreSchema(db)).toEqual([1, 2]);
+    const ports = createD1ResearchStorePorts(db);
+    await ports.ensureSchema();
+    await ports.ensureSchema();
+    const tags = mock.sqlite
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
+      .all()
+      .map((row: any) => row.hash);
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds"]);
+  });
+
+  it("the tables start empty: no backfill of DO history", async () => {
+    const mock = new FakeD1Database();
+    const ports = createD1ResearchStorePorts(createD1ResearchStoreDb(mock as any));
+    expect(await ports.settings.get("research.quoteFreshnessSeconds")).toBeNull();
+    expect(await ports.tasks.list("")).toEqual([]);
+    expect(await ports.runs.listReportJsonValues()).toEqual([]);
+    expect(await ports.evaluations.listEvaluationJsonValues()).toEqual([]);
+  });
+
+  it("composition root: bound AGENT_DB resolves to D1 ports, unbound to null", () => {
+    const mock = new FakeD1Database();
+    const bound = createResearchStorePortsFromD1({ AGENT_DB: mock as any });
+    expect(bound).not.toBeNull();
+    expect(createResearchStorePortsFromD1({})).toBeNull();
+    expect(createResearchStorePortsFromD1({ AGENT_DB: undefined })).toBeNull();
+  });
+});
