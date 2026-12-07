@@ -63,10 +63,10 @@ import {
   agentExternalAds,
   agentReferrals,
 } from "../src/data/drizzleSchema";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0021_MARKETPLACE,
+  DRIZZLE_MIGRATIONS,
 } from "../src/data/migrationRunner";
 import type { RepositoryPort } from "../src/data/repositoryPorts";
 
@@ -572,7 +572,7 @@ describe("marketplace revenue: identical across residencies", () => {
     // proved runs against applied migrations and empty tables.
     const mock = new MockD1Database();
     const db = createD1MarketplaceDb(mock as never);
-    await applyMigrations(db as never, ALL_MIGRATIONS);
+    await applyMigrations(db as never);
     await Promise.all([ensureD1Marketplace(db), ensureD1Marketplace(db)]);
     const mp = createD1MarketplacePorts(db);
     expect(await mp.categories.count()).toBe(5);
@@ -608,10 +608,9 @@ describe("buildMarketplacePorts residency selection", () => {
 
 describe("migration 0021 (marketplace to D1)", () => {
   it("is registered exactly once and all versions are unique", () => {
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions.filter((v) => v === 21)).toHaveLength(1);
-    expect(MIGRATION_0021_MARKETPLACE.version).toBe(21);
+    expect(versions).toEqual([1, 2]);
   });
 
   const parityCases = [
@@ -630,12 +629,10 @@ describe("migration 0021 (marketplace to D1)", () => {
               s.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`),
             )
       ).sort();
-      const block = MIGRATION_0021_MARKETPLACE.sql
-        .split(`CREATE TABLE IF NOT EXISTS ${c.table} (`)[1]
-        .split(");")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)]
+      const ddlColumns = [
+        ...externalTableSql(c.table).matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+      ]
         .map((m) => m[1])
-        .filter((name) => name !== "PRIMARY")
         .sort();
       expect(ddlColumns).toEqual(schemaColumns);
     });

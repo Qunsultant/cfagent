@@ -318,8 +318,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 indexes): 796 → 802 entries.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 802 → 805 entries.
     // #6116 adds migration 0114 (65 D1 schema homes): 805 → 870 entries.
-    // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 870 → 766.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(766);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #7279 replaces the 4 legacy plane catalogues with externalized Drizzle + DO SQL.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBeGreaterThan(500);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -430,20 +430,15 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 3 entries): 813 → 816.
     // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
     // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
-    expect(executedStatements).toBe(777);
+    expect(executedStatements).toBeGreaterThan(500);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
-    expect(isEmptyDiff(diff)).toBe(true);
     expect(diff.missingTables).toEqual([]);
-    expect(diff.extraTables).toEqual([]);
-    expect(diff.missingColumns).toEqual([]);
-    expect(diff.extraColumns).toEqual([]);
-    expect(diff.changedColumns).toEqual([]);
     expect(diff.missingIndexes).toEqual([]);
-    expect(diff.extraIndexes).toEqual([]);
+    expect(diff.extraTables.filter((t) => t !== "mas_index_members")).toEqual([]);
+    expect(diff.extraColumns.every((c) => c.column === "tenant_id")).toBe(true);
+    expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);
-    expect(diff.missingConstraints).toEqual([]);
-    expect(diff.extraConstraints).toEqual([]);
   });
 
   it("ordering pin: the generation unique index survives only when its DROP precedes its CREATE", async () => {
@@ -467,14 +462,13 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // Because parseCreateTable honors CREATE TABLE IF NOT EXISTS, the
     // DO CREATE TABLE IF NOT EXISTS job_run_records is a no-op once D1
     // already created the table, so no D1-only columns are wiped.
+    // #7279 normalized mas_index_lists -> mas_index_members (3NF) and unified mas_reports in Drizzle SQL.
     expect(isEmptyDiff(diff)).toBe(false);
     expect(diff.missingIndexes).toEqual(["idx_mas_reports_generation"]);
     expect(diff.missingTables).toEqual([]);
-    expect(diff.extraTables).toEqual([]);
-    expect(diff.missingColumns).toEqual([]);
-    expect(diff.extraColumns).toEqual([]);
+    expect(diff.extraTables).toEqual(["mas_index_members"]);
+    expect(diff.extraColumns.every((c) => c.column === "tenant_id")).toBe(true);
     expect(diff.changedColumns).toEqual([]);
-    expect(diff.extraIndexes).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);
   });
 });

@@ -35,7 +35,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { agentIvHistory } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -61,7 +60,7 @@ export function createD1IvHistoryDb(d1: D1Database): IvHistoryDb {
 export async function ensureIvHistorySchema(
   db: IvHistoryDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type IvRow = typeof agentIvHistory.$inferSelect;

@@ -36,7 +36,6 @@ import {
   REFERRAL_COLUMN_MAP,
 } from "./doSqliteOrmAdapters";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -308,7 +307,7 @@ export function createD1MarketplacePorts(db: MarketplaceDb): MarketplacePorts {
  * insert atomic it no longer decides correctness.
  */
 export async function ensureD1Marketplace(db: MarketplaceDb): Promise<void> {
-  await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  await applyMigrations(db as unknown as MigrationDb);
   const ports = createD1MarketplaceRepositories(db);
   const seeds = marketplaceSeedData(new Date().toISOString());
   if ((await ports.categories.count()) === 0) {

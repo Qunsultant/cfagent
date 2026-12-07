@@ -21,16 +21,6 @@ import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
 import { jobRunRecords } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0047_JOB_RUN_RECORDS,
-  MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-  MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-  MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-  MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-  MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-  MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
-  MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
-  MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
-  MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -53,18 +43,7 @@ export function createD1JobRunRecordDb(d1: D1Database, env?: ForeignKeysEnv): Jo
 
 /** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0102 if unapplied. */
 export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0047_JOB_RUN_RECORDS,
-    MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-    MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-    MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-    MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-    MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-    MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
-    MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
-    MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
-    MIGRATION_0102_HUNT_RUN_RECORD_RULES_BARS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type JobRunRecordRow = typeof jobRunRecords.$inferSelect;

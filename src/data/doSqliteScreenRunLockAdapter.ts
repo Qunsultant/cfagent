@@ -9,6 +9,7 @@
 import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
 import { doTableSql } from "./schemaComponent/doCatalogue";
+import { externalDropTableSql } from "./externalDdl";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import {
   SCREEN_RUN_LOCK_STALE_MS,
@@ -39,7 +40,7 @@ export const SCREEN_RUN_LOCK_SCHEMA_MIGRATION: DoSchemaMigration = {
   version: 1,
   name: "0001_screen_run_locks",
   up: [SCREEN_RUN_LOCK_TABLE_DDL],
-  down: ["DROP TABLE IF EXISTS screen_run_locks"],
+  down: [externalDropTableSql("screen_run_locks")],
 };
 
 /** Options for the #1767 framework wiring; unset = legacy. */

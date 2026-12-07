@@ -5,8 +5,22 @@ import { fileURLToPath } from "node:url";
 const configPath = (relativePath: string) =>
   fileURLToPath(new URL(relativePath, import.meta.url));
 
+function rawSqlPlugin() {
+  return {
+    name: "raw-sql-loader",
+    enforce: "pre" as const,
+    transform(code: string, id: string) {
+      if (!id.split("?")[0].endsWith(".sql")) return null;
+      return {
+        code: `export default ${JSON.stringify(code)};`,
+        map: null,
+      };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [rawSqlPlugin(), react()],
   define: {
     // Issue #3891 — build marker: the short commit sha this bundle was
     // built from. main.tsx exposes it on window.__BUILD_COMMIT__ so

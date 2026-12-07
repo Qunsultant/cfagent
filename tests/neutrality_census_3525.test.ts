@@ -3282,6 +3282,17 @@ const BASELINE: Array<[string, string, number]> = [
   // api-domains.md precedent); disposition INTEGRATION. 1 new row
   // (api-model-stack.md etrade 1). Totals move 1595/12802 -> 1596/12803.
   ["docs/architecture/application/api-model-stack.md", "etrade", 1],
+  // Baseline update (#7279, 2026-12-07): consolidating DDL out of TS
+  // registries (`d1Catalogue.ts` 6+1 -> 0, `doCatalogue.ts` 1 -> 0,
+  // `migrationRunner.ts` 4+1 -> 0) into externalized Drizzle SQL/snapshot
+  // artifacts and DO compat SQL moves the existing column/seed default
+  // literals (`DEFAULT 'etrade'`) into externalized DDL assets. Integration
+  // defaults only; no new PLATFORM framing.
+  ["src/data/ddl/do/do_legacy_compat.sql", "etrade", 1],
+  ["src/data/migrations/0000_initial_schema.sql", "etrade", 4],
+  ["src/data/migrations/0001_seeds.sql", "etrade", 1],
+  ["src/data/migrations/meta/0000_snapshot.json", "etrade", 4],
+  ["src/data/migrations/meta/0001_snapshot.json", "etrade", 4],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

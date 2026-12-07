@@ -14,7 +14,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
-import { ALL_MIGRATIONS } from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { agentFreeAccessGrants } from "../src/data/drizzleSchema";
 import {
   createD1FreeAccessGrantDb,
@@ -280,15 +281,16 @@ describe("free-access grant port parity (#3247)", () => {
 });
 
 describe("migration 0064 — free-access grants (#3247)", () => {
-  it("is registered with its zero-padded name and creates the table plus the login index", () => {
-    const migration = ALL_MIGRATIONS.find((m) => m.version === 64);
-    expect(migration).toBeDefined();
-    expect(migration!.name).toBe("0064_free_access_grants");
-    expect(migration!.sql).toContain("CREATE TABLE IF NOT EXISTS agent_free_access_grants");
-    expect(migration!.sql).toContain("login TEXT NOT NULL");
-    expect(migration!.sql).toContain("kind TEXT NOT NULL");
-    expect(migration!.sql).toContain("granted_by TEXT NOT NULL");
-    expect(migration!.sql).toContain("CREATE INDEX IF NOT EXISTS agent_free_access_grants_login_idx");
+  it("externalized DDL declares agent_free_access_grants and its login index", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const ddl = externalTableSql("agent_free_access_grants");
+    expect(ddl).toContain("agent_free_access_grants");
+    expect(ddl).toContain("`login` text NOT NULL");
+    expect(ddl).toContain("`kind` text NOT NULL");
+    expect(ddl).toContain("`granted_by` text NOT NULL");
+    expect(externalIndexSql("agent_free_access_grants_login_idx")).toContain(
+      "agent_free_access_grants_login_idx",
+    );
   });
 
   it("DDL and the Drizzle schema agree on the table and columns", () => {
@@ -305,11 +307,11 @@ describe("migration 0064 — free-access grants (#3247)", () => {
     ]);
   });
 
-  it("ensureFreeAccessGrantSchema alone on an empty store applies 0064, and is idempotent", async () => {
+  it("ensureFreeAccessGrantSchema alone on an empty store applies migrations, and is idempotent", async () => {
     const mock = new MockD1Database();
     const db = createD1FreeAccessGrantDb(mock as unknown as D1Database);
     const applied = await ensureFreeAccessGrantSchema(db);
-    expect(applied).toContain(64);
+    expect(applied).toEqual([1, 2]);
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_free_access_grants'")
       .all() as Array<{ name: string }>;

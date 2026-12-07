@@ -81,7 +81,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0108_IAAA_QUOTAS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -126,9 +125,7 @@ export function createD1QuotaDb(d1: D1Database): IaaaQuotasDb {
 export async function ensureIaaaQuotasSchema(
   db: IaaaQuotasDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0108_IAAA_QUOTAS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Row shape (Drizzle select). */

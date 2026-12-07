@@ -28,7 +28,6 @@ import { and, desc, eq, ne } from "drizzle-orm";
 import { jobDeliveryDatasets } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0057_JOB_DELIVERY_DATASETS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -54,9 +53,7 @@ export function createD1DeliveryDatasetDb(d1: D1Database): DeliveryDatasetDb {
 export async function ensureDeliveryDatasetSchema(
   db: DeliveryDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0057_JOB_DELIVERY_DATASETS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The D1 delivery-dataset store over the shared AgentDB binding. */

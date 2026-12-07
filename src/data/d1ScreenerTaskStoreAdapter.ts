@@ -20,7 +20,6 @@ import type { ScreenerTaskStore } from "../services/screenerTaskLedger";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import {
   applyMigrations,
-  MIGRATION_0080_SCREENER_TASK_ENTRIES,
   type MigrationDb,
 } from "./migrationRunner";
 
@@ -38,9 +37,7 @@ export function createD1ScreenerTaskStoreDb(d1: D1Database): ScreenerTaskStoreDb
 export async function ensureScreenerTaskEntriesSchema(
   db: ScreenerTaskStoreDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0080_SCREENER_TASK_ENTRIES,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The `screener:` namespace the DO-storage implementation prefixes with. */

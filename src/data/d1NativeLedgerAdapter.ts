@@ -22,14 +22,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { agentNativeLedgerRows } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -64,16 +56,7 @@ export function createD1NativeLedgerDb(d1: D1Database, env?: ForeignKeysEnv): Na
  * 0011 + 0027 catalogue) ride along.
  */
 export async function ensureNativeLedgerSchema(db: NativeLedgerDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRow(raw: typeof agentNativeLedgerRows.$inferSelect): NativeLedgerRow {

@@ -60,10 +60,11 @@ import {
   ensureIaaaCredentialsSchema,
 } from "../src/data/d1CredentialAdapter";
 import {
-  MIGRATION_0105_IAAA_CREDENTIALS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaAgentAccess,
   iaaaApiKeys,
@@ -263,11 +264,10 @@ describe("credentials family on D1 (#7126)", () => {
       "status",
       "updatedAtMs",
     ]);
-    expect(MIGRATION_0105_IAAA_CREDENTIALS.version).toBe(105);
-    // applyMigrations records the version exactly once.
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0105_IAAA_CREDENTIALS,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("iaaa_service_tokens")).toContain("iaaa_service_tokens");
+    // applyMigrations records the migration hashes exactly once.
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 

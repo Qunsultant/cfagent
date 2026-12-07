@@ -37,7 +37,9 @@ import {
   type JobPipelineControl,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import {
+  externalTableSql,
+} from "../src/data/externalDdl";
 import { payloadRunProvenance } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
 
 const JOB_ID = "provenance-job";
@@ -209,24 +211,16 @@ describe("6557-P05 the firing payload is the only source", () => {
   });
 });
 
-describe("6557-P06 each store's migration carries its own ALTER", () => {
-  it("0090 stamps the instance, 0091 the record", () => {
-    const instanceSql = d1MigrationSql(90);
-    expect(instanceSql).toContain(
-      "ALTER TABLE job_pipeline_instances ADD COLUMN run_provenance_json TEXT",
-    );
-    expect(instanceSql).not.toContain("job_run_records");
+describe("6557-P06 externalized D1 schema carries provenance columns on instance and record tables", () => {
+  it("job_pipeline_instances carries run_provenance_json and job_run_records carries the 4 provenance columns", () => {
+    const instanceSql = externalTableSql("job_pipeline_instances");
+    expect(instanceSql).toContain("run_provenance_json");
 
-    const recordSql = d1MigrationSql(91);
-    expect(recordSql).toContain("ALTER TABLE job_run_records ADD COLUMN broker_id TEXT");
-    expect(recordSql).toContain(
-      "ALTER TABLE job_run_records ADD COLUMN data_provider_id TEXT",
-    );
-    expect(recordSql).toContain("ALTER TABLE job_run_records ADD COLUMN mode TEXT");
-    expect(recordSql).toContain(
-      "ALTER TABLE job_run_records ADD COLUMN mode_source TEXT",
-    );
-    expect(recordSql).not.toContain("job_pipeline_instances");
+    const recordSql = externalTableSql("job_run_records");
+    expect(recordSql).toContain("broker_id");
+    expect(recordSql).toContain("data_provider_id");
+    expect(recordSql).toContain("mode");
+    expect(recordSql).toContain("mode_source");
   });
 });
 
@@ -242,14 +236,12 @@ describe("6557-P07 both record residencies carry the four facts", () => {
     }
     expect(source).toContain('row.brokerId != null ? { brokerId: row.brokerId }');
     expect(source).toContain('row.modeSource != null');
-    expect(source).toContain("MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE");
+    expect(source).toContain("applyMigrations");
   });
 
   it("the D1 adapter keeps its columns and the instance probe", () => {
-    // Issue #6101 — the DO adapter is deleted; the provenance
-    // columns live on the D1 writer now (migration 0091).
     const record = read("src/data/d1JobRunRecordAdapter.ts");
-    expect(record).toContain("MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE");
+    expect(record).toContain("applyMigrations");
     for (const mapping of [
       "brokerId: record.brokerId ?? null",
       "dataProviderId: record.dataProviderId ?? null",

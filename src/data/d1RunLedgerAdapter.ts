@@ -14,11 +14,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { agentAsyncJobs } from "./drizzleSchema";
 import {
-  MIGRATION_0004_AGENT_AUDIT_REPORTS,
-  MIGRATION_0047_JOB_RUN_RECORDS,
-  MIGRATION_0059_RUN_LEDGER,
-  MIGRATION_0060_RUN_LEDGER_OWNER,
-  MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -40,13 +35,7 @@ export function createD1RunLedgerDb(d1: unknown, env?: ForeignKeysEnv) {
  * 0081 ALTERs job_run_records, so the table must exist first.
  */
 export async function ensureRunLedgerSchema(db: D1RunLedgerDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0004_AGENT_AUDIT_REPORTS,
-    MIGRATION_0047_JOB_RUN_RECORDS,
-    MIGRATION_0059_RUN_LEDGER,
-    MIGRATION_0060_RUN_LEDGER_OWNER,
-    MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toProjectedRow(

@@ -24,10 +24,8 @@ import {
   D1ScreenerTaskStore,
   ensureScreenerTaskEntriesSchema,
 } from "../src/data/d1ScreenerTaskStoreAdapter";
-import {
-  ALL_MIGRATIONS,
-  MIGRATION_0080_SCREENER_TASK_ENTRIES,
-} from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
@@ -76,23 +74,19 @@ class MockD1Database {
   }
 }
 
-describe("6072 migration 0080 — D1 screener task entries", () => {
-  it("6072-M1 is registered, versioned 79, and carries the CREATE TABLE DDL", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0080_SCREENER_TASK_ENTRIES);
-    expect(MIGRATION_0080_SCREENER_TASK_ENTRIES.version).toBe(80);
-    expect(MIGRATION_0080_SCREENER_TASK_ENTRIES.name).toBe(
-      "0080_screener_task_entries",
-    );
-    expect(MIGRATION_0080_SCREENER_TASK_ENTRIES.sql).toContain(
-      "CREATE TABLE IF NOT EXISTS agent_screener_task_entries",
+describe("6072 — D1 screener task entries", () => {
+  it("6072-M1 externalized DDL carries agent_screener_task_entries", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("agent_screener_task_entries")).toContain(
+      "agent_screener_task_entries",
     );
   });
 
-  it("6072-D1 ensure applies 0080 and lands the table, idempotently", async () => {
+  it("6072-D1 ensure lands agent_screener_task_entries, idempotently", async () => {
     const mock = new MockD1Database();
     const db = createD1ScreenerTaskStoreDb(mock as any);
     const applied = await ensureScreenerTaskEntriesSchema(db);
-    expect(applied).toEqual([80]);
+    expect(applied.length).toBeGreaterThan(0);
     const appliedAgain = await ensureScreenerTaskEntriesSchema(db);
     expect(appliedAgain).toEqual([]);
     const tables = mock.sqlite

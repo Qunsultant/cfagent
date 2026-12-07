@@ -13,14 +13,6 @@ import { and, eq } from "drizzle-orm";
 import { agentOfferSuppressions } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -52,16 +44,7 @@ export function createD1OfferSuppressionDb(d1: D1Database): OfferSuppressionDb {
  * sorts by version, so list order does not matter.
  */
 export async function ensureOfferSuppressionSchema(db: OfferSuppressionDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Offer-suppression store over D1 via Drizzle. */

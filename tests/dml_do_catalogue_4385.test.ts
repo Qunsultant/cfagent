@@ -427,7 +427,7 @@ describe("DO DML catalogue execution (#4385)", () => {
     executeDoDml(DO_DML_CATALOGUE, index, "dml.do.mas_index_lists.insert", {
       record: {
         id: "i1", created_at: NOW, index_id: "SPX", snapshot_date: "2026-10-15",
-        source: "s", source_label: "l", derived_from_holdings: 1, members_json: "[]",
+        source: "s", source_label: "l", derived_from_holdings: 1,
       },
     });
     const indexIds = executeDoDml<Array<{ id: string }>>(

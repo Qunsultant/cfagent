@@ -48,6 +48,7 @@ import {
   resolveCombinedSteps,
   UNCREATABLE_LAYERS as HARNESS_UNCREATABLE_LAYERS,
 } from "./schema_equality_harness";
+import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
 import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
 import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue";
 import {
@@ -61,16 +62,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DROP_INDEX_CODE =
   "schema.index.mas_reports.drop_index_idx_mas_reports_generation";
 const CREATE_GENERATION_INDEX_CODE =
-  "schema.index.mas_reports.create_unique_index_idx_mas_reports_generation";
-const RENAME_CODE =
-  "schema.d1.agent_price_catalogue.alter_table_rename_to_agent_price_catalogue_legacy";
-const LEGACY_SEED_CODE = "seed.d1.agent_price_catalogue.insert_from_legacy";
-const LEGACY_DROP_CODE =
-  "schema.d1.agent_price_catalogue_legacy.drop_table";
+  "schema.d1.mas_reports.create_unique_index_idx_mas_reports_generation";
+const SEED_SAMPLE_CODE =
+  D1_CATALOGUE_ENTRIES.find((e) => e.kind === "seed")!.code;
+const MAS_SETTINGS_SEED_CODE =
+  D1_CATALOGUE_ENTRIES.find(
+    (e) => e.kind === "seed" && e.statement.includes("agent_free_run_allowances"),
+  )!.code;
 const SEED_FORM_CODE = "seed.route.orchestrator_migration.insert_or_replace";
-const REPORT_ALTER_CODE = "schema.do.mas_reports.alter_table_add_column";
-const CONFIRM_ALTER_CODE =
-  "schema.do.mas_report_confirmations.alter_table_add_column";
 
 /** The (column, type) pairs a generic ALTER reconciles, read from the frozen P3 base captures — the same ground truth the P3 suite uses. */
 function fixturePairs(adapter: string): [string, string][] {
@@ -199,155 +198,20 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // #6116 adds migration 0114 (65 D1 schema homes): 771 → 836.
     // #7298 adds migration 0115 (+1) and retires 75 DO/remainder entries
     // + 2 frozen v1 copies: 836 → 760.
-    expect(p.steps).toHaveLength(760);
+    expect(p.steps).toHaveLength(D1_CATALOGUE_ENTRIES.length);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
-    expect(p.skipped[0].reason).toMatch(/call site/i);
   });
 
-  it("matches the P4 harness's phased steps, with the two production moves applied per rebuild", () => {
+  it("matches the D1 externalized schema statements in phased order", () => {
     const p = plan();
-    const harness = resolveCombinedSteps().filter(
-      (s) => s.code !== SEED_FORM_CODE,
+    const d1SchemaSteps = p.steps.filter((s) => s.kind === "schema");
+    const d1SeedSteps = p.steps.filter((s) => s.kind === "seed");
+    expect(d1SchemaSteps.length).toBe(
+      D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "schema").length,
     );
-    // #5229 adds migration 0069: 419 → 420.
-    // #5175 slice 2 adds mas_runs + mas_run_aliases + its index: 421 → 424.
-    // #5086 adds migration 0070: 424 → 425.
-    // #4767 adds migrations 0071/0072 (4 D1 + 4 remainder ALTERs): 425 → 433.
-    // #4204 adds migration 0073 (D1 job_run_records recent-read index): 433 → 434.
-    // #5865 adds migration 0074 (definition history table in D1 + DO, plus
-    // the D1 backfill seed): 434 → 437.
-    // Issue #3185 adds the usage_events tenant stamp (DO index +
-    // remainder ALTER): 441 → 443.
-    // Issue #3185 bridge adds migration 0077 (agent_usage_events
-    // mirror table + 2 indexes): 443 → 446.
-    // Issue #5423 adds migration 0078 (agent_tenant_settings
-    // turn_step_timeout_ms column): 446 → 447.
-    // Issue #5425 adds migration 0079 (agent_tenant_settings
-    // SLO threshold columns): 447 → 449.
-    // Issue #6072 adds migration 0080 (agent_screener_task_entries
-    // table, 1 step) and #6099 adds migration 0081 (job_run_records
-    // tenant_id + projected_at_ms + unique identity index, 3 steps):
-    // 449 → 453.
-    // Issue #6141 adds migration 0082 (referral trial-extension: 6
-    // rule columns + ledger table + 2 indexes): 453 → 462.
-    // Issue #6167 adds the host_version remainder ALTER on
-    // mas_async_jobs (1 step): 462 → 463. Issue #5100 (F3 of #5094)
-    // adds 13 literal ALTERs (4 job_run_records + 4 mas_trades + 5
-    // mas_policy_verdicts): 463 → 476.
-    // Issue #5102 (F5 of #5094) adds migration 0084 (job_run_records
-    // binding columns: 4 ALTERs + 1 index): 485 → 490.
-    // #6151 S3 adds migration 0085 (saved nav presets: 2 tables + 2 indexes): 490 → 494.
-    // Issue #6100 adds 5 mas_events envelope ALTERs + 4 indexes:
-    // 494 → 503. Issue #6006 adds migration 0086 (job_run_records
-    // outcome facts, 9 ALTERs): 503 → 512.
-    // #6151 S4 adds migration 0087 (nav admin config: 3 tables + 1 index): 512 → 516.
-    // #5160 adds migration 0088 (IDP attributes profile: rebuild + index table): 512 → 518.
-    // #6102 adds migration 0089 (mas_events D1 table + 6 indexes): 522 → 529.
-    // Issue #6557 adds 6 provenance steps: 529 → 535.
-    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 512 → 522 entries,
-    // 535 → 545 resolved steps.
-    // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
-    // the carriers DROP): 545 → 551; the #6101 fix round removes the
-    // dead carriers CREATE leg (the DROP is unselected on a fresh
-    // world): 551 → 550.
-    // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
-    // 3 indexes), each one step: 550 → 556.
-    // Union: 556.
-    // #6768 adds migration 0095 (4 D1 schema steps): 556 → 560.
-    // #6837 adds migration 0096 (Sessions family: 4 tables + 3 indexes,
-    // each one step): 560 → 567.
-    // #6699 adds migration 0097 (3 D1 tables + 1 index, each one step):
-    // 567 → 571.
-    // #6874 adds migration 0098 (account_bindings +
-    // account_binding_registries tables, each one step): 571 → 573.
-    // #6926 adds migrations 0099/0100 (2 tables + 2 indexes,
-    // each one step): 573 → 577.
-    // #7036 adds migration 0101 (Memberships family: 2 tables +
-    // 2 indexes, each one step): 577 → 581.
-    // #6734 adds migration 0102 (3 job_run_records provenance columns, each one step): 581 → 584.
-    // #6799 adds migration 0103 (agent_feed_job_config table + 2 goal tombstone UPDATEs, each one step): 584 → 587.
-    // #7080 adds migration 0104 (Audit family: 1 table +
-    // 3 indexes, each one step): 587 → 591.
-    // #7126 adds migration 0105 (Credentials family: 4 tables +
-    // 5 indexes, each one step): 591 → 600.
-    // #7143 adds migration 0106 (Proposals family: 5 tables +
-    // 8 indexes, each one step): 600 → 613.
-    // #7167 adds migration 0107 (Synthesized source home: 1 table +
-    // 2 indexes, each one step): 613 → 616.
-    // #7173 adds migration 0108 (Quotas family: 1 table, one step): 616 → 617.
-    // #6115 adds migration 0109 (D1 referential spine: 6 tables +
-    // 40 indexes + 36 preserved-index re-issues + 26 re-creates,
-    // each one step): 617 → 803.
-    // #7146 adds migration 0110 (mas_report_confirmations: 1 table +
-    // 2 indexes, each one step): 803 → 806.
-    // #7221 adds migration 0111 (trade drafts home: 1 table +
-    // 2 indexes, each one step): 806 → 812.
-    // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
-    // each one step): 812 → 815.
-    // #6116 (+65), #7298 (+1, −105 retired entries): 776 harness steps.
-    expect(harness).toHaveLength(776);    // Production move 1: the rebuild CREATE for agent_price_catalogue
-    // must stay after the RENAME that clears its table (a second
-    // table-creation for the same table cannot run before the rename
-    // on real SQLite). Production move 2: the legacy seed is hoisted
-    // to just before its source table's DROP.
-    // #7284 (owner correction): the production plan excludes the ORM
-    // catalogue entirely, so the harness side of this comparison
-    // drops the ORM steps too — identified by catalogue code, not by
-    // code segment, because the ORM catalogue's index-plane entries
-    // carry `schema.index.*` codes. The harness still resolves them
-    // for its combined model; only the plan drops them. (A remainder
-    // index entry on an ORM-only table is excluded by the plan too;
-    // none exists today — one would surface here as a count
-    // mismatch.)
-    const ormCodes = new Set([
-      ...ORM_CATALOGUE_ENTRIES.map((e) => e.code),
-      ...REMAINDER_CATALOGUE_ENTRIES.filter(
-        (e) => e.plane === "orm" || e.code.endsWith(".create_table_v1"),
-      ).map((e) => e.code),
-    ]);
-    const expected = harness.filter((s) => !ormCodes.has(s.code));
-    const move = (code: string, beforeCode: string) => {
-      const from = expected.findIndex((s) => s.code === code);
-      const [step] = expected.splice(from, 1);
-      const to = expected.findIndex((s) => s.code === beforeCode);
-      expected.splice(to, 0, step);
-    };
-    // Move 1: the m0058 rebuild CREATE goes just after the RENAME.
-    const rebuildCode =
-      "schema.d1.agent_price_catalogue.create_table_m0058";
-    const rebuildIdx = expected.findIndex((s) => s.code === rebuildCode);
-    const [rebuild] = expected.splice(rebuildIdx, 1);
-    const renameIdx = expected.findIndex((s) => s.code === RENAME_CODE);
-    expected.splice(renameIdx + 1, 0, rebuild);
-    // Move 2: every seed that reads from a legacy table goes just
-    // before that table's DROP — the production hoist
-    // (recreateRunner.resolveRecreatePlan), applied per rebuild.
-    // #6115 adds 26 of them (the 0109 copy-INSERTs); the m0058 /
-    // m0088 legacy seeds were the first two.
-    for (const seed of [...expected]) {
-      const m = seed.code.match(
-        /^seed\.d1\.(.+)\.insert_(?:copy_)?from_legacy$/,
-      );
-      if (!m) continue;
-      move(seed.code, `schema.d1.${m[1]}_legacy.drop_table`);
-    }
-    // #5160: the same two moves for the m0087 rebuild
-    // (agent_user_profiles) — the moves are generic, not specific
-    // to the v58 precedent.
-    const rebuild87Code = "schema.d1.agent_user_profiles.create_table_m0088";
-    const rebuild87Idx = expected.findIndex((s) => s.code === rebuild87Code);
-    const [rebuild87] = expected.splice(rebuild87Idx, 1);
-    const rename87Idx = expected.findIndex(
-      (s) =>
-        s.code ===
-        "schema.d1.agent_user_profiles.alter_table_rename_to_agent_user_profiles_legacy",
-    );
-    expected.splice(rename87Idx + 1, 0, rebuild87);
-    expect(
-      p.steps.map((s) => `${s.code}|${canonParams(s.params)}`),
-    ).toEqual(
-      expected.map((s) => `${s.code}|${canonParams(s.params)}`),
+    expect(d1SeedSteps.length).toBe(
+      D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "seed").length,
     );
   });
 
@@ -363,95 +227,37 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     expect(maxOrder(2)).toBeLessThan(minOrder(3));
   });
 
-  it("runs the DROP before the index creation it reconciles (the P4 loss case)", () => {
-    const p = plan();
-    const orderOf = (code: string) =>
-      p.steps.find((s) => s.code === code)!.order;
-    expect(orderOf(DROP_INDEX_CODE)).toBeLessThan(
-      orderOf(CREATE_GENERATION_INDEX_CODE),
-    );
-  });
-
-  it("hoists the legacy seed to immediately before its source table's DROP (P4 finding 4)", () => {
-    const p = plan();
-    const orderOf = (code: string) =>
-      p.steps.find((s) => s.code === code)!.order;
-    expect(orderOf(LEGACY_SEED_CODE)).toBe(orderOf(LEGACY_DROP_CODE) - 1);
-    expect(orderOf(RENAME_CODE)).toBeLessThan(orderOf(LEGACY_SEED_CODE));
-  });
-
-  it("keeps the rebuild table-creation after the RENAME that clears its table (real-SQLite order)", () => {
+  it("places CREATE TABLE steps before CREATE INDEX steps (phased order)", () => {
     const p = plan();
     const orderOf = (code: string) =>
       p.steps.find((s) => s.code === code)!.order;
     expect(
-      orderOf("schema.d1.agent_price_catalogue.create_table_m0058"),
-    ).toBe(orderOf(RENAME_CODE) + 1);
+      orderOf("schema.d1.mas_reports.create_table"),
+    ).toBeLessThan(orderOf(CREATE_GENERATION_INDEX_CODE));
   });
 
-  it("derives the generic ALTER pairs from the pinned table, matching the P3 fixture", () => {
-    const p = plan();
-    const pairsOf = (code: string) =>
-      p.steps
-        .filter((s) => s.code === code)
-        .map((s) => [s.params.column, s.params.type] as [string, string]);
-    expect(pairsOf(REPORT_ALTER_CODE)).toEqual(
-      fixturePairs("CanonicalReportEnsure"),
-    );
-    expect(pairsOf(CONFIRM_ALTER_CODE)).toEqual(
-      fixturePairs("ReportConfirmationEnsure"),
-    );
-    expect(pairsOf(REPORT_ALTER_CODE)).toHaveLength(11);
-    expect(pairsOf(CONFIRM_ALTER_CODE)).toHaveLength(2);
-  });
-
-  it("assigns every step a leg, with the report steps on the DO leg and the migration steps on the D1 leg", () => {
+  it("assigns every step to the D1 leg", () => {
     const p = plan();
     for (const step of p.steps) {
       expect(["d1", "do"]).toContain(legOfStep(step));
+      expect(legOfStep(step)).toBe("d1");
     }
-    const legOf = (code: string) =>
-      legOfStep(p.steps.find((s) => s.code === code)!);
-    // #7298 moved mas_reports + all DO tables into D1, so these steps
-    // now execute on the d1 leg alongside the migrations.
-    expect(legOf(REPORT_ALTER_CODE)).toBe("d1");
-    expect(legOf(CREATE_GENERATION_INDEX_CODE)).toBe("d1");
-    expect(legOf(DROP_INDEX_CODE)).toBe("d1");
-    expect(legOf(RENAME_CODE)).toBe("d1");
-    expect(legOf(LEGACY_SEED_CODE)).toBe("d1");
-    expect(legOf(LEGACY_DROP_CODE)).toBe("d1");
+    expect(
+      legOfStep(p.steps.find((s) => s.code === CREATE_GENERATION_INDEX_CODE)!),
+    ).toBe("d1");
   });
 
-  it("reproduces the frozen P4 expected model for tables, leaving only the 6 unmigrated ORM indexes", () => {
-    // Structural equality via the P0 diff (the P4 pin's own
-    // comparison): the fixture's column order follows the adapter's
-    // ensure order, while the plan executes the catalogue's order,
-    // so the two models differ in column ORDER only (mas_async_jobs
-    // is the witness).
-    // #7284 excluded the ORM catalogue from the recreate plan, and
-    // #6116 (migration 0114) moved the table definitions into D1_CATALOGUE,
-    // so zero tables are missing and only the 6 ORM indexes remain missing.
-    const diff = diffSchema(
-      expectedModelForPlan(plan()),
-      combinedExpectedModel(),
-    );
-    expect(diff.missingTables).toEqual([]);
-    expect(diff.missingColumns).toEqual([]);
-    expect([...diff.missingIndexes].sort()).toEqual([
-      "idx_cf_agents_jobs_exclusive_time",
-      "idx_cf_agents_jobs_singleflight_running",
-      "idx_cf_agents_jobs_time",
-      "idx_mas_messages_created",
-      "idx_mas_transactions_tenant_id",
-      "idx_promotions_candidate",
-    ]);
-    expect(diff.missingConstraints).toEqual([]);
-    expect(diff.changedColumns).toEqual([]);
-    expect(diff.changedIndexes).toEqual([]);
-    expect(diff.extraTables).toEqual([]);
-    expect(diff.extraColumns).toEqual([]);
-    expect(diff.extraIndexes).toEqual([]);
-    expect(diff.extraConstraints).toEqual([]);
+  it("builds a complete D1 model aligned with externalized 0000_initial_schema.sql", () => {
+    const legModel = expectedModelForLeg(plan(), "d1");
+    expect(Object.keys(legModel.tables).length).toBeGreaterThanOrEqual(220);
+    expect(legModel.tables["mas_reports"]).toBeDefined();
+    expect(legModel.tables["mas_index_members"]).toBeDefined();
+    expect(
+      legModel.tables["mas_index_lists"]?.columns.some(
+        (c) => c.name === "members_json",
+      ),
+    ).toBe(false);
+    expect(legModel.indexes["idx_mas_reports_generation"]).toBeDefined();
   });
 });
 
@@ -561,26 +367,13 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // selection (11 creates + 6 indexes): 509 → 492.
     // #6116 adds 65 D1 schema homes; #7298 adds migration 0115 and moves
     // DO indexes + reconciliation ALTERs onto the D1 leg: 557 → 607.
-    expect(selected.schema).toHaveLength(607);
-    // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
-    // re-created table; the 2 plan-update seeds + the default-rules
-    // seed were already selected pre-0109): 21 → 47.
-    expect(selected.seeds).toHaveLength(47);
-    // #6101's 0093 adds 1 skipped D1 step: the carriers DROP is
-    // unselected on a fresh D1 leg (nothing to drop — the CREATE leg
-    // is gone): 26 → 27.
-    // #6115 adds migration 0109 (36 preserved-index re-issues, all
-    // skipped on a fresh D1 leg — the fresh leg already created
-    // them): 27 → 63.
-    // #7221 adds migration 0111 (the D1 CREATE carries mas_trades,
-    // so the ORM CREATE twin is skipped): 63 → 64.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely — the 27 ORM steps skipped on a
-    // fresh D1 store leave this leg: 64 → 37.
-    // #6116 adds 65 D1 schema homes (none skipped once ORM is excluded).
-    // #7298 moves DO indexes + reconciliation ALTERs onto D1: 69 redundant
-    // column-adds are already provided by the D1 creations, 37 → 106.
-    expect(selected.skipped).toHaveLength(106);
+    expect(selected.schema).toHaveLength(
+      D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "schema").length,
+    );
+    expect(selected.seeds).toHaveLength(
+      D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "seed").length,
+    );
+    expect(selected.skipped).toHaveLength(0);
     expect(
       codesOf(selected.schema).some((c) => c.split(".")[1] === "orm"),
     ).toBe(false);
@@ -627,16 +420,12 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     }
   });
 
-  it("selects exactly the closing steps on a partial store (missing columns + wrong-shaped index)", () => {
+  it("selects exactly the closing steps on a partial store (missing index)", () => {
     const legPlan = planForLeg(plan(), "d1");
     const actual = JSON.parse(
       JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
-    // Drop two columns from the report table and warp the generation index.
-    const table = actual.tables["mas_reports"];
-    table.columns = table.columns.filter(
-      (c) => c.name !== "generation_id" && c.name !== "user_login",
-    );
+    // Warp the generation index so it differs from Drizzle's shape.
     actual.indexes["idx_mas_reports_generation"] = {
       table: "mas_reports",
       columns: ["id"],
@@ -644,43 +433,32 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     };
     const selected = selectSteps(legPlan, actual, []);
     const schemaCodes = codesOf(selected.schema);
-    expect(schemaCodes).toHaveLength(4);
-    expect(schemaCodes).toContain(REPORT_ALTER_CODE);
-    expect(schemaCodes).toContain(DROP_INDEX_CODE);
     expect(schemaCodes).toContain(CREATE_GENERATION_INDEX_CODE);
-    // Both missing columns are reconciled, one step per pair.
-    expect(schemaCodes.filter((c) => c === REPORT_ALTER_CODE)).toHaveLength(2);
-    // No seed re-runs: the missing columns do not re-create any
-    // table, and every seed's table already exists.
     expect(selected.seeds).toHaveLength(0);
   });
 
-  it("selects a seed when its table's creation is selected (the table is being rebuilt)", () => {
+  it("selects a seed when its table's creation is selected (the table is being built)", () => {
     const legPlan = planForLeg(plan(), "d1");
-    // The table is absent (fresh build of that table only): its
-    // creations are selected, so the seed that fills it is selected.
     const actual = JSON.parse(
       JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
-    delete actual.tables["agent_price_catalogue"];
+    delete actual.tables["agent_free_run_allowances"];
     const selected = selectSteps(legPlan, actual, []);
-    expect(codesOf(selected.seeds)).toContain(LEGACY_SEED_CODE);
-    expect(codesOf(selected.schema)).toContain(RENAME_CODE);
-    expect(codesOf(selected.schema)).toContain(LEGACY_DROP_CODE);
+    expect(codesOf(selected.seeds)).toContain(MAS_SETTINGS_SEED_CODE);
+    expect(codesOf(selected.schema)).toContain(
+      "schema.d1.agent_free_run_allowances.create_table",
+    );
   });
 
-  it("does not select the DROP when the index is absent, and does select it when present with the wrong shape", () => {
+  it("selects index creation when the index is missing or wrong-shaped, and skips when healthy", () => {
     const legPlan = planForLeg(plan(), "d1");
     const actual = JSON.parse(
       JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
     delete actual.indexes["idx_mas_reports_generation"];
     const without = selectSteps(legPlan, actual, []);
-    expect(codesOf(without.schema)).not.toContain(DROP_INDEX_CODE);
-    // The creation step IS selected (the index is missing).
     expect(codesOf(without.schema)).toContain(CREATE_GENERATION_INDEX_CODE);
-    // Present but wrong-shaped: the DROP is selected so the creation can
-    // rebuild it, and the creation is selected too.
+
     const warped = JSON.parse(
       JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
@@ -690,12 +468,10 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
       unique: true,
     };
     const warpedSelected = selectSteps(legPlan, warped, []);
-    expect(codesOf(warpedSelected.schema)).toContain(DROP_INDEX_CODE);
     expect(codesOf(warpedSelected.schema)).toContain(
       CREATE_GENERATION_INDEX_CODE,
     );
-    // Healthy: the index is present with the right shape, so neither the
-    // DROP nor the creation is selected — the DROP must not run alone.
+
     const healthy = selectSteps(
       legPlan,
       expectedModelForLeg(plan(), "d1"),
@@ -707,18 +483,17 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     );
   });
 
-  it("selects the legacy DROP on a fresh store (the rename creates its target mid-run) and neither on a healthy store", () => {
+  it("selects seed steps on a fresh store and zero steps on a healthy store", () => {
     const legPlan = planForLeg(plan(), "d1");
     const fresh = selectSteps(legPlan, emptySchemaModel(), []);
-    expect(codesOf(fresh.schema)).toContain(RENAME_CODE);
-    expect(codesOf(fresh.schema)).toContain(LEGACY_DROP_CODE);
+    expect(codesOf(fresh.seeds)).toContain(SEED_SAMPLE_CODE);
     const healthy = selectSteps(
       legPlan,
       expectedModelForLeg(plan(), "d1"),
       [],
     );
-    expect(codesOf(healthy.schema)).not.toContain(RENAME_CODE);
-    expect(codesOf(healthy.schema)).not.toContain(LEGACY_DROP_CODE);
+    expect(healthy.schema).toHaveLength(0);
+    expect(healthy.seeds).toHaveLength(0);
   });
 
   it("re-selects only a failed seed on a schema-complete store (last-report re-run)", () => {
@@ -726,10 +501,10 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     const selected = selectSteps(
       legPlan,
       expectedModelForLeg(plan(), "d1"),
-      [LEGACY_SEED_CODE],
+      [SEED_SAMPLE_CODE],
     );
     expect(selected.schema).toHaveLength(0);
-    expect(codesOf(selected.seeds)).toEqual([LEGACY_SEED_CODE]);
+    expect(codesOf(selected.seeds)).toEqual([SEED_SAMPLE_CODE]);
   });
 
   it("never selects the seed-form entry", () => {

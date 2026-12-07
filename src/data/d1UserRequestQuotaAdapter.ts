@@ -14,7 +14,6 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import {
   applyMigrations,
-  MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
   type MigrationDb,
 } from "./migrationRunner";
 import { userRequestQuotaCharges, userRequestQuotaOverrides } from "./drizzleSchema";
@@ -41,9 +40,7 @@ export function createD1UserRequestQuotaDb(d1: D1Database): UserRequestQuotaDb {
 }
 
 export async function ensureUserRequestQuotaSchema(db: UserRequestQuotaDb): Promise<void> {
-  await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
-  ]);
+  await applyMigrations(db as unknown as MigrationDb);
 }
 
 function toOverride(row: typeof userRequestQuotaOverrides.$inferSelect): UserRequestQuotaOverride {

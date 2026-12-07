@@ -34,17 +34,6 @@ import {
   ensureJobRunRecordsSchema,
 } from "../src/data/d1JobRunRecordAdapter";
 import {
-  MIGRATION_0004_AGENT_AUDIT_REPORTS,
-  MIGRATION_0047_JOB_RUN_RECORDS,
-  MIGRATION_0059_RUN_LEDGER,
-  MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-  MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-  MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-  MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-  MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-  MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
-  MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
-  MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -137,20 +126,7 @@ describe("migration 0093 — run-record identities + carrier drop", () => {
     const mock = new MockD1Database();
     const d1 = mock as unknown as D1Database;
     const db = createD1JobRunRecordDb(d1);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0004_AGENT_AUDIT_REPORTS,
-      MIGRATION_0047_JOB_RUN_RECORDS,
-      // 0059 used to create the carrier table (the #4116
-      // projection); it no longer does — see the NOTE above.
-      MIGRATION_0059_RUN_LEDGER,
-      MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-      MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-      MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-      MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-      MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-      MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
-      MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     // Stage the pre-#6101 carrier table explicitly (see NOTE).
     mock.sqlite.exec(`CREATE TABLE IF NOT EXISTS agent_tenant_projection_carriers (
   tenant_id TEXT PRIMARY KEY,
@@ -169,9 +145,7 @@ describe("migration 0093 — run-record identities + carrier drop", () => {
         .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_tenant_projection_carriers'")
         .all(),
     ).toHaveLength(1);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     const cols = mock.sqlite
       .prepare("PRAGMA table_info(job_run_records)")
       .all() as Array<{ name: string }>;

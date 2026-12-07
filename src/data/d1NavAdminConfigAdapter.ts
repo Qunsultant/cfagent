@@ -21,7 +21,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0087_NAV_ADMIN_CONFIG,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -54,7 +53,7 @@ export function createD1NavAdminConfigDb(d1: D1Database): NavAdminConfigDb {
 
 /** Idempotent schema-ensure: applies migration 0087 if unapplied. */
 export async function ensureNavAdminConfigSchema(db: NavAdminConfigDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0087_NAV_ADMIN_CONFIG]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** A corrupt stored id list never breaks the nav — it reads as empty. */

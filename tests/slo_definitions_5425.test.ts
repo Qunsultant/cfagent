@@ -53,8 +53,8 @@ import type { OtelMetricsSettings } from "../src/observability/otelMetrics";
 import { withRequestObservability } from "../src/observability/aspects";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
-import { ALL_MIGRATIONS } from "../src/data/migrationRunner";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
   handleSloRoutes,
   OTEL_SLO_ROUTE,
@@ -363,12 +363,12 @@ describe("tenant-scoped SLO thresholds store (#5425)", () => {
 });
 
 describe("migration 0079: tenant SLO threshold columns (#5425)", () => {
-  it("adds slo_uptime_target_ratio + slo_p95_latency_max_ms to agent_tenant_settings and registers in ALL_MIGRATIONS", () => {
-    const sql = d1MigrationSql(79);
-    expect(sql).toContain("ALTER TABLE agent_tenant_settings ADD COLUMN slo_uptime_target_ratio");
-    expect(sql).toContain("ALTER TABLE agent_tenant_settings ADD COLUMN slo_p95_latency_max_ms");
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
-    expect(versions).toContain(79);
+  it("carries slo_uptime_target_ratio + slo_p95_latency_max_ms on agent_tenant_settings in externalized DDL", () => {
+    const ddl = externalTableSql("agent_tenant_settings");
+    expect(ddl).toContain("slo_uptime_target_ratio");
+    expect(ddl).toContain("slo_p95_latency_max_ms");
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
+    expect(versions).toEqual([1, 2]);
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

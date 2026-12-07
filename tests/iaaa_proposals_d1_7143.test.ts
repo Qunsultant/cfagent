@@ -60,10 +60,11 @@ import {
   listD1PolicyProposalEntries,
 } from "../src/data/d1ProposalsAdapter";
 import {
-  MIGRATION_0106_IAAA_PROPOSALS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaAccessRequests,
   iaaaBootstrapProposals,
@@ -203,11 +204,10 @@ describe("proposals family on D1 (#7143)", () => {
       "recordJson",
       "tenantId",
     ]);
-    expect(MIGRATION_0106_IAAA_PROPOSALS.version).toBe(106);
-    // applyMigrations records the version exactly once.
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0106_IAAA_PROPOSALS,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("iaaa_grant_proposals")).toContain("iaaa_grant_proposals");
+    // applyMigrations records the migration hashes exactly once.
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 

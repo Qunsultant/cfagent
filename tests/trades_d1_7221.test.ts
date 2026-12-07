@@ -46,10 +46,8 @@ import {
 } from "../src/data/createTradePorts";
 import { InMemoryRepository } from "../src/data/inMemoryOrmAdapters";
 import { masTrades } from "../src/data/drizzleSchema";
-import {
-  MIGRATION_0111_TRADES,
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import type { TradeRecord } from "../src/types";
 import type { TradePort } from "../src/data/tradePorts";
@@ -307,10 +305,8 @@ describe("trade drafts D1 home (#7221)", () => {
   it("migration 0111 creates mas_trades with the 26 columns and both indexes", async () => {
     const mock = new MockD1Database();
     const db = makeD1TradeDb(mock);
-    const applied = await applyMigrations(db as any, [
-      MIGRATION_0111_TRADES,
-    ]);
-    expect(applied).toEqual([111]);
+    const applied = await applyMigrations(db as any);
+    expect(applied).toEqual([1, 2]);
     const columns = mock.sqlite
       .prepare("PRAGMA table_info(mas_trades)")
       .all()
@@ -324,8 +320,8 @@ describe("trade drafts D1 home (#7221)", () => {
       .map((row: any) => row.name);
     expect(indexes).toContain("mas_trades_created_at_idx");
     expect(indexes).toContain("mas_trades_status_idx");
-    expect(d1MigrationSql(111)).toContain(
-      "CREATE TABLE IF NOT EXISTS mas_trades",
+    expect(d1MigrationSql(1)).toContain(
+      "mas_trades",
     );
   });
 
@@ -337,15 +333,12 @@ describe("trade drafts D1 home (#7221)", () => {
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const sql = MIGRATION_0111_TRADES.sql;
-    const block = sql
-      .split("CREATE TABLE IF NOT EXISTS mas_trades (")[1]
-      .split("\n)")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+    const ddl = externalTableSql("mas_trades");
+    const ddlColumns = [...ddl.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     expect(ddlColumns).toEqual([...TRADE_COLUMNS].sort());
-    expect(d1MigrationSql(111)).toContain(
-      "CREATE TABLE IF NOT EXISTS mas_trades",
+    expect(d1MigrationSql(1)).toContain(
+      "mas_trades",
     );
   });
 

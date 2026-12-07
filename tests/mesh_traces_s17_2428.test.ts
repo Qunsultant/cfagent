@@ -452,69 +452,16 @@ describe("issue #2428 — registry spine + migration pins", () => {
     }
   });
 
-  it("migration 0023 is registered and creates the hop table", async () => {
-    const {
-      ALL_MIGRATIONS,
-      MIGRATION_0023_AGENT_MESH_TRACE_HOPS,
-      MIGRATION_0024_AGENT_MESH_EVAL_RESULTS,
-      MIGRATION_0025_AGENT_MESH_PROPOSALS,
-      MIGRATION_0026_TENANT_AUTO_REFRESH,
-      MIGRATION_0028_TENANT_PROVIDERS,
-      MIGRATION_0029_PROOF_REDEMPTIONS,
-      MIGRATION_0030_BILLING_CUSTOMERS,
-      MIGRATION_0031_REFERRAL_ATTRIBUTION,
-      MIGRATION_0032_STORE_OPERATORS,
-      MIGRATION_0033_DEAD_LETTER_STORE,
-      MIGRATION_0034_BREAKER_STATE,
-      MIGRATION_0035_DIGEST_PASS,
-      MIGRATION_0036_REFUND_POLICY_APPROVAL,
-      MIGRATION_0037_CFPAY_CHANNEL,
-      MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
-      MIGRATION_0039_TENANT_CHANNELS,
-    } = await import(
+  it("externalized schema migrations include agent_mesh_trace_hops in strict ascending order", async () => {
+    const { DRIZZLE_MIGRATIONS } = await import(
       "../src/data/migrationRunner"
     );
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0023_AGENT_MESH_TRACE_HOPS);
-    // S18 (#2439) appended migration 0024 (eval results) after 0023;
-    // S19 (#2460) appended migration 0025 (mesh proposals) after 0024;
-    // #2481 appended migration 0026 (tenant auto-refresh) after 0025.
-    // Slice 1 of the provider/broker programme appends migration 0027
-    // (tenant data-provider / broker columns) after 0026.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0024_AGENT_MESH_EVAL_RESULTS);
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0025_AGENT_MESH_PROPOSALS);
-    // #2547 appended migration 0027 (price catalogue approval) after 0026.
-    // Slice 1 of the provider/broker programme appends migration 0028
-    // (tenant data-provider / broker columns) after 0027.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0028_TENANT_PROVIDERS);
-    // #2548 appended migration 0029 (proof redemptions) after 0028.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0029_PROOF_REDEMPTIONS);
-    // #2656 (Phase 2.1) appends migration 0030 (billing customers) after 0029.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0030_BILLING_CUSTOMERS);
-    // #2657 (Phase 2.2) appends migration 0031 (referral attribution) after 0030.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0031_REFERRAL_ATTRIBUTION);
-    // #2680 appends migration 0032 (store operators) after 0031.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0032_STORE_OPERATORS);
-    // Phase 5 Slice 1 (#2000) appends migration 0033 (dead-letter store) after 0032.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0033_DEAD_LETTER_STORE);
-    // Phase 5 Slice 2 (#2000) appends migration 0034 (breaker state) after 0033.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0034_BREAKER_STATE);
-    // #2659 (Phase 2.4) appends migration 0035 (digest pass) after 0034.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0035_DIGEST_PASS);
-    // #2662 (Phase 2.7) appends migration 0036 (refund policy approval) after 0035.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0036_REFUND_POLICY_APPROVAL);
-    // #2945 (Phase 2.17) appends migration 0037 (cfpay channel purchases) after 0036.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0037_CFPAY_CHANNEL);
-    // #2989 appends migration 0038 (shard-job workflow run id) after 0037.
-    expect(ALL_MIGRATIONS).toContain(
-      MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
-    );
-    // #3169 appends migration 0039 (tenant channels) after 0038.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0039_TENANT_CHANNELS);
-    // NOTE (#3189): no "latest" assertion lives here anymore. The
-    // registry's "latest" is owned solely by tests/migration_registry.test.ts.
-    expect(MIGRATION_0023_AGENT_MESH_TRACE_HOPS.version).toBe(23);
-    expect(MIGRATION_0023_AGENT_MESH_TRACE_HOPS.sql).toContain("agent_mesh_trace_hops");
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
+    const { externalTableSql } = await import("../src/data/externalDdl");
+    expect(externalTableSql("agent_mesh_trace_hops")).toContain("agent_mesh_trace_hops");
+    expect(externalTableSql("agent_mesh_eval_results")).toContain("agent_mesh_eval_results");
+    expect(externalTableSql("agent_mesh_proposals")).toContain("agent_mesh_proposals");
+    expect(externalTableSql("agent_tenant_channels")).toContain("agent_tenant_channels");
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect([...versions].sort((a, b) => a - b)).toEqual(versions);
     expect(new Set(versions).size).toBe(versions.length);
   });

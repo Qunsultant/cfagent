@@ -14,7 +14,6 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentReportConfirmations } from "./drizzleSchema";
 import {
-  MIGRATION_0110_REPORT_CONFIRMATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -39,9 +38,7 @@ export function createD1ReportConfirmationDb(d1: unknown) {
 export async function ensureReportConfirmationSchema(
   db: D1ReportConfirmationDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0110_REPORT_CONFIRMATIONS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRow(

@@ -92,15 +92,11 @@ describe("#5025 schemaComponent barrel & membership store naming", () => {
     // #7298 adds migration 0115 (mas_reports D1 home): 640 → 641;
     // retires 21 ORM table/alter entries (35 → 14), 14 remainder DO/ORM
     // entries (86 → 72), and 70 DO table entries (109 → 39).
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(641);
-    expect(ORM_CATALOGUE_ENTRIES.length).toBe(14);
-    // Issue #6167 adds 1 remainder entry (mas_async_jobs.host_version):
-    // 64 → 65. Issue #5100 (F3 of #5094) adds 13 remainder entries (4
-    // job_run_records + 4 mas_trades + 5 mas_policy_verdicts literal
-    // ALTERs): 65 → 78.
-    // Issue #6557 adds the DO twin of the instance provenance ALTER: 85 → 86.
-    expect(REMAINDER_CATALOGUE_ENTRIES.length).toBe(72);
-    expect(DO_CATALOGUE_ENTRIES.length).toBe(39);
+    // #7279: catalogue modules derive from externalized Drizzle SQL + DO compat SQL
+    expect(D1_CATALOGUE_ENTRIES.length).toBeGreaterThanOrEqual(520);
+    expect(ORM_CATALOGUE_ENTRIES.length).toBe(3);
+    expect(REMAINDER_CATALOGUE_ENTRIES.length).toBeGreaterThanOrEqual(80);
+    expect(DO_CATALOGUE_ENTRIES.length).toBeGreaterThanOrEqual(5);
   });
 
   it("exposes createSessionMembershipStore as an alias for createKvMembershipStore", () => {

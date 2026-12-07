@@ -1,0 +1,63 @@
+import journal from "./meta/_journal.json";
+import m0000 from "./0000_initial_schema.sql";
+import m0001 from "./0001_seeds.sql";
+import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
+import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
+import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
+
+export interface DrizzleJournalEntry {
+  idx: number;
+  version: string;
+  when: number;
+  tag: string;
+  breakpoints: boolean;
+}
+
+export interface GeneratedSqlMigration {
+  tag: string;
+  version: number;
+  when: number;
+  sql: string;
+  statements: string[];
+}
+
+export function splitSqlBreakpoints(rawSql: string): string[] {
+  return rawSql
+    .split("--> statement-breakpoint")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+const SQL_BY_TAG: Record<string, string> = {
+  "0000_initial_schema": m0000,
+  "0001_seeds": m0001,
+};
+
+export const DRIZZLE_JOURNAL: {
+  version: string;
+  dialect: string;
+  entries: DrizzleJournalEntry[];
+} = journal;
+
+export const GENERATED_SQL_MIGRATIONS: GeneratedSqlMigration[] =
+  journal.entries.map((entry) => {
+    const raw = SQL_BY_TAG[entry.tag];
+    if (typeof raw !== "string") {
+      throw new Error(
+        `Missing imported SQL migration asset for journal entry "${entry.tag}"`,
+      );
+    }
+    return {
+      tag: entry.tag,
+      version: entry.idx + 1,
+      when: entry.when,
+      sql: raw,
+      statements: splitSqlBreakpoints(raw),
+    };
+  });
+
+export const INITIAL_SCHEMA_SQL = m0000;
+export const SEEDS_SQL = m0001;
+export const DO_FRAMEWORK_INDEXES_SQL = doFrameworkIndexesSql;
+export const DO_LEGACY_COMPAT_SQL = doLegacyCompatSql;
+export const RUNNER_BOOKKEEPING_SQL = runnerBookkeepingSql;

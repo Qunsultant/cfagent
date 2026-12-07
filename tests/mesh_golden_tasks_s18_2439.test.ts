@@ -90,7 +90,7 @@ import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import { D1MeshEvalAdapter } from "../src/data/d1MeshEvalAdapter";
 import { meshEvalStoreForEnv } from "../src/data/createMeshEvalPorts";
 import { agentMeshEvalResults } from "../src/data/drizzleSchema";
-import { ALL_MIGRATIONS, MIGRATION_0024_AGENT_MESH_EVAL_RESULTS } from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
 import { getTableName } from "drizzle-orm";
 import {
   MESH_CAPABILITY_DOORS,
@@ -273,29 +273,8 @@ describe("golden harness: runner + store (#2439)", () => {
   });
 
   it("migration 0024 + drizzle schema carry the eval results table", () => {
-    expect(MIGRATION_0024_AGENT_MESH_EVAL_RESULTS.version).toBe(24);
-    expect(MIGRATION_0024_AGENT_MESH_EVAL_RESULTS.sql).toContain("agent_mesh_eval_results");
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0024_AGENT_MESH_EVAL_RESULTS);
-    // S19 (#2460) appended migration 0025 (agent_mesh_proposals) after 0024.
-    // #2481 appended migration 0026 (tenant auto-refresh) after 0025.
-    // #2547 appended migration 0027 (price catalogue approval) after 0026.
-    // Slice 1 of the provider/broker programme appends migration 0028
-    // (tenant data-provider / broker columns) after 0027.
-    // #2548 appended migration 0029 (proof redemptions) after 0028.
-    // #2656 (Phase 2.1) appends migration 0030 (billing customers) after 0029.
-    // #2657 (Phase 2.2) appends migration 0031 (referral attribution) after 0030.
-    // #2680 appends migration 0032 (store operators) after 0031.
-    // Phase 5 Slice 1 (#2000) appends migration 0033 (dead-letter store) after 0032.
-    // Phase 5 Slice 2 (#2000) appends migration 0034 (breaker state) after 0033.
-    // #2659 (Phase 2.4) appends migration 0035 (digest pass) after 0034.
-    // #2662 (Phase 2.7) appends migration 0036 (refund policy approval) after 0035.
-    // #2945 (Phase 2.17) appends migration 0037 (cfpay channel purchases) after 0036.
-    // #2989 appends migration 0038 (shard-job workflow run id) after 0037.
-    // #3169 appends migration 0039 (tenant channels) after 0038.
-    // NOTE (#3189): no "latest" assertion lives here anymore. The
-    // registry's "latest" is owned solely by tests/migration_registry.test.ts,
-    // which asserts derived invariants only; this test keeps its own
-    // feature assertions (0024 registration + schema table).
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_mesh_eval_results");
+    // NOTE (#7279): consolidated into Drizzle 0000_initial_schema.sql.
     expect(getTableName(agentMeshEvalResults)).toBe("agent_mesh_eval_results");
   });
 });

@@ -33,10 +33,11 @@ import {
   ensureChainScheduleSchema,
 } from "../src/data/d1ChainScheduleAdapter";
 import { InMemoryChainScheduleAdapter } from "../src/data/inMemoryChainScheduleAdapter";
+import { DatabaseSync } from "node:sqlite";
 import {
-  MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   applyMigrations,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentChains,
   agentSynthesizedSchedules,
@@ -249,13 +250,12 @@ describe("migration 0002 (#1651)", () => {
   it("applies once, records _migrations, second apply is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1ChainScheduleDb(mock as any);
-    await applyMigrations(db, [MIGRATION_0002_AGENT_CHAINS_SCHEDULES]);
-    await applyMigrations(db, [MIGRATION_0002_AGENT_CHAINS_SCHEDULES]);
+    await applyMigrations(db);
+    await applyMigrations(db);
     const rows = mock.sqlite
-      .prepare("SELECT version, name FROM _migrations ORDER BY version")
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ version: 2 });
+    expect(rows).toHaveLength(2);
     for (const table of ["agent_chains", "agent_synthesized_schedules"]) {
       const found = mock.sqlite
         .prepare(
@@ -267,26 +267,23 @@ describe("migration 0002 (#1651)", () => {
   });
 
   it("migration DDL and Drizzle schema agree on columns for both tables", () => {
-    const pairs: Array<[string, unknown, string]> = [
-      ["agent_chains", agentChains, MIGRATION_0002_AGENT_CHAINS_SCHEDULES.sql],
-      [
-        "agent_synthesized_schedules",
-        agentSynthesizedSchedules,
-        MIGRATION_0002_AGENT_CHAINS_SCHEDULES.sql,
-      ],
+    const pairs: Array<[string, unknown]> = [
+      ["agent_chains", agentChains],
+      ["agent_synthesized_schedules", agentSynthesizedSchedules],
     ];
-    for (const [table, schema, sqlText] of pairs) {
+    for (const [table, schema] of pairs) {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = (sqlText as string)
-        .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-        .split("\n);")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-      expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+      const db = new DatabaseSync(":memory:");
+      db.exec("PRAGMA foreign_keys = OFF;");
+      db.exec(externalTableSql(table));
+      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+      db.close();
+      expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
     }
   });
 });

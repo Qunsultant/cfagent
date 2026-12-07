@@ -20,7 +20,6 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { jobStageEvents } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0083_JOB_STAGE_EVENTS,
   type MigrationDb,
 } from "./migrationRunner";
 import type { JobStageEventRecord, JobStageEventStore } from "./jobStageEventPorts";
@@ -37,7 +36,7 @@ export function createD1JobStageEventDb(d1: D1Database, env?: ForeignKeysEnv): J
 
 /** Idempotent schema ensure: applies migration 0083 if unapplied. */
 export async function ensureJobStageEventsSchema(db: JobStageEventDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0083_JOB_STAGE_EVENTS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function rowToRecord(row: typeof jobStageEvents.$inferSelect): JobStageEventRecord {

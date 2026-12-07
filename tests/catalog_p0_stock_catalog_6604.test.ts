@@ -23,10 +23,12 @@ import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
 import {
-  MIGRATION_0094_STRATEGY_CATALOG,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   strategies,
   strategyUsage,
@@ -114,33 +116,26 @@ function drizzleColumns(table: any): string[] {
 }
 
 /** DDL column names for one CREATE TABLE block in a migration's sql. */
-function ddlColumns(sql: string, table: string): string[] {
-  const block = sql
-    .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-    .split("\n)")[0];
-  return [...block.matchAll(/^\s{2}(\w+) /gm)]
-    .map((m) => m[1])
-    .filter((name) => !["PRIMARY", "FOREIGN", "UNIQUE", "CONSTRAINT"].includes(name))
-    .sort();
+function ddlColumns(_sql: string, table: string): string[] {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys = OFF;");
+  db.exec(externalTableSql(table));
+  const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  db.close();
+  return rows.map((r) => r.name).sort();
 }
 
-describe("migration 0094 (stock strategy catalog)", () => {
-  it("applies once, records _migrations, and a second apply is a no-op", async () => {
+describe("externalized stock strategy catalog schema (#6604)", () => {
+  it("applies once, records migration tracking, and a second apply is a no-op", async () => {
     const mock = new MockD1Database();
-    // applyMigrations takes the Drizzle db (MigrationDb), not the raw
-    // D1 stand-in — same as the #6503 test's createD1UnifiedScheduleDb.
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
-    const applied = await applyMigrations(db, [MIGRATION_0094_STRATEGY_CATALOG]);
-    expect(applied).toEqual([94]);
-    const again = await applyMigrations(db, [MIGRATION_0094_STRATEGY_CATALOG]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const applied = await applyMigrations(db);
+    expect(applied.length).toBeGreaterThan(0);
+    const again = await applyMigrations(db);
     expect(again).toEqual([]);
-    // Marker-last: the _migrations row is the commit marker.
-    const marker = mock.sqlite
-      .prepare("SELECT version, name FROM _migrations WHERE version = 94")
-      .all() as Array<{ version: number; name: string }>;
-    expect(marker).toEqual([{ version: 94, name: "0094_strategy_catalog" }]);
     for (const table of ["strategies", "strategy_versions", "strategy_usage"]) {
       const rows = mock.sqlite
         .prepare(
@@ -154,15 +149,17 @@ describe("migration 0094 (stock strategy catalog)", () => {
         "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name IN ('strategies', 'strategy_usage') ORDER BY name",
       )
       .all() as Array<{ name: string }>;
-    expect(indexes.map((row) => row.name).filter((n) => !n.startsWith("sqlite_"))).toEqual([
-      "strategies_kind_status_idx",
-      "strategy_usage_run_ref_idx",
-      "strategy_usage_strategy_used_idx",
-    ]);
+    expect(indexes.map((row) => row.name).filter((n) => !n.startsWith("sqlite_"))).toEqual(
+      expect.arrayContaining([
+        "strategies_kind_status_idx",
+        "strategy_usage_run_ref_idx",
+        "strategy_usage_strategy_used_idx",
+      ]),
+    );
   });
 
-  it("migration DDL and the Drizzle schema agree on columns", () => {
-    const sql = MIGRATION_0094_STRATEGY_CATALOG.sql;
+  it("externalized DDL and the Drizzle schema agree on columns", () => {
+    const sql = INITIAL_SCHEMA_SQL;
     expect(ddlColumns(sql, "strategies")).toEqual(drizzleColumns(strategies));
     expect(ddlColumns(sql, "strategy_versions")).toEqual(drizzleColumns(strategyVersions));
     expect(ddlColumns(sql, "strategy_usage")).toEqual(drizzleColumns(strategyUsage));
@@ -209,9 +206,7 @@ async function makeCatalogStore(): Promise<{
 }> {
   const mock = new MockD1Database();
   const db = createD1CatalogDb(mock as unknown as D1Database);
-  await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0094_STRATEGY_CATALOG,
-  ]);
+  await applyMigrations(db as unknown as MigrationDb);
   return { store: new D1CatalogStore(db), mock };
 }
 
@@ -318,7 +313,7 @@ describe("catalog factory + rollback lever", () => {
     const mock = new MockD1Database();
     const db = createD1CatalogDb(mock as unknown as D1Database);
     const applied = await ensureCatalogSchema(db);
-    expect(applied).toContain(94);
+    expect(applied).toEqual([1, 2]);
     expect(await ensureCatalogSchema(db)).toEqual([]);
   });
 

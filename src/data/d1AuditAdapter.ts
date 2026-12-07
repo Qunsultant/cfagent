@@ -55,7 +55,6 @@ import { desc } from "drizzle-orm";
 import { iaaaAuditEvents } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0104_IAAA_AUDIT_EVENTS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -84,9 +83,7 @@ export function createD1AuditDb(d1: D1Database): IaaaAuditDb {
 export async function ensureIaaaAuditSchema(
   db: IaaaAuditDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0104_IAAA_AUDIT_EVENTS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Row shape for iaaa_audit_events (Drizzle select). */

@@ -34,12 +34,11 @@ import {
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
 import { InMemoryAuditReportAdapter } from "../src/data/inMemoryAuditReportAdapter";
+import { DatabaseSync } from "node:sqlite";
 import {
-  MIGRATION_0004_AGENT_AUDIT_REPORTS,
-  MIGRATION_0059_RUN_LEDGER,
-  MIGRATION_0060_RUN_LEDGER_OWNER,
   applyMigrations,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentChainAudit,
   agentReports,
@@ -245,13 +244,12 @@ describe("migration 0004 (#1688)", () => {
   it("applies once, records _migrations, second apply is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1AuditReportDb(mock as any);
-    await applyMigrations(db, [MIGRATION_0004_AGENT_AUDIT_REPORTS]);
-    await applyMigrations(db, [MIGRATION_0004_AGENT_AUDIT_REPORTS]);
+    await applyMigrations(db);
+    await applyMigrations(db);
     const rows = mock.sqlite
-      .prepare("SELECT version, name FROM _migrations ORDER BY version")
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ version: 4 });
+    expect(rows).toHaveLength(2);
     for (const table of ["agent_chain_audit", "agent_reports"]) {
       const found = mock.sqlite
         .prepare(
@@ -263,36 +261,23 @@ describe("migration 0004 (#1688)", () => {
   });
 
   it("migration DDL and Drizzle schema agree on columns for both tables", () => {
-    // Issue #4116: the drizzle schema is the CURRENT table shape
-    // (0004 + the 0059/0060 ALTERs), so the expected columns are
-    // the 0004 DDL columns plus every column the later migrations
-    // ADD to that table. A drizzle column with no migration still
-    // fails this pin — the pin is updated, not loosened.
-    const addedColumns = (sqlText: string, table: string): string[] =>
-      [...sqlText.matchAll(new RegExp(`ALTER TABLE ${table} ADD COLUMN (\\w+)`, "g"))].map(
-        (m) => m[1],
-      );
-    const pairs: Array<[string, unknown, string]> = [
-      ["agent_chain_audit", agentChainAudit, MIGRATION_0004_AGENT_AUDIT_REPORTS.sql],
-      ["agent_reports", agentReports, MIGRATION_0004_AGENT_AUDIT_REPORTS.sql],
+    const pairs: Array<[string, unknown]> = [
+      ["agent_chain_audit", agentChainAudit],
+      ["agent_reports", agentReports],
     ];
-    for (const [table, schema, sqlText] of pairs) {
+    for (const [table, schema] of pairs) {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = (sqlText as string)
-        .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-        .split("\n);")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-      const expected = [
-        ...ddlColumns,
-        ...addedColumns(MIGRATION_0059_RUN_LEDGER.sql, table),
-        ...addedColumns(MIGRATION_0060_RUN_LEDGER_OWNER.sql, table),
-      ];
-      expect(expected.sort()).toEqual(schemaColumns.sort());
+      const db = new DatabaseSync(":memory:");
+      db.exec("PRAGMA foreign_keys = OFF;");
+      db.exec(externalTableSql(table));
+      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+      db.close();
+      expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
     }
   });
 });

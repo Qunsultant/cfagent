@@ -21,11 +21,11 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0100_DISCOVERY_RUNS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { discoveryRuns } from "../src/data/drizzleSchema";
 import {
   createD1DiscoveryRunDb,
@@ -101,59 +101,51 @@ function makeStore() {
   return new D1DiscoveryRunStore(createD1DiscoveryRunDb(mock as never));
 }
 
-describe("migration 0100 — discovery runs on D1 (#6926)", () => {
-  it("0099 is registered, versioned 99, and carries the table + index", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0100_DISCOVERY_RUNS);
-    expect(MIGRATION_0100_DISCOVERY_RUNS.version).toBe(100);
-    expect(MIGRATION_0100_DISCOVERY_RUNS.name).toBe("0100_discovery_runs");
-    expect(MIGRATION_0100_DISCOVERY_RUNS.sql).toContain(
-      "CREATE TABLE IF NOT EXISTS mas_discovery_runs",
-    );
-    expect(MIGRATION_0100_DISCOVERY_RUNS.sql).toContain("summary_json TEXT NOT NULL");
-    expect(MIGRATION_0100_DISCOVERY_RUNS.sql).toContain("run_json TEXT NOT NULL");
-    expect(MIGRATION_0100_DISCOVERY_RUNS.sql).toContain(
+describe("externalized discovery runs schema on D1 (#6926)", () => {
+  it("carries mas_discovery_runs table + index", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const ddl = externalTableSql("mas_discovery_runs");
+    expect(ddl).toContain("mas_discovery_runs");
+    expect(ddl).toContain("summary_json");
+    expect(ddl).toContain("run_json");
+    expect(externalIndexSql("idx_mas_discovery_runs_created_at")).toContain(
       "idx_mas_discovery_runs_created_at",
     );
   });
 
-  it("0100 applies cleanly on an empty D1 database and the table exists", async () => {
+  it("applies cleanly on an empty D1 database and the table exists", async () => {
     const mock = new MockD1Database();
     const db = createD1DiscoveryRunDb(mock as never);
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0100_DISCOVERY_RUNS,
-    ]);
-    expect(applied).toEqual([100]);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
+    expect(applied).toEqual([1, 2]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mas_discovery_runs'")
       .all() as Array<{ name: string }>;
     expect(rows.map((r) => r.name)).toEqual(["mas_discovery_runs"]);
-    // Applying again is a no-op (idempotent): the registry records
-    // the version and the second pass applies nothing.
     expect(
-      await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0100_DISCOVERY_RUNS]),
+      await applyMigrations(db as unknown as MigrationDb),
     ).toEqual([]);
   });
 
-  it("DDL ↔ Drizzle parity: the migration SQL and the Drizzle table agree on columns", () => {
+  it("DDL ↔ Drizzle parity: externalized SQL and the Drizzle table agree on columns", () => {
     const rawColumns = getTableConfig(discoveryRuns).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const block = MIGRATION_0100_DISCOVERY_RUNS.sql
-      .split("CREATE TABLE IF NOT EXISTS mas_discovery_runs (")[1]
-      .split(")")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)]
-      .map((m) => m[1])
-      .filter((name) => name !== "PRIMARY");
-    expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF;");
+    db.exec(externalTableSql("mas_discovery_runs"));
+    const rows = db.prepare("PRAGMA table_info(mas_discovery_runs)").all() as Array<{ name: string }>;
+    db.close();
+    expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
 
   it("the store ensures its own schema: a fresh store lists empty without a prior ensure call", async () => {
     const store = makeStore();
     expect(await store.list({})).toEqual([]);
-    expect(await ensureDiscoveryRunSchema(createD1DiscoveryRunDb(new MockD1Database() as never))).toContain(100);
+    expect(await ensureDiscoveryRunSchema(createD1DiscoveryRunDb(new MockD1Database() as never))).toEqual([1, 2]);
   });
 });
 

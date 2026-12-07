@@ -21,7 +21,6 @@ import {
   agentSynthesizedSchedules,
 } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -53,7 +52,7 @@ export function createD1ChainScheduleDb(d1: D1Database, env?: ForeignKeysEnv): C
 export async function ensureChainScheduleSchema(
   db: ChainScheduleDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Deterministic replay key: same version replays conflict and no-op. */

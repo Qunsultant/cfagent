@@ -34,9 +34,9 @@
 import { describe, expect, it } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0088_IDP_ATTRIBUTES_PROFILE,
+  DRIZZLE_MIGRATIONS,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import {
   agentIdentityAttributeIndex,
@@ -288,16 +288,16 @@ describe("provenance merge — refresh writes IDP fields only (#5160)", () => {
 
 // Migration 0088 ----------------------------------------------------------
 
-describe("migration 0088 — IDP attributes on the profile (#5160)", () => {
-  it("is registered with the rebuild + the lookup-index table, and both tables exist in the drizzle schema", () => {
-    const migration = ALL_MIGRATIONS.find((m) => m.version === 88);
-    expect(migration).toBeDefined();
-    expect(migration!.name).toBe("0088_idp_attributes_profile");
-    expect(migration!.sql).toContain("CREATE TABLE IF NOT EXISTS agent_identity_attribute_index");
-    expect(migration!.sql).toContain("PRIMARY KEY (internal_user_id, tenant_id)");
-    expect(migration!.sql).toContain("internal_user_id TEXT");
-    expect(migration!.sql).toContain("idp_attributes_json TEXT");
-    expect(migration!.sql).toContain("provenance_json TEXT");
+describe("externalized DDL — IDP attributes on the profile (#5160)", () => {
+  it("carries the rebuilt profile + lookup-index table, and both tables exist in the drizzle schema", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const indexSql = externalTableSql("agent_identity_attribute_index");
+    const profileSql = externalTableSql("agent_user_profiles");
+    expect(indexSql).toContain("agent_identity_attribute_index");
+    expect(profileSql).toContain("PRIMARY KEY(`internal_user_id`, `tenant_id`)");
+    expect(profileSql).toContain("`internal_user_id` text");
+    expect(profileSql).toContain("`idp_attributes_json` text");
+    expect(profileSql).toContain("`provenance_json` text");
     const drizzleNames = new Set(
       Object.values(drizzleSchema)
         .filter(isTable)
@@ -337,7 +337,7 @@ describe("migration 0088 — IDP attributes on the profile (#5160)", () => {
     const mock = new MockD1Database();
     const db = createD1ProfileDb(mock as unknown as D1Database);
     const applied = await ensureUserProfileSchema(db);
-    expect(applied).toContain(88);
+    expect(applied).toEqual([1, 2]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_identity_attribute_index'")
       .all();

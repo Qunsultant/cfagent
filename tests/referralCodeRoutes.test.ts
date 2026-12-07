@@ -28,7 +28,6 @@ import { createD1ReferralCodeDb } from "../src/data/d1ReferralCodeAdapter";
 import { agentUserProfiles } from "../src/data/drizzleSchema";
 import {
   applyMigrations,
-  ALL_MIGRATIONS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
 
@@ -154,7 +153,7 @@ async function createAccount(ctx: AgenticPaymentsRouteDeps, userId: string, tena
 // refuses on any count other than one).
 async function seedProfile(ctx: AgenticPaymentsRouteDeps, login: string, tenantId: string) {
   const db = createD1ReferralCodeDb(ctx.env.AGENT_DB as never);
-  await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  await applyMigrations(db as unknown as MigrationDb);
   await db.delete(agentUserProfiles).where(eq(agentUserProfiles.userLogin, login));
   await db.insert(agentUserProfiles).values({
     userLogin: login,

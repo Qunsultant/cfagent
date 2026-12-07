@@ -45,7 +45,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { discoveryRuns } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -77,7 +76,7 @@ export function createD1DiscoveryRunDb(d1: D1Database): DiscoveryRunDb {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureDiscoveryRunSchema(db: DiscoveryRunDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type DiscoveryRow = typeof discoveryRuns.$inferSelect;

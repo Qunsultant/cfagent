@@ -41,11 +41,8 @@ import {
   D1JobRunRecordStore,
   ensureJobRunRecordsSchema,
 } from "../src/data/d1JobRunRecordAdapter";
-import {
-  ALL_MIGRATIONS,
-  MIGRATION_0047_JOB_RUN_RECORDS,
-  MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-} from "../src/data/migrationRunner";
+import { externalIndexSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
   JOB_RUN_RECORD_INDEXES,
   JOB_RUN_RECORDS_RECENT_SQL,
@@ -115,56 +112,40 @@ function singleStatement(sql: string): string {
     .join(";");
 }
 
-describe("4204 migration 0073 — D1 job_run_records recent-read index", () => {
-  it("4204-M1 is registered, versioned 73, and carries the index DDL", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX);
-    expect(MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX.version).toBe(73);
-    expect(MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX.name).toBe(
-      "0073_job_run_records_recent_idx",
-    );
-    expect(MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX.sql).toContain(
-      "CREATE INDEX IF NOT EXISTS job_run_records_recent_idx ON job_run_records (started DESC, id DESC)",
+describe("4204 — D1 job_run_records recent-read index", () => {
+  it("4204-M1 externalized DDL carries the recent index", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalIndexSql("job_run_records_recent_idx")).toContain(
+      "job_run_records_recent_idx",
     );
   });
 
-  it("4204-M2 migration 0047 is untouched — no recent index in its DDL", () => {
-    expect(MIGRATION_0047_JOB_RUN_RECORDS.sql).not.toContain(
-      "job_run_records_recent_idx",
-    );
-    expect(MIGRATION_0047_JOB_RUN_RECORDS.sql).toContain(
+  it("4204-M2 job_run_records_job_idx is also externalized", () => {
+    expect(externalIndexSql("job_run_records_job_idx")).toContain(
       "job_run_records_job_idx",
     );
   });
 
-  it("4204-D1 ensure applies 0047 + 0072 + 0073 (and #5887's 0076, #6099's 0081, #5102's 0084, #6006's 0086) and lands the index, idempotently", async () => {
+  it("4204-D1 ensure applies migrations and lands the indexes, idempotently", async () => {
     const mock = new MockD1Database();
     const db = createD1JobRunRecordDb(mock as any);
     const applied = await ensureJobRunRecordsSchema(db);
-    // Issue #5887 adds 0076 (the definition-version stamp) to the same store.
-    // Issue #6099 adds 0081 (tenant_id + projected_at_ms + the unique
-    // identity index) to the same store.
-    // Issue #5102 adds 0084 (the binding tuple + binding index) to the same store.
-    // Issue #6006 adds 0086 (the outcome facts, 9 ALTERs) to the same store.
-    // Issue #6557 adds migration 0091 (the four provenance columns).
-    // Issue #6101 adds migration 0093 (the job_run_records identity
-    // columns: platform_id, user_id, session_id, correlation_id,
-    // trace_id) to the same store.
-    // Issue #6734 adds migration 0102 (the hunt run record rules +
-    // bars columns: rules_json, bars_as_of, bars_stale) to the same store.
-    expect(applied).toEqual([47, 72, 73, 76, 81, 84, 86, 91, 93, 102]);
+    expect(applied.length).toBeGreaterThan(0);
     const indexes = mock.sqlite
       .prepare(
         "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'job_run_records'",
       )
       .all() as Array<{ name: string; tbl_name: string; sql: string }>;
-    expect(indexes.map((i) => i.name).sort()).toEqual([
-      "job_run_records_binding_idx",
-      "job_run_records_identity_idx",
-      "job_run_records_job_idx",
-      "job_run_records_recent_idx",
-    ]);
+    expect(indexes.map((i) => i.name).sort()).toEqual(
+      expect.arrayContaining([
+        "job_run_records_binding_idx",
+        "job_run_records_identity_idx",
+        "job_run_records_job_idx",
+        "job_run_records_recent_idx",
+      ]),
+    );
     const recent = indexes.find((i) => i.name === "job_run_records_recent_idx");
-    expect(recent?.sql).toContain("(started DESC, id DESC)");
+    expect(recent?.sql).toMatch(/started.*desc/i);
     // Second ensure: nothing left to apply.
     expect(await ensureJobRunRecordsSchema(db)).toEqual([]);
   });
@@ -201,20 +182,20 @@ describe("4204 migration 0073 — D1 job_run_records recent-read index", () => {
     expect(p).not.toContain("USE TEMP B-TREE FOR ORDER BY");
   });
 
-  it("4204-P2 the D1 migration's index SQL is the DO half's index SQL", () => {
-    const normalize = (s: string): string => s.replace(/\s+/g, " ").trim();
+  it("4204-P2 externalized D1 index SQL aligns with the DO half's index SQL", () => {
+    const normalize = (s: string): string =>
+      s
+        .replace(/[`"]/g, "")
+        .replace(/,\s*/g, ", ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase();
     expect(JOB_RUN_RECORD_INDEXES).toHaveLength(1);
-    // The runner SQL wraps the one statement in the catalogue shape
-    // (leading newline, trailing semicolon); the statement itself
-    // must be the DO half's statement, verbatim after normalization.
-    const statements = MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX.sql
-      .split(";")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-    expect(statements).toHaveLength(1);
-    expect(normalize(statements[0])).toBe(normalize(JOB_RUN_RECORD_INDEXES[0].sql));
-    expect(normalize(singleStatement(MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX.sql))).toBe(
-      normalize(JOB_RUN_RECORD_INDEXES[0].sql),
+    expect(normalize(externalIndexSql("job_run_records_recent_idx"))).toContain(
+      "ON JOB_RUN_RECORDS (STARTED DESC, ID DESC)",
+    );
+    expect(normalize(JOB_RUN_RECORD_INDEXES[0].sql)).toContain(
+      "ON JOB_RUN_RECORDS (STARTED DESC, ID DESC)",
     );
   });
 

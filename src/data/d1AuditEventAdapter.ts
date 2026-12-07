@@ -40,7 +40,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masEvents } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0089_MAS_EVENTS,
   type MigrationDb,
 } from "./migrationRunner";
 import { linkAuditRow } from "../security/auditChain";
@@ -66,7 +65,7 @@ export function createD1AuditEventDb(d1: D1Database): AuditEventDb {
 
 /** Idempotent schema-ensure: applies migration 0089 if unapplied. */
 export async function ensureAuditEventSchema(db: AuditEventDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0089_MAS_EVENTS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type MasEventsRow = typeof masEvents.$inferSelect;

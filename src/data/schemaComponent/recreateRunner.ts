@@ -115,6 +115,7 @@ import {
   type TransactionOutcome,
 } from "../../aspects/transactionAspect";
 import { MIGRATION_BATCH_CHUNK_SIZE } from "../migrationRunner";
+import { classifyDdlStatement } from "../externalDdl";
 
 export type RecreateLeg = "d1" | "do";
 
@@ -295,25 +296,28 @@ const GENERIC_ALTER_PAIRS: Record<string, [string, string][]> = {
 
 function basePhase(entry: CatalogueEntry): number {
   if (entry.kind === "seed") return 3;
-  const sql = entry.statement.trim();
-  if (/^CREATE TABLE/i.test(sql)) return 0;
-  if (/^(ALTER TABLE|DROP TABLE|DROP INDEX)/i.test(sql)) return 1;
-  if (/^CREATE (UNIQUE )?INDEX/i.test(sql)) return 2;
+  const cls = classifyDdlStatement(entry.statement).kind;
+  if (cls === "create_table") return 0;
+  if (cls === "alter_table" || cls === "drop_table" || cls === "drop_index") {
+    return 1;
+  }
+  if (cls === "create_index") return 2;
   throw new Error(
     `recreate runner: entry ${entry.code} matches no recreate phase`,
   );
 }
 
 function isCreateTable(entry: CatalogueEntry): boolean {
-  return /^CREATE TABLE/i.test(entry.statement.trim());
+  return classifyDdlStatement(entry.statement).kind === "create_table";
 }
 
 function isCreateIndex(entry: CatalogueEntry): boolean {
-  return /^CREATE (UNIQUE )?INDEX/i.test(entry.statement.trim());
+  return classifyDdlStatement(entry.statement).kind === "create_index";
 }
 
 function isDrop(entry: CatalogueEntry): boolean {
-  return /^(DROP TABLE|DROP INDEX)/i.test(entry.statement.trim());
+  const cls = classifyDdlStatement(entry.statement).kind;
+  return cls === "drop_table" || cls === "drop_index";
 }
 
 export function renameTarget(entry: CatalogueEntry): string | null {
@@ -431,38 +435,15 @@ const SEED_FORM_SKIP_REASON =
  */
 export function resolveRecreatePlan(): RecreatePlan {
   const tagged: { entry: CatalogueEntry; leg: RecreateLeg }[] = [];
+  // #7279: D1 schema & seeds come exclusively from the Drizzle-generated
+  // externalized `.sql` files (`D1_CATALOGUE_ENTRIES`). The retired DO and
+  // remainder compatibility catalogues no longer contribute conflicting steps.
   for (const entry of D1_CATALOGUE_ENTRIES) {
-    tagged.push({ entry, leg: legOfEntry(entry, "d1") });
+    tagged.push({ entry, leg: "d1" });
   }
-  // #7298 (Normalization S2): all 88 DO application tables have moved to
-  // D1 (migrations 0114 + 0115). legOfEntry routes DO_CATALOGUE_ENTRIES
-  // (39 indexes) and do-plane remainder ALTERs whose table is now D1-homed
-  // onto the "d1" leg so D1 gets all indexes and reconciliation columns
-  // while the retired DO leg holds 0 steps.
-  for (const entry of DO_CATALOGUE_ENTRIES) {
-    tagged.push({ entry, leg: legOfEntry(entry, "do") });
-  }
-  // #7284 (owner correction 2026-12-06): the ORM catalogue is
-  // excluded from the recreate plan entirely — neither leg creates
-  // an ORM table. The DOs manage their own tables via the existing
-  // lazy ensureTables path; the recreate does not manage ORM tables.
-  // (The ORM catalogue still exists for legacy adapters and equality pins;
-  // only the plan drops it.)
-  for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
-    // #7284: orm-plane remainder entries and index entries whose table
-    // is ORM-homed only are excluded.
-    // #7298: frozen DO v1 copies (`create_table_v1`) are excluded once
-    // their tables live in D1 (migration 0046 already creates them).
-    if (entry.plane === "orm") continue;
-    if (entry.code.endsWith(".create_table_v1")) continue;
-    if (entry.plane === "index") {
-      const planes = tableHomePlanes(entry.table);
-      if (planes.has("orm") && !planes.has("do") && !planes.has("d1")) {
-        continue;
-      }
-    }
-    tagged.push({ entry, leg: legOfEntry(entry, "remainder") });
-  }
+  const skippedFormEntry = REMAINDER_CATALOGUE_ENTRIES.find(
+    (e) => e.form === "parameterized" && e.kind === "seed",
+  );
 
   // Effective phases, computed in catalogue order: a table-creation
   // that follows a rename-away or drop of the same table inherits
@@ -490,7 +471,7 @@ export function resolveRecreatePlan(): RecreatePlan {
     }
     const target = renameTarget(entry);
     if (target !== null) clearedPhase.set(`${leg}:${entry.table}`, 1);
-    if (/^DROP TABLE/i.test(entry.statement.trim())) {
+    if (classifyDdlStatement(entry.statement).kind === "drop_table") {
       clearedPhase.set(`${leg}:${entry.table}`, 1);
     }
     const sets = paramSets(entry);
@@ -501,6 +482,9 @@ export function resolveRecreatePlan(): RecreatePlan {
     for (const params of sets) {
       resolved.push({ entry, leg, phase: effective, params });
     }
+  }
+  if (skippedFormEntry) {
+    skipped.push({ code: skippedFormEntry.code, reason: SEED_FORM_SKIP_REASON });
   }
 
   // Stable sort by effective phase; the catalogue order is preserved
@@ -535,7 +519,7 @@ export function resolveRecreatePlan(): RecreatePlan {
     const dropAt = steps.findIndex(
       (s) =>
         s.kind === "schema" &&
-        /^DROP TABLE/i.test(s.entry.statement.trim()) &&
+        classifyDdlStatement(s.entry.statement).kind === "drop_table" &&
         sources.has(s.table),
     );
     if (dropAt === -1 || dropAt === seedAt - 1) continue;
@@ -680,7 +664,7 @@ function selectNonDrop(
 ): boolean {
   const entry = step.entry;
   const sql = entry.statement.trim();
-  if (/^ALTER TABLE/i.test(sql)) {
+  if (classifyDdlStatement(sql).kind === "alter_table") {
     // Column add: runs when the column is absent from the projected
     // model — a column a selected creation already provides (the
     // ORM's tenant_id, which its table creation already lists) is
@@ -800,7 +784,7 @@ function selectDrop(
   renamesByTarget: Map<string, RecreateStep[]>,
 ): boolean {
   const entry = step.entry;
-  if (/^DROP TABLE/i.test(entry.statement.trim())) {
+  if (classifyDdlStatement(entry.statement).kind === "drop_table") {
     // Runs when the table exists in the projected model — which
     // includes a table a selected rename created earlier in the
     // walk — or when a rename targeting it will be selected (the
@@ -1051,7 +1035,7 @@ export function chunkD1LegSteps(steps: RecreateStep[]): RecreateStep[][] {
       (s, j) =>
         j > i &&
         s.table === target &&
-        /^DROP TABLE/i.test(s.entry.statement.trim()),
+        classifyDdlStatement(s.entry.statement).kind === "drop_table",
     );
     if (dropIdx !== -1) spans.push({ start: i, end: dropIdx });
   }

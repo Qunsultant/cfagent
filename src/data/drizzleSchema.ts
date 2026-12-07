@@ -1,24 +1,21 @@
 /**
- * Issue #1548 ([AGENTIC] Slice 0) — Drizzle schema mapping for
- * the data foundation layer.
+ * Single source of truth for the D1 SQLite schema (#7279, #6116 3NF).
  *
- * This schema MAPS tables; it does not create them. DDL authority
- * lives in the D1 catalogue (`src/data/schemaComponent/d1Catalogue.ts`,
- * one entry per statement; the migration runner assembles each
- * migration's sql from its codes) — the old "one migration file per
- * table, migrations 0001–0066" note predates the catalogue delegation
- * (#4282 P1). A test pins that this mapping and that DDL agree on
- * columns. If they ever drift, the DDL wins and this mapping is fixed
- * to match.
+ * `drizzle-kit generate` derives the externalized SQL migrations under
+ * `src/data/migrations/*.sql` directly from this file. No hand-written
+ * DDL lives in application code or hand-maintained catalogues.
  */
-import { sql } from "drizzle-orm";
+import { asc, desc, sql } from "drizzle-orm";
 import {
+  type AnySQLiteColumn,
   foreignKey,
+  index,
   integer,
   primaryKey,
   real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 /** Mirror of governance transitions (slice 0: halt rows only). */
@@ -33,7 +30,14 @@ export const agentGovernance = sqliteTable("agent_governance", {
   reason: text("reason").notNull(),
   version: integer("version").notNull(),
   provenance: text("provenance").notNull(),
-});
+}, (table) => [
+  index("agent_governance_tenant_scope_idx").on(
+    table.tenantId,
+    table.scope,
+    table.scopeId,
+    desc(table.setAtMs),
+  ),
+]);
 
 /** Projection of a compiled chain (slice 1, issue #1651). */
 export const agentChains = sqliteTable("agent_chains", {
@@ -59,6 +63,8 @@ export const agentChains = sqliteTable("agent_chains", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_chains_tenant_chain_idx").on(table.tenantId, table.chainId, desc(table.version)),
   ],
 );
 
@@ -113,6 +119,9 @@ export const agentSynthesizedSchedules = sqliteTable(
     provenanceSourceDo: text("provenance_source_do").notNull(),
     provenanceSourceVersion: text("provenance_source_version").notNull(),
   },
+  (table) => [
+    index("agent_synthesized_schedules_tenant_schedule_idx").on(table.tenantId, table.scheduleId, desc(table.version)),
+  ],
 );
 
 /**
@@ -139,6 +148,10 @@ export const agentSynthesizedSource = sqliteTable(
     provenanceSourceVersion: text("provenance_source_version").notNull(),
     recordJson: text("record_json").notNull(),
   },
+  (table) => [
+    index("agent_synthesized_source_tenant_id_idx").on(table.tenantId),
+    index("agent_synthesized_source_tenant_status_idx").on(table.tenantId, table.status),
+  ],
 );
 
 /**
@@ -178,7 +191,12 @@ export const masTrades = sqliteTable("mas_trades", {
   bindingSource: text("binding_source"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+},
+  (table) => [
+    index("mas_trades_created_at_idx").on(desc(table.createdAt)),
+    index("mas_trades_status_idx").on(table.status, desc(table.createdAt)),
+  ],
+);
 
 /**
  * Issue #6503 — the one unified schedule store, now D1-resident.
@@ -205,7 +223,21 @@ export const unifiedSchedules = sqliteTable("unified_schedules", {
   pausedAt: text("paused_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_unified_schedules_owner_login",
+      columns: [table.tenantId, table.ownerLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("unified_schedules_kind_idx").on(table.kind, asc(table.createdAt), asc(table.id)),
+    index("unified_schedules_state_idx").on(table.state, asc(table.createdAt), asc(table.id)),
+    index("unified_schedules_created_idx").on(asc(table.createdAt), asc(table.id)),
+    index("idx_unified_schedules_tenant_id").on(table.tenantId),
+    index("idx_unified_schedules_tenant_owner_login").on(table.tenantId, table.ownerLogin),
+  ],
+);
 
 /**
  * Issue #6604 (P0, #6593) — the stock strategy catalog in D1.
@@ -229,7 +261,11 @@ export const strategies = sqliteTable("strategies", {
   owner: text("owner").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+},
+  (table) => [
+    index("strategies_kind_status_idx").on(table.kind, table.status, asc(table.createdAt), asc(table.id)),
+  ],
+);
 
 /**
  * Issue #6604 (P0, #6593) — append-only version history for the
@@ -277,6 +313,9 @@ export const strategyUsage = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.strategyId, t.strategyVersion, t.runRef] }),
+  
+    index("strategy_usage_run_ref_idx").on(t.runRef, t.strategyId),
+    index("strategy_usage_strategy_used_idx").on(t.strategyId, asc(t.usedAt)),
   ],
 );
 
@@ -314,6 +353,9 @@ export const agentChainAudit = sqliteTable("agent_chain_audit", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_chain_audit_tenant_chain_idx").on(table.tenantId, table.chainId, desc(table.occurredAtMs)),
+    index("agent_chain_audit_tenant_kind_idx").on(table.tenantId, table.eventKind, desc(table.occurredAtMs)),
   ],
 );
 
@@ -349,7 +391,11 @@ export const iaaaSessions = sqliteTable("iaaa_sessions", {
   revokedAtMs: integer("revoked_at_ms"),
   revokedReason: text("revoked_reason"),
   sessionJson: text("session_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_sessions_internal_user_id_idx").on(table.internalUserId),
+  ],
+);
 
 /**
  * Issue #6837 — identity bindings on D1. Grain: one row per
@@ -366,7 +412,9 @@ export const iaaaIdentityBindings = sqliteTable(
     internalUserId: text("internal_user_id").notNull(),
     createdAtMs: integer("created_at_ms").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.issuer, t.subject] })],
+  (t) => [primaryKey({ columns: [t.issuer, t.subject] }),
+    index("iaaa_identity_bindings_internal_user_id_idx").on(t.internalUserId),
+  ],
 );
 
 /**
@@ -382,7 +430,11 @@ export const iaaaIdentityAliases = sqliteTable("iaaa_identity_aliases", {
   internalUserId: text("internal_user_id").notNull(),
   kind: text("kind").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_identity_aliases_internal_user_id_idx").on(table.internalUserId),
+  ],
+);
 
 /**
  * Issue #6837 (#6812) — per-user historical login/session counts
@@ -438,7 +490,12 @@ export const iaaaMemberships = sqliteTable("iaaa_memberships", {
   revokedAtMs: integer("revoked_at_ms"),
   revokedReason: text("revoked_reason"),
   membershipJson: text("membership_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_memberships_internal_user_id_idx").on(table.internalUserId),
+    index("iaaa_memberships_tenant_id_idx").on(table.tenantId),
+  ],
+);
 
 /**
  * Issue #7036 (#6803 Memberships family) — genesis markers on
@@ -490,10 +547,16 @@ export const iaaaAuditEvents = sqliteTable("iaaa_audit_events", {
   prevHash: text("prev_hash"),
   eventHash: text("event_hash").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
-  tenantId: text("tenant_id").notNull(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
   actorId: text("actor_id").notNull(),
   action: text("action").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_audit_events_tenant_id_idx").on(table.tenantId),
+    index("iaaa_audit_events_actor_id_idx").on(table.actorId),
+    index("iaaa_audit_events_action_idx").on(table.action),
+  ],
+);
 
 /**
  * Issue #7126 (#6803 Credentials family) — service tokens on D1.
@@ -527,7 +590,12 @@ export const iaaaServiceTokens = sqliteTable("iaaa_service_tokens", {
   revokedAtMs: integer("revoked_at_ms"),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_service_tokens_token_hash_idx").on(table.tokenHash),
+    index("iaaa_service_tokens_tenant_id_idx").on(table.tenantId),
+  ],
+);
 
 /**
  * Issue #7126 (#6803 Credentials family) — per-user MCP API
@@ -559,7 +627,12 @@ export const iaaaApiKeys = sqliteTable("iaaa_api_keys", {
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_api_keys_key_hash_idx").on(table.keyHash),
+    index("iaaa_api_keys_internal_user_id_idx").on(table.internalUserId),
+  ],
+);
 
 /**
  * Issue #7126 (#6803 Credentials family) — broker OAuth token
@@ -594,7 +667,11 @@ export const iaaaBrokerTokens = sqliteTable("iaaa_broker_tokens", {
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_broker_tokens_internal_user_id_idx").on(table.internalUserId),
+  ],
+);
 
 /**
  * Issue #7126 (#6803 Credentials family) — agent
@@ -649,7 +726,12 @@ export const iaaaGrantProposals = sqliteTable("iaaa_grant_proposals", {
   proposerInternalUserId: text("proposer_internal_user_id").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_grant_proposals_tenant_id_idx").on(table.tenantId),
+    index("iaaa_grant_proposals_status_idx").on(table.status),
+  ],
+);
 
 /**
  * Issue #7143 (#6803 Proposals family) — access requests
@@ -672,7 +754,12 @@ export const iaaaAccessRequests = sqliteTable("iaaa_access_requests", {
   status: text("status").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_access_requests_tenant_id_idx").on(table.tenantId),
+    index("iaaa_access_requests_status_idx").on(table.status),
+  ],
+);
 
 /**
  * Issue #7143 (#6803 Proposals family) — bootstrap-list
@@ -702,6 +789,9 @@ export const iaaaBootstrapProposals = sqliteTable(
     createdAtMs: integer("created_at_ms").notNull(),
     recordJson: text("record_json").notNull(),
   },
+  (table) => [
+    index("iaaa_bootstrap_proposals_status_idx").on(table.status),
+  ],
 );
 
 /**
@@ -736,7 +826,11 @@ export const iaaaPolicyProposals = sqliteTable("iaaa_policy_proposals", {
   proposer: text("proposer"),
   createdAtMs: integer("created_at_ms").notNull(),
   recordJson: text("record_json").notNull(),
-});
+},
+  (table) => [
+    index("iaaa_policy_proposals_status_idx").on(table.status),
+  ],
+);
 
 /**
  * Issue #7143 (#6803 Proposals family) — per-user
@@ -764,6 +858,10 @@ export const iaaaPermissionDenials = sqliteTable(
     deniedAtMs: integer("denied_at_ms").notNull(),
     recordJson: text("record_json").notNull(),
   },
+  (table) => [
+    index("iaaa_permission_denials_internal_user_id_idx").on(table.internalUserId),
+    index("iaaa_permission_denials_tenant_id_idx").on(table.tenantId),
+  ],
 );
 
 /**
@@ -821,7 +919,9 @@ export const iaaaClaims = sqliteTable(
     value: text("value").notNull(),
     expiresAtMs: integer("expires_at_ms").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.bucket, t.key] })],
+  (t) => [primaryKey({ columns: [t.bucket, t.key] }),
+    index("iaaa_claims_expires_at_ms_idx").on(t.expiresAtMs),
+  ],
 );
 
 /**
@@ -998,6 +1098,9 @@ export const agentReports = sqliteTable(
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_reports_tenant_report_idx").on(table.tenantId, table.reportId, desc(table.version)),
+    index("agent_reports_tenant_user_idx").on(table.tenantId, table.userLogin, desc(table.createdAtMs)),
   ],
 );
 
@@ -1020,6 +1123,8 @@ export const agentMarketNodes = sqliteTable(
     primaryKey({
       columns: [table.tenantId, table.nodeType, table.nodeKey],
     }),
+  
+    index("agent_market_nodes_tenant_type_idx").on(table.tenantId, table.nodeType, table.nodeKey),
   ],
 );
 
@@ -1053,6 +1158,8 @@ export const agentMarketEdges = sqliteTable(
         table.toKey,
       ],
     }),
+  
+    index("agent_market_edges_tenant_from_idx").on(table.tenantId, table.fromType, table.fromKey, table.relation),
   ],
 );
 
@@ -1104,6 +1211,11 @@ export const agentThesisRealizations = sqliteTable(
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_thesis_realizations_tenant_evaluated_idx").on(table.tenantId, desc(table.evaluatedAtMs)),
+    index("agent_thesis_realizations_tenant_thesis_idx").on(table.tenantId, table.thesis),
+    index("agent_thesis_realizations_tenant_id_chain_id_fk_idx").on(table.tenantId, table.chainId),
+    index("agent_thesis_realizations_tenant_id_report_id_fk_idx").on(table.tenantId, table.reportId),
   ],
 );
 
@@ -1139,17 +1251,11 @@ export const agentCalibrationDecisions = sqliteTable("agent_calibration_decision
   expiredAtMs: integer("expired_at_ms"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
-
-/**
- * Runner bookkeeping, owned by the migration runner — not a
- * domain table, and not part of any migration file's DDL.
- */
-export const dataMigrations = sqliteTable("_migrations", {
-  version: integer("version").primaryKey(),
-  name: text("name").notNull(),
-  appliedAtMs: integer("applied_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_calibration_decisions_tenant_actor_prompt_idx").on(table.tenantId, table.actorKey, table.promptKey, table.status),
+  ],
+);
 
 /**
  * Minimal commercial account store (#2015/#2020) on D1. One row per
@@ -1277,7 +1383,9 @@ export const agentUserProfiles = sqliteTable(
     provenance: text("provenance_json"),
     idpUpdatedAtMs: integer("idp_updated_at_ms"),
   },
-  (t) => [primaryKey({ columns: [t.internalUserId, t.tenantId] })],
+  (t) => [primaryKey({ columns: [t.internalUserId, t.tenantId] }),
+    uniqueIndex("agent_user_profiles_login_tenant_idx").on(t.userLogin, t.tenantId),
+  ],
 );
 
 /**
@@ -1420,7 +1528,13 @@ export const agentCreditClaims = sqliteTable("agent_credit_claims", {
   versionId: text("version_id").references(() => productVersions.id),
   priceUSD: real("price_usd"),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_credit_claims_user_family_created_idx").on(table.userId, table.family, table.createdAtMs),
+    index("agent_credit_claims_product_id_fk_idx").on(table.productId),
+    index("agent_credit_claims_version_id_fk_idx").on(table.versionId),
+  ],
+);
 
 /**
  * Paid-submission ownership (#2137 follow-ups). One row per
@@ -1472,7 +1586,7 @@ export const agentRefundPolicy = sqliteTable("agent_refund_policy", {
   subscriptionPartialEffect: text("subscription_partial_effect").notNull(),
   payPerRunEffect: text("pay_per_run_effect").notNull(),
   creditEffect: text("credit_effect").notNull(),
-  approvedKinds: text("approved_kinds").notNull(),
+  approvedKinds: text("approved_kinds").notNull().default("[]"),
   approvedBy: text("approved_by"),
   approvedAtMs: integer("approved_at_ms"),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -1509,6 +1623,9 @@ export const agentRefunds = sqliteTable("agent_refunds", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_refunds_subscription_id_fk_idx").on(table.subscriptionId),
+    index("agent_refunds_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
   ],
 );
 
@@ -1538,6 +1655,12 @@ export const agentSubscriptions = sqliteTable("agent_subscriptions", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    uniqueIndex("agent_subscriptions_payment_ref_idx").on(table.providerPaymentRef),
+    index("agent_subscriptions_user_created_idx").on(table.userId, table.createdAtMs),
+    uniqueIndex("agent_subscriptions_provider_subscription_idx").on(table.providerSubscriptionId),
+    index("agent_subscriptions_plan_id_fk_idx").on(table.planId),
+    index("agent_subscriptions_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
   ],
 );
 
@@ -1598,6 +1721,10 @@ export const agentBundlePurchases = sqliteTable("agent_bundle_purchases", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("idx_bundle_purchases_user").on(table.userId),
+    index("agent_bundle_purchases_bundle_id_fk_idx").on(table.bundleId),
+    index("agent_bundle_purchases_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
   ],
 );
 
@@ -1631,6 +1758,11 @@ export const agentBundleEntitlements = sqliteTable("agent_bundle_entitlements", 
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("idx_bundle_entitlements_user").on(table.userId),
+    index("idx_bundle_entitlements_purchase").on(table.bundlePurchaseId),
+    index("agent_bundle_entitlements_product_id_fk_idx").on(table.productId),
+    index("agent_bundle_entitlements_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
   ],
 );
 
@@ -1677,7 +1809,11 @@ export const agentCfpayChannelPurchases = sqliteTable("agent_cfpay_channel_purch
   fulfilledAtMs: integer("fulfilled_at_ms"),
   paymentIntentId: text("payment_intent_id"),
   fulfilSkippedReason: text("fulfil_skipped_reason"),
-});
+},
+  (table) => [
+    index("idx_cfpay_channel_user").on(table.userLogin),
+  ],
+);
 
 /**
  * Self-service top-up drafts (#3262). This schema MAPS the table;
@@ -1697,7 +1833,11 @@ export const agentTopUpDrafts = sqliteTable("agent_top_up_drafts", {
   paymentIntentId: text("payment_intent_id"),
   checkoutSessionId: text("checkout_session_id"),
   challengeNonce: text("challenge_nonce"),
-});
+},
+  (table) => [
+    index("idx_top_up_user").on(table.userLogin),
+  ],
+);
 
 /**
  * Billing customer mapping (#2656, Phase 2.1 of #2405) on D1.
@@ -1746,7 +1886,15 @@ export const agentJournalEntries = sqliteTable("agent_journal_entries", {
   versionId: text("version_id").references(() => productVersions.id),
   priceUSD: real("price_usd"),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_journal_entries_tenant_account_idx").on(table.tenantId, table.accountCode),
+    index("agent_journal_entries_ref_idx").on(table.transactionRef),
+    index("agent_journal_entries_account_code_fk_idx").on(table.accountCode),
+    index("agent_journal_entries_product_id_fk_idx").on(table.productId),
+    index("agent_journal_entries_version_id_fk_idx").on(table.versionId),
+  ],
+);
 
 /**
  * Native ledger rows (#2192, sub-issue of #2012, umbrella
@@ -1799,7 +1947,15 @@ export const agentNativeLedgerRows = sqliteTable("agent_native_ledger_rows", {
   priceUSD: real("price_usd"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    uniqueIndex("agent_native_ledger_rows_session_action_idx").on(table.sessionId, table.action),
+    index("agent_native_ledger_rows_tenant_idx").on(table.tenantId),
+    index("agent_native_ledger_rows_run_idx").on(table.runRequestId),
+    index("agent_native_ledger_rows_product_id_fk_idx").on(table.productId),
+    index("agent_native_ledger_rows_version_id_fk_idx").on(table.versionId),
+  ],
+);
 
 /**
  * Referral-credit + lifecycle tables (#2208, migration 0015).
@@ -1813,19 +1969,23 @@ export const agentReferralRules = sqliteTable("agent_referral_rules", {
   vestingDelayMs: integer("vesting_delay_ms").notNull(),
   redemptionScope: text("redemption_scope").notNull(),
   /** Issue #5229 (slice 2.31): ms from earn to expiry; 0 = never expires. Seeded 90 days by migration 0069. */
-  expiryPeriodMs: integer("expiry_period_ms").notNull(),
+  expiryPeriodMs: integer("expiry_period_ms").notNull().default(7776000000),
   /** Issue #6141: trial days earned per referred first verified paid run. Seeded 7 by migration 0082. */
-  extensionDays: integer("extension_days").notNull(),
+  extensionDays: integer("extension_days").notNull().default(7),
   /** Issue #6141: trial days granted to a referred user on signup via the link. Seeded 14 by migration 0082. */
-  referredTrialDays: integer("referred_trial_days").notNull(),
+  referredTrialDays: integer("referred_trial_days").notNull().default(14),
   /** Issue #6141: max trial-extension grants per referrer per UTC day. Seeded 3 by migration 0082. */
-  maxExtensionsPerDay: integer("max_extensions_per_day").notNull(),
+  maxExtensionsPerDay: integer("max_extensions_per_day").notNull().default(3),
   /** Issue #6141: max trial-extension grants per referrer per UTC calendar month. Seeded 10 by migration 0082. */
-  maxExtensionsPerMonth: integer("max_extensions_per_month").notNull(),
+  maxExtensionsPerMonth: integer("max_extensions_per_month").notNull().default(10),
   /** Issue #6141: plan whose trial the referred grant activates; null = disabled. Seeded null by migration 0082. */
   referralTrialPlanId: text("referral_trial_plan_id"),
   /** Issue #6141: share-message template; must contain {link}. Seeded by migration 0082. */
-  shareMessageTemplate: text("share_message_template").notNull(),
+  shareMessageTemplate: text("share_message_template")
+    .notNull()
+    .default(
+      "Join me on OpenAIMP — sign up with my link and get a {trialDays}-day free trial of the paid tier, plus free runs every month: {link}",
+    ),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
 
@@ -1851,7 +2011,12 @@ export const agentReferralTrialExtensions = sqliteTable("agent_referral_trial_ex
   expiresAtMs: integer("expires_at_ms"),
   appliedAtMs: integer("applied_at_ms"),
   consumedAtMs: integer("consumed_at_ms"),
-});
+},
+  (table) => [
+    index("agent_referral_trial_extensions_referrer_idx").on(table.referrerUserId, table.grantedAtMs),
+    index("agent_referral_trial_extensions_referred_idx").on(table.referredUserId),
+  ],
+);
 
 export const agentReferralEarnings = sqliteTable("agent_referral_earnings", {
   id: text("id").primaryKey(),
@@ -1880,6 +2045,11 @@ export const agentReferralEarnings = sqliteTable("agent_referral_earnings", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    uniqueIndex("agent_referral_earnings_referred_idx").on(table.referredUserId),
+    index("agent_referral_earnings_referrer_idx").on(table.referrerUserId, table.earnedAtMs),
+    index("agent_referral_earnings_tenant_id_referrer_user_id_fk_idx").on(table.tenantId, table.referrerUserId),
+    index("agent_referral_earnings_tenant_id_referred_user_id_fk_idx").on(table.tenantId, table.referredUserId),
   ],
 );
 
@@ -1897,7 +2067,11 @@ export const agentReferralAttributions = sqliteTable("agent_referral_attribution
   tenantId: text("tenant_id").notNull(),
   source: text("source").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_referral_attributions_referrer_idx").on(table.referrerUserId, table.createdAtMs),
+  ],
+);
 
 /**
  * Store-managed commercial operator list (#2680). One row per
@@ -1983,7 +2157,11 @@ export const agentPriceCatalogue = sqliteTable("agent_price_catalogue", {
   version: integer("version").notNull(),
   effectiveFromMs: integer("effective_from_ms").notNull(),
   effectiveToMs: integer("effective_to_ms"),
-});
+},
+  (table) => [
+    uniqueIndex("agent_price_catalogue_product_segment_version_idx").on(table.productId, table.segment, table.version),
+  ],
+);
 
 /**
  * Subscription plans (#2020/#2127) as OPERATOR DATA, not code:
@@ -2031,7 +2209,11 @@ export const agentSubscriptionPlans = sqliteTable("agent_subscription_plans", {
   billingPeriod: text("billing_period").notNull().default("monthly"),
   featuresJson: text("features_json"),
   stripePriceId: text("stripe_price_id"),
-});
+},
+  (table) => [
+    uniqueIndex("agent_subscription_plans_product_segment_version_idx").on(table.productId, table.segment, table.version),
+  ],
+);
 
 /**
  * Saved nav presets (#6151 S3, migration 0085): one row per saved
@@ -2050,7 +2232,12 @@ export const agentNavPresets = sqliteTable("agent_nav_presets", {
   mapJson: text("map_json").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    uniqueIndex("agent_nav_presets_user_name_idx").on(table.userId, table.name),
+    index("agent_nav_presets_user_idx").on(table.userId, desc(table.updatedAtMs)),
+  ],
+);
 
 /**
  * Current nav selection (#6151 S3, migration 0085): one row per
@@ -2101,7 +2288,11 @@ export const agentNavUserAllowlists = sqliteTable("agent_nav_user_allowlists", {
   savedPresetsAllowed: integer("saved_presets_allowed").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
   updatedBy: text("updated_by").notNull(),
-});
+},
+  (table) => [
+    index("agent_nav_user_allowlists_tenant_idx").on(table.tenantId),
+  ],
+);
 
 /**
  * Persona-default override (#6151 S4, migration 0087): one row
@@ -2214,7 +2405,12 @@ export const agentRunsPackDrafts = sqliteTable("agent_runs_pack_drafts", {
   paymentIntentId: text("payment_intent_id"),
   checkoutSessionId: text("checkout_session_id"),
   challengeNonce: text("challenge_nonce"),
-});
+},
+  (table) => [
+    index("agent_runs_pack_drafts_version_id_fk_idx").on(table.versionId),
+    index("agent_runs_pack_drafts_product_id_fk_idx").on(table.productId),
+  ],
+);
 
 /**
  * Free-access grants (#3247 slice 1, migration 0064): one row
@@ -2233,7 +2429,11 @@ export const agentFreeAccessGrants = sqliteTable("agent_free_access_grants", {
   expiresAtMs: integer("expires_at_ms"),
   revokedAtMs: integer("revoked_at_ms"),
   reason: text("reason").notNull(),
-});
+},
+  (table) => [
+    index("agent_free_access_grants_login_idx").on(table.login),
+  ],
+);
 
 /**
  * Referral / invite code rules (#3307 slice 1, migration 0066):
@@ -2256,7 +2456,11 @@ export const agentReferralCodeRules = sqliteTable("agent_referral_code_rules", {
   active: integer("active").notNull().default(0),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_referral_code_rules_product_id_fk_idx").on(table.productId),
+  ],
+);
 
 /**
  * Issued referral codes (#3307 slice 1, migration 0066): one row
@@ -2298,6 +2502,12 @@ export const agentReferralCodes = sqliteTable("agent_referral_codes", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_referral_codes_rule_idx").on(table.ruleId),
+    index("agent_referral_codes_issuer_idx").on(table.issuerLogin),
+    index("agent_referral_codes_product_id_fk_idx").on(table.productId),
+    index("agent_referral_codes_tenant_id_issuer_login_fk_idx").on(table.tenantId, table.issuerLogin),
+    index("agent_referral_codes_tenant_id_referrer_user_id_fk_idx").on(table.tenantId, table.referrerUserId),
   ],
 );
 
@@ -2316,7 +2526,13 @@ export const agentCodeRedemptions = sqliteTable("agent_code_redemptions", {
   runsGranted: integer("runs_granted").notNull(),
   attributionWritten: integer("attribution_written").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_code_redemptions_code_login_idx").on(table.codeId, table.redeemerLogin),
+    index("agent_code_redemptions_login_idx").on(table.redeemerLogin, table.createdAtMs),
+    index("agent_code_redemptions_product_id_fk_idx").on(table.productId),
+  ],
+);
 
 /**
  * Per-(code, login) redemption counters (#3307 slice 1,
@@ -2376,6 +2592,12 @@ export const agentVersionMoves = sqliteTable("agent_version_moves", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    uniqueIndex("agent_version_moves_bulk_user_idx").on(table.bulkMoveId, table.userId),
+    index("agent_version_moves_from_version_id_fk_idx").on(table.fromVersionId),
+    index("agent_version_moves_to_version_id_fk_idx").on(table.toVersionId),
+    index("agent_version_moves_product_id_fk_idx").on(table.productId),
+    index("agent_version_moves_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
   ],
 );
 
@@ -2398,7 +2620,11 @@ export const agentBulkMoves = sqliteTable("agent_bulk_moves", {
   failedCount: integer("failed_count").notNull(),
   startedAtMs: integer("started_at_ms").notNull(),
   finishedAtMs: integer("finished_at_ms"),
-});
+},
+  (table) => [
+    index("agent_bulk_moves_product_id_fk_idx").on(table.productId),
+  ],
+);
 
 /**
  * Q7 audit-policy mechanism (#2183, sub-issue of #2012).
@@ -2432,7 +2658,12 @@ export const agentAuditChain = sqliteTable("agent_audit_chain", {
   prevHash: text("prev_hash").notNull(),
   entryHash: text("entry_hash").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_audit_chain_tenant_seq_idx").on(table.tenantId, table.sequence),
+    index("agent_audit_chain_tenant_created_idx").on(table.tenantId, table.createdAtMs),
+  ],
+);
 
 /**
  * Intelligence substrate (#1976 step 0, issue #2288; ADR 0022
@@ -2459,7 +2690,12 @@ export const agentTraceRecords = sqliteTable("agent_trace_records", {
   costDetailJson: text("cost_detail_json"),
   occurredAtMs: integer("occurred_at_ms").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_trace_records_correlation_idx").on(table.correlationId, table.occurredAtMs),
+    index("agent_trace_records_agent_idx").on(table.actingAgent, desc(table.occurredAtMs)),
+  ],
+);
 
 export const agentProposals = sqliteTable("agent_proposals", {
   id: text("id").primaryKey(),
@@ -2470,7 +2706,11 @@ export const agentProposals = sqliteTable("agent_proposals", {
   state: text("state").notNull(),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_proposals_state_idx").on(table.state, desc(table.updatedAtMs)),
+  ],
+);
 
 export const agentProposalTransitions = sqliteTable("agent_proposal_transitions", {
   id: text("id").primaryKey(),
@@ -2480,7 +2720,11 @@ export const agentProposalTransitions = sqliteTable("agent_proposal_transitions"
   actor: text("actor").notNull(),
   gateRef: text("gate_ref"),
   createdAtMs: integer("created_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_proposal_transitions_proposal_idx").on(table.proposalId, table.createdAtMs),
+  ],
+);
 
 export const agentFleetRegistry = sqliteTable("agent_fleet_registry", {
   agentKey: text("agent_key").primaryKey(),
@@ -2519,7 +2763,9 @@ export const agentWorkItemEvents = sqliteTable(
     createdAtMs: integer("created_at_ms").notNull(),
     updatedAtMs: integer("updated_at_ms").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.source, t.externalId] })],
+  (t) => [primaryKey({ columns: [t.source, t.externalId] }),
+    index("agent_work_item_events_kind_idx").on(t.kind, desc(t.occurredAtMs)),
+  ],
 );
 
 /**
@@ -2541,7 +2787,11 @@ export const agentDataProviders = sqliteTable("agent_data_providers", {
   configJson: text("config_json").notNull().default("{}"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+},
+  (table) => [
+    index("agent_data_providers_precedence_idx").on(table.precedence),
+  ],
+);
 
 export const agentDataProviderRoutes = sqliteTable(
   "agent_data_provider_routes",
@@ -2553,6 +2803,10 @@ export const agentDataProviderRoutes = sqliteTable(
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
+  (table) => [
+    index("agent_data_provider_routes_primary_provider_id_fk_idx").on(table.primaryProviderId),
+    index("agent_data_provider_routes_gap_fill_provider_id_fk_idx").on(table.gapFillProviderId),
+  ],
 );
 
 export const agentDataCaptures = sqliteTable("agent_data_captures", {
@@ -2584,6 +2838,11 @@ export const agentDataCaptures = sqliteTable("agent_data_captures", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("agent_data_captures_run_idx").on(table.tenantId, table.runId),
+    index("agent_data_captures_provider_idx").on(table.tenantId, table.providerId),
+    index("agent_data_captures_provider_id_fk_idx").on(table.providerId),
+    index("agent_data_captures_tenant_id_user_login_fk_idx").on(table.tenantId, table.userLogin),
   ],
 );
 
@@ -2613,6 +2872,8 @@ export const agentIvHistory = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.symbol, table.date] }),
+  
+    index("agent_iv_history_symbol_date_idx").on(table.symbol, desc(table.date)),
   ],
 );
 
@@ -2630,12 +2891,26 @@ export const opportunityScans = sqliteTable("mas_opportunity_scans", {
   mode: text("mode").notNull(),
   modelVersion: text("model_version").notNull(),
   userLogin: text("user_login"),
-  scheduleId: text("schedule_id"),
-  asyncJobId: text("async_job_id"),
+  scheduleId: text("schedule_id").references(() => unifiedSchedules.id),
+  asyncJobId: text("async_job_id").references(() => agentAsyncJobs.jobId),
   workflowId: text("workflow_id"),
   summaryJson: text("summary_json").notNull(),
   resultJson: text("result_json").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_opportunity_scans_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_opportunity_scans_generated_at").on(desc(table.generatedAt)),
+    index("idx_mas_opportunity_scans_schedule_id").on(table.scheduleId),
+    index("idx_mas_opportunity_scans_async_job_id").on(table.asyncJobId),
+    index("idx_mas_opportunity_scans_tenant_id").on(table.tenantId),
+    index("idx_mas_opportunity_scans_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 /**
  * Issue #6926 (migration 0100) — the options-discovery scheduled
@@ -2656,7 +2931,19 @@ export const discoveryRuns = sqliteTable("mas_discovery_runs", {
   userLogin: text("user_login"),
   summaryJson: text("summary_json").notNull(),
   runJson: text("run_json").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_discovery_runs_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_discovery_runs_created_at").on(desc(table.createdAt)),
+    index("idx_mas_discovery_runs_tenant_id").on(table.tenantId),
+    index("idx_mas_discovery_runs_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 /**
  * Issue #2345 (#1976 step 3a) — the marketplace tables, moved
@@ -2816,6 +3103,8 @@ export const agentMeshTraceHops = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.traceId, table.spanId] }),
+  
+    index("agent_mesh_trace_hops_trace_idx").on(table.traceId, table.timestampMs),
   ],
 );
 
@@ -2848,6 +3137,8 @@ export const agentMeshEvalResults = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.runId, table.taskId] }),
+  
+    index("agent_mesh_eval_results_task_idx").on(table.taskId, table.startedAtMs),
   ],
 );
 
@@ -2875,7 +3166,12 @@ export const agentMeshProposals = sqliteTable("agent_mesh_proposals", {
   filedIssueUrl: text("filed_issue_url"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_mesh_proposals_signal_idx").on(table.signalKey, table.createdAtMs),
+    index("agent_mesh_proposals_state_idx").on(table.state, table.createdAtMs),
+  ],
+);
 
 /**
  * Phase 5 Slice 1 (issue #2000) — one row per persisted
@@ -2970,11 +3266,16 @@ export const jobPipelineDefinitions = sqliteTable("job_pipeline_definitions", {
  */
 export const jobPipelineDefinitionVersions = sqliteTable("job_pipeline_definition_versions", {
   id: text("id").primaryKey(),
-  jobId: text("job_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
   version: integer("version").notNull(),
   definitionJson: text("definition_json").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+},
+  (table) => [
+    uniqueIndex("ux_job_pipeline_definition_versions_job_version").on(table.jobId, table.version),
+    index("idx_job_pipeline_definition_versions_job_id").on(table.jobId),
+  ],
+);
 
 export const jobPipelineInstances = sqliteTable("job_pipeline_instances", {
   jobId: text("job_id").primaryKey(),
@@ -2985,8 +3286,8 @@ export const jobPipelineInstances = sqliteTable("job_pipeline_instances", {
   runTrigger: text("run_trigger"),
   runKind: text("run_kind"),
   runOriginId: text("run_origin_id"),
-  runScheduleId: text("run_schedule_id"),
-  runAsyncJobId: text("run_async_job_id"),
+  runScheduleId: text("run_schedule_id").references(() => unifiedSchedules.id),
+  runAsyncJobId: text("run_async_job_id").references(() => agentAsyncJobs.jobId),
   runWorkflowInstanceId: text("run_workflow_instance_id"),
   /** Issue #5887 — the definition version this run was dispatched with. */
   runDefinitionVersion: integer("run_definition_version"),
@@ -2998,7 +3299,17 @@ export const jobPipelineInstances = sqliteTable("job_pipeline_instances", {
   stageDesiredJson: text("stage_desired_json"),
   lastError: text("last_error"),
   updatedAt: text("updated_at").notNull(),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_job_pipeline_instances_def_version",
+      columns: [table.jobId, table.runDefinitionVersion],
+      foreignColumns: [jobPipelineDefinitionVersions.jobId, jobPipelineDefinitionVersions.version],
+    }),
+    index("idx_job_pipeline_instances_run_async_job_id").on(table.runAsyncJobId),
+    index("idx_job_pipeline_instances_run_schedule_id").on(table.runScheduleId),
+  ],
+);
 
 /**
  * Pipeline J1 (#3534, #3548) — persisted step hand-off artifacts,
@@ -3012,7 +3323,11 @@ export const jobPipelineArtifacts = sqliteTable("job_pipeline_artifacts", {
   runId: text("run_id").notNull(),
   artifactKey: text("artifact_key").notNull(),
   valueJson: text("value_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_job_pipeline_artifacts_run").on(table.runId, table.artifactKey),
+  ],
+);
 
 /**
  * Pipeline J1 (#3534, #3548) — terminal job run records, the
@@ -3051,8 +3366,20 @@ export const jobStageEvents = sqliteTable("job_stage_events", {
   failedUnitCount: integer("failed_unit_count"),
   resultRef: text("result_ref"),
   definitionVersion: integer("definition_version"),
-  tenantId: text("tenant_id"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_job_stage_events_def_version",
+      columns: [table.jobId, table.definitionVersion],
+      foreignColumns: [jobPipelineDefinitionVersions.jobId, jobPipelineDefinitionVersions.version],
+    }),
+    uniqueIndex("job_stage_events_run_stage_idx").on(table.runId, table.stageId),
+    index("job_stage_events_job_id_fk_idx").on(table.jobId),
+    index("idx_job_stage_events_run").on(table.runId),
+    index("idx_job_stage_events_tenant_id").on(table.tenantId),
+  ],
+);
 
 export const jobRunRecords = sqliteTable("job_run_records", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -3139,6 +3466,14 @@ export const jobRunRecords = sqliteTable("job_run_records", {
     })
       .onDelete("no action")
       .onUpdate("no action"),
+  
+    index("job_run_records_job_idx").on(table.jobId, desc(table.started), desc(table.id)),
+    index("job_run_records_recent_idx").on(desc(table.started), desc(table.id)),
+    uniqueIndex("job_run_records_identity_idx").on(table.jobId, table.started, table.finished),
+    index("job_run_records_binding_idx").on(table.accountId, desc(table.started), desc(table.id)),
+    index("job_run_records_platform_id_fk_idx").on(table.platformId),
+    index("job_run_records_tenant_id_user_id_fk_idx").on(table.tenantId, table.userId),
+    index("job_run_records_session_id_fk_idx").on(table.sessionId),
   ],
 );
 
@@ -3158,7 +3493,32 @@ export const agentReportConfirmations = sqliteTable("mas_report_confirmations", 
   decidedBy: text("decided_by"),
   reportId: text("report_id"),
   createdBy: text("created_by"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_report_confirmations_created_by",
+      columns: [table.tenantId, table.createdBy],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    foreignKey({
+      name: "fk_mas_report_confirmations_decided_by",
+      columns: [table.tenantId, table.decidedBy],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    foreignKey({
+      name: "fk_mas_report_confirmations_report",
+      columns: [table.tenantId, table.reportId],
+      foreignColumns: [agentReportIdentities.tenantId, agentReportIdentities.reportId],
+    }),
+    index("mas_report_confirmations_created_at_idx").on(desc(table.createdAt)),
+    index("mas_report_confirmations_report_id_idx").on(table.reportId, desc(table.createdAt)),
+    index("idx_mas_report_confirmations_tenant_id").on(table.tenantId),
+    index("idx_mas_report_confirmations_tenant_created_by").on(table.tenantId, table.createdBy),
+    index("idx_mas_report_confirmations_tenant_decided_by").on(table.tenantId, table.decidedBy),
+    index("idx_mas_report_confirmations_tenant_report").on(table.tenantId, table.reportId),
+  ],
+);
 
 /**
  * Issue #7223 (#6935 S7 pre-work, migration 0112) — the D1 home of
@@ -3208,7 +3568,11 @@ export const agentPolicyVerdicts = sqliteTable("mas_policy_verdicts", {
   accountId: text("account_id"),
   bindingScope: text("binding_scope"),
   bindingSource: text("binding_source"),
-});
+},
+  (table) => [
+    index("idx_mas_policy_verdicts_created").on(desc(table.createdAt)),
+  ],
+);
 
 /**
  * Issue #4116 — the D1 projection of the DO mas_async_jobs ledger.
@@ -3266,7 +3630,10 @@ export const agentAsyncJobs = sqliteTable("agent_async_jobs", {
   })
     .onDelete("no action")
     .onUpdate("no action"),
-]);
+
+    index("agent_async_jobs_tenant_idx").on(table.tenantId, desc(table.createdAt)),
+    index("agent_async_jobs_parent_job_id_fk_idx").on(table.parentJobId),
+  ]);
 
 /**
  * Issue #3185 (bridge slice) — the D1 mirror of usage_events: the
@@ -3287,7 +3654,12 @@ export const agentUsageEvents = sqliteTable("agent_usage_events", {
   tenantId: text("tenant_id"),
   sourceInstance: text("source_instance"),
   projectedAt: text("projected_at").notNull(),
-});
+},
+  (table) => [
+    index("agent_usage_events_tenant_idx").on(table.tenantId, desc(table.createdAt)),
+    index("agent_usage_events_user_idx").on(table.userLogin, desc(table.createdAt)),
+  ],
+);
 
 /**
  * Pipeline J3 (#3536) — the enriched-dataset store's table: one
@@ -3304,16 +3676,23 @@ export const agentUsageEvents = sqliteTable("agent_usage_events", {
 export const jobEnrichedDatasets = sqliteTable("job_enriched_datasets", {
   id: text("id").primaryKey(),
   createdAt: text("created_at").notNull(),
-  jobId: text("job_id").notNull(),
-  feedJobId: text("feed_job_id").notNull(),
-  sourceId: text("source_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  feedJobId: text("feed_job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  sourceId: text("source_id").notNull().references(() => agentDataProviders.id),
   dataset: text("dataset").notNull(),
   runId: text("run_id").notNull(),
   status: text("status").notNull(),
   asOf: text("as_of").notNull(),
   rowsPersisted: integer("rows_persisted").notNull(),
   artifactJson: text("artifact_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_job_enriched_datasets_job").on(table.jobId, desc(table.createdAt), desc(table.id)),
+    index("idx_job_enriched_datasets_job_id").on(table.jobId),
+    index("idx_job_enriched_datasets_feed_job_id").on(table.feedJobId),
+    index("idx_job_enriched_datasets_source_id").on(table.sourceId),
+  ],
+);
 
 /**
  * Pipeline J4 (#3537) — the analyzed-dataset store's table: one
@@ -3330,16 +3709,23 @@ export const jobEnrichedDatasets = sqliteTable("job_enriched_datasets", {
 export const jobAnalyzedDatasets = sqliteTable("job_analyzed_datasets", {
   id: text("id").primaryKey(),
   createdAt: text("created_at").notNull(),
-  jobId: text("job_id").notNull(),
-  enrichJobId: text("enrich_job_id").notNull(),
-  sourceId: text("source_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  enrichJobId: text("enrich_job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  sourceId: text("source_id").notNull().references(() => agentDataProviders.id),
   dataset: text("dataset").notNull(),
   runId: text("run_id").notNull(),
   status: text("status").notNull(),
   asOf: text("as_of").notNull(),
   rowsPersisted: integer("rows_persisted").notNull(),
   artifactJson: text("artifact_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_job_analyzed_datasets_job").on(table.jobId, desc(table.createdAt), desc(table.id)),
+    index("idx_job_analyzed_datasets_job_id").on(table.jobId),
+    index("idx_job_analyzed_datasets_enrich_job_id").on(table.enrichJobId),
+    index("idx_job_analyzed_datasets_source_id").on(table.sourceId),
+  ],
+);
 
 /**
  * Pipeline J5 (#3538) — the generated-dataset store's table:
@@ -3357,16 +3743,23 @@ export const jobAnalyzedDatasets = sqliteTable("job_analyzed_datasets", {
 export const jobGeneratedDatasets = sqliteTable("job_generated_datasets", {
   id: text("id").primaryKey(),
   createdAt: text("created_at").notNull(),
-  jobId: text("job_id").notNull(),
-  analyzeJobId: text("analyze_job_id").notNull(),
-  sourceId: text("source_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  analyzeJobId: text("analyze_job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  sourceId: text("source_id").notNull().references(() => agentDataProviders.id),
   dataset: text("dataset").notNull(),
   runId: text("run_id").notNull(),
   status: text("status").notNull(),
   asOf: text("as_of").notNull(),
   rowsPersisted: integer("rows_persisted").notNull(),
   artifactJson: text("artifact_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_job_generated_datasets_job").on(table.jobId, desc(table.createdAt), desc(table.id)),
+    index("idx_job_generated_datasets_job_id").on(table.jobId),
+    index("idx_job_generated_datasets_analyze_job_id").on(table.analyzeJobId),
+    index("idx_job_generated_datasets_source_id").on(table.sourceId),
+  ],
+);
 
 /**
  * Pipeline J6 (#3539) — the delivery-dataset store's table:
@@ -3387,17 +3780,25 @@ export const jobGeneratedDatasets = sqliteTable("job_generated_datasets", {
 export const jobDeliveryDatasets = sqliteTable("job_delivery_datasets", {
   id: text("id").primaryKey(),
   createdAt: text("created_at").notNull(),
-  jobId: text("job_id").notNull(),
-  generateJobId: text("generate_job_id").notNull(),
-  sourceId: text("source_id").notNull(),
+  jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  generateJobId: text("generate_job_id").notNull().references(() => jobPipelineDefinitions.jobId),
+  sourceId: text("source_id").notNull().references(() => agentDataProviders.id),
   dataset: text("dataset").notNull(),
   runId: text("run_id").notNull(),
   status: text("status").notNull(),
   asOf: text("as_of").notNull(),
   rowsPersisted: integer("rows_persisted").notNull(),
-  inputArtifactId: text("input_artifact_id").notNull(),
+  inputArtifactId: text("input_artifact_id").notNull().references(() => jobPipelineArtifacts.id),
   artifactJson: text("artifact_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_job_delivery_datasets_job").on(table.jobId, desc(table.createdAt), desc(table.id)),
+    index("idx_job_delivery_datasets_job_id").on(table.jobId),
+    index("idx_job_delivery_datasets_generate_job_id").on(table.generateJobId),
+    index("idx_job_delivery_datasets_source_id").on(table.sourceId),
+    index("idx_job_delivery_datasets_input_artifact_id").on(table.inputArtifactId),
+  ],
+);
 
 /**
  * #4282 P6a (#4384) — mappings for the two tables the D1 builder-DML
@@ -3428,8 +3829,29 @@ export const masIndexLists = sqliteTable("mas_index_lists", {
   source: text("source").notNull(),
   sourceLabel: text("source_label").notNull(),
   derivedFromHoldings: integer("derived_from_holdings").notNull(),
-  membersJson: text("members_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_mas_index_lists_lookup").on(table.indexId, desc(table.createdAt)),
+  ],
+);
+
+export const masIndexMembers = sqliteTable(
+  "mas_index_members",
+  {
+    listId: text("list_id")
+      .notNull()
+      .references(() => masIndexLists.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    symbol: text("symbol").notNull(),
+    name: text("name"),
+    sector: text("sector"),
+    exchange: text("exchange"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.position] }),
+    index("idx_mas_index_members_symbol").on(table.symbol),
+  ],
+);
 
 /**
  * OTel runtime config overrides (#5086, migration 0070).
@@ -3491,12 +3913,23 @@ export const masEvents = sqliteTable("mas_events", {
   createdAt: text("created_at").notNull(),
   previousEventHash: text("previous_event_hash"),
   eventHash: text("event_hash"),
-  platformId: text("platform_id"),
-  tenantId: text("tenant_id"),
+  platformId: text("platform_id").references(() => platforms.id),
+  tenantId: text("tenant_id").references(() => tenants.id),
   principalId: text("principal_id"),
   correlationId: text("correlation_id"),
   traceId: text("trace_id"),
-});
+},
+  (table) => [
+    index("idx_mas_events_created").on(table.createdAt, table.id),
+    index("idx_mas_events_session_type").on(table.sessionId, table.type, desc(table.createdAt)),
+    index("idx_mas_events_tenant_created").on(table.tenantId, desc(table.createdAt)),
+    index("idx_mas_events_principal_created").on(table.principalId, desc(table.createdAt)),
+    index("idx_mas_events_type_created").on(table.type, desc(table.createdAt)),
+    index("idx_mas_events_correlation").on(table.correlationId),
+    index("idx_mas_events_platform_id").on(table.platformId),
+    index("idx_mas_events_tenant_id").on(table.tenantId),
+  ],
+);
 
 /**
  * Issue #6768 (Epic #6765, migration 0095) — Worker-hosted MCP runtime
@@ -3544,7 +3977,12 @@ export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
   traceparent: text("traceparent"),
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
-});
+},
+  (table) => [
+    index("agent_mcp_jobs_owner_created_idx").on(table.ownerLogin, desc(table.createdAtMs)),
+    index("agent_mcp_jobs_receipt_created_idx").on(table.receiptHash, desc(table.createdAtMs)),
+  ],
+);
 
 /**
  * Issue #6699 (migration 0097) — delivery claims on D1: the
@@ -3576,6 +4014,12 @@ export const userRequestQuotaCharges = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.userLogin, t.windowKind, t.windowKey, t.runId] }),
+  
+    foreignKey({
+      name: "fk_user_request_quota_charges_user",
+      columns: [t.tenantId, t.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
   ],
 );
 
@@ -3595,7 +4039,22 @@ export const userRequestQuotaOverrides = sqliteTable("user_request_quota_overrid
   reason: text("reason").notNull(),
   createdMs: integer("created_ms").notNull(),
   expiresMs: integer("expires_ms"),
-});
+},
+  (table) => [
+    foreignKey({
+      name: "fk_user_request_quota_overrides_user",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    foreignKey({
+      name: "fk_user_request_quota_overrides_granted_by",
+      columns: [table.tenantId, table.grantedBy],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("user_request_quota_overrides_scope_idx").on(table.tenantId, table.userLogin, table.windowKind, table.windowKey),
+    index("idx_user_request_quota_overrides_granted_by").on(table.tenantId, table.grantedBy),
+  ],
+);
 
 /** Issue #6874 — account bindings + broker registry on D1 (`AGENT_DB`).
  * Clean-slate cutover with zero historical data migration (Ceos,
@@ -3667,8 +4126,12 @@ export const masAdaptationAudit = sqliteTable("mas_adaptation_audit", {
   dataWindow: text("data_window").notNull(),
   status: text("status").notNull().default("applied"),
   blockReason: text("block_reason"),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
-});
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+},
+  (table) => [
+    index("idx_adaptation_audit_subject").on(table.subject, table.createdAt),
+  ],
+);
 
 export const masAgentWorkspaceFiles = sqliteTable("mas_agent_workspace_files", {
   userLogin: text("user_login").notNull(),
@@ -3676,9 +4139,18 @@ export const masAgentWorkspaceFiles = sqliteTable("mas_agent_workspace_files", {
   content: text("content").notNull(),
   size: integer("size").notNull(),
   updatedAt: text("updated_at").notNull(),
+  tenantId: text("tenant_id").references(() => tenants.id),
 }, (table) => [
   primaryKey({ columns: [table.userLogin, table.path] }),
-]);
+
+    foreignKey({
+      name: "fk_mas_agent_workspace_files_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_agent_workspace_files_tenant_id").on(table.tenantId),
+    index("idx_mas_agent_workspace_files_tenant_user_login").on(table.tenantId, table.userLogin),
+  ]);
 
 export const masAsyncJobs = sqliteTable("mas_async_jobs", {
   jobId: text("job_id").primaryKey(),
@@ -3695,20 +4167,37 @@ export const masAsyncJobs = sqliteTable("mas_async_jobs", {
   startedAt: text("started_at"),
   completedAt: text("completed_at"),
   tenantId: text("tenant_id"),
-});
+},
+  (table) => [
+    index("idx_mas_async_jobs_session_created").on(table.sessionId, desc(table.createdAt)),
+    index("idx_mas_async_jobs_status_created").on(table.status, table.createdAt),
+  ],
+);
 
 export const masChallengerApprovals = sqliteTable("mas_challenger_approvals", {
   id: text("id").primaryKey(),
-  challengerId: text("challenger_id").notNull(),
+  challengerId: text("challenger_id").notNull().references(() => masChallengers.id),
   userLogin: text("user_login").notNull(),
   approver: text("approver").notNull(),
   decision: text("decision").notNull(),
   createdAt: text("created_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_challenger_approvals_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_challenger_approvals_challenger_id").on(table.challengerId),
+    index("idx_mas_challenger_approvals_tenant_id").on(table.tenantId),
+    index("idx_mas_challenger_approvals_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masChallengerPromotions = sqliteTable("mas_challenger_promotions", {
   id: text("id").primaryKey(),
-  challengerId: text("challenger_id").notNull(),
+  challengerId: text("challenger_id").notNull().references(() => masChallengers.id),
   userLogin: text("user_login").notNull(),
   action: text("action").notNull(),
   priorJson: text("prior_json").notNull(),
@@ -3717,7 +4206,19 @@ export const masChallengerPromotions = sqliteTable("mas_challenger_promotions", 
   actor: text("actor").notNull(),
   reason: text("reason"),
   createdAt: text("created_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_challenger_promotions_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_challenger_promotions_challenger_id").on(table.challengerId),
+    index("idx_mas_challenger_promotions_tenant_id").on(table.tenantId),
+    index("idx_mas_challenger_promotions_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masChallengers = sqliteTable("mas_challengers", {
   id: text("id").primaryKey(),
@@ -3728,13 +4229,25 @@ export const masChallengers = sqliteTable("mas_challengers", {
   specJson: text("spec_json").notNull(),
   criteriaJson: text("criteria_json").notNull(),
   evalSetVersion: text("eval_set_version").notNull(),
-  sourceProposalId: text("source_proposal_id"),
+  sourceProposalId: text("source_proposal_id").references(() => masStrategyBankProposals.id),
   status: text("status").notNull(),
   evaluationJson: text("evaluation_json"),
   createdBy: text("created_by").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_challengers_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_challengers_source_proposal_id").on(table.sourceProposalId),
+    index("idx_mas_challengers_tenant_id").on(table.tenantId),
+    index("idx_mas_challengers_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masComparisonArmOutcomes = sqliteTable("mas_comparison_arm_outcomes", {
   id: text("id").primaryKey(),
@@ -3768,7 +4281,12 @@ export const masDataCaptures = sqliteTable("mas_data_captures", {
   failureKind: text("failure_kind"),
   failureMessage: text("failure_message"),
   createdAt: text("created_at").notNull(),
-});
+},
+  (table) => [
+    index("idx_mas_data_captures_provider").on(table.tenantId, table.providerId),
+    index("idx_mas_data_captures_run").on(table.tenantId, table.runId),
+  ],
+);
 
 export const masDataProviderRoutes = sqliteTable("mas_data_provider_routes", {
   capability: text("capability").primaryKey(),
@@ -3789,7 +4307,11 @@ export const masDataProviders = sqliteTable("mas_data_providers", {
   configJson: text("config_json").notNull().default("{}"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+},
+  (table) => [
+    index("idx_mas_data_providers_precedence").on(table.precedence),
+  ],
+);
 
 export const masDiscoveryAlerts = sqliteTable("mas_discovery_alerts", {
   id: text("id").primaryKey(),
@@ -3802,7 +4324,16 @@ export const masDiscoveryAlerts = sqliteTable("mas_discovery_alerts", {
   evidence: text("evidence").notNull(),
   firedSignals: text("fired_signals").notNull(),
   createdAt: text("created_at").notNull(),
-});
+},
+  (table) => [
+    uniqueIndex("mas_discovery_alerts_scope_symbol_thesis_day_idx").on(
+      table.scopeKey,
+      table.symbol,
+      table.thesis,
+      table.day,
+    ),
+  ],
+);
 
 export const masDiscoverySetupRuns = sqliteTable("mas_discovery_setup_runs", {
   id: text("id").primaryKey(),
@@ -3810,7 +4341,19 @@ export const masDiscoverySetupRuns = sqliteTable("mas_discovery_setup_runs", {
   scopeKey: text("scope_key").notNull(),
   userLogin: text("user_login"),
   runJson: text("run_json").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_discovery_setup_runs_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_discovery_setup_runs_created_at").on(desc(table.createdAt)),
+    index("idx_mas_discovery_setup_runs_tenant_id").on(table.tenantId),
+    index("idx_mas_discovery_setup_runs_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masDoSchemaMarker = sqliteTable("mas_do_schema_marker", {
   id: integer("id").primaryKey(),
@@ -3824,7 +4367,11 @@ export const masEnrichmentRuns = sqliteTable("mas_enrichment_runs", {
   jobId: text("job_id").notNull(),
   stage: text("stage").notNull(),
   recordJson: text("record_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_mas_enrichment_runs_job").on(table.jobId, table.stage, desc(table.createdAt)),
+  ],
+);
 
 export const masFeedSnapshots = sqliteTable("mas_feed_snapshots", {
   id: text("id").primaryKey(),
@@ -3835,7 +4382,19 @@ export const masFeedSnapshots = sqliteTable("mas_feed_snapshots", {
   dataSource: text("data_source").notNull(),
   snapshotJson: text("snapshot_json").notNull(),
   loadParamsJson: text("load_params_json").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_feed_snapshots_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_feed_snapshots_lookup").on(table.userLogin, table.symbol, desc(table.createdAt)),
+    index("idx_mas_feed_snapshots_tenant_id").on(table.tenantId),
+    index("idx_mas_feed_snapshots_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masGoals = sqliteTable("mas_goals", {
   id: text("id").primaryKey(),
@@ -3847,7 +4406,19 @@ export const masGoals = sqliteTable("mas_goals", {
   payloadJson: text("payload_json").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_goals_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_goals_user_status").on(table.userLogin, table.status),
+    index("idx_mas_goals_tenant_id").on(table.tenantId),
+    index("idx_mas_goals_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masIvHistory = sqliteTable("mas_iv_history", {
   symbol: text("symbol").notNull(),
@@ -3860,7 +4431,9 @@ export const masIvHistory = sqliteTable("mas_iv_history", {
   broker: text("broker").notNull().default("etrade"),
 }, (table) => [
   primaryKey({ columns: [table.symbol, table.date] }),
-]);
+
+    index("idx_mas_iv_history_symbol_date").on(table.symbol, desc(table.date)),
+  ]);
 
 export const masJobOutcomes = sqliteTable("mas_job_outcomes", {
   id: text("id").primaryKey(),
@@ -3877,7 +4450,11 @@ export const masJobOutcomes = sqliteTable("mas_job_outcomes", {
   deliveryJson: text("delivery_json"),
   origin: text("origin"),
   createdAt: text("created_at"),
-});
+},
+  (table) => [
+    index("idx_mas_job_outcomes_created").on(desc(table.createdAt)),
+  ],
+);
 
 export const masJobOutcomesMeta = sqliteTable("mas_job_outcomes_meta", {
   k: text("k").primaryKey(),
@@ -3892,38 +4469,67 @@ export const masOutcomeTracking = sqliteTable("mas_outcome_tracking", {
   eventKind: text("event_kind").notNull(),
   eventJson: text("event_json").notNull(),
   createdAt: text("created_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_outcome_tracking_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_outcome_tracking_tenant_id").on(table.tenantId),
+    index("idx_mas_outcome_tracking_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masOutcomes = sqliteTable("mas_outcomes", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
-  goalId: text("goal_id"),
-  scenarioId: text("scenario_id"),
+  goalId: text("goal_id").references(() => masGoals.id),
+  scenarioId: text("scenario_id").references(() => masScenarios.id),
   recommendationRef: text("recommendation_ref"),
   screenRunRef: text("screen_run_ref"),
   kind: text("kind").notNull(),
   metricsJson: text("metrics_json").notNull(),
   createdAt: text("created_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_outcomes_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_outcomes_user_scenario").on(table.userLogin, table.scenarioId),
+    index("idx_mas_outcomes_goal_id").on(table.goalId),
+    index("idx_mas_outcomes_scenario_id").on(table.scenarioId),
+    index("idx_mas_outcomes_tenant_id").on(table.tenantId),
+    index("idx_mas_outcomes_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masRunAliases = sqliteTable("mas_run_aliases", {
   alias: text("alias").primaryKey(),
   runId: text("run_id").notNull(),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
-});
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+},
+  (table) => [
+    index("idx_mas_run_aliases_run_id").on(table.runId),
+  ],
+);
 
 export const masRuns = sqliteTable("mas_runs", {
   runId: text("run_id").primaryKey(),
   family: text("family"),
   jobKind: text("job_kind"),
   trigger: text("trigger"),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
 });
 
 export const masScenarios = sqliteTable("mas_scenarios", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
-  goalId: text("goal_id").notNull(),
+  goalId: text("goal_id").notNull().references(() => masGoals.id),
   portfolioRefKind: text("portfolio_ref_kind").notNull(),
   portfolioRef: text("portfolio_ref"),
   shocksJson: text("shocks_json").notNull(),
@@ -3931,7 +4537,20 @@ export const masScenarios = sqliteTable("mas_scenarios", {
   status: text("status").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_scenarios_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_scenarios_user_goal").on(table.userLogin, table.goalId),
+    index("idx_mas_scenarios_goal_id").on(table.goalId),
+    index("idx_mas_scenarios_tenant_id").on(table.tenantId),
+    index("idx_mas_scenarios_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masSchemaMigrations = sqliteTable("mas_schema_migrations", {
   store: text("store").notNull(),
@@ -3950,7 +4569,18 @@ export const masScreenerPresets = sqliteTable("mas_screener_presets", {
   criteriaJson: text("criteria_json").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_screener_presets_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_screener_presets_tenant_id").on(table.tenantId),
+    index("idx_mas_screener_presets_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masScreeningActivity = sqliteTable("mas_screening_activity", {
   id: text("id").primaryKey(),
@@ -3961,7 +4591,19 @@ export const masScreeningActivity = sqliteTable("mas_screening_activity", {
   refId: text("ref_id"),
   actor: text("actor"),
   createdAt: text("created_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_screening_activity_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_screening_activity_user").on(table.userLogin, desc(table.createdAt)),
+    index("idx_mas_screening_activity_tenant_id").on(table.tenantId),
+    index("idx_mas_screening_activity_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masSettings = sqliteTable("mas_settings", {
   key: text("key").primaryKey(),
@@ -3974,22 +4616,45 @@ export const masStrategyBankActive = sqliteTable("mas_strategy_bank_active", {
   userLogin: text("user_login").notNull(),
   version: integer("version").notNull(),
   strategiesJson: text("strategies_json").notNull(),
-  challengerId: text("challenger_id"),
+  challengerId: text("challenger_id").references(() => masChallengers.id),
   createdAt: text("created_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_strategy_bank_active_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_strategy_bank_active_challenger_id").on(table.challengerId),
+    index("idx_mas_strategy_bank_active_tenant_id").on(table.tenantId),
+    index("idx_mas_strategy_bank_active_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masStrategyBankProposals = sqliteTable("mas_strategy_bank_proposals", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),
   regime: text("regime").notNull(),
   proposalJson: text("proposal_json").notNull(),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
-});
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_strategy_bank_proposals_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_strategy_bank_proposals_tenant_id").on(table.tenantId),
+    index("idx_mas_strategy_bank_proposals_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masStrategyGates = sqliteTable("mas_strategy_gates", {
   strategy: text("strategy").primaryKey(),
   gatedOff: integer("gated_off").notNull().default(0),
-  updatedAt: text("updated_at").notNull().default(sql`datetime('now')`),
+  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
 });
 
 export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
@@ -4000,7 +4665,19 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
   specJson: text("spec_json").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_strategy_profiles_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_strategy_profiles_user_name").on(table.userLogin, table.name),
+    index("idx_mas_strategy_profiles_tenant_id").on(table.tenantId),
+    index("idx_mas_strategy_profiles_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
   id: text("id").primaryKey(),
@@ -4012,13 +4689,18 @@ export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
   quantStatus: text("quant_status").notNull().default("unverified"),
   decision: text("decision").notNull().default("pending"),
   decidedAt: text("decided_at"),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
-});
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+},
+  (table) => [
+    index("idx_strategy_reviews_decision").on(table.decision),
+    index("idx_strategy_reviews_symbol").on(table.symbol),
+  ],
+);
 
 export const masStrategyWeightCaps = sqliteTable("mas_strategy_weight_caps", {
   strategy: text("strategy").primaryKey(),
   cap: real("cap").notNull(),
-  updatedAt: text("updated_at").notNull().default(sql`datetime('now')`),
+  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
 });
 
 export const masStrategyWeightVersions = sqliteTable("mas_strategy_weight_versions", {
@@ -4070,14 +4752,35 @@ export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals"
   status: text("status").notNull(),
   decidedBy: text("decided_by"),
   decidedAt: text("decided_at"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_pending_schedule_approvals_requested_by",
+      columns: [table.tenantId, table.requestedBy],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    foreignKey({
+      name: "fk_pending_schedule_approvals_decided_by",
+      columns: [table.tenantId, table.decidedBy],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_pending_schedule_approvals_tenant_id").on(table.tenantId),
+    index("idx_pending_schedule_approvals_tenant_requested_by").on(table.tenantId, table.requestedBy),
+    index("idx_pending_schedule_approvals_tenant_decided_by").on(table.tenantId, table.decidedBy),
+  ],
+);
 
 export const researchEvaluations = sqliteTable("research_evaluations", {
   id: text("id").primaryKey(),
-  runId: text("run_id").notNull(),
+  runId: text("run_id").notNull().references(() => researchRuns.runId),
   evaluatedAt: text("evaluated_at").notNull(),
   evaluationJson: text("evaluation_json").notNull(),
-});
+},
+  (table) => [
+    index("idx_research_evaluations_run_id").on(table.runId),
+  ],
+);
 
 export const researchRuns = sqliteTable("research_runs", {
   runId: text("run_id").primaryKey(),
@@ -4088,7 +4791,18 @@ export const researchRuns = sqliteTable("research_runs", {
   status: text("status").notNull(),
   ideasCount: integer("ideas_count").notNull(),
   reportJson: text("report_json").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_research_runs_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_research_runs_tenant_id").on(table.tenantId),
+    index("idx_research_runs_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const researchSettings = sqliteTable("research_settings", {
   key: text("key").primaryKey(),
@@ -4120,14 +4834,42 @@ export const stockCopilotActivity = sqliteTable("stock_copilot_activity", {
   exitsJson: text("exits_json").notNull(),
   detail: text("detail"),
   session: text("session"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_stock_copilot_activity_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_stock_copilot_activity_tenant_id").on(table.tenantId),
+    index("idx_stock_copilot_activity_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const stockCopilotControl = sqliteTable("stock_copilot_control", {
   userLogin: text("user_login").primaryKey(),
   paused: integer("paused").notNull(),
   updatedAt: text("updated_at").notNull(),
   updatedBy: text("updated_by").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_stock_copilot_control_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    foreignKey({
+      name: "fk_stock_copilot_control_updated_by",
+      columns: [table.tenantId, table.updatedBy],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_stock_copilot_control_tenant_id").on(table.tenantId),
+    index("idx_stock_copilot_control_tenant_user_login").on(table.tenantId, table.userLogin),
+    index("idx_stock_copilot_control_tenant_updated_by").on(table.tenantId, table.updatedBy),
+  ],
+);
 
 export const stockCopilotLearnings = sqliteTable("stock_copilot_learnings", {
   id: text("id").primaryKey(),
@@ -4138,7 +4880,18 @@ export const stockCopilotLearnings = sqliteTable("stock_copilot_learnings", {
   insight: text("insight").notNull(),
   sourceVerdict: text("source_verdict"),
   suggestedAction: text("suggested_action"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_stock_copilot_learnings_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_stock_copilot_learnings_tenant_id").on(table.tenantId),
+    index("idx_stock_copilot_learnings_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const stockCopilotPositions = sqliteTable("stock_copilot_positions", {
   id: text("id").primaryKey(),
@@ -4158,7 +4911,18 @@ export const stockCopilotPositions = sqliteTable("stock_copilot_positions", {
   exitReason: text("exit_reason"),
   entrySession: text("entry_session"),
   entryOrderType: text("entry_order_type"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_stock_copilot_positions_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_stock_copilot_positions_tenant_id").on(table.tenantId),
+    index("idx_stock_copilot_positions_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const usageEvents = sqliteTable("usage_events", {
   id: text("id").primaryKey(),
@@ -4168,7 +4932,12 @@ export const usageEvents = sqliteTable("usage_events", {
   createdAt: text("created_at").notNull(),
   detailJson: text("detail_json"),
   tenantId: text("tenant_id"),
-});
+},
+  (table) => [
+    index("idx_usage_events_user").on(table.userLogin, desc(table.createdAt)),
+    index("idx_usage_events_tenant").on(table.tenantId, desc(table.createdAt)),
+  ],
+);
 
 export const masMessages = sqliteTable("mas_messages", {
   id: text("id").primaryKey(),
@@ -4177,7 +4946,11 @@ export const masMessages = sqliteTable("mas_messages", {
   content: text("content").notNull(),
   agent: text("agent").notNull(),
   createdAt: text("created_at").notNull(),
-});
+},
+  (table) => [
+    index("idx_mas_messages_created").on(table.createdAt, table.id),
+  ],
+);
 
 export const masMemory = sqliteTable("mas_memory", {
   key: text("key").primaryKey(),
@@ -4220,7 +4993,18 @@ export const masWatchlists = sqliteTable("mas_watchlists", {
   source: text("source").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    foreignKey({
+      name: "fk_mas_watchlists_user_login",
+      columns: [table.tenantId, table.userLogin],
+      foreignColumns: [users.tenantId, users.userLogin],
+    }),
+    index("idx_mas_watchlists_tenant_id").on(table.tenantId),
+    index("idx_mas_watchlists_tenant_user_login").on(table.tenantId, table.userLogin),
+  ],
+);
 
 export const masTransactions = sqliteTable("mas_transactions", {
   id: text("id").primaryKey(),
@@ -4239,8 +5023,12 @@ export const masTransactions = sqliteTable("mas_transactions", {
   note: text("note"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
-  tenantId: text("tenant_id"),
-});
+  tenantId: text("tenant_id").references(() => tenants.id),
+},
+  (table) => [
+    index("idx_mas_transactions_tenant_id").on(table.tenantId),
+  ],
+);
 
 export const masPromotions = sqliteTable("mas_promotions", {
   id: text("id").primaryKey(),
@@ -4250,8 +5038,12 @@ export const masPromotions = sqliteTable("mas_promotions", {
   baselineJson: text("baseline_json").notNull().default("{}"),
   appliedJson: text("applied_json").notNull().default("{}"),
   lastCheckJson: text("last_check_json"),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
-});
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+},
+  (table) => [
+    index("idx_promotions_candidate").on(table.candidateId, table.createdAt),
+  ],
+);
 
 export const masCategories = sqliteTable("mas_categories", {
   id: text("id").primaryKey(),
@@ -4329,9 +5121,14 @@ export const masLearnings = sqliteTable("mas_learnings", {
   evidenceRefs: text("evidence_refs").notNull().default("[]"),
   confidence: real("confidence").notNull().default(0.5),
   source: text("source").notNull().default("reflection"),
-  createdAt: text("created_at").notNull().default(sql`datetime('now')`),
-  supersededBy: text("superseded_by"),
-});
+  createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
+  supersededBy: text("superseded_by").references((): AnySQLiteColumn => masLearnings.id),
+},
+  (table) => [
+    index("idx_learnings_active").on(table.supersededBy),
+    index("idx_learnings_domain").on(table.domain),
+  ],
+);
 
 export const masStageClaims = sqliteTable("mas_stage_claims", {
   key: text("key").primaryKey(),
@@ -4350,4 +5147,10 @@ export const masReports = sqliteTable("mas_reports", {
   userLogin: text("user_login"),
   bodyR2Key: text("body_r2_key"),
   fanoutOutcome: text("fanout_outcome"),
-});
+},
+  (table) => [
+    index("idx_mas_reports_created").on(desc(table.createdAt)),
+    index("idx_mas_reports_user").on(table.userLogin),
+    uniqueIndex("idx_mas_reports_generation").on(table.userLogin, table.generationId),
+  ],
+);

@@ -30,8 +30,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0054_APPROVED_FREE_QUOTA,
-  MIGRATION_0055_APPROVED_FREE_QUOTA_SEED,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -76,10 +74,7 @@ export function createD1ApprovedFreeQuotaDb(d1: D1Database): ApprovedFreeQuotaDb
  * in code.
  */
 export async function ensureApprovedFreeQuotaSchema(db: ApprovedFreeQuotaDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0054_APPROVED_FREE_QUOTA,
-    MIGRATION_0055_APPROVED_FREE_QUOTA_SEED,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The single settings row id. */

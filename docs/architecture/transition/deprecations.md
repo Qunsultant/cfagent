@@ -1074,3 +1074,19 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: the Muse fixer pollers (`ci-failure-fast-poll`, every 10 min; `self-heal-fixer-poll`, every 30 min) claim `[QA self-heal]` issues directly. Copilot auto-assignment no longer happens.
 - Consumers at deprecation: zero — no workflow, script, or test invokes the fixer; `ci-failure-self-heal.yml` files the `[QA self-heal]` issues the pollers claim.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
+## 2026-12-07 — #7279 retires hardcoded schema catalogues and migration runner DDL constants
+
+- Files / symbols deprecated in place:
+  - `src/data/schemaComponent/d1Catalogue.ts` (`D1_CATALOGUE_ENTRIES`, `D1_MIGRATION_CODES`, `d1TableSql`, `d1IndexSql`, `d1StatementSql`, `d1MigrationSql`)
+  - `src/data/schemaComponent/doCatalogue.ts` (`DO_CATALOGUE_ENTRIES`, `doTableSql`, `doIndexSql`, `doStatementSql`)
+  - `src/data/schemaComponent/ormCatalogue.ts` (`ORM_CATALOGUE_ENTRIES`, `ormTableSql`, `ormIndexSql`, `ormAuditChainAlterSql`, `ormTransactionTenantAlterSql`)
+  - `src/data/schemaComponent/remainderCatalogue.ts` (`REMAINDER_CATALOGUE_ENTRIES`, `remainderTableSql`, `remainderD1TableSql`, `remainderFrozenTableSql`, `remainderIndexSql`, `remainderAlterSql`, `remainderStatementSql`)
+  - `src/data/migrationReconciler.ts` (`reconcileReferentialSpine`, `isReferentialSpineComplete`)
+  - Hand-written `MIGRATION_0001_*`..`MIGRATION_0115_*` and `ALL_MIGRATIONS` constants in `src/data/migrationRunner.ts`
+- Date: 2026-12-07
+- Reason: Issue #7279 eliminates duplicated DDL definitions across the codebase: `src/data/drizzleSchema.ts` (3NF per approved S2 design) is now the single TypeScript schema source of truth, and `drizzle-kit generate` produces externalized `.sql` files under `src/data/migrations/*.sql`. No inline DDL (`CREATE TABLE`, `CREATE [UNIQUE] INDEX`, `ALTER TABLE`, `DROP TABLE`) remains in application `.ts` files. Catalogue helper modules remain in place per Policy Gate `(i)` and delegate dynamically to `src/data/externalDdl.ts`.
+- Replacement: `src/data/drizzleSchema.ts`, `drizzle.config.ts`, `src/data/migrations/*.sql`, `src/data/migrations/index.ts`, `src/data/externalDdl.ts`, and `migrateD1Database` / `applyMigrations(db)` in `src/data/migrationRunner.ts`.
+- Consumers at deprecation: all D1 storage adapters now call `applyMigrations(db)` directly; catalogue compatibility exports resolve dynamically from externalized `.sql` assets with zero duplicated DDL.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment.
+

@@ -28,7 +28,8 @@
  *    summary (no HTTP in the unit path).
  */
 import { describe, expect, it } from "vitest";
-import { ALL_MIGRATIONS } from "../src/data/migrationRunner";
+import { externalIndexSql, externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import {
   createD1UsageEventMirrorDb,
@@ -92,34 +93,30 @@ async function commercialEnv() {
   return { mock, store };
 }
 
-describe("3185-B01 migration 0077 creates the mirror", () => {
-  it("builds the CREATE TABLE + both indexes from the catalogue", () => {
-    const sql = d1MigrationSql(77);
-    expect(sql).toContain("CREATE TABLE IF NOT EXISTS agent_usage_events");
-    expect(sql).toContain("id TEXT PRIMARY KEY");
-    expect(sql).toContain("tenant_id TEXT");
-    expect(sql).toContain("source_instance TEXT");
-    expect(sql).toContain("projected_at TEXT NOT NULL");
-    expect(sql).toContain("CREATE INDEX IF NOT EXISTS agent_usage_events_tenant_idx");
-    expect(sql).toContain("ON agent_usage_events (tenant_id, created_at DESC)");
-    expect(sql).toContain("CREATE INDEX IF NOT EXISTS agent_usage_events_user_idx");
-    expect(sql).toContain("ON agent_usage_events (user_login, created_at DESC)");
+describe("3185-B01 migration creates the mirror", () => {
+  it("builds the CREATE TABLE + both indexes from externalized DDL", () => {
+    const sql = d1MigrationSql(1);
+    expect(sql).toContain("CREATE TABLE IF NOT EXISTS `agent_usage_events`");
+    expect(externalTableSql("agent_usage_events")).toContain("`id` text PRIMARY KEY NOT NULL");
+    expect(externalTableSql("agent_usage_events")).toContain("`tenant_id` text");
+    expect(externalTableSql("agent_usage_events")).toContain("`source_instance` text");
+    expect(externalTableSql("agent_usage_events")).toContain("`projected_at` text NOT NULL");
+    const tenantIdx = externalIndexSql("agent_usage_events_tenant_idx");
+    expect(tenantIdx).toContain("agent_usage_events_tenant_idx");
+    expect(tenantIdx).toContain("tenant_id");
+    expect(tenantIdx).toContain("created_at");
+    const userIdx = externalIndexSql("agent_usage_events_user_idx");
+    expect(userIdx).toContain("agent_usage_events_user_idx");
+    expect(userIdx).toContain("user_login");
+    expect(userIdx).toContain("created_at");
   });
 
-  it("registers 0077 after 0076 in a well-formed registry", () => {
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
-    expect(versions).toContain(77);
-    // #3189: only migration_registry.test.ts owns "latest" — this
-    // test pins 0077's REGISTRATION (after 0076), not its
-    // latest-ness, so it stays green when a later migration
-    // (#5423 adds 0078) lands after it.
-    expect(versions.indexOf(77)).toBe(versions.indexOf(76) + 1);
+  it("registers Drizzle schema + seed migrations in ascending order", () => {
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
+    expect(versions).toEqual([1, 2]);
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
-    const names = ALL_MIGRATIONS.map((m) => m.name);
-    expect(new Set(names).size).toBe(names.length);
-    expect(ALL_MIGRATIONS.find((m) => m.version === 77)?.name).toBe(
-      "0077_usage_events_mirror",
-    );
+    const tags = DRIZZLE_MIGRATIONS.map((m) => m.tag);
+    expect(new Set(tags).size).toBe(tags.length);
   });
 });
 

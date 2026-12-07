@@ -918,14 +918,14 @@ describe("Schedules home stage-schedule rows (issue #3121 #3310)", () => {
 });
 
 describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
-  it("3310-M1 v59 is registered and alters job_pipeline_instances", async () => {
-    const { ALL_MIGRATIONS, MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID } = await import(
+  it("3310-M1 run_schedule_id column is present in externalized DDL for job_pipeline_instances", async () => {
+    const { DRIZZLE_MIGRATIONS } = await import(
       "../src/data/migrationRunner"
     );
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID);
-    expect(MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID.version).toBe(61);
-    expect(MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID.sql).toContain(
-      "ALTER TABLE job_pipeline_instances ADD COLUMN run_schedule_id TEXT",
+    const { externalTableSql } = await import("../src/data/externalDdl");
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("job_pipeline_instances")).toContain(
+      "run_schedule_id",
     );
     // DDL/schema parity: the drizzle table carries the same column.
     const { jobPipelineInstances } = await import("../src/data/drizzleSchema");

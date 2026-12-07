@@ -13,11 +13,11 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0099_OPPORTUNITY_SCANS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { opportunityScans } from "../src/data/drizzleSchema";
 import {
   createD1ScanRunDb,
@@ -88,59 +88,51 @@ function makeStore() {
   return new D1ScanRunStore(createD1ScanRunDb(mock as never));
 }
 
-describe("migration 0099 — opportunity scans on D1 (#6926)", () => {
-  it("0099 is registered, versioned 99, and carries the table + index", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0099_OPPORTUNITY_SCANS);
-    expect(MIGRATION_0099_OPPORTUNITY_SCANS.version).toBe(99);
-    expect(MIGRATION_0099_OPPORTUNITY_SCANS.name).toBe("0099_opportunity_scans");
-    expect(MIGRATION_0099_OPPORTUNITY_SCANS.sql).toContain(
-      "CREATE TABLE IF NOT EXISTS mas_opportunity_scans",
-    );
-    expect(MIGRATION_0099_OPPORTUNITY_SCANS.sql).toContain("summary_json TEXT NOT NULL");
-    expect(MIGRATION_0099_OPPORTUNITY_SCANS.sql).toContain("result_json TEXT NOT NULL");
-    expect(MIGRATION_0099_OPPORTUNITY_SCANS.sql).toContain(
+describe("externalized opportunity scans schema on D1 (#6926)", () => {
+  it("carries mas_opportunity_scans table + index", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const ddl = externalTableSql("mas_opportunity_scans");
+    expect(ddl).toContain("mas_opportunity_scans");
+    expect(ddl).toContain("summary_json");
+    expect(ddl).toContain("result_json");
+    expect(externalIndexSql("idx_mas_opportunity_scans_generated_at")).toContain(
       "idx_mas_opportunity_scans_generated_at",
     );
   });
 
-  it("0099 applies cleanly on an empty D1 database and the table exists", async () => {
+  it("applies cleanly on an empty D1 database and the table exists", async () => {
     const mock = new MockD1Database();
     const db = createD1ScanRunDb(mock as never);
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0099_OPPORTUNITY_SCANS,
-    ]);
-    expect(applied).toEqual([99]);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
+    expect(applied).toEqual([1, 2]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mas_opportunity_scans'")
       .all() as Array<{ name: string }>;
     expect(rows.map((r) => r.name)).toEqual(["mas_opportunity_scans"]);
-    // Applying again is a no-op (idempotent): the registry records
-    // the version and the second pass applies nothing.
     expect(
-      await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0099_OPPORTUNITY_SCANS]),
+      await applyMigrations(db as unknown as MigrationDb),
     ).toEqual([]);
   });
 
-  it("DDL ↔ Drizzle parity: the migration SQL and the Drizzle table agree on columns", () => {
+  it("DDL ↔ Drizzle parity: externalized SQL and the Drizzle table agree on columns", () => {
     const rawColumns = getTableConfig(opportunityScans).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const block = MIGRATION_0099_OPPORTUNITY_SCANS.sql
-      .split("CREATE TABLE IF NOT EXISTS mas_opportunity_scans (")[1]
-      .split(")")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)]
-      .map((m) => m[1])
-      .filter((name) => name !== "PRIMARY");
-    expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF;");
+    db.exec(externalTableSql("mas_opportunity_scans"));
+    const rows = db.prepare("PRAGMA table_info(mas_opportunity_scans)").all() as Array<{ name: string }>;
+    db.close();
+    expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
 
   it("the store ensures its own schema: a fresh store lists empty without a prior ensure call", async () => {
     const store = makeStore();
     expect(await store.list({})).toEqual([]);
-    expect(await ensureScanRunSchema(createD1ScanRunDb(new MockD1Database() as never))).toContain(99);
+    expect(await ensureScanRunSchema(createD1ScanRunDb(new MockD1Database() as never))).toEqual([1, 2]);
   });
 });
 

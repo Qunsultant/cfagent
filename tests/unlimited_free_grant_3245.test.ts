@@ -16,11 +16,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { getTableColumns } from "drizzle-orm";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0040_UNLIMITED_FREE_GRANT,
   applyMigrations,
+  DRIZZLE_MIGRATIONS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
 import { agentCommercialAccounts } from "../src/data/drizzleSchema";
@@ -123,15 +122,13 @@ describe("unlimited-free grant: port helpers (#3245)", () => {
 });
 
 describe("unlimited-free grant: migration 0040 (#3245)", () => {
-  it("is registered (position-independent containment, never 'latest')", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0040_UNLIMITED_FREE_GRANT);
-    expect(MIGRATION_0040_UNLIMITED_FREE_GRANT.version).toBe(40);
-    expect(MIGRATION_0040_UNLIMITED_FREE_GRANT.name).toBe("0040_unlimited_free_grant");
+  it("is consolidated into DRIZZLE_MIGRATIONS", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
   });
 
-  it("adds exactly the three grant columns to agent_commercial_accounts", () => {
-    const sql = MIGRATION_0040_UNLIMITED_FREE_GRANT.sql;
-    expect(sql).toContain("ALTER TABLE agent_commercial_accounts");
+  it("carries the three grant columns on agent_commercial_accounts", () => {
+    const sql = externalTableSql("agent_commercial_accounts");
+    expect(sql).toContain("agent_commercial_accounts");
     for (const column of [
       "unlimited_free_granted_by",
       "unlimited_free_reason",
@@ -188,7 +185,7 @@ describe("unlimited-free grant: store adapters (#3245)", () => {
     // by the subscription ensure on the route path (same as the
     // commercial_routes harness); the direct adapter test applies
     // it explicitly so the Drizzle select sees the full row.
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0008_SUBSCRIPTIONS]);
+    await applyMigrations(db as unknown as MigrationDb);
     const store = new D1CommercialAdapter(db);
     await store.upsertAccount({
       userId: "u1",

@@ -22,7 +22,6 @@ import {
   type MeshProposalStore,
 } from "./meshProposalPorts";
 import {
-  MIGRATION_0025_AGENT_MESH_PROPOSALS,
   applyMigrations,
 } from "./migrationRunner";
 
@@ -34,7 +33,7 @@ export function createD1MeshProposalDb(d1: unknown) {
 
 /** Create agent_mesh_proposals if absent (idempotent; safe to call per request). */
 export async function ensureMeshProposalSchema(db: D1MeshProposalDb): Promise<void> {
-  await applyMigrations(db, [MIGRATION_0025_AGENT_MESH_PROPOSALS]);
+  await applyMigrations(db);
 }
 
 function parseEvidenceRefs(json: string | null): MeshProposalEvidenceRef[] {

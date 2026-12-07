@@ -60,7 +60,6 @@ import {
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masTrades } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -81,7 +80,7 @@ export function createD1TradeDb(d1: D1Database) {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureTradeSchema(db: TradeDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type TradeRow = typeof masTrades.$inferSelect;

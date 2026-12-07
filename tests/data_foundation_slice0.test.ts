@@ -32,10 +32,11 @@ import {
   ensureGovernanceSchema,
 } from "../src/data/d1GovernanceAdapter";
 import { InMemoryGovernanceAdapter } from "../src/data/inMemoryGovernanceAdapter";
+import { DatabaseSync } from "node:sqlite";
 import {
-  MIGRATION_0001_AGENT_GOVERNANCE,
   applyMigrations,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { agentGovernance } from "../src/data/drizzleSchema";
 import {
   setGovernedHalt,
@@ -228,13 +229,12 @@ describe("migration 0001 (#1548)", () => {
   it("applies once, records _migrations, second apply is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1GovernanceDb(mock as any);
-    await applyMigrations(db, [MIGRATION_0001_AGENT_GOVERNANCE]);
-    await applyMigrations(db, [MIGRATION_0001_AGENT_GOVERNANCE]);
+    await applyMigrations(db);
+    await applyMigrations(db);
     const rows = mock.sqlite
-      .prepare("SELECT version, name FROM _migrations ORDER BY version")
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ version: 1 });
+    expect(rows).toHaveLength(2);
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'agent_governance'",
@@ -253,11 +253,12 @@ describe("migration 0001 (#1548)", () => {
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const block = MIGRATION_0001_AGENT_GOVERNANCE.sql.split(
-      "CREATE TABLE IF NOT EXISTS agent_governance (",
-    )[1].split(");")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-    expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF;");
+    db.exec(externalTableSql("agent_governance"));
+    const rows = db.prepare("PRAGMA table_info(agent_governance)").all() as Array<{ name: string }>;
+    db.close();
+    expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
 });
 

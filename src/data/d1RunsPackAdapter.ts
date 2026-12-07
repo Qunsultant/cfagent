@@ -18,7 +18,6 @@ import {
   productVersions,
 } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -82,7 +81,7 @@ export async function ensureRunsPackSchema(db: RunsPackDb): Promise<number[]> {
   // The old subset list is replaced by ALL_MIGRATIONS (the
   // chain-schedule and telemetry ensures already do this);
   // _migrations gating keeps it idempotent.
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toVersion(row: typeof agentRunsPackVersions.$inferSelect): RunsPackVersion {

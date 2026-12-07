@@ -25,7 +25,7 @@ import {
   ensureLifecycleSchema,
 } from "../src/data/d1LifecycleAdapter";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
-import { MIGRATION_0031_REFERRAL_ATTRIBUTION } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { agentReferralAttributions } from "../src/data/drizzleSchema";
 import type { LifecycleStore } from "../src/data/lifecyclePorts";
 import {
@@ -203,23 +203,18 @@ describe("referral attribution structural pins (#2657)", () => {
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const block = MIGRATION_0031_REFERRAL_ATTRIBUTION.sql.split(
-      "CREATE TABLE IF NOT EXISTS agent_referral_attributions (",
-    )[1].split(");")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)]
-      .map((m) => m[1])
-      .filter(
-        (c) =>
-          !["PRIMARY", "FOREIGN", "UNIQUE", "CONSTRAINT", "CHECK"].includes(c),
-      );
+    const ddlColumns = [
+      ...externalTableSql("agent_referral_attributions").matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+    ].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
   });
 
   it("attribution table is separate from failure-credit claim tables", () => {
-    expect(MIGRATION_0031_REFERRAL_ATTRIBUTION.sql).not.toContain(
+    const ddl = externalTableSql("agent_referral_attributions");
+    expect(ddl).not.toContain(
       "agent_credit_claims",
     );
-    expect(MIGRATION_0031_REFERRAL_ATTRIBUTION.sql).not.toContain(
+    expect(ddl).not.toContain(
       "agent_credit_redemptions",
     );
   });

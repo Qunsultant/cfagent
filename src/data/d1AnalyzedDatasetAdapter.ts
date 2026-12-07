@@ -24,7 +24,6 @@ import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobAnalyzedDatasets } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0052_JOB_ANALYZED_DATASETS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -49,9 +48,7 @@ export function createD1AnalyzedDatasetDb(d1: D1Database): AnalyzedDatasetDb {
 export async function ensureAnalyzedDatasetSchema(
   db: AnalyzedDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0052_JOB_ANALYZED_DATASETS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The D1 analyzed-dataset store over the shared AgentDB binding. */

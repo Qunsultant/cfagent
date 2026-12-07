@@ -50,20 +50,10 @@ import {
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { InMemoryBillingPolicyAdapter } from "../src/data/inMemoryBillingPolicyAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS,
-  MIGRATION_0014_BILLING,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0041_PLAN_TRIAL_DAYS,
-  MIGRATION_0049_PLAN_PRICE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  ALL_MIGRATIONS,
   applyMigrations,
+  DRIZZLE_MIGRATIONS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
 import {
@@ -324,61 +314,40 @@ describe("billing policy offerRules (#3246 §4.2)", () => {
 
 
 describe("migration 0049 — plan price approval (#3357)", () => {
-  it("is registered in ALL_MIGRATIONS (position-independent containment, never 'latest')", () => {
-    const found = ALL_MIGRATIONS.filter((m) => m.version === 49);
-    expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("0049_plan_price_approval");
-    expect(found[0].sql).toContain("approval_status");
-    expect(found[0].sql).toContain("approved_by");
-    expect(found[0].sql).toContain("approved_at_ms");
+  it("is consolidated into Drizzle 0000_initial_schema with approval columns on agent_subscription_plans", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const ddl = externalTableSql("agent_subscription_plans");
+    expect(ddl).toContain("approval_status");
+    expect(ddl).toContain("approved_by");
+    expect(ddl).toContain("approved_at_ms");
   });
 
-  it("adds the approval columns to agent_subscription_plans on a 0008 database", async () => {
+  it("creates agent_subscription_plans with approval columns and proposed default on a fresh DB", async () => {
     const mock = new MockD1Database();
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(commercialDb);
-    const db = createD1SubscriptionDb(mock as unknown as D1Database);
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0008_SUBSCRIPTIONS]);
-    const before = mock.sqlite.prepare("PRAGMA table_info(agent_subscription_plans)").all() as Array<{ name: string }>;
-    expect(before.map((c) => c.name)).not.toContain("approval_status");
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0049_PLAN_PRICE_APPROVAL]);
     const after = mock.sqlite.prepare("PRAGMA table_info(agent_subscription_plans)").all() as Array<{ name: string }>;
     expect(after.map((c) => c.name)).toContain("approval_status");
     expect(after.map((c) => c.name)).toContain("approved_by");
     expect(after.map((c) => c.name)).toContain("approved_at_ms");
   });
 
-  it("grandfathers pre-0049 plan rows as approved (owner states today's monthly prices are approved)", async () => {
+  it("defaults newly inserted plan rows to proposed unless approved, and round-trips through D1SubscriptionAdapter", async () => {
     const mock = new MockD1Database();
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(commercialDb);
     const db = createD1SubscriptionDb(mock as unknown as D1Database);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS,
-      MIGRATION_0014_BILLING,
-      MIGRATION_0041_PLAN_TRIAL_DAYS,
-    ]);
     mock.sqlite
       .prepare(
-        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, active, created_at_ms, updated_at_ms)
-         VALUES ('legacy-monthly', 'Legacy Monthly', 49.99, 30, 10, NULL, 1, ?, ?)`,
+        `INSERT OR IGNORE INTO agent_products (id, kind, name, created_at_ms) VALUES ('prod-sub-legacy-monthly', 'subscription', 'Legacy Monthly', ?)`,
       )
-      .run(NOW, NOW);
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0049_PLAN_PRICE_APPROVAL]);
-    // Issue #3289: the adapter's SELECT now reads the 0058
-    // version columns, so 0058 (+ its prerequisites) must be
-    // applied before the adapter read. The legacy row is
-    // backfilled as v1 of its name-derived product, approval
-    // preserved.
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0009_JOURNAL,
-      MIGRATION_0011_PRICE_CATALOGUE,
-      MIGRATION_0012_NATIVE_LEDGER,
-      MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-      MIGRATION_0058_PRODUCT_VERSIONS,
-    ]);
+      .run(NOW);
+    mock.sqlite
+      .prepare(
+        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, approval_status, active, created_at_ms, updated_at_ms, product_id, segment, version, effective_from_ms, billing_period)
+         VALUES ('legacy-monthly', 'Legacy Monthly', 49.99, 30, 10, NULL, 'approved', 1, ?, ?, 'prod-sub-legacy-monthly', 'default', 1, ?, 'monthly')`,
+      )
+      .run(NOW, NOW, NOW);
     const subs = new D1SubscriptionAdapter(db);
     const legacy = await subs.getPlan("legacy-monthly");
     expect(legacy?.approvalStatus).toBe("approved");

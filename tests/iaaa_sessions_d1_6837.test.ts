@@ -47,10 +47,11 @@ import {
   ensureIaaaSessionsSchema,
 } from "../src/data/d1SessionAdapter";
 import {
-  MIGRATION_0096_IAAA_SESSIONS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaIdentityAliases,
   iaaaIdentityBindings,
@@ -215,11 +216,10 @@ describe("sessions family on D1 (#6837)", () => {
       "totalLogins",
       "totalSessions",
     ]);
-    expect(MIGRATION_0096_IAAA_SESSIONS.version).toBe(96);
-    // applyMigrations records the version exactly once.
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0096_IAAA_SESSIONS,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("iaaa_sessions")).toContain("iaaa_sessions");
+    // applyMigrations records the migration hashes exactly once.
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 

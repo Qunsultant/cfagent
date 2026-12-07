@@ -21,15 +21,7 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0046_JOB_PIPELINE,
-  MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID,
-  MIGRATION_0065_JOB_PIPELINE_RUN_ASYNC_JOB_ID,
-  MIGRATION_0067_JOB_PIPELINE_RUN_WORKFLOW_INSTANCE_ID,
-  MIGRATION_0071_JOB_PIPELINE_RUN_KIND,
   type MigrationDb,
-  MIGRATION_0074_JOB_PIPELINE_DEFINITION_VERSIONS,
-  MIGRATION_0075_JOB_INSTANCE_DEFINITION_VERSION,
-  MIGRATION_0090_JOB_INSTANCE_RUN_PROVENANCE,
 } from "./migrationRunner";
 import {
   jobPipelineArtifactId,
@@ -62,16 +54,7 @@ export function createD1JobPipelineDb(d1: D1Database): JobPipelineDb {
 
 /** Idempotent schema-ensure: applies migrations 0046 + 0061 + 0065 + 0067 + 0071 if unapplied. */
 export async function ensureJobPipelineSchema(db: JobPipelineDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0046_JOB_PIPELINE,
-    MIGRATION_0061_JOB_PIPELINE_RUN_SCHEDULE_ID,
-    MIGRATION_0065_JOB_PIPELINE_RUN_ASYNC_JOB_ID,
-    MIGRATION_0067_JOB_PIPELINE_RUN_WORKFLOW_INSTANCE_ID,
-    MIGRATION_0071_JOB_PIPELINE_RUN_KIND,
-    MIGRATION_0074_JOB_PIPELINE_DEFINITION_VERSIONS,
-    MIGRATION_0075_JOB_INSTANCE_DEFINITION_VERSION,
-    MIGRATION_0090_JOB_INSTANCE_RUN_PROVENANCE,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
