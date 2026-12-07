@@ -225,7 +225,9 @@ jobs:
             echo "vector-memory index already exists"
           fi
 
-      - name: Apply D1 migrations (pre-deployment)
+      # Deploys ephemeral ai-search-agent-d1-migrator Worker bound to env.AGENT_DB,
+      # applies reconciled/pending D1 DDL pre-deployment, then deletes it (#7331).
+      - name: Apply D1 migrations (pre-deployment via migrator Worker)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}

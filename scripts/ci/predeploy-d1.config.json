@@ -1,0 +1,12 @@
+{
+  "bindingName": "AGENT_DB",
+  "migrationsDir": "src/data/migrations",
+  "migratorWorkerName": "ai-search-agent-d1-migrator",
+  "migratorEntrypoint": "scripts/ci/d1-migrator-worker.mjs",
+  "compatibilityDate": "2026-10-31",
+  "workerBatchSize": 25,
+  "cliChunkSize": 50,
+  "cliMaxChunkChars": 20000,
+  "propagationMaxAttempts": 8,
+  "propagationDelayMs": 2000
+}
