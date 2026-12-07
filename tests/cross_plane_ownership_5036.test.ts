@@ -42,7 +42,7 @@ describe("#5036 cross-plane table ownership", () => {
     expect(DUAL_HOMED_JOB_TABLES).toHaveLength(8);
     for (const table of DUAL_HOMED_JOB_TABLES) {
       expect(d1Cat).toContain(table);
-      expect(doCat).toContain(table);
+      expect(doCat).not.toContain(`schema.do.${table}.create_table`);
     }
   });
 });

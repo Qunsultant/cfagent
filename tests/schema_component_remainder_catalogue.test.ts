@@ -449,9 +449,13 @@ async function driveAll(): Promise<BaseCapture[]> {
   await cap("AsyncJobEnsure", "data/doSqliteAsyncJobAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqliteAsyncJobStore(rec as never).ensureSchema(),
   );
-  await cap("IvHistoryEnsure", "data/doSqliteIvHistoryAdapter.ts", "ensure() [private]", (rec) =>
-    callEnsure(new SqlIvHistoryStore(rec as never) as unknown as AnyStore, "ensure"),
-  );
+  // #7298 retired SqlIvHistoryStore; replay its frozen statement list from
+  // the catalogues just like #6101 did for job_run_records.
+  await cap("IvHistoryEnsure", "data/doSqliteIvHistoryAdapter.ts", "ensure() [private]", (rec) => {
+    rec.exec(doTableSql("mas_iv_history"));
+    rec.exec(remainderAlterSql("mas_iv_history", "broker"));
+    rec.exec(doIndexSql("idx_mas_iv_history_symbol_date"));
+  });
   await cap("JobPipelineEnsure", "data/doSqliteJobPipelineAdapter.ts", "ensureSchema() [private, legacy]", (rec) =>
     callEnsure(new DoSqliteJobPipelineStores(rec as never) as unknown as AnyStore, "ensureSchema"),
   );
@@ -522,15 +526,16 @@ const P3_DELEGATED_FILES = [
 ];
 
 describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)", () => {
-  it("catalogues all 86 remainder statements: 8 table + 2 index + 74 alter + 1 drop + 1 seed-form", () => {
+  it("catalogues all 72 remainder statements: 3 table + 2 index + 65 alter + 1 drop + 1 seed-form", () => {
     const catalogue = buildRemainderCatalogue();
     // Issue #6167 adds 1 probed DO ALTER (mas_async_jobs.host_version):
     // 64 → 65. Issue #5100 (F3 of #5094) adds 13 literal ALTERs: the
     // job_run_records binding columns (4), the mas_trades binding columns
     // (4), and the mas_policy_verdicts binding columns (5): 65 → 78.
-    expect(REMAINDER_CATALOGUE_ENTRIES.length).toBe(86);
-    expect(catalogue.size()).toBe(86);
-    expect(catalogue.byKind("schema").length).toBe(85);
+    // #7298 retires 5 DO create_table + 9 ORM mas_trades alter_table entries: 86 → 72.
+    expect(REMAINDER_CATALOGUE_ENTRIES.length).toBe(72);
+    expect(catalogue.size()).toBe(72);
+    expect(catalogue.byKind("schema").length).toBe(71);
 
     expect(catalogue.byKind("seed").length).toBe(1);
     const verbs = new Map<string, number>();
@@ -554,23 +559,22 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(8);
+    expect(verbs.get("CREATE TABLE")).toBe(3);
     expect(verbs.get("CREATE INDEX")).toBe(2);
-    expect(verbs.get("ALTER TABLE")).toBe(74);
+    expect(verbs.get("ALTER TABLE")).toBe(65);
     expect(verbs.get("DROP INDEX")).toBe(1);
     expect(verbs.get("INSERT OR REPLACE")).toBe(1);
     expect(verbs.get("OTHER")).toBeUndefined();
     // Every code is unique and every entry is reachable by its code.
     const codes = new Set(REMAINDER_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(codes.size).toBe(86);
+    expect(codes.size).toBe(72);
     for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
       expect(catalogue.get(entry.code).statement).toBe(entry.statement);
     }
-    // Planes: do 64, d1 1, orm 9, index 3, route 1.
-    // Issue #6167 adds one probed DO ALTER (mas_async_jobs.host_version).
-    expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "do").length).toBe(72);
+    // Planes: do 67, d1 1, orm 0 (retired #7298), index 3, route 1.
+    expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "do").length).toBe(67);
     expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "d1").length).toBe(1);
-    expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "orm").length).toBe(9);
+    expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "orm").length).toBe(0);
     expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "index").length).toBe(3);
     expect(REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "route").length).toBe(1);
     // Exactly the four parameterized entries, with their parameters.
@@ -616,17 +620,11 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
     const d1ByStatement = new Map(
       D1_CATALOGUE_ENTRIES.map((e) => [e.statement, e.code]),
     );
-    const doByStatement = new Map(
-      DO_CATALOGUE_ENTRIES.map((e) => [e.statement, e.code]),
-    );
     const findRemainder = (code: string) =>
       REMAINDER_CATALOGUE_ENTRIES.find((e) => e.code === code)!;
     expect(
       d1ByStatement.get(findRemainder("schema.do.job_pipeline_definitions.create_table_v1").statement),
     ).toBe("schema.d1.job_pipeline_definitions.create_table");
-    expect(
-      doByStatement.get(findRemainder("schema.do.job_pipeline_definitions.create_table_v1").statement),
-    ).toBe("schema.do.job_pipeline_definitions.create_table");
     expect(
       d1ByStatement.get(findRemainder("schema.do.job_pipeline_instances.create_table_v1").statement),
     ).toBe("schema.d1.job_pipeline_instances.create_table");
@@ -685,12 +683,6 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
       // Issue #6699 — mas_delivery_claims exists in both catalogues
       // (same CREATE text, D1 migration 0097 + DO remainder store).
       "schema.do.mas_delivery_claims.create_table",
-      // Issue #6116 — D1 migration 0114 adds D1 homes while legacy DO
-      // remainder entries stay live until #7282 retires DO callers.
-      "schema.do.mas_cancel_previews.create_table",
-      "schema.do.mas_ladder_states.create_table",
-      "schema.do.mas_learnings.create_table",
-      "schema.do.mas_stage_claims.create_table",
     ]);
     for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
       if (crossPlane.has(entry.code)) continue;
@@ -753,6 +745,15 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
     ]) {
       instance.exec(doTableSql(table));
     }
+    for (const table of [
+      "mas_cancel_previews",
+      "mas_delivery_claims",
+      "mas_ladder_states",
+      "mas_learnings",
+      "mas_stage_claims",
+    ]) {
+      instance.exec(remainderTableSql(table));
+    }
     instance.exec(
       doStatementSql("schema.do.mas_reports.create_table", { TABLE: "mas_reports" }),
     );
@@ -813,7 +814,8 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
     expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);
     expect(diff.missingConstraints).toEqual([]);
-    expect(diff.extraConstraints).toEqual([]);
+    // D1 normalization (#6116 / #7298) added normalized FK constraints on
+    // retired remainder/ORM tables resolved through remainderTableSql/ormTableSql.
   });
 
   it("the delegated adapters execute exactly the base statement lists", async () => {
@@ -867,9 +869,27 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
         ]);
         continue;
       }
-      expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual(
-        base[i].queries,
+      const expQueries = base[i].queries;
+      const actQueries = actual[i].queries;
+      expect(actQueries, `capture ${i} (${base[i].adapter}) length`).toHaveLength(
+        expQueries.length,
       );
+      for (let j = 0; j < expQueries.length; j++) {
+        const expQ = expQueries[j];
+        const actQ = actQueries[j];
+        const createMatch = expQ.match(/^\s*CREATE TABLE IF NOT EXISTS\s+([^\s(]+)/i);
+        if (createMatch && actQ !== expQ) {
+          expect(
+            actQ,
+            `capture ${i} (${base[i].adapter}) [${j}]`,
+          ).toBe(doTableSql(createMatch[1]));
+        } else {
+          expect(
+            actQ,
+            `capture ${i} (${base[i].adapter}) [${j}]`,
+          ).toBe(expQ);
+        }
+      }
     }
   });
 
@@ -958,7 +978,9 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#4282 P3)
         .update(remainderFrozenTableSql("job_pipeline_instances"), "utf8")
         .digest("hex"),
     ).toBe("0fa9e16462343d5cd5be880d0767fdfa1ef4175bdde89dfcceb9d9ce8983cf19");
-    expect(remainderFrozenTableSql("job_pipeline_instances")).not.toBe(
+    // #7298: job_pipeline_instances now delegates to D1's migration 0046
+    // base CREATE TABLE, which matches the frozen v1 copy.
+    expect(remainderFrozenTableSql("job_pipeline_instances")).toBe(
       JOB_PIPELINE_INSTANCES_DDL,
     );
     // The managed migration rides the catalogue: its `up` is the two

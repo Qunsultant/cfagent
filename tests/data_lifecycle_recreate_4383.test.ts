@@ -457,8 +457,9 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — 17 ORM steps leave the D1
     // selection (11 creates + 6 indexes): 547 → 530.
-    // #6116 adds migration 0114 (DO→D1 table definitions).
-    expect(body.d1.selected).toHaveLength(595);
+    // #6116 adds migration 0114; #7298 adds migration 0115 and moves
+    // DO indexes + reconciliation ALTERs onto the D1 leg: 595 → 645.
+    expect(body.d1.selected).toHaveLength(645);
     // #6503's 0092 adds 8 skipped D1 steps on this world: the 6
     // seeds (their table's creation is not selected), the table
     // creation itself (the stub table exists), and the retired
@@ -476,8 +477,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the 27 ORM steps skipped on a
     // fresh D1 store leave this world's skipped set too: 73 → 46.
-    // #6116 adds 65 D1 CREATEs (none already present once ORM is excluded).
-    expect(body.d1.skipped).toHaveLength(46);
+    // #6116 adds 65 D1 CREATEs; #7298 moves 69 redundant DO ALTERs to skipped: 46 → 115.
+    expect(body.d1.skipped).toHaveLength(115);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -488,19 +489,9 @@ describe("recreate, tenant scope (#4383)", () => {
       // #7284 (owner correction): the ORM catalogue is excluded from
       // the recreate plan entirely — the DO leg does not gain its
       // steps, so the count stays 142.
-      expect(inst.selected).toHaveLength(142);
-      // Issue #4623 adds one probed DO statement (mas_async_jobs.tenant_id).
-      // Issue #3185 adds one probed DO statement (usage_events.tenant_id):
-      // the fresh CREATE TABLE already carries the column, so the ALTER
-      // is probed-and-skipped: 36 → 37.
-      // Issue #5100 (F3 of #5094) adds 9 probed DO statements (4
-      // job_run_records + 5 mas_policy_verdicts literal ALTERs): the
-      // fresh CREATE TABLEs already carry the binding columns, so the
-      // ALTERs are probed-and-skipped: 37 → 46.
-      // #7284 (owner correction): the ORM catalogue is excluded from
-      // the recreate plan entirely — the DO leg does not gain its
-      // steps, so the count stays 53.
-      expect(inst.skipped).toHaveLength(53);
+      // #7298 moved all DO tables/indexes/ALTERs to D1, retiring DO legs to 0 steps.
+      expect(inst.selected).toHaveLength(0);
+      expect(inst.skipped).toHaveLength(0);
     }
     expect(body.uncreatableLayers).toHaveLength(5);
     // Nothing executed: the D1 store and the member instances are
@@ -630,34 +621,33 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — 17 ORM steps leave the D1
     // execution (11 creates + 6 indexes): 547 → 530.
-    // #6116 adds migration 0114 (DO→D1 table definitions).
-    expect(body.d1.report.executed).toHaveLength(595);
+    // #6116 adds migration 0114; #7298 adds migration 0115 and moves
+    // DO indexes + reconciliation ALTERs onto the D1 leg: 595 → 645.
+    expect(body.d1.report.executed).toHaveLength(645);
     expect(body.d1.verification.ok).toBe(true);
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
       expect(inst.report.outcome).toBe("succeeded");
-      // #4767 adds migrations 0071/0072 (4 remainder ALTERs): 132 → 136.
-      // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
-      // Issue #6167 adds one probed DO ALTER (mas_async_jobs.host_version):
-      // 140 → 141.
-      // #7284 (owner correction): the ORM catalogue is excluded from
-      // the recreate plan entirely — the DO leg does not gain its
-      // steps, so the count stays 142.
-      expect(inst.report.executed).toHaveLength(142);
+      // #7298 moved DO tables/indexes/ALTERs to D1, retiring DO legs to 0 steps.
+      expect(inst.report.executed).toHaveLength(0);
       expect(inst.verification.ok).toBe(true);
     }
     expect(body.uncreatableLayers).toHaveLength(5);
-    // #7284 + #6116: the D1 leg runs in chunks of 50 now, so the 595-step
-    // leg takes 12 batches, not 1.
-    expect(world.d1.batchCalls).toBe(12);
+    // #7284 + #6116 + #7298: the D1 leg runs in chunks of 50 now, so the 645-step
+    // leg takes 13 batches.
+    expect(world.d1.batchCalls).toBe(13);
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
+    expect(tableExists(world.d1.sqlite, "mas_reports")).toBe(true);
     // Tenant scope touches only the tenant's member instances
     // (alice, bob) — the operator's own instance is not a member
-    // and is left alone.
-    for (const login of [ALICE, BOB]) {
-      expect(tableExists(world.instances.get(login)!.db, "mas_reports")).toBe(true);
+    // and is left alone. With #7298 retiring DO application tables
+    // to D1, neither instance creates mas_reports locally.
+    expect(body.instances.map((inst: any) => inst.login).sort()).toEqual(
+      [ALICE, BOB].sort(),
+    );
+    for (const login of [ALICE, BOB, OP]) {
+      expect(tableExists(world.instances.get(login)!.db, "mas_reports")).toBe(false);
     }
-    expect(tableExists(world.instances.get(OP)!.db, "mas_reports")).toBe(false);
     // Audit AFTER the writes, through the funnel.
     // #6180 — three funnel calls, in order: the preview's
     // legacy-fallback audit, the confirm gate's legacy-fallback
@@ -734,8 +724,8 @@ describe("recreate, tenant scope (#4383)", () => {
     }
     // The second run's D1 leg selects zero steps, so no batch is
     // sent at all (the aspect only calls batch() when the unit
-    // buffered statements) — batchCalls stays at the first run's 12.
-    expect(world.d1.batchCalls).toBe(12);
+    // buffered statements) — batchCalls stays at the first run's 13.
+    expect(world.d1.batchCalls).toBe(13);
   });
 
   it("a failed D1 batch yields a truthful partial report and a safe re-run", async () => {

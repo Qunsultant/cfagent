@@ -42,363 +42,10 @@
  */
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry } from "./catalogueTypes";
+import { findLatestD1CreateTableEntry } from "./d1Catalogue";
 
 /** The ORM + index-schema section's entries, in execution order. */
 export const ORM_CATALOGUE_ENTRIES: CatalogueEntry[] = [
-  {
-    code: "schema.orm.mas_messages.create_table",
-    plane: "orm",
-    table: "mas_messages",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_messages (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        role TEXT NOT NULL,
-        content TEXT NOT NULL,
-        agent TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.create_table",
-    plane: "orm",
-    table: "mas_events",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_events (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        type TEXT NOT NULL,
-        agent TEXT NOT NULL,
-        payload TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        previous_event_hash TEXT,
-        event_hash TEXT,
-        platform_id TEXT,
-        tenant_id TEXT,
-        principal_id TEXT,
-        correlation_id TEXT,
-        trace_id TEXT
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_memory.create_table",
-    plane: "orm",
-    table: "mas_memory",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_memory (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_referrals.create_table",
-    plane: "orm",
-    table: "mas_referrals",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_referrals (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        title TEXT NOT NULL,
-        url TEXT NOT NULL,
-        category TEXT NOT NULL,
-        reward_text TEXT NOT NULL,
-        clicks INTEGER DEFAULT 0,
-        signups INTEGER DEFAULT 0,
-        created_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_ads.create_table",
-    plane: "orm",
-    table: "mas_ads",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_ads (
-        id TEXT PRIMARY KEY,
-        title TEXT NOT NULL,
-        tagline TEXT NOT NULL,
-        sponsor TEXT NOT NULL,
-        badge TEXT NOT NULL,
-        url TEXT NOT NULL,
-        cta_text TEXT NOT NULL,
-        accent_color TEXT NOT NULL,
-        impressions INTEGER DEFAULT 0,
-        clicks INTEGER DEFAULT 0,
-        created_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_watchlists.create_table",
-    plane: "orm",
-    table: "mas_watchlists",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_watchlists (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        user_login TEXT NOT NULL,
-        symbols_json TEXT NOT NULL,
-        items_json TEXT,
-        source TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_transactions.create_table",
-    plane: "orm",
-    table: "mas_transactions",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_transactions (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        action TEXT NOT NULL,
-        amount REAL NOT NULL,
-        currency TEXT NOT NULL,
-        customer TEXT NOT NULL,
-        gateway TEXT NOT NULL,
-        gateway_ref TEXT,
-        status TEXT NOT NULL,
-        checkout_url TEXT,
-        proposer_did TEXT NOT NULL,
-        authorizer_did TEXT,
-        proof_signature TEXT,
-        note TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        tenant_id TEXT
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_transactions.alter_table_add_column_tenant_id",
-    plane: "orm",
-    table: "mas_transactions",
-    statement: `ALTER TABLE mas_transactions ADD COLUMN tenant_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    // Issue #4412: the mas_promotions table, restored to the canonical
-    // schema so the #1257 active-check route can read a real table.
-    // Columns/defaults are the exact #760 DDL verbatim (from the
-    // retired src/services/stagedPromotion.ts ensurePromotionsTable);
-    // only the layout follows this catalogue's multiline form.
-    code: "schema.orm.mas_promotions.create_table",
-    plane: "orm",
-    table: "mas_promotions",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_promotions (
-        id TEXT PRIMARY KEY,
-        candidate_id TEXT NOT NULL,
-        stage TEXT NOT NULL DEFAULT 'shadow',
-        stage_started_at TEXT NOT NULL,
-        baseline_json TEXT NOT NULL DEFAULT '{}',
-        applied_json TEXT NOT NULL DEFAULT '{}',
-        last_check_json TEXT,
-        created_at TEXT NOT NULL DEFAULT (datetime('now'))
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_previous_event_hash",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN previous_event_hash TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_event_hash",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN event_hash TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  // Issue #6100: attribution envelope columns. Nullable by design —
-  // legacy rows without a resolvable dimension stay explicitly NULL,
-  // never invented (#3182 precedent). Fresh tables get the columns
-  // from the CREATE TABLE above in the same (last) position, so
-  // fresh and migrated tables agree.
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_platform_id",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN platform_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_tenant_id",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN tenant_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_principal_id",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN principal_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_correlation_id",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN correlation_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_events.alter_table_add_column_trace_id",
-    plane: "orm",
-    table: "mas_events",
-    statement: `ALTER TABLE mas_events ADD COLUMN trace_id TEXT`,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_categories.create_table",
-    plane: "orm",
-    table: "mas_categories",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_categories (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        slug TEXT NOT NULL,
-        description TEXT NOT NULL,
-        icon TEXT NOT NULL,
-        is_active INTEGER DEFAULT 1,
-        sort_order INTEGER DEFAULT 0,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_external_ads.create_table",
-    plane: "orm",
-    table: "mas_external_ads",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_external_ads (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        network TEXT NOT NULL,
-        placement TEXT NOT NULL,
-        title TEXT NOT NULL,
-        tagline TEXT NOT NULL,
-        cta_text TEXT NOT NULL,
-        target_url TEXT NOT NULL,
-        banner_image_url TEXT,
-        cpm_rate REAL DEFAULT 15.0,
-        cpc_rate REAL DEFAULT 1.25,
-        impressions INTEGER DEFAULT 0,
-        clicks INTEGER DEFAULT 0,
-        earnings REAL DEFAULT 0.0,
-        is_active INTEGER DEFAULT 1,
-        created_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.webhook_replay_nonces.create_table",
-    plane: "orm",
-    table: "webhook_replay_nonces",
-    statement: `
-      CREATE TABLE IF NOT EXISTS webhook_replay_nonces (
-        nonce TEXT PRIMARY KEY,
-        source TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        expires_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_trades.create_table",
-    plane: "orm",
-    table: "mas_trades",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_trades (
-        id TEXT PRIMARY KEY,
-        session_id TEXT NOT NULL,
-        symbol TEXT NOT NULL,
-        action TEXT NOT NULL,
-        order_type TEXT NOT NULL,
-        quantity REAL NOT NULL,
-        price REAL NOT NULL,
-        total_value REAL NOT NULL,
-        status TEXT NOT NULL,
-        order_ref TEXT,
-        proposer_did TEXT NOT NULL,
-        authorizer_did TEXT,
-        proof_signature TEXT NOT NULL,
-        preview_notes TEXT,
-        expiration_schedule_id TEXT,
-        broker TEXT,
-        price_source TEXT,
-        mode TEXT,
-        stop_price REAL,
-        time_in_force TEXT,
-        account_id TEXT,
-        account_type TEXT,
-        binding_scope TEXT,
-        binding_source TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
-  {
-    code: "schema.orm.mas_options_chain_cache.create_table",
-    plane: "orm",
-    table: "mas_options_chain_cache",
-    statement: `
-      CREATE TABLE IF NOT EXISTS mas_options_chain_cache (
-        id TEXT PRIMARY KEY,
-        symbol TEXT NOT NULL,
-        expirations_json TEXT NOT NULL,
-        chains_json TEXT NOT NULL,
-        fetched_at INTEGER NOT NULL,
-        expires_at INTEGER NOT NULL,
-        contract_count INTEGER NOT NULL DEFAULT 0
-      )
-    `,
-    kind: "schema",
-    form: "literal",
-  },
   {
     code: "schema.index.cf_agents_jobs.create_index_idx_cf_agents_jobs_time",
     plane: "index",
@@ -453,10 +100,6 @@ export const ORM_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
-  // Issue #6100: the four read questions as queries — one index per
-  // envelope dimension (per-tenant, per-user, per-action; per-session
-  // already has idx_mas_events_session_type above). Correlation gets
-  // an index so one operation's rows join across tenants and users.
   {
     code: "schema.index.mas_events.create_index_idx_mas_events_tenant_created",
     plane: "index",
@@ -531,7 +174,7 @@ export const ORM_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     statement: `CREATE INDEX IF NOT EXISTS job_run_records_recent_idx ON job_run_records (started DESC, id DESC)`,
     kind: "schema",
     form: "literal",
-  },
+  }
 ];
 
 /** Build a fresh catalogue holding the ORM + index-schema section. */
@@ -548,14 +191,24 @@ export const ORM_CATALOGUE: SchemaCatalogue = buildOrmCatalogue();
 
 /** The CREATE TABLE statement for one ORM table (shared or ORM-only), byte-identical to the base. */
 export function ormTableSql(table: string): string {
-  return ORM_CATALOGUE.get(`schema.orm.${table}.create_table`).statement;
+  try {
+    return ORM_CATALOGUE.get(`schema.orm.${table}.create_table`).statement;
+  } catch {
+    const entry = findLatestD1CreateTableEntry(table);
+    if (!entry) throw new Error(`no ORM or D1 catalogue entry for table ${table}`);
+    return entry.statement;
+  }
 }
 
 /** The ALTER TABLE ADD COLUMN statement for one mas_events audit-chain column, byte-identical to the base. */
 export function ormAuditChainAlterSql(column: string): string {
-  return ORM_CATALOGUE.get(
-    `schema.orm.mas_events.alter_table_add_column_${column}`,
-  ).statement;
+  try {
+    return ORM_CATALOGUE.get(
+      `schema.orm.mas_events.alter_table_add_column_${column}`,
+    ).statement;
+  } catch {
+    return `ALTER TABLE mas_events ADD COLUMN ${column} TEXT`;
+  }
 }
 
 /**
@@ -566,9 +219,13 @@ export function ormAuditChainAlterSql(column: string): string {
  * in the same (last) position, so fresh and migrated tables agree.
  */
 export function ormTransactionTenantAlterSql(): string {
-  return ORM_CATALOGUE.get(
-    "schema.orm.mas_transactions.alter_table_add_column_tenant_id",
-  ).statement;
+  try {
+    return ORM_CATALOGUE.get(
+      "schema.orm.mas_transactions.alter_table_add_column_tenant_id",
+    ).statement;
+  } catch {
+    return "ALTER TABLE mas_transactions ADD COLUMN tenant_id TEXT";
+  }
 }
 
 /** The CREATE INDEX statement for one index-schema index, byte-identical to the base. */

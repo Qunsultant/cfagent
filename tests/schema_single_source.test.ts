@@ -247,11 +247,10 @@ describe("issue #782: single-source shared mas_* schema", () => {
     // #6102 (disclosed pin update): migration 0089 gives mas_events a
     // D1 home — its CREATE TABLE now also lives in d1Catalogue.ts
     // (the table's new D1 home), while the frozen DO DDL stays in
-    // ormCatalogue.ts. Two files, not one; any third file still fails
-    // the pin, so the single-source guard still holds.
+    // #7298 retires shared-table CREATEs from ormCatalogue.ts;
+    // d1Catalogue.ts is now the single home in src/.
     expect(offenders).toEqual([
       "data/schemaComponent/d1Catalogue.ts",
-      "data/schemaComponent/ormCatalogue.ts",
     ]);
   });
 
