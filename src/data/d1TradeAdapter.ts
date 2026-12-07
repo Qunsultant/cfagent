@@ -59,10 +59,6 @@ import {
 } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masTrades } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { TradeRecord } from "../types";
 import type {
   RepositoryQueryOptions,
@@ -80,7 +76,8 @@ export function createD1TradeDb(d1: D1Database) {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureTradeSchema(db: TradeDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type TradeRow = typeof masTrades.$inferSelect;

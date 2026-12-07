@@ -36,6 +36,7 @@
  *    (via listRawEntries + activeSessionsForUser), not the DO.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableColumns } from "drizzle-orm";
 import {
@@ -105,6 +106,9 @@ function memoryKv(): KvLike {
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

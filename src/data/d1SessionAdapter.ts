@@ -54,10 +54,6 @@ import {
   iaaaSessions,
   iaaaUserLoginCounts,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { SESSION_LIMITS } from "../config/sessionLimits";
 import {
   createD1MembershipDb,
@@ -111,7 +107,8 @@ export function createD1SessionDb(d1: D1Database): IaaaSessionsDb {
 export async function ensureIaaaSessionsSchema(
   db: IaaaSessionsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 const SESSION_ID_PATTERN =

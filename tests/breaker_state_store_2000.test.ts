@@ -8,6 +8,7 @@
  * adapter, not a test difference.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createD1BreakerStateStoreDb, D1BreakerStateStoreAdapter, ensureBreakerStateSchema } from "../src/data/d1BreakerStateStoreAdapter";
 import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
@@ -20,6 +21,9 @@ import type { BreakerPersistedState, BreakerStateStore } from "../src/breakers/b
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 1). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -153,7 +157,7 @@ describe("breaker state store port contract (#2000 slice 2)", () => {
   });
 
   it("migration 0034 applies via the shared runner and is last", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1BreakerStateStoreDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([1, 2]);

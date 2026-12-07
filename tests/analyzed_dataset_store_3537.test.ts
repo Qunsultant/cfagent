@@ -18,6 +18,7 @@
  *    surface reports not-configured, never invents a store).
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableColumns } from "drizzle-orm";
 import {
@@ -48,6 +49,9 @@ import type { SqlStorage } from "../src/orm";
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -290,14 +294,14 @@ describe("analyzed-dataset store conformance (#3537)", () => {
     expect((await store.latest(JOB))?.run.runId).toBe("run-1");
   });
 
-  it("job_analyzed_datasets is externalized and the D1 ensure applies it", async () => {
+  it("job_analyzed_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
     expect(externalTableSql("job_analyzed_datasets")).toContain("job_analyzed_datasets");
     const mock = new MockD1Database();
     const applied = await ensureAnalyzedDatasetSchema(
       createD1AnalyzedDatasetDb(mock as unknown as D1Database),
     );
-    expect(applied.length).toBeGreaterThan(0);
+    expect(applied).toEqual([]);
   });
 
   it("the composition root returns null without AGENT_DB", () => {
@@ -311,7 +315,7 @@ describe("analyzed-dataset store conformance (#3537)", () => {
 
 describe("schema ↔ migration agreement (the foundation drift pin)", () => {
   it("the Drizzle mapping and migration 0052 declare the same columns", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     await applyMigrations(
       createD1AnalyzedDatasetDb(mock as unknown as D1Database) as unknown as MigrationDb,
     );

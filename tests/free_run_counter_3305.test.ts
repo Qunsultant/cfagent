@@ -14,6 +14,7 @@
  * explicitly for exactly that reason.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import {
@@ -44,6 +45,9 @@ const DEC_1 = Date.UTC(2026, 11, 1, 0, 0, 0);
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -229,9 +233,9 @@ describe("free-run counter: no allowance configured (fail-closed)", () => {
 
 describe("free-run counter: D1 ensure", () => {
   it("creates both tables and seeds allowances without overwriting an operator edit", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1FreeRunCounterDb(mock as unknown as D1Database);
-    await ensureFreeRunCounterSchema(db);
+    await applyMigrations(db as unknown as MigrationDb);
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'agent_free_run%'")
       .all() as Array<{ name: string }>;
@@ -242,7 +246,6 @@ describe("free-run counter: D1 ensure", () => {
     await counter.setAllowance({ family: "goal", runs: 25 });
     await ensureFreeRunCounterSchema(db);
     expect(await counter.getAllowance("goal")).toBe(25);
-    // The ensure applies migrations 0043+0044 through the shared runner.
     await applyMigrations(db as unknown as MigrationDb);
   });
 });

@@ -369,8 +369,9 @@ async function driveAll(): Promise<BaseCapture[]> {
   );
   {
     const fake = new FakeD1();
-    const store = new D1FeedDatasetStore(createD1FeedDatasetDb(fake as never));
-    await (store as unknown as { ensureTable: () => Promise<void> }).ensureTable();
+    // #7331 removed runtime ensureTable() from D1FeedDatasetStore; pre-deploy migrations own D1 DDL.
+    const _store = new D1FeedDatasetStore(createD1FeedDatasetDb(fake as never));
+    void _store;
     captures.push({
       adapter: "D1FeedDatasetEnsure",
       file: "data/d1FeedDatasetAdapter.ts",
@@ -688,22 +689,24 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
       expect(actual[i].adapter, `capture ${i} adapter`).toBe(base[i].adapter);
       expect(actual[i].file, `capture ${i} file`).toBe(base[i].file);
       expect(actual[i].trigger, `capture ${i} trigger`).toBe(base[i].trigger);
-      if (base[i].adapter === "D1ResourceRollupEnsure") {
-        expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual([
-          d1TableSql("resource_daily_rollups"),
-          d1TableSql("resource_alert_state"),
-          d1TableSql("resource_comparison_reports"),
-        ]);
+      if (
+        base[i].adapter === "D1FeedDatasetEnsure" ||
+        base[i].adapter === "D1QuoteSourceEnsure" ||
+        base[i].adapter === "D1ResourceRollupEnsure"
+      ) {
+        // #7331: runtime D1 schema-ensure methods emit zero runtime DDL (pre-deploy migrations own D1 DDL).
+        expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual([]);
         continue;
       }
       if (base[i].adapter === "D1IndexListStore") {
-        expect(actual[i].queries.length).toBeGreaterThanOrEqual(3);
-        expect(actual[i].queries[0]).toBe(doTableSql("mas_index_lists"));
+        // #7331: runtime D1 store emits zero CREATE TABLE/INDEX DDL; DML only.
+        expect(actual[i].queries.filter((q) => /^\s*CREATE\b/i.test(q))).toEqual([]);
+        expect(actual[i].queries.length).toBeGreaterThanOrEqual(1);
         continue;
       }
       if (base[i].adapter === "D1ResourceUsageRecord") {
+        // #7331: runtime D1 resource usage emits zero CREATE TABLE DDL; insert DML only.
         expect(actual[i].queries, `capture ${i} (${base[i].adapter})`).toEqual([
-          d1TableSql("resource_sql_ops"),
           'insert into "resource_sql_ops" ("ts_ms", "ns", "op", "rows_read", "rows_written", "caller", "trigger", "statement", "tenant_id", "run_id", "session_ref") values (null, null, null, null, null, ?, ?, ?, ?, ?, ?)',
         ]);
         continue;

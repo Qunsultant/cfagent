@@ -19,6 +19,7 @@
  * not the blocked composition.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -76,6 +77,9 @@ class FakeD1Statement {
 
 class FakeD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string): FakeD1Statement {
     return new FakeD1Statement(this.sqlite, sql);
   }

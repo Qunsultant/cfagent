@@ -25,6 +25,7 @@
  * that is test setup, not a live price approval.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -54,6 +55,9 @@ const PREMIUM_FAMILIES = ["options-scan", "market-research", "stock-signals"] as
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

@@ -23,10 +23,6 @@ import {
   agentUserProfiles,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertCodeRuns,
   assertReferralCodeAttributionMode,
   assertReferralCodeIssuer,
@@ -97,7 +93,7 @@ export async function ensureReferralCodeSchema(db: ReferralCodeDb): Promise<numb
   // 0001–0105 shape. The old subset list is replaced by
   // ALL_MIGRATIONS (the chain-schedule and telemetry ensures
   // already do this); _migrations gating keeps it idempotent.
-  return applyMigrations(db as unknown as MigrationDb);
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRule(row: typeof agentReferralCodeRules.$inferSelect): ReferralCodeRule {

@@ -19,6 +19,7 @@
  *    now on exist.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
@@ -40,6 +41,9 @@ import type { SynthesizedSchedule } from "../src/agentic/jobSynthesis";
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -125,7 +129,7 @@ function record(
 
 describe("synthesized-records source home (#7167)", () => {
   it("migration 0107 creates the table and both indexes", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1SynthesizedSourceDb(mock as any);
     const applied = await applyMigrations(db as any);
     expect(applied).toEqual([1, 2]);

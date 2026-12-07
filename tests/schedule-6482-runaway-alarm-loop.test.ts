@@ -42,6 +42,7 @@
  *   (floor refusal); updating a paused schedule keeps it paused.
  */
 import { describe, it, expect, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
@@ -186,6 +187,9 @@ class SqliteTestStorage {
  */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

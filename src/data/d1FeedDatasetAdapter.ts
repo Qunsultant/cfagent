@@ -18,7 +18,7 @@
  * through the DML executor. The CREATE stays the DDL
  * catalogue's text, issued via db.run(sql.raw(...)).
  */
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { DataProviderId } from "../trading";
@@ -30,7 +30,6 @@ import type {
 } from "./feedDatasetPorts";
 import { feedDatasetRowCount } from "./feedDatasetPorts";
 import { masFeedDatasets } from "./drizzleSchema";
-import { remainderD1TableSql } from "./schemaComponent/remainderCatalogue";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
@@ -45,8 +44,6 @@ export function createD1FeedDatasetDb(d1: D1Database): FeedDatasetD1Db {
     schema: { masFeedDatasets },
   });
 }
-
-const CREATE_TABLE_SQL = remainderD1TableSql("mas_feed_datasets");
 
 interface ArtifactJsonRow {
   artifact_json: string;
@@ -68,10 +65,6 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
     this.keepPerDataset = options?.keepPerDataset ?? 10;
   }
 
-  private async ensureTable(): Promise<void> {
-    await this.db.run(sql.raw(CREATE_TABLE_SQL));
-  }
-
   async store(input: FeedDatasetStoreInput): Promise<FeedDatasetArtifact> {
     const { nowIso, deferPrune, ...rest } = input;
     const artifact: FeedDatasetArtifact = {
@@ -79,7 +72,6 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
       id: this.idFactory(),
       createdAt: nowIso ?? new Date().toISOString(),
     };
-    await this.ensureTable();
     await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_feed_datasets.insert", {
       values: {
         id: artifact.id,

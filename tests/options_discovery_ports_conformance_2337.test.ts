@@ -35,6 +35,7 @@
  * transactionSync has real BEGIN/COMMIT/ROLLBACK semantics.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -156,6 +157,9 @@ class FlakyTestStorage extends SqliteTestStorage {
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

@@ -29,10 +29,6 @@ import {
   agentProductBundles,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertBundle,
   assertBundleApproverId,
   type BundleEntitlementInput,
@@ -65,7 +61,8 @@ export function createD1ProductBundleDb(d1: D1Database, env?: ForeignKeysEnv): P
 
 /** Idempotent schema-ensure: applies migration 0053 if unapplied. */
 export async function ensureProductBundleSchema(db: ProductBundleDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toBundle(raw: typeof agentProductBundles.$inferSelect): ProductBundleRecord {

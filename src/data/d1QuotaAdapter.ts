@@ -80,10 +80,6 @@ import {
   userRequestQuotaOverrides,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   D1LoginAliasStore,
   createD1SessionDb,
 } from "./d1SessionAdapter";
@@ -125,7 +121,8 @@ export function createD1QuotaDb(d1: D1Database): IaaaQuotasDb {
 export async function ensureIaaaQuotasSchema(
   db: IaaaQuotasDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Row shape (Drizzle select). */

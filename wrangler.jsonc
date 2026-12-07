@@ -86,8 +86,7 @@
       "binding": "AGENT_DB",
       "database_name": "agentdb",
       "database_id": "8d1bebf1-b2c4-4a55-8673-03140afb8023",
-      "migrations_dir": "src/data/migrations",
-      "migrations_table": "__drizzle_migrations"
+      "migrations_dir": "src/data/migrations"
     }
   ],
   // Issue #1743 — Analytics Engine dataset for the observability

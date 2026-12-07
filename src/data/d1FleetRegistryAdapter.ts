@@ -15,10 +15,6 @@ import {
   agentConformanceCells,
   agentFleetRegistry,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   ConformanceCell,
   ConformanceStatus,
@@ -43,7 +39,8 @@ export function createD1FleetRegistryDb(d1: D1Database): FleetRegistryDb {
 export async function ensureFleetRegistrySchema(
   db: FleetRegistryDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toAgent(raw: typeof agentFleetRegistry.$inferSelect): FleetAgentRecord {

@@ -6,11 +6,55 @@
  * a working AGENT_DB without duplicating the mock. Test helper
  * only — never imported by src/.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+
+const MIGRATIONS_DIR = path.resolve(__dirname, "../src/data/migrations");
+const DDL_DIR = path.resolve(__dirname, "../src/data/ddl/d1");
+
+let cachedInitSql: string | null = null;
+function getCachedInitSql(): string {
+  if (cachedInitSql !== null) return cachedInitSql;
+  const schemaSql = readFileSync(path.join(MIGRATIONS_DIR, "0000_initial_schema.sql"), "utf8").replaceAll(
+    "--> statement-breakpoint",
+    ";",
+  );
+  const seedsSql = readFileSync(path.join(MIGRATIONS_DIR, "0001_seeds.sql"), "utf8").replaceAll(
+    "--> statement-breakpoint",
+    ";",
+  );
+  const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
+    "--> statement-breakpoint",
+    ";",
+  );
+  cachedInitSql =
+    `PRAGMA foreign_keys = OFF;\n` +
+    `${schemaSql};\n` +
+    `${seedsSql};\n` +
+    `${bookkeepingSql};\n` +
+    `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1);\n`;
+  return cachedInitSql;
+}
+
+/**
+ * Provision an in-memory SQLite D1 stand-in with the pre-deployed Drizzle 3NF
+ * schema and seeds (#7331). Test-only helper; mirrors pre-deploy migrations.
+ */
+export function initTestD1Sqlite(sqlite: DatabaseSync): void {
+  sqlite.exec(getCachedInitSql());
+}
 
 /** Minimal D1Database stand-in over node:sqlite (test-only). */
 export class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(options?: { empty?: boolean }) {
+    if (!options?.empty) {
+      initTestD1Sqlite(this.sqlite);
+    }
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

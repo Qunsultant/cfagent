@@ -44,10 +44,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { discoveryRuns } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { newRunId } from "../services/executionTreeIds";
 import {
   DISCOVERY_RUN_MAX_ROWS,
@@ -76,7 +72,8 @@ export function createD1DiscoveryRunDb(d1: D1Database): DiscoveryRunDb {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureDiscoveryRunSchema(db: DiscoveryRunDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type DiscoveryRow = typeof discoveryRuns.$inferSelect;

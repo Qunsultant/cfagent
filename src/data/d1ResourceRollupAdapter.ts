@@ -33,29 +33,20 @@
  * content identical). The CREATEs stay the DDL catalogue's
  * text, issued via db.run(sql.raw(...)).
  */
-import { sql } from "drizzle-orm";
 import type { ResourceD1Db } from "./d1ResourceUsageAdapter";
 import type { AlertState, ResourceRollupStorePort } from "./resourceRollupPorts";
 import type { DailyRollupRow } from "../telemetry/resourceRollup";
-import { d1TableSql } from "./schemaComponent/d1Catalogue";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
 export type { ResourceD1Db };
 
-const CREATE_TABLES_SQL = [
-  d1TableSql("resource_daily_rollups"),
-  d1TableSql("resource_alert_state"),
-  d1TableSql("resource_comparison_reports"),
-];
-
 export class D1ResourceRollupStore implements ResourceRollupStorePort {
   constructor(private readonly db: ResourceD1Db) {}
 
+  /** @deprecated Issue #7331 — Superseded by pre-deployment `wrangler d1 migrations apply`. */
   async ensureSchema(): Promise<void> {
-    for (const createSql of CREATE_TABLES_SQL) {
-      await this.db.run(sql.raw(createSql));
-    }
+    return;
   }
 
   async writeDailyRollup(day: string, rows: readonly DailyRollupRow[]): Promise<void> {

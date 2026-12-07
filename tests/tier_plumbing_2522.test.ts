@@ -23,6 +23,7 @@
  * included-usage rules), B1 teaser links, and any new store/route.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildDigestEmail,
@@ -615,6 +616,9 @@ describe("gate tier-decision audit, MPP branch (#2522)", () => {
 // ---------------------------------------------------------------------------
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

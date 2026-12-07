@@ -19,6 +19,7 @@
  * with a batch() that applies all-or-nothing.
  */
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import type { SQL } from "drizzle-orm";
 import {
@@ -640,6 +641,9 @@ describe("DML catalogue retry census pin (#4930)", () => {
  */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   batchCalls = 0;
   prepare(sql: string) {
     const db = this.sqlite;

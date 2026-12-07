@@ -85,10 +85,6 @@ import {
   iaaaBrokerTokens,
   iaaaServiceTokens,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { FieldEncryptionService } from "../security/fieldEncryption";
 import type { KvLike } from "../security/kvResilience";
 
@@ -116,7 +112,8 @@ export function createD1CredentialDb(d1: D1Database): IaaaCredentialsDb {
 export async function ensureIaaaCredentialsSchema(
   db: IaaaCredentialsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Row shapes (Drizzle select). */

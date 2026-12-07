@@ -31,6 +31,7 @@
  *   until a content provider lands. Nothing here invents content.
  */
 import { describe, expect, it, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1LifecycleDb,
@@ -52,6 +53,9 @@ import {
 /** Minimal D1Database stand-in over node:sqlite (mirrors lifecycle_ports). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

@@ -29,6 +29,7 @@
  * initializeSchema).
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
@@ -85,6 +86,9 @@ class SqliteTestStorage {
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -570,7 +574,7 @@ describe("marketplace revenue: identical across residencies", () => {
     // Migrations are pre-applied: concurrent first-time DDL is a
     // separate race (out of scope for #7252); the seed race as
     // proved runs against applied migrations and empty tables.
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1MarketplaceDb(mock as never);
     await applyMigrations(db as never);
     await Promise.all([ensureD1Marketplace(db), ensureD1Marketplace(db)]);

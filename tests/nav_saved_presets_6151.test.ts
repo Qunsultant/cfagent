@@ -48,6 +48,7 @@
  * facts per session, so every test mints its own session.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { handleNavRoutes } from "../src/server/routes/nav";
 import { type ProductMenuMappingEntry } from "../src/client/navConfig";
@@ -424,7 +425,7 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
     const mock = new MockD1Database();
     const db = createD1NavPresetDb(mock as unknown as D1Database);
     const applied = await ensureNavPresetSchema(db);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([]);
     const store = new D1NavPresetAdapter(db);
     const created = await store.createPreset("user-1", "Morning", mapWith("stock-hub", false));
     expect((await store.listPresets("user-1")).map((p) => p.id)).toEqual([created.id]);
@@ -684,6 +685,9 @@ describe("saved preset routes (#6151 S3)", () => {
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

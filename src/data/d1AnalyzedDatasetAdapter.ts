@@ -23,10 +23,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobAnalyzedDatasets } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   isUsableAnalyzedArtifact,
   type AnalyzedDatasetArtifact,
   type AnalyzedDatasetStore,
@@ -48,7 +44,8 @@ export function createD1AnalyzedDatasetDb(d1: D1Database): AnalyzedDatasetDb {
 export async function ensureAnalyzedDatasetSchema(
   db: AnalyzedDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** The D1 analyzed-dataset store over the shared AgentDB binding. */

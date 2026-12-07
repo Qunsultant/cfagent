@@ -14,10 +14,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, eq, notInArray } from "drizzle-orm";
 import { agentSynthesizedSource } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   SynthesizedSourceRow,
   SynthesizedSourceStore,
@@ -41,7 +37,8 @@ export function createD1SynthesizedSourceDb(
 export async function ensureSynthesizedSourceSchema(
   db: SynthesizedSourceDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toSourceRow(

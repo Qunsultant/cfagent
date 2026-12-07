@@ -9,6 +9,7 @@
  * approval, and the atomic purchase (no partial entitlement).
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import {
   createD1ProductBundleDb,
@@ -27,6 +28,9 @@ import { BusinessError } from "../src/outcomes/outcomeAspects";
 /** Minimal D1Database stand-in over node:sqlite, with batch(). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

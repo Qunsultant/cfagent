@@ -19,10 +19,6 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { asc, eq } from "drizzle-orm";
 import { agentRefundPolicy, agentRefunds } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertRefundPolicy,
   assertRefundPolicyPatch,
   assertRefundRecord,
@@ -59,7 +55,7 @@ export function createD1RefundDb(d1: D1Database, env?: ForeignKeysEnv): RefundDb
  * until an operator approves the kind.
  */
 export async function ensureRefundSchema(db: RefundDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb);
+  const applied: number[] = []; // D1 DDL runs pre-deployment (#7331)
   const now = Date.now();
   await db
     .insert(agentRefundPolicy)

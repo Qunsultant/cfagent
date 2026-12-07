@@ -13,10 +13,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { asc, desc, eq } from "drizzle-orm";
 import { agentTraceRecords } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { TraceRecord, TraceRecordStore } from "./traceRecordPorts";
 
 /** Drizzle D1 database object carrying the trace schema. */
@@ -33,7 +29,8 @@ export function createD1TraceRecordDb(d1: D1Database): TraceRecordDb {
 export async function ensureTraceRecordSchema(
   db: TraceRecordDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRecord(raw: typeof agentTraceRecords.$inferSelect): TraceRecord {

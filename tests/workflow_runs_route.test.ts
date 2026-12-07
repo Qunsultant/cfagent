@@ -30,6 +30,7 @@
  *    `error` instead.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
@@ -43,6 +44,9 @@ import type { JobOutcomeInput, JobOutcomeRow } from "../src/services/jobOutcomes
 /** Minimal D1Database stand-in over node:sqlite (the #4116 parity file's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

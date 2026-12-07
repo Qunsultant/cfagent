@@ -15,6 +15,7 @@
  *    holds no gateway-call literal.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
@@ -51,6 +52,9 @@ vi.mock("../src/data/createAuditReportPorts", () => ({
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as #7167). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

@@ -15,6 +15,7 @@
  *    this test is the alarm).
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableColumns } from "drizzle-orm";
 import {
@@ -51,6 +52,9 @@ import { buildJobRunRecord } from "../src/services/jobRunRecords";
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -274,7 +278,7 @@ describe("DO residency migration discipline", () => {
 
 describe("schema ↔ migration agreement (the foundation drift pin)", () => {
   it("the Drizzle mapping and migrations 0046/0047 declare the same columns", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     await applyMigrations(
       createD1JobPipelineDb(mock as any) as unknown as MigrationDb,
     );

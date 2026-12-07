@@ -11,10 +11,6 @@
 import { eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { masDeliveryClaims } from "./drizzleSchema";
 
 export type DeliveryClaimsDb = DrizzleD1Database<{
@@ -26,7 +22,8 @@ export function createD1DeliveryClaimsDb(d1: D1Database): DeliveryClaimsDb {
 }
 
 export async function ensureDeliveryClaimsSchema(db: DeliveryClaimsDb): Promise<void> {
-  await applyMigrations(db as unknown as MigrationDb);
+  void db;
+  // D1 DDL runs pre-deployment (#7331)
 }
 
 export class D1DeliveryClaims {

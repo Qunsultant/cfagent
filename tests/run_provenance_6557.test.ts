@@ -236,12 +236,13 @@ describe("6557-P07 both record residencies carry the four facts", () => {
     }
     expect(source).toContain('row.brokerId != null ? { brokerId: row.brokerId }');
     expect(source).toContain('row.modeSource != null');
-    expect(source).toContain("applyMigrations");
+    // #7331: runtime D1 adapters perform zero DDL (pre-deploy migrations own D1 DDL).
+    expect(source).not.toContain("applyMigrations");
   });
 
   it("the D1 adapter keeps its columns and the instance probe", () => {
     const record = read("src/data/d1JobRunRecordAdapter.ts");
-    expect(record).toContain("applyMigrations");
+    expect(record).not.toContain("applyMigrations");
     for (const mapping of [
       "brokerId: record.brokerId ?? null",
       "dataProviderId: record.dataProviderId ?? null",

@@ -21,10 +21,6 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentNativeLedgerRows } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   buildNativeChargeTransaction,
   buildNativeCreditTransaction,
   nativeLedgerSessionId,
@@ -56,7 +52,8 @@ export function createD1NativeLedgerDb(d1: D1Database, env?: ForeignKeysEnv): Na
  * 0011 + 0027 catalogue) ride along.
  */
 export async function ensureNativeLedgerSchema(db: NativeLedgerDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRow(raw: typeof agentNativeLedgerRows.$inferSelect): NativeLedgerRow {

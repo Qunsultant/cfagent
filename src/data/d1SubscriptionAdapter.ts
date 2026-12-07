@@ -28,10 +28,6 @@ import { bufferD1Statement } from "./transactionRunnerProvider";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import { agentSubscriptionPlans, agentSubscriptions, productVersions } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertApproverId,
   assertPlan,
   assertPlanVersionInput,
@@ -71,7 +67,7 @@ export async function ensureSubscriptionSchema(db: SubscriptionDb): Promise<numb
   // on the full 0001–0105 shape. The old subset list is replaced by
   // ALL_MIGRATIONS (the chain-schedule and telemetry ensures
   // already do this); _migrations gating keeps it idempotent.
-  return applyMigrations(db as unknown as MigrationDb);
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPlanRecord {

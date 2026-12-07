@@ -22,6 +22,7 @@
  * (handler entered) or no marker (handler never entered).
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 
 vi.mock("agents", () => {
@@ -128,6 +129,9 @@ import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCop
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

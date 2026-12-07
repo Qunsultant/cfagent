@@ -112,8 +112,8 @@ function shapeOf(raw: DatabaseSync, table: string): unknown {
   };
 }
 
-/** Create the five tables the legacy way: the adapters' own ensures. */
-async function selfCreate(raw: DatabaseSync): Promise<void> {
+/** Verify externalized pre-deploy DDL matches runtime no-op ensure (#7331). */
+async function ensureNoopAfterPredeploy(raw: DatabaseSync): Promise<void> {
   const db = new SqliteD1(raw);
   await new D1QuoteSourceAdapter(createD1QuoteSourceDb(db as never)).ensureSchema();
   const usage = new D1ResourceUsageAdapter(createD1ResourceDb(db as never));
@@ -160,32 +160,26 @@ describe("externalized DDL and the Drizzle schema agree on columns", () => {
   }
 });
 
-describe("migration shape equals self-created shape (the drift risk, measured)", () => {
-  it("all five tables: identical PRAGMA shape and stored DDL, either creation order", async () => {
+describe("pre-deploy externalized DDL is idempotent and adapters perform zero runtime DDL (#7331)", () => {
+  it("all five tables: identical PRAGMA shape after pre-deploy DDL and runtime ensures are no-ops", async () => {
     const migrated = new DatabaseSync(":memory:");
     migrated.exec(REGULARIZATION_DDL);
+    const before = TABLES.map((t) => shapeOf(migrated, t));
     migrated.exec(REGULARIZATION_DDL); // re-apply is a no-op
+    expect(TABLES.map((t) => shapeOf(migrated, t))).toEqual(before);
 
-    const selfCreated = new DatabaseSync(":memory:");
-    await selfCreate(selfCreated);
-
-    for (const table of TABLES) {
-      expect(shapeOf(migrated, table), table).toEqual(shapeOf(selfCreated, table));
+    // Calling runtime adapter ensure methods after pre-deploy DDL executes no conflicting DDL.
+    await ensureNoopAfterPredeploy(migrated);
+    for (let i = 0; i < TABLES.length; i++) {
+      expect(shapeOf(migrated, TABLES[i]), TABLES[i]).toEqual(before[i]);
     }
 
-    // Self-create first, then migrate: no error, shape unchanged.
-    const composed = new DatabaseSync(":memory:");
-    await selfCreate(composed);
-    const before = TABLES.map((t) => shapeOf(composed, t));
-    composed.exec(REGULARIZATION_DDL);
-    expect(TABLES.map((t) => shapeOf(composed, t))).toEqual(before);
-
-    // Migrate first, then the adapters' ensures: no error either.
-    const composed2 = new DatabaseSync(":memory:");
-    composed2.exec(REGULARIZATION_DDL);
-    await selfCreate(composed2);
+    // Calling runtime ensures on an empty DB leaves tables uncreated (no runtime D1 DDL).
+    const unmigrated = new DatabaseSync(":memory:");
+    await new D1QuoteSourceAdapter(createD1QuoteSourceDb(new SqliteD1(unmigrated) as never)).ensureSchema();
+    await new D1ResourceRollupStore(createD1ResourceDb(new SqliteD1(unmigrated) as never)).ensureSchema();
     for (const table of TABLES) {
-      expect(shapeOf(composed2, table), table).toEqual(shapeOf(selfCreated, table));
+      expect(shapeOf(unmigrated, table)).toEqual({ cols: [], sql: "" });
     }
   });
 });
@@ -194,7 +188,11 @@ describe("QuoteSourcePort contract (both adapters)", () => {
   const makers: Array<[string, () => Promise<QuoteSourcePort>]> = [
     [
       "D1",
-      async () => new D1QuoteSourceAdapter(createD1QuoteSourceDb(new SqliteD1(new DatabaseSync(":memory:")) as never)),
+      async () => {
+        const raw = new DatabaseSync(":memory:");
+        raw.exec(REGULARIZATION_DDL);
+        return new D1QuoteSourceAdapter(createD1QuoteSourceDb(new SqliteD1(raw) as never));
+      },
     ],
     ["in-memory", async () => new InMemoryQuoteSourceAdapter()],
   ];
@@ -231,7 +229,11 @@ describe("ResourceRollupStorePort contract (both adapters)", () => {
   const makers: Array<[string, () => Promise<ResourceRollupStorePort>]> = [
     [
       "D1",
-      async () => new D1ResourceRollupStore(createD1ResourceDb(new SqliteD1(new DatabaseSync(":memory:")) as never)),
+      async () => {
+        const raw = new DatabaseSync(":memory:");
+        raw.exec(REGULARIZATION_DDL);
+        return new D1ResourceRollupStore(createD1ResourceDb(new SqliteD1(raw) as never));
+      },
     ],
     ["in-memory", async () => new InMemoryResourceRollupStore()],
   ];

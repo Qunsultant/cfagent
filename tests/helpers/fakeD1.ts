@@ -15,6 +15,7 @@
  * test's callers keep working.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "../mock-d1";
 
 class FakeD1Statement {
   readonly #sqlite: DatabaseSync;
@@ -50,6 +51,9 @@ class FakeD1Statement {
 
 export class FakeD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string): FakeD1Statement {
     return new FakeD1Statement(this.sqlite, sql);
   }

@@ -32,6 +32,7 @@
  *     job_run_records_d1_first_6101).
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
 import {
@@ -49,6 +50,9 @@ import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
 /** Minimal D1Database stand-in over node:sqlite (the J1 suite's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

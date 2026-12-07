@@ -39,10 +39,6 @@ import {
 } from "./tenantScope";
 import { agentJournalAccounts, agentJournalEntries } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertBalancedPost,
   journalEntryId,
   MINIMAL_CHART,
@@ -78,7 +74,7 @@ export function createD1JournalDb(d1: D1Database, env?: ForeignKeysEnv): Journal
  * catalogue, 0012 native ledger) ride along.
  */
 export async function ensureJournalSchema(db: JournalDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb);
+  const applied: number[] = []; // D1 DDL runs pre-deployment (#7331)
   const now = Date.now();
   for (const account of MINIMAL_CHART) {
     await db

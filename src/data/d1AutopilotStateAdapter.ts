@@ -10,10 +10,6 @@
 import { eq } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentAutopilotState } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { AutopilotStatePort } from "./orchestratorTablePorts";
 
 export type D1AutopilotStateDb = ReturnType<typeof createD1AutopilotStateDb>;
@@ -30,7 +26,8 @@ export function createD1AutopilotStateDb(d1: unknown) {
 export async function ensureAutopilotStateSchema(
   db: D1AutopilotStateDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /**

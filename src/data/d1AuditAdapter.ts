@@ -54,10 +54,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { desc } from "drizzle-orm";
 import { iaaaAuditEvents } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   computeEventHash,
   type AuditResult,
   type CreateIaaaAuditEventInput,
@@ -83,7 +79,8 @@ export function createD1AuditDb(d1: D1Database): IaaaAuditDb {
 export async function ensureIaaaAuditSchema(
   db: IaaaAuditDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Row shape for iaaa_audit_events (Drizzle select). */

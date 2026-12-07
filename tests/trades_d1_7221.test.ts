@@ -27,6 +27,7 @@
  *    now on exist.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
@@ -56,6 +57,9 @@ import { sessionScopeWhere } from "../src/data/tradePorts";
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -303,7 +307,7 @@ async function coreBehaviour(port: TradePort): Promise<void> {
 
 describe("trade drafts D1 home (#7221)", () => {
   it("migration 0111 creates mas_trades with the 26 columns and both indexes", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = makeD1TradeDb(mock);
     const applied = await applyMigrations(db as any);
     expect(applied).toEqual([1, 2]);

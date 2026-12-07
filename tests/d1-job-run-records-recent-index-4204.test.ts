@@ -35,6 +35,7 @@
  *   through the D1 store.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1JobRunRecordDb,
@@ -52,6 +53,9 @@ import { buildJobRunRecord } from "../src/services/jobRunRecords";
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -126,11 +130,11 @@ describe("4204 — D1 job_run_records recent-read index", () => {
     );
   });
 
-  it("4204-D1 ensure applies migrations and lands the indexes, idempotently", async () => {
+  it("4204-D1 runtime ensure is a no-op on pre-deployed D1 (#7331) and indexes exist", async () => {
     const mock = new MockD1Database();
     const db = createD1JobRunRecordDb(mock as any);
     const applied = await ensureJobRunRecordsSchema(db);
-    expect(applied.length).toBeGreaterThan(0);
+    expect(applied).toEqual([]);
     const indexes = mock.sqlite
       .prepare(
         "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'job_run_records'",

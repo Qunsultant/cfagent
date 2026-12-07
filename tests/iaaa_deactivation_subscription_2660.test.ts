@@ -16,6 +16,7 @@
  * - No subscription rows → 200 (existing behavior preserved).
  */
 import { describe, expect, it, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { seedD1Session } from "./d1-session-seed";
@@ -55,6 +56,9 @@ import type { D1Database } from "@cloudflare/workers-types";
 /** Minimal D1Database stand-in over node:sqlite (mirrors tests/billing_activation_2656.test.ts). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

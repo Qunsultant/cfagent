@@ -8,6 +8,7 @@
  * migration 0007 applied, so the real Drizzle adapter runs.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
@@ -22,6 +23,9 @@ import type { DatabaseORM } from "../src/orm";
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

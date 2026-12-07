@@ -48,6 +48,7 @@
  *    the CSV bytes"); the binding rides the run row, not the file.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 
 vi.mock("agents", () => ({
@@ -134,6 +135,9 @@ import { makeLedgerStub } from "./ledger-stub";
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -364,7 +368,7 @@ describe("migration 0084 + adapters (#5102)", () => {
   });
 
   it("0084 applies cleanly on a pre-F5 D1 database and the legacy row reads unbound", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1JobRunRecordDb(mock as never);
     // The pre-F5 database: everything up to 0081, no binding columns.
     await applyMigrations(db as unknown as MigrationDb);

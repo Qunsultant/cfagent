@@ -19,6 +19,7 @@
  *   active unexpired rows do. Pinned here, no gate code change.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createD1RefundDb,
@@ -46,6 +47,9 @@ import { hasUnexpiredSubscription } from "../src/data/subscriptionPorts";
 /** Minimal D1Database stand-in over node:sqlite (mirrors slice 2.1). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

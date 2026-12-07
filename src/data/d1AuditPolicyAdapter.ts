@@ -25,10 +25,6 @@ import {
   agentAuditPolicySettings,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   AUDIT_CHAIN_GENESIS_PREV_HASH,
   AUDIT_POLICY_BLOCKING_ACTIONS,
   AUDIT_POLICY_DEFAULT_MODE,
@@ -71,7 +67,7 @@ export function createD1AuditPolicyDb(d1: D1Database): AuditPolicyDb {
  * audit-only; nothing here enables blocking.
  */
 export async function ensureAuditPolicySchema(db: AuditPolicyDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb);
+  const applied: number[] = []; // D1 DDL runs pre-deployment (#7331)
   const now = Date.now();
   for (const action of AUDIT_POLICY_BLOCKING_ACTIONS) {
     await db

@@ -117,9 +117,12 @@ export class ETradeError extends Error {
   public readonly remediation: string;
   public readonly details?: unknown;
 
-  constructor(code: ETradeErrorCode, customMessage?: string, details?: unknown) {
+  constructor(code: ETradeErrorCode, customMessage?: string, details?: unknown, cause?: unknown) {
     const meta = ERROR_CATALOG[code] || ERROR_CATALOG[ETradeErrorCode.INTERNAL_ERROR];
-    super(customMessage || meta.defaultMessage);
+    super(
+      customMessage || meta.defaultMessage,
+      cause !== undefined ? { cause } : undefined,
+    );
     this.name = "ETradeError";
     this.code = code;
     this.httpStatus = meta.httpStatus;

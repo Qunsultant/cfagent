@@ -11,10 +11,6 @@
 import { desc } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentPolicyVerdicts } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   PolicyVerdictInsert,
   PolicyVerdictPort,
@@ -35,7 +31,8 @@ export function createD1PolicyVerdictDb(d1: unknown) {
 export async function ensurePolicyVerdictSchema(
   db: D1PolicyVerdictDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRecentRow(

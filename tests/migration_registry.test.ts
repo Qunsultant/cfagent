@@ -3,7 +3,10 @@
  * Preserves this filename per `scripts/check-migration-pins.sh` and Policy Gate (i).
  */
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
+import { planPreCutoverReconciliation } from "../scripts/ci/predeploy-d1-migrate.mjs";
 import * as migrationRunner from "../src/data/migrationRunner";
 import {
   DRIZZLE_MIGRATIONS,
@@ -119,5 +122,67 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     };
     expect(await applyMigrations(db, [m1])).toEqual([1]);
     await expect(applyMigrations(db, [m1Drift])).rejects.toThrow(/different name/);
+  });
+
+  it("predeploy reconciliation upgrades a populated pre-cutover v115 DB without missing-column index errors (#7331)", () => {
+    const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec(`
+      CREATE TABLE _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at_ms INTEGER NOT NULL);
+      INSERT INTO _migrations VALUES (115, '0115_mas_reports', 1);
+      CREATE TABLE __drizzle_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL, created_at NUMERIC);
+      CREATE TABLE unified_schedules (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        state TEXT NOT NULL,
+        callback TEXT NOT NULL,
+        operation TEXT NOT NULL,
+        definition_json TEXT NOT NULL,
+        owner_login TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      INSERT INTO unified_schedules VALUES ('sched-1', 'stock', 'active', 'cb', 'op', '{}', 'alice', '2026-01-01', '2026-01-01');
+    `);
+
+    const existingTables = new Set(
+      (
+        sqlite
+          .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+          .all() as Array<{ name: string }>
+      ).map((r) => r.name),
+    );
+    const existingColumnsByTable = new Map<string, Set<string>>();
+    for (const tbl of existingTables) {
+      const cols = (sqlite.prepare(`PRAGMA table_info("${tbl}")`).all() as Array<{ name: string }>).map(
+        (c) => c.name,
+      );
+      existingColumnsByTable.set(tbl, new Set(cols));
+    }
+
+    const migrationsDir = path.resolve(__dirname, "../src/data/migrations");
+    const stmts = planPreCutoverReconciliation({
+      existingTables,
+      existingColumnsByTable,
+      initialSchemaSql: readFileSync(path.join(migrationsDir, "0000_initial_schema.sql"), "utf8"),
+      seedsSql: readFileSync(path.join(migrationsDir, "0001_seeds.sql"), "utf8"),
+      preCutoverVersion: 115,
+    });
+
+    sqlite.exec(stmts.map((s) => `${s};`).join("\n"));
+
+    const cols = (
+      sqlite.prepare("PRAGMA table_info(unified_schedules)").all() as Array<{ name: string }>
+    ).map((c) => c.name);
+    expect(cols).toContain("tenant_id");
+
+    const row = sqlite
+      .prepare("SELECT id, tenant_id FROM unified_schedules WHERE id = 'sched-1'")
+      .get() as { id: string; tenant_id: string | null };
+    expect(row).toEqual({ id: "sched-1", tenant_id: null });
+
+    const d1Migs = sqlite.prepare("SELECT name FROM d1_migrations ORDER BY id").all() as Array<{
+      name: string;
+    }>;
+    expect(d1Migs.map((r) => r.name)).toEqual(["0000_initial_schema.sql", "0001_seeds.sql"]);
   });
 });

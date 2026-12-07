@@ -22,6 +22,7 @@
  *    modules never import drizzle-orm (structural grep pins).
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -51,6 +52,9 @@ import type {
 /** Minimal D1Database stand-in over node:sqlite (test-only). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -227,7 +231,7 @@ describe("governance port / dialect suite (#1548)", () => {
 
 describe("migration 0001 (#1548)", () => {
   it("applies once, records _migrations, second apply is a no-op", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1GovernanceDb(mock as any);
     await applyMigrations(db);
     await applyMigrations(db);

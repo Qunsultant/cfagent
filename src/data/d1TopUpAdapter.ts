@@ -11,10 +11,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, eq } from "drizzle-orm";
 import { agentTopUpDrafts } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertTopUpDraftStatus,
   assertTopUpRail,
   TopUpClaimRefusedError,
@@ -43,7 +39,8 @@ export function createD1TopUpDb(d1: D1Database): TopUpDraftDb {
  * store is the correct initial state.
  */
 export async function ensureTopUpSchema(db: TopUpDraftDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toDraft(row: typeof agentTopUpDrafts.$inferSelect): TopUpDraft {

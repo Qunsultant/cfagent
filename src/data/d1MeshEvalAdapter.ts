@@ -18,9 +18,6 @@ import type {
   MeshEvalResultStore,
   MeshEvalTaskResult,
 } from "./meshEvalPorts";
-import {
-  applyMigrations,
-} from "./migrationRunner";
 
 export type D1MeshEvalDb = ReturnType<typeof createD1MeshEvalDb>;
 
@@ -30,7 +27,8 @@ export function createD1MeshEvalDb(d1: unknown) {
 
 /** Create agent_mesh_eval_results if absent (idempotent; safe to call per request). */
 export async function ensureMeshEvalSchema(db: D1MeshEvalDb): Promise<void> {
-  await applyMigrations(db);
+  void db;
+  // D1 DDL runs pre-deployment (#7331)
 }
 
 function parseFacts(json: string | null): Record<string, MeshEvalFactValue> {

@@ -20,10 +20,6 @@ import {
   agentNavUserAllowlists,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertNavAdminId,
   assertPersonaPresetKey,
   normalizeNavIdList,
@@ -53,7 +49,8 @@ export function createD1NavAdminConfigDb(d1: D1Database): NavAdminConfigDb {
 
 /** Idempotent schema-ensure: applies migration 0087 if unapplied. */
 export async function ensureNavAdminConfigSchema(db: NavAdminConfigDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** A corrupt stored id list never breaks the nav — it reads as empty. */

@@ -35,10 +35,6 @@ import {
   EXTERNAL_AD_COLUMN_MAP,
   REFERRAL_COLUMN_MAP,
 } from "./doSqliteOrmAdapters";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   AdRecord,
   CategoryRecord,
@@ -307,7 +303,8 @@ export function createD1MarketplacePorts(db: MarketplaceDb): MarketplacePorts {
  * insert atomic it no longer decides correctness.
  */
 export async function ensureD1Marketplace(db: MarketplaceDb): Promise<void> {
-  await applyMigrations(db as unknown as MigrationDb);
+  void db;
+  // D1 DDL runs pre-deployment (#7331)
   const ports = createD1MarketplaceRepositories(db);
   const seeds = marketplaceSeedData(new Date().toISOString());
   if ((await ports.categories.count()) === 0) {

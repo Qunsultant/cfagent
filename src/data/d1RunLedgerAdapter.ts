@@ -13,10 +13,6 @@ import { and, desc, eq } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { agentAsyncJobs } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { ProjectedAsyncJobRow } from "./runLedgerPorts";
 
 export type D1RunLedgerDb = ReturnType<typeof createD1RunLedgerDb>;
@@ -35,7 +31,8 @@ export function createD1RunLedgerDb(d1: unknown, env?: ForeignKeysEnv) {
  * 0081 ALTERs job_run_records, so the table must exist first.
  */
 export async function ensureRunLedgerSchema(db: D1RunLedgerDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toProjectedRow(

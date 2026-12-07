@@ -23,6 +23,7 @@
  *      fallback keeps the list's owner scoping).
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import {
@@ -35,6 +36,9 @@ import type { CanonicalReportRow } from "../src/data/auditReportPorts";
 /** Minimal D1Database stand-in over node:sqlite (the J1 suite's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

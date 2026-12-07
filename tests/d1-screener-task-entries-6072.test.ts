@@ -18,6 +18,7 @@
  *   goal composition's claim/complete steps write to).
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1ScreenerTaskStoreDb,
@@ -31,6 +32,9 @@ import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -82,11 +86,11 @@ describe("6072 — D1 screener task entries", () => {
     );
   });
 
-  it("6072-D1 ensure lands agent_screener_task_entries, idempotently", async () => {
+  it("6072-D1 runtime ensure is a no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1ScreenerTaskStoreDb(mock as any);
     const applied = await ensureScreenerTaskEntriesSchema(db);
-    expect(applied.length).toBeGreaterThan(0);
+    expect(applied).toEqual([]);
     const appliedAgain = await ensureScreenerTaskEntriesSchema(db);
     expect(appliedAgain).toEqual([]);
     const tables = mock.sqlite

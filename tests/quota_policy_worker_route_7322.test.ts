@@ -13,6 +13,7 @@
  * call alone cannot prove the route is registered.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -53,6 +54,9 @@ import type { Env } from "../src/types";
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

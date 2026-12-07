@@ -25,6 +25,7 @@
  *    now on exist.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
@@ -67,6 +68,9 @@ import type { PolicyVerdictInsert } from "../src/data/orchestratorTablePorts";
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as #7167). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -178,7 +182,7 @@ function schemaColumns(table: unknown): string[] {
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);
     expect(applied.length).toBeGreaterThan(0);
@@ -446,13 +450,13 @@ describe("autopilot D1 home (#7223)", () => {
     expect(root).toContain("IN_MEMORY_MODE_SETTING_KEY");
   });
 
-  it("the D1 adapters self-ensure lazily cleanly", async () => {
+  it("the D1 runtime ensure helpers are no-ops once pre-deployed (#7331)", async () => {
     const mock = new MockD1Database();
     const stateDb = createD1AutopilotStateDb(mock as any);
-    expect(await ensureAutopilotStateSchema(stateDb)).toEqual([1, 2]);
+    expect(await ensureAutopilotStateSchema(stateDb)).toEqual([]);
     const verdictDb = createD1PolicyVerdictDb(mock as any);
     expect(await ensurePolicyVerdictSchema(verdictDb)).toEqual([]);
-    // Second ensure is a no-op (memoized + already applied).
+    // Second ensure is a no-op.
     const store = new D1AutopilotStateAdapter(stateDb);
     await store.ensureSchema();
     await store.ensureSchema();

@@ -17,6 +17,7 @@
  *    throws when AGENT_DB is unbound — there is no DO fallback.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
@@ -43,6 +44,9 @@ import type {
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 1). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -116,7 +120,7 @@ async function makeD1Store(): Promise<{
 
 describe("migration 0092 (D1 unified_schedules)", () => {
   it("applies once, records _migrations, and a second apply is a no-op", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([1, 2]);
@@ -288,12 +292,11 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     expect(rows[0].n).toBe(2);
   });
 
-  it("ensureUnifiedScheduleSchema applies all pending migrations", async () => {
+  it("ensureUnifiedScheduleSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await ensureUnifiedScheduleSchema(db);
-    expect(applied).toEqual([1, 2]);
-    expect(applied).toHaveLength(2);
+    expect(applied).toEqual([]);
 
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);

@@ -12,10 +12,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { agentBillingPolicy } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertBillingPolicy,
   BILLING_POLICY_KEYS,
   PROPOSED_SEED_BILLING_POLICY,
@@ -50,7 +46,7 @@ export function createD1BillingPolicyDb(d1: D1Database): BillingPolicyDb {
  * approval, not an activation.
  */
 export async function ensureBillingPolicySchema(db: BillingPolicyDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb);
+  const applied: number[] = []; // D1 DDL runs pre-deployment (#7331)
   const now = Date.now();
   const seedRows: Array<[string, unknown]> = [
     [BILLING_POLICY_KEYS.billingPeriodDefault, PROPOSED_SEED_BILLING_POLICY.billingPeriodDefault],

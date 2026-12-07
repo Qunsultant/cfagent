@@ -30,10 +30,6 @@ import {
   agentDataProviders,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   d1BatchTransactionBackend,
   withTransaction,
   type D1BatchDatabase,
@@ -73,7 +69,8 @@ export function createD1ProviderConfigDb(d1: D1Database, env?: ForeignKeysEnv): 
 export async function ensureProviderConfigSchema(
   db: ProviderConfigDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type ProviderRow = typeof agentDataProviders.$inferSelect;

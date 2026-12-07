@@ -20,10 +20,6 @@ import {
   agentGovernance,
   agentSynthesizedSchedules,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   ChainRow,
   ChainScheduleStore,
@@ -52,7 +48,8 @@ export function createD1ChainScheduleDb(d1: D1Database, env?: ForeignKeysEnv): C
 export async function ensureChainScheduleSchema(
   db: ChainScheduleDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Deterministic replay key: same version replays conflict and no-op. */

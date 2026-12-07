@@ -20,6 +20,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import {
   handleAgenticPaymentsRoutes,
@@ -289,6 +290,7 @@ const auditReq = (path: string) => new Request(`https://agent.internal${path}`, 
 /** #6102: seed `n` audit rows into a fresh D1 and return its store. */
 async function seedAuditD1(n: number): Promise<{ d1Mock: MockD1Database; auditStore: D1AuditEventStore }> {
   const d1Mock = new MockD1Database();
+  initTestD1Sqlite(d1Mock.sqlite);
   const auditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
   for (let i = 0; i < n; i++) {
     await auditStore.create({

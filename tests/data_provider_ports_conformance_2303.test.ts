@@ -30,6 +30,7 @@
  * it (acceptance gate: kit green without edits).
  */
 import { readFileSync } from "node:fs";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
@@ -71,6 +72,9 @@ import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

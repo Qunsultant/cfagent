@@ -12,6 +12,7 @@
  *    `MissingOrmError` on DO-SQLite-only URIs.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { MissingOrmError } from "../src/data/ormFacade";
@@ -25,6 +26,9 @@ import type { Env } from "../src/types";
 
 class InMemoryD1 {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     const runBound = (params: unknown[]) => ({

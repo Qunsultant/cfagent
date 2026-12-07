@@ -18,10 +18,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, eq, isNull } from "drizzle-orm";
 import { agentBreakerState, breakerTripAlerts } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   BreakerPersistedState,
   BreakerStateStore,
@@ -50,7 +46,8 @@ export function createD1BreakerStateStoreDb(d1: D1Database): BreakerStateStoreDb
  * which is the normal state.
  */
 export async function ensureBreakerStateSchema(db: BreakerStateStoreDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toState(row: typeof agentBreakerState.$inferSelect): BreakerPersistedState {

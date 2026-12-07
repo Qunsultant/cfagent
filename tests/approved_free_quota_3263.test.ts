@@ -15,6 +15,7 @@
  * never leaks to Tenant B and cannot be spent from Tenant B.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import {
@@ -57,6 +58,9 @@ const DEC_1 = Date.UTC(2026, 11, 1, 0, 0, 0);
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -374,22 +378,24 @@ describe("approved-free quota: in-memory adapter starts empty (#3263)", () => {
 
 describe("approved-free quota: D1 ensure (#3263)", () => {
   it("applies generated schema and seeds idempotently; an operator edit survives re-ensure", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
-    const applied = await ensureApprovedFreeQuotaSchema(db);
+    const applied = await applyMigrations(db as never);
     expect(applied).toContain(1);
     expect(applied).toContain(2);
     const quota = new D1ApprovedFreeQuotaAdapter(db);
     await quota.setCap({ family: "goal", capRuns: 3 });
-    const reapplied = await ensureApprovedFreeQuotaSchema(db);
+    const reapplied = await applyMigrations(db as never);
     expect(reapplied).toEqual([]);
+    await ensureApprovedFreeQuotaSchema(db);
     expect(await quota.getCap("goal")).toBe(3);
     expect(await quota.getCap("stock")).toBe(10);
   });
 
   it("applyMigrations records both versions in __drizzle_migrations", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
+    await applyMigrations(db as never);
     await ensureApprovedFreeQuotaSchema(db);
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
@@ -448,11 +454,11 @@ describe("approved-free quota: typed errors + port ensureSchema (AOP, #3263)", (
     }
   });
 
-  it("ensureSchema is a port method: D1 applies migrations cleanly, in-memory is a no-op", async () => {
+  it("ensureSchema is a port method: D1 runtime ensure is a no-op (#7331), in-memory is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     const d1 = new D1ApprovedFreeQuotaAdapter(db);
-    expect(await d1.ensureSchema()).toEqual([1, 2]);
+    expect(await d1.ensureSchema()).toEqual([]);
     expect(await d1.ensureSchema()).toEqual([]);
     const memory = new InMemoryApprovedFreeQuotaAdapter();
     expect(await memory.ensureSchema()).toEqual([]);

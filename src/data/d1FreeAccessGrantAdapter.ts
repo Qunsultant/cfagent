@@ -14,10 +14,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { agentFreeAccessGrants } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertFreeAccessGrantInput,
   assertFreeAccessGrantKind,
   type FreeAccessGrantPort,
@@ -48,7 +44,8 @@ export function createD1FreeAccessGrantDb(d1: D1Database): FreeAccessGrantDb {
  * a no-op on a migrated one.
  */
 export async function ensureFreeAccessGrantSchema(db: FreeAccessGrantDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRecord(row: typeof agentFreeAccessGrants.$inferSelect): FreeAccessGrantRecord {

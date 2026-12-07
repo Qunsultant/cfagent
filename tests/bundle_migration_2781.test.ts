@@ -8,6 +8,7 @@
  * are reserved for #3263 (settled assignment, 2026-11-06).
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableName, isTable } from "drizzle-orm";
 import {
@@ -22,6 +23,9 @@ import * as drizzleSchema from "../src/data/drizzleSchema";
 /** Minimal D1Database stand-in over node:sqlite (mirrors tests/product_bundles_2781.test.ts). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -71,7 +75,7 @@ describe("migration 0053 — commercial product bundles (#2781)", () => {
   });
 
   it("creates the three bundle tables on a fresh database, and seeds nothing", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1ProductBundleDb(mock as unknown as D1Database);
     await applyMigrations(db as unknown as MigrationDb);
     for (const table of ["agent_product_bundles", "agent_bundle_purchases", "agent_bundle_entitlements"]) {

@@ -12,10 +12,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, eq } from "drizzle-orm";
 import { agentOfferSuppressions } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertOfferSuppressionInput,
   type OfferSuppression,
   type OfferSuppressionPort,
@@ -44,7 +40,8 @@ export function createD1OfferSuppressionDb(d1: D1Database): OfferSuppressionDb {
  * sorts by version, so list order does not matter.
  */
 export async function ensureOfferSuppressionSchema(db: OfferSuppressionDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Offer-suppression store over D1 via Drizzle. */

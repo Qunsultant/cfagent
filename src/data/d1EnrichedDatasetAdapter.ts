@@ -23,10 +23,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobEnrichedDatasets } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   isUsableEnrichedArtifact,
   type EnrichedDatasetArtifact,
   type EnrichedDatasetStore,
@@ -48,7 +44,8 @@ export function createD1EnrichedDatasetDb(d1: D1Database): EnrichedDatasetDb {
 export async function ensureEnrichedDatasetSchema(
   db: EnrichedDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** The D1 enriched-dataset store over the shared AgentDB binding. */

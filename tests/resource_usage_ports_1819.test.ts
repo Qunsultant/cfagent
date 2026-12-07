@@ -188,7 +188,7 @@ describe("D1ResourceUsageAdapter (fake D1, no migration-runner coupling)", () =>
     return { db, inserts };
   }
 
-  it("creates its table idempotently and inserts one row per event", async () => {
+  it("inserts one row per event with zero runtime CREATE TABLE DDL (#7331)", async () => {
     const { db, inserts } = makeFakeD1();
     const adapter = new D1ResourceUsageAdapter(createD1ResourceDb(db as never));
     await adapter.record(sampleEvent());
@@ -200,7 +200,7 @@ describe("D1ResourceUsageAdapter (fake D1, no migration-runner coupling)", () =>
     expect(insert).toBeDefined();
     expect(insert!.params).toContain("sessions");
     expect(insert!.params).toContain(1); // rows_read
-    expect(inserts.some((i) => i.sql.includes("CREATE TABLE IF NOT EXISTS"))).toBe(true);
+    expect(inserts.some((i) => /CREATE TABLE IF NOT EXISTS/i.test(i.sql))).toBe(false);
   });
 
   it("maps totals rows back to bucketed totals", async () => {

@@ -31,10 +31,6 @@ import {
   agentReferralTrialExtensions,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertTenantScopeMatch,
   bindTenantScope,
   tenantEq,
@@ -90,7 +86,8 @@ export function createD1LifecycleDb(d1: D1Database, env?: ForeignKeysEnv): Lifec
  * migration seeds nothing: no attribution, no grant.
  */
 export async function ensureLifecycleSchema(db: LifecycleDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toAttribution(raw: typeof agentReferralAttributions.$inferSelect): ReferralAttribution {

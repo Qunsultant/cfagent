@@ -38,6 +38,7 @@
  * this file pins the module boundary.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
@@ -109,6 +110,11 @@ const baseCtx = (
   // context carries a MockD1 AGENT_DB, stashed as __d1 so a test
   // can seed stored rows into the same store the route reads.
   const d1 = new MockD1Database();
+  d1.sqlite
+    .prepare(
+      "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, 0, 'etrade')",
+    )
+    .run();
   const ctx = {
     env: { AGENT_DB: d1 },
     agentCtx: { storage: { sql: new SqliteTestStorage() } },
@@ -140,6 +146,9 @@ const d1Of = (ctx: SchedulesRouteDeps): MockD1Database => (ctx as any).__d1;
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

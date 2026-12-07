@@ -10,6 +10,7 @@
  * and the composition root's null-when-unbound rule.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -45,6 +46,9 @@ import { AGENT_DIDS } from "../src/agents/did";
 /** Minimal D1Database stand-in over node:sqlite (test-only; mirrors the journal test). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

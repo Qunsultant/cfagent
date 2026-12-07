@@ -16,6 +16,7 @@
  * over D1 end to end.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import {
   createD1ReferralCodeDb,
@@ -63,6 +64,9 @@ import {
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -468,10 +472,10 @@ describe.each(["d1", "memory"] as const)("referral-code adapters (%s)", (kind) =
 });
 
 describe("migration 0066 — referral codes (#3307)", () => {
-  it("ensureReferralCodeSchema alone on an empty store applies the Drizzle migrations and is idempotent", async () => {
+  it("ensureReferralCodeSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const db = createD1ReferralCodeDb(new MockD1Database() as unknown as D1Database);
     const first = await ensureReferralCodeSchema(db);
-    expect(first).toEqual([1, 2]);
+    expect(first).toEqual([]);
     const second = await ensureReferralCodeSchema(db);
     expect(second).toEqual([]);
     // The seed rules land INACTIVE with PROPOSED defaults — one

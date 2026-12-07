@@ -24,9 +24,6 @@ import type {
   AuditSubjectType,
   CanonicalReportRow,
 } from "./auditReportPorts";
-import {
-  applyMigrations,
-} from "./migrationRunner";
 
 export type D1AuditReportDb = ReturnType<typeof createD1AuditReportDb>;
 
@@ -53,7 +50,7 @@ export async function ensureAuditReportSchema(db: D1AuditReportDb): Promise<void
   // list is replaced by ALL_MIGRATIONS (the chain-schedule and
   // telemetry ensures already do this); _migrations gating keeps
   // it idempotent and composable.
-  await applyMigrations(db);
+  // D1 DDL runs pre-deployment (#7331)
 }
 
 function toAuditRow(record: typeof agentChainAudit.$inferSelect): AuditEventRow {

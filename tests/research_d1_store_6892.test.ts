@@ -31,6 +31,7 @@ import { DatabaseSync } from "node:sqlite";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { externalTableSql } from "../src/data/externalDdl";
+import { applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import {
   createD1ResearchStoreDb,
   createD1ResearchStorePorts,
@@ -100,9 +101,9 @@ function evaluationInsert(
 
 describe("research D1 home (#6892)", () => {
   it("the generated Drizzle migrations create all four tables", async () => {
-    const mock = new FakeD1Database();
+    const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
-    const applied = await ensureResearchStoreSchema(db);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([1, 2]);
     for (const table of [
       "research_settings",
@@ -238,10 +239,11 @@ describe("research D1 home (#6892)", () => {
     ).rejects.toThrow();
   });
 
-  it("the D1 ports self-ensure lazily via the generated Drizzle migrations", async () => {
-    const mock = new FakeD1Database();
+  it("runtime ensureResearchStoreSchema is a no-op (#7331); pre-deploy migrations populate __drizzle_migrations", async () => {
+    const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
-    expect(await ensureResearchStoreSchema(db)).toEqual([1, 2]);
+    expect(await ensureResearchStoreSchema(db)).toEqual([]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2]);
     const ports = createD1ResearchStorePorts(db);
     await ports.ensureSchema();
     await ports.ensureSchema();

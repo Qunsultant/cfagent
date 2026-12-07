@@ -20,6 +20,7 @@
  * messages are read from the catalog at test time (#2573).
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
@@ -50,6 +51,9 @@ import {
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -465,32 +469,20 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
     expectCoded(body, res, 503, "FAILURE_TOP_UP_STORE_UNAVAILABLE");
   });
 
-  it("drafts-table creation failure -> 503 FAILURE_COMMERCIAL_STORE_UNAVAILABLE", async () => {
-    // S1 (#6115): the drafts table is created by the subscription
-    // ensure's full chain (ensureSubscriptionSchema applies
-    // ALL_MIGRATIONS, which includes 0048 — and 0109's
-    // product_versions lives in that chain, so the ensure cannot
-    // narrow back to a subset), so a CREATE failure for
-    // agent_top_up_drafts surfaces at the mint flow's ensureStores
-    // as the commercial-store code, before the top-up ensure runs.
-    // The pin stays strict — 503, a resolving catalog code, no raw
-    // leak — only the code reflects where the architecture now
-    // creates the table. On main this test expected the top-up code
-    // because the old subset ensure never applied 0048.
+  it("missing drafts table does NOT recreate DDL at runtime (#7331) -> 500 FAILURE_TOP_UP_DRAFT_RECORD_FAILED", async () => {
     const db = new FailingMockD1Database(
       (sql) => /create table/i.test(sql) && sql.toLowerCase().includes("agent_top_up_drafts"),
     );
     const { ctx } = await setup({ monetization: true, stripe: true, db });
-    // Reset 0048's state so the CREATE actually runs at mint time:
-    // drop the table and clear its _migrations marker, so the
-    // mint-time ensureStores re-runs the CREATE and the armed
-    // sentinel throws there.
+    // Drop the drafts table and remove migration tracking: under #7331
+    // runtime adapters perform zero D1 DDL, so mintCard fails cleanly
+    // at draft insert with FAILURE_TOP_UP_DRAFT_RECORD_FAILED (never CREATE TABLE).
     await db.prepare("DROP TABLE IF EXISTS agent_top_up_drafts").bind().run();
     await db.prepare("DELETE FROM __drizzle_migrations WHERE hash = '0000_initial_schema'").bind().run();
     db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);
-    expectCoded(body, res, 503, "FAILURE_COMMERCIAL_STORE_UNAVAILABLE");
+    expectCoded(body, res, 500, "FAILURE_TOP_UP_DRAFT_RECORD_FAILED");
   });
 
   it("draft record failure -> 500 FAILURE_TOP_UP_DRAFT_RECORD_FAILED, no raw text leaks", async () => {

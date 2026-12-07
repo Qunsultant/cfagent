@@ -20,10 +20,6 @@ import {
   jobPipelineInstances,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   jobPipelineArtifactId,
   jobPipelineRunInstanceId,
   parseJobPipelineInstanceId,
@@ -54,7 +50,8 @@ export function createD1JobPipelineDb(d1: D1Database): JobPipelineDb {
 
 /** Idempotent schema-ensure: applies migrations 0046 + 0061 + 0065 + 0067 + 0071 if unapplied. */
 export async function ensureJobPipelineSchema(db: JobPipelineDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;

@@ -22,10 +22,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, eq } from "drizzle-orm";
 import { agentPriceCatalogue } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertApproverId,
   assertCataloguePriceFamily,
   assertPriceUSD,
@@ -70,7 +66,7 @@ export function createD1PriceCatalogueDb(d1: D1Database): PriceCatalogueDb {
  * through approvePrice makes a price chargeable.
  */
 export async function ensurePriceCatalogueSchema(db: PriceCatalogueDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb);
+  const applied: number[] = []; // D1 DDL runs pre-deployment (#7331)
   const now = Date.now();
   for (const [family, priceUSD] of Object.entries(PROPOSED_SEED_PRICES)) {
     const familyKey = assertCataloguePriceFamily(family);

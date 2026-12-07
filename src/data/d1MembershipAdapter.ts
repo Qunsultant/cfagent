@@ -53,10 +53,6 @@ import {
   iaaaMemberships,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   IAAA_MEMBERSHIP_KEY_PREFIX,
   listMembershipsFromEntries,
 } from "../security/iaaaMembershipStore";
@@ -84,7 +80,8 @@ export function createD1MembershipDb(d1: D1Database): IaaaMembershipsDb {
 export async function ensureIaaaMembershipsSchema(
   db: IaaaMembershipsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /**
