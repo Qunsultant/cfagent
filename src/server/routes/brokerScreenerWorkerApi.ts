@@ -125,7 +125,7 @@ export async function handleBrokerScreenerWorkerRoutes(
     // first via handleTradingApproveRoutes). Latest answers honest
     // empty — readOptionsRuns(undefined) returns [] — until the
     // #7217 store move lands the options-discovery D1 tables.
-    const res = await handleEtradeOptionsRoutes(undefined, undefined, { env, requestedEnv, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const res = await handleEtradeOptionsRoutes(undefined, undefined, { env, requestedEnv }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
 
