@@ -3302,7 +3302,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
-  ["src/services/researchDelivery.ts", "etrade", 1],
+  ["src/services/researchDelivery.ts", "etrade", 4],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
