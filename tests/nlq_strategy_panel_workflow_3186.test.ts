@@ -14,6 +14,7 @@ import { DynamicOptionsScreener } from "../src/trading";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
 import { panelResultToPipelineResult } from "../src/workflows/strategyScreenPorts";
 import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
+import { MockD1Database } from "./mock-d1";
 
 function expiryAtDte(dte: number): ETradeOptionExpireDate {
   const now = new Date();
@@ -108,7 +109,7 @@ describe("panelResultToPipelineResult (#3186 step 3e)", () => {
 describe("runOptionsStrategyAction panel leg through the pipeline (#3186 step 3e)", () => {
   it("returns the strategies envelope and leaves eight stage artifacts", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
-    const storage = memoryStorage();
+    const d1 = new MockD1Database();
     const res = await runOptionsStrategyAction(
       {
         client: new DynamicOptionsScreener(undefined),
@@ -135,16 +136,20 @@ describe("runOptionsStrategyAction panel leg through the pipeline (#3186 step 3e
         thesisInferred: false,
         targetPriceInferred: false,
       } as never,
-      { userLogin: "owner@example.com", pipelineStorage: storage },
+      { userLogin: "owner@example.com", env: { AGENT_DB: d1 } as never },
     );
     // The engine over a two-contract fixture may rank nothing; the
     // pin is the envelope shape + the staged run, not a candidate.
     expect(["ranked_candidates", "no_candidates"]).toContain(res.status);
     expect(Array.isArray(res.rows)).toBe(true);
     expect(res.summary).toContain("AAPL");
-    expect(storage.keys()).toHaveLength(8);
+    const artifacts1 = await d1
+      .prepare("SELECT artifact_key FROM job_pipeline_artifacts WHERE artifact_key LIKE 'options:run:%'")
+      .bind()
+      .all<{ artifact_key: string }>();
+    expect(artifacts1.results).toHaveLength(8);
     // #5175 slice 3: stage-artifact keys are options:<runId>:<stage>; the panel run id mints run: now.
-    expect(storage.keys().every((key) => key.startsWith("options:run:"))).toBe(true);
+    expect(artifacts1.results.every((row) => row.artifact_key.startsWith("options:run:"))).toBe(true);
   });
 
   // CORRECTION (2026-11-05, #26 tests): without an identity the
@@ -156,7 +161,7 @@ describe("runOptionsStrategyAction panel leg through the pipeline (#3186 step 3e
   // so there is nothing that needs an identity to be safe.
   it("without an identity the panel still runs (#26 discipline)", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
-    const storage = memoryStorage();
+    const d1 = new MockD1Database();
     const res = await runOptionsStrategyAction(
       {
         client: new DynamicOptionsScreener(undefined),
@@ -181,18 +186,22 @@ describe("runOptionsStrategyAction panel leg through the pipeline (#3186 step 3e
         thesisInferred: false,
         targetPriceInferred: false,
       } as never,
-      { pipelineStorage: storage },
+      { env: { AGENT_DB: d1 } as never },
     );
     expect(["ranked_candidates", "no_candidates"]).toContain(res.status);
     expect(res.summary).toContain("AAPL");
-    expect(storage.keys()).toHaveLength(8);
+    const artifacts2 = await d1
+      .prepare("SELECT artifact_key FROM job_pipeline_artifacts WHERE artifact_key LIKE 'options:run:%'")
+      .bind()
+      .all<{ artifact_key: string }>();
+    expect(artifacts2.results).toHaveLength(8);
   });
 });
 
 describe("runOptionsStrategyAction scanner leg through the pipeline (#3186 step 3e)", () => {
   it("returns the opportunities envelope, persists the run, and leaves eight stage artifacts", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL"), MSFT: makeChain("MSFT") });
-    const storage = memoryStorage();
+    const d1 = new MockD1Database();
     const saved: Array<Record<string, unknown>> = [];
     const scanRunStore = {
       save: async (result: unknown) => {
@@ -231,7 +240,7 @@ describe("runOptionsStrategyAction scanner leg through the pipeline (#3186 step 
         targetPriceInferred: false,
         scope: { kind: "symbols", symbols: ["AAPL", "MSFT"] },
       } as never,
-      { userLogin: "owner@example.com", pipelineStorage: storage, scanRunStore: scanRunStore as never },
+      { userLogin: "owner@example.com", env: { AGENT_DB: d1 } as never, scanRunStore: scanRunStore as never },
     );
     // The engine over a two-contract fixture may rank nothing; the
     // pin is the envelope shape + the staged run + the persisted row,
@@ -241,9 +250,13 @@ describe("runOptionsStrategyAction scanner leg through the pipeline (#3186 step 
     expect(res.summary).toContain("AAPL");
     // Both symbols were judged (the scan ran, not just returned empty).
     expect((res.matrix as Array<{ symbol: string }>).map((m) => m.symbol).sort()).toEqual(["AAPL", "MSFT"]);
-    expect(storage.keys()).toHaveLength(8);
+    const artifacts3 = await d1
+      .prepare("SELECT artifact_key FROM job_pipeline_artifacts WHERE artifact_key LIKE 'options:run:%'")
+      .bind()
+      .all<{ artifact_key: string }>();
+    expect(artifacts3.results).toHaveLength(8);
     // #5175 slice 3: stage-artifact keys are options:<runId>:<stage>; the scanner run id mints run: now.
-    expect(storage.keys().every((key) => key.startsWith("options:run:"))).toBe(true);
+    expect(artifacts3.results.every((row) => row.artifact_key.startsWith("options:run:"))).toBe(true);
     // The persist stage saved the run with the replayable request
     // record attached, and the envelope carries the save receipt.
     expect(saved).toHaveLength(1);

@@ -258,7 +258,6 @@ describe("4d family census: writer sets", () => {
     // statement's home.
     expect(writerSet("mas_autopilot")).toEqual([
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
       "src/data/schemaComponent/doDmlEntries.ts",
     ]);
     expect(writerSet("mas_policy_verdicts")).toEqual([
@@ -266,32 +265,23 @@ describe("4d family census: writer sets", () => {
       "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doCatalogue.ts",
     ]);
-    // #7146 (Gap 4b): migration 0110 moved mas_report_confirmations
-    // to D1 as the single store (D1ReportConfirmationAdapter, D1-first),
-    // so the D1 catalogue is now also a DDL-only writer for this
-    // table alongside the DO catalogue (whose table is frozen and
-    // unread). The DO adapter entry stays: it is the frozen DO
-    // table's writer, not a live row writer.
+    // #7146 (Gap 4b) & #7298: migration 0110 moved mas_report_confirmations
+    // to D1 as the single store and retired the DO catalogue CREATE.
     expect(writerSet("mas_report_confirmations")).toEqual([
       "src/data/doSqliteReportConfirmationAdapter.ts",
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
     ]);
     expect(writerSet("mas_screener_presets")).toEqual([
       "src/data/doSqliteScreenerPresetAdapter.ts",
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });
 
   it("the canonical-report write side and usage_events name exactly the new adapters", () => {
-    // #4282 P2b: mas_reports is unchanged — its four catalogue
-    // entries are parameterized on ${TABLE}, so no literal table
-    // name follows a write verb and the detector does not count
-    // the catalogue as its writer. usage_events gains the
-    // catalogue as its DDL-only writer (see above).
+    // #7298 migrated mas_reports into D1 (migration 0115).
     expect(writerSet("mas_reports")).toEqual([
       "src/data/doSqliteCanonicalReportStoreAdapter.ts",
+      "src/data/schemaComponent/d1Catalogue.ts",
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/doSqliteUsageEventAdapter.ts",
@@ -328,7 +318,6 @@ describe("4d family census: writer sets", () => {
     expect(writerSet("mas_memory")).toEqual([
       "src/data/schemaComponent/d1Catalogue.ts",
       "src/data/schemaComponent/doDmlEntries.ts",
-      "src/data/schemaComponent/ormCatalogue.ts",
     ]);
     // mas_transactions: orchestrator.ts seed-purge bypass
     // CLOSED by 4d; the payments route bypass was closed by
@@ -340,11 +329,10 @@ describe("4d family census: writer sets", () => {
       "src/data/schemaComponent/doDmlEntries.ts",
       "src/data/schemaComponent/ormCatalogue.ts",
     ]);
-    // mas_ads: orchestrator.ts seed bypass CLOSED.
+    // mas_ads: orchestrator.ts seed bypass CLOSED; #7298 retired ormCatalogue CREATE.
     expect(writerSet("mas_ads")).toEqual([
       "src/data/doSqliteMarketplaceAdapter.ts",
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/ormCatalogue.ts",
     ]);
   });
 });

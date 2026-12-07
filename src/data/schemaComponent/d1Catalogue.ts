@@ -9476,9 +9476,21 @@ export function d1TableSql(table: string): string {
   return D1_CATALOGUE.get(`schema.d1.${table}.create_table`).statement;
 }
 
+function stripForeignKeyConstraints(sql: string): string {
+  return sql
+    .replace(
+      /,\s*(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*\([^)]+\)\s*REFERENCES\s+[\w"`]+(?:\s*\([^)]+\))?(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|NO\s+ACTION|SET\s+NULL|SET\s+DEFAULT))*/gi,
+      "",
+    )
+    .replace(
+      /\s+REFERENCES\s+[\w"`]+(?:\s*\([^)]+\))?(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|NO\s+ACTION|SET\s+NULL|SET\s+DEFAULT))*/gi,
+      "",
+    );
+}
+
 /**
- * Look up the latest `.create_table` entry for a table across `D1_CATALOGUE_ENTRIES`.
- * Used by legacy DO/ORM/remainder compatibility accessors after S2 retirement.
+ * Look up the latest `.create_table` entry for a table across `D1_CATALOGUE_ENTRIES`,
+ * stripping cross-table FK constraints for single-table DO/ORM SQLite callers.
  */
 export function findLatestD1CreateTableEntry(
   table: string,
@@ -9486,7 +9498,10 @@ export function findLatestD1CreateTableEntry(
   for (let i = D1_CATALOGUE_ENTRIES.length - 1; i >= 0; i--) {
     const candidate = D1_CATALOGUE_ENTRIES[i];
     if (candidate.table === table && candidate.code.endsWith(".create_table")) {
-      return candidate;
+      return {
+        ...candidate,
+        statement: stripForeignKeyConstraints(candidate.statement),
+      };
     }
   }
   return undefined;

@@ -23,6 +23,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
+import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
@@ -46,17 +47,20 @@ const urlOf = (path: string) => new URL(`https://agent.internal${path}`);
 const toolCtx = (overrides: Record<string, any> = {}) => {
   const sql = new MockSqlStorage();
   const orm = new DatabaseORM(sql);
+  const d1 = new MockD1Database();
   const audit = vi.fn();
+  const { env: envOverrides, ...restOverrides } = overrides;
   return {
     sql,
     orm,
+    d1,
     audit,
     ctx: {
-      env: {},
+      env: { AGENT_DB: d1, ...(envOverrides ?? {}) },
       orm,
       sessionId: "sess-1",
       audit,
-      ...overrides,
+      ...restOverrides,
     } as any,
   };
 };
@@ -103,15 +107,17 @@ describe("resolver: run > session > user > env > builtin(rest)", () => {
 
 describe("categories command: both modes, audit parity", () => {
   it("default (route mode): route id scheme, route description, append sortOrder, audits", async () => {
-    const { ctx, audit, orm } = toolCtx();
+    const { ctx, audit } = toolCtx();
+    const before = await runTool("manage_categories", { action: "list" }, ctx);
     const out = await runTool("manage_categories", { action: "create", name: "Dev Tools" }, ctx);
     expect(out.category.id).toMatch(/^cat_dev-tools_[0-9a-f]{4}$/);
     expect(out.category.slug).toBe("dev-tools");
     expect(out.category.description).toBe("Category for Dev Tools partner links");
-    expect(out.category.sortOrder).toBe(1);
+    expect(out.category.sortOrder).toBe(before.count + 1);
     expect(out.category.isActive).toBe(true);
     expect(audit).toHaveBeenCalledWith("category.created", "orchestrator", expect.objectContaining({ id: out.category.id }));
-    expect(orm.categories.findById(out.category.id)).not.toBeNull();
+    const listed = await runTool("manage_categories", { action: "list" }, ctx);
+    expect(listed.categories.some((c: any) => c.id === out.category.id)).toBe(true);
   });
 
   it("mcp mode: deterministic id, mcp description, fixed sortOrder 10, still audits", async () => {

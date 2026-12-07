@@ -115,10 +115,11 @@ describe("compare route through the pipeline (#3186 step 3e)", () => {
     const sql = new MockSqlStorage();
     const orm = new DatabaseORM(sql as never);
     const storage = memoryStorage();
+    const d1 = new MockD1Database();
     const ctx = {
       // #6101: the engine settlement records the run to D1;
       // without AGENT_DB the recorder fails closed.
-      env: { AGENT_DB: new MockD1Database() },
+      env: { AGENT_DB: d1 },
       requestedEnv: undefined,
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
@@ -148,9 +149,11 @@ describe("compare route through the pipeline (#3186 step 3e)", () => {
     expect((body.quantStrategyPool as unknown[]).length).toBeGreaterThan(0);
     expect(body.screen).toBeDefined();
     expect(Array.isArray(body.contracts)).toBe(true);
-    // The route ran the pipeline: all 8 stage artifacts are in storage.
-    expect(
-      storage.keys().filter((k) => k.startsWith("options:options-panel:route:")).length,
-    ).toBe(8);
+    // The route ran the pipeline: all 8 stage artifacts are in D1.
+    const artifactRows = await d1
+      .prepare("SELECT artifact_key FROM job_pipeline_artifacts WHERE artifact_key LIKE 'options:options-panel:route:%'")
+      .bind()
+      .all<{ artifact_key: string }>();
+    expect(artifactRows.results.length).toBe(8);
   });
 });

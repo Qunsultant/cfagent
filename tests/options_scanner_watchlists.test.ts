@@ -147,6 +147,7 @@ describe("Options Scanner & Watchlist Capability Suite", () => {
       // Issue #5147: this suite pins the E*TRADE desk, so the selection is
       // explicit — the no-selection default is the platform default (Alpaca).
       TENANT_BROKER_ID: "etrade",
+      AGENT_DB: new MockD1Database(),
     } as any;
 
     const expiryDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);

@@ -288,10 +288,23 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
     const catalogueCreates = creates.filter((q) => !q.includes("mas_reports"));
     expect(catalogueCreates).toHaveLength(13);
     expect(new Set(catalogueCreates).size).toBe(13);
+    const tableCreates = new Set(
+      [
+        ...SHARED_MAS_TABLES,
+        "mas_categories",
+        "mas_external_ads",
+        "mas_ads",
+        "mas_referrals",
+        "webhook_replay_nonces",
+        "mas_options_chain_cache",
+        "mas_trades",
+      ].map((t) => ormTableSql(t)),
+    );
     for (const sql of catalogueCreates) {
       expect(
         ORM_CATALOGUE_ENTRIES.some((e) => e.statement === sql) ||
-          D1_CATALOGUE_ENTRIES.some((e) => e.statement === sql),
+          D1_CATALOGUE_ENTRIES.some((e) => e.statement === sql) ||
+          tableCreates.has(sql),
         sql.slice(0, 60),
       ).toBe(true);
     }

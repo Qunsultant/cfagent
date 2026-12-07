@@ -65,7 +65,7 @@ import {
   COMPARISON_RESULT_ARTIFACT,
   comparisonJobDefinition,
   comparisonJobId,
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromD1,
   optionsStageStorageFromArtifacts,
 } from "../src/workflows/optionsScreenEngine";
 import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
@@ -860,9 +860,10 @@ describe("panel comparison dispatch (#4896)", () => {
       ...request,
       expirationDteBands: [{ minDte: 60, maxDte: 365 }],
     } as StrategyRequest;
+    const d1 = new MockD1Database();
     const coreArgs = await panelCoreArgs(gatewayEnv, request);
     const result = await runPanelComparison({
-      env: { ...gatewayEnv, AGENT_DB: new MockD1Database() },
+      env: { ...gatewayEnv, AGENT_DB: d1 },
       requestedEnv: "TEST",
       userLogin: "legs_tester",
       brokerId: "etrade",
@@ -883,10 +884,8 @@ describe("panel comparison dispatch (#4896)", () => {
     expect(started).toBe(0);
     expect(result.artifact.runId).toMatch(/^cmp-/);
     expect(Object.keys(result.artifact.arms).sort()).toEqual(["hybrid", "llm", "quant"]);
-    // The sync engine job is defined over the caller's stores,
-    // carrying the unbanded request — the sync envelope is
-    // unchanged by the cutover.
-    const reader = optionsEngineStoresFromSql(sql as unknown as SqlStorage);
+    // #7298: The sync engine job is defined over D1 (AGENT_DB).
+    const reader = optionsEngineStoresFromD1(d1 as unknown as D1Database);
     const definitions = await reader.stores.definitions.listDefinitions();
     const comparisonJobs = definitions.filter(
       (definition) => (definition.root as { kind?: string }).kind === "comparison",

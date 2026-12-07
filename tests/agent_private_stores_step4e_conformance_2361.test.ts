@@ -338,7 +338,7 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
       expect(adapter).toContain(fragment);
     }
     expect(adapter).toContain('doTableSql("screen_run_locks")');
-    const catalogue = read("../src/data/schemaComponent/doCatalogue.ts");
+    const catalogue = read("../src/data/schemaComponent/d1Catalogue.ts");
     expect(catalogue).toContain("CREATE TABLE IF NOT EXISTS screen_run_locks");
   });
 

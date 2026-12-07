@@ -20,8 +20,8 @@ import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/serve
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { MockD1Database } from "./mock-d1";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue";
+import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
+import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
 import { TRADE_COLUMN_MAP } from "../src/data/ormColumnMaps";
 
 type Row = Record<string, unknown>;
@@ -300,17 +300,15 @@ describe("#4654 — the stop price survives preview → draft → execute", () =
 
 describe("#4654 — the draft column is declared once and reaches existing tables", () => {
   it("adds stop_price to the mas_trades CREATE", () => {
-    const entry = ORM_CATALOGUE_ENTRIES.find((e) => e.code === "schema.orm.mas_trades.create_table");
+    const entry = D1_CATALOGUE_ENTRIES.find((e) => e.code === "schema.d1.mas_trades.create_table");
     expect(entry).toBeTruthy();
     expect(entry!.statement).toContain("stop_price REAL");
   });
 
   it("ships the guarded ALTER for pre-existing tables, and maps the column", () => {
-    const alter = REMAINDER_CATALOGUE_ENTRIES.find(
-      (e) => e.code === "schema.orm.mas_trades.alter_table_add_column_stop_price",
-    );
-    expect(alter).toBeTruthy();
-    expect(alter!.statement).toBe("ALTER TABLE mas_trades ADD COLUMN stop_price REAL");
+    expect(
+      remainderAlterSql("mas_trades", "stop_price"),
+    ).toBe("ALTER TABLE mas_trades ADD COLUMN stop_price REAL");
     expect(TRADE_COLUMN_MAP.stopPrice).toBe("stop_price");
   });
 });
