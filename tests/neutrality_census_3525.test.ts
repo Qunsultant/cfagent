@@ -3299,6 +3299,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/migrations/0001_seeds.sql", "etrade", 1],
   ["src/data/migrations/meta/0000_snapshot.json", "etrade", 4],
   ["src/data/migrations/meta/0001_snapshot.json", "etrade", 4],
+  // #6892 INTEGRATION: the shared research-delivery service reuses the
+  // existing E*TRADE email-service fallback when A2A email is unavailable.
+  // This names a delivery adapter, not provider framing or new brand copy.
+  ["src/services/researchDelivery.ts", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
