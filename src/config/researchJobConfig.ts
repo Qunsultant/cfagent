@@ -30,7 +30,7 @@ export const RESEARCH_STAGE_KINDS = [
 export type ResearchStageKind = (typeof RESEARCH_STAGE_KINDS)[number];
 
 /** Issue #5916 — the four execution-mode axes a stage may override. */
-export const EXECUTION_MODE_AXES = ["concurrency", "pacing", "delivery", "shape"] as const;
+export const EXECUTION_MODE_AXES = ["concurrency", "pacing", "delivery", "shape", "durability"] as const;
 export type ExecutionModeAxis = (typeof EXECUTION_MODE_AXES)[number];
 
 /**
@@ -85,6 +85,14 @@ export function validateResearchStageModes(
       }
       if (typeof mode !== "string" || !mode.trim()) {
         errors.push(`${source}.${stage}.${axis} must be a non-empty string.`);
+        continue;
+      }
+      // Research runs depend on durable checkpoints for resume/replay. The
+      // axis is exposed so the effective mode is explicit, but this job family
+      // refuses the engine's opt-in ephemeral mode rather than silently
+      // weakening the research run's durability guarantee.
+      if (axis === "durability" && mode.trim() !== "durable") {
+        errors.push(`${source}.${stage}.durability must be "durable" for research; "in-memory" is not supported.`);
         continue;
       }
       axes[axis as ExecutionModeAxis] = mode.trim();
