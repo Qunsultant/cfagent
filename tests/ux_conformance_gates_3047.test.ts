@@ -284,8 +284,9 @@ const CONFORMING_ROUTES: Record<string, string> = {
   payments: "src/client/PaymentsPage.tsx",
   social: "src/client/SocialPostingPanel.tsx",
   // Issue #3121 S2: schedules renders from the shell (Chat.tsx
-  // TAB_CONTENT → SchedulesHome), which carries the PageShell — it is
-  // conforming now, not a hub-hosted trading route.
+  // TAB_CONTENT → SchedulesHome), which carries the PageTemplate
+  // (Wave 2 W2-1, #7294) — it is conforming now, not a hub-hosted
+  // trading route.
   schedules: "src/client/SchedulesHome.tsx",
   // Issue #4585: the DataHub and SecurityHub homes render from the
   // shell (Chat.tsx TAB_CONTENT → DataHubHome / SecurityHubHome).

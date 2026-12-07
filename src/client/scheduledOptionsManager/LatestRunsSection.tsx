@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, CardHeader, Table, type TableColumn } from "../components/ui";
+import { Badge, Card, CardHeader, Table, type TableColumn } from "../components/ui";
 import type { OptionsRunSummary } from "./types";
 
 export interface LatestRunsSectionProps {
@@ -64,17 +64,22 @@ export function LatestRunsSection({ latestRuns, runsLoading, runsError }: Latest
   ];
 
   return (
-    <section className="sched-section-card">
-      <header className="sched-section-header">
+    // Wave 2 W2-1 (#7294): the bespoke sched-section-card shell is the
+    // Card primitive; the header is CardHeader with the count as a
+    // Badge and the refresh state as meta.
+    <Card>
+      <header>
         <CardHeader
           title={
             <>
               <span aria-hidden="true">📈</span> Latest Autonomous Options Runs
-              <span className="sched-count-pill">{latestRuns.length} Runs</span>
+              <Badge tone="accent" size="xs">{latestRuns.length} Runs</Badge>
             </>
           }
+          meta={
+            runsLoading ? <span className="schedule-row-muted">Refreshing…</span> : undefined
+          }
         />
-        {runsLoading && <span className="schedule-row-muted">Refreshing…</span>}
       </header>
 
       {runsError ? (
@@ -90,12 +95,12 @@ export function LatestRunsSection({ latestRuns, runsLoading, runsError }: Latest
         caption="Latest autonomous options analysis runs"
         containerClassName="sched-table-scroll"
         empty={
-          <p className="sched-table-status">
+          <p className="ui-meta">
             No options runs recorded yet. A scheduled or manual analysis appears here once it
             completes.
           </p>
         }
       />
-    </section>
+    </Card>
   );
 }

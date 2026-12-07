@@ -39,7 +39,7 @@
  * handler. The home stays broker-neutral and de-hubbed.
  */
 import { useEffect, useState } from "react";
-import { Card, CardHeader, PageSection, PageShell, Tabs, TabPanel, type TabOption } from "./components/ui";
+import { Card, CardHeader, PageSection, PageTemplate, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { SchedulesPanel } from "./SchedulesPanel";
 import { ScheduledGoalsPanel } from "./ScheduledGoalsPanel";
 import { ScheduleRunLedgerPanel } from "./ScheduleRunLedgerPanel";
@@ -96,7 +96,7 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
   };
 
   return (
-    <PageShell
+    <PageTemplate
       title="Schedules"
       scopeNote="The one scheduling surface — schedules, goal schedules, the consolidated run ledger, the admin queue, background tasks, and the dead-letter queue"
     >
@@ -208,6 +208,6 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
         </div>
         </Card>
       </TabPanel>
-    </PageShell>
+    </PageTemplate>
   );
 }

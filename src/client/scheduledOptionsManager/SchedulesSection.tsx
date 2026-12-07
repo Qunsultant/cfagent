@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, CardHeader, EmptyState, Table } from "../components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Table } from "../components/ui";
 import type { ScheduledTaskItem } from "./types";
 import {
   buildScheduleRowColumns,
@@ -42,23 +42,29 @@ export function SchedulesSection({
   );
 
   return (
-    <section className="sched-section-card">
-      <header className="sched-section-header">
+    // Wave 2 W2-1 (#7294): the bespoke sched-section-card shell is the
+    // Card primitive; the header is CardHeader with the count as a
+    // Badge and the refresh state as meta — the same pattern as the
+    // schedules home's generic table header.
+    <Card>
+      <header>
         <CardHeader
           title={
             <>
               <span aria-hidden="true">⏱️</span> Active Durable Schedules
-              <span className="sched-count-pill">{schedules.length} Active</span>
+              <Badge tone="accent" size="xs">{schedules.length} Active</Badge>
             </>
           }
+          meta={
+            loading && schedules.length > 0 ? (
+              <span className="schedule-row-muted">Refreshing…</span>
+            ) : undefined
+          }
         />
-        {loading && schedules.length > 0 && (
-          <span className="schedule-row-muted">Refreshing…</span>
-        )}
       </header>
 
       {loading && schedules.length === 0 ? (
-        <p className="sched-table-status">Refreshing schedules…</p>
+        <p className="ui-meta">Refreshing schedules…</p>
       ) : (
         <Table
           columns={columns}
@@ -82,6 +88,6 @@ export function SchedulesSection({
           }
         />
       )}
-    </section>
+    </Card>
   );
 }
