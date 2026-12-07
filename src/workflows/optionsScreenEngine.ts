@@ -843,7 +843,9 @@ export async function runOptionsPlainScreenViaEngine(
   if (!userLogin) {
     throw new Error("options plain screen: a real userLogin is required (the plain ports are owner-scoped)");
   }
-  const resolvedStores = engineStores ?? optionsEngineStoresInMemory();
+  if (!engineStores) {
+    throw new Error("options plain screen requires shared D1 engine stores");
+  }
   const screener = new DynamicOptionsScreener(source, config);
   // Issue #4068 (fix): the direct screen (DynamicOptionsScreener.screenOptions)
   // answers a fetch/validation failure with an ERROR RESULT, never a throw —
@@ -879,7 +881,7 @@ export async function runOptionsPlainScreenViaEngine(
   const runId = newRunId();
   const stageStorageScope = {};
   const storage = optionsStageStorageFromArtifactsDeferred(
-    resolvedStores.stores.artifacts,
+    engineStores.stores.artifacts,
     stageStorageScope,
   );
   const outcome = await runOptionsScreenViaEngine(
@@ -905,7 +907,7 @@ export async function runOptionsPlainScreenViaEngine(
       }),
       claims: memoryStageClaims(),
       queue: null,
-      engineStores: resolvedStores,
+      engineStores,
       stageStorageScope,
     },
   );
