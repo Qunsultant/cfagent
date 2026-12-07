@@ -28,7 +28,7 @@ import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { MockD1Database } from "./mock-d1";
 import {
   comparisonJobId,
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromD1,
 } from "../src/workflows/optionsScreenEngine";
 import { memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
 import {
@@ -221,7 +221,7 @@ describe("panel comparison route engine threading (#4399)", () => {
     const coreArgs = mockRunProductionComparison.mock.calls[0][0] as { runId?: string };
     expect(coreArgs.runId).toBe(artifact.runId);
 
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const definitions = await engineStores.stores.definitions.listDefinitions();
     const comparisonJobs = definitions.filter(
       (definition) => (definition.root as { kind?: string }).kind === "comparison",
@@ -333,7 +333,7 @@ describe("panel comparison route engine threading (#4399)", () => {
     expect(response.status).toBe(502);
     const body = (await response.json()) as Record<string, unknown>;
     expect(body.error).toBe("core exploded");
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const definitions = await engineStores.stores.definitions.listDefinitions();
     expect(definitions).toHaveLength(1);
     const latest = await engineStores.runRecorder.latestRun(definitions[0]!.jobId);

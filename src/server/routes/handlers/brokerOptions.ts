@@ -22,7 +22,7 @@ import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry, brokerSupports, platformChainSource } from "../../../trading";
 import { getScreenerConfig } from "../../../config/etapiConfig";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresIfAvailable,
   runOptionsPlainScreenViaEngine,
 } from "../../../workflows/optionsScreenEngine";
 import { unauthenticatedResponse } from "./routeIdentity";
@@ -115,7 +115,7 @@ export async function handleBrokerOptionsRoutes(
       screenBody.filter ?? screenBody,
       screenUserLogin,
       getScreenerConfig(deps.env),
-      optionsEngineStoresFromEnv(deps.env),
+      optionsEngineStoresIfAvailable(deps.env),
     );
     return Response.json({ broker: screenBroker, environment: screenEnvironment, result });
   }

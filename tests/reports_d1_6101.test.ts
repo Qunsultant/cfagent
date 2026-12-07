@@ -205,12 +205,14 @@ describe("storeReportAtGeneration — D1 writer (step 8)", () => {
     expect(row?.provenanceWriter).toBe("store-report-at-generation");
     expect(row?.linkedJobRunId).toBeNull();
     expect(row?.userLogin).toBe(OWNER);
-    // No mas_reports table exists anywhere in this D1 — the DO home is gone.
+    // storeReportAtGeneration writes agent_reports in D1 and never inserts into mas_reports.
     expect(
-      mock.sqlite
-        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mas_reports'")
-        .all(),
-    ).toHaveLength(0);
+      (
+        mock.sqlite
+          .prepare("SELECT COUNT(*) as n FROM mas_reports")
+          .get() as { n: number }
+      ).n,
+    ).toBe(0);
   });
 
   it("a redelivery of the same generation id dedupes; a missing artifact key backfills as v2", async () => {

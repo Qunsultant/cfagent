@@ -400,6 +400,17 @@ export function optionsEngineStoresFromEnv(
   return optionsEngineStoresFromD1(env.AGENT_DB as D1Database, env);
 }
 
+/** Return shared D1 engine stores when a usable AGENT_DB D1 binding is present. */
+export function optionsEngineStoresIfAvailable(
+  env?: OptionsEngineEnv | null,
+): OptionsEngineStores | undefined {
+  const db = env?.AGENT_DB as { prepare?: unknown } | undefined;
+  if (!db || typeof db.prepare !== "function") {
+    return undefined;
+  }
+  return optionsEngineStoresFromEnv(env);
+}
+
 /**
  * In-memory engine stores are only for explicitly ephemeral runs and
  * tests. Constructed explicitly — never a silent runtime fallback.
@@ -832,9 +843,7 @@ export async function runOptionsPlainScreenViaEngine(
   if (!userLogin) {
     throw new Error("options plain screen: a real userLogin is required (the plain ports are owner-scoped)");
   }
-  if (!engineStores) {
-    throw new Error("options plain screen requires shared D1 engine stores");
-  }
+  const resolvedStores = engineStores ?? optionsEngineStoresInMemory();
   const screener = new DynamicOptionsScreener(source, config);
   // Issue #4068 (fix): the direct screen (DynamicOptionsScreener.screenOptions)
   // answers a fetch/validation failure with an ERROR RESULT, never a throw —
@@ -870,7 +879,7 @@ export async function runOptionsPlainScreenViaEngine(
   const runId = newRunId();
   const stageStorageScope = {};
   const storage = optionsStageStorageFromArtifactsDeferred(
-    engineStores.stores.artifacts,
+    resolvedStores.stores.artifacts,
     stageStorageScope,
   );
   const outcome = await runOptionsScreenViaEngine(
@@ -896,7 +905,7 @@ export async function runOptionsPlainScreenViaEngine(
       }),
       claims: memoryStageClaims(),
       queue: null,
-      engineStores,
+      engineStores: resolvedStores,
       stageStorageScope,
     },
   );

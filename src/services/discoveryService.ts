@@ -82,7 +82,7 @@ import {
 } from "../trading";
 import { estimateExpectedMove } from "../trading";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresIfAvailable,
   runOptionsPanelViaEngine,
   type OptionsEngineStores,
 } from "../workflows/optionsScreenEngine";
@@ -581,7 +581,7 @@ export function createDiscoveryPanelRunner(args: {
       {},
       args.userLogin,
       undefined,
-      options?.engineStores ?? optionsEngineStoresFromEnv(args.env),
+      options?.engineStores ?? optionsEngineStoresIfAvailable(args.env),
     );
   };
 }

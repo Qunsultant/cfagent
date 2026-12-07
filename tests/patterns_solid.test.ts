@@ -8,6 +8,7 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
+import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
@@ -65,6 +66,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
     sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema(sessionId);
+    (mockEnv as any).AGENT_DB = new MockD1Database();
     auditLogs.length = 0;
   });
 

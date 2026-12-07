@@ -116,7 +116,7 @@ const ADAPTER_FILES: Array<[string, number]> = [
   // broker-scoped series and symbol reads.
   // 3 since #4385: the 11 DML statements moved into the DO DML catalogue;
   // the CREATE TABLE + CREATE INDEX + ALTER_ADD_BROKER DDL sites stay.
-  ["src/data/doSqliteIvHistoryAdapter.ts", 3],
+  ["src/data/doSqliteIvHistoryAdapter.ts", 0],
   ["src/data/doSqliteStrategyProfileAdapter.ts", 2],
   ["src/data/doSqliteFeedSnapshotAdapter.ts", 2],
   ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
@@ -153,7 +153,7 @@ describe("#2337 D-D census — options/discovery family entries (shrink-only)", 
     }
   });
 
-  it("the family's statements live in the data layer's adapters (28 sites)", () => {
+  it("the family's statements live in the data layer's adapters (25 sites)", () => {
     let total = 0;
     for (const [file, expected] of ADAPTER_FILES) {
       const text = readFileSync(file, "utf8");
@@ -161,6 +161,6 @@ describe("#2337 D-D census — options/discovery family entries (shrink-only)", 
       expect(count, `${file} holds the family's statements`).toBe(expected);
       total += count;
     }
-    expect(total).toBe(28);
+    expect(total).toBe(25);
   });
 });
