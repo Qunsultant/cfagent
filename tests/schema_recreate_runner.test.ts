@@ -417,36 +417,20 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     expect(legOf(LEGACY_DROP_CODE)).toBe("d1");
   });
 
-  it("reproduces the frozen P4 expected model exactly, minus the ORM-managed objects", () => {
+  it("reproduces the frozen P4 expected model for tables, leaving only the 6 unmigrated ORM indexes", () => {
     // Structural equality via the P0 diff (the P4 pin's own
     // comparison): the fixture's column order follows the adapter's
     // ensure order, while the plan executes the catalogue's order,
     // so the two models differ in column ORDER only (mas_async_jobs
-    // is the witness) — the diff is empty, which is the equality
-    // that matters for the recreate.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely, so the production plan's model is
-    // the frozen combined model minus exactly the ORM-managed
-    // objects — the 11 ORM tables and their 6 indexes. Nothing else
-    // differs: no missing or changed column on any dual-homed table
-    // (mas_trades keeps its D1 shape), and no extra object.
+    // is the witness).
+    // #7284 excluded the ORM catalogue from the recreate plan, and
+    // #6116 (migration 0114) moved the table definitions into D1_CATALOGUE,
+    // so zero tables are missing and only the 6 ORM indexes remain missing.
     const diff = diffSchema(
       expectedModelForPlan(plan()),
       combinedExpectedModel(),
     );
-    expect([...diff.missingTables].sort()).toEqual([
-      "mas_ads",
-      "mas_categories",
-      "mas_external_ads",
-      "mas_memory",
-      "mas_messages",
-      "mas_options_chain_cache",
-      "mas_promotions",
-      "mas_referrals",
-      "mas_transactions",
-      "mas_watchlists",
-      "webhook_replay_nonces",
-    ]);
+    expect(diff.missingTables).toEqual([]);
     expect(diff.missingColumns).toEqual([]);
     expect([...diff.missingIndexes].sort()).toEqual([
       "idx_cf_agents_jobs_exclusive_time",
@@ -588,11 +572,10 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the 27 ORM steps skipped on a
     // fresh D1 store leave this leg: 64 → 37.
-    // #6116 adds 65 D1 schema homes (some skipped because earlier D1
-    // migrations already represent them).
+    // #6116 adds 65 D1 schema homes (none skipped once ORM is excluded).
     // #7284: the D1 leg selects no ORM-catalogue step at all — the
     // ORM tables are excluded from the recreate plan entirely.
-    expect(selected.skipped).toHaveLength(48);
+    expect(selected.skipped).toHaveLength(37);
     expect(
       codesOf(selected.schema).some((c) => c.split(".")[1] === "orm"),
     ).toBe(false);
@@ -771,11 +754,11 @@ describe("P5 runner — per-leg expected models", () => {
     expect(doModel.tables["mas_reports"]).toBeDefined();
     expect(doModel.tables["mas_reports"].columns).toHaveLength(11);
     expect(doModel.tables["agent_price_catalogue"]).toBeUndefined();
-    // #7284 (owner correction): the ORM tables are excluded from
-    // the recreate plan entirely — neither leg's model has them.
-    expect(d1.tables["mas_transactions"]).toBeUndefined();
-    expect(d1.tables["mas_messages"]).toBeUndefined();
-    expect(d1.tables["mas_options_chain_cache"]).toBeUndefined();
+    // #7284 excludes the ORM catalogue from the DO leg, while #6116
+    // (migration 0114) homes these tables in D1_CATALOGUE so D1 owns them.
+    expect(d1.tables["mas_transactions"]).toBeDefined();
+    expect(d1.tables["mas_messages"]).toBeDefined();
+    expect(d1.tables["mas_options_chain_cache"]).toBeDefined();
     expect(doModel.tables["mas_transactions"]).toBeUndefined();
     expect(doModel.tables["mas_messages"]).toBeUndefined();
     expect(doModel.tables["mas_options_chain_cache"]).toBeUndefined();
