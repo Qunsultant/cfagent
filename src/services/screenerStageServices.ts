@@ -84,10 +84,12 @@ import { generateStockReportArtifacts } from "./stockReportArtifacts";
 import { generateAndStoreGoalScreenArtifacts } from "./goalScreenReports";
 import { getReportPdf } from "./reportBlobStore";
 import { ETradeService } from "./etrade";
+import { createD1McpStore } from "../data/d1McpStore";
 import {
   checkAndChargeUserRequestQuotaAsync,
   resolveUserRequestQuota,
 } from "../security/userRequestQuota";
+import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { GoalDrivenScreenResult } from "./goalDrivenScreen";
@@ -736,7 +738,10 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           "USER_REQUEST_QUOTA_D1_UNBOUND: AGENT_DB is not bound, so the goal quota cannot be charged durably in workflow residency",
         );
       }
-      const policy = resolveUserRequestQuota(env);
+      const policy = resolveUserRequestQuota(
+        env,
+        await readUserRequestQuotaSettingsFromStore(createD1McpStore(d1), input.userLogin),
+      );
       if (policy.invalid.length > 0) {
         structuredLog.warn("screenerStageServices.user_request_quota_policy_invalid", {
           message: `[screenerStageServices] user request quota config error: ${policy.invalid.join(", ")} — falling back to defaults`,

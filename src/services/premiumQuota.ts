@@ -35,6 +35,8 @@ import {
   type UserRequestQuotaPolicy,
 } from "../security/userRequestQuota";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
+import { createD1McpStore } from "../data/d1McpStore";
+import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
 import type { OtelMetricsRecorder } from "../observability/otelMetricsRecorder";
@@ -175,7 +177,20 @@ export async function chargePremiumQuota(input: {
   runId: string;
   nowMs?: number;
 }): Promise<PremiumQuotaOutcome> {
-  const policy = resolveUserRequestQuota(input.env);
+  // Issue #7322 — the payer's settings govern the policy (settings >
+  // env > recorded default). An unbound AGENT_DB reads no settings,
+  // so the disabled-policy early return below keeps its exact
+  // behavior when the store is unavailable.
+  const premiumD1 = (input.env as { AGENT_DB?: D1Database }).AGENT_DB;
+  const policy = resolveUserRequestQuota(
+    input.env,
+    premiumD1
+      ? await readUserRequestQuotaSettingsFromStore(
+          createD1McpStore(premiumD1),
+          input.userLogin,
+        )
+      : {},
+  );
   // A disabled policy is an explicit deployment choice; the gate reports
   // `skipped` and the request proceeds (the caller sees ok:true, charged:false).
   if (!policy.enabled) return { ok: true, charged: false, usage: {} };

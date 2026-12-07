@@ -68,6 +68,38 @@ writes through explicit Worker routes
 pattern SupraSet generalizes: one key list, one validator, one resolver, one
 panel.
 
+### User request quota policy
+
+`resolveUserRequestQuota` (`src/security/userRequestQuota.ts`) is the
+per-user report-run quota gate (#2842); its values resolve through the
+SupraSet layer (`src/supra/supraflo/config/quotaPolicy.ts`, #7322) on the
+same pattern:
+
+```text
+settings (quota.*) > env (USER_REQUEST_QUOTA_*) > recorded default
+```
+
+`QUOTA_POLICY_SETTING_KEYS` is the single list of `quota.*` keys
+(`quota.enabled`, `quota.daily`, `quota.weekly`, `quota.monthly`). The
+settings reader, settings-route validation, and UI all enumerate that
+list. `validateUserRequestQuotaSetting` refuses unknown keys and
+out-of-range writes by name; the resolver falls back at read time for
+safety, but a write that would read back differently is an error, not
+a silent clamp. A key no layer provides refuses by name
+(`Missing quota config: quota.<key>`). Effective limits are unchanged
+(daily 10, weekly 70, monthly 300); the tier → quota mapping is pending
+CBO/owner decision and is not built here.
+
+The Quota Policy panel (`src/client/QuotaPolicyPanel.tsx`) reads and
+writes through explicit Worker routes
+`GET/POST /api/trading/settings/quota-policy`
+(`src/server/routes/quotaPolicyWorkerApi.ts`), mounted in the Data Hub
+pipeline-policy view beside the Pipeline Policy panel. The gate call
+sites (engine screen charge, goal-screen charge, premium charge, the
+ScreenerAgent, the IAAA usage view) all resolve the same way, so one
+stored value governs every entry point; the D1 counter port and the
+audited admin override are reused untouched.
+
 ### Manual delivery resolution
 
 `resolveManualDelivery` composes the pipeline policy for a manual/panel run:
@@ -158,6 +190,11 @@ finished.
 - **SupraSet → SupraPub:** delivery toggles, recipients, channels, and
   notification policy resolve before SupraPub publishes or records a named
   skip.
+- **SupraSet → SupraSec:** per-user report-run quota limits
+  (`quota.enabled`, `quota.daily`, `quota.weekly`, `quota.monthly`)
+  resolve before the SupraSec quota gate charges a run; the D1
+  counter port and the audited admin override are SupraSec's, reused
+  untouched.
 - **SupraSet → SupraRec:** resolved defaults/provenance are stamped into run
   records so a later reader can prove which values governed the run.
 - **SupraReg → SupraSet:** registered parameter declarations name which
@@ -184,9 +221,13 @@ that reader's validation, not copied into this document as a second list.
 | Pipeline settings keys | All 31 keys: `pipeline.retry.attempts`, `pipeline.retry.baseDelayMs`, `pipeline.retry.maxDelayMs`, `pipeline.retry.jitterRatio`, `pipeline.retry.acquisition.attempts`, `pipeline.retry.acquisition.baseDelayMs`, `pipeline.retry.acquisition.maxDelayMs`, `pipeline.retry.acquisition.jitterRatio`, `pipeline.retry.delivery.attempts`, `pipeline.retry.delivery.baseDelayMs`, `pipeline.retry.delivery.maxDelayMs`, `pipeline.retry.delivery.jitterRatio`, `pipeline.retry.report.attempts`, `pipeline.retry.report.baseDelayMs`, `pipeline.retry.report.maxDelayMs`, `pipeline.retry.report.jitterRatio`, `pipeline.notifications.enabled`, `pipeline.notify.slack`, `pipeline.notify.email`, `pipeline.notify.webhook`, `pipeline.notify.events`, `pipeline.delivery.slack`, `pipeline.delivery.email`, `pipeline.delivery.emailTo`, `pipeline.delivery.slackChannel`, `pipeline.fetchTimeoutMs`, `pipeline.waitDefaultTimeoutMs`, `pipeline.sleepMaxDurationMs`, `pipeline.stuckUnitAfterMs`, `pipeline.stageTimeoutMs`, `pipeline.maxParallelShards` | `PIPELINE_POLICY_SETTING_KEYS` |
 | Settings validation | Unknown-key refusal; empty-value refusal; attempts whole-number/range; delay whole-ms/range; jitter number/range; `maxParallelShards` 1..64; timeout/range validation by key | `validatePipelinePolicySetting` |
 | Settings surface | `GET /api/trading/settings/pipeline-policy`, `POST /api/trading/settings/pipeline-policy`, Pipeline Policy panel enumerating the same key list | `src/server/routes/pipelinePolicyWorkerApi.ts`, `src/client/PipelinePolicyPanel.tsx` |
+| User request quota policy (`UserRequestQuotaPolicy`) | `enabled`, `daily`, `weekly`, `monthly` limits; one shared per-user pool for screen + goalScreen runs; UTC calendar windows; fail-closed (unrecognized enabled enforces, invalid numeric falls back to the recorded default, counter-store failure refuses the run, charge at acceptance) | `resolveUserRequestQuota`, `src/supra/supraflo/config/quotaPolicy.ts`, #2842, #7322 |
+| Quota settings keys | All 4 keys: `quota.enabled`, `quota.daily`, `quota.weekly`, `quota.monthly` | `QUOTA_POLICY_SETTING_KEYS` |
+| Quota settings validation | Unknown-key refusal; empty-value refusal; limits whole-number >= 1, no upper bound; enabled true/false; missing key refuses by name (`Missing quota config: quota.<key>`) | `validateUserRequestQuotaSetting` |
+| Quota settings surface | `GET /api/trading/settings/quota-policy`, `POST /api/trading/settings/quota-policy`, Quota Policy panel enumerating the same key list, mounted in the Data Hub pipeline-policy view | `src/server/routes/quotaPolicyWorkerApi.ts`, `src/client/QuotaPolicyPanel.tsx` |
 | Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
 | Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
-| Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 open; census pin + duplicated-default removal still open | #6899, #6755 |
+| Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 closed (shard keys settable from the Define view); quota policy externalized (#7322, settings > env > recorded default, UX panel); census pin + duplicated-default removal still open | #6899, #6755, #7322 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,

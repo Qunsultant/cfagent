@@ -190,6 +190,7 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
     expect(home).toContain("DataLifecyclePanel");
     expect(home).toContain("DownloadsPanel");
     expect(home).toContain("PipelinePolicyPanel");
+    expect(home).toContain("QuotaPolicyPanel");
   });
 
   it("SecurityHub views deep-link to ?tab=security-hub&view=<view>", () => {

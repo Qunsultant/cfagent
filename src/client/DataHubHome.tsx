@@ -23,6 +23,7 @@ import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { DataLifecyclePanel } from "./DataLifecyclePanel";
 import { DownloadsPanel } from "./DownloadsPanel";
 import { PipelinePolicyPanel } from "./PipelinePolicyPanel";
+import { QuotaPolicyPanel } from "./QuotaPolicyPanel";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import {
   DATA_HUB_VIEW_LABELS,
@@ -112,6 +113,10 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
         <Card>
           <CardHeader title="Pipeline Policy" subtitle="Retry budgets and notifications — per-tenant settings, effective on the next run" />
           <PipelinePolicyPanel />
+        </Card>
+        <Card>
+          <CardHeader title="Request Quota" subtitle="Daily, weekly, and monthly report-run limits — per-user settings, effective on the next run" />
+          <QuotaPolicyPanel />
         </Card>
       </TabPanel>
       </PageSection>

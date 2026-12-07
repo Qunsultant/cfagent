@@ -43,6 +43,8 @@ import type { FeedSentimentRow } from "../data/feedDatasetPorts";
 import { createScreenRunLockPort } from "../data/createScreenRunLockPorts";
 import type { ScreenRunLockPort } from "../data/screenRunLockPorts";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
+import { createD1McpStore } from "../data/d1McpStore";
+import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
 import type { UserRequestQuotaAsyncPort } from "../data/userRequestQuotaPorts";
 import {
   checkAndChargeUserRequestQuotaAsync,
@@ -1138,11 +1140,19 @@ export class ScreenerAgent extends PortThink {
   }
 
   /**
-   * Issue #2842: resolve the quota policy from env, logging
+   * Issue #2842: resolve the quota policy for one user, logging
    * invalid keys (they fall back to defaults, never silently).
+   * Issue #7322: the user's stored settings govern (settings >
+   * env > recorded default); an unbound AGENT_DB reads no
+   * settings, so the gate's counter-store failure still fails
+   * closed below.
    */
-  private userRequestQuotaPolicy() {
-    const resolved = resolveUserRequestQuota(this.env);
+  private async userRequestQuotaPolicy(userLogin: string) {
+    const d1 = (this.env as { AGENT_DB?: D1Database }).AGENT_DB;
+    const settings = d1
+      ? await readUserRequestQuotaSettingsFromStore(createD1McpStore(d1), userLogin)
+      : {};
+    const resolved = resolveUserRequestQuota(this.env, settings);
     if (resolved.invalid.length > 0) {
       structuredLog.warn("screenerAgent.user_request_quota_policy_invalid", {
         message: `[ScreenerAgent] user request quota config error: ${resolved.invalid.join(", ")} — falling back to defaults`,
@@ -1165,7 +1175,7 @@ export class ScreenerAgent extends PortThink {
     const login = userLogin ?? (await this.userLogin());
     return getUserRequestQuotaUsageAsync({
       port: this.userRequestQuotaAsync(),
-      policy: this.userRequestQuotaPolicy(),
+      policy: await this.userRequestQuotaPolicy(login),
       tenantId: tenantId ?? login,
       userLogin: login,
     });
@@ -1191,7 +1201,7 @@ export class ScreenerAgent extends PortThink {
     const login = input.userLogin ?? (await this.userLogin());
     await checkAndChargeUserRequestQuotaAsync({
       port: this.userRequestQuotaAsync(),
-      policy: this.userRequestQuotaPolicy(),
+      policy: await this.userRequestQuotaPolicy(login),
       tenantId: input.tenantId ?? login,
       userLogin: login,
       kind: "screen",
@@ -1371,7 +1381,7 @@ export class ScreenerAgent extends PortThink {
     try {
       await checkAndChargeUserRequestQuotaAsync({
         port: this.userRequestQuotaAsync(),
-        policy: this.userRequestQuotaPolicy(),
+        policy: await this.userRequestQuotaPolicy(lockLogin),
         tenantId: req.tenantId ?? lockLogin,
         userLogin: lockLogin,
         kind: "screen",
@@ -3293,7 +3303,7 @@ export class ScreenerAgent extends PortThink {
     const userLogin = req.userLogin || (await this.userLogin());
     await checkAndChargeUserRequestQuotaAsync({
       port: this.userRequestQuotaAsync(),
-      policy: this.userRequestQuotaPolicy(),
+      policy: await this.userRequestQuotaPolicy(userLogin),
       tenantId: userLogin,
       userLogin,
       kind: "goalScreen",
@@ -3373,7 +3383,7 @@ export class ScreenerAgent extends PortThink {
   async chargeGoalScreenQuota(input: { userLogin: string; runId: string }): Promise<void> {
     await checkAndChargeUserRequestQuotaAsync({
       port: this.userRequestQuotaAsync(),
-      policy: this.userRequestQuotaPolicy(),
+      policy: await this.userRequestQuotaPolicy(input.userLogin),
       tenantId: input.userLogin,
       userLogin: input.userLogin,
       kind: "goalScreen",
@@ -3514,7 +3524,7 @@ export class ScreenerAgent extends PortThink {
     // scheduled/A2A caller) and charges nothing.
     await checkAndChargeUserRequestQuotaAsync({
       port: this.userRequestQuotaAsync(),
-      policy: this.userRequestQuotaPolicy(),
+      policy: await this.userRequestQuotaPolicy(userLogin),
       tenantId: req.tenantId ?? userLogin,
       userLogin,
       kind: "goalScreen",
