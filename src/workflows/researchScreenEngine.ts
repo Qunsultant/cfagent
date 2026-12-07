@@ -247,18 +247,12 @@ export function resolveResearchEngineAdapters(input: {
   }
   const stores =
     input.stores ??
-    (input.sql
-      ? createJobPipelineStoresFromSql(input.sql)
-      : createJobPipelineStoresFromD1(input.d1!));
-  // Issue #6101 — the run record lives in D1, not the DO: the
-  // recorder resolves from the D1 binding (input.d1) with the
-  // attribution from input.env. A host with no D1 binding gets the
-  // fail-closed recorder — a write throws a named error rather
-  // than silently vanishing, reads return empty. The old two-legged
-  // recorder (DO write + best-effort D1 mirror) is gone: the DO
-  // leg died with the projector, and the D1 mirror IS the writer.
-  // The pipeline stores above stay DO (`job_pipeline_*` framework
-  // state); only the run recorder moved.
+    (input.d1
+      ? createJobPipelineStoresFromD1(input.d1)
+      : createJobPipelineStoresFromSql(input.sql!));
+  // Issue #6101 / #7298 — both job-pipeline stores and run records
+  // prefer D1 whenever AGENT_DB (input.d1) is bound. The SQL handle
+  // remains only as fallback for sql-only sync test harnesses.
   const runRecorder =
     input.runRecorder ??
     jobRunRecorderFromEnv(

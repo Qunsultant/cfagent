@@ -193,13 +193,11 @@ export class DefinePipelineChainCommand implements IMcpToolCommand<DefinePipelin
       throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
     }
 
-    const sql = context.orm as unknown as SqlStorage | undefined;
     const envRecord = context.env as unknown as Record<string, string | undefined> | undefined;
     const d1 = (context.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB;
 
     const { storageMode, ephemeralFallback, ephemeralReason, stores, runRecorder } =
       resolveResearchEngineAdapters({
-        ...(sql ? { sql } : {}),
         ...(d1 ? { d1 } : {}),
         ...(envRecord ? { env: envRecord } : {}),
       });
