@@ -20,14 +20,18 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+const require = createRequire(import.meta.url);
+const WRANGLER_BIN = path.join(path.dirname(require.resolve("wrangler/package.json")), "bin/wrangler.js");
+
 const DEFAULT_BINDING = "AGENT_DB";
 const DEFAULT_MIGRATIONS_DIR = "src/data/migrations";
-const CHUNK_SIZE = 200;
+const CHUNK_SIZE = 50;
+const MAX_CHUNK_CHARS = 20_000;
 
 export function splitSqlBreakpoints(rawSql) {
   return rawSql
@@ -175,12 +179,11 @@ export function planPreCutoverReconciliation({
 }
 
 function runWrangler(args, { json = false, input } = {}) {
-  const isWin = process.platform === "win32";
-  const res = spawnSync(isWin ? "npx.cmd" : "npx", ["wrangler", ...args], {
+  const res = spawnSync(process.execPath, [WRANGLER_BIN, ...args], {
     input,
     encoding: "utf8",
     stdio: [input !== undefined ? "pipe" : "ignore", json ? "pipe" : "inherit", json ? "pipe" : "inherit"],
-    shell: isWin,
+    shell: false,
   });
   if (res.status !== 0) {
     const stderr = res.stderr ? `\n${res.stderr}` : "";
@@ -191,33 +194,36 @@ function runWrangler(args, { json = false, input } = {}) {
 }
 
 function execD1Json(binding, locationFlags, sqlText) {
-  const dir = mkdtempSync(path.join(tmpdir(), "predeploy-d1-q-"));
-  const filePath = path.join(dir, "query.sql");
-  try {
-    writeFileSync(filePath, `${sqlText.trim().replace(/;+$/, "")};`, "utf8");
-    const out = runWrangler(
-      ["d1", "execute", binding, ...locationFlags, "--yes", "--json", "--file", filePath],
-      { json: true },
-    );
-    const start = out.indexOf("[");
-    if (start === -1) {
-      throw new Error(`Unexpected wrangler --json output:\n${out}`);
-    }
-    return JSON.parse(out.slice(start));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+  const out = runWrangler(
+    ["d1", "execute", binding, ...locationFlags, "--yes", "--json", "--command", `${sqlText.trim().replace(/;+$/, "")};`],
+    { json: true },
+  );
+  const start = out.indexOf("[");
+  if (start === -1) {
+    throw new Error(`Unexpected wrangler --json output:\n${out}`);
   }
+  return JSON.parse(out.slice(start));
 }
 
 function applyWranglerMigrations(binding, locationFlags) {
   runWrangler(["d1", "migrations", "apply", binding, ...locationFlags], { input: "y\n" });
 }
 
-function chunkStatements(statements, size = CHUNK_SIZE) {
+function chunkStatements(statements, size = CHUNK_SIZE, maxChars = MAX_CHUNK_CHARS) {
   const chunks = [];
-  for (let i = 0; i < statements.length; i += size) {
-    chunks.push(statements.slice(i, i + size));
+  let current = [];
+  let currentChars = 0;
+  for (const stmt of statements) {
+    const stmtLen = stmt.length + 2;
+    if (current.length > 0 && (current.length >= size || currentChars + stmtLen > maxChars)) {
+      chunks.push(current);
+      current = [];
+      currentChars = 0;
+    }
+    current.push(stmt);
+    currentChars += stmtLen;
   }
+  if (current.length > 0) chunks.push(current);
   return chunks;
 }
 
@@ -286,17 +292,11 @@ export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
     preCutoverVersion,
   });
 
-  const scratch = mkdtempSync(path.join(tmpdir(), "predeploy-d1-"));
-  try {
-    const chunks = chunkStatements(statements);
-    console.log(`[predeploy-d1-migrate] Executing ${statements.length} reconciliation statements in ${chunks.length} chunk(s)...`);
-    for (let i = 0; i < chunks.length; i += 1) {
-      const filePath = path.join(scratch, `chunk_${i}.sql`);
-      writeFileSync(filePath, chunks[i].map((s) => `${s};`).join("\n"), "utf8");
-      runWrangler(["d1", "execute", binding, ...locationFlags, "--yes", "--file", filePath]);
-    }
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
+  const chunks = chunkStatements(statements);
+  console.log(`[predeploy-d1-migrate] Executing ${statements.length} reconciliation statements in ${chunks.length} chunk(s)...`);
+  for (let i = 0; i < chunks.length; i += 1) {
+    const chunkSql = chunks[i].map((s) => `${s};`).join("\n");
+    runWrangler(["d1", "execute", binding, ...locationFlags, "--yes", "--command", chunkSql]);
   }
 
   console.log("[predeploy-d1-migrate] Verifying with `wrangler d1 migrations apply`...");
