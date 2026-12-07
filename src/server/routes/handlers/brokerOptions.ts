@@ -21,7 +21,10 @@ import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry, brokerSupports, platformChainSource } from "../../../trading";
 import { getScreenerConfig } from "../../../config/etapiConfig";
-import { runOptionsPlainScreenViaEngine } from "../../../workflows/optionsScreenEngine";
+import {
+  optionsEngineStoresFromEnv,
+  runOptionsPlainScreenViaEngine,
+} from "../../../workflows/optionsScreenEngine";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
@@ -107,7 +110,13 @@ export async function handleBrokerOptionsRoutes(
     // Issue #4068: the broker screen runs through the one engine-routed
     // plain screen (runOptionsPlainScreenViaEngine) instead of the direct
     // screenOptionsWithSourceRetired4068 call — same screen computation, same result.
-    const result = await runOptionsPlainScreenViaEngine(source, screenBody.filter ?? screenBody, screenUserLogin, getScreenerConfig(deps.env));
+    const result = await runOptionsPlainScreenViaEngine(
+      source,
+      screenBody.filter ?? screenBody,
+      screenUserLogin,
+      getScreenerConfig(deps.env),
+      optionsEngineStoresFromEnv(deps.env),
+    );
     return Response.json({ broker: screenBroker, environment: screenEnvironment, result });
   }
 

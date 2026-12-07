@@ -9,12 +9,9 @@
  * 8 stages by design, and the control plane resolves the strategy job
  * (strategy-screen:<runId>) for a strategy run — so a strategy run
  * supports the same per-stage operations as an options run, with the
- * same gates. The run must have a durable engine record in THIS host
- * DO (dispatched from the copilot turn with a SQL handle) or in the
- * D1 residency (#4859: dispatched through the workflow host, whose
- * job record persists over env.AGENT_DB — the same binding the turn's
- * env carries, so the door builds the residency bundle from it and
- * no cross-DO path is needed); runs on other DOs, and in-memory
+ * same gates. The run must have a durable engine record in D1 (the
+ * same env.AGENT_DB binding the workflow host uses); runs on other
+ * hosts and in-memory
  * paid-screen runs, refuse by name (`job_not_found`), never by
  * pretending they ran here.
  *
@@ -28,7 +25,7 @@
  */
 
 import type { Env } from "../../types";
-import type { DatabaseORM, SqlStorage } from "../../orm";
+import type { DatabaseORM } from "../../orm";
 import { ETradeService } from "../../services/etrade";
 import type { NasdaqUniverseRouteBundleInput } from "../../trading";
 import {
@@ -38,7 +35,6 @@ import {
   type OptionsStageControlResult,
 } from "../../workflows/optionsStageControl";
 import type { OptionsEngineStores } from "../../workflows/optionsScreenEngine";
-import type { OptionsStageStorage } from "../../workflows/optionsScreenPorts";
 import { optionsWorkflowRunDepsFromEnv } from "../../workflows/optionsWorkflowHost";
 import { resolveChainSourceForRequest } from "../../workflows/brokerChainSourceResidency";
 import { MeshDoorError, requireActingLogin } from "./meshDoors";
@@ -50,8 +46,6 @@ export type OptionsStageControlDoorOperation = OptionsStageControlOperation;
 
 export interface OptionsStageControlDoorDeps {
   env: Env;
-  /** The host DO's raw SQLite handle — required unless d1Stores is bound (no record is addressable without one of the two). */
-  sql?: SqlStorage;
   /**
    * The D1 residency engine stores bundle (#4859) — built from
    * env.AGENT_DB by the MCP context builder. When bound, the door
@@ -146,10 +140,10 @@ export async function controlOptionsStageViaDoor(
       `options run ${runId}: unknown stage operation ${JSON.stringify(input.operation)} — the operations are ${CONTROL_OPERATIONS.join(", ")}.`,
     );
   }
-  if (!deps.sql && !deps.d1Stores) {
+  if (!deps.d1Stores && !deps.env?.AGENT_DB) {
     throw new MeshDoorError(
       "door_unavailable",
-      `options run ${runId}: the stage-control door cannot access SQLite or the D1 residency — the executing context carries neither instance SQL storage nor an AGENT_DB binding, so no engine record can be addressed.`,
+      `options run ${runId}: the stage-control door requires the AGENT_DB D1 binding, so no persistent engine record can be addressed.`,
     );
   }
   const needsExecution =
@@ -158,13 +152,7 @@ export async function controlOptionsStageViaDoor(
     input.operation === "resume";
   const control = deps.controlStage ?? controlOptionsStage;
   const result = await control({
-    ...(deps.sql ? { sql: deps.sql } : {}),
     ...(deps.d1Stores ? { d1Stores: deps.d1Stores } : {}),
-    ...(deps.storage
-      ? {
-          storage: deps.storage as unknown as OptionsStageStorage | undefined,
-        }
-      : {}),
     env: deps.env,
     runId,
     stage,
@@ -206,28 +194,19 @@ export async function controlOptionsStageViaDoor(
 export function meshOptionsStageControlDoorContextFromMcp(
   context: McpToolContext,
 ): OptionsStageControlDoorDeps {
-  const storage = context.storage as unknown as
-    | { sql?: SqlStorage }
-    | undefined;
-  const sql = storage?.sql;
-  // Issue #4859 — the D1 residency bundle: the turn's env carries
-  // the same AGENT_DB binding the workflow residency reads, so the
-  // door builds the bundle from it (construction performs no I/O;
-  // optionsWorkflowRunDepsFromEnv refuses when unbound, so the
-  // presence check below is the only gate). The door refuses only
-  // when NEITHER the DO's SQL handle NOR the D1 binding is bound.
+  // The turn's env carries the same AGENT_DB binding the workflow
+  // residency reads, so the door builds its stores from D1.
   const d1Stores = context.env.AGENT_DB
     ? optionsWorkflowRunDepsFromEnv(context.env)
     : undefined;
-  if (!sql && !d1Stores) {
+  if (!d1Stores) {
     throw new MeshDoorError(
       "door_unavailable",
-      "Options stage-control door cannot access SQLite or the D1 residency: executing context carries neither instance SQL storage nor an AGENT_DB binding.",
+      "Options stage-control door requires the AGENT_DB D1 binding.",
     );
   }
   return {
     env: context.env,
-    ...(sql ? { sql } : {}),
     ...(d1Stores ? { d1Stores } : {}),
     storage: context.storage,
     orm: context.orm,

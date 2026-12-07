@@ -20,7 +20,10 @@ import {
   type PipelineResult,
   type StrategyRequest,
 } from "../../../trading";
-import { runOptionsPanelViaEngine } from "../../../workflows/optionsScreenEngine";
+import {
+  optionsEngineStoresFromEnv,
+  runOptionsPanelViaEngine,
+} from "../../../workflows/optionsScreenEngine";
 import { discoveryBrokerStageInput } from "../../../services/discoveryService";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type { JobRunRecorder } from "../../../services/jobPipelineEngine";
@@ -396,7 +399,7 @@ export async function executeLlmIdeasEvaluation(args: {
           broker: hostDispatch.broker,
           ...(args.hostSeams ? { seams: args.hostSeams } : {}),
         })
-      : await runOptionsPanelViaEngine(etrade.client, strategyRequest, { riskProfile: "balanced" }, userLogin, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage));
+      : await runOptionsPanelViaEngine(etrade.client, strategyRequest, { riskProfile: "balanced" }, userLogin, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage), optionsEngineStoresFromEnv(ctx.env));
   const topRanked = pipelineResult.ranked.slice(0, 10);
   const candidates = topRanked.map((r) => r.candidate);
   let llmJudgment: Awaited<ReturnType<typeof rankCandidatesWithLlm>> | null = null;
