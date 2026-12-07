@@ -48,7 +48,7 @@ import {
 import { resolveStockCopilotActiveBinding } from "../../../agents/orchestrator/meshStockCopilotDoor";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { CommercialStore } from "../../../data/commercialPorts";
-import { SqlIndexListStore } from "../../../data/doSqliteIndexListAdapter";
+import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
 import {
   createStockCopilotActivityPort,
   createStockCopilotControlPort,
@@ -371,7 +371,7 @@ export async function handleStockCopilotRoutes(
       const universeResolution = await resolveCopilotUniverseFull({
         readSettingRaw: deps.readSettingRaw,
         env: deps.env,
-        indexListStore: new SqlIndexListStore(deps.sql as never),
+        indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
       });
       const universe = universeResolution.symbols;
       return Response.json({
@@ -780,7 +780,7 @@ export async function handleStockCopilotRoutes(
     const resolvedUniverseResolution = await resolveCopilotUniverseFull({
       env: deps.env,
       readSettingRaw: deps.readSettingRaw,
-      indexListStore: new SqlIndexListStore(deps.sql as never),
+      indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
     });
     const resolvedUniverse = resolvedUniverseResolution.symbols;
     const resolvedStrategies = resolveCopilotStrategies({

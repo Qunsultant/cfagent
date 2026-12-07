@@ -78,7 +78,6 @@ import { SqlDiscoveryAlertStore } from "./doSqliteDiscoveryAlertAdapter";
 import { SqlDiscoveryRunStore } from "./doSqliteDiscoveryRunAdapter";
 import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
 import { SqlFeedSnapshotStore } from "./doSqliteFeedSnapshotAdapter";
-import { SqlIvHistoryStore } from "./doSqliteIvHistoryAdapter";
 import { SqlScanRunStore } from "./doSqliteScanRunAdapter";
 import { SqlStrategyProfileStore } from "./doSqliteStrategyProfileAdapter";
 import type { DiscoveryAlertStore } from "./discoveryAlertPorts";
@@ -98,6 +97,24 @@ export interface OptionsDiscoveryPorts {
   strategyProfiles: StrategyProfileStore;
   feedSnapshots: FeedSnapshotStore;
 }
+
+const unavailableIvHistoryStore: IvHistoryStore = {
+  async record() {
+    throw new Error("IV history requires the D1 AGENT_DB binding");
+  },
+  async get() {
+    throw new Error("IV history requires the D1 AGENT_DB binding");
+  },
+  async listSeries() {
+    throw new Error("IV history requires the D1 AGENT_DB binding");
+  },
+  async coverage() {
+    throw new Error("IV history requires the D1 AGENT_DB binding");
+  },
+  async listSymbols() {
+    throw new Error("IV history requires the D1 AGENT_DB binding");
+  },
+};
 
 export interface OptionsDiscoveryPortInputs {
   /** The DO sql executor (ctx.storage.sql-shaped). Every
@@ -129,53 +146,23 @@ export function createOptionsDiscoveryPorts(
     discoveryRuns: new SqlDiscoveryRunStore(sql, {}, storage),
     discoverySetupRuns: new SqlDiscoverySetupStore(sql, {}, storage),
     discoveryAlerts: new SqlDiscoveryAlertStore(sql),
-    ivHistory: new SqlIvHistoryStore(sql),
+    ivHistory: unavailableIvHistoryStore,
     strategyProfiles: new SqlStrategyProfileStore(sql, {}, storage),
     feedSnapshots: new SqlFeedSnapshotStore(sql, undefined, storage),
   };
 }
 
-/** Env selection for the D1 IV adapter after the R-2 cutover:
- *  D1 is the default whenever AGENT_DB is bound, so this
- *  predicate now answers "not explicitly opted out" — only
- *  the exact string "false" forces the DO adapter (the
- *  rollback lever). The name is kept from step 2: it still
- *  reports whether D1 selection is in effect, and its single
- *  caller and the conformance pins read it the same way. */
-export function ivHistoryD1Enabled(env: { IV_HISTORY_D1_ENABLED?: string }): boolean {
-  return env.IV_HISTORY_D1_ENABLED !== "false";
-}
-
 /**
- * The env-aware build: identical to createOptionsDiscoveryPorts
- * except IV history resolves through the D1 adapter when
- * AGENT_DB is bound and the flag is not explicitly "false", and
- * scan runs resolve through the D1 adapter whenever AGENT_DB is
- * bound (#6926, migration 0099 — no rollback flag: D1 is the
- * system of record for the run ledger). Discovery runs resolve
- * through the D1 adapter whenever AGENT_DB is bound (#6926,
- * migration 0100 — no rollback flag, same rule: the Discovery
- * panel's list is a run ledger read). With the flag "false" (the
- * rollback lever) or the binding absent, IV history is the DO
- * adapter; with the binding absent, scan runs and discovery runs
- * are the DO adapter.
- *
- * Issue #6926 (round-2 fix for #2178): the build does NOT run
- * the D1 migration pass — each D1 store ensures its own schema
- * lazily, on first use (D1IvHistoryStore, D1ScanRunStore,
- * D1DiscoveryRunStore all self-ensure, memoized per instance).
- * An eager ensure here threw against an unavailable D1 at
- * setup, outside the scheduled callbacks' no-throw guard
- * (autonomousMarketScreen builds its ports before the guard).
- * First use still ensures, inside the caller's own awaited
- * operation, where its error handling applies.
+ * The env-aware build: IV history, scan runs, and discovery runs
+ * resolve through D1 whenever AGENT_DB is bound. Without AGENT_DB,
+ * IV history fails closed rather than using a retired DO adapter.
  */
 export async function buildOptionsDiscoveryPorts(
-  env: { AGENT_DB?: unknown; IV_HISTORY_D1_ENABLED?: string },
+  env: { AGENT_DB?: unknown },
   inputs: OptionsDiscoveryPortInputs,
 ): Promise<OptionsDiscoveryPorts> {
   const ports = createOptionsDiscoveryPorts(inputs);
-  if (ivHistoryD1Enabled(env) && env.AGENT_DB) {
+  if (env.AGENT_DB) {
     const db = createD1IvHistoryDb(env.AGENT_DB as D1Database);
     ports.ivHistory = new D1IvHistoryStore(db);
   }

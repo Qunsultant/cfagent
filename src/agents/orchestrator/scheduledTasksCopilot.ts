@@ -68,7 +68,7 @@ import {
   resolveCopilotUniverseFull,
   resolveCopilotStrategies,
 } from "../../services/stockCopilotConfiguration";
-import { SqlIndexListStore } from "../../data/doSqliteIndexListAdapter";
+import { createD1IndexListStore } from "../../data/d1IndexListAdapter";
 import {
   classifyCopilotNonDeclaration,
   copilotCycleErrorCode,
@@ -366,7 +366,7 @@ export async function runStockCopilotCycleCore(
       const universeResolution = await resolveCopilotUniverseFull({
         readSettingRaw: deps.readSettingRaw,
         env: deps.env,
-        indexListStore: new SqlIndexListStore(sql),
+        indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
       });
       const result = await runStockCopilotCycle({
         env: deps.env,

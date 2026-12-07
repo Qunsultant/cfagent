@@ -39,8 +39,12 @@ import {
   IV_STATS_WINDOW,
   type IvHistoryRecord,
   type IvHistoryStore,
-  type IvSqlExecutor,
 } from "../src/trading/options/ivHistoryStore";
+import {
+  createD1IvHistoryDb,
+  D1IvHistoryStore,
+} from "../src/data/d1IvHistoryAdapter";
+import { MockD1Database } from "./mock-d1";
 import {
   collectIvHistory,
   deriveAtmIv,
@@ -162,7 +166,10 @@ class FakeIvSql implements IvSqlExecutor {
 
 function bothStores(): Array<[string, () => IvHistoryStore]> {
   return [
-    ["SqlIvHistoryStore", () => new SqlIvHistoryStore(new FakeIvSql())],
+    [
+      "D1IvHistoryStore",
+      () => new D1IvHistoryStore(createD1IvHistoryDb(new MockD1Database() as never)),
+    ],
     ["InMemoryIvHistoryStore", () => new InMemoryIvHistoryStore()],
   ];
 }

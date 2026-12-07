@@ -18,7 +18,7 @@ import { isCopilotBroker } from "../../trading";
 import { maskAccountId } from "../../config/accountBindings";
 import { resolveValidatedExecutionAccountContext } from "../../services/accountBindings";
 import type { CommercialStore } from "../../data/commercialPorts";
-import { SqlIndexListStore } from "../../data/doSqliteIndexListAdapter";
+import { createD1IndexListStore } from "../../data/d1IndexListAdapter";
 import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
@@ -564,7 +564,7 @@ export async function getStockCopilotStatusViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: new SqlIndexListStore(deps.sql as never),
+    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
   });
   const universe = universeResolution.symbols;
   const strategies = resolveCopilotStrategies({
@@ -875,7 +875,7 @@ export async function controlStockCopilotViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: new SqlIndexListStore(deps.sql as never),
+    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
   });
   const universe = universeResolution.symbols;
   const strategies = resolveCopilotStrategies({

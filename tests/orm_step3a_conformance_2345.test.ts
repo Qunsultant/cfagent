@@ -582,14 +582,11 @@ describe("marketplace revenue: identical across residencies", () => {
 });
 
 describe("buildMarketplacePorts residency selection", () => {
-  it("unbound AGENT_DB serves the instance's own DO tables", async () => {
+  it("unbound AGENT_DB fails closed instead of falling back to DO", async () => {
     const storage = new SqliteTestStorage();
-    const orm = new DatabaseORM(storage as never);
-    orm.initializeSchema("sess-sel");
-    const mp = await buildMarketplacePorts({} as any, storage as never);
-    await mp.categories.create({ id: "cat_sel", name: "Sel", slug: "sel", description: "d", icon: "i", isActive: true, sortOrder: 9, createdAt: NOW, updatedAt: NOW } as any);
-    // Visible through the facade's own repository: same table.
-    expect(orm.categories.findById("cat_sel")?.name).toBe("Sel");
+    await expect(buildMarketplacePorts({} as any, storage as never)).rejects.toThrow(
+      /AGENT_DB/i,
+    );
   });
 
   it("bound AGENT_DB serves the shared D1 tables, not the instance's", async () => {

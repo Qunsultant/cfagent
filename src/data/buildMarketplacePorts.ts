@@ -3,8 +3,7 @@
  * ADR 0022 D-A): the one production build for the marketplace
  * ports. AGENT_DB bound → the D1 adapters over the fleet
  * tables (migration 0021; schema-ensured + seeded once per
- * build); unbound → the DO-SQLite adapters over the caller's
- * own instance tables (the pre-move per-instance behaviour).
+ * build); unbound fails closed (no DO fallback after #7298).
  *
  * Memoized per SqlStorage handle (a WeakMap keyed on the
  * instance's storage object): every host instance builds at
@@ -15,7 +14,6 @@
  *
  * #CDO-mha7
  */
-import { createMarketplacePorts } from "./createMarketplacePorts";
 import {
   createD1MarketplaceDb,
   createD1MarketplacePorts,
@@ -28,8 +26,7 @@ const cache = new WeakMap<object, Promise<MarketplacePorts>>();
 
 /**
  * Build (or recall) the marketplace ports for one instance.
- * `env` decides the residency; `sqlFallback` is the instance's
- * DO storage handle for the unbound composition.
+ * `env.AGENT_DB` is required; `sqlFallback` remains only as the memoization key.
  */
 export function buildMarketplacePorts(
   env: { AGENT_DB?: unknown },
@@ -38,7 +35,7 @@ export function buildMarketplacePorts(
   const key = sqlFallback as unknown as object;
   let pending = cache.get(key);
   if (!pending) {
-    pending = build(env, sqlFallback);
+    pending = build(env);
     cache.set(key, pending);
   }
   return pending;
@@ -46,13 +43,12 @@ export function buildMarketplacePorts(
 
 async function build(
   env: { AGENT_DB?: unknown },
-  sqlFallback: SqlStorage,
 ): Promise<MarketplacePorts> {
   const d1 = env?.AGENT_DB as D1Database | undefined;
-  if (d1) {
-    const db = createD1MarketplaceDb(d1);
-    await ensureD1Marketplace(db);
-    return createD1MarketplacePorts(db);
+  if (!d1) {
+    throw new Error("Marketplace storage requires the D1 AGENT_DB binding");
   }
-  return createMarketplacePorts(sqlFallback);
+  const db = createD1MarketplaceDb(d1);
+  await ensureD1Marketplace(db);
+  return createD1MarketplacePorts(db);
 }

@@ -24,7 +24,7 @@ import {
 } from "../agents/copilotTradingMode";
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { SqlIndexListStore } from "../data/doSqliteIndexListAdapter";
+import { createD1IndexListStore } from "../data/d1IndexListAdapter";
 import type { CommercialStore } from "../data/commercialPorts";
 import type {
   CopilotExecutionMode,
@@ -430,11 +430,11 @@ export async function introspectStockCopilot(
   // #4027: report the resolution the cycle runs — stored index membership or its
   // labelled fallback — instead of the sync preset, which named an index while
   // showing a hand-written subset. A context without SQL keeps today's read.
-  const universeResolution = deps.sql
+  const universeResolution = env?.AGENT_DB
     ? await resolveCopilotUniverseFull({
         readSettingRaw,
         env,
-        indexListStore: new SqlIndexListStore(deps.sql as never),
+        indexListStore: createD1IndexListStore(env.AGENT_DB),
       })
     : null;
   const universe = universeResolution?.symbols ?? resolveCopilotUniverse({ readSettingRaw, env });

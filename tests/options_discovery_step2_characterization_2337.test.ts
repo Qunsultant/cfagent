@@ -73,11 +73,15 @@ import {
 } from "../src/trading/options/discoveryAlertStore";
 import {
   InMemoryIvHistoryStore,
-  SqlIvHistoryStore,
   computeIvStats,
   type IvHistoryRecord,
   type IvHistoryStore,
 } from "../src/trading/options/ivHistoryStore";
+import {
+  createD1IvHistoryDb,
+  D1IvHistoryStore,
+} from "../src/data/d1IvHistoryAdapter";
+import { MockD1Database } from "./mock-d1";
 import {
   InMemoryStrategyProfileStore,
   SqlStrategyProfileStore,
@@ -557,7 +561,9 @@ function ivSuite(label: string, makeStore: () => IvHistoryStore) {
   });
 }
 
-ivSuite("Sql store", () => new SqlIvHistoryStore(new SqliteTestStorage() as never));
+ivSuite("D1 store", () =>
+  new D1IvHistoryStore(createD1IvHistoryDb(new MockD1Database() as never)),
+);
 ivSuite("in-memory store", () => new InMemoryIvHistoryStore());
 
 describe("#2337 characterization — IV warming-up stats (computeIvStats)", () => {
