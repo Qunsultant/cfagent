@@ -213,6 +213,7 @@ export const RESEARCH_CONFIG_SCHEMA: ConfigSchemaField[] = [
   { key: "minOptionVolume", label: "Min option volume", type: "number", default: RESEARCH_CONFIG_DEFAULTS.minOptionVolume, hint: "Activity threshold." },
   { key: "minOpenInterest", label: "Min open interest", type: "number", default: RESEARCH_CONFIG_DEFAULTS.minOpenInterest, hint: "Activity threshold." },
   { key: "minDte", label: "Min DTE", type: "number", default: RESEARCH_CONFIG_DEFAULTS.minDte, hint: "Minimum days to expiry per leg." },
+  { key: "assignmentRiskDte", label: "Assignment-risk DTE", type: "number", default: RESEARCH_CONFIG_DEFAULTS.assignmentRiskDte, hint: "Short-leg DTE at or below which early-assignment risk is flagged." },
   { key: "nearExpiryMinDte", label: "Near-term chain min DTE", type: "number", default: RESEARCH_CONFIG_DEFAULTS.nearExpiryMinDte, hint: "Lower bound for short-dated option-chain selection." },
   { key: "nearExpiryMaxDte", label: "Near-term chain max DTE", type: "number", default: RESEARCH_CONFIG_DEFAULTS.nearExpiryMaxDte, hint: "Upper bound for short-dated option-chain selection." },
   { key: "leapsExpiryMinDte", label: "LEAPS chain min DTE", type: "number", default: RESEARCH_CONFIG_DEFAULTS.leapsExpiryMinDte, hint: "Lower bound for long-dated option-chain selection." },
@@ -224,9 +225,12 @@ export const RESEARCH_CONFIG_SCHEMA: ConfigSchemaField[] = [
   { key: "autoEmail", label: "Email report after run", type: "boolean", default: RESEARCH_CONFIG_DEFAULTS.autoEmail, hint: "Off by default." },
   { key: "emailTo", label: "Report email recipient", type: "string", default: RESEARCH_CONFIG_DEFAULTS.emailTo, hint: "Empty = no email." },
   { key: "riskFreeRate", label: "Risk-free rate", type: "number", default: RESEARCH_CONFIG_DEFAULTS.riskFreeRate, hint: "Pricing assumption." },
+  { key: "dividendYield", label: "Dividend yield", type: "number", default: RESEARCH_CONFIG_DEFAULTS.dividendYield, hint: "Underlying dividend-yield assumption used by option pricing." },
   { key: "feePerContract", label: "Fee per contract ($)", type: "number", default: RESEARCH_CONFIG_DEFAULTS.feePerContract, hint: "Scenario economics." },
   { key: "slippagePerContract", label: "Slippage per contract ($)", type: "number", default: RESEARCH_CONFIG_DEFAULTS.slippagePerContract, hint: "Scenario economics." },
   { key: "maxCandidates", label: "Max candidates per run", type: "number", default: RESEARCH_CONFIG_DEFAULTS.maxCandidates, hint: "OODA budget." },
+  { key: "maxChainsPerRun", label: "Max option chains per run", type: "number", default: RESEARCH_CONFIG_DEFAULTS.maxChainsPerRun, hint: "Caps option-chain pulls in one OODA run." },
+  { key: "oodaMaxIterations", label: "Max OODA iterations", type: "number", default: RESEARCH_CONFIG_DEFAULTS.oodaMaxIterations, hint: "Maximum candidate-loop iterations per OODA run." },
   // Issue #6466 part 3 — the dispatch settlement wait, editable on the
   // settings surface (empty = the deployment carrier governs, then the
   // 120 s default; 10,000–1,800,000 ms).
