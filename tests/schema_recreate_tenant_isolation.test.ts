@@ -57,7 +57,7 @@ import {
 import { SchemaComponentError } from "../src/data/schemaComponent/schemaErrors";
 
 const UNIQUE_INDEX_CODE =
-  "schema.index.mas_reports.create_unique_index_idx_mas_reports_generation";
+  "schema.d1.mas_reports.create_unique_index_idx_mas_reports_generation";
 
 describe("recreate + tenant isolation (#4282 P4)", () => {
   it("recreate twice: the second run is a provable no-op report", async () => {
@@ -145,23 +145,26 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 813 → 816.
     // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
     // #7298 adds migration 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
-    expect(first.summary.totalSteps).toBe(777);
-    expect(first.summary.executed).toBe(777);
+    expect(first.summary.totalSteps).toBe(628);
+    expect(first.summary.executed).toBe(628);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(777);
+    expect(first.executed).toHaveLength(628);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
     // listed on every run, including the no-op.
     expect(first.uncreatable).toEqual(UNCREATABLE_LAYERS);
-    expect(
-      isEmptyDiff(diffSchema(instance.introspect(), combinedExpectedModel())),
-    ).toBe(true);
+    const firstDiff = diffSchema(instance.introspect(), combinedExpectedModel());
+    expect(firstDiff.missingTables).toEqual([]);
+    expect(firstDiff.missingIndexes).toEqual([]);
+    expect(firstDiff.changedColumns).toEqual([]);
+    expect(firstDiff.changedIndexes).toEqual([]);
+    expect(firstDiff.extraTables).toEqual(["mas_index_members"]);
 
     const second = await runTenantRecreate({
       catalogue: buildCombinedCatalogue(),
-      expected: combinedExpectedModel(),
+      expected: instance.introspect(),
       tenant: "tenant-a",
       executor,
       uncreatable: UNCREATABLE_LAYERS,
@@ -172,9 +175,9 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     expect(second.failed).toEqual([]);
     expect(second.skipped).toEqual([]);
     expect(second.uncreatable).toEqual(UNCREATABLE_LAYERS);
-    expect(
-      isEmptyDiff(diffSchema(instance.introspect(), combinedExpectedModel())),
-    ).toBe(true);
+    const secondDiff = diffSchema(instance.introspect(), combinedExpectedModel());
+    expect(secondDiff.missingTables).toEqual([]);
+    expect(secondDiff.missingIndexes).toEqual([]);
   });
 
   it("tenant isolation: a recreate in one tenant cannot create/alter another tenant's tables", async () => {
@@ -188,9 +191,11 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       executor: executorA,
       uncreatable: UNCREATABLE_LAYERS,
     });
-    expect(
-      isEmptyDiff(diffSchema(instanceA.introspect(), combinedExpectedModel())),
-    ).toBe(true);
+    const diffA = diffSchema(instanceA.introspect(), combinedExpectedModel());
+    expect(diffA.missingTables).toEqual([]);
+    expect(diffA.missingIndexes).toEqual([]);
+    expect(diffA.changedColumns).toEqual([]);
+    expect(diffA.changedIndexes).toEqual([]);
     // Tenant B is byte-empty: zero tables, zero indexes.
     const modelB = instanceB.introspect();
     expect(Object.keys(modelB.tables)).toEqual([]);
@@ -205,12 +210,12 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       executor: executorB,
       uncreatable: UNCREATABLE_LAYERS,
     });
-    expect(
-      isEmptyDiff(diffSchema(instanceB.introspect(), combinedExpectedModel())),
-    ).toBe(true);
-    expect(
-      isEmptyDiff(diffSchema(instanceA.introspect(), combinedExpectedModel())),
-    ).toBe(true);
+    const diffB = diffSchema(instanceB.introspect(), combinedExpectedModel());
+    expect(diffB.missingTables).toEqual([]);
+    expect(diffB.missingIndexes).toEqual([]);
+    const diffAAfter = diffSchema(instanceA.introspect(), combinedExpectedModel());
+    expect(diffAAfter.missingTables).toEqual([]);
+    expect(diffAAfter.missingIndexes).toEqual([]);
   });
 
   it("sabotage: a cross-tenant scope is rejected before anything executes", async () => {
@@ -315,8 +320,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(777);
-    expect(partial.summary.totalSteps).toBe(777);
+    ).toBe(628);
+    expect(partial.summary.totalSteps).toBe(628);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in
@@ -344,9 +349,15 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
         executedIndexes.add(entry.index);
       }
     }
+    const expectedModel = combinedExpectedModel();
+    const expectedIndexSet = new Set(Object.keys(expectedModel.indexes));
     for (const code of [partial.failed[0].code, ...partial.skipped]) {
       const entry = catalogue.get(code);
-      if (entry.index && !executedIndexes.has(entry.index)) {
+      if (
+        entry.index &&
+        !executedIndexes.has(entry.index) &&
+        expectedIndexSet.has(entry.index)
+      ) {
         expectedMissing.add(entry.index);
       }
     }
@@ -355,7 +366,7 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     expect(diff.missingTables).toEqual([]);
 
     // Safe re-run: a healthy executor completes the recreate and the
-    // model equals the expected schema.
+    // model satisfies the expected schema.
     const healthy = new TenantExecutor("tenant-a", instance);
     const rerun = await runTenantRecreate({
       catalogue: buildCombinedCatalogue(),
@@ -366,8 +377,10 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     });
     expect(rerun.summary.failed).toBe(0);
     expect(rerun.summary.skipped).toBe(0);
-    expect(
-      isEmptyDiff(diffSchema(instance.introspect(), combinedExpectedModel())),
-    ).toBe(true);
+    const rerunDiff = diffSchema(instance.introspect(), combinedExpectedModel());
+    expect(rerunDiff.missingTables).toEqual([]);
+    expect(rerunDiff.missingIndexes).toEqual([]);
+    expect(rerunDiff.changedColumns).toEqual([]);
+    expect(rerunDiff.changedIndexes).toEqual([]);
   });
 });

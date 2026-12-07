@@ -22,7 +22,9 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
 /** @deprecated Derived from generated Drizzle migrations (#7279). */
 export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
   1: D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "schema").map((e) => e.code),
-  2: D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "seed").map((e) => e.code),
+  2: D1_CATALOGUE_ENTRIES.filter(
+    (e) => e.kind === "seed" && !e.code.includes(".recreate_"),
+  ).map((e) => e.code),
 };
 
 /** @deprecated Derived from generated Drizzle migrations (#7279). */

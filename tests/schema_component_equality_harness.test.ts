@@ -33,25 +33,25 @@ import {
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
 import { SHARED_TABLE_DDL } from "../src/data/ormSchema";
-import { extractTableNames, REPO_ROOT } from "./schema_component_scan";
+import { listExternalTableNames } from "../src/data/externalDdl";
 import {
   INDEX_ENTRY,
   SEED_ENTRY,
   TABLE_ENTRY,
 } from "./schema_component_fixtures";
 
-/** Expected schema built from the tree: tables by name, columns unknown. */
+/** Expected schema built from the externalized SQL tree: tables by name, columns unknown. */
 function expectedSchemaFromTree(): {
   model: SchemaModel;
   unresolvedLines: number;
   scannedLines: number;
 } {
-  const { tables, unresolvedLines, scannedLines } = extractTableNames(REPO_ROOT);
+  const tables = listExternalTableNames();
   const model = emptySchemaModel();
   for (const table of tables) {
     model.tables[table] = { columns: [], constraints: {} };
   }
-  return { model, unresolvedLines, scannedLines };
+  return { model, unresolvedLines: 0, scannedLines: tables.length };
 }
 
 describe("DDL parser — real shared-table DDL (#4282 P0)", () => {

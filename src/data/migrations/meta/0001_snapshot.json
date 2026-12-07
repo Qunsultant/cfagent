@@ -1,6 +1,6 @@
 {
-  "id": "d58b6123-b9b2-476d-a272-8d70d326e2b4",
-  "prevId": "5acd3669-2ee6-4ac1-a073-af5ca56a68bc",
+  "id": "d59dd073-55a1-4a7d-b4fb-1aef08d859bc",
+  "prevId": "e6a209d1-ccf5-41fb-b581-0b1e583b3799",
   "version": "6",
   "dialect": "sqlite",
   "tables": {
@@ -14439,8 +14439,8 @@
         }
       },
       "indexes": {
-        "mas_discovery_alerts_scope_symbol_thesis_day_idx": {
-          "name": "mas_discovery_alerts_scope_symbol_thesis_day_idx",
+        "mas_discovery_alerts_scope_symbol_thesis_day_uq": {
+          "name": "mas_discovery_alerts_scope_symbol_thesis_day_uq",
           "columns": [
             "scope_key",
             "symbol",

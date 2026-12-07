@@ -2,6 +2,7 @@ import {
   DO_FRAMEWORK_INDEXES_SQL,
   DO_LEGACY_COMPAT_SQL,
   INITIAL_SCHEMA_SQL,
+  RECREATE_SEEDS_SQL,
   RUNNER_BOOKKEEPING_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
@@ -38,6 +39,7 @@ interface ParsedExternalDdl {
   doFrameworkIndexes: Map<string, string>;
   bookkeepingStatements: string[];
   seedStatements: string[];
+  recreateSeedStatements: string[];
   allSchemaStatements: string[];
   legacyByCode: Map<string, LegacyCompatRecord>;
   legacyRecords: LegacyCompatRecord[];
@@ -247,6 +249,9 @@ function getParsed(): ParsedExternalDdl {
     seedStatements: splitSqlBreakpoints(SEEDS_SQL).map((s) =>
       s.trim().replace(/;+$/, ""),
     ),
+    recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL).map((s) =>
+      s.trim().replace(/;+$/, ""),
+    ),
     allSchemaStatements,
     legacyByCode,
     legacyRecords,
@@ -416,6 +421,18 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
     const tbl = info.targetTable ?? "unknown";
     entries.push({
       code: `seed.d1.${tbl}.seed_${idx + 1}`,
+      plane: "d1",
+      table: tbl,
+      statement: stmt,
+      kind: "seed",
+      form: "literal",
+    });
+  });
+  parsed.recreateSeedStatements.forEach((stmt, idx) => {
+    const info = classifyDdlStatement(stmt);
+    const tbl = info.targetTable ?? "unknown";
+    entries.push({
+      code: `seed.d1.${tbl}.recreate_${idx + 1}`,
       plane: "d1",
       table: tbl,
       statement: stmt,

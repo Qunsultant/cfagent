@@ -302,7 +302,7 @@ describe("#4654 — the draft column is declared once and reaches existing table
   it("adds stop_price to the mas_trades CREATE", () => {
     const entry = D1_CATALOGUE_ENTRIES.find((e) => e.code === "schema.d1.mas_trades.create_table");
     expect(entry).toBeTruthy();
-    expect(entry!.statement).toContain("stop_price REAL");
+    expect(entry!.statement).toMatch(/`?stop_price`?\s+real\b/i);
   });
 
   it("ships the guarded ALTER for pre-existing tables, and maps the column", () => {

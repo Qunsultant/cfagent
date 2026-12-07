@@ -508,7 +508,7 @@ reference — each doc that restates a rule collapses to the pointer instead.
 - **Enforcement:** the CI gates the checklist names, wrapped by the #3837 gate
   automation. Gates enforce mechanically; they need the test files, not doc
   links.
-- **Collapses, not references:** `superexp.md` §12.4 items 2 and 5 and
+- **Collapses, not references:** `supraexp.md` §12.4 items 2 and 5 and
   `ux-architecture.md` §20's tab rule currently restate these rules — each
   becomes the single pointer to §8 (or is deleted where the gate already
   states it). The gitops.md issue templates' per-doc conformance checklist

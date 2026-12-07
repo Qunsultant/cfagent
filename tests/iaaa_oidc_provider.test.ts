@@ -165,16 +165,15 @@ describe("createOidcProvider handleCallback", () => {
     const userinfoCall = captured.find((c) => c.url.includes("/oauth/userinfo"));
     expect(userinfoCall).toBeDefined();
     expect(userinfoCall!.auth).toBe("Bearer fake-token");
-    // #1760: post-login work runs before the login-success audit,
-    // so a fresh login now records TWO events in order: the alias
-    // recording, then the login success. The pin is the pair, not
-    // the login event alone — the alias event is new evidence, not
-    // a duplicate login event.
+    // #1760 / #5160 / #7279: post-login work runs before the login-success audit,
+    // recording alias + IdP profile refresh before auth.login (the unified
+    // Drizzle schema now includes #5160 agent_user_profiles columns on fresh DBs).
     const events = await auditStore.list();
-    expect(events).toHaveLength(2);
+    expect(events).toHaveLength(3);
     expect(events[0].type).toBe("iaaa.alias.record");
-    expect(events[1].type).toBe("auth.login");
-    expect(events[1].tenantId).toBe("primary");
+    expect(events[1].type).toBe("iaaa.idp_profile.refreshed");
+    expect(events[2].type).toBe("auth.login");
+    expect(events[2].tenantId).toBe("primary");
   });
 
   it("rejects a provider error parameter and a missing code/state with a login redirect", async () => {

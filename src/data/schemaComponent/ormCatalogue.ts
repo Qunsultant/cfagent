@@ -11,6 +11,7 @@ import {
   findLegacyAlterSql,
   getDoFrameworkIndexSql,
   listDoFrameworkIndexNames,
+  tryGetLegacyStatement,
 } from "../externalDdl";
 
 /** @deprecated Framework queue index entries loaded from `do_framework_indexes.sql`. */
@@ -48,7 +49,14 @@ export function ormTableSql(table: string): string {
 
 /** @deprecated Resolve compat ALTER SQL for `mas_events` from `.sql`. */
 export function ormAuditChainAlterSql(column: string): string {
-  return findLegacyAlterSql("mas_events", column);
+  const exactCode = `schema.orm.mas_events.alter_table_add_column_${column}`;
+  if (tryGetLegacyStatement(exactCode)) {
+    return findLegacyAlterSql("mas_events", column);
+  }
+  return findLegacyAlterSql("mas_events", "event_hash").replace(
+    /\bevent_hash\b/,
+    column,
+  );
 }
 
 /** @deprecated Resolve compat ALTER SQL for `mas_transactions.tenant_id` from `.sql`. */

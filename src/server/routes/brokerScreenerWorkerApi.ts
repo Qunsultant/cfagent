@@ -28,6 +28,8 @@ import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDi
 const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/watchlists",
   "/api/screener",
+  "/api/research",
+  "/api/options",
   "/api/market-data",
   "/api/integrations",
   "/api/broker/orders",
@@ -44,9 +46,18 @@ function isBrokerScreenerWorkerPath(path: string): boolean {
 }
 
 /**
- * Handles `/api/watchlists*`, `/api/screener*`, `/api/market-data*`,
- * `/api/integrations*`, `/api/broker/orders*`, `/api/broker/screen`, and
- * `/api/etrade*` in the Worker + D1.
+ * Handles `/api/watchlists*`, `/api/screener*`, `/api/research*`,
+ * `/api/options*`, `/api/market-data*`, `/api/integrations*`,
+ * `/api/broker/orders*`, `/api/broker/screen`, and `/api/etrade*` in
+ * the Worker + D1.
+ *
+ * #7249 — `/api/research` and `/api/options` were client-called and
+ * unmounted since #6858 retired the `/api/*` DO forwarder (both
+ * OODA run buttons 404'd at core.ts:366). They dispatch to the
+ * existing handler modules with Worker-only deps, exactly like
+ * `/api/screener` (#7131). `/api/options/flows/*` needs no carve-out
+ * here: server.ts runs handleTradingApproveRoutes BEFORE core.ts
+ * reaches this router, so flows routing is byte-identical.
  */
 export async function handleBrokerScreenerWorkerRoutes(
   request: Request,
@@ -92,6 +103,30 @@ export async function handleBrokerScreenerWorkerRoutes(
         env,
       }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
+  }
+
+  if (subPath === "/research" || subPath.startsWith("/research/")) {
+    // Issue #7249 — same Worker-only deps as the /screener branch
+    // above (same handler module): POST /research/run 503s named
+    // ("no research pipeline is bound") until #6892 binds the
+    // engine path; latest/history answer honest empty; settings /
+    // evaluate 503 named. No DO fallback, no fabricated run.
+    const res = await handleScreenerResearchRoutes(undefined, undefined, {
+        env,
+      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    if (res) return res;
+  }
+
+  if (subPath === "/options" || subPath.startsWith("/options/")) {
+    // Issue #7249 — this API route has no D1 options-run store yet
+    // (#7217). Do not call the legacy handler: its latest-runs path
+    // reads the Durable Object options:last_runs key. A named 503 is
+    // honest until the D1 store move lands; `/api/options/flows/*`
+    // remains owned by handleTradingApproveRoutes in server.ts.
+    return Response.json({
+      error: "Options runs are not available from D1 yet.",
+      code: "OPTIONS_RUNS_D1_STORE_UNAVAILABLE",
+    }, { status: 503 });
   }
 
   if (subPath === "/market-data" || subPath.startsWith("/market-data/")) {

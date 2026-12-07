@@ -212,7 +212,7 @@ async function applyDrizzleMigration(
   try {
     if (!client) {
       for (const stmt of statements) {
-        await db.run(sql.raw(stmt));
+        await runMigrationStatement(db, stmt);
       }
       await recordDrizzleTag(db, migration.tag, nowMs);
     } else {
@@ -280,6 +280,252 @@ async function readMigrationMarker(
   return rows[0];
 }
 
+// #7249 — statement-level already-achieved skips.
+//
+// In the non-batch fallback path (see applyOneMigration), the runner
+// executes a migration's statements one by one, NOT in a transaction,
+// and writes the marker LAST. A half-applied migration
+// (a statement failed, or two concurrent ensures raced — both read
+// "not applied" and both ran the DDL, e.g. the pin run's
+// "duplicate column name: tier_source" 3ms after the same statement
+// succeeded) has no marker, so the next ensure re-runs every
+// statement — and the non-idempotent shapes wedge the retry forever:
+// a bare `ALTER TABLE … ADD COLUMN` (95 in the catalogue), a bare
+// `ALTER TABLE … RENAME TO …` (29 — the live 0109 Schedules wedge),
+// a bare `CREATE TABLE …` (the 0109 version-move recreates), a bare
+// `DROP TABLE …` (28 — the version-move legacy drops), and the
+// 0109 copy `INSERT INTO … SELECT … FROM <legacy>` (a re-run hits a
+// UNIQUE violation on the already-copied rows). The header contract
+// ("statements are all `IF NOT EXISTS` / `OR IGNORE` shaped, so a
+// partial apply converges on retry") is false for these shapes.
+//
+// The fix is error-based, never a pre-check: a pre-check has a
+// check-then-act race against a concurrent ensure (both see "column
+// missing", both ALTER, one throws). Instead the statement is
+// attempted, and on failure the runner verifies — against the live
+// catalog — that the statement's effect already landed. Only then is
+// it skipped; any other failure, or a verification that does not
+// prove the effect, rethrows the original error. A statement is
+// therefore never silently skipped, and a genuinely-failing
+// statement still fails loudly on every retry until it is fixed.
+// Single SQLite statements are atomic, so there is no partial-copy
+// stuck state for the INSERT case: either all rows landed (skip) or
+// none did (the INSERT runs cleanly).
+
+const SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function unquoteIdentifier(raw: string): string | null {
+  const name = raw.replace(/^"|"$/g, "");
+  return SAFE_IDENTIFIER.test(name) ? name : null;
+}
+
+async function tableExists(db: MigrationDb, table: string): Promise<boolean> {
+  const rows = await db.all<{ name: string }>(sql`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = ${table}
+  `);
+  return rows.length > 0;
+}
+
+interface PragmaTableInfoRow {
+  name: string;
+  pk: number;
+}
+
+async function tableColumns(
+  db: MigrationDb,
+  table: string,
+): Promise<PragmaTableInfoRow[]> {
+  // PRAGMA takes no bound parameters: the table name is interpolated
+  // only after the SAFE_IDENTIFIER check in unquoteIdentifier.
+  return db.all<PragmaTableInfoRow>(
+    sql.raw(`PRAGMA table_info("${table}")`),
+  );
+}
+
+async function columnExists(
+  db: MigrationDb,
+  table: string,
+  column: string,
+): Promise<boolean> {
+  const columns = await tableColumns(db, table);
+  return columns.some((c) => c.name === column);
+}
+
+/**
+ * True when a failed statement's effect is provably already in the
+ * catalog. `errorMessage` is the message of the error the statement
+ * threw. Never returns true on an unverifiable shape — the caller
+ * then rethrows the original error.
+ */
+async function isAlreadyAchieved(
+  db: MigrationDb,
+  statement: string,
+  errorMessage: string,
+): Promise<boolean> {
+  const normalized = statement.replace(/\s+/g, " ").trim();
+  const lowerError = errorMessage.toLowerCase();
+  try {
+    const addColumn =
+      /^ALTER TABLE\s+("?[A-Za-z_][A-Za-z0-9_]*"?)\s+ADD COLUMN\s+("?[A-Za-z_][A-Za-z0-9_]*"?)(?:\s|$)/i.exec(
+        normalized,
+      );
+    if (addColumn) {
+      const table = unquoteIdentifier(addColumn[1]);
+      const column = unquoteIdentifier(addColumn[2]);
+      if (!table || !column || !lowerError.includes("duplicate column")) {
+        return false;
+      }
+      return columnExists(db, table, column);
+    }
+    const rename =
+      /^ALTER TABLE\s+("?[A-Za-z_][A-Za-z0-9_]*"?)\s+RENAME TO\s+("?[A-Za-z_][A-Za-z0-9_]*"?)(?:\s|$)/i.exec(
+        normalized,
+      );
+    if (rename) {
+      const source = unquoteIdentifier(rename[1]);
+      const target = unquoteIdentifier(rename[2]);
+      // Two SQLite wordings for the same already-renamed state:
+      // "no such table: <source>" (the source is gone) and "there
+      // is already another table or index with this name: <target>"
+      // (the legacy table is already there). The proof is that
+      // EITHER name exists at check time — and the check is
+      // race-free, because the version-move sequence never has
+      // both names absent at once: initial (source present),
+      // renamed (target present), recreated (both present), dropped
+      // (source present). A throw-time verification would race: a
+      // concurrent ensure can DROP the target between this
+      // caller's throw and its check. Both-absent means the source
+      // never existed at all — a real error, rethrown. (A
+      // `<name>_legacy` target is created only by this migration's
+      // own RENAME, so its existence means the rename landed.)
+      if (
+        !source ||
+        !target ||
+        (!lowerError.includes("no such table") &&
+          !lowerError.includes("already another table or index with this name"))
+      ) {
+        return false;
+      }
+      return (
+        (await tableExists(db, target)) || (await tableExists(db, source))
+      );
+    }
+    const createTable =
+      /^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?("?[A-Za-z_][A-Za-z0-9_]*"?)\s*\(/i.exec(
+        normalized,
+      );
+    if (createTable) {
+      const table = unquoteIdentifier(createTable[1]);
+      if (!table || !lowerError.includes("already exists")) return false;
+      return tableExists(db, table);
+    }
+    const dropTable =
+      /^DROP TABLE\s+(?:IF EXISTS\s+)?("?[A-Za-z_][A-Za-z0-9_]*"?)(?:\s|$)/i.exec(
+        normalized,
+      );
+    if (dropTable) {
+      const table = unquoteIdentifier(dropTable[1]);
+      if (!table || !lowerError.includes("no such table")) return false;
+      return !(await tableExists(db, table));
+    }
+    const copyInsert =
+      /^INSERT INTO\s+("?[A-Za-z_][A-Za-z0-9_]*"?)\s*\(([^)]*)\)\s*SELECT\s+([A-Za-z0-9_,\s"]+)\s+FROM\s+("?[A-Za-z_][A-Za-z0-9_]*"?)\s*$/i.exec(
+        normalized,
+      );
+    if (copyInsert) {
+      const target = unquoteIdentifier(copyInsert[1]);
+      const source = unquoteIdentifier(copyInsert[4]);
+      const columns = copyInsert[2]
+        .split(",")
+        .map((c) => unquoteIdentifier(c.trim()))
+        .filter((c): c is string => c !== null);
+      const selected = copyInsert[3]
+        .split(",")
+        .map((c) => unquoteIdentifier(c.trim()))
+        .filter((c): c is string => c !== null);
+      if (
+        !target ||
+        !source ||
+        columns.length === 0 ||
+        columns.length !== selected.length
+      ) {
+        return false;
+      }
+      // The source table is gone: the version-move's DROP already
+      // ran, and that DROP runs only after the copy in this same
+      // migration (the `<name>_legacy` source is created only by
+      // this migration's RENAME and dropped only by its DROP). A
+      // concurrent ensure completed the copy; this caller's copy is
+      // redundant. The target must exist — a missing target means
+      // the CREATE never ran, which is a real failure, not a skip.
+      if (
+        lowerError.includes("no such table") &&
+        lowerError.includes(source.toLowerCase())
+      ) {
+        return !(await tableExists(db, source)) && (await tableExists(db, target));
+      }
+      if (!lowerError.includes("unique constraint failed")) {
+        return false;
+      }
+      // The copy is achieved when every source row is already in the
+      // target, keyed on the target's single-column primary key (the
+      // first listed column in every version-move copy). If the key
+      // is not the PK, or the source lacks it, the effect is not
+      // provable — rethrow.
+      const key = columns[0];
+      const targetColumns = await tableColumns(db, target);
+      const pkColumns = targetColumns.filter((c) => c.pk !== 0);
+      if (pkColumns.length !== 1 || pkColumns[0].name !== key) return false;
+      if (!(await columnExists(db, source, key))) return false;
+      const missing = await db.all<{ n: number }>(
+        sql.raw(
+          `SELECT COUNT(*) AS n FROM "${source}" WHERE "${key}" NOT IN (SELECT "${key}" FROM "${target}")`,
+        ),
+      );
+      return (missing[0]?.n ?? -1) === 0;
+    }
+    return false;
+  } catch {
+    // A verification failure is not proof of achievement: rethrow the
+    // original statement error.
+    return false;
+  }
+}
+
+async function runMigrationStatement(
+  db: MigrationDb,
+  statement: string,
+): Promise<void> {
+  try {
+    await db.run(sql.raw(statement));
+  } catch (err) {
+    // Drizzle wraps the SQLite error: the wrapper message is only
+    // "Failed query: <sql>" and the reason ("duplicate column
+    // name: …", "no such table: …") lives in `cause`. The
+    // already-achieved check matches on the reason, so walk the
+    // cause chain — matching on the wrapper message alone would
+    // rethrow every convergent retry (and the floating ensure that
+    // triggered it surfaces as an unhandled rejection).
+    const messages: string[] = [];
+    let current: unknown = err;
+    while (current instanceof Error && messages.length < 5) {
+      messages.push(current.message);
+      current = (current as { cause?: unknown }).cause;
+    }
+    if (messages.length === 0) messages.push(String(err));
+    if (await isAlreadyAchieved(db, statement, messages.join("\n"))) return;
+    throw err;
+  }
+}
+
+/**
+ * Insert a migration's `_migrations` marker row (commit marker LAST).
+ * A concurrent ensure may have won the PRIMARY KEY race after this
+ * caller's initial read. Verify the winning row before treating that
+ * loss as "already applied": no row means this insert failed for
+ * another reason, and a row under another name is bookkeeping drift,
+ * not this migration.
+ */
 async function recordMigrationMarker(
   db: MigrationDb,
   migration: DataMigration,
@@ -324,7 +570,11 @@ async function applyOneCustomMigration(
   const client = batchClientFor(db);
   if (!client) {
     for (const statement of statements) {
-      await db.run(sql.raw(statement));
+      // #7249: a statement whose effect already landed (half-applied
+      // migration, or a concurrent ensure racing the same DDL) is
+      // skipped after catalog verification — see
+      // runMigrationStatement / isAlreadyAchieved above.
+      await runMigrationStatement(db, statement);
     }
     await recordMigrationMarker(db, migration, nowMs);
     return;

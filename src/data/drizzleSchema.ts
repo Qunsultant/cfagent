@@ -15,6 +15,7 @@ import {
   real,
   sqliteTable,
   text,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
@@ -4326,7 +4327,7 @@ export const masDiscoveryAlerts = sqliteTable("mas_discovery_alerts", {
   createdAt: text("created_at").notNull(),
 },
   (table) => [
-    uniqueIndex("mas_discovery_alerts_scope_symbol_thesis_day_idx").on(
+    unique("mas_discovery_alerts_scope_symbol_thesis_day_uq").on(
       table.scopeKey,
       table.symbol,
       table.thesis,

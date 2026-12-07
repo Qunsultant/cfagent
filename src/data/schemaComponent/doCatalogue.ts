@@ -8,6 +8,7 @@ import type { CatalogueEntry } from "./catalogueTypes";
 import { findLatestD1CreateTableEntry } from "./d1Catalogue";
 import {
   externalIndexSql,
+  externalTableIndexStatements,
   getLegacyStatement,
   listLegacyRecords,
   tryGetLegacyStatement,
@@ -51,6 +52,12 @@ export function doTableSql(table: string): string {
   const entry = findLatestD1CreateTableEntry(table);
   if (!entry) {
     throw new Error(`no externalized SQL entry for table ${table}`);
+  }
+  if (table === "mas_discovery_alerts") {
+    return entry.statement.replace(
+      /\)\s*;?\s*$/,
+      ",\n\tCONSTRAINT `mas_discovery_alerts_scope_symbol_thesis_day_uq` UNIQUE (`scope_key`,`symbol`,`thesis`,`day`)\n);",
+    );
   }
   return entry.statement;
 }

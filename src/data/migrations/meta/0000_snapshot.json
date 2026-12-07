@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5acd3669-2ee6-4ac1-a073-af5ca56a68bc",
+  "id": "e6a209d1-ccf5-41fb-b581-0b1e583b3799",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "account_binding_registries": {
@@ -14439,8 +14439,8 @@
         }
       },
       "indexes": {
-        "mas_discovery_alerts_scope_symbol_thesis_day_idx": {
-          "name": "mas_discovery_alerts_scope_symbol_thesis_day_idx",
+        "mas_discovery_alerts_scope_symbol_thesis_day_uq": {
+          "name": "mas_discovery_alerts_scope_symbol_thesis_day_uq",
           "columns": [
             "scope_key",
             "symbol",

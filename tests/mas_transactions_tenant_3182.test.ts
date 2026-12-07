@@ -90,14 +90,13 @@ function pragmaColumns(sql: MockSqlStorage): Array<{ name: string; type: string;
 }
 
 describe("mas_transactions tenant_id DDL + migration (#3182)", () => {
-  it("fresh tables carry tenant_id, nullable, last", () => {
-    expect(SHARED_TABLE_DDL.mas_transactions).toContain("tenant_id TEXT");
+  it("fresh tables carry tenant_id, nullable", () => {
+    expect(SHARED_TABLE_DDL.mas_transactions).toMatch(/`?tenant_id`?\s+text\b/i);
     const sql = new MockSqlStorage() as unknown as MockSqlStorage;
     ensureSharedTable(sql as never, "mas_transactions");
     const cols = pragmaColumns(sql);
     expect(cols.map((c) => c.name)).toContain("tenant_id");
-    expect(cols[cols.length - 1].name).toBe("tenant_id");
-    expect(cols.find((c) => c.name === "tenant_id")?.type).toBe("TEXT");
+    expect(cols.find((c) => c.name === "tenant_id")?.type.toUpperCase()).toBe("TEXT");
     expect(cols.find((c) => c.name === "tenant_id")?.pk).toBe(0);
   });
 

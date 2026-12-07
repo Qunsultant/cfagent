@@ -11,6 +11,14 @@ export interface CardProps {
   padding?: "none" | "sm" | "md";
   className?: string;
   /**
+   * Wave 2 W2-1 (#7294): a section's aria-labelledby target — the
+   * audit-trail section is labelled by its CardHeader heading
+   * (#4913's id prop), so the Card that replaces the bespoke
+   * section shell must carry the reference. Stack/Flex already pass
+   * aria attributes through; Card is the odd one out.
+   */
+  "aria-labelledby"?: string;
+  /**
    * Issue #3367: an anchor id, so a section nav can scroll to this card. The
    * alternative was a wrapper div or an inline style per section; a prop keeps
    * the markup flat and the style budget untouched.
@@ -36,11 +44,13 @@ export function Card({
   className = "",
   id,
   style,
+  "aria-labelledby": ariaLabelledby,
   children,
 }: CardProps) {
   return (
     <div
       id={id}
+      aria-labelledby={ariaLabelledby}
       className={`ui-card ${emphasized ? "emphasized" : ""} pad-${padding} ${className}`}
       style={style}
     >

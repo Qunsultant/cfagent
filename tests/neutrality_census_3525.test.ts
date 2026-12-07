@@ -3125,7 +3125,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/screenerStageServices.ts", "alpaca", 3],
   ["src/services/screenerStageServices.ts", "yahoo", 3],
   // #6883 (Epic #6853): Worker API dispatch for legacy /api/etrade/* URL compatibility.
-  ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 14],
+  // Baseline update (#7249, 2026-12-05): the /api/options mount
+  // dispatches to the existing E*TRADE options handler module, so
+  // one more line names it (the `handleEtradeOptionsRoutes` call —
+  // the module's own name, not new brand copy); disposition
+  // INTEGRATION. 14 -> 15.
+  ["src/server/routes/brokerScreenerWorkerApi.ts", "etrade", 15],
   // #6888 INTEGRATION: the promoted docs name the providers they integrate
   // or document — the E*TRADE case study in the agent-exposure doc, the
   // market-screen rows that run against E*TRADE (ADR 0042, D1 decision
@@ -3289,6 +3294,7 @@ const BASELINE: Array<[string, string, number]> = [
   // literals (`DEFAULT 'etrade'`) into externalized DDL assets. Integration
   // defaults only; no new PLATFORM framing.
   ["src/data/ddl/do/do_legacy_compat.sql", "etrade", 1],
+  ["src/data/ddl/d1/recreate_seeds.sql", "etrade", 1],
   ["src/data/migrations/0000_initial_schema.sql", "etrade", 4],
   ["src/data/migrations/0001_seeds.sql", "etrade", 1],
   ["src/data/migrations/meta/0000_snapshot.json", "etrade", 4],

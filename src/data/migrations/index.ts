@@ -4,6 +4,7 @@ import m0001 from "./0001_seeds.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
+import recreateSeedsSql from "../ddl/d1/recreate_seeds.sql";
 
 export interface DrizzleJournalEntry {
   idx: number;
@@ -58,6 +59,7 @@ export const GENERATED_SQL_MIGRATIONS: GeneratedSqlMigration[] =
 
 export const INITIAL_SCHEMA_SQL = m0000;
 export const SEEDS_SQL = m0001;
+export const RECREATE_SEEDS_SQL = recreateSeedsSql;
 export const DO_FRAMEWORK_INDEXES_SQL = doFrameworkIndexesSql;
 export const DO_LEGACY_COMPAT_SQL = doLegacyCompatSql;
 export const RUNNER_BOOKKEEPING_SQL = runnerBookkeepingSql;

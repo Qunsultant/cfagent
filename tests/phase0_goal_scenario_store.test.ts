@@ -57,7 +57,7 @@ describe("goal/scenario/outcome store (issue #1098)", () => {
     ensureGoalScenarioTables(recording);
     for (const t of GOAL_SCENARIO_TABLES) {
       expect(
-        executed.some((q) => new RegExp(`CREATE TABLE IF NOT EXISTS ${t}\\b`, "i").test(q)),
+        executed.some((q) => new RegExp(`CREATE TABLE IF NOT EXISTS \`?${t}\`?\\b`, "i").test(q)),
         `expected a CREATE TABLE for ${t}`
       ).toBe(true);
     }

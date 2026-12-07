@@ -18,12 +18,11 @@ import type {
   DiscoveryAlertSqlExecutor,
   DiscoveryAlertStore,
 } from "./discoveryAlertPorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 
 const CREATE_TABLE_SQL = doTableSql("mas_discovery_alerts");
-const CREATE_DEDUPE_INDEX_SQL = doIndexSql("mas_discovery_alerts_scope_symbol_thesis_day_idx");
 
 interface AlertRow {
   id: string;
@@ -67,7 +66,6 @@ export class SqlDiscoveryAlertStore implements DiscoveryAlertStore {
   private ensure(): void {
     if (this.ensured) return;
     this.sql.exec(CREATE_TABLE_SQL);
-    this.sql.exec(CREATE_DEDUPE_INDEX_SQL);
     this.ensured = true;
   }
 

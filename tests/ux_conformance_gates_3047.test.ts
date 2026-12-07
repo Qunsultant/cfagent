@@ -284,8 +284,9 @@ const CONFORMING_ROUTES: Record<string, string> = {
   payments: "src/client/PaymentsPage.tsx",
   social: "src/client/SocialPostingPanel.tsx",
   // Issue #3121 S2: schedules renders from the shell (Chat.tsx
-  // TAB_CONTENT → SchedulesHome), which carries the PageShell — it is
-  // conforming now, not a hub-hosted trading route.
+  // TAB_CONTENT → SchedulesHome), which carries the PageTemplate
+  // (Wave 2 W2-1, #7294) — it is conforming now, not a hub-hosted
+  // trading route.
   schedules: "src/client/SchedulesHome.tsx",
   // Issue #4585: the DataHub and SecurityHub homes render from the
   // shell (Chat.tsx TAB_CONTENT → DataHubHome / SecurityHubHome).
@@ -295,7 +296,7 @@ const CONFORMING_ROUTES: Record<string, string> = {
   "security-hub": "src/client/SecurityHubHome.tsx",
   // Issue #5169: the Observability home renders from the shell
   // (Chat.tsx TAB_CONTENT → ObservabilityHome), which carries the
-  // PageShell.
+  // PageTemplate.
   observability: "src/client/ObservabilityHome.tsx",
   // Issue 4682: the Marketing Hub renders from the shell (Chat.tsx
   // SHELL_CONTENT → MarketingHubHome), which carries the PageShell.

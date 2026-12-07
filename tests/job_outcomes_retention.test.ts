@@ -140,7 +140,7 @@ describe("mas_job_outcomes retention (#2294)", () => {
 
     expect(
       statements.some((statement) =>
-        /CREATE INDEX IF NOT EXISTS idx_mas_job_outcomes_created ON mas_job_outcomes\(created_at DESC\)/.test(
+        /CREATE INDEX IF NOT EXISTS `?idx_mas_job_outcomes_created`? ON `?mas_job_outcomes`?\s*\(["`]?created_at["`]?\s+DESC\)/i.test(
           statement
         )
       )

@@ -2167,7 +2167,7 @@ CREATE TABLE `mas_discovery_alerts` (
 	`created_at` text NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `mas_discovery_alerts_scope_symbol_thesis_day_idx` ON `mas_discovery_alerts` (`scope_key`,`symbol`,`thesis`,`day`);--> statement-breakpoint
+CREATE UNIQUE INDEX `mas_discovery_alerts_scope_symbol_thesis_day_uq` ON `mas_discovery_alerts` (`scope_key`,`symbol`,`thesis`,`day`);--> statement-breakpoint
 CREATE TABLE `mas_discovery_setup_runs` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` text NOT NULL,

@@ -31,7 +31,7 @@
 | `token-mapping-order-options-autopilot.md` | **LIVE** | Token mapping for the order / options / autopilot legacy classes (#3135; 651 rows, pinned by `tests/template_token_tiers_3135.test.ts`). |
 | `issue_goal_1_stock_copilot_uniform_ux.md` | **REFERENCE** | Issue record: Stock Copilot uniform UX — divergent split-screen layout vs the uniform single-screen conversational layout with sticky composer (#3488, #3514). Authored by #ceo-aimp. |
 | `ux-actions.md` | **REFERENCE** | Survey record: CBO commercial/platform UX actions enumerated from code (134 UX action rows; grounded in main `cd094b6`, 2026-11-18). |
-| `ux-framework-survey.md` | **REFERENCE** | Survey record: UX framework survey — requirements baseline + build-vs-reuse decision (filed 2026-11-16, #4792). The inspiration record superexp.md §14 cites. |
+| `ux-framework-survey.md` | **REFERENCE** | Survey record: UX framework survey — requirements baseline + build-vs-reuse decision (filed 2026-11-16, #4792). The inspiration record supraexp.md §14 cites. |
 | `ux-primitives-1772-verification.md` | **REFERENCE** | Verification record: re-audit of the 44 exception files (CLOSED evidence: 44/44 converted). |
 | `ux-token-architecture-plan.md` | **REFERENCE** | Completed program record: UX Token Architecture & Theme Plan (COMPLETE 2026-10-20; phases, 3 layers, one vocabulary). The live rule is ADR 0004-UX; `baseline/` machine artifacts remain in `docs/plans/UX/baseline/` (tooling-owned, do not move as docs). |
 

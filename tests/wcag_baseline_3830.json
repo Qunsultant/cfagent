@@ -6,8 +6,8 @@
   "auditDoc": "docs/plans/UX/baseline/wcag-3830-audit.md",
   "inventory": {
     "routes": 47,
-    "template": 11,
-    "shell": 20,
+    "template": 13,
+    "shell": 18,
     "hub": 15,
     "exception": 1
   },

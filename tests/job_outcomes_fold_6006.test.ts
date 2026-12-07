@@ -187,7 +187,7 @@ describe("fold mapper (jobOutcomeFoldRecord / sameOutcomeFacts, #6006)", () => {
 describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () => {
   it("no twin creates one job-outcome row and re-folding it is a no-op", async () => {
     const { store } = await jobStore();
-    const first = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary" }, Date.now());
+    const first = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary", platformId: "cfagent" }, Date.now());
     expect(first.landed).toBe(true);
     expect(first.created).toBe(true);
     expect(first.record.system).toBe("job-outcome");
@@ -201,7 +201,7 @@ describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () 
     expect(rows[0].scanned).toBe(120);
     expect(rows[0].matched).toBe(7);
     expect(rows[0].deliveryStates).toEqual({ slack: "sent" });
-    const replay = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary" }, Date.now());
+    const replay = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary", platformId: "cfagent" }, Date.now());
     expect(replay).toEqual({ landed: false, created: false, record: expect.anything() });
     expect(await store.listByJob(outcome().id)).toHaveLength(1);
   });
@@ -209,7 +209,7 @@ describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () 
   it("a twin matched by workflowId is attached, never duplicated", async () => {
     const { store } = await jobStore();
     await store.record(engineRecord({ workflowId: outcome().id }));
-    const result = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary" }, Date.now());
+    const result = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary", platformId: "cfagent" }, Date.now());
     expect(result.landed).toBe(true);
     expect(result.created).toBe(false);
     expect(result.record.system).toBe("job-pipeline");
@@ -222,7 +222,7 @@ describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () 
   it("a twin matched by asyncJobId is attached when no workflowId matches", async () => {
     const { store } = await jobStore();
     await store.record(engineRecord({ asyncJobId: outcome().id }));
-    const result = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary" }, Date.now());
+    const result = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary", platformId: "cfagent" }, Date.now());
     expect(result.landed).toBe(true);
     expect(result.created).toBe(false);
     expect(result.record.matched).toBe(7);
@@ -232,7 +232,7 @@ describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () 
   it("scheduleId alone never matches: a same-schedule row stays separate", async () => {
     const { store } = await jobStore();
     await store.record(engineRecord({ scheduleId: outcome().id }));
-    const result = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary" }, Date.now());
+    const result = await store.attachOutcomeFacts({ outcome: outcome(), tenantId: "primary", platformId: "cfagent" }, Date.now());
     expect(result.created).toBe(true);
     expect(await store.listRecent(10)).toHaveLength(2);
   });
@@ -244,7 +244,7 @@ describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () 
     // fills errorText with its codedError.
     await store.record(engineRecord({ workflowId: outcome().id }));
     const failed = outcome({ status: "failed", codedError: "FAILURE_NO_SCREENING_PROVIDER" });
-    const result = await store.attachOutcomeFacts({ outcome: failed, tenantId: "primary" }, Date.now());
+    const result = await store.attachOutcomeFacts({ outcome: failed, tenantId: "primary", platformId: "cfagent" }, Date.now());
     expect(result.landed).toBe(true);
     expect(result.record.error).toBe("FAILURE_NO_SCREENING_PROVIDER");
     // The engine row's own error stays authoritative on a later fold.
@@ -258,7 +258,7 @@ describe("attach-or-create (D1JobRunRecordStore.attachOutcomeFacts, #6006)", () 
       }),
     );
     const other = await store.attachOutcomeFacts(
-      { outcome: outcome({ id: "other:row", status: "failed", codedError: "SOMETHING_ELSE" }), tenantId: "primary" },
+      { outcome: outcome({ id: "other:row", status: "failed", codedError: "SOMETHING_ELSE" }), tenantId: "primary", platformId: "cfagent" },
       Date.now(),
     );
     expect(other.record.error).toBe("engine-error");
