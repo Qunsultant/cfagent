@@ -60,6 +60,11 @@ export interface FeedProviderWiringDeps {
    * The host DO's SQLite (the capture deps' legacy-path handle).
    * Optional since #3941: the workflow residency has no DO
    * storage, so it wires through the capture port alone.
+   *
+   * @deprecated #7316: the DO sql handle is deprecated for feeds —
+   * no feed factory passes it; the D1 capture port is the only row
+   * path. Superseded by capturePort. The shared legacy
+   * recordCapture(sql) flow's remaining live consumer is goalGather.
    */
   sql?: SqlStorage;
   /**
