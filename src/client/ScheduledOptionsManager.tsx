@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Button, CardHeader, Notice } from "./components/ui";
+import { Button, Card, CardHeader, Flex, Notice, Stack } from "./components/ui";
 import { subscribeOptionsLatest, refreshOptionsLatest } from "./optionsLatestShared";
 import { apiFetch as fetch } from "./apiFetch";
 import {
@@ -894,7 +894,7 @@ export function ScheduledOptionsManager({
     : null;
 
   return (
-    <div className="scheduled-options-manager">
+    <Stack gap="6">
       <ScheduleDetailModal
         item={detailsTarget}
         detail={detail}
@@ -935,56 +935,60 @@ export function ScheduledOptionsManager({
           the schedule store. This cannot be undone.
         </p>
       </ConfirmModal>
-      {/* Top Hero Banner */}
-      <div className="sched-hero-banner">
-        <div className="sched-hero-info">
-          <CardHeader
-            title={
-              <>
-                <span aria-hidden="true">⏰</span> Autonomous Options Screening &amp; Schedulers
-              </>
-            }
-          />
-          <p>
-            <strong>Persistent Background Timers</strong> (<code>schedule</code> /{" "}
-            <code>scheduleEvery</code>) run inside the autonomous orchestration runtime — each
-            registered job fires on its own schedule, whether or not your browser tab is open.
-            Results are broadcast to connected app clients, and notifications are sent only to the
-            channels configured on that job (Slack, email, webhook); a channel the job does not
-            configure receives nothing.
-          </p>
-        </div>
+      {/* Top Hero Banner — Card + Flex (Wave 2 W2-1, #7294): the
+          bespoke sched-hero-banner / sched-hero-actions / sched-hero-info
+          shell is the Card chrome + the Flex row; the copy is ui-meta. */}
+      <Card>
+        <Flex gap="4" align="center" justify="between" wrap>
+          <Stack gap="1">
+            <CardHeader
+              title={
+                <>
+                  <span aria-hidden="true">⏰</span> Autonomous Options Screening &amp; Schedulers
+                </>
+              }
+            />
+            <p className="ui-meta">
+              <strong>Persistent Background Timers</strong> (<code className="ui-mono">schedule</code> /{" "}
+              <code className="ui-mono">scheduleEvery</code>) run inside the autonomous orchestration runtime — each
+              registered job fires on its own schedule, whether or not your browser tab is open.
+              Results are broadcast to connected app clients, and notifications are sent only to the
+              channels configured on that job (Slack, email, webhook); a channel the job does not
+              configure receives nothing.
+            </p>
+          </Stack>
 
-        <div className="sched-hero-actions">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => handleTriggerNow()}
-            disabled={triggeringKey !== null}
-            title="Run the options intelligence scan immediately, on demand"
-           loading={triggeringKey === "hero"}>
-            {"Run Now"}
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={openCreateModal}
-            title="Register a new durable schedule"
-          >
-            <span aria-hidden="true">+</span> New Schedule
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={openQuickCreateModal}
-            title="Create schedules for each job with defaults, in one action"
-          >
-            Quick create
-          </Button>
-        </div>
-      </div>
+          <Flex gap="2" align="center" wrap>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => handleTriggerNow()}
+              disabled={triggeringKey !== null}
+              title="Run the options intelligence scan immediately, on demand"
+             loading={triggeringKey === "hero"}>
+              {"Run Now"}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={openCreateModal}
+              title="Register a new durable schedule"
+            >
+              <span aria-hidden="true">+</span> New Schedule
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={openQuickCreateModal}
+              title="Create schedules for each job with defaults, in one action"
+            >
+              Quick create
+            </Button>
+          </Flex>
+        </Flex>
+      </Card>
 
-      <Notice tone="info" variant="box" density="compact" icon="🛡️" className="sched-guarantee">
+      <Notice tone="info" variant="box" density="compact" icon="🛡️">
         <strong>Page-independent execution guarantee:</strong> timers live in server-side distributed state, so closing this browser never stops a scheduled job.
       </Notice>
 
@@ -1129,6 +1133,6 @@ export function ScheduledOptionsManager({
           setWebhookUrl={setWebhookUrl}
         />
       )}
-    </div>
+    </Stack>
   );
 }

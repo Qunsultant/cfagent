@@ -1,5 +1,5 @@
 import React from "react";
-import { Badge, CardHeader, Table, type TableColumn } from "../components/ui";
+import { Badge, Card, CardHeader, Table, type TableColumn } from "../components/ui";
 import { formatAuditTimestamp } from "./format";
 
 export interface AuditTrailSectionProps {
@@ -129,19 +129,25 @@ export function AuditTrailSection({ auditLogs, loadingAudit }: AuditTrailSection
     // Issue #4353 — ONE heading row: the section name, its count and what the
     // table IS (the caption it used to stack above) live on the same line, so
     // the page no longer shows two titles for one table.
-    <section className="sched-section-card" aria-labelledby="sched-audit-heading">
-      <header className="sched-section-header">
+    // Wave 2 W2-1 (#7294): the bespoke sched-section-card shell is the
+    // Card primitive (aria-labelledby carried over — the section is
+    // labelled by its CardHeader heading, #4913); the header is
+    // CardHeader with the count as a Badge and the loading state as meta.
+    <Card aria-labelledby="sched-audit-heading">
+      <header>
         <CardHeader
           id="sched-audit-heading"
           title={
             <>
               <span aria-hidden="true">📜</span> Execution History &amp; Audit Trail
-              <span className="sched-count-pill">{auditLogs.length} Events</span>
+              <Badge tone="accent" size="xs">{auditLogs.length} Events</Badge>
               <small className="schedule-row-muted">Schedule execution history</small>
             </>
           }
+          meta={
+            loadingAudit ? <span className="schedule-row-muted">Loading…</span> : undefined
+          }
         />
-        {loadingAudit && <span className="schedule-row-muted">Loading…</span>}
       </header>
 
       <Table
@@ -150,12 +156,12 @@ export function AuditTrailSection({ auditLogs, loadingAudit }: AuditTrailSection
         rowKey={(log) => log.id}
         containerClassName="sched-table-scroll"
         empty={
-          <p className="sched-table-status">
+          <p className="ui-meta">
             No recent options scheduling audit logs found. Run a screen or wait for the next
             scheduled interval to populate this ledger.
           </p>
         }
       />
-    </section>
+    </Card>
   );
 }

@@ -55,12 +55,14 @@ import { OptionsScreenerPage } from "../src/client/OptionsScreenerPage";
 import { SecurityHubHome } from "../src/client/SecurityHubHome";
 import { DataHubHome } from "../src/client/DataHubHome";
 import { ObservabilityHome } from "../src/client/ObservabilityHome";
+import { SchedulesHome } from "../src/client/SchedulesHome";
 import { ORDER_TICKET_TABS } from "../src/client/OrderTicketPanel";
 import { AUTOPILOT_SUB_TABS } from "../src/client/components/AutopilotControlCenter";
 import { OPTIONS_HUB_TAB_ITEMS } from "../src/client/OptionsHub";
 import { SECURITY_HUB_VIEWS, SECURITY_HUB_VIEW_LABELS } from "../src/client/securityHubView";
 import { DATA_HUB_VIEWS, DATA_HUB_VIEW_LABELS } from "../src/client/dataHubView";
 import { OBSERVABILITY_VIEWS, OBSERVABILITY_VIEW_LABELS } from "../src/client/observabilityView";
+import { SCHEDULES_HOME_VIEWS, SCHEDULES_HOME_VIEW_LABELS } from "../src/client/schedulesHomeView";
 import { NAV_SETTINGS_VIEWS, NAV_SETTINGS_VIEW_LABELS } from "../src/client/navSettingsView";
 import { leftNavConfigIds } from "../src/client/navPresets";
 import { ToastProvider } from "../src/client/components/ui/Toast";
@@ -119,6 +121,11 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // (OtelArchivePanel has none), so the canonical URL mounts
   // with exactly one visible panel.
   "observability": () => <ObservabilityHome />,
+  // schedules mounts standalone, as Chat mounts it: the default
+  // list view renders no nested Tabs (SchedulesPanel +
+  // ScheduledOptionsManager's sections are Cards, not Tabs), so
+  // the canonical URL mounts with exactly one visible panel.
+  "schedules": () => <SchedulesHome userLogin="alice" />,
 };
 
 /** Standalone routes whose mount needs a deeper URL than `/?tab=<id>`. */
@@ -156,6 +163,7 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   "security-hub": SECURITY_HUB_VIEWS.map((id) => SECURITY_HUB_VIEW_LABELS[id]),
   "data-hub": DATA_HUB_VIEWS.map((id) => DATA_HUB_VIEW_LABELS[id]),
   "observability": OBSERVABILITY_VIEWS.map((id) => OBSERVABILITY_VIEW_LABELS[id]),
+  "schedules": SCHEDULES_HOME_VIEWS.map((id) => SCHEDULES_HOME_VIEW_LABELS[id]),
   // Issue #6147 S4: the Settings page is sub-tabbed (Broker, Data
   // provider, Display, Ticker, Navigation) — its strip renders from
   // navSettingsView. #6938 merged Environment & Connection into the
@@ -269,6 +277,11 @@ function standaloneFetch() {
     }
     if (url.startsWith("/api/workflow-runs")) return jsonResponse({ runs: [] });
     if (url === "/api/job-definitions") return jsonResponse({ definitions: [] });
+    // schedules: listSchedules returns `data.schedules || data || []`
+    // — an unshaped {} is truthy, so SchedulesPanel calls
+    // schedules.filter on it and throws. The empty shape keeps the
+    // default list view mounting.
+    if (url === "/api/schedules") return jsonResponse({ schedules: [] });
     if (method === "POST" || method === "PUT") return jsonResponse({ success: true });
     return jsonResponse({});
   });
