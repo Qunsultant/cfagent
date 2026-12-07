@@ -1090,3 +1090,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: all D1 storage adapters now call `applyMigrations(db)` directly; catalogue compatibility exports resolve dynamically from externalized `.sql` assets with zero duplicated DDL.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment.
 
+## 2026-12-07 — #7316 deprecates the DO sql handle on the feed capture deps (in place)
+
+- File: `src/services/feedProviderWiring.ts` (`FeedProviderWiringDeps.sql`, marked `@deprecated` in place) and `src/trading/dataProviders/adapters.ts` (the capture-deps `sql` field, marked `@deprecated` in place)
+- Date: 2026-12-07
+- Reason: Issue #7316 (defect (b) of the stockscr fix program, #6251 verification). Owner directive 2026-12-06: feeds have no dependency on DO at all; all DO-dependent feed code is deprecated. No feed factory passes the DO sql handle — the two live call sites of `createCaptureWiredFeedProvider` pass only the D1 capture port — so the handle is dead input on the feed path. The legacy `recordCapture(sql)` flow stays, frozen with no behavior change, for its one live consumer.
+- Replacement: the D1 capture port (`capturePort: ProviderCaptureStore`), the only row path in the workflow residency.
+- Consumers at deprecation: zero feed consumers. Remaining live consumer of the shared legacy `recordCapture(sql)` flow: `src/services/goalGather.ts` (goal-gather capture reads/writes via `input.sql`); test-only hand-built deps in `tests/data_provider_service_capture_p1661.test.ts`. The DO adapter files (`doSqliteJobRunRecordAdapter.ts`, `doSqliteIndexListAdapter.ts`) and the `createJobPipelineStoresFromSql` fallback are NOT deprecated here — they are the CDO lane's #7298 cut-over scope (hand-off recorded in the #7316 §15 loose-ends).
+- Deletion condition: goalGather migrates to the capture port (or #7298 cuts over the remaining DO/ORM callers) plus an owner decision plus a gate amendment; deletion is never part of a program slice.
