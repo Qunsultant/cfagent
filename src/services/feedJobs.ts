@@ -881,6 +881,7 @@ export interface FeedRunResult {
   failed: number;
   missingSymbols: string[];
   codedError: string | null;
+  errorMessage: string | null;
   startedAt: string;
   finishedAt: string;
 }
@@ -1168,6 +1169,7 @@ export async function runFeedJob(
       failed: settledRun.failed,
       missingSymbols: settledRun.missingSymbols,
       codedError: settledRun.codedError,
+      errorMessage: settledRun.errorMessage,
       startedAt: settledRun.startedAt,
       finishedAt: settledRun.finishedAt,
     };
@@ -1529,6 +1531,7 @@ export async function runFeedFundamentalsJob(
       failed: settledRun.failed,
       missingSymbols: settledRun.missingSymbols,
       codedError: settledRun.codedError,
+      errorMessage: settledRun.errorMessage,
       startedAt: settledRun.startedAt,
       finishedAt: settledRun.finishedAt,
     };
@@ -1822,6 +1825,7 @@ export async function runFeedTechnicalsJob(
       failed: settledRun.failed,
       missingSymbols: settledRun.missingSymbols,
       codedError: settledRun.codedError,
+      errorMessage: settledRun.errorMessage,
       startedAt: settledRun.startedAt,
       finishedAt: settledRun.finishedAt,
     };
@@ -2165,6 +2169,7 @@ export async function runFeedSentimentJob(
       failed: settledRun.failed,
       missingSymbols: settledRun.missingSymbols,
       codedError: settledRun.codedError,
+      errorMessage: settledRun.errorMessage,
       startedAt: settledRun.startedAt,
       finishedAt: settledRun.finishedAt,
     };
@@ -2571,6 +2576,7 @@ export async function runFeedOptionsChainsJob(
       failed: run.failed,
       missingSymbols: run.missingSymbols,
       codedError: run.codedError,
+      errorMessage: run.errorMessage,
       startedAt: run.startedAt,
       finishedAt: run.finishedAt,
     };
