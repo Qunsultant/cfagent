@@ -31,7 +31,7 @@ import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import type { Env } from "../src/types";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
 import {
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromD1,
   runOptionsPanelViaEngineWithAgents,
 } from "../src/workflows/optionsScreenEngine";
 
@@ -118,8 +118,8 @@ class SqliteTestStorage {
   }
 }
 
-async function assertStrategyJobOnly(sql: SqliteTestStorage, d1: MockD1Database, expectedJobs = 1) {
-  const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+async function assertStrategyJobOnly(_sql: SqliteTestStorage, d1: MockD1Database, expectedJobs = 1) {
+  const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
   const definitions = await engineStores.stores.definitions.listDefinitions();
   const strategyJobs = definitions.filter(
     (definition) => (definition.root as { kind?: string }).kind === "strategy-screen",
@@ -200,7 +200,7 @@ describe("scheduled firer routing (#4275)", () => {
     expect(stored!.outcomes).toHaveLength(1);
     expect(stored!.outcomes[0].status).toBe("failed");
     expect(stored!.outcomes[0].error).toContain("FAILURE_DISCOVERY_HOST_UNAVAILABLE");
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const definitions = await engineStores.stores.definitions.listDefinitions();
     expect(definitions.filter((d) => (d.root as { kind?: string }).kind === "strategy-screen")).toHaveLength(0);
     expect(definitions.filter((d) => (d.root as { kind?: string }).kind === "options-screen")).toHaveLength(0);
@@ -252,7 +252,7 @@ describe("scheduled firer routing (#4275)", () => {
     DynamicOptionsScreener.clearTestChainsFixture();
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const result = await runOptionsPanelViaEngineWithAgents(
       {
         data: new OptionsDataAgent(new DynamicOptionsScreener(undefined)),

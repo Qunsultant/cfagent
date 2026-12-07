@@ -378,8 +378,10 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
 
   it("GET /revenue passes the ORM summary through", async () => {
     const { sql, orm, audit } = setup();
-    const expected = orm.getRevenueSummary();
+    const mock = new MockD1Database();
+    const expected = await runRestTool("get_revenue_summary", {}, { env: { AGENT_DB: mock }, orm, sessionId: "s1", audit });
     const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, {
+      env: { AGENT_DB: mock },
       getOrm: () => orm,
       ensureTables: () => sql,
       audit,
@@ -390,9 +392,12 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
 
 describe("bridge: restToolBridge dispatches by command name", () => {
   it("runs a real command against the route orm", async () => {
-    const { sql, orm, audit } = setup();
-    const out = await runRestTool("get_revenue_summary", {}, { orm, sessionId: "s1", audit });
-    expect(out).toEqual(orm.getRevenueSummary());
+    const { orm, audit } = setup();
+    const mock = new MockD1Database();
+    const ctx = { env: { AGENT_DB: mock }, orm, sessionId: "s1", audit };
+    const out = await runRestTool("get_revenue_summary", {}, ctx);
+    const direct = await McpToolFactory.executeTool("get_revenue_summary", {}, ctx as never);
+    expect(out).toEqual(direct);
   });
 
   it("rejects an unregistered tool name like the factory", async () => {

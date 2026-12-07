@@ -2,18 +2,14 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
 import { MCP_SERVER_INFO, MCP_TOOLS, MCP_RESOURCES, MCP_PROMPTS } from "../src/mcps/openaimp";
 import { DatabaseORM } from "../src/orm";
+import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 
 describe("Model Context Protocol (MCP) Server", () => {
   let sql: MockSqlStorage;
   let orm: DatabaseORM;
-  const mockEnv: Env = {
-    AI: {} as any,
-    AI_SEARCH_ENDPOINT: "https://mock.search",
-    ORCHESTRATOR_AGENT: {} as any,
-    AGENT_SESSIONS: {} as any,
-  };
+  let mockEnv: Env;
   const auditLogs: any[] = [];
   const auditMock = (type: string, agent: any, payload: Record<string, unknown>) => {
     auditLogs.push({ type, agent, payload });
@@ -23,6 +19,13 @@ describe("Model Context Protocol (MCP) Server", () => {
     sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema("test_session_user");
+    mockEnv = {
+      AI: {} as any,
+      AI_SEARCH_ENDPOINT: "https://mock.search",
+      ORCHESTRATOR_AGENT: {} as any,
+      AGENT_SESSIONS: {} as any,
+      AGENT_DB: new MockD1Database() as any,
+    };
   });
 
   describe("MCP Initialization & Discovery", () => {

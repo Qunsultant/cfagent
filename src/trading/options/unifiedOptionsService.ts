@@ -63,7 +63,7 @@ import {
   type StrategyCandidate,
 } from "./index";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresIfAvailable,
   runOptionsPanelViaEngine,
   runOptionsPlainScreenViaEngine,
   runOptionsScanViaEngine,
@@ -525,6 +525,10 @@ export class UnifiedOptionsService {
     return new DynamicOptionsScreener(client).screenOptions(filter);
   }
 
+  private resolveEngineStores(): OptionsEngineStores | undefined {
+    return optionsEngineStoresIfAvailable(this.env);
+  }
+
   static async runStrategyPipeline(
     source: OptionChainSource | undefined,
     request: StrategyRequest,
@@ -852,7 +856,7 @@ export class UnifiedOptionsService {
             filter,
             this.userLogin,
             undefined,
-            optionsEngineStoresFromEnv(this.env),
+            this.resolveEngineStores(),
           );
           executionData = screenResult;
           summary = `Screened ${screenResult.matchedCount} options contracts across ${screenResult.totalUnderlyingsScanned} symbols.`;
@@ -944,7 +948,7 @@ export class UnifiedOptionsService {
             // per-stage control action can address them. The guard
             // above refuses when the seam is absent, so the handle
             // is present here; an unwired host never reaches this.
-            engineStores: optionsEngineStoresFromEnv(this.env),
+            engineStores: this.resolveEngineStores(),
             // Issue #18: a resolved profile biases pick selection
             // by its allowed strategy types (ranking only — the
             // "all" sentinel prefers nothing in particular).
@@ -987,7 +991,7 @@ export class UnifiedOptionsService {
               riskProfile: req.riskProfile || "balanced",
             },
             this.userLogin,
-            optionsEngineStoresFromEnv(this.env),
+            this.resolveEngineStores(),
           );
 
           // Issue #26: every single-name pipeline result carries the
@@ -1120,7 +1124,7 @@ export class UnifiedOptionsService {
             trigger: req.trigger,
             scanRunStore: this.scanRunStore,
             userLogin: this.userLogin,
-            engineStores: optionsEngineStoresFromEnv(this.env),
+            engineStores: this.resolveEngineStores(),
           });
           executionData = scanResult;
           summary = buildOpportunityScanSummary(scanResult);
@@ -1179,7 +1183,7 @@ export class UnifiedOptionsService {
               riskProfile: req.riskProfile || "balanced",
             },
             this.userLogin,
-            optionsEngineStoresFromEnv(this.env),
+            this.resolveEngineStores(),
           );
           const candidates = pipelineResult.ranked.slice(0, 10).map((r) => r.candidate);
           let llmJudgment: any = null;
@@ -1251,7 +1255,7 @@ export class UnifiedOptionsService {
               riskProfile: req.riskProfile || "balanced",
             },
             this.userLogin,
-            optionsEngineStoresFromEnv(this.env),
+            this.resolveEngineStores(),
           );
           const candidates = pipelineResult.ranked.slice(0, 10).map((r) => r.candidate);
           let llmJudgment: any = null;

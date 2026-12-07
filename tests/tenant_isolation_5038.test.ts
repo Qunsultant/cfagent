@@ -15,6 +15,7 @@ import {
   jobPipelineInstances,
   jobRunRecords,
 } from "../src/data/drizzleSchema";
+import { ormAuditChainAlterSql, ormTableSql } from "../src/data/schemaComponent/ormCatalogue";
 
 describe("#5038 tenant isolation boundaries", () => {
   it("G-1: substrate tables carry principal/actor attribution and have documented deployment scope", () => {
@@ -25,12 +26,10 @@ describe("#5038 tenant isolation boundaries", () => {
   });
 
   it("G-6: mas_events remains DO-instance-scoped with tamper-chain columns", () => {
-    const ormCat = readFileSync(
-      resolve(process.cwd(), "src/data/schemaComponent/ormCatalogue.ts"),
-      "utf8",
-    );
-    expect(ormCat).toContain("CREATE TABLE IF NOT EXISTS mas_events");
-    expect(ormCat).toContain("session_id TEXT NOT NULL");
+    const eventsTableSql = ormTableSql("mas_events");
+    expect(eventsTableSql).toContain("CREATE TABLE IF NOT EXISTS mas_events");
+    expect(eventsTableSql).toContain("session_id TEXT NOT NULL");
+    expect(ormAuditChainAlterSql("record_hash")).toContain("ALTER TABLE mas_events");
   });
 
   it("G-7: pipeline host tables are keyed by job_id/run_id while agent_async_jobs is tenant-scoped", () => {

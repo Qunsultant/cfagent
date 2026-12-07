@@ -21,7 +21,7 @@ import {
   type StrategyRequest,
 } from "../../../trading";
 import {
-  optionsEngineStoresFromEnv,
+  optionsEngineStoresIfAvailable,
   runOptionsPanelViaEngine,
 } from "../../../workflows/optionsScreenEngine";
 import { discoveryBrokerStageInput } from "../../../services/discoveryService";
@@ -399,7 +399,7 @@ export async function executeLlmIdeasEvaluation(args: {
           broker: hostDispatch.broker,
           ...(args.hostSeams ? { seams: args.hostSeams } : {}),
         })
-      : await runOptionsPanelViaEngine(etrade.client, strategyRequest, { riskProfile: "balanced" }, userLogin, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage), optionsEngineStoresFromEnv(ctx.env));
+      : await runOptionsPanelViaEngine(etrade.client, strategyRequest, { riskProfile: "balanced" }, userLogin, await etrade.getUniverseDeps?.(ctx.agentCtx?.storage), optionsEngineStoresIfAvailable(ctx.env));
   const topRanked = pipelineResult.ranked.slice(0, 10);
   const candidates = topRanked.map((r) => r.candidate);
   let llmJudgment: Awaited<ReturnType<typeof rankCandidatesWithLlm>> | null = null;
