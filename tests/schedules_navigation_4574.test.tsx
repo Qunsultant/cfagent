@@ -125,10 +125,9 @@ describe("4574-P03 the new view resolves through the catalog (#4574)", () => {
     expect(deepLinkHrefForNavNode("schedules", "dead-letter-queue")).toBe(
       "?tab=schedules&view=dead-letter-queue",
     );
-    expect(DEEP_LINK_OVERRIDES["schedules:dead-letter-queue"]).toEqual({
-      tab: "schedules",
-      view: "dead-letter-queue",
-    });
+    // #7320 S1: the link lives on the sub-menu item's registry `url`;
+    // the override table now holds orphans only.
+    expect(DEEP_LINK_OVERRIDES["schedules:dead-letter-queue"]).toBeUndefined();
   });
 
   it("the surface def carries all seven values and the home mounts a TabPanel for it", () => {

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack } from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
 import {
@@ -272,12 +274,12 @@ export function StockHub({
   // Tabbed browsing via the shared hook (S2, #2027): canonical param is
   // `view`; `screenerTab` (and `tab`) stay as read-only legacy aliases so
   // existing bookmarks and hash links keep resolving.
-  const { activeTab: hubTab, visitedTabs, handleTabChange } =
+  const { activeTab: hubTab, unknownView, visitedTabs, handleTabChange } =
     useUrlSyncedTabs<StockHubTab>({
       param: "view",
       aliases: ["screenerTab", "tab"],
       isValid: isValidStockHubTab,
-      defaultTab: "stocks",
+      registryTab: "stock-hub",
       initialTab: initialTab ?? null,
       onTabChange,
     });
@@ -1093,6 +1095,15 @@ export function StockHub({
         }
       />
 
+      {unknownView !== null && (
+        <UnknownView
+          routeId="stock-hub"
+          view={unknownView}
+          defaultView={hubTab}
+          defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
+        />
+      )}
+
       {/* Tabbed Browsing Panels — reference multi-tab state retention:
           Panels mount on first visit and stay preserved in the DOM with role="tabpanel",
           id, and aria-labelledby linking back to their corresponding tab button. */}
@@ -1311,9 +1322,9 @@ export function StockHub({
             <Card id="provider-dashboard">
               <CardHeader
                 title="Provider connectivity & health"
-                subtitle="Live provisioning lifecycle, capture health, and route metrics are consolidated in Platform Admin."
+                subtitle="Live provisioning lifecycle, capture health, and route metrics are consolidated in Data Hub."
                 meta={
-                  <Button href="/?tab=platform-admin&view=data-providers" variant="secondary" size="sm">
+                  <Button href={deepLinkHrefForNavNode("data-hub", "data-providers")} variant="secondary" size="sm">
                     View Data Providers &rarr;
                   </Button>
                 }
@@ -1335,7 +1346,7 @@ export function StockHub({
           <Stack gap="2" style={{ padding: "0 var(--space-4)" }}>
             <CardHeader title="Run a new screen" />
             <p style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", margin: "0 0 0.75rem" }}>
-              Provider health: see the <a href="/?tab=platform-admin&view=data-providers">provider dashboard</a> in Platform Admin.
+              Provider health: see the <a href={deepLinkHrefForNavNode("data-hub", "data-providers")}>provider dashboard</a> in Data Hub.
             </p>
             {appliedPattern && (
               <Notice tone={appliedPattern.unmappedGuardrails.length > 0 ? "warning" : "success"} density="compact">
@@ -1672,9 +1683,9 @@ export function StockHub({
             <Card id="provider-dashboard">
               <CardHeader
                 title="Provider connectivity & health"
-                subtitle="Live provisioning lifecycle, capture health, and route metrics are consolidated in Platform Admin."
+                subtitle="Live provisioning lifecycle, capture health, and route metrics are consolidated in Data Hub."
                 meta={
-                  <Button href="/?tab=platform-admin&view=data-providers" variant="secondary" size="sm">
+                  <Button href={deepLinkHrefForNavNode("data-hub", "data-providers")} variant="secondary" size="sm">
                     View Data Providers &rarr;
                   </Button>
                 }

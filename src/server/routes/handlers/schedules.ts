@@ -1556,6 +1556,15 @@ export async function handleSchedulesRoutes(
           changedBy: bulkCaller.login,
           callerLevel: bulkCaller.kind,
         });
+        // Issue #7320 — the bulk outcome is service-composed: the
+        // summary carries `code` + `message` and the API carries both
+        // through, so the UI renders the message verbatim.
+        // Dependency (slice 2): no zod schema defines this result yet
+        // — the schedules family has not cut over to the contract
+        // adapter (SW-40/41/42, programme #6439), so the old router
+        // carries it. The cutover's result schema takes these fields
+        // (`code`, `message`, counts, `results`) verbatim; do not
+        // hand-write a schema for an unmounted route.
         return Response.json({
           success: true,
           verb: summary.verb,
@@ -1565,6 +1574,8 @@ export async function handleSchedulesRoutes(
           already: summary.already,
           refused: summary.refused,
           results: summary.results,
+          code: summary.code,
+          message: summary.message,
         });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to run bulk schedule action" }, { status: 500 });
@@ -2732,7 +2743,16 @@ export async function handleSchedulesRoutes(
             );
           }
           deps.audit("schedule.triggered", "orchestrator", { scheduleId, callback: "pushTicks", ...triggerAttribution });
-          return Response.json({ success: true, scheduleId, callback: "pushTicks" });
+          // Issue #7320 — the trigger outcome is service-composed
+          // (`schedule.triggered` + `Triggered pushTicks`); the API
+          // carries it and the UI toasts `message` verbatim.
+          return Response.json({
+            success: true,
+            scheduleId,
+            callback: "pushTicks",
+            code: "schedule.triggered",
+            message: "Triggered pushTicks",
+          });
         }
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the trigger runs; a failed audit refuses
@@ -2758,7 +2778,16 @@ export async function handleSchedulesRoutes(
           );
         }
         deps.audit("schedule.triggered", "orchestrator", { scheduleId: result.scheduleId, callback: result.callback, ...triggerAttribution });
-        return Response.json({ success: true, scheduleId: result.scheduleId, callback: result.callback });
+        // Issue #7320 — the trigger outcome comes from the service
+        // (`result.code` + `result.message`); the API carries it and
+        // the UI toasts `message` verbatim.
+        return Response.json({
+          success: true,
+          scheduleId: result.scheduleId,
+          callback: result.callback,
+          code: result.code,
+          message: result.message,
+        });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to trigger schedule" }, { status: 500 });
       }
@@ -2806,7 +2835,15 @@ export async function handleSchedulesRoutes(
             intervalSeconds: applied.intervalSeconds,
             ...updateAttribution,
           });
-          return Response.json({ success: true, schedule: await readTickerPushListItem(deps.env) });
+          // Issue #7320 — the cadence outcome is service-composed
+          // (`schedule.updated`); the API carries it and the UI toasts
+          // `message` verbatim.
+          return Response.json({
+            success: true,
+            schedule: await readTickerPushListItem(deps.env),
+            code: "schedule.updated",
+            message: `Cadence updated for ${scheduleId}`,
+          });
         }
         // Issue #6503 step 9 (G2) — audit-before-write: ONE chain
         // record before the update lands; a failed audit refuses
@@ -2824,10 +2861,21 @@ export async function handleSchedulesRoutes(
         }
         if (result.alarm) {
           deps.audit("schedule.updated", "orchestrator", { scheduleId, newScheduleId: result.alarm.id, callback: result.record.callback, ...updateAttribution, toState: result.record.state });
-          return Response.json({ success: true, previousId: result.previousId, schedule: result.alarm });
+          return Response.json({
+            success: true,
+            previousId: result.previousId,
+            schedule: result.alarm,
+            code: "schedule.updated",
+            message: `Cadence updated for ${scheduleId}`,
+          });
         }
         deps.audit("schedule.updated", "orchestrator", { scheduleId, callback: result.record.callback, paused: true, ...updateAttribution, toState: result.record.state });
-        return Response.json({ success: true, schedule: unifiedRecordToListItem(result.record) });
+        return Response.json({
+          success: true,
+          schedule: unifiedRecordToListItem(result.record),
+          code: "schedule.updated",
+          message: `Cadence updated for ${scheduleId}`,
+        });
       } catch (err: any) {
         // Issue #6482 — a floor refusal from the re-arm is a client
         // error (400 with the code), not a 500.

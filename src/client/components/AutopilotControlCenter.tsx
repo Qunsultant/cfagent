@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { AGENT_DIDS } from "../../agents/did";
-import { navigateToTab, parseViewFromSearch, subscribeToRouteChanges } from "../router";
+import { navigateToTab, subscribeToRouteChanges } from "../router";
+import { parseRawViewFromSearch, resolveView } from "../viewResolution";
+import { getDefaultView } from "../routes";
+import { UnknownView } from "./UnknownView";
 import { nextTableSort, sortTableRows, tableSortAria, type TableSort } from "../tableSort";
 import { EmptyState, Table, Tabs, TabPanel, Badge, Button, Card, DetailCard, Flex, Grid, KpiRibbon, PillGroup, TextInput, Select, Notice, PageSection, PageTemplate, Stack, type BadgeTone, Modal, useToast } from "./ui";
 import { BRAND } from "../branding";
@@ -508,12 +511,19 @@ function isAutopilotView(value: unknown): value is AutopilotSubTabId {
   return typeof value === "string" && (AUTOPILOT_VIEW_IDS as readonly string[]).includes(value);
 }
 
-/** The active sub-tab from the URL, defaulting to the first tab. */
-function readAutopilotViewFromUrl(): AutopilotSubTabId {
-  if (typeof window === "undefined") return "performance";
-  return (
-    (parseViewFromSearch(window.location.search, isAutopilotView) as AutopilotSubTabId | null) ??
-    "performance"
+/**
+ * The active sub-tab from the URL (#7320 S1): the first tab when the URL
+ * names none, plus a present-but-unknown value for the explicit
+ * unknown-view state.
+ */
+function readAutopilotViewFromUrl(): { view: AutopilotSubTabId; unknownView: string | null } {
+  if (typeof window === "undefined") {
+    return { view: getDefaultView("autopilot") as AutopilotSubTabId, unknownView: null };
+  }
+  return resolveView(
+    getDefaultView("autopilot") as AutopilotSubTabId,
+    isAutopilotView,
+    parseRawViewFromSearch(window.location.search),
   );
 }
 
@@ -716,7 +726,8 @@ export function AutopilotControlCenter({
   // a tab click navigates (pushState + routechange) and the
   // subscription below applies it; back/forward lands here the same
   // way. Unknown or missing views fall back to the first tab.
-  const [activeView, setActiveView] = useState<AutopilotSubTabId>(() => readAutopilotViewFromUrl());
+  const [viewState, setViewState] = useState(readAutopilotViewFromUrl);
+  const { view: activeView, unknownView } = viewState;
 
   // One sort state per table (#4409, tableSort.ts): null keeps the
   // fetch order; a header click orders the rows, a second reverses.
@@ -911,7 +922,7 @@ export function AutopilotControlCenter({
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const adoptFromUrl = () => {
-      setActiveView(readAutopilotViewFromUrl());
+      setViewState(readAutopilotViewFromUrl());
     };
     adoptFromUrl();
     return subscribeToRouteChanges(adoptFromUrl);
@@ -1126,6 +1137,15 @@ export function AutopilotControlCenter({
         ariaLabel="Autopilot sections"
         idBase="autopilot-sections"
       />
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="autopilot"
+          view={unknownView}
+          defaultView={activeView}
+          defaultViewLabel={AUTOPILOT_SUB_TABS.find((t) => t.id === activeView)?.label}
+        />
+      )}
 
       <TabPanel idBase="autopilot-sections" tabId="performance" active={activeView === "performance"}>
       {/* Strategy performance — #4407: no live equity-history source

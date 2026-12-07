@@ -29,7 +29,10 @@ describe("WorkflowsHub tab wiring (S2 phase 3)", () => {
   it("uses Tabs + the shared hook with ?view= and the faq default", () => {
     expect(hubSrc).toContain("useUrlSyncedTabs<WorkflowsSubTab>");
     expect(hubSrc).toContain('param: "view"');
-    expect(hubSrc).toContain('defaultTab: "faq"');
+    // #7320 S1: the default comes from the registry now — the hub
+    // names its route and the registry's defaultView is "faq"
+    // (pinned by tests/nav_registry_7320.test.ts).
+    expect(hubSrc).toContain('registryTab: "workflow-runs"');
     expect(hubSrc).toContain("<Tabs");
     expect(hubSrc).toContain('idBase="workflows"');
   });

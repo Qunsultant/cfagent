@@ -15,7 +15,7 @@ type Tab = "stocks" | "options" | "summary";
 const isValid = (v: unknown): v is Tab =>
   typeof v === "string" && ["stocks", "options", "summary"].includes(v);
 
-let seen: { active: Tab; visited: Tab[]; change: (t: string) => void } | null = null;
+let seen: { active: Tab; visited: Tab[]; change: (t: string) => void; unknownView: string | null } | null = null;
 
 function Probe(props: { param?: string; aliases?: string[]; initialTab?: Tab | null }) {
   const tabs = useUrlSyncedTabs<Tab>({
@@ -25,7 +25,7 @@ function Probe(props: { param?: string; aliases?: string[]; initialTab?: Tab | n
     defaultTab: "stocks",
     initialTab: props.initialTab ?? null,
   });
-  seen = { active: tabs.activeTab, visited: [...tabs.visitedTabs], change: tabs.handleTabChange };
+  seen = { active: tabs.activeTab, visited: [...tabs.visitedTabs], change: tabs.handleTabChange, unknownView: tabs.unknownView };
   return null;
 }
 
@@ -152,5 +152,50 @@ describe("useUrlSyncedTabs", () => {
     });
     expect(seen?.active).toBe("stocks");
     expect(seen?.visited).toEqual(["stocks", "options"]);
+  });
+
+  it("reports an unknown canonical ?view= value and resolves to the default (#7320)", () => {
+    window.history.replaceState(null, "", "/screeners?view=bogus");
+    render({});
+    expect(seen?.active).toBe("stocks");
+    expect(seen?.unknownView).toBe("bogus");
+  });
+
+  it("reports an unknown canonical ?view= value on route sync (#7320)", () => {
+    render({});
+    expect(seen?.unknownView).toBeNull();
+    window.history.replaceState(null, "", "/screeners?view=bogus");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(seen?.active).toBe("stocks");
+    expect(seen?.unknownView).toBe("bogus");
+    window.history.replaceState(null, "", "/screeners");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(seen?.unknownView).toBeNull();
+  });
+
+  it("does NOT report an invalid alias value as an unknown view (#7320)", () => {
+    // The `tab` alias collides with the route param: on a canonical
+    // URL `/?tab=<route-id>` it reads the route id, which is never a
+    // valid view — reporting it would show the unknown state on the
+    // route's own landing URL. A stale alias value is "no tab given".
+    window.history.replaceState(null, "", "/screeners?tab=not-a-tab");
+    render({ aliases: ["screenerTab", "tab"] });
+    expect(seen?.active).toBe("stocks");
+    expect(seen?.unknownView).toBeNull();
+    window.history.replaceState(null, "", "/screeners?screenerTab=bogus");
+    render({ aliases: ["screenerTab", "tab"] });
+    expect(seen?.active).toBe("stocks");
+    expect(seen?.unknownView).toBeNull();
+  });
+
+  it("still adopts a valid alias value with no unknown view (#7320)", () => {
+    window.history.replaceState(null, "", "/screeners?screenerTab=summary");
+    render({ aliases: ["screenerTab", "tab"] });
+    expect(seen?.active).toBe("summary");
+    expect(seen?.unknownView).toBeNull();
   });
 });

@@ -104,6 +104,7 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       // Issue #4262 (S1): the ledger kind filter, resolved to the configured
       // default when the URL names none.
       kind: "all",
+      unknownView: null,
     });
     expect(parseSchedulesDeepLink("?tab=schedules&view=runs").view).toBe("runs");
     expect(parseSchedulesDeepLink("?tab=schedules&view=ledger").view).toBe("runs");
@@ -118,16 +119,18 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       scheduleId: "sched-1",
       runId: null,
       kind: "all",
+      unknownView: null,
     });
     expect(parseSchedulesDeepLink("?tab=schedules&run=job-9")).toEqual({
       view: "runs",
       scheduleId: null,
       runId: "job-9",
       kind: "all",
+      unknownView: null,
     });
     expect(
       parseSchedulesDeepLink("?tab=schedules&view=runs&schedule=sched-1&run=job-9"),
-    ).toEqual({ view: "runs", scheduleId: "sched-1", runId: "job-9", kind: "all" });
+    ).toEqual({ view: "runs", scheduleId: "sched-1", runId: "job-9", kind: "all", unknownView: null });
     expect(parseSchedulesDeepLink("?tab=schedules&schedule=  ").scheduleId).toBeNull();
   });
 
@@ -409,13 +412,12 @@ describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3
     const config = JSON.parse(read("src/client/nav-config.json")) as {
       deepLinks: Record<string, unknown>;
     };
-    // Issue #4561: the Schedules sub-menu entries resolve through
-    // these overrides — one per home view.
+    // Issue #4561: the Schedules sub-menu entries resolve through the
+    // catalog — one per home view. #7320 S1: the links live on the
+    // sub-menu items' registry `url`s; the override table holds orphans
+    // only, so no `schedules:<view>` key remains there.
     for (const view of ["list", "runs", "goals", "queue", "background-tasks", "dead-letter-queue"]) {
-      expect(config.deepLinks[`schedules:${view}`]).toEqual({
-        tab: "schedules",
-        view,
-      });
+      expect(config.deepLinks[`schedules:${view}`]).toBeUndefined();
     }
     // The platform-admin shortcuts are removed with the sub-menu
     // entries; the retired addresses still redirect (4110-P06), but no

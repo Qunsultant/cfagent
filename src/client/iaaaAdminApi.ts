@@ -202,7 +202,20 @@ export function isAdminOverview(value: unknown): value is AdminOverview {
 async function send<T>(path: string): Promise<T> {
   const resp = await apiFetch(path);
   const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
+  if (!resp.ok) {
+    // Issue #7320 — the failure carries the HTTP status and the parsed
+    // body (the ApiFailure shape jobsApi uses), so callers classify
+    // the outcome structurally (a 403 is "not an admin") and render
+    // the service's message via `serviceMessage` — never by matching
+    // text in the thrown message.
+    const err = new Error(data.error || `Request failed (${resp.status})`) as Error & {
+      status?: number;
+      data?: unknown;
+    };
+    err.status = resp.status;
+    err.data = data;
+    throw err;
+  }
   return data;
 }
 

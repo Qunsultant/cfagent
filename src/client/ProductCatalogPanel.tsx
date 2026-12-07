@@ -17,6 +17,7 @@
  * No ads are served from this panel (ads enforcement is #2658).
  */
 import React, { useEffect, useRef, useState } from "react";
+import { routeHref } from "./deepLinks";
 import { Badge } from "./components/ui/Badge";
 import { FieldShell } from "./components/ui/Field";
 import { Button } from "./components/ui/Button";
@@ -755,7 +756,7 @@ export function SellingSection({
             )}
             {selling.subscription.current && (
               <p style={detailMutedTextStyle}>
-                <a href="?tab=checkout&checkoutTab=subscriptions">
+                <a href={routeHref("checkout", { checkoutTab: "subscriptions" })}>
                   Manage or cancel this subscription in Checkout → Subscriptions
                 </a>
                 . This panel never cancels — cancellation lives in Checkout (2.14).

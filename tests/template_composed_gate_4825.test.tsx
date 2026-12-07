@@ -44,6 +44,8 @@
  * wired"), the same pattern as "no mount wired".
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TradeHub } from "../src/client/TradeHub";
@@ -518,6 +520,145 @@ describe("general composed-page gate (#4825)", () => {
         }
       }
       expect([...new Set(dead)].sort()).toEqual([]);
+    });
+  }
+});
+
+describe("one-inset gate (#7320)", () => {
+  /**
+   * One content inset: title, scope note, tabs, section headings, and
+   * all left-aligned text sit at exactly --content-inset on every
+   * template page, and a Card placed directly on the page carries no
+   * inline padding, so its text sits at the same edge. jsdom has no
+   * layout engine (see the #4825 note above), so this gate pins the
+   * structure the rule relies on plus the rule itself — the title /
+   * scope / tablist are never card-nested, exactly one inset provider
+   * sits on the shell's path, and every top-level card (no .ui-card
+   * ancestor) matches the page-card selectors in primitives.css.
+   * True pixel left edges are measured in the live-Chrome pass; this
+   * gate is what fails first when a page reintroduces a second edge.
+   */
+  // process.cwd() is the repo root under vitest (import.meta.url is
+  // not a file: URL in the jsdom environment, so the fileURLToPath
+  // pattern other suites use does not work in this file).
+  const primitivesCss = readFileSync(
+    join(process.cwd(), "src", "client", "components", "ui", "primitives.css"),
+    "utf8",
+  );
+  const tokensCss = readFileSync(join(process.cwd(), "src", "client", "tokens.css"), "utf8");
+  const navConfig = JSON.parse(
+    readFileSync(join(process.cwd(), "src", "client", "nav-config.json"), "utf8"),
+  );
+
+  /** The page-card rule's selector list, read from the stylesheet — never a copy. */
+  function pageCardSelectors(): string {
+    const start = primitivesCss.indexOf(".ui-page-shell-sections .ui-card:not(");
+    expect(start, "page-card rule missing from primitives.css").toBeGreaterThanOrEqual(0);
+    const end = primitivesCss.indexOf("{", start);
+    return primitivesCss
+      .slice(start, end)
+      .split(/,(?![^(]*\))/)
+      .map((s) => s.trim())
+      .join(", ");
+  }
+
+  /**
+   * True when the card is a tile inside a slot organism, not a page
+   * surface: a KpiRibbon tile (a .ui-grid that is a direct child of the
+   * template Stack) or a card inside ContextStrip / ActionBar /
+   * QueueFeed. Those keep their padding by design (see the rule's
+   * comment in primitives.css) and are not page-level cards.
+   */
+  function isSlotOrganismCard(card: Element): boolean {
+    if (card.closest(".ui-context-strip, .ui-action-bar, .ui-queue-feed")) return true;
+    const grid = card.closest(".ui-grid");
+    if (!grid) return false;
+    const stack = grid.parentElement;
+    return (
+      !!stack &&
+      stack.classList.contains("ui-stack") &&
+      !!stack.parentElement &&
+      stack.parentElement.classList.contains("ui-page-shell-sections")
+    );
+  }
+
+  function describeCard(card: Element): string {
+    const text = (card.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+    const chain: string[] = [];
+    let el: Element | null = card.parentElement;
+    while (el && !el.classList.contains("ui-page-shell")) {
+      const cls = (el.getAttribute("class") ?? "").trim();
+      const role = el.getAttribute("role");
+      chain.push(`${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""}${cls ? `.${cls.split(/\s+/).join(".")}` : ""}`);
+      el = el.parentElement;
+    }
+    return `<${card.tagName.toLowerCase()}> "${text}" via ${chain.join(" > ")}`;
+  }
+
+  it("the gate's template set is the registry's template set", () => {
+    const registryIds = (navConfig.routes as any[])
+      .filter((r) => r.surface === "template")
+      .map((r) => r.id)
+      .sort();
+    expect(registryIds).toHaveLength(13);
+    expect(templateRoutes().map((r) => r.id).sort()).toEqual(registryIds);
+  });
+
+  it("the inset token and the shell / frame / card rules exist with the right declarations", () => {
+    expect(tokensCss).toMatch(/--content-inset:\s*var\(--space-4\);/);
+    expect(primitivesCss).toMatch(
+      /\.ui-page-shell\s*\{[^}]*padding-inline:\s*var\(--shell-inset,\s*var\(--content-inset\)\);/s,
+    );
+    expect(primitivesCss).toMatch(
+      /\.ui-page-frame\s*\{[^}]*padding:\s*var\(--content-inset\);[^}]*--shell-inset:\s*0;/s,
+    );
+    const selectors = pageCardSelectors();
+    const ruleStart = primitivesCss.indexOf(selectors.split(",")[0]);
+    const ruleBody = primitivesCss.slice(ruleStart, primitivesCss.indexOf("}", ruleStart));
+    expect(ruleBody).toMatch(/padding-inline:\s*0;/);
+  });
+
+  const routes = templateRoutes();
+  for (const route of routes) {
+    it(`${route.id} has one inset: title / scope / tabs at the shell edge, every top-level card covered`, async () => {
+      await mountRoute(route.id);
+      const shells = container.querySelectorAll(".ui-page-shell");
+      expect(shells).toHaveLength(1);
+      const shell = shells[0];
+
+      // Exactly one inset provider on the shell's path: at most one
+      // .ui-page-frame, and when present it contains the shell (the
+      // frame provides the inset; the shell adds none).
+      const frames = container.querySelectorAll(".ui-page-frame");
+      expect(frames.length).toBeLessThanOrEqual(1);
+      if (frames.length === 1) expect(frames[0].contains(shell)).toBe(true);
+
+      // Title, scope note, and the first tablist are never
+      // card-nested: nothing may push them right of the shell edge.
+      const h1 = container.querySelector("h1");
+      expect(h1, `${route.id}: no h1`).not.toBeNull();
+      expect(h1!.closest(".ui-card"), `${route.id}: h1 inside a card`).toBeNull();
+      const scope = container.querySelector(".ui-page-shell-scope");
+      if (scope) expect(scope.closest(".ui-card"), `${route.id}: scope note inside a card`).toBeNull();
+      const tablist = container.querySelector('[role="tablist"]');
+      if (tablist) {
+        expect(tablist.closest(".ui-card"), `${route.id}: tablist inside a card`).toBeNull();
+      }
+
+      // Every top-level card (no .ui-card ancestor) inside the shell
+      // sections must match the page-card rule — otherwise its
+      // padding puts its text a second edge right of the inset.
+      // Nested cards keep their padding (nesting may step in), and
+      // slot-organism tiles are not page surfaces (see
+      // isSlotOrganismCard).
+      const selectors = pageCardSelectors();
+      const uncovered: string[] = [];
+      for (const card of container.querySelectorAll(".ui-page-shell-sections .ui-card")) {
+        if (card.parentElement?.closest(".ui-card")) continue;
+        if (isSlotOrganismCard(card)) continue;
+        if (!card.matches(selectors)) uncovered.push(describeCard(card));
+      }
+      expect(uncovered, `${route.id}: top-level cards the page-card rule does not cover`).toEqual([]);
     });
   }
 });

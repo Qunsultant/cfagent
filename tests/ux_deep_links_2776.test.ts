@@ -131,14 +131,14 @@ describe("Deep-link catalog (issue #2776)", () => {
   it("resolves the known specials to their current destinations", () => {
     // #2624 behavior, preserved through the catalog: admin-prefixed ids
     // route to platform-admin with the section as the view; the bare
-    // platform-admin id lands on its default section (ads).
+    // platform-admin id lands on its bare registry url (#7320 S1 — the
+    // redundant `view=ads` is gone; the page's default view is ads).
     expect(deepLinkForNavNode(null, "platform-admin:api-keys")).toEqual({
       tab: "platform-admin",
       view: "api-keys",
     });
     expect(deepLinkForNavNode(null, "platform-admin")).toEqual({
       tab: "platform-admin",
-      view: "ads",
     });
     expect(deepLinkForNavNode(null, "goal-screen")).toEqual({
       tab: "goal-screen",
@@ -193,7 +193,10 @@ describe("Deep-link catalog (issue #2776)", () => {
     // falls through to the documented unknown-id fallback — never a
     // rendered link. The catalog carries no entry for it either.
     expect(DEEP_LINK_OVERRIDES["sandbox"]).toBeUndefined();
-    expect(deepLinkForNavNode(null, "sandbox")).toEqual({ tab: "autopilot" });
+    // #7320 S1: no silent autopilot fallback — the destination-less
+    // parent resolves to the id as written and renders the explicit
+    // unknown-tab state; it is never a rendered link.
+    expect(deepLinkForNavNode(null, "sandbox")).toEqual({ tab: "sandbox" });
     expect(isDestinationLessMenuParent("sandbox", true)).toBe(true);
     expect(isDestinationLessMenuParent("orders", true)).toBe(false);
     expect(
@@ -213,7 +216,9 @@ describe("Deep-link catalog (issue #2776)", () => {
     // Verified in the build: none of these keys shares a value with any
     // other key, so none is a duplicate. The best-trade key is kept too:
     // its href differs from custom-thesis and it carries a focus section
-    // the view address does not.
+    // the view address does not. #7320 S1: keys with a registry node
+    // resolve from the node's url; orphan keys still resolve from the
+    // override table — the assertion is on the resolved link either way.
     const expected: Record<string, unknown> = {
       "autopilot:performance": { tab: "autopilot", view: "performance" },
       "autopilot:status": { tab: "autopilot", view: "status" },
@@ -229,11 +234,13 @@ describe("Deep-link catalog (issue #2776)", () => {
       "options-screener:custom-thesis": { tab: "options", view: "custom-thesis" },
     };
     for (const [key, link] of Object.entries(expected)) {
-      expect(DEEP_LINK_OVERRIDES[key]).toEqual(link);
+      const [parent, id] = key.split(":");
+      expect(deepLinkForNavNode(parent, id)).toEqual(link);
     }
-    const hrefs = Object.keys(expected).map((k) =>
-      deepLinkHref(DEEP_LINK_OVERRIDES[k]),
-    );
+    const hrefs = Object.keys(expected).map((k) => {
+      const [parent, id] = k.split(":");
+      return deepLinkHref(deepLinkForNavNode(parent, id));
+    });
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 

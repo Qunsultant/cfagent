@@ -10,6 +10,17 @@ export interface NavSubMenuItemConfig {
   badge?: string;
   badgeType?: RouteBadgeType;
   description?: string;
+  /**
+   * The node's canonical address (#7320 S1), carried from the registry
+   * (nav-config.json): `?tab=<id>&view=<id>` for a sub-view, `?tab=<id>`
+   * for a standalone page, or an absolute path for an external page.
+   * Optional in the type because synthetic test fixtures omit it; the
+   * registry pin (`tests/nav_registry_7320.test.ts`) proves every
+   * registry entry carries one. Nothing derives an address from an id.
+   */
+  url?: string;
+  /** Open the address in a new tab (external pages only). */
+  newTab?: boolean;
   subItems?: NavSubMenuItemConfig[];
 }
 
@@ -53,9 +64,17 @@ export const SANDBOX_NAV_ID = "sandbox-checkout";
 
 /**
  * Returns the page path for sandbox nav ids, undefined for everything else.
+ * The address lives in the registry (nav-config.json, the sandbox-checkout
+ * sub-item's `url`); nothing here hard-codes it (#7320 S1).
  */
 export function sandboxNavHrefFromNavId(id: string): string | undefined {
-  return id === SANDBOX_NAV_ID ? "/checkout/sandbox" : undefined;
+  if (id !== SANDBOX_NAV_ID) return undefined;
+  const subMenus = navConfigData.subMenus as unknown as Record<
+    string,
+    { id?: unknown; url?: unknown }[]
+  >;
+  const item = (subMenus.sandbox ?? []).find((entry) => entry.id === SANDBOX_NAV_ID);
+  return typeof item?.url === "string" ? item.url : undefined;
 }
 
 /** Items whose primary navigation home is inside a sub-menu, so they do not repeat as top-level main items */

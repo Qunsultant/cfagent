@@ -17,6 +17,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, FieldShell, Grid, Modal, Notice, PageSection, PageShell, Select, Tabs, TabPanel, TextInput } from "./components/ui";
 import type { TabOption } from "./components/ui";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { AgenticWalletPanel } from "./AgenticWalletPanel";
 import { didProofSignatureDisplay } from "./didProofCard";
@@ -51,10 +52,10 @@ function statusTone(status: string): "success" | "warning" | "danger" | "neutral
 }
 
 export function PaymentsPage({ active, user }: { active: boolean; user: User }) {
-  const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<PaymentsTab>({
+  const { activeTab, unknownView, visitedTabs, handleTabChange } = useUrlSyncedTabs<PaymentsTab>({
     param: "view",
     isValid: isPaymentsTab,
-    defaultTab: "gateways",
+    registryTab: "payments",
   });
 
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
@@ -204,6 +205,15 @@ export function PaymentsPage({ active, user }: { active: boolean; user: User }) 
         idBase="payments"
         ariaLabel="Payments sections"
       />
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="payments"
+          view={unknownView}
+          defaultView={activeTab}
+          defaultViewLabel={PAYMENTS_TABS.find((t) => t.id === activeTab)?.label}
+        />
+      )}
 
       {visitedTabs.has("gateways") && (
         <TabPanel idBase="payments" tabId="gateways" active={activeTab === "gateways"} retain>

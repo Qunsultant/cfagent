@@ -44,6 +44,13 @@
   --space-2-5: 0.625rem; /* 10px */
   --space-3: 0.75rem;    /* 12px */
   --space-4: 1rem;       /* 16px */
+  /**
+   * The one page-content inset (#7320 S1): every page's title, scope
+   * note, tabs, section headings, and left-aligned text sit at exactly
+   * this edge. Owned by the shell layer — the frame and the shell each
+   * provide it exactly once (see primitives.css `.ui-page-shell`).
+   */
+  --content-inset: var(--space-4);
   --space-5: 1.25rem;    /* 20px */
   --space-6: 1.5rem;     /* 24px */
   --space-8: 2rem;       /* 32px */

@@ -251,6 +251,11 @@ describe("PUT /api/schedules/:id (#273)", () => {
     expect(res?.status).toBe(200);
     const body = await res!.json();
     expect(body.success).toBe(true);
+    // Issue #7320 — the cadence outcome is service-composed and the
+    // API carries it: a stable code plus the one sentence the UI
+    // toasts verbatim.
+    expect(body.code).toBe("schedule.updated");
+    expect(body.message).toBe("Cadence updated for job-interval");
     expect(schedules.has("job-interval")).toBe(false);
     const updated = schedules.get(body.schedule.id);
     expect(updated?.type).toBe("interval");
@@ -293,6 +298,9 @@ describe("PUT /api/schedules/:id (#273)", () => {
     const res = await call("PUT", "/api/schedules/job-cron", { cron: "30 10 * * *" });
     expect(res?.status).toBe(200);
     const body = await res!.json();
+    // Issue #7320 — the in-place update carries the same composed outcome.
+    expect(body.code).toBe("schedule.updated");
+    expect(body.message).toBe("Cadence updated for job-cron");
     expect(body.schedule.paused).toBe(true);
     expect(body.schedule.cron).toBe("30 10 * * *");
     expect(schedules.size).toBe(sizeBefore);
@@ -313,6 +321,15 @@ describe("POST /api/schedules/:id/trigger (#273)", () => {
   it("dispatches the job's callback with its payload plus a triggered dispatch mark", async () => {
     const res = await call("POST", "/api/schedules/job-cron/trigger");
     expect(res?.status).toBe(200);
+    const body = await res!.json();
+    // Issue #7320 — the trigger outcome is service-composed and the
+    // API carries it: a stable code plus the one sentence the UI
+    // toasts verbatim.
+    expect(body.success).toBe(true);
+    expect(body.scheduleId).toBe("job-cron");
+    expect(body.callback).toBe("autonomousMarketScreen");
+    expect(body.code).toBe("schedule.triggered");
+    expect(body.message).toBe("Triggered autonomousMarketScreen");
     expect(callbackRuns).toEqual([
       // Issue #6503 — a Run-now click is a "triggered" dispatch
       // (#5028/#3214), not a manual one; the route stamps

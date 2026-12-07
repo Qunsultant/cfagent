@@ -33,12 +33,15 @@ import {
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import { csrfHeaders } from "./apiFetch";
 import {
+  SECURITY_HUB_TAB,
   SECURITY_HUB_VIEW_LABELS,
   SECURITY_HUB_VIEWS,
   parseSecurityHubDeepLink,
   type SecurityHubDeepLink,
   type SecurityHubView,
 } from "./securityHubView";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 
 const SECURITY_HUB_TABS: TabOption<SecurityHubView>[] = SECURITY_HUB_VIEWS.map((id) => ({
   id,
@@ -54,7 +57,7 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
   const [deepLink, setDeepLink] = useState<SecurityHubDeepLink>(() =>
     typeof window !== "undefined"
       ? parseSecurityHubDeepLink(window.location.search)
-      : { view: "iaaa-admin" },
+      : { view: getDefaultView(SECURITY_HUB_TAB) as SecurityHubView, unknownView: null },
   );
 
   // The admin-access request state, moved here from PlatformAdminPage
@@ -111,6 +114,15 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
         value={deepLink.view}
         onChange={handleSelectView}
       />
+
+      {deepLink.unknownView !== null && (
+        <UnknownView
+          routeId={SECURITY_HUB_TAB}
+          view={deepLink.unknownView}
+          defaultView={deepLink.view}
+          defaultViewLabel={SECURITY_HUB_VIEW_LABELS[deepLink.view]}
+        />
+      )}
 
       <TabPanel idBase="security-hub" tabId="iaaa-admin" active={deepLink.view === "iaaa-admin"}>
         <Card>

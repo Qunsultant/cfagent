@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import "./workflowsHub.deprecated.css";
 import { Badge, Button, Card, CardHeader, SmallHeader, KpiRibbon, Notice, PageSection, PillGroup, Table, TextInput, PageShell, Tabs, Stack, Flex, Grid, type BadgeTone } from "./components/ui";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { CapabilityMapView } from "./CapabilityMapView";
 import { STRATEGY_LIBRARY } from "./options/strategyLibrary";
 import {
@@ -973,10 +974,10 @@ export function WorkflowsHub({ onNavigateTab, onSendPrompt }: WorkflowsHubProps)
   // in `?view=` (no legacy param — the subnav never had one). The subnav
   // itself becomes real Tabs (it was PillGroup pills with no tab
   // semantics). Panels stay conditional (no retention change).
-  const { activeTab, handleTabChange } = useUrlSyncedTabs<WorkflowsSubTab>({
+  const { activeTab, unknownView, handleTabChange } = useUrlSyncedTabs<WorkflowsSubTab>({
     param: "view",
     isValid: isValidWorkflowsSubTab,
-    defaultTab: "faq",
+    registryTab: "workflow-runs",
   });
 
   // Workflows Tab State
@@ -1151,6 +1152,15 @@ export function WorkflowsHub({ onNavigateTab, onSendPrompt }: WorkflowsHubProps)
 
 
       {/* VIEW 1: QUANTITATIVE PLAYBOOKS & FAQS (THE 8 CORE QUESTIONS) */}
+      {unknownView !== null && (
+        <UnknownView
+          routeId="workflow-runs"
+          view={unknownView}
+          defaultView={activeTab}
+          defaultViewLabel={WORKFLOWS_VIEW_LABELS[activeTab]}
+        />
+      )}
+
       {activeTab === "faq" && (
         <PageSection title="Quantitative Playbooks (8 Core FAQs)">
           <Stack gap="5" role="tabpanel" id="workflows-panel-faq" aria-labelledby="workflows-tab-faq">

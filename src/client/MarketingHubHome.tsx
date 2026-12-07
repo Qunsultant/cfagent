@@ -27,6 +27,7 @@
 import { PageSection, PageShell, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { PageChromeContext } from "./components/ui/PageShell";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
+import { UnknownView } from "./components/UnknownView";
 import { SocialPostingPanel } from "./SocialPostingPanel";
 import { AdsTab, type AdsTabProps } from "./chat/tabs/AdsTab";
 import { ReferralsTab, type ReferralsTabProps } from "./chat/tabs/ReferralsTab";
@@ -50,10 +51,10 @@ export interface MarketingHubHomeProps {
 }
 
 export function MarketingHubHome({ adsProps, referralsProps }: MarketingHubHomeProps) {
-  const { activeTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<MarketingHubView>({
+  const { activeTab, unknownView, visitedTabs, handleTabChange } = useUrlSyncedTabs<MarketingHubView>({
     param: "view",
     isValid: isMarketingHubView,
-    defaultTab: "referrals",
+    registryTab: "marketing-hub",
   });
 
   return (
@@ -70,6 +71,15 @@ export function MarketingHubHome({ adsProps, referralsProps }: MarketingHubHomeP
           onChange={handleTabChange}
         />
       </PageSection>
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="marketing-hub"
+          view={unknownView}
+          defaultView={activeTab}
+          defaultViewLabel={MARKETING_HUB_VIEW_LABELS[activeTab]}
+        />
+      )}
 
       {visitedTabs.has("referrals") && (
         <TabPanel

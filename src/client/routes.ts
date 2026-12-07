@@ -57,6 +57,17 @@ export type RouteCategory = "Execution" | "Intelligence" | "Playbooks" | "Platfo
 
 export type RouteBadgeType = "pro" | "live" | "ai" | "mcp" | "new" | "neutral";
 
+/**
+ * Which surface renders the route (#7320 S1): `template` (PageTemplate),
+ * `shell` (PageShell), `hub` (renders inside a hub's PageShell wrapper),
+ * or `exception` (not a page — e.g. chat — with `surfaceReason` naming
+ * why the template does not apply). The register lives in
+ * nav-config.json, one field per route; this type is the shape of that
+ * field. The conformance test reads the registry, it does not own the
+ * list.
+ */
+export type RouteSurface = "template" | "shell" | "hub" | "exception";
+
 export interface NavEntryMeta {
   label: string;
   shortLabel: string;
@@ -93,6 +104,28 @@ export interface RouteDef {
   description: string;
   /** Present only for entries that render in the nav. */
   navEntry?: NavEntryMeta;
+  /**
+   * The route's canonical address (#7320 S1): the one URL that names
+   * this route, e.g. `?tab=schedules`. Every sub-menu item and link
+   * carries its own `url` in the same registry; no address is derived
+   * by convention anywhere in the client.
+   */
+  url: string;
+  /** Which surface renders the route (template | shell | hub | exception). */
+  surface: RouteSurface;
+  /** Why the route has its surface (for `exception`, why the template does not apply). */
+  surfaceReason: string;
+  /** Component file rendering the route, when the register names one. */
+  surfaceFile?: string;
+  /** Wave that migrates the route to PageTemplate, when one is planned. */
+  surfaceWave?: string;
+  /**
+   * The view the bare route URL addresses (#7320 S1): `?tab=schedules`
+   * is the `list` view. Only routes with `?view=` sub-views carry one;
+   * a view the URL names that is not a view of this route renders the
+   * explicit unknown-view state instead of falling back here.
+   */
+  defaultView?: string;
 }
 
 export type Route = RouteDef & ({ navEntry: NavEntryMeta } | { navEntry?: undefined });
@@ -121,9 +154,31 @@ export function getRoute(id: string): Route | undefined {
   return ROUTE_MAP.get(id);
 }
 
-/** Unknown or missing tab ids fall back to autopilot (the historical default). */
-export function resolveRouteId(id: string): RouteId {
-  return ROUTE_MAP.has(id) ? (id as RouteId) : "autopilot";
+/**
+ * Resolve a tab id against the registry (#7320 S1): a known id resolves
+ * to itself; an unknown or missing id resolves to null. There is no
+ * silent fallback to autopilot — the caller renders the explicit
+ * unknown-route state. (The bare URL, with no tab at all, is the one
+ * case that still lands on the default tab, and that decision lives in
+ * Chat, not here.)
+ */
+export function resolveRouteId(id: string): RouteId | null {
+  return ROUTE_MAP.has(id) ? (id as RouteId) : null;
+}
+
+/** The route's canonical address from the registry, or undefined when the id is unknown. */
+export function getRouteUrl(id: string): string | undefined {
+  return getRoute(id)?.url;
+}
+
+/** The route's surface from the registry, or undefined when the id is unknown. */
+export function getRouteSurface(id: string): RouteSurface | undefined {
+  return getRoute(id)?.surface;
+}
+
+/** The view the route's bare URL addresses, or undefined when the route has no views. */
+export function getDefaultView(id: string): string | undefined {
+  return getRoute(id)?.defaultView;
 }
 
 /** Breadcrumb label for a tab; unknown ids read as "Revenue" (the historical ternary default). */

@@ -90,12 +90,16 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
     expect(normalizeNavSettingsView(undefined)).toBe("broker");
     expect(parseNavSettingsDeepLink("?tab=nav-settings&view=display")).toEqual({
       view: "display",
+      unknownView: null,
     });
     expect(parseNavSettingsDeepLink("?tab=nav-settings")).toEqual({
       view: "broker",
+      unknownView: null,
     });
     expect(parseNavSettingsDeepLink("?tab=nav-settings&view=nope")).toEqual({
       view: "broker",
+      // #7320 S1: the fallback is kept, but it is no longer silent.
+      unknownView: "nope",
     });
   });
 

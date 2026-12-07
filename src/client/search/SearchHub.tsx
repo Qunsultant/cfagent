@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useUrlSyncedTabs } from "../useUrlSyncedTabs";
+import { UnknownView } from "../components/UnknownView";
 import { CapabilityNavBar, type CapabilityTabItem } from "../components/CapabilityNavBar";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { PageSection, PageShell } from "../components/ui";
@@ -83,10 +84,10 @@ function loadRecent(): RecentSearch[] {
 }
 
 export function SearchHub() {
-  const { activeTab: hubTab, visitedTabs, handleTabChange } = useUrlSyncedTabs<SearchHubTab>({
+  const { activeTab: hubTab, unknownView, visitedTabs, handleTabChange } = useUrlSyncedTabs<SearchHubTab>({
     param: "view",
     isValid: isValidSearchHubTab,
-    defaultTab: "nlq",
+    registryTab: "search",
   });
   const [sharedQuery, setSharedQuery] = useState("");
   const [pendingQuery, setPendingQuery] = useState<PendingQuery | null>(null);
@@ -194,6 +195,15 @@ export function SearchHub() {
       )}
 
       <CapabilityNavBar ariaLabel="Search capabilities" tabs={tabs} activeTabId={hubTab} onTabChange={handleTabChange} />
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="search"
+          view={unknownView}
+          defaultView={hubTab}
+          defaultViewLabel={tabs.find((t) => t.id === hubTab)?.label}
+        />
+      )}
 
       {SEARCH_HUB_TABS.map(
         (tab) =>

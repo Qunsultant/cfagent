@@ -201,7 +201,10 @@ describe("Approvals consolidation (issue #4538)", () => {
     expect(ticket).toContain("<TradingApprovalsQueue />");
     expect(ticket).not.toContain("function TradingApprovalsQueue");
     expect(ticket).toContain("queueRail=");
-    expect(ticket).toContain('href="?tab=order&orderTab=approvals"');
+    // #7320 S1: the address comes from the registry now — the link is
+    // built by routeHref, not a hand-written `?tab=` literal; the
+    // rendered value is unchanged (`?tab=order&orderTab=approvals`).
+    expect(ticket).toContain('routeHref("order", { orderTab: "approvals" })');
     expect(ticket).not.toContain('href="?tab=approvals"');
     expect(ticket).not.toContain("Open the full Approvals page");
     // Issue #4574: the Queues page is retired (its DLQ lives on the
@@ -211,7 +214,10 @@ describe("Approvals consolidation (issue #4538)", () => {
     const queues = readFileSync("src/client/QueuesPage.tsx", "utf8");
     expect(queues).toContain("@deprecated");
     expect(queues).not.toContain("TradingApprovalsQueue");
-    expect(queues).toContain('href="?tab=order&orderTab=approvals"');
+    // #7320 S1: the address comes from the registry now — the link is
+    // built by routeHref, not a hand-written `?tab=` literal; the
+    // rendered value is unchanged (`?tab=order&orderTab=approvals`).
+    expect(queues).toContain('routeHref("order", { orderTab: "approvals" })');
     expect(queues).not.toContain('href="?tab=approvals"');
     const hub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(hub).not.toContain("TradingApprovalsQueue");

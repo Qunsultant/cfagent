@@ -17,12 +17,15 @@ import { DEFAULT_LEFT_NAV_CONFIG } from "./navConfig";
 import { isTabFeatureEnabled } from "./featureFlags";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import {
+  NAV_SETTINGS_TAB,
   NAV_SETTINGS_VIEW_LABELS,
   NAV_SETTINGS_VIEWS,
   parseNavSettingsDeepLink,
   type NavSettingsDeepLink,
   type NavSettingsView,
 } from "./navSettingsView";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 import {
   NAV_PRESET_LABELS,
   leftNavConfigIds,
@@ -119,7 +122,7 @@ export function NavSettingsPage({
   const [deepLink, setDeepLink] = useState<NavSettingsDeepLink>(() =>
     typeof window !== "undefined"
       ? parseNavSettingsDeepLink(window.location.search)
-      : { view: "broker" },
+      : { view: getDefaultView(NAV_SETTINGS_TAB) as NavSettingsView, unknownView: null },
   );
 
   useEffect(() => {
@@ -147,6 +150,15 @@ export function NavSettingsPage({
           value={deepLink.view}
           onChange={handleSelectView}
         />
+
+        {deepLink.unknownView !== null && (
+          <UnknownView
+            routeId={NAV_SETTINGS_TAB}
+            view={deepLink.unknownView}
+            defaultView={deepLink.view}
+            defaultViewLabel={NAV_SETTINGS_VIEW_LABELS[deepLink.view]}
+          />
+        )}
 
         <TabPanel
           idBase="nav-settings"

@@ -18,14 +18,23 @@
  * `routechange` event (pushState fires no event on its own); Chat
  * subscribes to both `popstate` (back/forward) and `routechange`.
  */
-import { resolveRouteId, type RouteId } from "./routes";
 import { platformAdminSectionFromNavId } from "./navConfig";
 
-/** Tab id carried by a query string; unknown or missing ids fall back to autopilot. */
-export function parseTabFromSearch(search: string): RouteId {
+/**
+ * Tab id carried by a query string (#7320 S1): the raw `?tab=` value,
+ * or null when the URL names no tab. An unknown id is returned as-is —
+ * there is no silent fallback to autopilot; the caller renders the
+ * explicit unknown-route state. The legacy `platform-admin:<section>`
+ * form still maps onto the platform-admin tab (an explicit legacy
+ * mapping, like the redirects below); its section rides on `?view=`
+ * through `goToTab`, and a bare legacy address lands on the route's
+ * default view, exactly as before this change.
+ */
+export function parseTabFromSearch(search: string): string | null {
   const tab = new URLSearchParams(search).get("tab") ?? "";
+  if (!tab) return null;
   const section = platformAdminSectionFromNavId(tab);
-  return resolveRouteId(section ? "platform-admin" : tab);
+  return section ? "platform-admin" : tab;
 }
 
 /**
@@ -60,7 +69,7 @@ export function parseTabFromSearch(search: string): RouteId {
  * param explicit in the registry, so the section surfaces are
  * addressable and the registry pin covers it.
  */
-export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly RouteId[]>> = {
+export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly string[]>> = {
   orderTab: ["order"],
   assetClass: ["order"],
   riskTab: ["order"],
@@ -119,7 +128,7 @@ export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly RouteId[]>> = {
 };
 
 /** Query string with `tab` set, keeping only the destination's own params. */
-export function buildSearchWithTab(currentSearch: string, tab: RouteId): string {
+export function buildSearchWithTab(currentSearch: string, tab: string): string {
   const params = new URLSearchParams(currentSearch);
   for (const key of [...params.keys()]) {
     if (key === "tab" || key === "view") continue;
@@ -131,9 +140,13 @@ export function buildSearchWithTab(currentSearch: string, tab: RouteId): string 
   return serialized ? `?${serialized}` : "";
 }
 
-/** Tab id carried by the current URL (autopilot outside a browser). */
-export function readTabFromLocation(): RouteId {
-  if (typeof window === "undefined") return "autopilot";
+/**
+ * Tab id carried by the current URL (#7320 S1): null outside a browser
+ * or when the URL names no tab. An unknown id is returned as-is — no
+ * silent fallback to autopilot.
+ */
+export function readTabFromLocation(): string | null {
+  if (typeof window === "undefined") return null;
   return parseTabFromSearch(window.location.search);
 }
 
@@ -141,7 +154,10 @@ export function readTabFromLocation(): RouteId {
  * Inner view id carried by a query string (#1804 S2, issue #2027): the
  * view lives in `?view=<id>`, alongside the page's `?tab=<id>`. Validation
  * is the caller's job (each page owns its view ids); unknown or missing
- * views are null and the caller falls back to its default.
+ * views are null. The caller resolves through `resolveView` below: a
+ * missing view lands on the route's default view, a present-but-unknown
+ * view renders the explicit unknown-view state — never a silent
+ * fallback to the default.
  */
 export function parseViewFromSearch(
   search: string,
@@ -409,7 +425,9 @@ export function legacyMarketingHubRedirect(search: string): LegacyProductRedirec
 }
 
 /**
- * Navigate to a tab: resolve (unknown ids fall back), skip when already
+ * Navigate to a tab (#7320 S1): write the tab id as given — an unknown
+ * id stays in the URL and renders the explicit unknown-route state,
+ * it is never silently rewritten to autopilot — skip when already
  * there (no duplicate history entries for re-clicking the active item),
  * otherwise pushState and notify subscribers synchronously.
  * `extraParams` (issue #2784: the research surface param) are set on
@@ -417,7 +435,7 @@ export function legacyMarketingHubRedirect(search: string): LegacyProductRedirec
  * so re-clicking a different research sub while on the options host
  * actually navigates instead of no-opping.
  */
-export function navigateToTab(tab: string, view?: string, extraParams?: Record<string, string>): RouteId {
+export function navigateToTab(tab: string, view?: string, extraParams?: Record<string, string>): string {
   return goToTab(tab, view, extraParams, "push");
 }
 
@@ -429,7 +447,7 @@ export function navigateToTab(tab: string, view?: string, extraParams?: Record<s
  * retired address. Still dispatches `routechange`, so subscribers
  * re-read the URL exactly as they do for a push.
  */
-export function replaceToTab(tab: string, view?: string, extraParams?: Record<string, string>): RouteId {
+export function replaceToTab(tab: string, view?: string, extraParams?: Record<string, string>): string {
   return goToTab(tab, view, extraParams, "replace");
 }
 
@@ -438,12 +456,15 @@ function goToTab(
   view: string | undefined,
   extraParams: Record<string, string> | undefined,
   mode: "push" | "replace",
-): RouteId {
+): string {
   const section = platformAdminSectionFromNavId(tab);
   const targetTab = section ? "platform-admin" : tab;
   const targetView = view ?? section;
 
-  const next = resolveRouteId(targetTab);
+  // #7320 S1: the tab id is written as given. An unknown id stays in
+  // the URL and renders the explicit unknown-route state; it is never
+  // silently rewritten to autopilot.
+  const next = targetTab;
   if (typeof window === "undefined") return next;
 
   const currentTab = parseTabFromSearch(window.location.search);

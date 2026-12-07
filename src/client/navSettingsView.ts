@@ -24,6 +24,9 @@
  * fetch, no Cloudflare — the same hexagonal shape as `dataHubView.ts`.
  */
 
+import { getDefaultView } from "./routes";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+
 /** The one Settings home tab id. */
 export const NAV_SETTINGS_TAB = "nav-settings";
 
@@ -60,25 +63,37 @@ export function isNavSettingsView(value: unknown): value is NavSettingsView {
 
 /**
  * Canonicalize a raw `?view=` value: an unknown or missing view falls
- * back to `broker`. Never throws, never returns an invalid view.
+ * back to the route's registry defaultView. Never throws,
+ * never returns an invalid view. Renderers must check the
+ * parse result's `unknownView` first — a present-but-unknown value
+ * resolves here for address resolution only.
  * (The retired `view=environment` deep link falls back here too —
  * #6938 merged Environment & Connection into the Broker view.)
  */
 export function normalizeNavSettingsView(value: unknown): NavSettingsView {
   if (isNavSettingsView(value)) return value;
-  return "broker";
+  // #7320 S1: the default comes from the registry (the route's
+  // defaultView), not a literal here — the pin test proves the registry
+  // carries one for this route.
+  return getDefaultView(NAV_SETTINGS_TAB) as NavSettingsView;
 }
 
 export interface NavSettingsDeepLink {
   view: NavSettingsView;
+  /**
+   * Present-but-unknown `?view=` value (#7320 S1); the home renders the
+   * explicit unknown-view state while set. Null when the address is fine.
+   */
+  unknownView: string | null;
 }
 
 /** Parse the home's deep link out of a query string. */
 export function parseNavSettingsDeepLink(
   search: string,
 ): NavSettingsDeepLink {
-  const params = new URLSearchParams(search);
-  return {
-    view: normalizeNavSettingsView(params.get("view")),
-  };
+  return resolveView(
+    getDefaultView(NAV_SETTINGS_TAB) as NavSettingsView,
+    isNavSettingsView,
+    parseRawViewFromSearch(search),
+  );
 }

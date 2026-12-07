@@ -12,6 +12,7 @@
  * re-mount it. Built only from src/client/components/ui/ primitives.
  */
 import { PageShell, PageSection } from "./components/ui";
+import { routeHref } from "./deepLinks";
 import { AsyncJobsPanel } from "./AsyncJobsPanel";
 import { DlqPanel } from "./DlqPanel";
 
@@ -28,7 +29,7 @@ export function QueuesPage() {
         <DlqPanel />
       </PageSection>
       <PageSection title="Trade approvals">
-        <a href="?tab=order&orderTab=approvals">Review trade approvals in the approvals tab</a>
+        <a href={routeHref("order", { orderTab: "approvals" })}>Review trade approvals in the approvals tab</a>
       </PageSection>
     </PageShell>
   );

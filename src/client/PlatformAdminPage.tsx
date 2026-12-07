@@ -75,11 +75,10 @@ import {
   isPlatformAdminSectionId,
   type PlatformAdminUser,
 } from "./PlatformAdminPanel";
-import {
-  navigateToTab,
-  parseViewFromSearch,
-  subscribeToRouteChanges,
-} from "./router";
+import { navigateToTab, subscribeToRouteChanges } from "./router";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 
 export interface PlatformAdminPageProps {
   initialSection?: string;
@@ -115,18 +114,28 @@ export function PlatformAdminPage({
   user,
   onSelectSection,
 }: PlatformAdminPageProps) {
-  const [active, setActive] = useState<PlatformAdminSectionId>(() => {
+  // #7320 S1: the section the URL names, plus a present-but-unknown
+  // value for the explicit unknown-view state. A parent-provided
+  // initialSection wins over the URL, as before.
+  const [viewState, setViewState] = useState<{
+    view: PlatformAdminSectionId;
+    unknownView: string | null;
+  }>(() => {
     if (initialSection && isPlatformAdminSectionId(initialSection)) {
-      return initialSection;
+      return { view: initialSection, unknownView: null };
     }
     if (typeof window !== "undefined") {
-      const fromUrl = parseViewFromSearch(window.location.search, isPlatformAdminSectionId);
-      if (fromUrl && isPlatformAdminSectionId(fromUrl)) {
-        return fromUrl;
-      }
+      return resolveView(
+        getDefaultView("platform-admin") as PlatformAdminSectionId,
+        isPlatformAdminSectionId,
+        parseRawViewFromSearch(window.location.search),
+      );
     }
-    return "ads";
+    return { view: getDefaultView("platform-admin") as PlatformAdminSectionId, unknownView: null };
   });
+  const { view: active, unknownView } = viewState;
+  const setActive = (next: PlatformAdminSectionId) =>
+    setViewState({ view: next, unknownView: null });
 
   const [ads, setAds] = useState<AdBannerConfig>(() => adBannerConfig ?? getStoredAdBannerConfig());
 
@@ -137,10 +146,13 @@ export function PlatformAdminPage({
   useEffect(() => {
     return subscribeToRouteChanges(() => {
       if (typeof window !== "undefined") {
-        const fromUrl = parseViewFromSearch(window.location.search, isPlatformAdminSectionId);
-        if (fromUrl && isPlatformAdminSectionId(fromUrl)) {
-          setActive(fromUrl);
-        }
+        setViewState(
+          resolveView(
+            getDefaultView("platform-admin") as PlatformAdminSectionId,
+            isPlatformAdminSectionId,
+            parseRawViewFromSearch(window.location.search),
+          ),
+        );
       }
     });
   }, []);
@@ -188,6 +200,15 @@ export function PlatformAdminPage({
           onChange={handleSelectTab}
         />
       </PageSection>
+
+      {unknownView !== null && (
+        <UnknownView
+          routeId="platform-admin"
+          view={unknownView}
+          defaultView={active}
+          defaultViewLabel={PLATFORM_ADMIN_TABS.find((t) => t.id === active)?.label}
+        />
+      )}
 
       <TabPanel idBase="platform-admin" tabId="ads" active={active === "ads"}>
         <Card>

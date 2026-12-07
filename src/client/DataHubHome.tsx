@@ -26,12 +26,15 @@ import { PipelinePolicyPanel } from "./PipelinePolicyPanel";
 import { QuotaPolicyPanel } from "./QuotaPolicyPanel";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import {
+  DATA_HUB_TAB,
   DATA_HUB_VIEW_LABELS,
   DATA_HUB_VIEWS,
   parseDataHubDeepLink,
   type DataHubDeepLink,
   type DataHubView,
 } from "./dataHubView";
+import { getDefaultView } from "./routes";
+import { UnknownView } from "./components/UnknownView";
 
 const DATA_HUB_TABS: TabOption<DataHubView>[] = DATA_HUB_VIEWS.map((id) => ({
   id,
@@ -46,7 +49,7 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
   const [deepLink, setDeepLink] = useState<DataHubDeepLink>(() =>
     typeof window !== "undefined"
       ? parseDataHubDeepLink(window.location.search)
-      : { view: "data-providers" },
+      : { view: getDefaultView(DATA_HUB_TAB) as DataHubView, unknownView: null },
   );
 
   useEffect(() => {
@@ -74,6 +77,15 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
         value={deepLink.view}
         onChange={handleSelectView}
       />
+
+      {deepLink.unknownView !== null && (
+        <UnknownView
+          routeId={DATA_HUB_TAB}
+          view={deepLink.unknownView}
+          defaultView={deepLink.view}
+          defaultViewLabel={DATA_HUB_VIEW_LABELS[deepLink.view]}
+        />
+      )}
 
       <TabPanel idBase="data-hub" tabId="data-providers" active={deepLink.view === "data-providers"}>
         <Card>

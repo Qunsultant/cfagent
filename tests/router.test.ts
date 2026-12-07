@@ -1,9 +1,10 @@
 /**
  * Query-param router contract (#1804 S1, issue #1808; param scoping #3238):
- * the tab lives in `?tab=<id>`, unknown ids fall back to autopilot, and a
- * URL carries only its own page's params — when the tab changes, params
- * the destination does not own are dropped. Pure functions only — no
- * window needed.
+ * the tab lives in `?tab=<id>` and is passed through raw — an unknown id
+ * renders the explicit unknown-tab state, never a silent autopilot
+ * fallback (#7320 S1) — and a URL carries only its own page's params:
+ * when the tab changes, params the destination does not own are
+ * dropped. Pure functions only — no window needed.
  */
 import { describe, it, expect } from "vitest";
 import { parseTabFromSearch, buildSearchWithTab } from "../src/client/router";
@@ -15,10 +16,10 @@ describe("router query params", () => {
     expect(parseTabFromSearch("?tab=orders")).toBe("orders");
   });
 
-  it("falls back to autopilot for unknown or missing tabs", () => {
-    expect(parseTabFromSearch("?tab=bogus")).toBe("autopilot");
-    expect(parseTabFromSearch("")).toBe("autopilot");
-    expect(parseTabFromSearch("?screenerTab=scanner")).toBe("autopilot");
+  it("passes unknown or missing tabs through raw — no autopilot fallback (#7320)", () => {
+    expect(parseTabFromSearch("?tab=bogus")).toBe("bogus");
+    expect(parseTabFromSearch("")).toBeNull();
+    expect(parseTabFromSearch("?screenerTab=scanner")).toBeNull();
   });
 
   it("sets ?tab= while keeping only the destination's own params (#3238)", () => {

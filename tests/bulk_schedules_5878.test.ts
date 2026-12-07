@@ -272,6 +272,9 @@ describe("pauseSchedulesInScope (#5878)", () => {
       already: 0,
       refused: 0,
       results: [],
+      // Issue #7320 — the service-composed outcome for an empty scope.
+      code: "bulk.pause.empty",
+      message: "No schedules in scope — nothing to pause.",
     });
   });
 
@@ -383,5 +386,50 @@ describe("triggerSchedulesInScope (#5878)", () => {
     expect(summary.applied).toBe(1);
     expect(summary.refused).toBe(1);
     expect(runs).toEqual(["autonomousMarketScreen"]);
+  });
+});
+
+describe("bulk outcome message (#7320)", () => {
+  it("composes a partial pause as code + one sentence from the counts", async () => {
+    const { store, alarms } = await seeded();
+    const summary = await pauseSchedulesInScope({ store, alarms }, "all", rows(), NOW);
+    expect(summary.code).toBe("bulk.pause.partial");
+    expect(summary.message).toBe("Paused 3 of 6 schedules · 1 already paused · 2 refused.");
+  });
+
+  it("composes a complete scoped pause with no trailing clauses", async () => {
+    const { store, alarms } = await seeded();
+    const summary = await pauseSchedulesInScope({ store, alarms }, "options", rows(), NOW);
+    expect(summary.code).toBe("bulk.pause.complete");
+    expect(summary.message).toBe("Paused 1 of 1 schedule.");
+  });
+
+  it("composes a none-applied pause naming the refusal", async () => {
+    const { store, alarms } = await seeded();
+    const summary = await pauseSchedulesInScope({ store, alarms }, "goal", rows(), NOW);
+    expect(summary.code).toBe("bulk.pause.none");
+    expect(summary.message).toBe("Paused 0 of 1 schedule · 1 refused.");
+  });
+
+  it("composes a partial resume with the already-active clause", async () => {
+    const { store, alarms } = await seeded();
+    await pauseUnifiedSchedule({ store, alarms }, "sched-stocks", NOW);
+    const summary = await resumeSchedulesInScope({ store, alarms }, "all", rows(), NOW);
+    expect(summary.code).toBe("bulk.resume.partial");
+    expect(summary.message).toBe("Resumed 2 of 6 schedules · 2 already active · 2 refused.");
+  });
+
+  it("composes a partial trigger naming only the refusals", async () => {
+    const { store, alarms } = await seeded();
+    const summary = await triggerSchedulesInScope({ store, alarms }, "all", rows(), async () => {});
+    expect(summary.code).toBe("bulk.trigger.partial");
+    expect(summary.message).toBe("Triggered 3 of 6 schedules · 3 refused.");
+  });
+
+  it("names no scope noun in the sentence — the button already named the scope", async () => {
+    const { store, alarms } = await seeded();
+    const summary = await pauseSchedulesInScope({ store, alarms }, "options", rows(), NOW);
+    expect(summary.message).not.toContain("Options");
+    expect(summary.message).not.toContain("options");
   });
 });

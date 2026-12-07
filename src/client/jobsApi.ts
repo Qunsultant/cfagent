@@ -136,6 +136,37 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+/**
+ * Issue #7320 — the service's message for a failed call, or `null`
+ * when the call never reached the service. The rule is structural,
+ * never textual: a message counts as the service's only when the
+ * thrown failure carries a response body with a string `message` or
+ * `error` — a transport failure (`Failed to fetch`, a JSON parse
+ * error) and a client-composed throw carry no body, so they never
+ * reach the page as if the service had said them. Callers render the
+ * returned message verbatim and log the raw error to OTEL instead.
+ */
+export function serviceMessage(err: unknown): string | null {
+  if (err !== null && typeof err === "object") {
+    const data = (err as ApiFailure).data;
+    if (data !== null && typeof data === "object") {
+      const message = (data as { message?: unknown }).message;
+      if (typeof message === "string" && message.length > 0) return message;
+      const error = (data as { error?: unknown }).error;
+      if (typeof error === "string" && error.length > 0) return error;
+    }
+  }
+  return null;
+}
+
+/**
+ * Issue #7320 — the one fixed sentence a panel shows when a call
+ * never reached the service (`serviceMessage` returned `null`): a
+ * transport notice, not an outcome — the service said nothing, so
+ * nothing of the service's is claimed.
+ */
+export const SERVICE_UNREACHABLE_MESSAGE = "The service could not be reached. Try again.";
+
 /* =================================================================
  * Goals (moved verbatim from scheduleApi.ts, #3123 — the one client
  * module for every schedule surface).
@@ -468,11 +499,25 @@ export async function listScheduleCallbacks(): Promise<string[]> {
   return data.callbacks || [];
 }
 
+/**
+ * Issue #7320 — a single-row trigger answer: the service-composed
+ * outcome (`code` + `message`) rides with the schedule id and the
+ * callback the service triggered. The caller toasts `message`
+ * verbatim, never `Triggered ${callback}` of its own.
+ */
+export interface TriggerScheduleResult {
+  success: boolean;
+  scheduleId: string;
+  callback: string;
+  code: string;
+  message: string;
+}
+
 export async function triggerSchedule(
   id: string,
   headers?: Record<string, string>,
-): Promise<void> {
-  await api(`/api/schedules/${encodeURIComponent(id)}/trigger`, {
+): Promise<TriggerScheduleResult> {
+  return api<TriggerScheduleResult>(`/api/schedules/${encodeURIComponent(id)}/trigger`, {
     method: "POST",
     headers,
   });
@@ -515,6 +560,14 @@ export interface BulkScheduleResult {
   already: number;
   refused: number;
   results: BulkScheduleRowResult[];
+  /**
+   * Issue #7320 — the service-composed outcome, carried by the API:
+   * `code` is the stable outcome class (`bulk.<verb>.complete |
+   * partial | none | empty`) and `message` is the one sentence the
+   * UI renders verbatim.
+   */
+  code: string;
+  message: string;
 }
 
 /**
@@ -641,7 +694,14 @@ export async function updateSchedule(
   id: string,
   body: Record<string, unknown>,
   headers?: Record<string, string>,
-): Promise<{ success?: boolean; schedule?: ScheduleDetail; error?: string }> {
+): Promise<{
+    success?: boolean;
+    schedule?: ScheduleDetail;
+    error?: string;
+    /** Issue #7320 — the service-composed outcome, carried by the API: `code` is `schedule.updated` and `message` is the one sentence the UI toasts verbatim. */
+    code?: string;
+    message?: string;
+  }> {
   return api<{ success?: boolean; schedule?: ScheduleDetail; error?: string }>(
     `/api/schedules/${encodeURIComponent(id)}`,
     {

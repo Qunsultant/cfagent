@@ -144,9 +144,13 @@ describe("4655 view: pip joins the SecurityHub views (#4655)", () => {
     expect(normalizeSecurityHubView("bogus")).toBe("iaaa-admin");
     expect(parseSecurityHubDeepLink("?tab=security-hub&view=pip")).toEqual({
       view: "pip",
+      unknownView: null,
     });
     expect(parseSecurityHubDeepLink("?tab=security-hub&view=nope")).toEqual({
       view: "iaaa-admin",
+      // #7320 S1: the fallback is kept, but it is no longer silent —
+      // the unknown value is reported alongside the default view.
+      unknownView: "nope",
     });
   });
 });
@@ -174,10 +178,9 @@ describe("4655 nav: PIP has a sub-menu entry, deep link, and surface value (#465
     expect(deepLinkHrefForNavNode("security-hub", "pip")).toBe(
       "?tab=security-hub&view=pip",
     );
-    expect(DEEP_LINK_OVERRIDES["security-hub:pip"]).toEqual({
-      tab: "security-hub",
-      view: "pip",
-    });
+    // #7320 S1: the link lives on the sub-menu item's registry `url`;
+      // the override table now holds orphans only.
+    expect(DEEP_LINK_OVERRIDES["security-hub:pip"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
     expect([...surface!.values]).toEqual([

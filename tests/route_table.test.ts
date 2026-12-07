@@ -161,10 +161,10 @@ describe("route table", () => {
     expect(Object.values(DEFAULT_VISIBLE_NAV_TABS).every((v) => v === true)).toBe(true);
   });
 
-  it("resolves unknown tab ids to autopilot", () => {
+  it("resolves unknown tab ids to null — no silent autopilot fallback (#7320)", () => {
     expect(resolveRouteId("social")).toBe("social");
-    expect(resolveRouteId("bogus")).toBe("autopilot");
-    expect(resolveRouteId("")).toBe("autopilot");
+    expect(resolveRouteId("bogus")).toBeNull();
+    expect(resolveRouteId("")).toBeNull();
   });
 
   it("crumbs match the historical breadcrumb labels", () => {

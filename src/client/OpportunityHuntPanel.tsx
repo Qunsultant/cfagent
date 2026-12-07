@@ -36,6 +36,7 @@ import {
   type JobRunRecord,
 } from "./jobsApi";
 import { ReportLinkRow } from "./ReportLinkRow";
+import { deepLinkHrefForNavNode } from "./deepLinks";
 import type { OpportunityHuntResult } from "../services/opportunityHunt";
 import { OpportunityHuntReportView } from "./OpportunityHuntReportView";
 import { buildOpportunityHuntReportModel } from "./opportunityHuntReportModel";
@@ -194,7 +195,7 @@ export function OpportunityHuntPanel() {
             {error}
             {errorJobId ? (
               <p>
-                <a href="/?tab=schedules&view=runs">
+                <a href={deepLinkHrefForNavNode("schedules", "runs")}>
                   Check the run ledger for job {errorJobId}
                 </a>
               </p>
@@ -221,7 +222,7 @@ export function OpportunityHuntPanel() {
           />
         )}
         <p>
-          <a href="/?tab=schedules&view=runs">Open the run ledger</a>
+          <a href={deepLinkHrefForNavNode("schedules", "runs")}>Open the run ledger</a>
         </p>
       </Card>
     </PageSection>

@@ -2724,7 +2724,7 @@ export async function triggerUnifiedSchedule(
   id: string,
   run: (callback: string, payload: unknown) => Promise<void>,
 ): Promise<
-  | { ok: true; scheduleId: string; callback: string }
+  | { ok: true; scheduleId: string; callback: string; code: "schedule.triggered"; message: string }
   | { ok: false; error: string; status: number }
 > {
   const record = await deps.store.get(id);
@@ -2756,7 +2756,15 @@ export async function triggerUnifiedSchedule(
         ? { ...(record.definition.payload as Record<string, unknown>), trigger: "triggered", scheduleId: record.id }
         : { trigger: "triggered", scheduleId: record.id };
     await run(callback, payload);
-    return { ok: true, scheduleId: record.id, callback };
+    // Issue #7320 — the service composes the trigger outcome: the API
+    // carries `code` + `message` and the UI toasts `message` verbatim.
+    return {
+      ok: true,
+      scheduleId: record.id,
+      callback,
+      code: "schedule.triggered",
+      message: `Triggered ${callback}`,
+    };
   }
   const alarm = await deps.alarms.get(record?.alarmId ?? id);
   if (!alarm) {
@@ -2773,7 +2781,15 @@ export async function triggerUnifiedSchedule(
       ? { ...(alarm.payload as Record<string, unknown>), trigger: "triggered", scheduleId: record?.id ?? id }
       : alarm.payload;
   await run(alarm.callback, payload);
-  return { ok: true, scheduleId: record?.id ?? id, callback: alarm.callback };
+  // Issue #7320 — the service composes the trigger outcome: the API
+  // carries `code` + `message` and the UI toasts `message` verbatim.
+  return {
+    ok: true,
+    scheduleId: record?.id ?? id,
+    callback: alarm.callback,
+    code: "schedule.triggered",
+    message: `Triggered ${alarm.callback}`,
+  };
 }
 
 /* =================================================================
@@ -2843,7 +2859,26 @@ export interface BulkScheduleSummary {
   /** Rows refused, each with its reason in `results`. */
   refused: number;
   results: BulkScheduleRowResult[];
+  /**
+   * Issue #7320 — the service-composed outcome: a stable code plus the
+   * one human sentence the UI renders verbatim (service → API → UI;
+   * never composed in the client). The counts the sentence names are
+   * the same counts above, so the message adds no new facts.
+   */
+  code: BulkScheduleSummaryCode;
+  message: string;
 }
+
+/**
+ * A bulk verb's outcome code: `bulk.<verb>.<class>` — complete (every
+ * in-scope row acted on), partial (some acted on), none (none acted
+ * on), empty (no rows in scope).
+ */
+export type BulkScheduleSummaryCode =
+  | `bulk.${BulkScheduleVerb}.complete`
+  | `bulk.${BulkScheduleVerb}.partial`
+  | `bulk.${BulkScheduleVerb}.none`
+  | `bulk.${BulkScheduleVerb}.empty`;
 
 /**
  * A row-level override for rows the one management path does not own
@@ -2872,6 +2907,46 @@ function bulkAlreadyOutcome(verb: BulkScheduleVerb): BulkScheduleOutcome {
 
 function bulkErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Issue #7320 — the bulk outcome code from the counts: empty (no rows
+ * in scope), complete (every row acted on), none (no row acted on),
+ * partial (anything in between).
+ */
+function bulkSummaryCode(
+  verb: BulkScheduleVerb,
+  total: number,
+  applied: number,
+): BulkScheduleSummaryCode {
+  if (total === 0) return `bulk.${verb}.empty`;
+  if (applied === total) return `bulk.${verb}.complete`;
+  if (applied === 0) return `bulk.${verb}.none`;
+  return `bulk.${verb}.partial`;
+}
+
+/**
+ * Issue #7320 — the bulk outcome sentence, composed here in the
+ * service from the same counts the summary carries: the API carries
+ * it and the UI renders it verbatim, so the client never composes
+ * outcome copy from counts. The scope needs no noun in the sentence
+ * — the button the user clicked already named it.
+ */
+function bulkSummaryMessage(
+  verb: BulkScheduleVerb,
+  total: number,
+  applied: number,
+  already: number,
+  refused: number,
+): string {
+  const past = verb === "pause" ? "Paused" : verb === "resume" ? "Resumed" : "Triggered";
+  if (total === 0) return `No schedules in scope — nothing to ${verb}.`;
+  const parts = [`${past} ${applied} of ${total} schedule${total === 1 ? "" : "s"}`];
+  if (already > 0) {
+    parts.push(`${already} already ${verb === "pause" ? "paused" : "active"}`);
+  }
+  if (refused > 0) parts.push(`${refused} refused`);
+  return `${parts.join(" · ")}.`;
 }
 
 /**
@@ -2983,14 +3058,17 @@ async function runBulkSchedules(
   const already = results.filter(
     (r) => r.outcome === "already-paused" || r.outcome === "already-active",
   ).length;
+  const refused = results.length - applied - already;
   return {
     verb,
     scope,
     total: results.length,
     applied,
     already,
-    refused: results.length - applied - already,
+    refused,
     results,
+    code: bulkSummaryCode(verb, results.length, applied),
+    message: bulkSummaryMessage(verb, results.length, applied, already, refused),
   };
 }
 

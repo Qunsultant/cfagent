@@ -60,7 +60,13 @@ describe("Data Providers consolidation & tabular presentation (#2723)", () => {
     // StockHub (ex-ScreenersHub stocks tabs, #2896) no longer mounts ProviderConnectivityDashboard, but keeps callout link
     expect(screenersSrc).not.toContain("<ProviderConnectivityDashboard />");
     expect(screenersSrc).toContain('id="provider-dashboard"');
-    expect(screenersSrc).toContain('href="/?tab=platform-admin&view=data-providers"');
+    // #7320 S1: the callout address comes from the registry now — the
+    // link is built by deepLinkHrefForNavNode, not a hand-written
+    // `?tab=` literal; the rendered value is the Data Hub address
+    // (`?tab=data-hub&view=data-providers`, #4585), not the retired
+    // Platform Admin one.
+    expect(screenersSrc).toContain('deepLinkHrefForNavNode("data-hub", "data-providers")');
+    expect(screenersSrc).not.toContain("?tab=platform-admin&view=data-providers");
   });
 
   it("renders tabular table with consolidated E*TRADE session scopes and standard buttons", async () => {

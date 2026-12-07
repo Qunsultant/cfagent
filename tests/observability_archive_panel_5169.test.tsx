@@ -94,14 +94,18 @@ describe("5169 view: the Observability tab's views — Archive, Config, SLOs", (
     expect(parseObservabilityDeepLink("?tab=observability&view=archive")).toEqual({
       view: "archive",
       tenantId: "primary",
+      unknownView: null,
     });
     expect(parseObservabilityDeepLink("?tab=observability&view=slo")).toEqual({
       view: "slo",
       tenantId: "primary",
+      unknownView: null,
     });
     expect(parseObservabilityDeepLink("?tab=observability&view=nope")).toEqual({
       view: "archive",
       tenantId: "primary",
+      // #7320 S1: the fallback is kept, but it is no longer silent.
+      unknownView: "nope",
     });
   });
 });
@@ -140,10 +144,9 @@ describe("5169 nav: Observability is a Platform nav entry with an Archive sub-it
     expect(deepLinkHrefForNavNode("observability", "archive")).toBe(
       "?tab=observability&view=archive",
     );
-    expect(DEEP_LINK_OVERRIDES["observability:archive"]).toEqual({
-      tab: "observability",
-      view: "archive",
-    });
+    // #7320 S1: the link lives on the sub-menu item's registry `url`;
+    // the override table now holds orphans only.
+    expect(DEEP_LINK_OVERRIDES["observability:archive"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "observability");
     expect(surface).toBeDefined();
     expect([...surface!.values]).toEqual(["archive"]);

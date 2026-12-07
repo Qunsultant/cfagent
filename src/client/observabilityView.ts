@@ -27,6 +27,9 @@
  * and the SecurityHub view module it mirrors.
  */
 
+import { getDefaultView } from "./routes";
+import { parseRawViewFromSearch, resolveView } from "./viewResolution";
+
 /** The one Observability home tab id. */
 export const OBSERVABILITY_TAB = "observability";
 
@@ -47,25 +50,39 @@ export function isObservabilityView(value: unknown): value is ObservabilityView 
 
 /**
  * Canonicalize a raw `?view=` value: an unknown or missing view falls
- * back to `archive`. Never throws, never returns an invalid view.
+ * back to the route's registry defaultView. Never throws,
+ * never returns an invalid view. Renderers must check the
+ * parse result's `unknownView` first — a present-but-unknown value
+ * resolves here for address resolution only.
  */
 export function normalizeObservabilityView(value: unknown): ObservabilityView {
   if (isObservabilityView(value)) return value;
-  return "archive";
+  // #7320 S1: the default comes from the registry (the route's
+  // defaultView), not a literal here — the pin test proves the registry
+  // carries one for this route.
+  return getDefaultView(OBSERVABILITY_TAB) as ObservabilityView;
 }
 
 export interface ObservabilityDeepLink {
   view: ObservabilityView;
+  /**
+   * Present-but-unknown `?view=` value (#7320 S1); the home renders the
+   * explicit unknown-view state while set. Null when the address is fine.
+   */
+  unknownView: string | null;
   /** The tenant the SLO view reads (default "primary"). Archive/config ignore it. */
   tenantId: string;
 }
 
 /** Parse the home's deep link out of a query string. */
 export function parseObservabilityDeepLink(search: string): ObservabilityDeepLink {
-  const params = new URLSearchParams(search);
-  const tenantId = params.get("tenantId")?.trim();
+  const tenantId = new URLSearchParams(search).get("tenantId")?.trim();
   return {
-    view: normalizeObservabilityView(params.get("view")),
+    ...resolveView(
+      getDefaultView(OBSERVABILITY_TAB) as ObservabilityView,
+      isObservabilityView,
+      parseRawViewFromSearch(search),
+    ),
     tenantId: tenantId ? tenantId : "primary",
   };
 }

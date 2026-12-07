@@ -140,7 +140,9 @@ describe("Order ticket page (issue #3088)", () => {
   });
 
   it("resolves order:stock-order to ?tab=order&orderTab=stock", () => {
-    expect(DEEP_LINK_OVERRIDES["order:stock-order"]).toBeDefined();
+    // #7320 S1: the link lives on the sub-menu item's registry `url`;
+    // the override table now holds orphans only.
+    expect(DEEP_LINK_OVERRIDES["order:stock-order"]).toBeUndefined();
     expect(deepLinkForNavNode("order", "stock-order")).toEqual({
       tab: "order",
       params: { orderTab: "stock" },
