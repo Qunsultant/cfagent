@@ -29,7 +29,7 @@ export const RESEARCH_STAGE_KINDS = [
 ] as const;
 export type ResearchStageKind = (typeof RESEARCH_STAGE_KINDS)[number];
 
-/** Issue #5916 — the four execution-mode axes a stage may override. */
+/** Issue #5916 / #6333 — the five execution-mode axes a research stage may override. */
 export const EXECUTION_MODE_AXES = ["concurrency", "pacing", "delivery", "shape", "durability"] as const;
 export type ExecutionModeAxis = (typeof EXECUTION_MODE_AXES)[number];
 
