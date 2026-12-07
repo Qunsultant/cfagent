@@ -17,6 +17,7 @@
  *    error text reaches a commercial client.
  */
 import { readdirSync, readFileSync } from "node:fs";
+import { initTestD1Sqlite } from "./mock-d1";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -534,6 +535,9 @@ describe("commercial outcome codes (#2846 §3)", () => {
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   throwOnCommercialSelect = false;
   prepare(sql: string) {
     const db = this.sqlite;

@@ -16,10 +16,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { agentPaymentProofRedemptions } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   validateRedemptionInput,
   type ProofRedemptionRecord,
   type ProofRedemptionStore,
@@ -41,7 +37,8 @@ export function createD1ProofRedemptionDb(d1: D1Database): ProofRedemptionDb {
 
 /** Idempotent schema-ensure: applies migration 0029 if unapplied. Money paths ensure before confirming. */
 export async function ensureProofRedemptionSchema(db: ProofRedemptionDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRecord(raw: typeof agentPaymentProofRedemptions.$inferSelect): ProofRedemptionRecord {

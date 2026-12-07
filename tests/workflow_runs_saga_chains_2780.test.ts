@@ -9,6 +9,7 @@
  * do not exist yet — this file fails at import until implemented.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { MockSqlStorage } from "./mock-sql";
 import { runFromSagaChain } from "../src/services/workflowRuns";
@@ -22,6 +23,9 @@ import { createRunLedgerAdapter, ensureRunLedgerTables } from "../src/data/creat
 /** Minimal D1Database stand-in over node:sqlite (the #4116 parity file's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

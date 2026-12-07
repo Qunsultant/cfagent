@@ -10,6 +10,7 @@
  * families — dismissing one trigger never affects another.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import {
   DRIZZLE_MIGRATIONS,
@@ -35,6 +36,9 @@ const NOW = Date.UTC(2026, 10, 12, 12, 0, 0);
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -178,11 +182,11 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
     expect((await products.getProduct("prod-free"))?.rank).toBe(1);
   });
 
-  it("re-ensure is idempotent (the migration marker skips the re-apply)", async () => {
+  it("runtime ensure is a no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1OfferSuppressionDb(mock as unknown as D1Database);
     const first = await ensureOfferSuppressionSchema(db);
-    expect(first.length).toBeGreaterThan(0);
+    expect(first).toEqual([]);
     const second = await ensureOfferSuppressionSchema(db);
     expect(second).toEqual([]);
     const store = new D1OfferSuppressionAdapter(db);
@@ -192,7 +196,7 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
   });
 
   it("applies cleanly via applyMigrations(db)", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1OfferSuppressionDb(mock as unknown as D1Database);
     await applyMigrations(db as unknown as MigrationDb);
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));

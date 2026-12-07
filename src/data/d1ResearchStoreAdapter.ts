@@ -20,10 +20,6 @@ import {
   researchSettings,
   researchTaskStore,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   ResearchEvaluationInsert,
   ResearchRunInsert,
@@ -51,15 +47,14 @@ export function createD1ResearchStoreDb(d1: unknown) {
 }
 
 /**
- * Idempotent schema-ensure: applies the generated Drizzle SQL
- * migrations (#7279) — the four research tables ship in
- * `0000_initial_schema`, so a fresh DB gets them with the rest of
- * the schema and an already-migrated DB is a no-op.
+ * Legacy no-op schema hook; superseded by scripts/ci/predeploy-d1-migrate.mjs.
+ * @deprecated (#7331) Superseded by `scripts/ci/predeploy-d1-migrate.mjs` (pre-deployment D1 DDL only).
  */
 export async function ensureResearchStoreSchema(
   db: D1ResearchStoreDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type EnsureFn = () => Promise<number[]>;

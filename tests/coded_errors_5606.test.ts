@@ -9,6 +9,7 @@
  * provider message reaches a client again.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
@@ -228,6 +229,9 @@ describe("coded errors #5606: version moves, credits, refunds, validators", () =
 describe("coded errors #5606: routes answer coded bodies", () => {
   class MockD1Database {
     readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
     prepare(sql: string) {
       const db = this.sqlite;
       return {

@@ -20,6 +20,7 @@
  * opens; §15 draft only with separate approval.
  */
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { buildFeedJobRegistry } from "../src/services/feedJobs";
 import { createCaptureWiredFeedProvider } from "../src/services/feedProviderWiring";
@@ -60,6 +61,9 @@ const SYMBOLS = ["AAPL", "MSFT"];
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     const runStmt = (params: unknown[]) => ({

@@ -41,6 +41,7 @@
  * is NOT executed by this suite — see #5222 (explicit limitation).
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, it, expect, vi } from "vitest";
 import {
   ETradeAgenticPaymentService,
@@ -412,6 +413,9 @@ describe("handleGatedEndpoint: Subscribed included-run bypass (#5222)", () => {
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors the slice0 pattern in tests/ads_commercial_enforcement.test.ts). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

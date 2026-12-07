@@ -19,6 +19,7 @@
  * Step 5 — exit-criteria checks (plan §4).
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
@@ -56,6 +57,9 @@ import { CatalogService } from "../src/services/catalogService";
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 1). */
 export class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -127,7 +131,7 @@ function ddlColumns(_sql: string, table: string): string[] {
 
 describe("externalized stock strategy catalog schema (#6604)", () => {
   it("applies once, records migration tracking, and a second apply is a no-op", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
@@ -204,7 +208,7 @@ async function makeCatalogStore(): Promise<{
   store: D1CatalogStore;
   mock: MockD1Database;
 }> {
-  const mock = new MockD1Database();
+  const mock = new MockD1Database(true);
   const db = createD1CatalogDb(mock as unknown as D1Database);
   await applyMigrations(db as unknown as MigrationDb);
   return { store: new D1CatalogStore(db), mock };
@@ -309,11 +313,11 @@ describe("D1CatalogStore (catalog port)", () => {
 });
 
 describe("catalog factory + rollback lever", () => {
-  it("ensureCatalogSchema applies pending migrations idempotently", async () => {
+  it("ensureCatalogSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1CatalogDb(mock as unknown as D1Database);
     const applied = await ensureCatalogSchema(db);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([]);
     expect(await ensureCatalogSchema(db)).toEqual([]);
   });
 

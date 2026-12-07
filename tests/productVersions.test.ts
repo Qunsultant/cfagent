@@ -24,6 +24,7 @@
  * versions in these tests are test-operator fixtures.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
@@ -61,6 +62,9 @@ import type { CommercialStore } from "../src/data/commercialPorts";
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -465,7 +469,7 @@ describe("per-charge recording (#3289 §3.9)", () => {
   });
 
   it("legacy rows written before 0058 still read, with null product/version", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const journalDb = createD1JournalDb(mock as unknown as D1Database);
     const ledgerDb = createD1NativeLedgerDb(mock as unknown as D1Database);
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
@@ -541,7 +545,7 @@ describe("migration 0058 — product versions (#3289)", () => {
   });
 
   it("reads versioned subscription plan rows with product, segment, effective order, and approval preserved", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1SubscriptionDb(mock as unknown as D1Database);
     await applyMigrations(db as unknown as MigrationDb);
     mock.sqlite
@@ -585,7 +589,7 @@ describe("migration 0058 — product versions (#3289)", () => {
   });
 
   it("reads versioned catalogue rows, approval preserved", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1PriceCatalogueDb(mock as unknown as D1Database);
     await applyMigrations(db as unknown as MigrationDb);
     mock.sqlite
@@ -608,7 +612,7 @@ describe("migration 0058 — product versions (#3289)", () => {
   });
 
   it("accounts gain segment 'default'", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1CommercialDb(mock as unknown as D1Database);
     // The commercial adapter's SELECT reads every account
     // column, so the pre-0058 state needs the full commercial

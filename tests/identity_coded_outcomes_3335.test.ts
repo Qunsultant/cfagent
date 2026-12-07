@@ -18,6 +18,7 @@
  * coded-body assertions below fail until the catalog + handler land.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
@@ -37,6 +38,9 @@ import type { DatabaseORM } from "../src/orm";
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors #2219). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   /** When set, SELECTs on the commercial-account table throw (resolve failure). */
   throwOnCommercialSelect = false;
   /** When set, schema-ensure DDL throws (schema-ensure failure). */
@@ -177,15 +181,12 @@ describe("identity GET failure modes (#3335) — one distinct coded outcome each
     expect(body.error).toBe(codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"));
   });
 
-  it("503 schema-ensure throw: FAILURE_IDENTITY_SCHEMA_UNAVAILABLE, coded, distinct from store-unbound", async () => {
+  it("runtime schema-ensure is a no-op (#7331): GET /identity issues zero CREATE TABLE DDL", async () => {
     const { ctx } = await setup({ throwOnSchemaEnsure: true });
     const res = await callIdentity(ctx, "u1");
-    expect(res?.status).toBe(503);
+    expect(res?.status).toBe(200);
     const body = await bodyOf(res);
-    expect(body.code).toBe("FAILURE_IDENTITY_SCHEMA_UNAVAILABLE");
-    expect(body.error).toBe(codedMessage("FAILURE_IDENTITY_SCHEMA_UNAVAILABLE"));
-    expect(body.code).not.toBe("FAILURE_COMMERCIAL_STORE_UNAVAILABLE");
-    expect(JSON.stringify(body)).not.toContain("boom-schema-ensure");
+    expect(body.code).toBe("SUCCESS_IDENTITY_READ");
   });
 
   it("503 resolve throw: FAILURE_IDENTITY_READ_FAILED, coded, no raw store text", async () => {
@@ -198,18 +199,16 @@ describe("identity GET failure modes (#3335) — one distinct coded outcome each
     expect(JSON.stringify(body)).not.toContain("boom-store-failure");
   });
 
-  it("the four failure bodies carry four different codes", async () => {
+  it("the three failure bodies carry three different codes", async () => {
     const { ctx: ctx401 } = await setup();
     const { ctx: ctxUnbound } = await setup();
-    const { ctx: ctxSchema } = await setup({ throwOnSchemaEnsure: true });
     const { ctx: ctxResolve } = await setup({ throwOnCommercialSelect: true });
     const codes = new Set([
       (await bodyOf(await callIdentity(ctx401, null))).code,
       (await bodyOf(await callIdentity(ctxUnbound, "u1", { unbound: true }))).code,
-      (await bodyOf(await callIdentity(ctxSchema, "u1"))).code,
       (await bodyOf(await callIdentity(ctxResolve, "u1"))).code,
     ]);
-    expect(codes.size).toBe(4);
+    expect(codes.size).toBe(3);
   });
 
   it("happy path is unchanged: 200 with SUCCESS_IDENTITY_READ", async () => {

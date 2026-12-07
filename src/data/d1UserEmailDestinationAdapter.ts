@@ -25,10 +25,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { iaaaUserEmailDestinations } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { KvLike } from "../security/kvResilience";
 
 /**
@@ -58,7 +54,8 @@ export function createD1UserEmailDestinationDb(
 export async function ensureIaaaUserEmailDestinationsSchema(
   db: IaaaUserEmailDestinationsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Row shape (Drizzle select). */

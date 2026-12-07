@@ -19,9 +19,6 @@ import type {
   RetentionPurgeStore,
   ShardJobKey,
 } from "./retentionPorts";
-import {
-  applyMigrations,
-} from "./migrationRunner";
 
 export type D1ShardJobDb = ReturnType<typeof createD1ShardJobDb>;
 
@@ -31,7 +28,8 @@ export function createD1ShardJobDb(d1: unknown) {
 
 /** Create agent_shard_jobs if absent (idempotent; safe to call per request). */
 export async function ensureShardJobSchema(db: D1ShardJobDb): Promise<void> {
-  await applyMigrations(db);
+  void db;
+  // D1 DDL runs pre-deployment (#7331)
 }
 
 function toRow(record: typeof agentShardJobs.$inferSelect): ShardJobRow {

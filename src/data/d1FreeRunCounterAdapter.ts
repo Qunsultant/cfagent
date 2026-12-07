@@ -27,10 +27,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, eq, lt } from "drizzle-orm";
 import { agentFreeRunAllowances, agentFreeRunCounts } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertFreeRunAllowance,
   type FreeRunConsumption,
   type FreeRunCounter,
@@ -65,7 +61,8 @@ export function createD1FreeRunCounterDb(d1: D1Database): FreeRunCounterDb {
  * in migration 0044's rows, never in code.
  */
 export async function ensureFreeRunCounterSchema(db: FreeRunCounterDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 export class D1FreeRunCounterAdapter implements FreeRunCounter {

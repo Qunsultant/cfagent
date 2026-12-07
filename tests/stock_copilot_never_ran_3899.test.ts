@@ -21,6 +21,7 @@
  *   list, with the 12-symbol preset as the LABELLED fallback only.
  */
 import { describe, it, expect, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 
 // ---------------------------------------------------------------------------
@@ -157,6 +158,9 @@ import type { IndexMember } from "../src/trading";
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

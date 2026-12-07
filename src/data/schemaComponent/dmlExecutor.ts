@@ -67,6 +67,18 @@ function isSafeToRetryEntry(entry: DmlCatalogueEntry): boolean {
   );
 }
 
+function unwrapRootCause(err: unknown): unknown {
+  let cur: unknown = err;
+  const seen = new Set<unknown>();
+  while (cur && typeof cur === "object" && "cause" in cur && (cur as { cause?: unknown }).cause !== undefined) {
+    const next = (cur as { cause?: unknown }).cause;
+    if (seen.has(next)) break;
+    seen.add(next);
+    cur = next;
+  }
+  return cur;
+}
+
 /**
  * Execute a builder-form entry: the thunk runs the operation via
  * Drizzle and its result is returned to the caller.
@@ -109,10 +121,13 @@ export async function executeDml<T = unknown, TDb extends DrizzleD1Database<any>
     )) as T;
   } catch (err) {
     if (err instanceof SchemaComponentError) throw err;
-    const cause = err instanceof Error ? err.message : String(err);
+    const causeMsg = err instanceof Error ? err.message : String(err);
+    const rootCause = unwrapRootCause(err);
     throw createSchemaError(
       SchemaErrorCode.EXECUTION_FAILED,
-      `code ${code}: ${cause}`,
+      `code ${code}: ${causeMsg}`,
+      undefined,
+      rootCause,
     );
   }
 }
@@ -149,10 +164,13 @@ export async function executeDmlSql<T = unknown, TDb extends DrizzleD1Database<a
     )) as T;
   } catch (err) {
     if (err instanceof SchemaComponentError) throw err;
-    const cause = err instanceof Error ? err.message : String(err);
+    const causeMsg = err instanceof Error ? err.message : String(err);
+    const rootCause = unwrapRootCause(err);
     throw createSchemaError(
       SchemaErrorCode.EXECUTION_FAILED,
-      `code ${code}: ${cause}`,
+      `code ${code}: ${causeMsg}`,
+      undefined,
+      rootCause,
     );
   }
 }

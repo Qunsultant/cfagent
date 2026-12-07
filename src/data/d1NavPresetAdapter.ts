@@ -18,10 +18,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import { agentNavPresets, agentNavPresetState } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertPresetName,
   newNavPresetId,
   normalizePresetMap,
@@ -48,7 +44,8 @@ export function createD1NavPresetDb(d1: D1Database): NavPresetDb {
 
 /** Idempotent schema-ensure: applies migration 0085 if unapplied. */
 export async function ensureNavPresetSchema(db: NavPresetDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** A corrupt stored map never breaks the nav — it reads as empty. */

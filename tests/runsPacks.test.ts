@@ -16,6 +16,7 @@
  * confirmer can own the credit.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
@@ -51,6 +52,9 @@ const NOW = Date.UTC(2026, 10, 12, 12, 0, 0);
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -471,17 +475,17 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     const mock = new MockD1Database();
     const db = createD1RunsPackDb(mock as unknown as D1Database);
     const applied = await ensureRunsPackSchema(db);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([]);
     const versions = new D1RunsPackVersionAdapter(db);
     const version = await versions.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
     expect(version.version).toBe(1);
   });
 
-  it("re-ensure is idempotent (the migration marker skips the re-apply)", async () => {
+  it("runtime ensure is a no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1RunsPackDb(mock as unknown as D1Database);
     const first = await ensureRunsPackSchema(db);
-    expect(first).toEqual([1, 2]);
+    expect(first).toEqual([]);
     const second = await ensureRunsPackSchema(db);
     expect(second).toEqual([]);
     const versions = new D1RunsPackVersionAdapter(db);
@@ -491,7 +495,7 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
   });
 
   it("createVersion needs 0109's product_versions table (the full chain)", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1RunsPackDb(mock as unknown as D1Database);
     // A store ensured through this path alone still has the
     // product tables the pack routes read (0058 seeds prod-free).

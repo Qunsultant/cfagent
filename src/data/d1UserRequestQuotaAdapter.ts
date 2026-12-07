@@ -12,10 +12,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { userRequestQuotaCharges, userRequestQuotaOverrides } from "./drizzleSchema";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDmlSql } from "./schemaComponent/dmlExecutor";
@@ -40,7 +36,8 @@ export function createD1UserRequestQuotaDb(d1: D1Database): UserRequestQuotaDb {
 }
 
 export async function ensureUserRequestQuotaSchema(db: UserRequestQuotaDb): Promise<void> {
-  await applyMigrations(db as unknown as MigrationDb);
+  void db;
+  // D1 DDL runs pre-deployment (#7331)
 }
 
 function toOverride(row: typeof userRequestQuotaOverrides.$inferSelect): UserRequestQuotaOverride {

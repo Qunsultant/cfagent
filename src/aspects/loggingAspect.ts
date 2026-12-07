@@ -146,7 +146,7 @@ export async function withAspects<T>(
       });
     }
 
-    throw new ETradeError(ETradeErrorCode.INTERNAL_ERROR, rawMessage, { durationMs });
+    throw new ETradeError(ETradeErrorCode.INTERNAL_ERROR, rawMessage, { durationMs }, err);
   }
 }
 

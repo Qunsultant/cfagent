@@ -12,6 +12,7 @@
  * revocation are filters, not deletions.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
@@ -37,6 +38,9 @@ const LATER = NOW + 86_400_000;
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -307,11 +311,11 @@ describe("migration 0064 — free-access grants (#3247)", () => {
     ]);
   });
 
-  it("ensureFreeAccessGrantSchema alone on an empty store applies migrations, and is idempotent", async () => {
+  it("ensureFreeAccessGrantSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1FreeAccessGrantDb(mock as unknown as D1Database);
     const applied = await ensureFreeAccessGrantSchema(db);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([]);
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_free_access_grants'")
       .all() as Array<{ name: string }>;

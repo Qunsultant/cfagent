@@ -17,7 +17,6 @@
  * through the DML executor. The CREATE stays the DDL
  * catalogue's text, issued via db.run(sql.raw(...)).
  */
-import { sql } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { quoteSourceSetting } from "./drizzleSchema";
 import {
@@ -26,7 +25,6 @@ import {
   type QuoteSourceD1Db,
   type QuoteSourcePort,
 } from "./quoteSourcePorts";
-import { d1TableSql } from "./schemaComponent/d1Catalogue";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
@@ -37,13 +35,12 @@ export function createD1QuoteSourceDb(d1: D1Database): QuoteSourceD1Db {
   });
 }
 
-const CREATE_SQL = d1TableSql("quote_source_setting");
-
 export class D1QuoteSourceAdapter implements QuoteSourcePort {
   constructor(private readonly db: QuoteSourceD1Db) {}
 
+  /** @deprecated Issue #7331 — Superseded by pre-deployment `wrangler d1 migrations apply`. */
   async ensureSchema(): Promise<void> {
-    await this.db.run(sql.raw(CREATE_SQL));
+    return;
   }
 
   async get(): Promise<QuoteSource> {

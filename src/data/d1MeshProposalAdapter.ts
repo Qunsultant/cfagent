@@ -21,9 +21,6 @@ import {
   type MeshProposalState,
   type MeshProposalStore,
 } from "./meshProposalPorts";
-import {
-  applyMigrations,
-} from "./migrationRunner";
 
 export type D1MeshProposalDb = ReturnType<typeof createD1MeshProposalDb>;
 
@@ -33,7 +30,8 @@ export function createD1MeshProposalDb(d1: unknown) {
 
 /** Create agent_mesh_proposals if absent (idempotent; safe to call per request). */
 export async function ensureMeshProposalSchema(db: D1MeshProposalDb): Promise<void> {
-  await applyMigrations(db);
+  void db;
+  // D1 DDL runs pre-deployment (#7331)
 }
 
 function parseEvidenceRefs(json: string | null): MeshProposalEvidenceRef[] {

@@ -14,11 +14,9 @@
  * deploy-time migration application, like every other migration.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { sql } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { agentFeedJobConfig } from "./drizzleSchema";
-import { d1TableSql } from "./schemaComponent/d1Catalogue";
 import type {
   FeedJobConfigRow,
   FeedJobConfigStore,
@@ -39,13 +37,13 @@ export function createD1FeedJobConfigDb(d1: D1Database): FeedJobConfigDb {
 }
 
 /**
- * Idempotent schema-ensure: creates the table when missing. Seeds NOTHING —
- * a missing row reads as its file default (the otel-overrides precedent).
+ * @deprecated Issue #7331 — Superseded by pre-deployment `wrangler d1 migrations apply`.
+ * Runtime D1 DDL is removed; tables are provisioned prior to Worker startup.
  */
 export async function ensureFeedJobConfigSchema(
-  db: FeedJobConfigDb,
+  _db: FeedJobConfigDb,
 ): Promise<void> {
-  await db.run(sql.raw(d1TableSql("agent_feed_job_config")));
+  return;
 }
 
 /** Feed-job config over D1 via Drizzle. */

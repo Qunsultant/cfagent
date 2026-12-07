@@ -37,6 +37,7 @@
  * the memoization introduced alongside it.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -69,6 +70,9 @@ class SqliteTestStorage {
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -128,7 +132,7 @@ class CountingD1Database extends MockD1Database {
   }
 }
 
-/** A D1 double whose first `failures` migration statements throw. */
+/** A D1 double whose first `failures` IV-history queries throw. */
 class FlakyD1Database extends MockD1Database {
   private failuresRemaining: number;
   constructor(failures: number) {
@@ -136,9 +140,9 @@ class FlakyD1Database extends MockD1Database {
     this.failuresRemaining = failures;
   }
   override prepare(sql: string) {
-    if (this.failuresRemaining > 0 && sql.includes("_migrations")) {
+    if (this.failuresRemaining > 0 && sql.includes("agent_iv_history")) {
       this.failuresRemaining -= 1;
-      throw new Error("injected D1 failure on _migrations");
+      throw new Error("injected D1 failure on agent_iv_history");
     }
     return super.prepare(sql);
   }
@@ -295,34 +299,20 @@ describe("#2337 cutover wiring — D1 schema-ensure memoization", () => {
     expect(other.prepareCount + other.batchCount).toBeGreaterThan(0);
   });
 
-  it("a failed ensure rejects the store call, not the build; the failure is memoized per instance", async () => {
+  it("transient query failures reject the failing call without poisoning future calls, and runtime DDL never runs (#7331)", async () => {
     const flaky = new FlakyD1Database(1);
     const storage = new SqliteTestStorage();
-    // The build itself touches no D1, so it resolves even though
-    // the next _migrations prepare will throw.
+    // The build itself touches no D1, so it resolves cleanly.
     const ports = await buildOptionsDiscoveryPorts(
       { AGENT_DB: flaky, IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never },
     );
     expect(ports.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    // The rejection's message is the driver's wrapper ("Failed
-    // to run the query …") around the injected failure — the
-    // pin binds THAT it rejects, not the wrapper's wording.
+    // First call hits the injected transient failure on agent_iv_history.
     await expect(ports.ivHistory.listSymbols()).rejects.toThrow();
-    // Like its sibling D1 stores, the failed ensure is memoized:
-    // the next call rejects with the same failure instead of
-    // retrying. Adapter instances are built per request, so a
-    // transient D1 failure poisons one request, not the isolate.
-    await expect(ports.ivHistory.listSymbols()).rejects.toThrow();
-    // A fresh build over the same binding retries: the flaky
-    // double already spent its one failure, so this store's
-    // first use ensures and lists empty.
-    const retried = await buildOptionsDiscoveryPorts(
-      { AGENT_DB: flaky, IV_HISTORY_D1_ENABLED: "true" },
-      { sql: storage as never },
-    );
-    expect(retried.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    await expect(retried.ivHistory.listSymbols()).resolves.toEqual([]);
+    // Because runtime ensure is a no-op (#7331), no failed-DDL poison
+    // state lingers on the instance — the next call succeeds cleanly.
+    await expect(ports.ivHistory.listSymbols()).resolves.toEqual([]);
   });
 });
 
@@ -333,7 +323,7 @@ describe("#2337 cutover wiring — D1 schema-ensure memoization", () => {
 const SRC_FILES: string[] = [];
 function walk(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
+    const path = join(dir, entry.name).replace(/\\/g, "/");
     if (entry.isDirectory()) walk(path);
     else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) SRC_FILES.push(path);
   }

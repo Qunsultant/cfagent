@@ -18,6 +18,7 @@
  *    (options) conforms the same way.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -292,6 +293,9 @@ describe("#6760 engine stage view on the report-backed parent", () => {
 /** Minimal D1Database stand-in over node:sqlite (the #2786 suite's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

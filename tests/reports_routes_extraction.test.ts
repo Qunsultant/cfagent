@@ -9,6 +9,7 @@
  * before, non-matching paths return null (the orchestrator keeps routing).
  */
 import { describe, it, expect, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
@@ -262,6 +263,9 @@ describe("handleReportsRoutes behavior", () => {
     // as tests/commercial_accounts.test.ts).
     class MockD1Database {
       readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
       prepare(sql: string) {
         const db = this.sqlite;
         return {

@@ -10,6 +10,7 @@
  * columns.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
@@ -26,6 +27,9 @@ import {
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–3/#1740). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -73,7 +77,7 @@ class MockD1Database {
 
 describe("migration 0006 (#1742)", () => {
   it("applies once, records __drizzle_migrations, second apply is a no-op", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1TelemetryDb(mock as any);
     await applyMigrations(db);
     await applyMigrations(db);
@@ -114,12 +118,12 @@ describe("migration 0006 (#1742)", () => {
     }
   });
 
-  it("ensureTelemetrySchema applies the full migration list idempotently", async () => {
+  it("ensureTelemetrySchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1TelemetryDb(mock as any);
     const first = await ensureTelemetrySchema(db);
     const second = await ensureTelemetrySchema(db);
-    expect(first).toEqual([1, 2]);
+    expect(first).toEqual([]);
     expect(second).toEqual([]);
   });
 });

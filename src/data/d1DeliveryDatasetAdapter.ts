@@ -27,10 +27,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { jobDeliveryDatasets } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   deliveredChannelCount,
   isUsableDeliveryArtifact,
   type DeliveryDatasetArtifact,
@@ -53,7 +49,8 @@ export function createD1DeliveryDatasetDb(d1: D1Database): DeliveryDatasetDb {
 export async function ensureDeliveryDatasetSchema(
   db: DeliveryDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** The D1 delivery-dataset store over the shared AgentDB binding. */

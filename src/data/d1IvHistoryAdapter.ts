@@ -35,10 +35,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { agentIvHistory } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   normalizeIvBroker,
   type IvBroker,
   type IvHistoryCoverage,
@@ -60,7 +56,8 @@ export function createD1IvHistoryDb(d1: D1Database): IvHistoryDb {
 export async function ensureIvHistorySchema(
   db: IvHistoryDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type IvRow = typeof agentIvHistory.$inferSelect;

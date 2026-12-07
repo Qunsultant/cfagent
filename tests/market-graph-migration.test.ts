@@ -8,6 +8,7 @@
  * migration file, and the schema must agree on columns.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
@@ -26,6 +27,9 @@ import {
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–3). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -73,7 +77,7 @@ class MockD1Database {
 
 describe("migration 0005 (#1740)", () => {
   it("applies once, records _migrations, second apply is a no-op", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1MarketGraphDb(mock as any);
     await applyMigrations(db);
     await applyMigrations(db);
@@ -112,12 +116,12 @@ describe("migration 0005 (#1740)", () => {
     }
   });
 
-  it("ensureMarketGraphSchema applies the full migration list idempotently", async () => {
+  it("ensureMarketGraphSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1MarketGraphDb(mock as any);
     const first = await ensureMarketGraphSchema(db);
     const second = await ensureMarketGraphSchema(db);
-    expect(first).toEqual([1, 2]);
+    expect(first).toEqual([]);
     expect(second).toEqual([]);
   });
 });

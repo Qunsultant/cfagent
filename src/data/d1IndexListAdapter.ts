@@ -13,7 +13,6 @@
  * through the DML executor. The CREATE comes from the D1 schema
  * catalogue and is issued via db.run(sql.raw(...)).
  */
-import { sql } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { IndexId, IndexMember } from "../trading";
@@ -23,7 +22,6 @@ import type {
   IndexListStoreOptions,
 } from "./indexListPorts";
 import { masIndexLists, masIndexMembers } from "./drizzleSchema";
-import { externalTableSql } from "./externalDdl";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
@@ -50,9 +48,6 @@ export function createD1IndexListStore(
   }
   return new D1IndexListStore(createD1IndexListDb(d1), options);
 }
-
-const CREATE_TABLE_SQL = externalTableSql("mas_index_lists");
-const CREATE_MEMBERS_TABLE_SQL = externalTableSql("mas_index_members");
 
 interface IndexListRow {
   id: string;
@@ -104,8 +99,6 @@ export class D1IndexListStore implements IndexListStore {
     derivedFromHoldings: boolean;
     nowIso?: string;
   }): Promise<IndexListArtifact> {
-    await this.db.run(sql.raw(CREATE_TABLE_SQL));
-    await this.db.run(sql.raw(CREATE_MEMBERS_TABLE_SQL));
     const id = this.idFactory();
     const createdAt = input.nowIso ?? new Date().toISOString();
     await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_index_lists.insert", {

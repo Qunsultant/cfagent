@@ -8,6 +8,7 @@
  * defect in one adapter, not a test difference.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createD1DeadLetterStoreDb, D1DeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../src/data/d1DeadLetterStoreAdapter";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
@@ -20,6 +21,9 @@ import type { DeadLetterStore } from "../src/messaging/deadLetterStorePorts";
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

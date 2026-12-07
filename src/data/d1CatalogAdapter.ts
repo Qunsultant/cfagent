@@ -36,10 +36,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { strategies, strategyUsage, strategyVersions } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   CATALOG_CORRUPT_ROW,
   CATALOG_VERSION_CONFLICT,
   CatalogDuplicateIdError,
@@ -72,7 +68,8 @@ export function createD1CatalogDb(d1: D1Database): CatalogDb {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureCatalogSchema(db: CatalogDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type StrategyRow = typeof strategies.$inferSelect;

@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/server/routes/handlers/catalog";
 import {
   getFileDefinition,
@@ -16,6 +17,9 @@ import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */
 class MockD1Database {
   readonly db = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.db);
+  }
   prepare(sql: string) {
     const stmt = this.db.prepare(sql);
     const paramCount = (sql.match(/\?/g) ?? []).length;

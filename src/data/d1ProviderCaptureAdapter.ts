@@ -17,10 +17,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentDataCaptures } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   DataProviderCapability,
   DataProviderId,
@@ -54,7 +50,8 @@ export function createD1ProviderCaptureDb(d1: D1Database, env?: ForeignKeysEnv):
 export async function ensureProviderCaptureSchema(
   db: ProviderCaptureDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type CaptureRow = typeof agentDataCaptures.$inferSelect;

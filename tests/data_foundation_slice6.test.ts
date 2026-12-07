@@ -29,6 +29,7 @@
  *    never import drizzle-orm or reference env.AGENT_DB.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -64,6 +65,9 @@ const src = (p: string) => readFileSync(join(HERE, "..", "src", p), "utf8");
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–2). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

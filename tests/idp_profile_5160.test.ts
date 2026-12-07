@@ -333,11 +333,11 @@ describe("externalized DDL — IDP attributes on the profile (#5160)", () => {
     ]);
   });
 
-  it("ensureUserProfileSchema applies migration 0088", async () => {
+  it("ensureUserProfileSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
     const mock = new MockD1Database();
     const db = createD1ProfileDb(mock as unknown as D1Database);
     const applied = await ensureUserProfileSchema(db);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_identity_attribute_index'")
       .all();

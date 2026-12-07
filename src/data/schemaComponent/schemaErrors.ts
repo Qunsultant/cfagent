@@ -82,9 +82,12 @@ export class SchemaComponentError extends Error {
   public readonly remediation: string;
   public readonly details?: unknown;
 
-  constructor(code: SchemaErrorCode, detail?: string, details?: unknown) {
+  constructor(code: SchemaErrorCode, detail?: string, details?: unknown, cause?: unknown) {
     const meta = SCHEMA_ERROR_CATALOG[code];
-    super(detail ? `${meta.defaultMessage} ${detail}` : meta.defaultMessage);
+    super(
+      detail ? `${meta.defaultMessage} ${detail}` : meta.defaultMessage,
+      cause !== undefined ? { cause } : undefined,
+    );
     this.name = "SchemaComponentError";
     this.code = code;
     this.httpStatus = meta.httpStatus;
@@ -97,6 +100,7 @@ export function createSchemaError(
   code: SchemaErrorCode,
   detail?: string,
   details?: unknown,
+  cause?: unknown,
 ): SchemaComponentError {
-  return new SchemaComponentError(code, detail, details);
+  return new SchemaComponentError(code, detail, details, cause);
 }

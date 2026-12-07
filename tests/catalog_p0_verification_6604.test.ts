@@ -16,6 +16,7 @@
  * smoothed over.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
 import {
@@ -34,6 +35,9 @@ import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */
 class MockD1Database {
   readonly db = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.db);
+  }
   prepare(sql: string) {
     const stmt = this.db.prepare(sql);
     const paramCount = (sql.match(/\?/g) ?? []).length;

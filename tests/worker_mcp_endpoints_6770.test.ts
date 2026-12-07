@@ -6,6 +6,7 @@
  * `/mcp/scanner` enforces x402 payment + HMAC-SHA256 `receiptToken` scoping.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createD1McpStore, MCP_GLOBAL_SCOPE_ID, MCP_SETTING_KEYS } from "../src/data/d1McpStore";
 import { handleWorkerOpenaimpMcpRequest } from "../src/mcps/openaimp/workerHandler";
@@ -14,6 +15,9 @@ import type { Env } from "../src/types";
 
 class InMemoryD1 {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     const runBound = (params: unknown[]) => ({

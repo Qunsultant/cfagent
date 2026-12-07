@@ -22,6 +22,7 @@
  * home renders it verbatim — no second parser.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -114,6 +115,9 @@ const MONTHLY_SECONDS = 2_592_000;
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

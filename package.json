@@ -10,6 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
+    "db:migrate:local": "node scripts/ci/predeploy-d1-migrate.mjs --local",
+    "db:migrate:remote": "node scripts/ci/predeploy-d1-migrate.mjs --remote",
     "strategy-pages": "node scripts/generate-strategy-pages.mjs",
     "new-page": "node scripts/new-page.mjs",
     "typecheck": "tsc --noEmit",

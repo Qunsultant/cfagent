@@ -17,6 +17,7 @@
  * { sql: undefined } and the list still answers.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
@@ -37,6 +38,9 @@ import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPo
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -114,7 +118,7 @@ describe("externalized discovery runs schema on D1 (#6926)", () => {
   });
 
   it("applies cleanly on an empty D1 database and the table exists", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1DiscoveryRunDb(mock as never);
     const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([1, 2]);
@@ -142,10 +146,10 @@ describe("externalized discovery runs schema on D1 (#6926)", () => {
     expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
 
-  it("the store ensures its own schema: a fresh store lists empty without a prior ensure call", async () => {
+  it("runtime schema-ensure is a no-op on pre-deployed D1 (#7331)", async () => {
     const store = makeStore();
     expect(await store.list({})).toEqual([]);
-    expect(await ensureDiscoveryRunSchema(createD1DiscoveryRunDb(new MockD1Database() as never))).toEqual([1, 2]);
+    expect(await ensureDiscoveryRunSchema(createD1DiscoveryRunDb(new MockD1Database() as never))).toEqual([]);
   });
 });
 

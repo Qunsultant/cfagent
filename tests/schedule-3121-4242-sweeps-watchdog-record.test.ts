@@ -29,6 +29,7 @@
  * schedules, not SDK arms.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { UNIFIED_SCHEDULE_KINDS, type UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
@@ -118,6 +119,9 @@ const CALLBACKS: Record<string, string> = {
 /** Minimal D1Database stand-in over node:sqlite (same as the #6503 repro). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

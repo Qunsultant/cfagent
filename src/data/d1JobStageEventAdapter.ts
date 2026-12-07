@@ -18,10 +18,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { jobStageEvents } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { JobStageEventRecord, JobStageEventStore } from "./jobStageEventPorts";
 
 /** Drizzle D1 database carrying the stage-event table. */
@@ -36,7 +32,8 @@ export function createD1JobStageEventDb(d1: D1Database, env?: ForeignKeysEnv): J
 
 /** Idempotent schema ensure: applies migration 0083 if unapplied. */
 export async function ensureJobStageEventsSchema(db: JobStageEventDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function rowToRecord(row: typeof jobStageEvents.$inferSelect): JobStageEventRecord {

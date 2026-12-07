@@ -27,6 +27,7 @@
  *     poisoned literal in any of them.
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1JobRunRecordDb,
@@ -49,6 +50,9 @@ import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunReco
 /** Minimal D1Database stand-in over node:sqlite (the J1 suite's double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -123,7 +127,7 @@ describe("migration 0093 — run-record identities + carrier drop", () => {
     // plan its creation). The pre-state table is staged here
     // explicitly, with the exact pre-#6101 DDL: a world that had
     // the table is what 0093 has to drop.
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const d1 = mock as unknown as D1Database;
     const db = createD1JobRunRecordDb(d1);
     await applyMigrations(db as unknown as MigrationDb);

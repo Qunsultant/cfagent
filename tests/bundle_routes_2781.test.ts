@@ -14,6 +14,7 @@
  * mapping, and policy are operator data set up in the test itself.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   handleAgenticPaymentsRoutes,
@@ -57,6 +58,9 @@ import { createPriceCatalogueAdapter } from "../src/data/createPriceCataloguePor
 /** Minimal D1Database stand-in over node:sqlite, with batch() (mirrors tests/product_bundles_2781.test.ts). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

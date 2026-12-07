@@ -49,6 +49,7 @@
  * cannot pass this suite silently.
  */
 import { describe, it, expect, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   withTransaction,
@@ -141,6 +142,9 @@ class RefusingDoStorage extends MockDoStorage {
 /** D1 double over node:sqlite, in the data_foundation_slice0 shape. */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   batchCalls = 0;
   prepare(sql: string) {
     const db = this.sqlite;

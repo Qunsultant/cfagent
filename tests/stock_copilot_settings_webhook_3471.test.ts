@@ -35,6 +35,7 @@
  *   (broker). Rejected writes notify nothing.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { PortThink } from "../src/actors/thinkAdapter";
 import type { ActorWebhookEvent } from "../src/actors/actorPorts";
@@ -471,6 +472,9 @@ describe("environment switch notifies the mode change (#3471)", () => {
 /** Minimal D1Database stand-in over node:sqlite (the data-foundation test pattern). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

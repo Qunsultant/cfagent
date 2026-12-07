@@ -8,6 +8,7 @@
  * MockD1Database mirrors tests/data_foundation_slice2.test.ts.
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1ShardJobDb,
@@ -21,6 +22,9 @@ import {
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
@@ -70,7 +74,7 @@ class MockD1Database {
 
 describe("migration 0038: workflow_run_id on agent_shard_jobs (#2989)", () => {
   it("applies after 0003, adds the column, and D1 round-trips it", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1ShardJobDb(mock as never);
     const applied = await applyMigrations(db);
     expect(applied).toEqual([1, 2]);
@@ -104,7 +108,7 @@ describe("migration 0038: workflow_run_id on agent_shard_jobs (#2989)", () => {
   });
 
   it("rows without a run id read back undefined (nullable column)", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1ShardJobDb(mock as never);
     await applyMigrations(db);
     const adapter = new D1ShardJobAdapter(db);

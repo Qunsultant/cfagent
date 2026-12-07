@@ -24,10 +24,6 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
 import { agentBulkMoves, agentProducts, agentVersionMoves } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertBulkMoveStatus,
   assertProduct,
   assertProductRank,
@@ -77,7 +73,7 @@ export async function ensureProductSchema(db: ProductDb): Promise<number[]> {
   // already do this); _migrations gating keeps it idempotent.
   // (The #3246 note below still holds: 0062 must ride every
   // ensure list that creates agent_products.)
-  return applyMigrations(db as unknown as MigrationDb);
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toProduct(raw: typeof agentProducts.$inferSelect): ProductRecord {

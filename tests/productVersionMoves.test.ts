@@ -22,6 +22,7 @@
  * versions in these tests are test-operator fixtures.
  */
 import { describe, it, expect, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createD1ProductDb, D1ProductAdapter, ensureProductSchema } from "../src/data/d1ProductAdapter";
 import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
@@ -44,6 +45,9 @@ import type { DatabaseORM } from "../src/orm";
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

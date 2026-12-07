@@ -26,7 +26,6 @@
  * executed through the DML executor. The CREATE stays the DDL
  * catalogue's text, issued via db.run(sql.raw(...)).
  */
-import { sql } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import {
@@ -40,7 +39,6 @@ import {
   resourceDailyRollups,
   resourceSqlOps,
 } from "./drizzleSchema";
-import { d1TableSql } from "./schemaComponent/d1Catalogue";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
@@ -73,10 +71,7 @@ export function createD1ResourceDb(d1: D1Database): ResourceD1Db {
   });
 }
 
-const CREATE_TABLE_SQL = d1TableSql("resource_sql_ops");
-
 export class D1ResourceUsageAdapter implements ResourceUsagePort {
-  private ensured = false;
   // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);
   // env-constructed sink from the composition root when it holds env,
   // else the structured console fallback (never a `{}` sink, #5587).
@@ -93,10 +88,6 @@ export class D1ResourceUsageAdapter implements ResourceUsagePort {
 
   async record(event: ResourceUsageEvent): Promise<void> {
     try {
-      if (!this.ensured) {
-        await this.db.run(sql.raw(CREATE_TABLE_SQL));
-        this.ensured = true;
-      }
       await executeDml(DML_CATALOGUE, this.db, "dml.d1.resource_sql_ops.insert", {
         values: {
           tsMs: event.timestampMs,

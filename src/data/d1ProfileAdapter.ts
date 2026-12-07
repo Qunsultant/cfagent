@@ -39,10 +39,6 @@ import {
   agentProfileIdempotencyKeys,
   agentUserProfiles,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type {
   AttributeMatch,
   IdpRefreshInput,
@@ -83,7 +79,8 @@ export function createD1ProfileDb(d1: D1Database): ProfileDb {
  * overwrites a stored profile.
  */
 export async function ensureUserProfileSchema(db: ProfileDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 const PROFILE_FIELDS = ["displayName", "phone", "email"] as const;

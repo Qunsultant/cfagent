@@ -12,6 +12,7 @@
  *   (defaults are already digest-OFF).
  */
 import { describe, expect, it } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { hasUnexpiredSubscription, type SubscriptionRecord } from "../src/data/subscriptionPorts";
 import { D1LifecycleAdapter, createD1LifecycleDb, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
@@ -22,6 +23,9 @@ import type { D1Database } from "@cloudflare/workers-types";
 /** Minimal D1Database stand-in over node:sqlite (mirrors tests/billing_activation_2656.test.ts). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

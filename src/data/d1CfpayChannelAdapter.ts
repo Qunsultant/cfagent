@@ -11,10 +11,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, eq } from "drizzle-orm";
 import { agentCfpayChannelPurchases } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertChannelDraftStatus,
   type ChannelDraft,
   type ChannelDraftStore,
@@ -41,7 +37,8 @@ export function createD1ChannelDb(d1: D1Database): ChannelDraftDb {
  * store is the correct initial state.
  */
 export async function ensureChannelSchema(db: ChannelDraftDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toDraft(row: typeof agentCfpayChannelPurchases.$inferSelect): ChannelDraft {

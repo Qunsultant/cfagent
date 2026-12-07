@@ -23,10 +23,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import { agentDeadLetterRecords, dlqDepthState } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   newDeadLetterRecordId,
   type DeadLetterStore,
   type DeadLetterStoreInsert,
@@ -55,7 +51,8 @@ export function createD1DeadLetterStoreDb(d1: D1Database): DeadLetterStoreDb {
  * yet, which is the normal state.
  */
 export async function ensureDeadLetterStoreSchema(db: DeadLetterStoreDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** The single depth-incident row's id. */

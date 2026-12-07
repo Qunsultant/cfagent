@@ -20,10 +20,6 @@ import type { AnyD1Database, DrizzleD1Database } from "drizzle-orm/d1";
 import { resolveEnvironmentConfig, type McpSettings } from "../config/environment";
 import { agentMcpJobs, agentMcpSettings } from "./drizzleSchema";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 
 export const MCP_GLOBAL_SCOPE_ID = "global";
 
@@ -107,7 +103,8 @@ export function createD1McpStoreDb(d1: D1Database): McpStoreDb {
 }
 
 export async function ensureMcpStoreSchema(db: McpStoreDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function parseBooleanSetting(raw: string | undefined, fallback: boolean): boolean {

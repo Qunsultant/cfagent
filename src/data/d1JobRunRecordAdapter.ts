@@ -20,10 +20,6 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
 import { jobRunRecords } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   JOB_RUN_RECORDS_PER_JOB_CAP,
   type HuntRuleReference,
   type JobRunRecord,
@@ -43,7 +39,8 @@ export function createD1JobRunRecordDb(d1: D1Database, env?: ForeignKeysEnv): Jo
 
 /** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0102 if unapplied. */
 export async function ensureJobRunRecordsSchema(db: JobRunRecordDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type JobRunRecordRow = typeof jobRunRecords.$inferSelect;

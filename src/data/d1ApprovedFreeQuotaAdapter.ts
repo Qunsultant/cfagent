@@ -29,10 +29,6 @@ import {
   agentApprovedFreeQuotaSettings,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   ApprovedFreeQuotaError,
   assertApprovedFreeQuotaAtLimitAction,
   assertApprovedFreeQuotaCap,
@@ -74,7 +70,8 @@ export function createD1ApprovedFreeQuotaDb(d1: D1Database): ApprovedFreeQuotaDb
  * in code.
  */
 export async function ensureApprovedFreeQuotaSchema(db: ApprovedFreeQuotaDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** The single settings row id. */

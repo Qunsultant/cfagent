@@ -21,10 +21,6 @@ import {
   agentProposalTransitions,
 } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   assertProposalTransition,
   type ProposalLedgerStore,
   type ProposalRow,
@@ -53,7 +49,8 @@ export function createD1ProposalLedgerDb(d1: D1Database, env?: ForeignKeysEnv): 
 export async function ensureProposalLedgerSchema(
   db: ProposalLedgerDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toProposal(raw: typeof agentProposals.$inferSelect): ProposalRow {

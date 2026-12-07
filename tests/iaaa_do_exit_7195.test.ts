@@ -221,7 +221,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
     const setup = new FileD1Database(filePath);
     try {
       const setupDb = createD1ClaimDb(setup as unknown as D1Database);
-      await ensureIaaaClaimsSchema(setupDb);
+      await applyMigrations(setupDb as unknown as MigrationDb);
     } finally {
       setup.close();
     }
@@ -263,7 +263,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
     const setup = new FileD1Database(filePath);
     try {
       const setupDb = createD1ClaimDb(setup as unknown as D1Database);
-      await ensureIaaaClaimsSchema(setupDb);
+      await applyMigrations(setupDb as unknown as MigrationDb);
     } finally {
       setup.close();
     }

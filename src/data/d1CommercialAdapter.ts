@@ -34,10 +34,6 @@ import {
   agentPaidSubmissions,
   agentTenantSettings,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { assertSegment, DEFAULT_SEGMENT } from "./productPorts";
 import {
   assertIncludedRuns,
@@ -97,7 +93,8 @@ export function createD1CommercialDb(d1: D1Database, env?: ForeignKeysEnv): Comm
  * an ensure site for the timeout.
  */
 export async function ensureCommercialSchema(db: CommercialDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toAccount(raw: typeof agentCommercialAccounts.$inferSelect): CommercialAccountRecord {

@@ -32,6 +32,7 @@
  *     accepts auth material (pinned by source scan).
  */
 import { describe, it, expect } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -78,6 +79,9 @@ import type { Env } from "../src/types";
 /** Minimal D1 stand-in over node:sqlite (same shape as slice 1). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

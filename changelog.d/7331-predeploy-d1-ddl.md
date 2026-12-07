@@ -1,0 +1,3 @@
+### Fixed
+
+- **Restore OAuth sign-in & enforce pre-deployment-only D1 DDL (`Qunsultant/cfagent#7331`, `#7279` follow-up):** Removed runtime DDL (`applyMigrations` / `sql.raw(CREATE TABLE)`) from all 82 D1 adapters and runtime routes so application/business code executes zero D1 DDL at runtime. Added `scripts/ci/predeploy-d1-migrate.mjs` and wired it pre-deployment in `.github/workflows/deploy.yml` before `wrangler deploy` so fresh and pre-cutover `v115` D1 databases safely receive missing 3NF columns (`ALTER TABLE ... ADD COLUMN tenant_id` before index creation) and pending Drizzle migrations. Added permanent CI pin `tests/no_runtime_d1_ddl_pin.test.ts` and pre-populated `tests/mock-d1.ts`. #CDO-mha7

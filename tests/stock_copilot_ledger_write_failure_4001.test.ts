@@ -19,6 +19,7 @@
  * the callback.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 
 vi.mock("agents", () => {
@@ -122,6 +123,9 @@ import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/br
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

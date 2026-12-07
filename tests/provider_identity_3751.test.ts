@@ -32,6 +32,7 @@
  * incl. BROKER_CATALOG). Neither is changed by #3751.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   BROKER_DISPLAY_NAMES,
@@ -143,6 +144,9 @@ describe("#3751 identity in the tenant provider context", () => {
 
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {

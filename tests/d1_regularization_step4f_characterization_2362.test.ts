@@ -43,7 +43,17 @@ import {
   FRAMEWORK_QUEUE_INDEXES,
   ensureFrameworkQueueIndexes,
 } from "../src/services/frameworkQueueIndexes";
+import { externalTableIndexStatements, externalTableSql } from "../src/data/externalDdl";
 import type { SqlStorage } from "../src/orm";
+
+function predeployTables(raw: DatabaseSync, ...tables: string[]): void {
+  for (const t of tables) {
+    raw.exec(externalTableSql(t));
+    for (const idx of externalTableIndexStatements(t)) {
+      raw.exec(idx);
+    }
+  }
+}
 
 /** Real-SQLite-backed D1 shim implementing both structural
  *  shapes used by the three modules (bind -> first/run/all,
@@ -160,6 +170,7 @@ describe("characterization: quote source setting (legacy surface)", () => {
 
   it("get with the table present but no row returns auto; an invalid stored value returns auto", async () => {
     const raw = new DatabaseSync(":memory:");
+    predeployTables(raw, "quote_source_setting");
     const db = new SqliteD1(raw);
     await ensureQuoteSourceTable(createD1QuoteSourceDb(db as never));
     expect(await getQuoteSource(createD1QuoteSourceDb(db as never))).toBe("auto");
@@ -169,25 +180,26 @@ describe("characterization: quote source setting (legacy surface)", () => {
     expect(await getQuoteSource(createD1QuoteSourceDb(db as never))).toBe("auto");
   });
 
-  it("set creates the table before inserting, normalizes, and reads back", async () => {
+  it("set issues no runtime CREATE TABLE (#7331), normalizes, and reads back once pre-migrated", async () => {
     const raw = new DatabaseSync(":memory:");
+    predeployTables(raw, "quote_source_setting");
     const log: string[] = [];
     const db = recording(new SqliteD1(raw), log);
     expect(await setQuoteSource(createD1QuoteSourceDb(db as never), "yahoo")).toBe("yahoo");
-    const createAt = log.findIndex((s) => /CREATE TABLE/i.test(s));
-    const insertAt = log.findIndex((s) => /INSERT INTO/i.test(s));
-    expect(createAt).toBeGreaterThanOrEqual(0);
-    expect(insertAt).toBeGreaterThan(createAt);
+    expect(log.filter((s) => /CREATE TABLE/i.test(s))).toHaveLength(0);
+    expect(log.findIndex((s) => /INSERT INTO/i.test(s))).toBeGreaterThanOrEqual(0);
     expect(await getQuoteSource(createD1QuoteSourceDb(db as never))).toBe("yahoo");
     expect(await setQuoteSource(createD1QuoteSourceDb(db as never), "nope" as never)).toBe("auto");
     expect(await getQuoteSource(createD1QuoteSourceDb(db as never))).toBe("auto");
   });
 
-  it("the self-created quote_source_setting shape is exact", async () => {
+  it("ensureQuoteSourceTable is a runtime no-op (#7331); pre-deploy DDL owns exact shape", async () => {
     const raw = new DatabaseSync(":memory:");
-    const db = new SqliteD1(raw);
+    predeployTables(raw, "quote_source_setting");
+    const log: string[] = [];
+    const db = recording(new SqliteD1(raw), log);
     await ensureQuoteSourceTable(createD1QuoteSourceDb(db as never));
-    await ensureQuoteSourceTable(createD1QuoteSourceDb(db as never)); // idempotent
+    expect(log).toHaveLength(0);
     expect(tableInfo(raw, "quote_source_setting")).toEqual([
       { name: "id", type: "INTEGER", notnull: 1, pk: 1 },
       { name: "source", type: "TEXT", notnull: 1, pk: 0 },
@@ -209,7 +221,7 @@ describe("characterization: D1 resource usage adapter (legacy surface)", () => {
     timestampMs: 1_000,
   };
 
-  it("record self-creates on the first record per instance only", async () => {
+  it("record issues zero runtime CREATE TABLE statements (#7331) and only inserts", async () => {
     const prepared: string[] = [];
     const stub = {
       prepare(sql: string) {
@@ -225,11 +237,12 @@ describe("characterization: D1 resource usage adapter (legacy surface)", () => {
     const adapter = new D1ResourceUsageAdapter(createD1ResourceDb(stub as never));
     await adapter.record(event);
     await adapter.record(event);
-    expect(prepared.filter((s) => /CREATE TABLE/i.test(s))).toHaveLength(1);
+    expect(prepared.filter((s) => /CREATE TABLE/i.test(s))).toHaveLength(0);
     expect(prepared.filter((s) => /INSERT INTO/i.test(s))).toHaveLength(2);
     const second = new D1ResourceUsageAdapter(createD1ResourceDb(stub as never));
     await second.record(event);
-    expect(prepared.filter((s) => /CREATE TABLE/i.test(s))).toHaveLength(2);
+    expect(prepared.filter((s) => /CREATE TABLE/i.test(s))).toHaveLength(0);
+    expect(prepared.filter((s) => /INSERT INTO/i.test(s))).toHaveLength(3);
   });
 
   it("record never throws when the store fails (warns and drops)", async () => {
@@ -259,12 +272,10 @@ describe("characterization: D1 resource usage adapter (legacy surface)", () => {
       .filter((e) => e?.operation === "d1ResourceUsageAdapter.d1_record_failed");
     expect(events).toHaveLength(1);
     expect(events[0]?.level).toBe("warn");
-    // The DML executor wraps the store failure, so fields.error is
-    // its "Failed to run the query ..." text naming the statement that
-    // failed (the underlying "d1 unavailable" cause is not chained into
-    // the message); the warn still names the failure and the op/ns.
+    // The DML executor wraps the store failure, so fields.error
+    // names the dml.d1.resource_sql_ops.insert failure and cause.
     expect(events[0]?.fields?.message).toBe("[resource-usage] D1 record failed:");
-    expect(String(events[0]?.fields?.error ?? "")).toContain("Failed to run the query");
+    expect(String(events[0]?.fields?.error ?? "")).toContain("dml.d1.resource_sql_ops.insert");
     expect(String(events[0]?.fields?.error ?? "")).toContain("resource_sql_ops");
     expect(events[0]?.fields?.op).toBe(event.op);
     expect(events[0]?.fields?.ns).toBe(event.ns);
@@ -278,8 +289,9 @@ describe("characterization: D1 resource usage adapter (legacy surface)", () => {
     await expect(adapter.totals(0, 3_600_000, 3_600_000)).rejects.toThrow();
   });
 
-  it("the self-created resource_sql_ops shape is exact, and record->totals round-trips", async () => {
+  it("pre-migrated resource_sql_ops shape is exact, and record->totals round-trips", async () => {
     const raw = new DatabaseSync(":memory:");
+    predeployTables(raw, "resource_sql_ops");
     const db = new SqliteD1(raw);
     const adapter = new D1ResourceUsageAdapter(createD1ResourceDb(db as never));
     await adapter.record(event);
@@ -314,11 +326,19 @@ describe("characterization: D1 resource usage adapter (legacy surface)", () => {
 });
 
 describe("characterization: resource rollup store (legacy surface)", () => {
-  it("ensure creates exactly the three rollup tables with exact shapes, idempotently", async () => {
+  it("ensureResourceRollupTables is a runtime no-op (#7331); pre-deploy DDL owns exact shapes", async () => {
     const raw = new DatabaseSync(":memory:");
-    const db = new SqliteD1(raw);
+    predeployTables(
+      raw,
+      "resource_daily_rollups",
+      "resource_alert_state",
+      "resource_comparison_reports",
+    );
+    const log: string[] = [];
+    const db = recording(new SqliteD1(raw), log);
     await ensureResourceRollupTables(createD1ResourceDb(db as never));
     await ensureResourceRollupTables(createD1ResourceDb(db as never));
+    expect(log).toHaveLength(0);
     const tables = (
       raw
         .prepare(
@@ -370,6 +390,12 @@ describe("characterization: resource rollup store (legacy surface)", () => {
 
   it("readDailyRollup returns rows ordered by ns, op, caller, trigger", async () => {
     const raw = new DatabaseSync(":memory:");
+    predeployTables(
+      raw,
+      "resource_daily_rollups",
+      "resource_alert_state",
+      "resource_comparison_reports",
+    );
     const db = new SqliteD1(raw);
     await ensureResourceRollupTables(createD1ResourceDb(db as never));
     await writeDailyRollup(createD1ResourceDb(db as never), "2026-10-26", [

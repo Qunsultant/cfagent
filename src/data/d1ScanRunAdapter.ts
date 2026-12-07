@@ -36,10 +36,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { opportunityScans } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { OpportunityScanResult } from "../trading";
 import {
   SCAN_RUN_MAX_ROWS,
@@ -69,7 +65,8 @@ export function createD1ScanRunDb(d1: D1Database): ScanRunDb {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureScanRunSchema(db: ScanRunDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type ScanRow = typeof opportunityScans.$inferSelect;

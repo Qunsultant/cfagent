@@ -38,10 +38,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masEvents } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { linkAuditRow } from "../security/auditChain";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDmlSql } from "./schemaComponent/dmlExecutor";
@@ -65,7 +61,8 @@ export function createD1AuditEventDb(d1: D1Database): AuditEventDb {
 
 /** Idempotent schema-ensure: applies migration 0089 if unapplied. */
 export async function ensureAuditEventSchema(db: AuditEventDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 type MasEventsRow = typeof masEvents.$inferSelect;

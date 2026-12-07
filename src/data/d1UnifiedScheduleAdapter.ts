@@ -31,10 +31,6 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { asc, eq } from "drizzle-orm";
 import { unifiedSchedules } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import { unifiedScheduleRowToRecord } from "./doSqliteUnifiedScheduleAdapter";
 import {
   type ScheduleStore,
@@ -59,7 +55,8 @@ export function createD1UnifiedScheduleDb(d1: D1Database): UnifiedScheduleDb {
 export async function ensureUnifiedScheduleSchema(
   db: UnifiedScheduleDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 function toValues(record: UnifiedScheduleRecord) {

@@ -39,6 +39,7 @@
  * opens; §15 draft only with separate approval.
  */
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   buildFeedJobRegistry,
@@ -665,6 +666,9 @@ describe("the dataset-backed source serves fetchChains identically (#4065)", () 
 /** Minimal D1Database stand-in over node:sqlite (the #3941 double). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor() {
+    initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     const runStmt = (params: unknown[]) => ({

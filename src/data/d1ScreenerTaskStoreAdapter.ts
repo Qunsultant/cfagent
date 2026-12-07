@@ -18,10 +18,6 @@ import type { AnyD1Database, DrizzleD1Database } from "drizzle-orm/d1";
 import { agentScreenerTaskEntries } from "./drizzleSchema";
 import type { ScreenerTaskStore } from "../services/screenerTaskLedger";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 
 /** Drizzle D1 database object carrying the task-entries schema. */
 export type ScreenerTaskStoreDb = DrizzleD1Database<{
@@ -37,7 +33,8 @@ export function createD1ScreenerTaskStoreDb(d1: D1Database): ScreenerTaskStoreDb
 export async function ensureScreenerTaskEntriesSchema(
   db: ScreenerTaskStoreDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** The `screener:` namespace the DO-storage implementation prefixes with. */

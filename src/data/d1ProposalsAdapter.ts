@@ -78,10 +78,6 @@ import {
   iaaaPermissionDenials,
   iaaaPolicyProposals,
 } from "./drizzleSchema";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
 import type { KvLike } from "../security/kvResilience";
 
 /** Drizzle D1 database object carrying the Proposals family schema. */
@@ -110,7 +106,8 @@ export function createD1ProposalsDb(d1: D1Database): IaaaProposalsDb {
 export async function ensureIaaaProposalsSchema(
   db: IaaaProposalsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Row shapes (Drizzle select). */

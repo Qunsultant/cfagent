@@ -52,10 +52,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, eq, lte } from "drizzle-orm";
 import { iaaaClaims } from "./drizzleSchema";
 import {
-  applyMigrations,
-  type MigrationDb,
-} from "./migrationRunner";
-import {
   CLAIM_BUCKETS,
   type ClaimBucket,
   type ClaimOutcome,
@@ -78,7 +74,8 @@ export function createD1ClaimDb(d1: D1Database): IaaaClaimsDb {
 export async function ensureIaaaClaimsSchema(
   db: IaaaClaimsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb);
+  void db;
+  return []; // D1 DDL runs pre-deployment (#7331)
 }
 
 /** Row shape (Drizzle select). */

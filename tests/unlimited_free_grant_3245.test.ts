@@ -14,6 +14,7 @@
  * No real account is granted by this slice — mechanism + UI only.
  */
 import { DatabaseSync } from "node:sqlite";
+import { initTestD1Sqlite } from "./mock-d1";
 import { describe, expect, it, vi } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import { externalTableSql } from "../src/data/externalDdl";
@@ -178,7 +179,7 @@ describe("unlimited-free grant: store adapters (#3245)", () => {
   });
 
   it("D1 upsert round-trips the grant through migration 0040", async () => {
-    const mock = new MockD1Database();
+    const mock = new MockD1Database(true);
     const db = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(db);
     // The tier_source column comes from migration 0008, applied
@@ -204,6 +205,9 @@ describe("unlimited-free grant: store adapters (#3245)", () => {
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {
   readonly sqlite = new DatabaseSync(":memory:");
+  constructor(empty = false) {
+    if (!empty) initTestD1Sqlite(this.sqlite);
+  }
   prepare(sql: string) {
     const db = this.sqlite;
     return {
