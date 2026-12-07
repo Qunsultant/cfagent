@@ -9,6 +9,7 @@
 
 import type { AgentContext } from "agents";
 import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
+import { createReportConfirmationInD1 } from "../../data/createReportConfirmationPorts";
 import { createSettingsPort } from "../../data/createSettingsPorts";
 import type { SettingsPort } from "../../data/settingsReadPorts";
 import type { DatabaseORM } from "../../orm";
@@ -191,28 +192,21 @@ export async function createReportConfirmation(
 ): Promise<string> {
   void execution;
   void universal;
-  const now = new Date().toISOString();
-  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
   // Issue #7146 (Gap 4b) — D1-first: a composed D1 store takes
   // the hold (same sweep + insert as the DO path below). The DO
   // fallback runs only for callers that compose no D1 store.
   if (deps.reportConfirmationStore) {
-    const store = deps.reportConfirmationStore;
-    // Lazy sweep: drop confirmations that expired unconfirmed.
-    await store.sweepExpiredPending(
-      new Date(Date.now() - reportConfirmationTtlMs).toISOString(),
-    );
-    await store.insertConfirmation({
-      id,
+    return createReportConfirmationInD1(
+      deps.reportConfirmationStore,
+      reportConfirmationTtlMs,
       kind,
       payloadJson,
-      status: "pending",
-      createdAt: now,
-      reportId: reportId ?? null,
-      createdBy: createdBy ?? null,
-    });
-    return id;
+      reportId,
+      createdBy,
+    );
   }
+  const now = new Date().toISOString();
+  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
   const confirmations = ports(execution, universal, deps).confirmations;
   // Lazy sweep: drop confirmations that expired unconfirmed.
   confirmations.sweepExpiredPending(
