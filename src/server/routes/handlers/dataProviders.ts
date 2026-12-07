@@ -976,6 +976,7 @@ function feedRunViewFromArtifacts(
     failed: run.failed,
     missingSymbols: [...run.missingSymbols],
     codedError: run.codedError,
+    errorMessage: run.errorMessage,
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
   };
