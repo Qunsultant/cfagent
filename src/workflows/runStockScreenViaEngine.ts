@@ -91,6 +91,8 @@ import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { resolveCanonicalReportBody } from "../services/scheduledReports";
 import { projectedReportHit } from "../services/runLedgerReads";
 import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
+import { createD1McpStore } from "../data/d1McpStore";
+import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
 import {
   checkAndChargeUserRequestQuotaAsync,
   resolveUserRequestQuota,
@@ -419,7 +421,10 @@ async function chargeScreenQuotaFromD1(
       "AGENT_DB unbound: user request quota ledger unavailable",
     );
   }
-  const resolved = resolveUserRequestQuota(env);
+  const resolved = resolveUserRequestQuota(
+    env,
+    await readUserRequestQuotaSettingsFromStore(createD1McpStore(d1), userLogin),
+  );
   if (resolved.invalid.length > 0) {
     structuredLog.warn("runStockScreenViaEngine.user_request_quota_policy_invalid", {
       message: `[engine-screen] user request quota config error: ${resolved.invalid.join(", ")} — falling back to defaults`,

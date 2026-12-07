@@ -164,7 +164,7 @@ describe("UTC calendar windows", () => {
 
 describe("config resolution", () => {
   it("ships one pending value set for all tiers", () => {
-    expect(DEFAULT_USER_REQUEST_QUOTA).toEqual({ daily: 10, weekly: 70, monthly: 300 });
+    expect(DEFAULT_USER_REQUEST_QUOTA).toEqual({ enabled: true, daily: 10, weekly: 70, monthly: 300 });
     expect(USER_REQUEST_QUOTA_WINDOWS).toEqual(["daily", "weekly", "monthly"]);
   });
   it("env overrides apply when valid", () => {

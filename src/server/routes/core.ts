@@ -35,6 +35,7 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleBrokerScreenerWorkerRoutes } from "./brokerScreenerWorkerApi";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
+import { handleQuotaPolicyWorkerRoutes } from "./quotaPolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
@@ -315,6 +316,18 @@ export async function handleCoreLateRoutes(
       ctx ? (p) => ctx.waitUntil(p) : undefined,
     );
     if (pipelinePolicyResponse) return pipelinePolicyResponse;
+
+    // Issue #7322 — User request quota settings execute statelessly
+    // in the Worker + D1, mirroring the Pipeline Policy route
+    // above (same auth, same D1 settings store, same validation).
+    const quotaPolicyResponse = await handleQuotaPolicyWorkerRoutes(
+      request,
+      env,
+      url,
+      path,
+      ctx ? (p) => ctx.waitUntil(p) : undefined,
+    );
+    if (quotaPolicyResponse) return quotaPolicyResponse;
 
     // Issue #6920 — broker order routes are explicit Worker routes
     // (#6924): exactly POST /api/broker/order/preview|execute|cancel,

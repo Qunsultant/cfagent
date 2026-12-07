@@ -1,0 +1,3 @@
+### Added
+
+- **User request quota policy externalized onto SupraSet (Qunsultant/cfagent#7322):** the per-user report-run quota limits (`quota.enabled`, `quota.daily`, `quota.weekly`, `quota.monthly`) now resolve settings > env > recorded default through the SupraSet config layer, with a Quota Policy panel (`GET/POST /api/trading/settings/quota-policy`) in the Data Hub pipeline-policy view. Effective limits are unchanged (daily 10, weekly 70, monthly 300); the env keys keep working as the env layer; the D1 counter port and the audited admin override are untouched. A key no layer provides refuses by name (`Missing quota config: quota.<key>`).

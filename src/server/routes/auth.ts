@@ -45,6 +45,8 @@ import { resolveIdleTimeoutMs } from "../../security/sessionPolicy";
 import { rotateUserSessionsForEnv, sessionRotationCookie } from "../../security/sessionRotation";
 import { invalidatePlatformContextForPrincipal } from "../../security/platformContextInvalidate";
 import { createD1QuotaPort } from "../../data/d1QuotaAdapter";
+import { createD1McpStore } from "../../data/d1McpStore";
+import { readUserRequestQuotaSettingsFromStore } from "../../supra/supraflo/config/quotaPolicy";
 import type { UserRequestQuotaAsyncPort } from "../../data/userRequestQuotaPorts";
 import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "../../security/userRequestQuota";
 import type { UserRequestQuotaOverride } from "../../data/userRequestQuotaPorts";
@@ -2256,16 +2258,26 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             }
             return createD1QuotaPort(d1);
           };
-          const quotaUsage = (
+          const quotaUsage = async (
             targetLogin: string,
             partition: string,
-          ): Promise<QuotaUsageView> =>
-            getUserRequestQuotaUsageAsync({
+          ): Promise<QuotaUsageView> => {
+            // Issue #7322 — the usage view shows the target user's
+            // effective policy (their settings > env > default).
+            const usageD1 = env.AGENT_DB;
+            const usageSettings = usageD1
+              ? await readUserRequestQuotaSettingsFromStore(
+                  createD1McpStore(usageD1),
+                  targetLogin,
+                )
+              : {};
+            return getUserRequestQuotaUsageAsync({
               port: quotaPort(),
-              policy: resolveUserRequestQuota(env),
+              policy: resolveUserRequestQuota(env, usageSettings),
               tenantId: partition,
               userLogin: targetLogin,
             });
+          };
           const quotaOverrides = (
             targetLogin: string,
             partition: string,

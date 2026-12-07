@@ -49,6 +49,15 @@ import type {
   UserRequestQuotaPort,
   UserRequestQuotaWindowKind,
 } from "../data/userRequestQuotaPorts";
+/**
+ * Issue #7322 — the recorded defaults live in the SupraSet config
+ * layer (src/supra/supraflo/config/quotaPolicy.ts), the one
+ * canonical definition; re-exported here so existing importers
+ * keep working.
+ */
+import { DEFAULT_USER_REQUEST_QUOTA } from "../supra/supraflo/config/quotaPolicy";
+
+export { DEFAULT_USER_REQUEST_QUOTA };
 
 export type { UserRequestQuotaWindowKind };
 
@@ -58,13 +67,6 @@ export const USER_REQUEST_QUOTA_WINDOWS: UserRequestQuotaWindowKind[] = [
   "monthly",
 ];
 
-/** Initial value set, all tiers, PENDING CBO/owner decision. */
-export const DEFAULT_USER_REQUEST_QUOTA = {
-  daily: 10,
-  weekly: 70,
-  monthly: 300,
-} as const;
-
 export interface UserRequestQuotaPolicy {
   enabled: boolean;
   daily: number;
@@ -73,8 +75,45 @@ export interface UserRequestQuotaPolicy {
 }
 
 export interface ResolvedUserRequestQuota extends UserRequestQuotaPolicy {
-  /** Env keys that were invalid and fell back (never silent). */
+  /** Settings/env keys that were invalid and fell back (never silent). */
   invalid: string[];
+}
+
+/**
+ * Issue #7322 — the recorded defaults a resolution may fall back
+ * to. Production callers omit this and the canonical definition
+ * (DEFAULT_USER_REQUEST_QUOTA) applies; a partial value is the
+ * test seam for the missing-config refusal below.
+ */
+export interface UserRequestQuotaDefaults {
+  enabled?: boolean;
+  daily?: number;
+  weekly?: number;
+  monthly?: number;
+}
+
+type EnabledParse =
+  | { state: "absent" }
+  | { state: "value"; value: boolean }
+  | { state: "unrecognized" };
+
+/**
+ * Issue #7322 — one boolean spelling for both layers, the same set
+ * the settings validator accepts (and resolvePipelinePolicy's
+ * parseBool): 1/true/on/yes and 0/false/off/no. Anything else is
+ * unrecognized, never a silent default.
+ */
+function parseEnabled(raw: unknown): EnabledParse {
+  if (raw === undefined || raw === null) return { state: "absent" };
+  if (typeof raw === "string" && raw.trim() === "") return { state: "absent" };
+  const v = typeof raw === "string" ? raw.trim().toLowerCase() : raw;
+  if (v === true || v === "true" || v === "1" || v === "on" || v === "yes") {
+    return { state: "value", value: true };
+  }
+  if (v === false || v === "false" || v === "0" || v === "off" || v === "no") {
+    return { state: "value", value: false };
+  }
+  return { state: "unrecognized" };
 }
 
 const ENV_KEYS = {
@@ -96,41 +135,69 @@ function parseLimit(raw: unknown, fallback: number): { value: number; valid: boo
 }
 
 /**
- * Resolve the quota policy from env. Unset numeric keys keep the
+ * Resolve the quota policy: settings (quota.*) > env
+ * (USER_REQUEST_QUOTA_*) > recorded default. Unset keys keep the
  * defaults silently (they are defaults, not misconfiguration);
  * PRESENT-but-invalid keys fall back AND are named in `invalid`.
- * An unrecognized enabled value fails closed to enabled.
+ * An unrecognized enabled value fails closed to enabled. A key no
+ * layer provides — no settings value, no env value, no recorded
+ * default — refuses by name (`Missing quota config: quota.<key>`)
+ * instead of inventing a limit.
  */
 export function resolveUserRequestQuota(
   env: unknown,
+  settings?: Record<string, string | undefined>,
+  defaults: UserRequestQuotaDefaults = DEFAULT_USER_REQUEST_QUOTA,
 ): ResolvedUserRequestQuota {
   const record = (env ?? {}) as Record<string, unknown>;
   const invalid: string[] = [];
-  const daily = parseLimit(record[ENV_KEYS.daily], DEFAULT_USER_REQUEST_QUOTA.daily);
-  const weekly = parseLimit(record[ENV_KEYS.weekly], DEFAULT_USER_REQUEST_QUOTA.weekly);
-  const monthly = parseLimit(record[ENV_KEYS.monthly], DEFAULT_USER_REQUEST_QUOTA.monthly);
-  if (record[ENV_KEYS.daily] !== undefined && !daily.valid) invalid.push(ENV_KEYS.daily);
-  if (record[ENV_KEYS.weekly] !== undefined && !weekly.valid) invalid.push(ENV_KEYS.weekly);
-  if (record[ENV_KEYS.monthly] !== undefined && !monthly.valid) invalid.push(ENV_KEYS.monthly);
-  const rawEnabled = record[ENV_KEYS.enabled];
-  const enabled =
-    rawEnabled === undefined
-      ? true
-      : rawEnabled === false || rawEnabled === "false"
-        ? false
-        : rawEnabled === true || rawEnabled === "true"
-          ? true
-          : true; // Unrecognized: fail closed to enforced.
-  if (
-    rawEnabled !== undefined &&
-    rawEnabled !== true &&
-    rawEnabled !== false &&
-    rawEnabled !== "true" &&
-    rawEnabled !== "false"
-  ) {
-    invalid.push(ENV_KEYS.enabled);
+
+  const limitForWindow = (window: UserRequestQuotaWindowKind): number => {
+    const settingsRaw = settings?.[`quota.${window}`];
+    if (settingsRaw !== undefined && String(settingsRaw).trim() !== "") {
+      const parsed = parseLimit(settingsRaw, 0);
+      if (parsed.valid) return parsed.value;
+      invalid.push(`quota.${window}`);
+    }
+    const envRaw = record[ENV_KEYS[window]];
+    if (envRaw !== undefined) {
+      const parsed = parseLimit(envRaw, 0);
+      if (parsed.valid) return parsed.value;
+      invalid.push(ENV_KEYS[window]);
+    }
+    const fallback = defaults[window];
+    if (fallback === undefined) {
+      throw new Error(`Missing quota config: quota.${window}`);
+    }
+    return fallback;
+  };
+
+  const daily = limitForWindow("daily");
+  const weekly = limitForWindow("weekly");
+  const monthly = limitForWindow("monthly");
+
+  let enabled: boolean;
+  const settingsEnabled = parseEnabled(settings?.["quota.enabled"]);
+  if (settingsEnabled.state === "value") {
+    enabled = settingsEnabled.value;
+  } else if (settingsEnabled.state === "unrecognized") {
+    invalid.push("quota.enabled");
+    enabled = true; // Unrecognized: fail closed to enforced.
+  } else {
+    const envEnabled = parseEnabled(record[ENV_KEYS.enabled]);
+    if (envEnabled.state === "value") {
+      enabled = envEnabled.value;
+    } else if (envEnabled.state === "unrecognized") {
+      invalid.push(ENV_KEYS.enabled);
+      enabled = true; // Unrecognized: fail closed to enforced.
+    } else {
+      if (defaults.enabled === undefined) {
+        throw new Error("Missing quota config: quota.enabled");
+      }
+      enabled = defaults.enabled;
+    }
   }
-  return { enabled, daily: daily.value, weekly: weekly.value, monthly: monthly.value, invalid };
+  return { enabled, daily, weekly, monthly, invalid };
 }
 
 // ---------------------------------------------------------------------------
