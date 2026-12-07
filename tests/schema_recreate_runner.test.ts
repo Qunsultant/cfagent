@@ -197,7 +197,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // the 9 orm-plane remainder entries are excluded from the
     // recreate plan entirely: 815 → 771.
     // #6116 adds migration 0114 (65 D1 schema homes): 771 → 836.
-    expect(p.steps).toHaveLength(836);
+    // #7298 adds migration 0115 (+1) and retires 75 DO/remainder entries
+    // + 2 frozen v1 copies: 836 → 760.
+    expect(p.steps).toHaveLength(760);
     expect(p.skipped).toHaveLength(1);
     expect(p.skipped[0].code).toBe(SEED_FORM_CODE);
     expect(p.skipped[0].reason).toMatch(/call site/i);
@@ -283,7 +285,8 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // 2 indexes, each one step): 806 → 812.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
     // each one step): 812 → 815.
-    expect(harness).toHaveLength(880);    // Production move 1: the rebuild CREATE for agent_price_catalogue
+    // #6116 (+65), #7298 (+1, −105 retired entries): 776 harness steps.
+    expect(harness).toHaveLength(776);    // Production move 1: the rebuild CREATE for agent_price_catalogue
     // must stay after the RENAME that clears its table (a second
     // table-creation for the same table cannot run before the rename
     // on real SQLite). Production move 2: the legacy seed is hoisted
@@ -299,9 +302,9 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     // mismatch.)
     const ormCodes = new Set([
       ...ORM_CATALOGUE_ENTRIES.map((e) => e.code),
-      ...REMAINDER_CATALOGUE_ENTRIES.filter((e) => e.plane === "orm").map(
-        (e) => e.code,
-      ),
+      ...REMAINDER_CATALOGUE_ENTRIES.filter(
+        (e) => e.plane === "orm" || e.code.endsWith(".create_table_v1"),
+      ).map((e) => e.code),
     ]);
     const expected = harness.filter((s) => !ormCodes.has(s.code));
     const move = (code: string, beforeCode: string) => {
@@ -409,9 +412,11 @@ describe("P5 runner — plan resolution (P4 finding 1: phased order)", () => {
     }
     const legOf = (code: string) =>
       legOfStep(p.steps.find((s) => s.code === code)!);
-    expect(legOf(REPORT_ALTER_CODE)).toBe("do");
-    expect(legOf(CREATE_GENERATION_INDEX_CODE)).toBe("do");
-    expect(legOf(DROP_INDEX_CODE)).toBe("do");
+    // #7298 moved mas_reports + all DO tables into D1, so these steps
+    // now execute on the d1 leg alongside the migrations.
+    expect(legOf(REPORT_ALTER_CODE)).toBe("d1");
+    expect(legOf(CREATE_GENERATION_INDEX_CODE)).toBe("d1");
+    expect(legOf(DROP_INDEX_CODE)).toBe("d1");
     expect(legOf(RENAME_CODE)).toBe("d1");
     expect(legOf(LEGACY_SEED_CODE)).toBe("d1");
     expect(legOf(LEGACY_DROP_CODE)).toBe("d1");
@@ -554,9 +559,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — 17 ORM steps leave the fresh D1
     // selection (11 creates + 6 indexes): 509 → 492.
-    // #6116 adds 65 D1 schema homes (selecting the ones not already
-    // represented by earlier D1 migrations).
-    expect(selected.schema).toHaveLength(557);
+    // #6116 adds 65 D1 schema homes; #7298 adds migration 0115 and moves
+    // DO indexes + reconciliation ALTERs onto the D1 leg: 557 → 607.
+    expect(selected.schema).toHaveLength(607);
     // #6115 adds migration 0109 (26 copy-INSERT seeds, one per
     // re-created table; the 2 plan-update seeds + the default-rules
     // seed were already selected pre-0109): 21 → 47.
@@ -573,9 +578,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // the recreate plan entirely — the 27 ORM steps skipped on a
     // fresh D1 store leave this leg: 64 → 37.
     // #6116 adds 65 D1 schema homes (none skipped once ORM is excluded).
-    // #7284: the D1 leg selects no ORM-catalogue step at all — the
-    // ORM tables are excluded from the recreate plan entirely.
-    expect(selected.skipped).toHaveLength(37);
+    // #7298 moves DO indexes + reconciliation ALTERs onto D1: 69 redundant
+    // column-adds are already provided by the D1 creations, 37 → 106.
+    expect(selected.skipped).toHaveLength(106);
     expect(
       codesOf(selected.schema).some((c) => c.split(".")[1] === "orm"),
     ).toBe(false);
@@ -601,20 +606,11 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the DO leg does not gain its
     // steps, so the count stays 142.
-    expect(selected.schema).toHaveLength(142);
+    // #7298 moves all DO application tables/indexes/ALTERs to D1, leaving
+    // 0 steps on the DO leg.
+    expect(selected.schema).toHaveLength(0);
     expect(selected.seeds).toHaveLength(0);
-    // Issue #3185 adds one probed DO statement (usage_events.tenant_id):
-    // the fresh CREATE TABLE already carries the column, so the ALTER
-    // is probed-and-skipped: 36 → 37.
-    // Issue #5100 (F3 of #5094) adds 9 probed DO statements (4
-    // job_run_records + 5 mas_policy_verdicts literal ALTERs): the
-    // fresh CREATE TABLEs already carry the binding columns, so the
-    // ALTERs are probed-and-skipped: 37 → 46.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely — the DO leg does not gain its
-    // steps, so the count stays 53.
-    expect(selected.skipped).toHaveLength(53);
-    expect(codesOf(selected.skipped)).toContain(DROP_INDEX_CODE);
+    expect(selected.skipped).toHaveLength(0);
   });
 
   it("selects zero steps on a healthy store — a re-run is a true no-op", () => {
@@ -632,9 +628,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
   });
 
   it("selects exactly the closing steps on a partial store (missing columns + wrong-shaped index)", () => {
-    const legPlan = planForLeg(plan(), "do");
+    const legPlan = planForLeg(plan(), "d1");
     const actual = JSON.parse(
-      JSON.stringify(expectedModelForLeg(plan(), "do")),
+      JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
     // Drop two columns from the report table and warp the generation index.
     const table = actual.tables["mas_reports"];
@@ -674,9 +670,9 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
   });
 
   it("does not select the DROP when the index is absent, and does select it when present with the wrong shape", () => {
-    const legPlan = planForLeg(plan(), "do");
+    const legPlan = planForLeg(plan(), "d1");
     const actual = JSON.parse(
-      JSON.stringify(expectedModelForLeg(plan(), "do")),
+      JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
     delete actual.indexes["idx_mas_reports_generation"];
     const without = selectSteps(legPlan, actual, []);
@@ -686,7 +682,7 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // Present but wrong-shaped: the DROP is selected so the creation can
     // rebuild it, and the creation is selected too.
     const warped = JSON.parse(
-      JSON.stringify(expectedModelForLeg(plan(), "do")),
+      JSON.stringify(expectedModelForLeg(plan(), "d1")),
     ) as SchemaModel;
     warped.indexes["idx_mas_reports_generation"] = {
       table: "mas_reports",
@@ -702,7 +698,7 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
     // DROP nor the creation is selected — the DROP must not run alone.
     const healthy = selectSteps(
       legPlan,
-      expectedModelForLeg(plan(), "do"),
+      expectedModelForLeg(plan(), "d1"),
       [],
     );
     expect(codesOf(healthy.schema)).not.toContain(DROP_INDEX_CODE);
@@ -745,36 +741,24 @@ describe("P5 runner — delta-to-steps selection (P4 finding 3, P4 finding 2)", 
 });
 
 describe("P5 runner — per-leg expected models", () => {
-  it("splits by leg: the D1 leg owns the D1 tables, the DO leg owns the DO tables", () => {
+  it("splits by leg: the D1 leg owns all migrated tables and the DO leg is retired", () => {
     const p = plan();
     const d1 = expectedModelForLeg(p, "d1");
     const doModel = expectedModelForLeg(p, "do");
     expect(d1.tables["agent_price_catalogue"]).toBeDefined();
-    expect(d1.tables["mas_reports"]).toBeUndefined();
-    expect(doModel.tables["mas_reports"]).toBeDefined();
-    expect(doModel.tables["mas_reports"].columns).toHaveLength(11);
-    expect(doModel.tables["agent_price_catalogue"]).toBeUndefined();
-    // #7284 excludes the ORM catalogue from the DO leg, while #6116
-    // (migration 0114) homes these tables in D1_CATALOGUE so D1 owns them.
+    expect(d1.tables["mas_reports"]).toBeDefined();
+    expect(d1.tables["mas_reports"].columns).toHaveLength(11);
+    expect(Object.keys(doModel.tables)).toEqual([]);
+    // #7284 excludes the ORM catalogue, and #6116 / #7298 home these
+    // tables in D1_CATALOGUE so D1 owns them.
     expect(d1.tables["mas_transactions"]).toBeDefined();
     expect(d1.tables["mas_messages"]).toBeDefined();
     expect(d1.tables["mas_options_chain_cache"]).toBeDefined();
-    expect(doModel.tables["mas_transactions"]).toBeUndefined();
-    expect(doModel.tables["mas_messages"]).toBeUndefined();
-    expect(doModel.tables["mas_options_chain_cache"]).toBeUndefined();
-    // Dual-homed tables exist on both legs, and the two copies agree
-    // on shape (the D1 copy and the DO copy are the same table).
     const d1Cols = d1.tables["job_pipeline_instances"].columns.map(
       (c) => c.name,
     );
-    const doCols = doModel.tables["job_pipeline_instances"].columns.map(
-      (c) => c.name,
-    );
     expect(d1Cols).toContain("checkpoint_json");
-    expect(doCols).toContain("checkpoint_json");
     expect(d1Cols).toContain("run_schedule_id");
-    expect(doCols).toContain("run_schedule_id");
-    expect([...doCols].sort()).toEqual([...d1Cols].sort());
   });
 });
 

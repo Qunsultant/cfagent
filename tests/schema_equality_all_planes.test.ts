@@ -220,7 +220,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #7223 adds migration 0112 (autopilot home: 2 tables + 1 index): d1 tables 152 → 154, d1 indexes 155 → 156.
       // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): d1 tables 154 → 156, d1 indexes 156 → 157.
       // #6116 adds migration 0114 (65 D1 schema homes): d1 tables 156 → 221.
-      d1: [221, 157],
+      // #7298 adds migration 0115 (mas_reports D1 home): d1 tables 221 → 222.
+      d1: [222, 157],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -317,7 +318,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 indexes): 796 → 802 entries.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 802 → 805 entries.
     // #6116 adds migration 0114 (65 D1 schema homes): 805 → 870 entries.
-    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(870);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
+    // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 870 → 766.
+    expect(COMBINED_CATALOGUE_ENTRIES.length).toBe(766);    // #6503 adds migration 0092 (unified_schedules table + 3 indexes + 6 seeds): 525 → 535 entries.
     // #6101 adds migration 0093 (5 job_run_records identity ALTERs +
     // the carriers DROP): 535 → 541; the #6101 fix round removes the
     // dead carriers CREATE leg from the catalogue: 541 → 540.
@@ -427,7 +429,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index,
     // 3 entries): 813 → 816.
     // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
-    expect(executedStatements).toBe(881);
+    // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
+    expect(executedStatements).toBe(777);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(isEmptyDiff(diff)).toBe(true);

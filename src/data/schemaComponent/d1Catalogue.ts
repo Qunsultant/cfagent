@@ -8368,6 +8368,24 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] = [
     kind: "schema",
     form: "literal",
   },
+  {
+    // Issue #7298 / #6116 — D1 home for canonical mas_reports (88th table).
+    code: "schema.d1.mas_reports.create_table",
+    plane: "d1",
+    table: "mas_reports",
+    statement: `CREATE TABLE IF NOT EXISTS mas_reports (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    source TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    generation_id TEXT
+  )`,
+    kind: "schema",
+    form: "literal",
+  },
 ];
 
 /** Per-migration-version code lists, in statement order. */
@@ -9297,7 +9315,11 @@ export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
     "schema.d1.mas_ladder_states.create_table",
     "schema.d1.mas_learnings.create_table",
     "schema.d1.mas_stage_claims.create_table",
-  ],};
+  ],
+  // Issue #7298: final S2 DO→D1 home for canonical mas_reports (base table DDL;
+  // additive columns + indexes run on D1 via the catalogue).
+  115: ["schema.d1.mas_reports.create_table"],
+};
 
 /** Migration versions in the D1 section (1–73; 0070 added by #5086, 0071–0072 added by #4767 — renumbered from 0070–0071 at ship time, main already owned 0070; 0073 added by #4204). */
 export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
@@ -9452,6 +9474,22 @@ export function d1StatementSql(code: string): string {
 
 export function d1TableSql(table: string): string {
   return D1_CATALOGUE.get(`schema.d1.${table}.create_table`).statement;
+}
+
+/**
+ * Look up the latest `.create_table` entry for a table across `D1_CATALOGUE_ENTRIES`.
+ * Used by legacy DO/ORM/remainder compatibility accessors after S2 retirement.
+ */
+export function findLatestD1CreateTableEntry(
+  table: string,
+): (typeof D1_CATALOGUE_ENTRIES)[number] | undefined {
+  for (let i = D1_CATALOGUE_ENTRIES.length - 1; i >= 0; i--) {
+    const candidate = D1_CATALOGUE_ENTRIES[i];
+    if (candidate.table === table && candidate.code.endsWith(".create_table")) {
+      return candidate;
+    }
+  }
+  return undefined;
 }
 
 /**

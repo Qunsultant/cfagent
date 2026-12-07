@@ -1,0 +1,3 @@
+### Changed
+
+- **Normalization S2 runtime cutover & DO catalogue retirement (#7298):** Cut over remaining options discovery, research, index list, IV history, and marketplace runtime callers to D1 (`AGENT_DB`), added Migration `0115_mas_reports` so all 88 application tables reside in D1, retired legacy DO/ORM/remainder `CREATE TABLE` and `ALTER TABLE` catalogue entries (`BASELINE_DO_APPLICATION_TABLES` emptied to `[]`), updated `resolveRecreatePlan()` to route DO-homed indexes and reconciliation `ALTER`s onto the D1 leg, and removed temporary S2 cross-plane allowlists from census and catalogue tests.

@@ -254,6 +254,8 @@ const D1_MIGRATION_SQL_SHA256: Record<number, string> = {
   // #7195 adds migration 0113 (DO-exit: iaaa_claims + iaaa_user_email_destinations + 1 index): 3 statements.
   113: "46da4b1030ba8bf168ca77b0bd55f777efc4771cc30276e430f0d5aebf223217",
   114: "8afd9ddaedd879484d1cc6a00bb476f33da668e7a1bd9e6098ac9fef8c706485",
+  // #7298 adds migration 0115 (mas_reports D1 home): 1 statement.
+  115: "6e4c8b1fbd15e8bf1803ff032311d1933d056478924a6215acb01033964dcf9c",
 
 };
 
@@ -428,6 +430,8 @@ const D1_MIGRATION_STATEMENT_COUNTS: Record<number, number> = {
   // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 3 statements.
   113: 3,
   114: 65,
+  // #7298 adds migration 0115 (mas_reports D1 home): 1 statement.
+  115: 1,
 
 };
 
@@ -536,9 +540,11 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7221 adds migration 0111 (trade drafts home): 566 → 569.
     // #7223 adds migration 0112 (autopilot home): 569 → 572.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): 572 → 575.
-    expect(D1_CATALOGUE_ENTRIES.length).toBe(640);
-    expect(catalogue.size()).toBe(640);
-    expect(catalogue.byKind("schema").length).toBe(593);
+    // #6116 adds migration 0114 (65 D1 schema homes): 575 → 640.
+    // #7298 adds migration 0115 (mas_reports D1 home): 640 → 641.
+    expect(D1_CATALOGUE_ENTRIES.length).toBe(641);
+    expect(catalogue.size()).toBe(641);
+    expect(catalogue.byKind("schema").length).toBe(594);
     expect(catalogue.byKind("seed").length).toBe(47);
 
     const verbs = new Map<string, number>();
@@ -580,7 +586,9 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // 1 index): CREATE TABLE 180 → 182, CREATE INDEX 172 → 173.
     // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index):
     // CREATE TABLE 182 → 184, CREATE INDEX 173 → 174.
-    expect(verbs.get("CREATE TABLE")).toBe(249);
+    // #6116 adds migration 0114 (65 D1 schema homes) and #7298 adds
+    // migration 0115 (mas_reports D1 home): CREATE TABLE 184 → 250.
+    expect(verbs.get("CREATE TABLE")).toBe(250);
     expect(verbs.get("CREATE INDEX")).toBe(174);
     expect(verbs.get("CREATE UNIQUE INDEX")).toBe(19);
     // #6604 adds migration 0094 (stock strategy catalog: 3 tables +
@@ -658,9 +666,10 @@ describe("D1 catalogue — migrationRunner delegates (#4282 P1)", () => {
     // #7221 adds migration 0111 (trade drafts home).
     // #7223 adds migration 0112 (autopilot home).
     // #7195 adds migration 0113 (DO-exit).
+    // #6116 adds migration 0114 (DO-to-D1 schema homes).
+    // #7298 adds migration 0115 (mas_reports D1 home).
     expect(versions).toEqual(
-      Array.from({ length: 114 }, (_, i) => i + 1),
-
+      Array.from({ length: 115 }, (_, i) => i + 1),
     );    const allCodes = new Set<string>();
     for (const version of versions) {
       const codes = D1_MIGRATION_CODES[version];

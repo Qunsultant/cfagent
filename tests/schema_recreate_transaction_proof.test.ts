@@ -226,16 +226,16 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(report.selected);
     expect(report.failed).toEqual([]);
     expect(report.rolledBack).toEqual([]);
-    // 604 steps in chunks of at most 50: 13 batches, one per chunk.
-    expect(chunks.length).toBe(13);
+    // 654 steps in chunks of at most 50: 14 batches, one per chunk.
+    expect(chunks.length).toBe(14);
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
     expect(rec.outcomes.map((o) => o.code)).toEqual(
       Array(chunks.length).fill(DataFoundationCode.TX_COMMITTED),
     );
-    // The leg's tables actually landed (including migration 0114 D1 tables).
+    // The leg's tables actually landed (including migration 0114 D1 tables + 0115 mas_reports).
     expect(tableExists(d1, "agent_price_catalogue")).toBe(true);
-    expect(tableExists(d1, "mas_reports")).toBe(false); // DO-only table
+    expect(tableExists(d1, "mas_reports")).toBe(true);
     expect(tableExists(d1, "mas_transactions")).toBe(true);
     expect(tableExists(d1, "mas_messages")).toBe(true);
   });
@@ -311,8 +311,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(chunks[0].map((s) => s.code));
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
-    expect(report.failed[0].error).toContain("chunk 2 of 13");
-    expect(report.failed[0].error).toContain("steps 51-100 of 604");
+    expect(report.failed[0].error).toContain("chunk 2 of 14");
+    expect(report.failed[0].error).toContain("steps 51-100 of 654");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks
@@ -545,9 +545,11 @@ describe("#4383 proof — DO leg refuses the aspect and reports partial honestly
     const plan = resolveRecreatePlan();
     // A creation that succeeds, then an index creation whose table
     // was never created — a genuine DO failure mode.
+    // #7298 moved mas_data_captures + generation index to D1; exercise
+    // executeDoLeg directly with those two steps to pin its non-TX partial report.
     const create = stepByCode(
       plan,
-      "schema.do.mas_data_captures.create_table",
+      "schema.d1.mas_data_captures.create_table",
     );
     const failingIndex = stepByCode(plan, GENERATION_INDEX_CODE);
     const report = await executeDoLeg(executor, buildCombinedCatalogue(), [

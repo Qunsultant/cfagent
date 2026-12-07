@@ -135,10 +135,8 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely — the DO leg does not gain its
-    // steps, so the count stays 142.
-    expect(body.selected).toHaveLength(142);
+    // #7298 moves all DO tables/indexes/ALTERs to D1, retiring the DO leg to 0 steps.
+    expect(body.selected).toHaveLength(0);
     // Issue #4623 adds one probed DO statement (mas_async_jobs.tenant_id).
     // Issue #3185 adds one probed DO statement (usage_events.tenant_id):
     // the fresh CREATE TABLE already carries the column, so the ALTER
@@ -150,10 +148,7 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the DO leg does not gain its
     // steps, so the count stays 53.
-    expect(body.skipped).toHaveLength(53);
-    expect(body.skipped.map((s: any) => s.code)).toContain(
-      "schema.index.mas_reports.drop_index_idx_mas_reports_generation",
-    );
+    expect(body.skipped).toHaveLength(0);
     expect(body.uncreatableLayers).toHaveLength(5);
     expect(tableExists(db, "mas_reports")).toBe(false);
     expect(ctx.audit).not.toHaveBeenCalled();
@@ -172,14 +167,13 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
     // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
     // Issue #6557 adds the instance provenance ALTER: 141 → 142.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely — the DO leg does not gain its
-    // steps, so the count stays 142.
-    expect(body.report.executed).toHaveLength(142);
+    // #7298 retired the DO leg to 0 steps; execute still verifies and audits cleanly.
+    expect(body.report.executed).toHaveLength(0);
     expect(body.report.failed).toEqual([]);
     expect(body.verification.ok).toBe(true);
     expect(body.verification.failures).toEqual([]);
-    expect(tableExists(db, "mas_reports")).toBe(true);
+    // mas_reports now lives in D1, so DO execution creates 0 tables.
+    expect(tableExists(db, "mas_reports")).toBe(false);
     expect(ctx.audit).toHaveBeenCalledTimes(1);
     expect(ctx.audit).toHaveBeenCalledWith(
       "maintenance.schema.recreated",
@@ -209,21 +203,13 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     const { status, body } = await postRecreate(ctx, {
       codes: [MAS_DATA_CAPTURES_CREATE_CODE, GENERATION_INDEX_CODE],
     });
-    expect(status).toBe(200);
-    expect(body.report.outcome).toBe("failed");
-    expect(body.report.executed).toEqual([MAS_DATA_CAPTURES_CREATE_CODE]);
-    expect(body.report.failed).toHaveLength(1);
-    expect(body.report.failed[0].code).toBe(GENERATION_INDEX_CODE);
-    expect(body.verification.ok).toBe(false);
-    expect(tableExists(db, "mas_data_captures")).toBe(true);
+    // #7298 retired DO-plane application tables/indexes to D1, so these
+    // former DO-leg codes are rejected cleanly as non-DO-plane (400).
+    expect(status).toBe(400);
+    expect(body.error).toMatch(/Unknown or not DO-plane code/);
+    expect(tableExists(db, "mas_data_captures")).toBe(false);
     expect(tableExists(db, "mas_reports")).toBe(false);
-    // The attempt is audited even when it fails.
-    expect(ctx.audit).toHaveBeenCalledTimes(1);
-    expect(ctx.audit).toHaveBeenCalledWith(
-      "maintenance.schema.recreated",
-      "orchestrator",
-      expect.objectContaining({ leg: "do", outcome: "failed" }),
-    );
+    expect(ctx.audit).not.toHaveBeenCalled();
   });
 
   it("an empty code list is a no-op execute: probe + verify, nothing runs", async () => {
@@ -233,43 +219,21 @@ describe("POST /api/maintenance/recreate-schema (#4383)", () => {
     expect(body.preview).toBe(false);
     expect(body.report.outcome).toBe("succeeded");
     expect(body.report.executed).toHaveLength(0);
-    // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
-    // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
-    // Issue #6557 adds the instance provenance ALTER: 141 → 142.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely — the DO leg does not gain its
-    // steps, so the counts stay 142 / 142.
-    expect(body.planned).toHaveLength(142);
-    expect(body.notRequested).toHaveLength(142);
-    expect(body.verification.ok).toBe(false); // fresh store, nothing executed
+    // #7298 retired the DO leg to 0 steps: planned/notRequested are empty and verification is ok.
+    expect(body.planned).toHaveLength(0);
+    expect(body.notRequested).toHaveLength(0);
+    expect(body.verification.ok).toBe(true);
     expect(ctx.audit).toHaveBeenCalledTimes(1);
   });
 
-  it("executes only the requested codes, even when more steps are selected", async () => {
+  it("rejects retired DO codes with 400 and leaves the store untouched", async () => {
     const ctx = makeCtx(db);
-    // Only the report table's creation is requested: the door
-    // executes exactly that step. The probe still selects the full
-    // fresh set, and the unrequested selections are reported as
-    // notRequested — not silently dropped.
     const { status, body } = await postRecreate(ctx, {
       codes: ["schema.do.mas_reports.create_table"],
     });
-    expect(status).toBe(200);
-    // Issue #3185 adds the usage_events tenant index to the DO leg: 139 → 140.
-    // Issue #6167 adds the host_version remainder ALTER on mas_async_jobs: 140 → 141.
-    // Issue #6557 adds the instance provenance ALTER: 141 → 142.
-    // #7284 (owner correction): the ORM catalogue is excluded from
-    // the recreate plan entirely — the DO leg does not gain its
-    // steps, so the counts stay 142 / 141.
-    expect(body.planned).toHaveLength(142);
-    expect(body.notRequested).toHaveLength(141);
-    expect(body.notRequested.map((s: any) => s.code)).not.toContain(
-      "schema.do.mas_reports.create_table",
-    );
-    expect(body.report.executed).toEqual([
-      "schema.do.mas_reports.create_table",
-    ]);
-    expect(tableExists(db, "mas_reports")).toBe(true);
+    expect(status).toBe(400);
+    expect(body.error).toMatch(/Unknown or not DO-plane code/);
+    expect(tableExists(db, "mas_reports")).toBe(false);
     expect(tableExists(db, "mas_data_captures")).toBe(false);
   });
 });

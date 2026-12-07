@@ -2149,6 +2149,16 @@ export const MIGRATION_0114_DO_TO_D1_MOVES: DataMigration = {
   sql: d1MigrationSql(114),
 };
 
+/**
+ * Migration 0115 — D1 home for mas_reports (#7298 / #6116), completing the
+ * 88-table DO-to-D1 schema normalization. Starts empty; no DO rows copied.
+ */
+export const MIGRATION_0115_MAS_REPORTS: DataMigration = {
+  version: 115,
+  name: "0115_mas_reports",
+  sql: d1MigrationSql(115),
+};
+
 export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANCE,
   MIGRATION_0002_AGENT_CHAINS_SCHEDULES,
   MIGRATION_0003_AGENT_SHARD_JOBS,
@@ -2263,6 +2273,7 @@ export const ALL_MIGRATIONS: DataMigration[] = [  MIGRATION_0001_AGENT_GOVERNANC
   MIGRATION_0112_AUTOPILOT_HOME,
   MIGRATION_0113_DO_EXIT,
   MIGRATION_0114_DO_TO_D1_MOVES,
+  MIGRATION_0115_MAS_REPORTS,
 ];
 
 function splitStatements(sqlText: string): string[] {

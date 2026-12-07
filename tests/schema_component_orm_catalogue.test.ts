@@ -74,6 +74,7 @@ import {
   ormIndexSql,
   ormTableSql,
 } from "../src/data/schemaComponent/ormCatalogue";
+import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
 import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import {
@@ -176,11 +177,11 @@ class RecordingSqlStorage extends MockSqlStorage {
 }
 
 describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => {
-  it("catalogues all 35 ORM/index statements: 13 CREATE TABLE + 8 ALTER TABLE + 14 CREATE INDEX", () => {
+  it("catalogues all 14 ORM/index statements: 14 CREATE INDEX (ORM tables retired to D1 in #7298)", () => {
     const catalogue = buildOrmCatalogue();
-    expect(ORM_CATALOGUE_ENTRIES.length).toBe(35);
-    expect(catalogue.size()).toBe(35);
-    expect(catalogue.byKind("schema").length).toBe(35);
+    expect(ORM_CATALOGUE_ENTRIES.length).toBe(14);
+    expect(catalogue.size()).toBe(14);
+    expect(catalogue.byKind("schema").length).toBe(14);
     const verbs = new Map<string, number>();
     const classify = (statement: string): string => {
       const upper = statement.trim().toUpperCase();
@@ -200,20 +201,20 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
       const verb = classify(entry.statement);
       verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
     }
-    expect(verbs.get("CREATE TABLE")).toBe(13);
+    expect(verbs.get("CREATE TABLE")).toBeUndefined();
     expect(verbs.get("CREATE INDEX")).toBe(14);
-    expect(verbs.get("ALTER TABLE")).toBe(8);
+    expect(verbs.get("ALTER TABLE")).toBeUndefined();
     expect(verbs.get("OTHER")).toBeUndefined();
     // Every code is unique and every entry is reachable by its code.
     const codes = new Set(ORM_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(codes.size).toBe(35);
+    expect(codes.size).toBe(14);
     for (const entry of ORM_CATALOGUE_ENTRIES) {
       expect(catalogue.get(entry.code).statement).toBe(entry.statement);
     }
-    // Planes: ORM tables on "orm", indexes on "index".
+    // Planes: ORM tables retired to D1 (#7298); only the 14 indexes remain.
     expect(
       ORM_CATALOGUE_ENTRIES.filter((e) => e.plane === "orm").length,
-    ).toBe(21);
+    ).toBe(0);
     expect(
       ORM_CATALOGUE_ENTRIES.filter((e) => e.plane === "index").length,
     ).toBe(14);
@@ -229,25 +230,23 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
     }
   });
 
-  it("equality pin: the catalogue builds the base ORM + index schema exactly", async () => {
+  it("equality pin: the catalogue builds the base index schema and delegates retired ORM tables to D1", async () => {
     const catalogue = buildOrmCatalogue();
     const expected = expectedOrmModel();
     expect(Object.keys(expected.tables).length).toBe(13);
     expect(Object.keys(expected.indexes).length).toBe(14);
-    const { diff, report } = await runEqualityCheck(catalogue, expected);
-    expect(report).toBe(
-      "schema diff: no differences — the catalogue-built schema equals the expected schema",
+    const { diff } = await runEqualityCheck(catalogue, expected);
+    // #7298: all 13 ORM CREATE TABLE entries retired to D1; all 14 indexes remain.
+    expect([...diff.missingTables].sort()).toEqual(
+      Object.keys(expected.tables).sort(),
     );
-    expect(diff.missingTables).toEqual([]);
     expect(diff.extraTables).toEqual([]);
     expect(diff.missingIndexes).toEqual([]);
     expect(diff.extraIndexes).toEqual([]);
-    expect(diff.missingColumns).toEqual([]);
-    expect(diff.extraColumns).toEqual([]);
-    expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);
-    expect(diff.missingConstraints).toEqual([]);
-    expect(diff.extraConstraints).toEqual([]);
+    for (const table of Object.keys(expected.tables)) {
+      expect(ormTableSql(table)).toContain(`CREATE TABLE IF NOT EXISTS ${table}`);
+    }
   });
 
   it("ensureSharedTable / ensureSharedTables execute exactly the catalogue CREATEs", () => {
@@ -291,7 +290,8 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
     expect(new Set(catalogueCreates).size).toBe(13);
     for (const sql of catalogueCreates) {
       expect(
-        ORM_CATALOGUE_ENTRIES.some((e) => e.statement === sql),
+        ORM_CATALOGUE_ENTRIES.some((e) => e.statement === sql) ||
+          D1_CATALOGUE_ENTRIES.some((e) => e.statement === sql),
         sql.slice(0, 60),
       ).toBe(true);
     }
@@ -306,12 +306,14 @@ describe("ORM + index-schema catalogue — helpers delegate (#4282 P2a)", () => 
       q.trim().startsWith("ALTER TABLE"),
     );
     const masTradesCatalogue = alters.filter((q) =>
-      REMAINDER_CATALOGUE_ENTRIES.some((e) => e.statement === q),
+      q.includes("ALTER TABLE mas_trades"),
     );
     const inlineAlters = alters.filter(
       (q) =>
         !ORM_CATALOGUE_ENTRIES.some((e) => e.statement === q) &&
-        !REMAINDER_CATALOGUE_ENTRIES.some((e) => e.statement === q),
+        !REMAINDER_CATALOGUE_ENTRIES.some((e) => e.statement === q) &&
+        !q.includes("ALTER TABLE mas_trades") &&
+        !q.includes("ALTER TABLE mas_events"),
     );
     const masReportsInline = inlineAlters.filter((q) =>
       q.includes("ALTER TABLE mas_reports"),

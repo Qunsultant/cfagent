@@ -331,6 +331,7 @@ function tableHomePlanes(table: string): Set<string> {
     REMAINDER_CATALOGUE_ENTRIES,
   ]) {
     for (const entry of entries) {
+      if (entry.code.endsWith(".create_table_v1")) continue;
       if (entry.table === table && isCreateTable(entry)) {
         planes.add(entry.plane);
       }
@@ -347,11 +348,13 @@ function remainderLeg(entry: CatalogueEntry): RecreateLeg {
   // (tests/schema_equality_harness.ts tags the combined catalogue
   // through legOfEntry); they assign no execution leg.
   if (entry.plane === "d1" || entry.plane === "orm") return "d1";
-  if (entry.plane === "do") return "do";
+  if (entry.plane === "do") {
+    const planes = tableHomePlanes(entry.table);
+    if (planes.has("do")) return "do";
+    if (planes.has("d1")) return "d1";
+    return "do";
+  }
   if (entry.plane === "index") {
-    // The indexed table's home: the remainder's own creation first,
-    // then the DO copy, then the D1 copy. Both remainder index tables
-    // (mas_learnings, mas_reports) resolve to the DO leg this way.
     const planes = tableHomePlanes(entry.table);
     if (planes.has("do")) return "do";
     if (planes.has("d1") || planes.has("orm")) return "d1";
@@ -372,7 +375,12 @@ export function legOfEntry(
   // for the equality harness's phased-model key; it assigns no
   // execution leg.
   if (source === "d1" || source === "orm") return "d1";
-  if (source === "do") return "do";
+  if (source === "do") {
+    const planes = tableHomePlanes(entry.table);
+    if (planes.has("do")) return "do";
+    if (planes.has("d1")) return "d1";
+    return "do";
+  }
   return remainderLeg(entry);
 }
 
@@ -426,6 +434,11 @@ export function resolveRecreatePlan(): RecreatePlan {
   for (const entry of D1_CATALOGUE_ENTRIES) {
     tagged.push({ entry, leg: legOfEntry(entry, "d1") });
   }
+  // #7298 (Normalization S2): all 88 DO application tables have moved to
+  // D1 (migrations 0114 + 0115). legOfEntry routes DO_CATALOGUE_ENTRIES
+  // (39 indexes) and do-plane remainder ALTERs whose table is now D1-homed
+  // onto the "d1" leg so D1 gets all indexes and reconciliation columns
+  // while the retired DO leg holds 0 steps.
   for (const entry of DO_CATALOGUE_ENTRIES) {
     tagged.push({ entry, leg: legOfEntry(entry, "do") });
   }
@@ -433,15 +446,15 @@ export function resolveRecreatePlan(): RecreatePlan {
   // excluded from the recreate plan entirely — neither leg creates
   // an ORM table. The DOs manage their own tables via the existing
   // lazy ensureTables path; the recreate does not manage ORM tables.
-  // (The ORM catalogue still exists for the equality harness's
-  // combined model and for the DO-side ORM itself; only the plan
-  // drops it.)
+  // (The ORM catalogue still exists for legacy adapters and equality pins;
+  // only the plan drops it.)
   for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
-    // #7284 (owner correction): orm-plane remainder entries are
-    // excluded like the ORM catalogue itself, and an index-plane
-    // entry whose table is ORM-homed only (no D1 or DO creation)
-    // is excluded too — it must not land on either leg.
+    // #7284: orm-plane remainder entries and index entries whose table
+    // is ORM-homed only are excluded.
+    // #7298: frozen DO v1 copies (`create_table_v1`) are excluded once
+    // their tables live in D1 (migration 0046 already creates them).
     if (entry.plane === "orm") continue;
+    if (entry.code.endsWith(".create_table_v1")) continue;
     if (entry.plane === "index") {
       const planes = tableHomePlanes(entry.table);
       if (planes.has("orm") && !planes.has("do") && !planes.has("d1")) {

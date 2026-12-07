@@ -4337,3 +4337,17 @@ export const masStageClaims = sqliteTable("mas_stage_claims", {
   key: text("key").primaryKey(),
   claimedAt: text("claimed_at").notNull(),
 });
+
+export const masReports = sqliteTable("mas_reports", {
+  id: text("id").primaryKey(),
+  runId: text("run_id").notNull(),
+  title: text("title").notNull(),
+  source: text("source").notNull(),
+  summary: text("summary").notNull(),
+  body: text("body").notNull(),
+  createdAt: text("created_at").notNull(),
+  generationId: text("generation_id"),
+  userLogin: text("user_login"),
+  bodyR2Key: text("body_r2_key"),
+  fanoutOutcome: text("fanout_outcome"),
+});
