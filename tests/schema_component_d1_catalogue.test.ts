@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
   INITIAL_SCHEMA_SQL,
+  RECREATE_SEEDS_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
 } from "../src/data/migrations";
@@ -37,10 +38,12 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql and 0001_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
     const expectedSchemaCount = splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length;
-    const expectedSeedCount = splitSqlBreakpoints(SEEDS_SQL).length;
+    const expectedSeedCount =
+      splitSqlBreakpoints(SEEDS_SQL).length +
+      splitSqlBreakpoints(RECREATE_SEEDS_SQL).length;
     const expectedTotal = expectedSchemaCount + expectedSeedCount;
 
     expect(D1_CATALOGUE_ENTRIES.length).toBe(expectedTotal);
@@ -58,7 +61,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2] contiguously to DRIZZLE_MIGRATIONS with no orphan entries", () => {
+  it("maps migration versions [1, 2] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
@@ -71,18 +74,25 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
         allCodes.add(code);
       }
     }
-    const entryCodes = new Set(D1_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(allCodes).toEqual(entryCodes);
+    const runtimeCodes = new Set(
+      D1_CATALOGUE_ENTRIES.filter((e) => !e.code.includes(".recreate_")).map(
+        (e) => e.code,
+      ),
+    );
+    expect(allCodes).toEqual(runtimeCodes);
   });
 
-  it("seed entries match 0001_seeds.sql statements", () => {
+  it("seed entries match 0001_seeds.sql and recreate_seeds.sql statements", () => {
     const catalogue = buildD1Catalogue();
     const seedStatements = catalogue
       .byKind("seed")
       .map((entry) => entry.statement.trim().replace(/;+$/, ""))
       .sort();
     expect(seedStatements).toEqual(
-      splitSqlBreakpoints(SEEDS_SQL)
+      [
+        ...splitSqlBreakpoints(SEEDS_SQL),
+        ...splitSqlBreakpoints(RECREATE_SEEDS_SQL),
+      ]
         .map((s) => s.trim().replace(/;+$/, ""))
         .sort(),
     );

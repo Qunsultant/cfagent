@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Issue #7245 — reconciler idempotency & post-Drizzle compatibility (#7279).
+ * Issue #7245 — reconciler idempotency & post-Drizzle compatibility (#7279, #7296).
  */
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
@@ -52,18 +52,20 @@ class TestMigrationDb implements MigrationDb {
   }
 }
 
-describe("d1 referential-spine reconciler (#7245, #7279)", () => {
+describe("d1 referential-spine reconciler (#7245, #7279, #7296)", () => {
   it("fresh DB: converges via Drizzle externalized SQL and is idempotent on re-run", async () => {
     const db = new TestMigrationDb();
     const summary = await reconcileReferentialSpine(db);
     expect(summary.mastersCreated).toBeGreaterThanOrEqual(220);
     expect(summary.indexesCreated).toBeGreaterThanOrEqual(190);
+    expect(summary.emptyShellsDropped).toBe(0);
     expect(db.indexExists("job_run_records_identity_idx")).toBe(true);
     expect(await isReferentialSpineComplete(db)).toBe(true);
 
     const repeat = await reconcileReferentialSpine(db);
     expect(repeat.mastersCreated).toBe(0);
     expect(repeat.indexesCreated).toBe(0);
+    expect(repeat.emptyShellsDropped).toBe(0);
     expect(repeat.alreadyComplete).toBeGreaterThanOrEqual(400);
     expect(await migrateD1Database(db)).toEqual([]);
   });

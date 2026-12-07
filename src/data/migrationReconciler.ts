@@ -16,6 +16,8 @@ export interface ReferentialSpineReconcileSummary {
   copiesRun: number;
   legacyDropped: number;
   indexesCreated: number;
+  /** #7296 — preserved on the post-Drizzle summary contract (always 0 under consolidated DDL). */
+  emptyShellsDropped: number;
   alreadyComplete: number;
 }
 
@@ -32,6 +34,7 @@ export async function reconcileReferentialSpine(
     copiesRun: 0,
     legacyDropped: 0,
     indexesCreated: applied.length > 0 ? indexCount : 0,
+    emptyShellsDropped: 0,
     alreadyComplete: applied.length === 0 ? tableCount + indexCount : 0,
   };
 }
@@ -41,7 +44,6 @@ export async function isReferentialSpineComplete(
   db: MigrationDb,
 ): Promise<boolean> {
   const rows = await db.all<{ type: string; name: string }>(
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     (await import("drizzle-orm")).sql`SELECT type, name FROM sqlite_master WHERE type IN ('table', 'index')`,
   );
   const tables = new Set(
