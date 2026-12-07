@@ -185,6 +185,11 @@ export interface ETradeCaptureDeps {
    * nor sql is present, so a deps object reaching the legacy
    * branches without sql is a hand-built error, refused by name
    * there rather than silently dropping the capture.
+   *
+   * @deprecated #7316: the DO sql handle is deprecated — no feed
+   * factory passes it; the D1 capture port is the only row path.
+   * Superseded by capturePort. The shared legacy recordCapture(sql)
+   * flow's remaining live consumer is goalGather.
    */
   sql?: SqlStorage;
   blobStorage: CaptureBlobStorage;
