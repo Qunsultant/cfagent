@@ -15,7 +15,8 @@ import {
   createStockCopilotControlPort,
   createStockCopilotPositionPort,
 } from "../src/data/createStockCopilotStorePorts";
-import { SqlIndexListStore } from "../src/data/doSqliteIndexListAdapter";
+import { createD1IndexListStore } from "../src/data/d1IndexListAdapter";
+import { MockD1Database } from "./mock-d1";
 import type { IndexMember } from "../src/trading";
 import type { Env } from "../src/types";
 
@@ -39,7 +40,11 @@ function members(count: number): IndexMember[] {
   }));
 }
 
-function deps(sql: SqliteTestStorage, universeSetting: string, withSql = true) {
+function deps(
+  sql: SqliteTestStorage,
+  universeSetting: string,
+  d1?: MockD1Database,
+) {
   const positionPort = createStockCopilotPositionPort(sql as never);
   const activityPort = createStockCopilotActivityPort(sql as never);
   const controlPort = createStockCopilotControlPort(sql as never);
@@ -47,7 +52,7 @@ function deps(sql: SqliteTestStorage, universeSetting: string, withSql = true) {
   activityPort.ensureSchema?.();
   controlPort.ensureSchema?.();
   return {
-    env: {} as unknown as Env,
+    env: (d1 ? { AGENT_DB: d1 } : {}) as unknown as Env,
     userLogin: "owner@example.com",
     readSettingRaw: (key: string) =>
       key === "stock_copilot:universe" ? universeSetting : null,
@@ -55,15 +60,16 @@ function deps(sql: SqliteTestStorage, universeSetting: string, withSql = true) {
     activityPort,
     controlPort,
     commercial: null,
-    ...(withSql ? { sql } : {}),
+    sql,
   };
 }
 
 describe("Issue #4027 — introspection universe parity", () => {
   it("reports the stored index membership with its snapshot date", async () => {
     const sql = new SqliteTestStorage();
+    const d1 = new MockD1Database();
     const snapshotDate = new Date().toISOString().slice(0, 10);
-    await new SqlIndexListStore(sql as never).store({
+    await createD1IndexListStore(d1 as never).store({
       index: "nasdaq100",
       snapshotDate,
       symbols: members(100),
@@ -72,7 +78,7 @@ describe("Issue #4027 — introspection universe parity", () => {
       derivedFromHoldings: false,
     });
 
-    const result = await introspectStockCopilot(deps(sql, "NASDAQ100"));
+    const result = await introspectStockCopilot(deps(sql, "NASDAQ100", d1));
 
     expect(result.configuration.universeSource).toBe("stored-index");
     expect(result.configuration.universePreset).toBe("NASDAQ100");
@@ -83,7 +89,8 @@ describe("Issue #4027 — introspection universe parity", () => {
 
   it("names the labelled fallback when no stored list exists", async () => {
     const sql = new SqliteTestStorage();
-    const result = await introspectStockCopilot(deps(sql, "SP500"));
+    const d1 = new MockD1Database();
+    const result = await introspectStockCopilot(deps(sql, "SP500", d1));
 
     expect(result.configuration.universeSource).toBe("preset-fallback");
     expect(result.configuration.universePreset).toBe("SP500");
@@ -91,9 +98,9 @@ describe("Issue #4027 — introspection universe parity", () => {
     expect(result.configuration.universeFallbackReason).toMatch(/no stored index list/i);
   });
 
-  it("keeps the sync preset read when no SQL is supplied", async () => {
+  it("keeps the sync preset read when no AGENT_DB is supplied", async () => {
     const sql = new SqliteTestStorage();
-    const result = await introspectStockCopilot(deps(sql, "NASDAQ100", false));
+    const result = await introspectStockCopilot(deps(sql, "NASDAQ100"));
 
     expect(result.configuration.universeSource).toBeUndefined();
     expect(result.configuration.universePreset).toBe("NASDAQ100");

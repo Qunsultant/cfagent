@@ -103,7 +103,6 @@ function makeStores(): Array<{ name: string; store: IndexListStore }> {
   const idFactory = () => `id-${++seq}`;
   return [
     { name: "in-memory", store: new InMemoryIndexListStore({ idFactory }) },
-    { name: "do-sqlite", store: new SqlIndexListStore(makeSqlExecutor(), { idFactory }) },
     { name: "d1", store: new D1IndexListStore(createD1IndexListDb(new MockD1Database() as never), { idFactory }) },
   ];
 }
@@ -156,9 +155,7 @@ describe("index-list store conformance (#1980)", () => {
     it(`${name}: keep-per-index prune keeps only the newest rows`, async () => {
       const small = name === "in-memory"
         ? new InMemoryIndexListStore({ keepPerIndex: 2 })
-        : name === "do-sqlite"
-          ? new SqlIndexListStore(makeSqlExecutor(), { keepPerIndex: 2 })
-          : new D1IndexListStore(createD1IndexListDb(new MockD1Database() as never), { keepPerIndex: 2 });
+        : new D1IndexListStore(createD1IndexListDb(new MockD1Database() as never), { keepPerIndex: 2 });
       for (let i = 1; i <= 4; i++) {
         await small.store({
           index: "sp500",
@@ -174,6 +171,20 @@ describe("index-list store conformance (#1980)", () => {
       expect(latest?.snapshotDate).toBe("2026-11-04");
     });
   }
+
+  it("the retired DO adapter fails explicitly instead of writing DO SQLite", async () => {
+    const store = new SqlIndexListStore(makeSqlExecutor());
+    await expect(
+      store.store({
+        index: "dow",
+        snapshotDate: "2026-11-02",
+        symbols: [{ symbol: "AAPL" }],
+        source: "wikipedia",
+        sourceLabel: "Wikipedia",
+        derivedFromHoldings: false,
+      }),
+    ).rejects.toThrow(/retired.*D1 IndexListStore/i);
+  });
 });
 
 describe("index-list producer honesty (#1980)", () => {

@@ -42,7 +42,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createOptionsDiscoveryPorts,
   buildOptionsDiscoveryPorts,
-  ivHistoryD1Enabled,
 } from "../src/data/createOptionsDiscoveryPorts";
 import {
   registerTransactionRunner,
@@ -616,7 +615,6 @@ function ivSuite(label: string, makeStore: () => Promise<IvHistoryStore> | IvHis
   });
 }
 
-ivSuite("DO adapter", () => new SqlIvHistoryStore(new SqliteTestStorage() as never));
 ivSuite("in-memory adapter", () => new InMemoryIvHistoryStore());
 ivSuite("D1 adapter", async () => {
   const mock = new MockD1Database();
@@ -626,51 +624,38 @@ ivSuite("D1 adapter", async () => {
 });
 
 describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
-  // §7 PIN INVERSIONS — the #2337 cutover slice executes the
-  // R-2 ruling recorded on the issue. Step 2 pinned "the flag
-  // defaults OFF / the builder defaults to DO" because the
-  // cutover waited on that ruling; the ruling accepts a
-  // warming-up restart (D1 starts empty, no backfill, the
-  // DO-side series are abandoned), so the pins below now state
-  // the post-cutover contract. Each inverted assertion is
-  // marked INVERTED; assertions whose expectation survived the
-  // cutover are unmarked.
-  it("the env flag is a rollback lever: D1 selected unless explicitly \"false\"", () => {
-    // INVERTED (step 2: "the env flag defaults OFF" — an unset
-    // flag meant DO; post-cutover an unset flag means D1).
-    expect(ivHistoryD1Enabled({})).toBe(true);
-    expect(ivHistoryD1Enabled({ IV_HISTORY_D1_ENABLED: "false" })).toBe(false);
-    expect(ivHistoryD1Enabled({ IV_HISTORY_D1_ENABLED: "true" })).toBe(true);
+  it("the retired DO adapter fails explicitly instead of touching DO SQLite", async () => {
+    const store = new SqlIvHistoryStore(new SqliteTestStorage() as never);
+    await expect(store.listSymbols()).rejects.toThrow(/retired.*D1 IvHistoryStore/i);
   });
 
-  it("the sync composition root composes the DO adapter unconditionally", () => {
+  it("the sync composition root fails closed without a D1 binding", async () => {
     const storage = new SqliteTestStorage();
     const ports = createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never });
-    expect(ports.ivHistory).toBeInstanceOf(SqlIvHistoryStore);
+    await expect(ports.ivHistory.listSymbols()).rejects.toThrow(
+      "IV history requires the D1 AGENT_DB binding",
+    );
   });
 
-  it("the env builder defaults to D1 when AGENT_DB is bound; \"false\" or an absent binding keeps DO", async () => {
+  it("the env builder selects the D1 adapter whenever AGENT_DB is bound and never falls back to DO", async () => {
     const storage = new SqliteTestStorage();
-    // INVERTED (step 2: unflagged + bound composed DO; the
-    // post-cutover default for a bound environment is D1).
     const unflagged = await buildOptionsDiscoveryPorts(
       { AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },
     );
     expect(unflagged.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    // NEW with the cutover: the rollback lever at the builder
-    // level — an explicit "false" is honoured even when the
-    // binding is present.
-    const optedOut = await buildOptionsDiscoveryPorts(
+    const retiredFlag = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "false", AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },
     );
-    expect(optedOut.ivHistory).toBeInstanceOf(SqlIvHistoryStore);
+    expect(retiredFlag.ivHistory).toBeInstanceOf(D1IvHistoryStore);
     const flaggedNoDb = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never, storage: storage as never },
     );
-    expect(flaggedNoDb.ivHistory).toBeInstanceOf(SqlIvHistoryStore);
+    await expect(flaggedNoDb.ivHistory.listSymbols()).rejects.toThrow(
+      "IV history requires the D1 AGENT_DB binding",
+    );
     const flagged = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true", AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },
@@ -723,10 +708,6 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
       .prepare("SELECT symbol, date, atm_iv FROM agent_iv_history")
       .all() as Array<{ symbol: string; date: string; atm_iv: number }>;
     expect(rows).toEqual([{ symbol: "AAPL", date: "2026-10-22", atm_iv: 0.3 }]);
-    // The DO store the sync root would have composed stays
-    // empty: no dual-write, no silent shadow copy.
-    const doStore = new SqlIvHistoryStore(doStorage as never);
-    expect(await doStore.listSeries("AAPL")).toEqual([]);
     // And the composed read sees the freshly collected day,
     // still honestly flagged warming-up (1 < 60 observations).
     const entry = await getIvHistoryEntry(ports.ivHistory, "AAPL");

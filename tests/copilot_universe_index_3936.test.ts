@@ -25,7 +25,8 @@ import {
   resolveCopilotUniverseFull,
 } from "../src/services/stockCopilotConfiguration";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { SqlIndexListStore } from "../src/data/doSqliteIndexListAdapter";
+import { createD1IndexListStore } from "../src/data/d1IndexListAdapter";
+import { MockD1Database } from "./mock-d1";
 import {
   controlStockCopilotViaDoor,
   getStockCopilotStatusViaDoor,
@@ -233,7 +234,8 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
 
   it("the status surface reports the resolution the cycle runs", async () => {
     const sql = new SqliteTestStorage();
-    const listStore = new SqlIndexListStore(sql as never);
+    const d1 = new MockD1Database();
+    const listStore = createD1IndexListStore(d1 as never);
     const snapshotDate = daysAgoIso(0);
     await listStore.store({
       index: "sp500",
@@ -248,7 +250,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       ["stock_copilot:universe", "SP500"],
     ]);
     const ctx = {
-      env: { STOCK_COPILOT_PAPER_ENABLED: "true" } as unknown as Env,
+      env: { STOCK_COPILOT_PAPER_ENABLED: "true", AGENT_DB: d1 } as unknown as Env,
       sql: sql as never,
       readSettingRaw: (key: string) => settings.get(key) ?? null,
       writeSetting: (key: string, value: string) => {
@@ -273,7 +275,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
     const sql = new SqliteTestStorage();
     const settings = new Map<string, string>([["stock_copilot:universe", "DOW"]]);
     const ctx = {
-      env: { STOCK_COPILOT_PAPER_ENABLED: "true" } as unknown as Env,
+      env: { STOCK_COPILOT_PAPER_ENABLED: "true", AGENT_DB: new MockD1Database() } as unknown as Env,
       sql: sql as never,
       readSettingRaw: (key: string) => settings.get(key) ?? null,
       writeSetting: (key: string, value: string) => {

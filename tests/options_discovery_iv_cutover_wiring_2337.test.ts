@@ -45,7 +45,6 @@ import { handleOptionsIvHistory } from "../src/server/routes/handlers/etradeOpti
 import {
   buildOptionsDiscoveryPorts,
 } from "../src/data/createOptionsDiscoveryPorts";
-import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import {
   createD1IvHistoryDb,
   D1IvHistoryStore,
@@ -161,10 +160,6 @@ function ivFixture(date: string, atmIv: number): never {
   } as never;
 }
 
-async function seedDoStore(storage: SqliteTestStorage, date: string, atmIv: number): Promise<void> {
-  await new SqlIvHistoryStore(storage as never).record(ivFixture(date, atmIv));
-}
-
 async function seedD1Store(mock: MockD1Database, date: string, atmIv: number): Promise<void> {
   const db = createD1IvHistoryDb(mock as never);
   await ensureIvHistorySchema(db);
@@ -188,9 +183,8 @@ const IV_HISTORY_URL = new URL("https://agent.test/etrade/options/iv-history?sym
 /* ------------------------------------------------------------------ */
 
 describe("#2337 cutover wiring — the iv-history read handler", () => {
-  it("cold D1 reports the warming-up state; the abandoned DO series is invisible", async () => {
+  it("cold D1 reports the warming-up state", async () => {
     const doStorage = new SqliteTestStorage();
-    await seedDoStore(doStorage, "2026-10-20", 0.55);
     const res = await handleOptionsIvHistory(
       IV_HISTORY_URL,
       routeCtx({ AGENT_DB: new MockD1Database() }),
@@ -209,9 +203,8 @@ describe("#2337 cutover wiring — the iv-history read handler", () => {
     expect(body.latest).toBeNull();
   });
 
-  it("a row held only in D1 serves; the DO row for the same day does not", async () => {
+  it("a row held in D1 serves from AGENT_DB", async () => {
     const doStorage = new SqliteTestStorage();
-    await seedDoStore(doStorage, "2026-10-20", 0.55);
     const mock = new MockD1Database();
     await seedD1Store(mock, "2026-10-20", 0.3);
     const res = await handleOptionsIvHistory(
@@ -228,9 +221,8 @@ describe("#2337 cutover wiring — the iv-history read handler", () => {
     expect(body.latest?.atmIv).toBe(0.3);
   });
 
-  it("the rollback lever end to end: flag \"false\" serves the DO row, D1 invisible", async () => {
+  it("the retired rollback flag cannot route reads away from D1", async () => {
     const doStorage = new SqliteTestStorage();
-    await seedDoStore(doStorage, "2026-10-20", 0.55);
     const mock = new MockD1Database();
     await seedD1Store(mock, "2026-10-20", 0.3);
     const res = await handleOptionsIvHistory(
@@ -244,7 +236,7 @@ describe("#2337 cutover wiring — the iv-history read handler", () => {
       latest: { atmIv: number } | null;
     };
     expect(body.observations).toBe(1);
-    expect(body.latest?.atmIv).toBe(0.55);
+    expect(body.latest?.atmIv).toBe(0.3);
   });
 });
 

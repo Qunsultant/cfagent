@@ -805,10 +805,11 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
 
   it("the cycle host runs the stored 100-member universe and audits its provenance", async () => {
     const sql = new SqliteTestStorage();
-    const { SqlIndexListStore } = await import(
-      "../src/data/doSqliteIndexListAdapter"
+    const d1 = new MockD1Database();
+    const { createD1IndexListStore } = await import(
+      "../src/data/d1IndexListAdapter"
     );
-    const listStore = new SqlIndexListStore(sql as any);
+    const listStore = createD1IndexListStore(d1 as any);
     await listStore.store({
       index: "nasdaq100",
       snapshotDate: daysAgoIso(0),
@@ -828,7 +829,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
         STOCK_COPILOT_PAPER_ENABLED: "1",
         STOCK_COPILOT_AROUND_THE_CLOCK: "true",
         // Issue #6101 — the firing records its ledger row in D1.
-        AGENT_DB: new MockD1Database(),
+        AGENT_DB: d1,
       } as any,
       agentCtx: { storage: { sql: sql as any } } as any,
       getScreenerExecutionContext: async () => ({

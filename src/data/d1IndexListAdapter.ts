@@ -39,6 +39,17 @@ export function createD1IndexListDb(d1: D1Database): IndexListD1Db {
   });
 }
 
+/** Build a D1IndexListStore from an AGENT_DB binding (throws when unbound). */
+export function createD1IndexListStore(
+  d1: D1Database | undefined,
+  options?: IndexListStoreOptions,
+): D1IndexListStore {
+  if (!d1) {
+    throw new Error("AGENT_DB is required for index-list storage");
+  }
+  return new D1IndexListStore(createD1IndexListDb(d1), options);
+}
+
 const CREATE_TABLE_SQL = d1TableSql("mas_index_lists");
 
 interface IndexListRow {
