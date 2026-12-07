@@ -28,10 +28,8 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
-import {
-  ALL_MIGRATIONS,
-  MIGRATION_0017_INTELLIGENCE_SUBSTRATE,
-} from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
   agentConformanceCells,
   agentFleetRegistry,
@@ -620,13 +618,10 @@ describe("#2288 substrate — composition roots", () => {
 });
 
 describe("#2288 substrate — migration registration + parity + structure", () => {
-  it("migration 0017 is registered exactly once; the 14 gap is preserved (gate G-3)", () => {
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
+  it("Drizzle externalized migrations are registered once without duplicate versions", () => {
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toContain(17);
-    expect(versions).toContain(13); // claimed by #2306 (subscription Stripe ids, #2198)
-    expect(versions).toContain(14); // claimed by #2296 (billing, #2202)
-    expect(MIGRATION_0017_INTELLIGENCE_SUBSTRATE.version).toBe(17);
+    expect(versions).toEqual([1, 2]);
   });
 
   it("migration DDL and Drizzle schema agree on columns for all six tables", () => {
@@ -644,10 +639,9 @@ describe("#2288 substrate — migration registration + parity + structure", () =
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = MIGRATION_0017_INTELLIGENCE_SUBSTRATE.sql
-        .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-        .split(");")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+      const ddlColumns = [
+        ...externalTableSql(table).matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+      ].map((m) => m[1]);
       expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     }
   });

@@ -44,7 +44,7 @@ import { join } from "node:path";
  */
 
 const ROOT = process.cwd();
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+const read = (p: string) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
 
 /** Strip line + block comments so a prose mention of a pattern never counts as the pattern. */
 function stripComments(src: string): string {
@@ -151,12 +151,11 @@ describe("stockscr #7146 pins", () => {
     expect(dispatch).not.toContain('"/api/trading",');
   });
 
-  it("Gap 4b — the confirmations store lives on D1 (migration 0110) and the reads use it", () => {
-    expect(read("src/data/migrationRunner.ts")).toContain("MIGRATION_0110_REPORT_CONFIRMATIONS");
-    expect(read("src/data/migrationRunner.ts")).toContain("MIGRATION_0110_REPORT_CONFIRMATIONS,");
-    expect(read("src/data/schemaComponent/d1Catalogue.ts")).toContain(
-      "schema.d1.mas_report_confirmations.create_table",
+  it("Gap 4b — the confirmations store lives on D1 (Drizzle schema) and the reads use it", () => {
+    expect(read("src/data/migrations/0000_initial_schema.sql")).toContain(
+      "mas_report_confirmations",
     );
+    expect(read("src/data/drizzleSchema.ts")).toContain("mas_report_confirmations");
     expect(read("src/data/drizzleSchema.ts")).toContain("agentReportConfirmations");
     expect(existsSync(join(ROOT, "src/data/d1ReportConfirmationAdapter.ts"))).toBe(true);
     expect(existsSync(join(ROOT, "src/data/createReportConfirmationPorts.ts"))).toBe(true);

@@ -23,6 +23,7 @@ import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { externalDropTableSql } from "./externalDdl";
 import { Repository } from "./ormRepositoryCore";
 import type { jobEnrichedDatasets } from "./drizzleSchema";
 import {
@@ -72,7 +73,7 @@ export const ENRICHED_DATASET_SCHEMA_MIGRATION: DoSchemaMigration = {
   version: 1,
   name: "0001_job_enriched_datasets",
   up: [ENRICHED_DATASETS_DDL, ENRICHED_DATASETS_INDEX_DDL],
-  down: [`DROP TABLE IF EXISTS ${ENRICHED_DATASETS_TABLE}`],
+  down: [externalDropTableSql(ENRICHED_DATASETS_TABLE)],
 };
 
 /** The DO migration-framework store name for this family. */

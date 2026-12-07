@@ -191,13 +191,11 @@ describe("tenant auto-refresh setting (#2481)", () => {
     }
   });
 
-  it("migration 0026 adds the auto-refresh columns to the tenant settings table", async () => {
-    const { MIGRATION_0026_TENANT_AUTO_REFRESH } = await import(
-      "../src/data/migrationRunner"
-    );
-    expect(MIGRATION_0026_TENANT_AUTO_REFRESH.version).toBe(26);
-    expect(MIGRATION_0026_TENANT_AUTO_REFRESH.sql).toContain("auto_refresh_enabled");
-    expect(MIGRATION_0026_TENANT_AUTO_REFRESH.sql).toContain("auto_refresh_interval_s");
+  it("externalized D1 DDL includes the auto-refresh columns on the tenant settings table", async () => {
+    const { externalTableSql } = await import("../src/data/externalDdl");
+    const ddl = externalTableSql("agent_tenant_settings");
+    expect(ddl).toContain("auto_refresh_enabled");
+    expect(ddl).toContain("auto_refresh_interval_s");
   });
 });
 

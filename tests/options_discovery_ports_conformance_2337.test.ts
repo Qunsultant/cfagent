@@ -88,11 +88,8 @@ import type {
 import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
 import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter";
 import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
-import {
-  ALL_MIGRATIONS,
-  MIGRATION_0020_IV_HISTORY,
-  MIGRATION_0045_IV_HISTORY_BROKER,
-} from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { agentIvHistory } from "../src/data/drizzleSchema";
 import type { StrategyProfileSpec } from "../src/trading/options/strategyProfile";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";
@@ -955,35 +952,23 @@ describe("conformance feedSnapshots — keep-per-symbol prune (both adapters)", 
 /* ------------------------------------------------------------------ */
 
 describe("#2337 structural pins", () => {
-  it("migration 0020 is registered exactly once; the 14 gap remains (gate G-3)", () => {
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
+  it("Drizzle externalized migrations are registered in order without duplicate versions", () => {
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions.filter((v) => v === 20)).toHaveLength(1);
-    expect(versions).toContain(14); // claimed by #2296 (billing, #2202)
-    expect(MIGRATION_0020_IV_HISTORY.version).toBe(20);
+    expect(versions).toEqual([1, 2]);
   });
 
-  it("migration 0020 DDL and the Drizzle schema agree on columns", () => {
+  it("externalized DDL and the Drizzle schema agree on columns", () => {
     const rawColumns = getTableConfig(agentIvHistory).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const block = MIGRATION_0020_IV_HISTORY.sql
-      .split("CREATE TABLE IF NOT EXISTS agent_iv_history (")[1]
-      .split(");")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)]
-      .map((m) => m[1])
-      .filter((name) => name !== "PRIMARY");
-    // Issue #3326: provenance is added by migration 0045, not by editing 0020
-    // (which is already applied everywhere). The pin therefore compares the
-    // schema against 0020 + every later ALTER of this table — still one DDL
-    // authority per statement, and no drift between mapping and DDL.
-    const alteredColumns = [MIGRATION_0045_IV_HISTORY_BROKER.sql]
-      .flatMap((statement) => [...statement.matchAll(/ADD COLUMN (\w+)/g)].map((m) => m[1]));
-    expect(ddlColumns.sort()).toEqual(schemaColumns.filter((c) => !alteredColumns.includes(c)).sort());
-    expect(alteredColumns.every((c) => schemaColumns.includes(c))).toBe(true);
+    const ddlColumns = [
+      ...externalTableSql("agent_iv_history").matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+    ].map((m) => m[1]);
+    expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
   });
 
   it("port modules import no store client (types only across the boundary)", () => {

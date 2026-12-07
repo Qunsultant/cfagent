@@ -27,8 +27,8 @@ describe("#5038 tenant isolation boundaries", () => {
 
   it("G-6: mas_events remains DO-instance-scoped with tamper-chain columns", () => {
     const eventsTableSql = ormTableSql("mas_events");
-    expect(eventsTableSql).toContain("CREATE TABLE IF NOT EXISTS mas_events");
-    expect(eventsTableSql).toContain("session_id TEXT NOT NULL");
+    expect(eventsTableSql).toMatch(/CREATE TABLE IF NOT EXISTS `?mas_events`?/i);
+    expect(eventsTableSql).toMatch(/`?session_id`?\s+text NOT NULL/i);
     expect(ormAuditChainAlterSql("record_hash")).toContain("ALTER TABLE mas_events");
   });
 

@@ -25,6 +25,7 @@ import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { externalDropTableSql } from "./externalDdl";
 import { Repository } from "./ormRepositoryCore";
 import type { jobGeneratedDatasets } from "./drizzleSchema";
 import {
@@ -75,7 +76,7 @@ export const GENERATED_DATASET_SCHEMA_MIGRATION: DoSchemaMigration = {
   version: 1,
   name: "0001_job_generated_datasets",
   up: [GENERATED_DATASETS_DDL, GENERATED_DATASETS_INDEX_DDL],
-  down: [`DROP TABLE IF EXISTS ${GENERATED_DATASETS_TABLE}`],
+  down: [externalDropTableSql(GENERATED_DATASETS_TABLE)],
 };
 
 /** The DO migration-framework store name for this family. */

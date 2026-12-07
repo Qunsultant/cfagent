@@ -104,16 +104,11 @@ import {
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import {
-  ALL_MIGRATIONS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0047_JOB_RUN_RECORDS,
-  MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-  MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-  MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-  MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-  MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { accountBindingAuditFields } from "../src/services/accountBindings";
 import {
   isEmptyBindingFilter,
@@ -356,25 +351,14 @@ describe("builder + normalizer (#5102)", () => {
 });
 
 describe("migration 0084 + adapters (#5102)", () => {
-  it("0084 is registered, versioned 84, and carries the four ALTERs + the binding index", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0084_JOB_RUN_RECORDS_BINDING);
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.version).toBe(84);
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.name).toBe(
-      "0084_job_run_records_binding",
-    );
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.sql).toContain(
-      "ALTER TABLE job_run_records ADD COLUMN account_type TEXT",
-    );
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.sql).toContain(
-      "ALTER TABLE job_run_records ADD COLUMN account_id TEXT",
-    );
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.sql).toContain(
-      "ALTER TABLE job_run_records ADD COLUMN binding_scope TEXT",
-    );
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.sql).toContain(
-      "ALTER TABLE job_run_records ADD COLUMN binding_source TEXT",
-    );
-    expect(MIGRATION_0084_JOB_RUN_RECORDS_BINDING.sql).toContain(
+  it("externalized DDL declares all four binding columns + the binding index on job_run_records", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const ddl = externalTableSql("job_run_records");
+    expect(ddl).toContain("`account_type`");
+    expect(ddl).toContain("`account_id`");
+    expect(ddl).toContain("`binding_scope`");
+    expect(ddl).toContain("`binding_source`");
+    expect(externalIndexSql("job_run_records_binding_idx")).toContain(
       "job_run_records_binding_idx",
     );
   });
@@ -383,17 +367,11 @@ describe("migration 0084 + adapters (#5102)", () => {
     const mock = new MockD1Database();
     const db = createD1JobRunRecordDb(mock as never);
     // The pre-F5 database: everything up to 0081, no binding columns.
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0047_JOB_RUN_RECORDS,
-      MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-      MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-      MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-      MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     // A legacy row, written with only the pre-F5 columns.
     mock.sqlite
       .prepare(
-        "INSERT INTO job_run_records (system, job_id, operation, started, finished, outcome, triggered_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO job_run_records (system, job_id, operation, started, finished, outcome, triggered_by, tenant_id, platform_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         "orchestrator-schedule",
@@ -403,11 +381,11 @@ describe("migration 0084 + adapters (#5102)", () => {
         "2026-11-03T00:00:01.000Z",
         "success",
         "scheduled",
+        "primary",
+        "cfagent",
       );
     // Now 0084 lands on the live table.
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     const store = new D1JobRunRecordStore(db);
     const runs = await store.listRecent(10);
     expect(runs).toHaveLength(1);
@@ -417,9 +395,7 @@ describe("migration 0084 + adapters (#5102)", () => {
     expect(runs[0].bindingScope).toBeNull();
     expect(runs[0].bindingSource).toBeNull();
     // Applying 0084 again is a no-op (idempotent ensure).
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     expect((await store.listRecent(10))).toHaveLength(1);
   });
 

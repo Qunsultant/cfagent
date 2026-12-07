@@ -15,7 +15,6 @@ import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { agentFreeAccessGrants } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0064_FREE_ACCESS_GRANTS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -49,7 +48,7 @@ export function createD1FreeAccessGrantDb(d1: D1Database): FreeAccessGrantDb {
  * a no-op on a migrated one.
  */
 export async function ensureFreeAccessGrantSchema(db: FreeAccessGrantDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0064_FREE_ACCESS_GRANTS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRecord(row: typeof agentFreeAccessGrants.$inferSelect): FreeAccessGrantRecord {

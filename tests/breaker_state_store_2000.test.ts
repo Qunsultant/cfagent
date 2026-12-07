@@ -11,7 +11,10 @@ import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { createD1BreakerStateStoreDb, D1BreakerStateStoreAdapter, ensureBreakerStateSchema } from "../src/data/d1BreakerStateStoreAdapter";
 import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
-import { applyMigrations, MIGRATION_0034_BREAKER_STATE, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import type { BreakerPersistedState, BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 1). */
@@ -152,8 +155,8 @@ describe("breaker state store port contract (#2000 slice 2)", () => {
   it("migration 0034 applies via the shared runner and is last", async () => {
     const mock = new MockD1Database();
     const db = createD1BreakerStateStoreDb(mock as unknown as D1Database);
-    const applied = await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0034_BREAKER_STATE]);
-    expect(applied).toContain(34);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
+    expect(applied).toEqual([1, 2]);
     const store = new D1BreakerStateStoreAdapter(db);
     await store.save(row("yahoo"));
     expect((await store.load("yahoo"))?.transitionSeq).toBe(4);

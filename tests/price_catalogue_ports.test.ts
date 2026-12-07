@@ -41,14 +41,8 @@ import {
 } from "../src/data/d1PriceCatalogueAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 import { createPriceCatalogueAdapter } from "../src/data/createPriceCataloguePorts";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -138,15 +132,7 @@ async function emptyAdapters(): Promise<Array<{ name: string; catalogue: PriceCa
   // current schema — 0011 + the #2547 approval columns of 0027 +
   // the #3289 version columns of 0058, with 0058's prerequisites)
   // but holds no rows.
-  await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-  ]);
+  await applyMigrations(db as unknown as MigrationDb);
   return [
     { name: "in-memory", catalogue: new InMemoryPriceCatalogueAdapter({}) },
     { name: "drizzle", catalogue: new D1PriceCatalogueAdapter(db) },
@@ -515,13 +501,9 @@ describe("price catalogue structural pins (#2185, ADR 0002 R1)", () => {
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
       : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
-    // Issue #3289: migration 0058 REBUILDS the catalogue (the
-    // family PK cannot hold versions) — the DDL authority is the
-    // 0058 CREATE TABLE block, not the 0011 CREATE + 0027 ALTERs.
-    const block = MIGRATION_0058_PRODUCT_VERSIONS.sql.split(
-      "CREATE TABLE agent_price_catalogue (",
-    )[1].split(");")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+    const ddlColumns = [
+      ...externalTableSql("agent_price_catalogue").matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+    ].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
   });
 });

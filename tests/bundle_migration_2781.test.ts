@@ -11,11 +11,11 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableName, isTable } from "drizzle-orm";
 import {
-  MIGRATION_0053_PRODUCT_BUNDLES,
-  ALL_MIGRATIONS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
 import { createD1ProductBundleDb } from "../src/data/d1ProductBundleAdapter";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 
@@ -59,23 +59,21 @@ class MockD1Database {
 }
 
 describe("migration 0053 — commercial product bundles (#2781)", () => {
-  it("is registered in ALL_MIGRATIONS (position-independent containment, never 'latest')", () => {
-    const found = ALL_MIGRATIONS.filter((m) => m.version === 53);
-    expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("0053_product_bundles");
-    expect(found[0].sql).toContain("agent_product_bundles");
-    expect(found[0].sql).toContain("agent_bundle_purchases");
-    expect(found[0].sql).toContain("agent_bundle_entitlements");
-    expect(found[0].sql).toContain("approval_status");
-    expect(found[0].sql).toContain("approved_by");
-    expect(found[0].sql).toContain("approved_at_ms");
-    expect(found[0].sql).toContain("provider_subscription_id");
+  it("defines the commercial product bundle tables in externalized DDL", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_product_bundles");
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_purchases");
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_entitlements");
+    expect(INITIAL_SCHEMA_SQL).toContain("approval_status");
+    expect(INITIAL_SCHEMA_SQL).toContain("approved_by");
+    expect(INITIAL_SCHEMA_SQL).toContain("approved_at_ms");
+    expect(INITIAL_SCHEMA_SQL).toContain("provider_subscription_id");
   });
 
   it("creates the three bundle tables on a fresh database, and seeds nothing", async () => {
     const mock = new MockD1Database();
     const db = createD1ProductBundleDb(mock as unknown as D1Database);
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0053_PRODUCT_BUNDLES]);
+    await applyMigrations(db as unknown as MigrationDb);
     for (const table of ["agent_product_bundles", "agent_bundle_purchases", "agent_bundle_entitlements"]) {
       const columns = mock.sqlite.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
       expect(columns.length).toBeGreaterThan(0);

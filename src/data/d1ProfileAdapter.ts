@@ -41,9 +41,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0050_USER_PROFILES,
-  MIGRATION_0068_USER_PROFILE_EMAIL,
-  MIGRATION_0088_IDP_ATTRIBUTES_PROFILE,
   type MigrationDb,
 } from "./migrationRunner";
 import type {
@@ -86,11 +83,7 @@ export function createD1ProfileDb(d1: D1Database): ProfileDb {
  * overwrites a stored profile.
  */
 export async function ensureUserProfileSchema(db: ProfileDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0050_USER_PROFILES,
-    MIGRATION_0068_USER_PROFILE_EMAIL,
-    MIGRATION_0088_IDP_ATTRIBUTES_PROFILE,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 const PROFILE_FIELDS = ["displayName", "phone", "email"] as const;

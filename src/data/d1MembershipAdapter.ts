@@ -54,7 +54,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0101_IAAA_MEMBERSHIPS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -85,9 +84,7 @@ export function createD1MembershipDb(d1: D1Database): IaaaMembershipsDb {
 export async function ensureIaaaMembershipsSchema(
   db: IaaaMembershipsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0101_IAAA_MEMBERSHIPS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /**

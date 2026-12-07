@@ -18,7 +18,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { agentGovernance } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -51,7 +50,7 @@ export function createD1GovernanceDb(d1: D1Database): GovernanceDb {
 export async function ensureGovernanceSchema(
   db: GovernanceDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRow(raw: typeof agentGovernance.$inferSelect): GovernanceHaltRow {

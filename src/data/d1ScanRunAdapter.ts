@@ -37,7 +37,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { opportunityScans } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -70,7 +69,7 @@ export function createD1ScanRunDb(d1: D1Database): ScanRunDb {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureScanRunSchema(db: ScanRunDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type ScanRow = typeof opportunityScans.$inferSelect;

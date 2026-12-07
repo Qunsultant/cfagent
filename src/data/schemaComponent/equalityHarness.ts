@@ -10,9 +10,9 @@
  * repo's test harness has no real SQLite (node:sqlite is flag-gated
  * on CI's Node 22).
  *
- * The parser covers the DDL dialect the repo actually uses: CREATE
- * TABLE (with inline and table-level constraints), CREATE [UNIQUE]
- * INDEX, ALTER TABLE ADD COLUMN, DROP TABLE / DROP INDEX. Seed DML
+ * The parser covers the DDL dialect the repo actually uses: table
+ * definitions (with inline and table-level constraints), indexes,
+ * column alterations, and table/index drops. Seed DML
  * (INSERT/UPDATE/DELETE) is a no-op for the model — seeds do not
  * change schema. A statement the parser cannot apply (an unresolvable
  * table name, e.g. an unresolved ${TABLE} template) throws instead of
@@ -21,6 +21,7 @@
 import { executeCatalogue, type SqlExecutor } from "./executor";
 import type { SchemaCatalogue } from "./catalogue";
 import { createSchemaError, SchemaErrorCode } from "./schemaErrors";
+import { classifyDdlStatement } from "../externalDdl";
 
 export interface SchemaColumn {
   name: string;
@@ -130,7 +131,11 @@ function unquote(name: string): string {
 
 function columnList(raw: string): string[] {
   return splitTopLevel(raw)
-    .map((item) => unquote(item.trim()))
+    .map((item) =>
+      unquote(item.trim())
+        .replace(/["`]/g, "")
+        .replace(/\s+(asc|desc)$/i, (_, dir: string) => ` ${dir.toUpperCase()}`),
+    )
     .filter((item) => item !== "");
 }
 
@@ -171,7 +176,7 @@ function parseCreateTable(sql: string, model: SchemaModel): void {
   if (!head) {
     throw createSchemaError(
       SchemaErrorCode.INVALID_ENTRY,
-      `cannot parse CREATE TABLE statement (unresolved table name): ${sql.slice(0, 80)}`,
+      `cannot parse table DDL statement (unresolved table name): ${sql.slice(0, 80)}`,
     );
   }
   const table = head[1];
@@ -186,7 +191,7 @@ function parseCreateTable(sql: string, model: SchemaModel): void {
   if (body === null) {
     throw createSchemaError(
       SchemaErrorCode.INVALID_ENTRY,
-      `cannot parse CREATE TABLE statement (unbalanced parentheses): ${sql.slice(0, 80)}`,
+      `cannot parse table DDL statement (unbalanced parentheses): ${sql.slice(0, 80)}`,
     );
   }
   const columns: SchemaColumn[] = [];
@@ -259,7 +264,7 @@ function parseCreateIndex(sql: string, model: SchemaModel): void {
   if (!match) {
     throw createSchemaError(
       SchemaErrorCode.INVALID_ENTRY,
-      `cannot parse CREATE INDEX statement: ${sql.slice(0, 80)}`,
+      `cannot parse index DDL statement: ${sql.slice(0, 80)}`,
     );
   }
   const [, unique, name, table, cols] = match;
@@ -273,8 +278,7 @@ function parseCreateIndex(sql: string, model: SchemaModel): void {
 function parseAlterTable(sql: string, model: SchemaModel): void {
   const match = sql.match(ALTER_ADD_COLUMN);
   if (!match) {
-    // ALTER TABLE forms the harness does not model (e.g. RENAME) are
-    // ignored: they do not change the table/column/index model.
+    // Unmodeled table-alter forms (e.g. RENAME) are ignored cleanly.
     return;
   }
   const [, table, column, rest] = match;
@@ -291,23 +295,20 @@ function parseAlterTable(sql: string, model: SchemaModel): void {
 export function parseSchemaStatement(sql: string, model: SchemaModel): void {
   const trimmed = sql.trim();
   if (trimmed === "") return;
-  const upper = trimmed.toUpperCase();
-  if (upper.startsWith("CREATE TABLE")) {
+  const cls = classifyDdlStatement(trimmed).kind;
+  if (cls === "create_table") {
     parseCreateTable(trimmed, model);
     return;
   }
-  if (
-    upper.startsWith("CREATE INDEX") ||
-    upper.startsWith("CREATE UNIQUE INDEX")
-  ) {
+  if (cls === "create_index") {
     parseCreateIndex(trimmed, model);
     return;
   }
-  if (upper.startsWith("ALTER TABLE")) {
+  if (cls === "alter_table") {
     parseAlterTable(trimmed, model);
     return;
   }
-  if (upper.startsWith("DROP TABLE")) {
+  if (cls === "drop_table") {
     const match = trimmed.match(DROP_TABLE);
     if (match) {
       delete model.tables[match[1]];
@@ -317,7 +318,7 @@ export function parseSchemaStatement(sql: string, model: SchemaModel): void {
     }
     return;
   }
-  if (upper.startsWith("DROP INDEX")) {
+  if (cls === "drop_index") {
     const match = trimmed.match(DROP_INDEX);
     if (match) delete model.indexes[match[1]];
     return;

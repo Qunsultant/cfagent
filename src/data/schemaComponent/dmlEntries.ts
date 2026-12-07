@@ -74,6 +74,7 @@ import {
   agentUserProfiles,
   masFeedDatasets,
   masIndexLists,
+  masIndexMembers,
   quoteSourceSetting,
   resourceAlertState,
   resourceComparisonReports,
@@ -256,10 +257,30 @@ const INDEX_LIST_ENTRIES: DmlCatalogueEntry[] = [
     operation: "insert",
     form: "builder",
     run: async (db, params) => {
-      const values = reqValues(params);
-      return db.insert(masIndexLists).values(
-        values as typeof masIndexLists.$inferInsert,
+      const raw = reqValues(params) as Record<string, unknown>;
+      const { membersJson: rawMembersJson, ...headerValues } = raw;
+      const listId = typeof headerValues.id === "string" ? headerValues.id : "";
+      const membersInput = Array.isArray(params.members)
+        ? (params.members as Array<Record<string, unknown>>)
+        : typeof rawMembersJson === "string"
+          ? (JSON.parse(rawMembersJson) as Array<Record<string, unknown>>)
+          : [];
+      const insertList = db.insert(masIndexLists).values(
+        headerValues as typeof masIndexLists.$inferInsert,
       );
+      if (membersInput.length === 0) {
+        return insertList;
+      }
+      const memberRows: Array<typeof masIndexMembers.$inferInsert> =
+        membersInput.map((member, position) => ({
+          listId,
+          position,
+          symbol: String(member.symbol ?? ""),
+          name: typeof member.name === "string" ? member.name : null,
+          sector: typeof member.sector === "string" ? member.sector : null,
+          exchange: typeof member.exchange === "string" ? member.exchange : null,
+        }));
+      return db.batch([insertList, db.insert(masIndexMembers).values(memberRows)]);
     },
   },
   {
@@ -280,13 +301,14 @@ const INDEX_LIST_ENTRIES: DmlCatalogueEntry[] = [
     table: "mas_index_lists",
     operation: "delete",
     form: "builder",
-    // #4930: delete by primary key — re-deleting a missing row is a
-    // no-op, so the entry is safe to retry under redelivery.
+    // #4930: delete children then parent by primary key — idempotent under redelivery.
     idempotent: true,
     run: async (db, params) => {
-      return db
-        .delete(masIndexLists)
-        .where(eq(masIndexLists.id, reqString(params, "id")));
+      const id = reqString(params, "id");
+      return db.batch([
+        db.delete(masIndexMembers).where(eq(masIndexMembers.listId, id)),
+        db.delete(masIndexLists).where(eq(masIndexLists.id, id)),
+      ]);
     },
   },
   {
@@ -295,22 +317,44 @@ const INDEX_LIST_ENTRIES: DmlCatalogueEntry[] = [
     operation: "read",
     form: "builder",
     run: async (db, params) => {
-      // Snake-case aliases: the adapter's parseRow reads the raw
-      // column names (snapshot_date, members_json, ...).
-      return db
+      const rows = await db
         .select({
           id: masIndexLists.id,
           snapshot_date: masIndexLists.snapshotDate,
           source: masIndexLists.source,
           source_label: masIndexLists.sourceLabel,
           derived_from_holdings: masIndexLists.derivedFromHoldings,
-          members_json: masIndexLists.membersJson,
           created_at: masIndexLists.createdAt,
         })
         .from(masIndexLists)
         .where(eq(masIndexLists.indexId, reqString(params, "indexId")))
         .orderBy(desc(masIndexLists.createdAt), desc(masIndexLists.id))
         .limit(1);
+      const header = rows[0];
+      if (!header) {
+        return [];
+      }
+      const members = await db
+        .select({
+          symbol: masIndexMembers.symbol,
+          name: masIndexMembers.name,
+          sector: masIndexMembers.sector,
+          exchange: masIndexMembers.exchange,
+        })
+        .from(masIndexMembers)
+        .where(eq(masIndexMembers.listId, header.id))
+        .orderBy(asc(masIndexMembers.position));
+      return [
+        {
+          ...header,
+          members: members.map((m) => ({
+            symbol: m.symbol,
+            ...(m.name != null ? { name: m.name } : {}),
+            ...(m.sector != null ? { sector: m.sector } : {}),
+            ...(m.exchange != null ? { exchange: m.exchange } : {}),
+          })),
+        },
+      ];
     },
   },
 ];

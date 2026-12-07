@@ -37,11 +37,11 @@ import {
   ensureShardJobSchema,
 } from "../src/data/d1ShardJobAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { DatabaseSync } from "node:sqlite";
 import {
-  MIGRATION_0003_AGENT_SHARD_JOBS,
-  MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
   applyMigrations,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { agentShardJobs } from "../src/data/drizzleSchema";
 import type {
   LegOutcome,
@@ -256,13 +256,12 @@ describe("migration 0003 (#1676)", () => {
   it("applies once, records _migrations, second apply is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1ShardJobDb(mock as any);
-    await applyMigrations(db, [MIGRATION_0003_AGENT_SHARD_JOBS]);
-    await applyMigrations(db, [MIGRATION_0003_AGENT_SHARD_JOBS]);
+    await applyMigrations(db);
+    await applyMigrations(db);
     const rows = mock.sqlite
-      .prepare("SELECT version, name FROM _migrations ORDER BY version")
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ version: 3 });
+    expect(rows).toHaveLength(2);
     const found = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -278,17 +277,12 @@ describe("migration 0003 (#1676)", () => {
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const block = MIGRATION_0003_AGENT_SHARD_JOBS.sql
-      .split("CREATE TABLE IF NOT EXISTS agent_shard_jobs (")[1]
-      .split("\n);")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-    // Issue #2989: migration 0038 adds workflow_run_id by ALTER
-    // (0003 is already applied and still owns the CREATE DDL),
-    // so the expected set is 0003's columns plus the ALTERed one.
-    const altered = [
-      ...MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID.sql.matchAll(/ADD COLUMN (\w+)/g),
-    ].map((m) => m[1]);
-    expect([...ddlColumns, ...altered].sort()).toEqual(schemaColumns.sort());
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF;");
+    db.exec(externalTableSql("agent_shard_jobs"));
+    const rows = db.prepare("PRAGMA table_info(agent_shard_jobs)").all() as Array<{ name: string }>;
+    db.close();
+    expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
 });
 

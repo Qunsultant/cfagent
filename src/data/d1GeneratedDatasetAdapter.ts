@@ -26,7 +26,6 @@ import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobGeneratedDatasets } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0056_JOB_GENERATED_DATASETS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -52,9 +51,7 @@ export function createD1GeneratedDatasetDb(d1: D1Database): GeneratedDatasetDb {
 export async function ensureGeneratedDatasetSchema(
   db: GeneratedDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0056_JOB_GENERATED_DATASETS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The D1 generated-dataset store over the shared AgentDB binding. */

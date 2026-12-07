@@ -308,21 +308,21 @@ describe("wired callback on /auth/callback/github (characterization)", () => {
     );
     expect(binding?.internalUserId).toBe(s.internalUserId);
 
-    // #1760: post-login work runs before the login-success audit,
-    // so a fresh login now records TWO events in order: the alias
-    // recording, then the login success. The pin is the pair, not
-    // the login event alone — the alias event is new evidence, not
-    // a duplicate login event.
+    // #1760 / #5160 / #7279: post-login work runs before the login-success audit,
+    // recording alias + IdP profile refresh before auth.login (the unified
+    // Drizzle schema now includes #5160 agent_user_profiles columns on fresh DBs).
     const events = await auditEvents(env);
-    expect(events).toHaveLength(2);
+    expect(events).toHaveLength(3);
     expect(events[0].type).toBe("iaaa.alias.record");
     expect(events[0].actorPrincipalId).toBe(s.internalUserId);
-    expect(events[1].type).toBe("auth.login");
-    expect(events[1].outcome).toBe("succeeded");
-    expect(events[1].decision).toBe("allow");
-    expect(events[1].tenantId).toBe("primary");
+    expect(events[1].type).toBe("iaaa.idp_profile.refreshed");
     expect(events[1].actorPrincipalId).toBe(s.internalUserId);
-    expect(events[1].correlationId).toBe(sessionId);
+    expect(events[2].type).toBe("auth.login");
+    expect(events[2].outcome).toBe("succeeded");
+    expect(events[2].decision).toBe("allow");
+    expect(events[2].tenantId).toBe("primary");
+    expect(events[2].actorPrincipalId).toBe(s.internalUserId);
+    expect(events[2].correlationId).toBe(sessionId);
   });
 
   it("wiring OFF: the generic callback route is the login-page outcome redirect with zero upstream calls", async () => {

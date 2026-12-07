@@ -11,7 +11,6 @@ import { eq } from "drizzle-orm";
 import { agentBillingCustomers } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0030_BILLING_CUSTOMERS,
   type MigrationDb,
 } from "./migrationRunner";
 import type {
@@ -35,7 +34,7 @@ export function createD1BillingCustomerDb(d1: D1Database): BillingCustomerDb {
 
 /** Idempotent schema-ensure: applies migration 0030 if unapplied. */
 export async function ensureBillingCustomerSchema(db: BillingCustomerDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0030_BILLING_CUSTOMERS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRecord(raw: typeof agentBillingCustomers.$inferSelect): BillingCustomerRecord {

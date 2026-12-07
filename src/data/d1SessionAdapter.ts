@@ -56,7 +56,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0096_IAAA_SESSIONS,
   type MigrationDb,
 } from "./migrationRunner";
 import { SESSION_LIMITS } from "../config/sessionLimits";
@@ -112,9 +111,7 @@ export function createD1SessionDb(d1: D1Database): IaaaSessionsDb {
 export async function ensureIaaaSessionsSchema(
   db: IaaaSessionsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0096_IAAA_SESSIONS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 const SESSION_ID_PATTERN =

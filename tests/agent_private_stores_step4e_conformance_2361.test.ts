@@ -272,7 +272,7 @@ describe("conformance 4e: R-7 counting pins", () => {
     ports.ensureSchema();
     const created = counting
       .creates()
-      .map((s) => /CREATE TABLE IF NOT EXISTS (\w+)/.exec(s)?.[1])
+      .map((s) => /CREATE TABLE IF NOT EXISTS `?(\w+)`?/.exec(s)?.[1])
       .sort();
     expect(created).toEqual([
       "research_evaluations",
@@ -338,8 +338,8 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
       expect(adapter).toContain(fragment);
     }
     expect(adapter).toContain('doTableSql("screen_run_locks")');
-    const catalogue = read("../src/data/schemaComponent/d1Catalogue.ts");
-    expect(catalogue).toContain("CREATE TABLE IF NOT EXISTS screen_run_locks");
+    const initialSql = read("../src/data/migrations/0000_initial_schema.sql");
+    expect(initialSql).toMatch(/CREATE TABLE `?screen_run_locks`?/i);
   });
 
   it("the mas_learnings read in screener-agent.ts is untouched (audit R-1 fence)", () => {

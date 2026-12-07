@@ -32,10 +32,8 @@ import {
   syncSynthesizedSource,
 } from "../src/data/createSynthesizedSourcePorts";
 import { agentSynthesizedSource } from "../src/data/drizzleSchema";
-import {
-  MIGRATION_0107_SYNTHESIZED_SOURCE,
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import type { SynthesizedSchedule } from "../src/agentic/jobSynthesis";
 
@@ -129,10 +127,8 @@ describe("synthesized-records source home (#7167)", () => {
   it("migration 0107 creates the table and both indexes", async () => {
     const mock = new MockD1Database();
     const db = createD1SynthesizedSourceDb(mock as any);
-    const applied = await applyMigrations(db as any, [
-      MIGRATION_0107_SYNTHESIZED_SOURCE,
-    ]);
-    expect(applied).toEqual([107]);
+    const applied = await applyMigrations(db as any);
+    expect(applied).toEqual([1, 2]);
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_synthesized_source'",
@@ -151,8 +147,8 @@ describe("synthesized-records source home (#7167)", () => {
     expect(indexes).toContain(
       "agent_synthesized_source_tenant_status_idx",
     );
-    expect(d1MigrationSql(107)).toContain(
-      "CREATE TABLE IF NOT EXISTS agent_synthesized_source",
+    expect(d1MigrationSql(1)).toContain(
+      "agent_synthesized_source",
     );
   });
 
@@ -165,14 +161,11 @@ describe("synthesized-records source home (#7167)", () => {
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const sql = MIGRATION_0107_SYNTHESIZED_SOURCE.sql;
-    const block = sql
-      .split("CREATE TABLE IF NOT EXISTS agent_synthesized_source (")[1]
-      .split("\n)")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+    const ddl = externalTableSql("agent_synthesized_source");
+    const ddlColumns = [...ddl.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
-    expect(d1MigrationSql(107)).toContain(
-      "CREATE TABLE IF NOT EXISTS agent_synthesized_source",
+    expect(d1MigrationSql(1)).toContain(
+      "agent_synthesized_source",
     );
   });
 

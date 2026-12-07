@@ -27,6 +27,7 @@ import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { externalDropTableSql } from "./externalDdl";
 import { Repository } from "./ormRepositoryCore";
 import type { jobDeliveryDatasets } from "./drizzleSchema";
 import {
@@ -79,7 +80,7 @@ export const DELIVERY_DATASET_SCHEMA_MIGRATION: DoSchemaMigration = {
   version: 1,
   name: "0001_job_delivery_datasets",
   up: [DELIVERY_DATASETS_DDL, DELIVERY_DATASETS_INDEX_DDL],
-  down: [`DROP TABLE IF EXISTS ${DELIVERY_DATASETS_TABLE}`],
+  down: [externalDropTableSql(DELIVERY_DATASETS_TABLE)],
 };
 
 /** The DO migration-framework store name for this family. */

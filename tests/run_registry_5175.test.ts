@@ -37,7 +37,6 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { MockSqlStorage } from "./mock-sql";
 import {
-  DO_CATALOGUE,
   doIndexSql,
   doTableSql,
 } from "../src/data/schemaComponent/doCatalogue";
@@ -319,8 +318,8 @@ describe("run registry (#5175 slice 2)", () => {
       ),
     ).toBe(normalizeSql(doTableSql("mas_run_aliases")));
     expect(
-      DO_CATALOGUE.get(
-        "schema.index.mas_run_aliases.create_index_idx_mas_run_aliases_run_id",
+      D1_CATALOGUE.get(
+        "schema.d1.mas_run_aliases.create_index_idx_mas_run_aliases_run_id",
       ).statement,
     ).toBe(doIndexSql("idx_mas_run_aliases_run_id"));
     const storage = new RecordingSqlStorage();

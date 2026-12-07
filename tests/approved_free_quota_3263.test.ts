@@ -18,12 +18,11 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0054_APPROVED_FREE_QUOTA,
-  MIGRATION_0055_APPROVED_FREE_QUOTA_SEED,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations";
 import {
   agentApprovedFreeQuotaCounts,
   agentApprovedFreeQuotaSettings,
@@ -190,15 +189,13 @@ describe("approved-free quota: settings validation (#3263)", () => {
   });
 });
 
-describe("approved-free quota: migration 0055 seed rows (#3263)", () => {
-  it("is registered (position-independent containment)", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0055_APPROVED_FREE_QUOTA_SEED);
-    expect(MIGRATION_0055_APPROVED_FREE_QUOTA_SEED.version).toBe(55);
-    expect(MIGRATION_0055_APPROVED_FREE_QUOTA_SEED.name).toBe("0055_approved_free_quota_seed");
+describe("approved-free quota: externalized seed rows (#3263)", () => {
+  it("registers generated Drizzle migrations cleanly", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
   });
 
   it("seeds every family at the decided default (10) with INSERT OR IGNORE, plus the default settings row", () => {
-    const sql = MIGRATION_0055_APPROVED_FREE_QUOTA_SEED.sql;
+    const sql = SEEDS_SQL;
     expect(sql).toContain("INSERT OR IGNORE INTO agent_approved_free_quotas");
     for (const family of ["stock", "goal", "options", "strategy"]) {
       expect(sql).toContain(`('${family}', 10, 0, NULL)`);
@@ -208,15 +205,13 @@ describe("approved-free quota: migration 0055 seed rows (#3263)", () => {
   });
 });
 
-describe("approved-free quota: migration 0054 registration (#3263)", () => {
-  it("is registered (position-independent containment)", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0054_APPROVED_FREE_QUOTA);
-    expect(MIGRATION_0054_APPROVED_FREE_QUOTA.version).toBe(54);
-    expect(MIGRATION_0054_APPROVED_FREE_QUOTA.name).toBe("0054_approved_free_quota");
+describe("approved-free quota: externalized DDL schema (#3263)", () => {
+  it("is present in INITIAL_SCHEMA_SQL", () => {
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_approved_free_quotas");
   });
 
   it("DDL and the Drizzle schema agree on tables and columns", () => {
-    const sql = MIGRATION_0054_APPROVED_FREE_QUOTA.sql;
+    const sql = INITIAL_SCHEMA_SQL;
     expect(sql).toContain("agent_approved_free_quotas");
     expect(sql).toContain("agent_approved_free_quota_counts");
     expect(sql).toContain("agent_approved_free_quota_settings");
@@ -378,12 +373,12 @@ describe("approved-free quota: in-memory adapter starts empty (#3263)", () => {
 });
 
 describe("approved-free quota: D1 ensure (#3263)", () => {
-  it("applies migrations 0054+0055 idempotently; an operator edit survives re-ensure", async () => {
+  it("applies generated schema and seeds idempotently; an operator edit survives re-ensure", async () => {
     const mock = new MockD1Database();
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     const applied = await ensureApprovedFreeQuotaSchema(db);
-    expect(applied).toContain(54);
-    expect(applied).toContain(55);
+    expect(applied).toContain(1);
+    expect(applied).toContain(2);
     const quota = new D1ApprovedFreeQuotaAdapter(db);
     await quota.setCap({ family: "goal", capRuns: 3 });
     const reapplied = await ensureApprovedFreeQuotaSchema(db);
@@ -392,14 +387,14 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     expect(await quota.getCap("stock")).toBe(10);
   });
 
-  it("applyMigrations records both versions in _migrations", async () => {
+  it("applyMigrations records both versions in __drizzle_migrations", async () => {
     const mock = new MockD1Database();
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     await ensureApprovedFreeQuotaSchema(db);
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
-      .prepare("SELECT version FROM _migrations WHERE version IN (54, 55) ORDER BY version")
-      .all() as Array<{ version: number }>;
-    expect(rows.map((r) => r.version)).toEqual([54, 55]);
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
+      .all() as Array<{ hash: string }>;
+    expect(rows).toHaveLength(2);
   });
 });
 
@@ -453,11 +448,11 @@ describe("approved-free quota: typed errors + port ensureSchema (AOP, #3263)", (
     }
   });
 
-  it("ensureSchema is a port method: D1 applies 0054+0055, in-memory is a no-op", async () => {
+  it("ensureSchema is a port method: D1 applies migrations cleanly, in-memory is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     const d1 = new D1ApprovedFreeQuotaAdapter(db);
-    expect(await d1.ensureSchema()).toEqual([54, 55]);
+    expect(await d1.ensureSchema()).toEqual([1, 2]);
     expect(await d1.ensureSchema()).toEqual([]);
     const memory = new InMemoryApprovedFreeQuotaAdapter();
     expect(await memory.ensureSchema()).toEqual([]);

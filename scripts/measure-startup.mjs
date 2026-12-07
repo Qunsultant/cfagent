@@ -57,7 +57,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import * as esbuild from "esbuild";
 
 export const DEFAULT_OUT = "startup-measurement.json";
@@ -238,6 +238,9 @@ export async function buildEsbuildBundle(outDir) {
       "cloudflare:workers": STUB_PATH,
       "cloudflare:email": STUB_PATH,
     },
+    loader: {
+      ".sql": "text",
+    },
     metafile: true,
     outfile: outFile,
     logLevel: "warning",
@@ -284,11 +287,12 @@ export async function measureParseMs(bundlePath, runs) {
  */
 export async function measureImportMs(bundlePath, runs) {
   const samples = [];
-  const setupPath = join(REPO_ROOT, "scripts", "measure-startup.import-setup.mjs");
+  const setupHref = pathToFileURL(join(REPO_ROOT, "scripts", "measure-startup.import-setup.mjs")).href;
+  const bundleHref = pathToFileURL(bundlePath).href;
   const code = [
     "try {",
     "  const t0 = performance.now();",
-    `  await import(${JSON.stringify(bundlePath)});`,
+    `  await import(${JSON.stringify(bundleHref)});`,
     "  console.log('MEASURE_IMPORT_MS:' + JSON.stringify({ ms: performance.now() - t0 }));",
     "} catch (err) {",
     "  console.log('MEASURE_IMPORT_ERROR:' + JSON.stringify({ name: err?.name ?? 'Error', message: String(err?.message ?? err).slice(0, 500) }));",
@@ -298,7 +302,7 @@ export async function measureImportMs(bundlePath, runs) {
   for (let i = 0; i < runs; i++) {
     const result = await runCommand(process.execPath, [
       "--import",
-      setupPath,
+      setupHref,
       "--input-type=module",
       "--eval",
       code,
@@ -334,9 +338,9 @@ export async function measureWranglerBytes() {
   const outDir = mkdtempSync(join(tmpdir(), "measure-startup-wrangler-"));
   try {
     const result = await runCommand(
-      "npx",
+      process.platform === "win32" ? "npx.cmd" : "npx",
       ["wrangler", "deploy", "--dry-run", "--outdir", outDir],
-      { cwd: REPO_ROOT }
+      { cwd: REPO_ROOT, shell: process.platform === "win32" }
     );
     const bundlePath = join(outDir, "server.js");
     if (result.code !== 0 || !existsSync(bundlePath)) {

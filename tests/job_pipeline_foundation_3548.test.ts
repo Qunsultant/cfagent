@@ -33,7 +33,6 @@ import {
   JOB_PIPELINE_SCHEMA_MIGRATION,
 } from "../src/data/doSqliteJobPipelineAdapter";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -278,7 +277,6 @@ describe("schema ↔ migration agreement (the foundation drift pin)", () => {
     const mock = new MockD1Database();
     await applyMigrations(
       createD1JobPipelineDb(mock as any) as unknown as MigrationDb,
-      ALL_MIGRATIONS,
     );
     const pragmaColumns = (table: string): string[] =>
       (

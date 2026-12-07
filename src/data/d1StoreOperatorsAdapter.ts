@@ -17,7 +17,6 @@ import { asc, eq } from "drizzle-orm";
 import { agentStoreOperators } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0032_STORE_OPERATORS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -48,7 +47,7 @@ export function createD1StoreOperatorsDb(d1: D1Database): StoreOperatorsDb {
  * state the gate already enforces (deny all).
  */
 export async function ensureStoreOperatorsSchema(db: StoreOperatorsDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0032_STORE_OPERATORS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Store-managed operator list over D1 via Drizzle. */

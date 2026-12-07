@@ -17,15 +17,13 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { ALL_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
+  applyMigrations,
+  DRIZZLE_MIGRATIONS,
+  type MigrationDb,
 } from "../src/data/migrationRunner";
+
 import { createD1ProductDb, D1ProductAdapter } from "../src/data/d1ProductAdapter";
 import {
   createD1RunsPackDb,
@@ -137,14 +135,7 @@ function makeDraft(overrides: Partial<RunsPackDraft> = {}): RunsPackDraft {
 async function makeD1() {
   const mock = new MockD1Database();
   const db = createD1RunsPackDb(mock as unknown as D1Database);
-  await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  ]);
+  await applyMigrations(db as unknown as MigrationDb);
   await ensureRunsPackSchema(db);
   return {
     mock,
@@ -407,14 +398,12 @@ describe("runs-pack drafts (in-memory)", () => {
 });
 
 describe("migration 0063 — runs packs (#3246 slice 3)", () => {
-  it("is registered in ALL_MIGRATIONS, in order, with the three pack tables", () => {
-    const found = ALL_MIGRATIONS.filter((m) => m.version === 63);
-    expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("0063_runs_packs");
-    expect(found[0].sql).toContain("agent_runs_pack_versions");
-    expect(found[0].sql).toContain("agent_runs_pack_balances");
-    expect(found[0].sql).toContain("agent_runs_pack_drafts");
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
+  it("is registered in DRIZZLE_MIGRATIONS, in order, with the three pack tables", () => {
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
+    expect(versions).toEqual([1, 2]);
+    expect(externalTableSql("agent_runs_pack_versions")).toContain("agent_runs_pack_versions");
+    expect(externalTableSql("agent_runs_pack_balances")).toContain("agent_runs_pack_balances");
+    expect(externalTableSql("agent_runs_pack_drafts")).toContain("agent_runs_pack_drafts");
     const sorted = [...versions].sort((a, b) => a - b);
     expect(versions).toEqual(sorted);
   });
@@ -482,7 +471,7 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     const mock = new MockD1Database();
     const db = createD1RunsPackDb(mock as unknown as D1Database);
     const applied = await ensureRunsPackSchema(db);
-    expect(applied).toContain(63);
+    expect(applied).toEqual([1, 2]);
     const versions = new D1RunsPackVersionAdapter(db);
     const version = await versions.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
     expect(version.version).toBe(1);
@@ -491,18 +480,10 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
   it("re-ensure is idempotent (the migration marker skips the re-apply)", async () => {
     const mock = new MockD1Database();
     const db = createD1RunsPackDb(mock as unknown as D1Database);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0009_JOURNAL,
-      MIGRATION_0011_PRICE_CATALOGUE,
-      MIGRATION_0012_NATIVE_LEDGER,
-      MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    ]);
     const first = await ensureRunsPackSchema(db);
-    expect(first).toContain(63);
+    expect(first).toEqual([1, 2]);
     const second = await ensureRunsPackSchema(db);
-    expect(second).not.toContain(63);
+    expect(second).toEqual([]);
     const versions = new D1RunsPackVersionAdapter(db);
     const version = await versions.createVersion({ productId: "prod-pack-10", runs: 10, priceUSD: 4.99 });
     await ensureRunsPackSchema(db);
@@ -519,7 +500,7 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     // this test used to build no longer satisfies it — the full
     // chain is the precondition now, as ensureRunsPackSchema
     // applies it.
-    await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+    await applyMigrations(db as unknown as MigrationDb);
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.listProducts()).map((p) => p.id)).toContain("prod-free");
     const versions = new D1RunsPackVersionAdapter(db);

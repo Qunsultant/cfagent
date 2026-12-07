@@ -12,7 +12,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { agentCfpayChannelPurchases } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0037_CFPAY_CHANNEL,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -42,7 +41,7 @@ export function createD1ChannelDb(d1: D1Database): ChannelDraftDb {
  * store is the correct initial state.
  */
 export async function ensureChannelSchema(db: ChannelDraftDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0037_CFPAY_CHANNEL]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toDraft(row: typeof agentCfpayChannelPurchases.$inferSelect): ChannelDraft {

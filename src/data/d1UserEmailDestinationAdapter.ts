@@ -27,7 +27,6 @@ import { eq } from "drizzle-orm";
 import { iaaaUserEmailDestinations } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0113_DO_EXIT,
   type MigrationDb,
 } from "./migrationRunner";
 import type { KvLike } from "../security/kvResilience";
@@ -59,9 +58,7 @@ export function createD1UserEmailDestinationDb(
 export async function ensureIaaaUserEmailDestinationsSchema(
   db: IaaaUserEmailDestinationsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0113_DO_EXIT,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Row shape (Drizzle select). */

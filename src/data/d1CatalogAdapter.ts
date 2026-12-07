@@ -5,7 +5,7 @@
  *
  * Pattern: `d1IvHistoryAdapter.ts` — Drizzle over `env.AGENT_DB`
  * via `createD1CatalogDb` + `createDrizzleD1Db`, schema-ensure =
- * `applyMigrations(db, ALL_MIGRATIONS)`, called lazily and
+ * `applyMigrations(db)`, called lazily and
  * memoized per adapter instance by the factory
  * (createCatalogPorts.ts). The catalog is D1-only: there is no DO
  * adapter and no code-definition fallback.
@@ -36,7 +36,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 
 import { strategies, strategyUsage, strategyVersions } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -73,7 +72,7 @@ export function createD1CatalogDb(d1: D1Database): CatalogDb {
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureCatalogSchema(db: CatalogDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type StrategyRow = typeof strategies.$inferSelect;

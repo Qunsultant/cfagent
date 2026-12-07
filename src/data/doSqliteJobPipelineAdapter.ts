@@ -39,6 +39,7 @@ import {
   type JobPipelineStores,
 } from "./jobPipelinePorts";
 import { remainderAlterSql, remainderFrozenTableSql } from "./schemaComponent/remainderCatalogue";
+import { externalDropTableSql, getLegacyStatement } from "./externalDdl";
 
 type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;
 type JobDefinitionVersionRow = typeof jobPipelineDefinitionVersions.$inferSelect;
@@ -138,9 +139,9 @@ export const JOB_PIPELINE_SCHEMA_MIGRATION: DoSchemaMigration = {
     JOB_PIPELINE_ARTIFACTS_INDEX_DDL,
   ],
   down: [
-    `DROP TABLE IF EXISTS ${JOB_PIPELINE_ARTIFACTS_TABLE}`,
-    `DROP TABLE IF EXISTS ${JOB_PIPELINE_INSTANCES_TABLE}`,
-    `DROP TABLE IF EXISTS ${JOB_PIPELINE_DEFINITIONS_TABLE}`,
+    externalDropTableSql(JOB_PIPELINE_ARTIFACTS_TABLE),
+    externalDropTableSql(JOB_PIPELINE_INSTANCES_TABLE),
+    externalDropTableSql(JOB_PIPELINE_DEFINITIONS_TABLE),
   ],
 };
 
@@ -159,14 +160,13 @@ export const JOB_PIPELINE_DEFINITION_VERSIONS_DDL = doTableSql(
 
 /** Every existing job's current definition becomes its first history row. */
 export const JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL =
-  `INSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) ` +
-  `SELECT job_id || ':' || version, job_id, version, definition_json, updated_at FROM job_pipeline_definitions`;
+  getLegacyStatement("seed.do.job_pipeline_definition_versions.backfill");
 
 export const JOB_PIPELINE_DEFINITION_VERSIONS_MIGRATION: DoSchemaMigration = {
   version: 2,
   name: "0002_job_pipeline_definition_versions",
   up: [JOB_PIPELINE_DEFINITION_VERSIONS_DDL, JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL],
-  down: [`DROP TABLE IF EXISTS ${JOB_PIPELINE_DEFINITION_VERSIONS_TABLE}`],
+  down: [externalDropTableSql(JOB_PIPELINE_DEFINITION_VERSIONS_TABLE)],
 };
 
 /** Options for the DO migration-framework wiring; unset = legacy. */

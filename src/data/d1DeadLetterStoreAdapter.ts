@@ -24,7 +24,6 @@ import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 import { agentDeadLetterRecords, dlqDepthState } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0033_DEAD_LETTER_STORE,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -56,7 +55,7 @@ export function createD1DeadLetterStoreDb(d1: D1Database): DeadLetterStoreDb {
  * yet, which is the normal state.
  */
 export async function ensureDeadLetterStoreSchema(db: DeadLetterStoreDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0033_DEAD_LETTER_STORE]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The single depth-incident row's id. */

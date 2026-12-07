@@ -19,7 +19,6 @@ import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
 import {
-  MIGRATION_0094_STRATEGY_CATALOG,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -80,7 +79,7 @@ class MockD1Database {
 async function makeService(): Promise<{ service: CatalogService; db: MockD1Database }> {
   const db = new MockD1Database();
   const drizzle = createD1CatalogDb(db as unknown as D1Database);
-  await applyMigrations(drizzle as unknown as MigrationDb, [MIGRATION_0094_STRATEGY_CATALOG]);
+  await applyMigrations(drizzle as unknown as MigrationDb);
   return { service: new CatalogService(new D1CatalogStore(drizzle)), db };
 }
 

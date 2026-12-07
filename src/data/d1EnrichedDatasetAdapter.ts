@@ -24,7 +24,6 @@ import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobEnrichedDatasets } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0051_JOB_ENRICHED_DATASETS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -49,9 +48,7 @@ export function createD1EnrichedDatasetDb(d1: D1Database): EnrichedDatasetDb {
 export async function ensureEnrichedDatasetSchema(
   db: EnrichedDatasetDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0051_JOB_ENRICHED_DATASETS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** The D1 enriched-dataset store over the shared AgentDB binding. */

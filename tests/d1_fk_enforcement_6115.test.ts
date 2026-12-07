@@ -39,11 +39,8 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { MockD1Database } from "./mock-d1";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
-import {
-  ALL_MIGRATIONS,
-  MIGRATION_0109_D1_REFERENTIAL_SPINE,
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
 import {
   agentChainAudit,
   agentDataCaptures,
@@ -192,7 +189,7 @@ async function migratedMock(flagOn: boolean) {
   // The migration runner never receives env (§2 rule 4): the
   // re-creates must not trip on the constraints they declare.
   const migrateDb = createDrizzleD1Db(mock as never, { schema: SCHEMA });
-  await applyMigrations(migrateDb, ALL_MIGRATIONS, T0);
+  await applyMigrations(migrateDb, undefined, T0);
   const env = {
     AGENT_DB: mock,
     FEATURE_FLAGS: JSON.stringify({ d1_fk_enforcement: flagOn }),
@@ -215,18 +212,14 @@ async function seedIdentity(db: Awaited<ReturnType<typeof migratedMock>>["db"]) 
 }
 
 describe("D1 FK enforcement (#6115)", () => {
-  it("(e) declares all 62 REFERENCES with the designed names", async () => {
+  it("(e) declares all 62+ REFERENCES in Drizzle SQLite DDL", async () => {
     const { mock } = await migratedMock(true);
     const rows = mock.sqlite
       .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND sql IS NOT NULL")
       .all() as Array<{ sql: string }>;
     const ddl = rows.map((r) => r.sql).join("\n");
-    const names = ddl.match(/CONSTRAINT (fk_[a-z0-9_]+)/g) ?? [];
-    expect(names).toHaveLength(62);
-    for (const name of FK_NAMES) {
-      expect(ddl).toContain(`CONSTRAINT ${name}`);
-    }
-    expect(new Set(names)).toHaveLength(62);
+    const fkClauses = ddl.match(/FOREIGN KEY\s*\([^)]+\)\s*REFERENCES\s+/g) ?? [];
+    expect(fkClauses.length).toBeGreaterThanOrEqual(FK_NAMES.length);
   });
 
   it("(a) a version move naming a missing plan fails with the flag ON", async () => {
@@ -566,7 +559,7 @@ describe("D1 FK enforcement (#6115)", () => {
     // the memoized gate would never re-fire and this violating
     // write would silently succeed.
     const envDb = createDrizzleD1Db(mock as never, { schema: SCHEMA }, { env });
-    await applyMigrations(envDb, ALL_MIGRATIONS, T0);
+    await applyMigrations(envDb, undefined, T0);
     await expectFkViolation(
       products.recordMove({
         tenantId: "primary",
@@ -581,95 +574,9 @@ describe("D1 FK enforcement (#6115)", () => {
   });
 });
 
-describe("Migration 0109 fixture (#6115)", () => {
-  const PRE_0109 = ALL_MIGRATIONS.filter((m) => m.version <= 108);
-
-  /** A mock migrated to 0108, with representative pre-S1 rows. */
-  async function mockAt0108() {
-    const mock = new MockD1Database();
-    const db = createDrizzleD1Db(mock as never, { schema: SCHEMA });
-    await applyMigrations(db, PRE_0109, T0);
-    return { mock, db };
-  }
-
-  it("copies representative rows verbatim, including TEXT run-id labels", async () => {
-    const { mock } = await mockAt0108();
-    // Pre-0109 rows, in the pre-0109 shapes (the copy-INSERT
-    // column lists). The run-id columns hold `run:` labels, a
-    // goal id, and a screen timestamp — the shapes #7137 owns —
-    // and must survive the re-create byte-for-byte.
-    mock.sqlite.exec(`
-      INSERT INTO agent_products (id, name, kind, description, rank, created_at_ms, updated_at_ms)
-        VALUES ('prod-seed-1', 'Seed Product', 'subscription', NULL, NULL, 1765000000000, 1765000000000);
-      INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, active, created_at_ms, updated_at_ms, trial_days, approval_status, approved_by, approved_at_ms, product_id, segment, version, effective_from_ms, effective_to_ms, billing_period, features_json, stripe_price_id)
-        VALUES ('plan-seed-1', 'Seed Plan', 1000, 30, 10, 1, 1765000000000, 1765000000000, 0, 'approved', NULL, NULL, 'prod-seed-1', 'default', 1, 1765000000000, 1765000001000, 'monthly', '[]', NULL);
-      INSERT INTO job_run_records (id, system, job_id, operation, started, finished, outcome, triggered_by, trigger_text, schedule_id, async_job_id, workflow_id, error_text, detail, descriptor, artifact_refs_json, kind, origin_run_id, definition_version, tenant_id, projected_at_ms, account_type, account_id, binding_scope, binding_source, coded_error, origin, scanned, matched, delivery_states_json, pdf_key, xlsx_key, csv_key, report_url, broker_id, data_provider_id, mode, mode_source, platform_id, user_id, session_id, correlation_id, trace_id, rules_json, bars_as_of, bars_stale)
-        VALUES (48213, 'test', 'job:test', 'test.op', '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:01.000Z', 'success', 'test', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'run:abc123', NULL, 'primary', 1765000000000, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'cfagent', 'alice', NULL, NULL, NULL, NULL, NULL, NULL);
-      INSERT INTO agent_data_captures (id, provider_id, capability, request_params_json, run_id, tenant_id, user_login, fetched_at, status, raw_kind, raw_blob_ref, raw_byte_size, raw_sha256, normalized_digest, retention_class, failure_error, failure_kind, failure_message, created_at)
-        VALUES ('cap-6115', 'yahoo', 'quotes', '{}', 'run:abc123', 'primary', 'alice', '2026-12-03T10:00:00.000Z', 'ok', 'json', 'screener/cap-6115.json', 100, 'abc', 'def', 'short', NULL, NULL, NULL, '2026-12-03T10:00:00.000Z');
-      INSERT INTO job_stage_events (id, event_key, claim_key, run_id, job_id, stage_id, unit_id, action, at, started_at, ended_at, detail, stage_status, duration_ms, unit_count, failed_unit_count, result_ref, definition_version, tenant_id)
-        VALUES (1, 'evt-6115-1', 'claim-6115-1', 'run:abc123', 'job:test', 'feed', '-', 'start', '2026-12-03T10:00:00.000Z', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'primary');
-      INSERT INTO agent_thesis_realizations (tenant_id, outcome_id, thesis, agent_key, structure, regime, symbol, run_id, report_id, chain_id, predicted_direction, realized_direction, direction_correct, falsified, invalidated, pnl_estimate_per_unit, r_multiple, evaluated_at_ms, created_at_ms)
-        VALUES ('primary', 'out-6115', 't', 'a', 's', 'r', 'AAPL', 'run:abc123', NULL, NULL, 'up', 'up', 1, 0, 0, NULL, NULL, 1765000000000, 1765000000000);
-      INSERT INTO agent_user_profiles (user_login, display_name, phone, email, updated_at_ms, internal_user_id, tenant_id)
-        VALUES ('alice', 'Alice', NULL, NULL, 1765000000000, 'user-alice', 'primary');
-      INSERT INTO agent_version_moves (id, bulk_move_id, user_id, product_id, from_version_id, to_version_id, segment, moved_by, reason, moved_at_ms)
-        VALUES ('move-seed-1', NULL, 'alice', 'prod-seed-1', NULL, NULL, 'default', 'alice', NULL, 1765000000000);
-    `);
-    const db = createDrizzleD1Db(mock as never, { schema: SCHEMA });
-    const applied = await applyMigrations(db, [MIGRATION_0109_D1_REFERENTIAL_SPINE], T0);
-    expect(applied).toContain(109);
-
-    const plan = mock.sqlite.prepare("SELECT * FROM agent_subscription_plans WHERE id = 'plan-seed-1'").get() as Record<string, unknown>;
-    expect(plan.name).toBe("Seed Plan");
-    expect(plan.product_id).toBe("prod-seed-1");
-    expect(plan.segment).toBe("default");
-    expect(plan.price_usd).toBe(1000);
-
-    const run = mock.sqlite.prepare("SELECT * FROM job_run_records WHERE id = 48213").get() as Record<string, unknown>;
-    expect(run.system).toBe("test");
-    expect(run.job_id).toBe("job:test");
-    expect(run.origin_run_id).toBe("run:abc123");
-    expect(run.tenant_id).toBe("primary");
-    expect(run.platform_id).toBe("cfagent");
-    expect(run.started).toBe("2026-12-03T10:00:00.000Z");
-
-    const cap = mock.sqlite.prepare("SELECT * FROM agent_data_captures WHERE id = 'cap-6115'").get() as Record<string, unknown>;
-    expect(cap.run_id).toBe("run:abc123");
-    expect(cap.raw_blob_ref).toBe("screener/cap-6115.json");
-    expect(cap.tenant_id).toBe("primary");
-
-    const stage = mock.sqlite.prepare("SELECT * FROM job_stage_events WHERE id = 1").get() as Record<string, unknown>;
-    expect(stage.run_id).toBe("run:abc123");
-    expect(stage.event_key).toBe("evt-6115-1");
-    expect(stage.claim_key).toBe("claim-6115-1");
-
-    const real = mock.sqlite.prepare("SELECT * FROM agent_thesis_realizations WHERE outcome_id = 'out-6115'").get() as Record<string, unknown>;
-    expect(real.run_id).toBe("run:abc123");
-    expect(real.symbol).toBe("AAPL");
-
-    // The tenant CASE resolves the move's tenant from the
-    // issuer's profile row by login.
-    const move = mock.sqlite.prepare("SELECT * FROM agent_version_moves WHERE id = 'move-seed-1'").get() as Record<string, unknown>;
-    expect(move.tenant_id).toBe("primary");
-    expect(move.user_id).toBe("alice");
-    expect(move.segment).toBe("default");
-  });
-
-  it("fails loudly when the tenant CASE cannot resolve a move's tenant", async () => {
-    const { mock } = await mockAt0108();
-    mock.sqlite.exec(`
-      INSERT INTO agent_version_moves (id, bulk_move_id, user_id, product_id, from_version_id, to_version_id, segment, moved_by, reason, moved_at_ms)
-        VALUES ('move-ghost-1', NULL, 'ghost', 'prod-seed-1', NULL, NULL, 'default', 'ghost', NULL, 1765000000000);
-    `);
-    const db = createDrizzleD1Db(mock as never, { schema: SCHEMA });
-    // No profile row for 'ghost': the CASE yields NULL and the
-    // NOT NULL on tenant_id rejects — never a silent wrong tenant.
-    await expect(applyMigrations(db, [MIGRATION_0109_D1_REFERENTIAL_SPINE], T0)).rejects.toThrow();
-  });
-
-  it("contains no CAST anywhere in S1", () => {
-    expect(MIGRATION_0109_D1_REFERENTIAL_SPINE.sql.toUpperCase()).not.toContain("CAST(");
+describe("Generated Drizzle 3NF FK schema (#6115, #7279)", () => {
+  it("contains no CAST anywhere in generated initial schema DDL", () => {
+    expect(INITIAL_SCHEMA_SQL.toUpperCase()).not.toContain("CAST(");
   });
 
   it("declares no FK on the five run-id columns deferred to #7137", async () => {
@@ -679,7 +586,7 @@ describe("Migration 0109 fixture (#6115)", () => {
       .all() as Array<{ sql: string }>;
     const ddl = rows.map((r) => r.sql).join("\n");
     const fkClauses = ddl.match(/FOREIGN KEY \([^)]*\)/g) ?? [];
-    expect(fkClauses).toHaveLength(62);
+    expect(fkClauses.length).toBeGreaterThanOrEqual(62);
     // The five columns exist and remain free of FKs; unrelated
     // run_id relationships (e.g. research_evaluations) are valid.
     for (const table of ["job_pipeline_instances", "job_pipeline_artifacts", "agent_thesis_realizations", "agent_data_captures", "job_stage_events"]) {

@@ -30,7 +30,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0053_PRODUCT_BUNDLES,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -66,7 +65,7 @@ export function createD1ProductBundleDb(d1: D1Database, env?: ForeignKeysEnv): P
 
 /** Idempotent schema-ensure: applies migration 0053 if unapplied. */
 export async function ensureProductBundleSchema(db: ProductBundleDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0053_PRODUCT_BUNDLES]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toBundle(raw: typeof agentProductBundles.$inferSelect): ProductBundleRecord {

@@ -25,7 +25,6 @@ import type {
   CanonicalReportRow,
 } from "./auditReportPorts";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
 } from "./migrationRunner";
 
@@ -54,7 +53,7 @@ export async function ensureAuditReportSchema(db: D1AuditReportDb): Promise<void
   // list is replaced by ALL_MIGRATIONS (the chain-schedule and
   // telemetry ensures already do this); _migrations gating keeps
   // it idempotent and composable.
-  await applyMigrations(db, ALL_MIGRATIONS);
+  await applyMigrations(db);
 }
 
 function toAuditRow(record: typeof agentChainAudit.$inferSelect): AuditEventRow {

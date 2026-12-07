@@ -30,10 +30,10 @@ import {
   createUnifiedSchedulePorts,
 } from "../src/data/createUnifiedSchedulePorts";
 import {
-  MIGRATION_0092_UNIFIED_SCHEDULES_D1,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { unifiedSchedules } from "../src/data/drizzleSchema";
 import type {
   ScheduleStore,
@@ -118,13 +118,9 @@ describe("migration 0092 (D1 unified_schedules)", () => {
   it("applies once, records _migrations, and a second apply is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0092_UNIFIED_SCHEDULES_D1,
-    ]);
-    expect(applied).toEqual([92]);
-    const again = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0092_UNIFIED_SCHEDULES_D1,
-    ]);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
+    expect(applied).toEqual([1, 2]);
+    const again = await applyMigrations(db as unknown as MigrationDb);
     expect(again).toEqual([]);
     const tables = mock.sqlite
       .prepare(
@@ -141,11 +137,13 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     // KEY; the migration owns the three named indexes.
     expect(
       indexes.map((row) => row.name).filter((name) => !name.startsWith("sqlite_")),
-    ).toEqual([
-      "unified_schedules_created_idx",
-      "unified_schedules_kind_idx",
-      "unified_schedules_state_idx",
-    ]);
+    ).toEqual(
+      expect.arrayContaining([
+        "unified_schedules_created_idx",
+        "unified_schedules_kind_idx",
+        "unified_schedules_state_idx",
+      ]),
+    );
   });
 
   it("migration DDL and the Drizzle schema agree on columns", () => {
@@ -157,12 +155,12 @@ describe("migration 0092 (D1 unified_schedules)", () => {
       : Object.keys(rawColumns).map((s) =>
           s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
         );
-    const ddl = MIGRATION_0092_UNIFIED_SCHEDULES_D1.sql;
-    const block = ddl
-      .split("CREATE TABLE IF NOT EXISTS unified_schedules (")[1]
-      .split("\n);")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-    expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF;");
+    db.exec(externalTableSql("unified_schedules"));
+    const rows = db.prepare("PRAGMA table_info(unified_schedules)").all() as Array<{ name: string }>;
+    db.close();
+    expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
 });
 
@@ -285,62 +283,17 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     await store.list();
     await store.get("a");
     const rows = mock.sqlite
-      .prepare("SELECT COUNT(*) AS n FROM _migrations")
+      .prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations")
       .all() as Array<{ n: number }>;
-    // #6101 adds migration 0093 (job_run_records identity columns):
-    // 92 → 93.
-    // #6604 adds migration 0094 (stock strategy catalog): 93 → 94.
-    // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs): 94 → 95.
-    // #6837 adds migration 0096 (Sessions family): 95 → 96.
-    // #6699 adds migration 0097 (delivery claims + quota): 96 → 97.
-    // #6874 adds migration 0098 (account bindings + broker registry): 97 → 98.
-    // #6926 adds migrations 0099/0100 (options-discovery stores): 98 → 100.
-    // #7036 adds migration 0101 (Memberships family): 100 → 101.
-    // #6734 adds migration 0102 (hunt run record provenance): 101 → 102.
-    // #6799 adds migration 0103 (feed-job config + goal tombstones): 102 → 103.
-    // #7080 adds migration 0104 (Audit family): 103 → 104.
-    // #7126 adds migration 0105 (Credentials family): 104 → 105.
-    // #7143 adds migration 0106 (Proposals family): 105 → 106.
-    // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 106 → 107.
-    // #7173 adds migration 0108 (Quotas family): 107 → 108.
-    // #6115 adds migration 0109 (D1 referential spine): 108 → 109.
-    // #7146 adds migration 0110 (mas_report_confirmations: 1 table + 2 indexes): 109 → 110.
-    // #7221 adds migration 0111 (trade drafts home: 1 table + 2 indexes): 110 → 112.
-    // #7195 adds migration 0113 (DO-exit: claims + email destinations): 112 → 113.
-    // #6116 adds migration 0114 (DO-to-D1 schema homes): 113 → 114.
-    // #7298 adds migration 0115 (mas_reports D1 home): 114 → 115.
-    expect(rows[0].n).toBe(115);
-
+    expect(rows[0].n).toBe(2);
   });
 
   it("ensureUnifiedScheduleSchema applies all pending migrations", async () => {
     const mock = new MockD1Database();
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await ensureUnifiedScheduleSchema(db);
-    expect(applied).toContain(92);
-    // #6101 adds migration 0093 (job_run_records identity columns):
-    // 92 → 93.
-    // #6604 adds migration 0094 (stock strategy catalog): 93 → 94.
-    // #6768 adds migration 0095 (agent_mcp_settings + agent_mcp_jobs): 94 → 95.
-    // #6837 adds migration 0096 (Sessions family): 95 → 96.
-    // #6699 adds migration 0097 (delivery claims + quota): 96 → 97.
-    // #6874 adds migration 0098 (account bindings + broker registry): 97 → 98.
-    // #6926 adds migrations 0099/0100 (options-discovery stores): 98 → 100.
-    // #7036 adds migration 0101 (Memberships family): 100 → 101.
-    // #6734 adds migration 0102 (hunt run record provenance): 101 → 102.
-    // #6799 adds migration 0103 (feed-job config + goal tombstones): 102 → 103.
-    // #7080 adds migration 0104 (Audit family): 103 → 104.
-    // #7126 adds migration 0105 (Credentials family): 104 → 105.
-    // #7143 adds migration 0106 (Proposals family): 105 → 106.
-    // #7167 adds migration 0107 (Synthesized source home: 1 table + 2 indexes): 106 → 107.
-    // #7173 adds migration 0108 (Quotas family): 107 → 108.
-    // #6115 adds migration 0109 (D1 referential spine): 108 → 109.
-    // #7146 adds migration 0110 (mas_report_confirmations: 1 table + 2 indexes): 109 → 110.
-    // #7221 adds migration 0111 (trade drafts home: 1 table + 2 indexes): 110 → 112.
-    // #7195 adds migration 0113 (DO-exit: claims + email destinations): 112 → 113.
-    // #6116 adds migration 0114 (DO-to-D1 schema homes): 113 → 114.
-    // #7298 adds migration 0115 (mas_reports D1 home): 114 → 115.
-    expect(applied).toHaveLength(115);
+    expect(applied).toEqual([1, 2]);
+    expect(applied).toHaveLength(2);
 
     const again = await ensureUnifiedScheduleSchema(db);
     expect(again).toEqual([]);

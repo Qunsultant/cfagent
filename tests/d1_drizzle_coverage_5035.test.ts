@@ -28,7 +28,7 @@ function getDrizzleTables(): Map<string, unknown> {
 
 function getCreateTableColumns(statement: string): string[] {
   const match = statement.match(
-    /CREATE TABLE(?:\s+IF NOT EXISTS)?\s+[a-zA-Z0-9_]+\s*\(([\s\S]*)\)/i,
+    /CREATE TABLE(?:\s+IF NOT EXISTS)?\s+[`"]?[a-zA-Z0-9_]+[`"]?\s*\(([\s\S]*)\)/i,
   );
   if (!match) return [];
 
@@ -83,20 +83,21 @@ describe("#5035 D1 Drizzle coverage and table map", () => {
 
     const d1Tables = new Set<string>();
     for (const entry of D1_CATALOGUE_ENTRIES) {
-      const m = entry.statement.match(/CREATE TABLE(?:\s+IF NOT EXISTS)?\s+([a-zA-Z0-9_]+)/i);
-      if (m?.[1]) d1Tables.add(m[1]);
+      const m = entry.statement.match(/CREATE TABLE(?:\s+IF NOT EXISTS)?\s+[`"]?([a-zA-Z0-9_]+)[`"]?/i);
+      if (m?.[1] && entry.kind === "schema" && entry.code.endsWith(".create_table")) {
+        d1Tables.add(m[1]);
+      }
     }
 
     const missing = [...d1Tables].filter((t) => !drizzleByTable.has(t)).sort();
     expect(missing).toEqual([]);
-    expect(d1Tables.size).toBeGreaterThanOrEqual(101);
+    expect(d1Tables.size).toBeGreaterThanOrEqual(220);
   });
 
-  it("D-12: migration 0114 Drizzle columns match the D1 catalogue", () => {
+  it("D-12: generated initial schema Drizzle columns match every externalized SQL table", () => {
     const drizzleByTable = getDrizzleTables();
-    const migrationCodes = new Set(D1_MIGRATION_CODES[114] ?? []);
     const entries = D1_CATALOGUE_ENTRIES.filter(
-      (entry) => migrationCodes.has(entry.code) && entry.table,
+      (entry) => entry.kind === "schema" && entry.code.endsWith(".create_table") && entry.table,
     );
 
     for (const entry of entries) {

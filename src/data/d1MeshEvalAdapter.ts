@@ -19,7 +19,6 @@ import type {
   MeshEvalTaskResult,
 } from "./meshEvalPorts";
 import {
-  MIGRATION_0024_AGENT_MESH_EVAL_RESULTS,
   applyMigrations,
 } from "./migrationRunner";
 
@@ -31,7 +30,7 @@ export function createD1MeshEvalDb(d1: unknown) {
 
 /** Create agent_mesh_eval_results if absent (idempotent; safe to call per request). */
 export async function ensureMeshEvalSchema(db: D1MeshEvalDb): Promise<void> {
-  await applyMigrations(db, [MIGRATION_0024_AGENT_MESH_EVAL_RESULTS]);
+  await applyMigrations(db);
 }
 
 function parseFacts(json: string | null): Record<string, MeshEvalFactValue> {

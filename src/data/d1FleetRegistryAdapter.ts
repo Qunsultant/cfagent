@@ -16,7 +16,6 @@ import {
   agentFleetRegistry,
 } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -44,7 +43,7 @@ export function createD1FleetRegistryDb(d1: D1Database): FleetRegistryDb {
 export async function ensureFleetRegistrySchema(
   db: FleetRegistryDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toAgent(raw: typeof agentFleetRegistry.$inferSelect): FleetAgentRecord {

@@ -49,7 +49,8 @@ import {
   ensureAuditPolicySchema,
 } from "../src/data/d1AuditPolicyAdapter";
 import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
-import { MIGRATION_0016_AUDIT_POLICY } from "../src/data/migrationRunner";
+import { DatabaseSync } from "node:sqlite";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentAuditChain,
   agentAuditPolicyActions,
@@ -454,11 +455,12 @@ describe("audit-policy structural pins (#2183)", () => {
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = MIGRATION_0016_AUDIT_POLICY.sql.split(
-        `CREATE TABLE IF NOT EXISTS ${table} (`,
-      )[1].split(");")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-      expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+      const db = new DatabaseSync(":memory:");
+      db.exec("PRAGMA foreign_keys = OFF;");
+      db.exec(externalTableSql(table));
+      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+      db.close();
+      expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
     }
   });
 });

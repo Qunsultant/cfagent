@@ -50,9 +50,8 @@ import {
   InMemoryRefundAdapter,
   InMemoryRefundPolicyAdapter,
 } from "../src/data/inMemoryRefundAdapter";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  MIGRATION_0018_REFUNDS,
-  MIGRATION_0036_REFUND_POLICY_APPROVAL,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -167,7 +166,7 @@ async function emptyPolicyAdapters(): Promise<
 > {
   const mock = new MockD1Database();
   const db = createD1RefundDb(mock as unknown as D1Database);
-  await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0018_REFUNDS, MIGRATION_0036_REFUND_POLICY_APPROVAL]);
+  await applyMigrations(db as unknown as MigrationDb);
   return [
     { name: "in-memory", policy: new InMemoryRefundPolicyAdapter(null) },
     { name: "drizzle", policy: new D1RefundPolicyAdapter(db) },
@@ -270,11 +269,9 @@ describe("refund port contract (#2204)", () => {
       return [...names].sort();
     };
     const ddlColumns = (table: string): string[] => {
-      const block = MIGRATION_0018_REFUNDS.sql.split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1].split(");")[0];
-      const base = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-      // Issue #2662: migration 0036 adds approval columns by ALTER.
-      const alters = [...MIGRATION_0036_REFUND_POLICY_APPROVAL.sql.matchAll(/ADD COLUMN (\w+) /g)].map((m) => m[1]);
-      return [...base, ...(table === "agent_refund_policy" ? alters : [])].sort();
+      return [...externalTableSql(table).matchAll(/^\s*`([a-z0-9_]+)`\s/gm)]
+        .map((m) => m[1])
+        .sort();
     };
     expect(ddlColumns("agent_refund_policy")).toEqual(columnsOf(agentRefundPolicy));
     expect(ddlColumns("agent_refunds")).toEqual(columnsOf(agentRefunds));

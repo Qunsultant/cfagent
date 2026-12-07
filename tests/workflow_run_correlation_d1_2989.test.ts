@@ -16,8 +16,6 @@ import {
 } from "../src/data/d1ShardJobAdapter";
 import {
   applyMigrations,
-  MIGRATION_0003_AGENT_SHARD_JOBS,
-  MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
 } from "../src/data/migrationRunner";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */
@@ -74,11 +72,8 @@ describe("migration 0038: workflow_run_id on agent_shard_jobs (#2989)", () => {
   it("applies after 0003, adds the column, and D1 round-trips it", async () => {
     const mock = new MockD1Database();
     const db = createD1ShardJobDb(mock as never);
-    const applied = await applyMigrations(db, [
-      MIGRATION_0003_AGENT_SHARD_JOBS,
-      MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
-    ]);
-    expect(applied).toContain(38);
+    const applied = await applyMigrations(db);
+    expect(applied).toEqual([1, 2]);
     const cols = mock.sqlite
       .prepare("PRAGMA table_info(agent_shard_jobs)")
       .all() as Array<{ name: string }>;
@@ -111,10 +106,7 @@ describe("migration 0038: workflow_run_id on agent_shard_jobs (#2989)", () => {
   it("rows without a run id read back undefined (nullable column)", async () => {
     const mock = new MockD1Database();
     const db = createD1ShardJobDb(mock as never);
-    await applyMigrations(db, [
-      MIGRATION_0003_AGENT_SHARD_JOBS,
-      MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
-    ]);
+    await applyMigrations(db);
     const adapter = new D1ShardJobAdapter(db);
     await adapter.recordJob({
       tenantId: "t1",

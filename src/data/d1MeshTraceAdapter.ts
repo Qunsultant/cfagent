@@ -16,7 +16,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentMeshTraceHops } from "./drizzleSchema";
 import type { MeshTraceHop, MeshTraceStore } from "./meshTracePorts";
 import {
-  MIGRATION_0023_AGENT_MESH_TRACE_HOPS,
   applyMigrations,
 } from "./migrationRunner";
 
@@ -28,7 +27,7 @@ export function createD1MeshTraceDb(d1: unknown) {
 
 /** Create agent_mesh_trace_hops if absent (idempotent; safe to call per request). */
 export async function ensureMeshTraceSchema(db: D1MeshTraceDb): Promise<void> {
-  await applyMigrations(db, [MIGRATION_0023_AGENT_MESH_TRACE_HOPS]);
+  await applyMigrations(db);
 }
 
 function toHop(record: typeof agentMeshTraceHops.$inferSelect): MeshTraceHop {

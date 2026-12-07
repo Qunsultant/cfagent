@@ -203,7 +203,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count is 248 (255 − 3 #6101 writes − 4 #6101 reads: the two deleted DO adapters take their literals with them; the D1 writers replace them)", () => {
+  it("the remaining inline count is 246 (248 − 1 write − 1 read: #7279 JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL moved to do_legacy_compat.sql)", () => {
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {
@@ -211,9 +211,9 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(120);
-    expect(read).toBe(128);
-    expect(write + read).toBe(248);
+    expect(write).toBe(119);
+    expect(read).toBe(127);
+    expect(write + read).toBe(246);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {

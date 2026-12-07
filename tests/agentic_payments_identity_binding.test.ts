@@ -145,7 +145,6 @@ import {
 } from "../src/data/d1AuditEventAdapter";
 import {
   applyMigrations,
-  ALL_MIGRATIONS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
 // #5609 (G-7): the premium routes resolve their price from the
@@ -486,7 +485,7 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     // other state from D1 tables — a bare mock 503s the gate, so the
     // full migration set is applied (as in production D1). The audit
     // rows still come from the 0089 ensure on first port use.
-    await applyMigrations(d1Db as unknown as MigrationDb, ALL_MIGRATIONS);
+    await applyMigrations(d1Db as unknown as MigrationDb);
     // Issue #2408: the route meters served calls through ctx.sql —
     // the production host always supplies it (makePremiumRouteContext),
     // so this route-level served expectation supplies it too.

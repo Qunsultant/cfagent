@@ -30,7 +30,6 @@ import {
   agentThesisRealizations,
 } from "../data/drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../data/migrationRunner";
@@ -68,7 +67,7 @@ export function createD1TelemetryDb(d1: D1Database, env?: ForeignKeysEnv): Telem
 
 /** Idempotent schema-ensure: applies pending migrations, if any. */
 export async function ensureTelemetrySchema(db: TelemetryDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type RealizationDbRow = typeof agentThesisRealizations.$inferSelect;

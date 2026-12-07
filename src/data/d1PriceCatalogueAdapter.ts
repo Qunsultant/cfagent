@@ -23,14 +23,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { agentPriceCatalogue } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -78,16 +70,7 @@ export function createD1PriceCatalogueDb(d1: D1Database): PriceCatalogueDb {
  * through approvePrice makes a price chargeable.
  */
 export async function ensurePriceCatalogueSchema(db: PriceCatalogueDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
-  ]);
+  const applied = await applyMigrations(db as unknown as MigrationDb);
   const now = Date.now();
   for (const [family, priceUSD] of Object.entries(PROPOSED_SEED_PRICES)) {
     const familyKey = assertCataloguePriceFamily(family);

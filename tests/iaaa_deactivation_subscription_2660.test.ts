@@ -163,7 +163,13 @@ async function makeEnv(withAgentDb: boolean, ensureSubs = true) {
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(commercialDb);
     const subsDb = createD1SubscriptionDb(mock as unknown as D1Database);
-    if (ensureSubs) await ensureSubscriptionSchema(subsDb);
+    if (ensureSubs) {
+      await ensureSubscriptionSchema(subsDb);
+    } else {
+      // Drizzle consolidates commercial + subscription DDL into 0000_initial_schema.sql,
+      // so drop agent_subscriptions explicitly when simulating an unreadable subscription store.
+      mock.sqlite.exec("DROP TABLE IF EXISTS agent_subscriptions");
+    }
     subs = new D1SubscriptionAdapter(subsDb);
     // #6989: sessions live on D1 now — seed both session ids into
     // the same MockD1 the env binds (the DO fake's session rows

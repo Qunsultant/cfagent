@@ -32,11 +32,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0015_LIFECYCLE_REFERRAL,
-  MIGRATION_0031_REFERRAL_ATTRIBUTION,
-  MIGRATION_0035_DIGEST_PASS,
-  MIGRATION_0069_REFERRAL_EXPIRY,
-  MIGRATION_0082_REFERRAL_TRIAL_EXTENSION,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -95,13 +90,7 @@ export function createD1LifecycleDb(d1: D1Database, env?: ForeignKeysEnv): Lifec
  * migration seeds nothing: no attribution, no grant.
  */
 export async function ensureLifecycleSchema(db: LifecycleDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0015_LIFECYCLE_REFERRAL,
-    MIGRATION_0031_REFERRAL_ATTRIBUTION,
-    MIGRATION_0035_DIGEST_PASS,
-    MIGRATION_0069_REFERRAL_EXPIRY,
-    MIGRATION_0082_REFERRAL_TRIAL_EXTENSION,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toAttribution(raw: typeof agentReferralAttributions.$inferSelect): ReferralAttribution {

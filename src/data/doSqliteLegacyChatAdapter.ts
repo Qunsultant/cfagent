@@ -15,6 +15,7 @@
  * #CISO-bhdm
  */
 import type { SqlStorage } from "./repositoryPorts";
+import { externalDropTableSql } from "./externalDdl";
 
 /** One legacy row, exactly as the table holds it. */
 export interface LegacyChatMessageRow {
@@ -48,6 +49,6 @@ export class SqlLegacyChatStore {
 
   /** Drop the legacy table (clean lift only — the caller decides). */
   dropTable(): void {
-    this.sql.exec("DROP TABLE cf_ai_chat_agent_messages");
+    this.sql.exec(externalDropTableSql("cf_ai_chat_agent_messages"));
   }
 }

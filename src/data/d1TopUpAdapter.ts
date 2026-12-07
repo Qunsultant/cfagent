@@ -12,7 +12,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { agentTopUpDrafts } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0048_TOP_UP_DRAFTS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -44,7 +43,7 @@ export function createD1TopUpDb(d1: D1Database): TopUpDraftDb {
  * store is the correct initial state.
  */
 export async function ensureTopUpSchema(db: TopUpDraftDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0048_TOP_UP_DRAFTS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toDraft(row: typeof agentTopUpDrafts.$inferSelect): TopUpDraft {

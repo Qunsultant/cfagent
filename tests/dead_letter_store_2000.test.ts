@@ -11,7 +11,10 @@ import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { createD1DeadLetterStoreDb, D1DeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../src/data/d1DeadLetterStoreAdapter";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { applyMigrations, MIGRATION_0033_DEAD_LETTER_STORE, type MigrationDb } from "../src/data/migrationRunner";
+import {
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 import type { DeadLetterStore } from "../src/messaging/deadLetterStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
@@ -82,7 +85,7 @@ async function adapters(): Promise<Array<{ name: string; store: DeadLetterStore 
 async function migratedOnly(): Promise<DeadLetterStore> {
   const mock = new MockD1Database();
   const db = createD1DeadLetterStoreDb(mock as unknown as D1Database);
-  await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0033_DEAD_LETTER_STORE]);
+  await applyMigrations(db as unknown as MigrationDb);
   return new D1DeadLetterStoreAdapter(db);
 }
 
