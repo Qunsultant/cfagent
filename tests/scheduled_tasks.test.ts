@@ -80,7 +80,7 @@ import {
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
 import { DynamicMarketScreener } from "../src/trading/screener";
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipeline";
+import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
