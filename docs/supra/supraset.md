@@ -107,7 +107,12 @@ finished.
   set. Under the SupraSet end state, those values move to the consolidated
   config data layer; until then they are recorded defaults, not a second
   configuration system to copy.
-- **#6755 is open:** shard keys have no UX editor and remain definition-bound.
+- **#6755 is closed by this PR:** shard keys are settable from the Define
+  view — each stage has a comma-separated shard-keys input beside the
+  checkpoint interval; keys bind through `readStageProcessing` →
+  `bindStageOverrides` onto `processing.shards` (refused by name when
+  empty or duplicated) and the engine runs one unit per key on the next
+  run, pinned in `tests/stage_fanout_retry_4781.test.ts`.
 - **#6756 is covered (no code in this cycle):** feed timeout knobs are
   settings/UX-manageable through the feed-job config resolver (#6799,
   landed): env > D1 > file default, validated by name, POST

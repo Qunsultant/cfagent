@@ -1,0 +1,3 @@
+### Added
+
+- **Shard keys settable from the Define view (#6755):** each stage in `WorkflowDefinitionFlow` now has a comma-separated shard-keys input beside the checkpoint interval; keys flow through `readStageProcessing` → `bindStageOverrides` (refused by name when empty or duplicated) → `processing.shards` on the node, and the engine runs one unit per key on the next run. The Define route's per-stage processing reader and the `stageProcessing` pass-through types accept `shards` alongside `checkpointEverySteps`. Pinned in `tests/stage_fanout_retry_4781.test.ts` (binder round-trip, compose with checkpoint interval, define-route 200/400, engine one-unit-per-key + no-keys refusal). #CAIO-quns

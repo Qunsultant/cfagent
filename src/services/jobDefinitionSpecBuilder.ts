@@ -26,10 +26,11 @@ export interface JobDefinitionPerStage {
   retryBuckets?: Record<string, StageRetryBucket>;
   /**
    * Issue #4781 S2 — a stage's own processing overrides (checkpoint
-   * interval). The spec declares no `processing`, so this is the
-   * only way a spec-built node gets `checkpointEverySteps`.
+   * interval); #6755 — a stage's shard keys. The spec declares no
+   * `processing`, so this is the only way a spec-built node gets
+   * `checkpointEverySteps` or `shards`.
    */
-  processing?: Record<string, { checkpointEverySteps?: number }>;
+  processing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
 }
 
 export interface RawJobConfig {
