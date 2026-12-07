@@ -24,7 +24,9 @@ import type { SqlStorage } from "../src/orm";
 // (src/trading/index.ts side effects) the unified action resolves.
 import "../src/trading";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
-import { optionsEngineStoresFromSql } from "../src/workflows/optionsScreenEngine";
+import { optionsEngineStoresFromD1 } from "../src/workflows/optionsScreenEngine";
+import { MockD1Database } from "./mock-d1";
+import type { Env } from "../src/types";
 import type {
   DiscoveryRunOutcome,
   DiscoveryRunRequest,
@@ -99,10 +101,11 @@ describe("unified discovery engine threading (#4398)", () => {
     mockRun.mockImplementation(async () => cannedOutcome("run-unified-4398"));
   });
 
-  it("threads engine stores built over discoverySql into the discovery run request", async () => {
+  it("threads D1 engine stores built from env.AGENT_DB into the discovery run request", async () => {
     const sql = new SqliteTestStorage();
+    const d1 = new MockD1Database();
     const service = new UnifiedOptionsService(
-      {} as never,
+      { AGENT_DB: d1 } as unknown as Env,
       "unified_thread_tester",
       undefined,
       undefined,
@@ -118,11 +121,11 @@ describe("unified discovery engine threading (#4398)", () => {
     expect(request.engineStores?.stores).toBeDefined();
     expect(request.engineStores?.runRecorder).toBeDefined();
 
-    // The threaded stores are SQL-backed over THIS handle: an
+    // The threaded stores are D1-backed over THIS binding: an
     // artifact written through the captured stores reads back
-    // through a fresh stores object over the same handle.
+    // through a fresh stores object over the same binding.
     await request.engineStores!.stores.artifacts.putArtifact("probe-run", "probe", { ok: true });
-    const fresh = optionsEngineStoresFromSql(sql as unknown as SqlStorage);
+    const fresh = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
     await expect(
       fresh.stores.artifacts.getArtifact("probe-run", "probe"),
     ).resolves.toEqual({ ok: true });
@@ -130,8 +133,9 @@ describe("unified discovery engine threading (#4398)", () => {
 
   it("the discovery outcome assembly is unchanged (run, deltas, errors, summary)", async () => {
     const sql = new SqliteTestStorage();
+    const d1 = new MockD1Database();
     const service = new UnifiedOptionsService(
-      {} as never,
+      { AGENT_DB: d1 } as unknown as Env,
       "unified_assembly_tester",
       undefined,
       undefined,

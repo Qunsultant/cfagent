@@ -22,8 +22,8 @@
  *  - 5175-S2-P05 derived ids resolve to their run; unknown ids
  *    (unrecorded run, unknown legacy id, canonical id of another
  *    kind) are honestly not found.
- *  - 5175-S2-P06 the catalogue seam: both tables + the alias index
- *    live in the DO catalogue, and the DO adapter's ensure executes
+ *  - 5175-S2-P06 the catalogue seam: both tables live in the D1
+ *    catalogue, and the DO adapter's ensure resolves and executes
  *    exactly those statements.
  *  - 5175-S2-P07 the registry never mints: no minter call and no
  *    entropy source in any registry file; resolution reuses the
@@ -41,6 +41,7 @@ import {
   doIndexSql,
   doTableSql,
 } from "../src/data/schemaComponent/doCatalogue";
+import { D1_CATALOGUE } from "../src/data/schemaComponent/d1Catalogue";
 import { DoSqliteRunRegistryStore } from "../src/data/doSqliteRunRegistryAdapter";
 import {
   createInMemoryRunRegistryPorts,
@@ -308,12 +309,15 @@ describe("run registry (#5175 slice 2)", () => {
   });
 
   it("P06: the catalogue seam — tables + index, ensure executes exactly them", () => {
+    const normalizeSql = (sql: string) => sql.replace(/\s+/g, " ").trim();
     expect(
-      DO_CATALOGUE.get("schema.do.mas_runs.create_table").statement,
-    ).toBe(doTableSql("mas_runs"));
+      normalizeSql(D1_CATALOGUE.get("schema.d1.mas_runs.create_table").statement),
+    ).toBe(normalizeSql(doTableSql("mas_runs")));
     expect(
-      DO_CATALOGUE.get("schema.do.mas_run_aliases.create_table").statement,
-    ).toBe(doTableSql("mas_run_aliases"));
+      normalizeSql(
+        D1_CATALOGUE.get("schema.d1.mas_run_aliases.create_table").statement,
+      ),
+    ).toBe(normalizeSql(doTableSql("mas_run_aliases")));
     expect(
       DO_CATALOGUE.get(
         "schema.index.mas_run_aliases.create_index_idx_mas_run_aliases_run_id",

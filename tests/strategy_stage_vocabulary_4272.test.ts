@@ -42,7 +42,8 @@ import {
   STRATEGY_PIPELINE_STAGES,
 } from "../src/workflows/stageRuntimeIds";
 import {
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromD1,
+  optionsStageStorageFromArtifactsDeferred,
   runStrategyScreenViaEngine,
   strategyScreenJobDefinition,
   strategyScreenJobId,
@@ -170,24 +171,33 @@ const PANEL_REQUEST = {
 };
 
 async function dispatchStrategy(
-  sql: SqlStorage,
-  storage: OptionsStageStorage,
+  _sql: SqlStorage,
+  _storage: OptionsStageStorage,
   runId: string,
   d1: MockD1Database,
 ) {
   const request = { ...PANEL_REQUEST, runIdentity: { runId } };
+  const engineStores = optionsEngineStoresFromD1(
+    d1 as unknown as D1Database,
+    { AGENT_DB: d1 },
+  );
+  const stageStorageScope = {};
+  const stageStorage = optionsStageStorageFromArtifactsDeferred(
+    engineStores.stores.artifacts,
+    stageStorageScope,
+  );
   return runStrategyScreenViaEngine(
     { runId, userLogin: "tester", request },
     {
       stages: createStrategyScreenPorts({
         agents: createStrategyScreenAgents(undefined),
-        storage,
+        storage: stageStorage,
       }),
       claims: memoryStageClaims(),
       queue: null,
-      // #6101: the engine settlement records the run to D1;
-      // without AGENT_DB the recorder fails closed.
-      engineStores: optionsEngineStoresFromSql(sql, { AGENT_DB: d1 }),
+      // #6101 / #7298: engine state + stage artifacts persist in D1.
+      engineStores,
+      stageStorageScope,
     },
   );
 }
@@ -404,11 +414,10 @@ describe("strategy per-stage control (#4272)", () => {
   });
 
   it("an unknown run refuses job_not_found by name", async () => {
-    const { sql, storage } = makeDoStorage();
+    const d1 = new MockD1Database();
     const error = await expectControlError(
       controlOptionsStage({
-        sql,
-        storage,
+        env: { AGENT_DB: d1 },
         runId: "control-strategy:never-dispatched",
         stage: "screen",
         operation: "run",
@@ -426,7 +435,10 @@ describe("strategy per-stage control (#4272)", () => {
       const d1 = new MockD1Database();
       const runId = "control-strategy:pre-4066";
       expect((await dispatchStrategy(sql, storage, runId, d1)).outcome).toBe("completed");
-      const stores = optionsEngineStoresFromSql(sql, { AGENT_DB: d1 });
+      const stores = optionsEngineStoresFromD1(
+        d1 as unknown as D1Database,
+        { AGENT_DB: d1 },
+      );
       const jobId = strategyScreenJobId(runId);
       const definition = await stores.stores.definitions.getDefinition(jobId);
       expect(definition).toBeDefined();

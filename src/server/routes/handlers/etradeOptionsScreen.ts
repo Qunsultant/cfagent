@@ -51,7 +51,7 @@ import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 import { createOptionsScreenPorts, optionsArtifactKey } from "../../../workflows/optionsScreenPorts";
 import { createManualOptionsCanonicalLeg } from "../../../workflows/optionsCanonicalLeg";
 import {
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromEnv,
   optionsEngineStoresInMemory,
   optionsStageStorageFromArtifacts,
   runOptionsScreenViaEngine,
@@ -263,10 +263,8 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       stages: ports,
       claims,
       queue: (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
-      // Issue #4068: the engine run record is durable in this DO's
-      // SQLite (the same handle the stage claims + delivery
-      // suppressor already use).
-      engineStores: optionsEngineStoresFromSql((ctx.agentCtx?.storage as any).sql, ctx.env),
+      // The persistent engine state is shared through D1.
+      engineStores: optionsEngineStoresFromEnv(ctx.env),
       // Issue #6179: the OTel observers for this dispatch — the
       // manual run emits job.run.settled like the scheduled runs.
       otel: getOtelJobPipelineObservers(ctx.env),
@@ -522,10 +520,10 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
       // engine's tables, so the run rides in-memory engine stores (the
       // #4069 accepted-absent discipline: the durable record is the
       // canonical write + downstream record). A real DO handle always
-      // takes the SQL path, so production behavior is unchanged.
+      // takes the D1 path; unbound local runs stay in-memory.
       engineStores:
-        typeof (ctx.agentCtx?.storage as any).sql?.exec === "function"
-          ? optionsEngineStoresFromSql((ctx.agentCtx?.storage as any).sql, ctx.env)
+        ctx.env?.AGENT_DB
+          ? optionsEngineStoresFromEnv(ctx.env)
           : optionsEngineStoresInMemory(),
       // Issue #6179: the OTel observers for this dispatch — the
       // unified scan emits job.run.settled like the scheduled runs.
