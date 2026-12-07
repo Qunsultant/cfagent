@@ -27,6 +27,36 @@ export function createReportConfirmationAdapter(
   );
 }
 
+/**
+ * Create a pending confirmation directly in D1. Shared by the
+ * orchestrator fallback and workflow-resident delivery so both paths
+ * keep the same id, expiry sweep, and persisted row shape.
+ */
+export async function createReportConfirmationInD1(
+  adapter: D1ReportConfirmationAdapter,
+  ttlMs: number,
+  kind: "email" | "webhook" | "screener",
+  payloadJson: string,
+  reportId?: string | null,
+  createdBy?: string | null,
+): Promise<string> {
+  const now = new Date().toISOString();
+  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
+  await adapter.sweepExpiredPending(
+    new Date(Date.now() - ttlMs).toISOString(),
+  );
+  await adapter.insertConfirmation({
+    id,
+    kind,
+    payloadJson,
+    status: "pending",
+    createdAt: now,
+    reportId: reportId ?? null,
+    createdBy: createdBy ?? null,
+  });
+  return id;
+}
+
 /** Idempotent schema-ensure for the confirmations table. */
 export async function ensureReportConfirmationTables(
   adapter: D1ReportConfirmationAdapter,

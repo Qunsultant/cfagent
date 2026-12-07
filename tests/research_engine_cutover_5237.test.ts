@@ -57,12 +57,16 @@ describe("Issue #5237 — Nightly OODA J-stack engine cutover & view=ooda UX rou
     expect(result.cutoverMode).toBe("engine");
     expect(result.engineJobId).toBe("research:cutover-run-1");
     expect(oodaSpy).toHaveBeenCalledTimes(1);
-    expect(oodaSpy).toHaveBeenCalledWith({
+    expect(oodaSpy).toHaveBeenCalledWith(expect.objectContaining({
       runId: "cutover-run-1",
       userLogin: "alice",
       trigger: "manual",
       datasetAsOf: null,
-    });
+      attempt: 1,
+      stepName: "analyze.ooda",
+      stepCount: 1,
+      config: expect.any(Object),
+    }));
     expect(evalSpy).toHaveBeenCalledTimes(1);
     expect(result.outcome).toMatchObject({
       success: true,
@@ -191,12 +195,16 @@ describe("Issue #7214 item 9 — copilot/autopilot dispatch through the one disp
     expect(result.trigger).toBe("copilot");
     // The stage params keep the research job's two-valued trigger: a
     // copilot dispatch is manual as far as the stages are concerned.
-    expect(oodaSpy).toHaveBeenCalledWith({
+    expect(oodaSpy).toHaveBeenCalledWith(expect.objectContaining({
       runId: "copilot-run-1",
       userLogin: "alice",
       trigger: "manual",
       datasetAsOf: null,
-    });
+      attempt: 1,
+      stepName: "analyze.ooda",
+      stepCount: 1,
+      config: expect.any(Object),
+    }));
     const inst = await stores.instances.getInstance("research:copilot-run-1");
     expect(inst?.runTrigger).toBe("copilot");
     const runs = runStore.listByJob("research:copilot-run-1", 10);

@@ -72,7 +72,7 @@ describe("trading boundary (issue #290)", () => {
       SPECIFIER_RE.lastIndex = 0;
       while ((m = SPECIFIER_RE.exec(text)) !== null) {
         const internal = isTradingInternal(m[1], file);
-        if (internal && !SERVER_ONLY_MODULES.has(internal)) {
+        if (internal && !SERVER_ONLY_MODULES.has(internal.split(path.sep).join("/"))) {
           violations.push(`${path.relative(SRC, file)} -> ${internal}`);
         }
       }

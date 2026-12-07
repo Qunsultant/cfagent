@@ -52,13 +52,13 @@ import { PlatformResearchDataProvider } from "./researchProviders";
 import {
   resolveYahooHistoryDeps,
   type YahooHistoryDeps,
-} from "../trading/platformHistory";
+} from "../trading";
 import {
   bindNasdaqUniverseDeps,
   nasdaqUniverseProviderFromRoute,
   nasdaqUniverseRouteBundle,
   type NasdaqUniverseDeps,
-} from "../trading/screenerPipeline";
+} from "../trading";
 import { createProviderConfigAdapter } from "../data/createProviderConfigPorts";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { buildTrackRecord } from "./researchTrackRecord";
@@ -66,12 +66,9 @@ import { loadResearchConfig } from "./researchConfig";
 import {
   deliverResearchReport,
   type ResearchDeliverDeps,
-} from "../agents/orchestrator/researchPublish";
+} from "./researchDelivery";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
-import {
-  createReportConfirmation,
-  type ReportDispatchDeps,
-} from "../agents/orchestrator/reportDispatch";
+import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
 import { REPORT_CONFIRMATION_TTL_MS } from "../agents/orchestrator/reportConfirmationTtl";
 import { getReportPdf, type BlobStorage } from "./reportBlobStore";
 import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
@@ -628,19 +625,19 @@ export function createWorkflowResearchStageServices(
     const deliverDeps: ResearchDeliverDeps = {
       env,
       getReportDispatchHitl: () => reportDispatchHitl,
-      createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
-        createReportConfirmation(
-          undefined,
-          undefined,
-          // The D1 path touches only reportConfirmationStore; the
-          // DO fallback fields are never read while it is composed.
-          { env, reportConfirmationStore: confirmationStore } as unknown as ReportDispatchDeps,
+      createReportConfirmation: async (kind, payloadJson, reportId, createdBy) => {
+        if (!confirmationStore) {
+          throw new Error("research_report_confirmation_d1_unbound");
+        }
+        return createReportConfirmationInD1(
+          confirmationStore,
           REPORT_CONFIRMATION_TTL_MS,
           kind,
           payloadJson,
           reportId,
           createdBy,
-        ),
+        );
+      },
     };
     // The deliver leg's agent surface, over D1 ports: config from
     // D1 settings, quotes from the D1 provider, the PDF back from
