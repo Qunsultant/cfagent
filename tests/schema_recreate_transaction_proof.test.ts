@@ -226,20 +226,18 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(report.selected);
     expect(report.failed).toEqual([]);
     expect(report.rolledBack).toEqual([]);
-    // 539 steps in chunks of at most 50: 11 batches, one per chunk.
-    expect(chunks.length).toBe(11);
+    // 604 steps in chunks of at most 50: 13 batches, one per chunk.
+    expect(chunks.length).toBe(13);
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
     expect(rec.outcomes.map((o) => o.code)).toEqual(
       Array(chunks.length).fill(DataFoundationCode.TX_COMMITTED),
     );
-    // The leg's tables actually landed.
+    // The leg's tables actually landed (including migration 0114 D1 tables).
     expect(tableExists(d1, "agent_price_catalogue")).toBe(true);
     expect(tableExists(d1, "mas_reports")).toBe(false); // DO-only table
-    // #7284 (owner correction): the ORM tables are excluded from
-    // the recreate plan entirely — the D1 leg creates none of them.
-    expect(tableExists(d1, "mas_transactions")).toBe(false);
-    expect(tableExists(d1, "mas_messages")).toBe(false);
+    expect(tableExists(d1, "mas_transactions")).toBe(true);
+    expect(tableExists(d1, "mas_messages")).toBe(true);
   });
 
   it("never splits a re-create sequence across chunks (fresh leg)", async () => {
@@ -313,8 +311,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(chunks[0].map((s) => s.code));
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
-    expect(report.failed[0].error).toContain("chunk 2 of 11");
-    expect(report.failed[0].error).toContain("steps 51-100 of 539");
+    expect(report.failed[0].error).toContain("chunk 2 of 13");
+    expect(report.failed[0].error).toContain("steps 51-100 of 604");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks

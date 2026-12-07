@@ -476,9 +476,8 @@ describe("recreate, tenant scope (#4383)", () => {
     // #7284 (owner correction): the ORM catalogue is excluded from
     // the recreate plan entirely — the 27 ORM steps skipped on a
     // fresh D1 store leave this world's skipped set too: 73 → 46.
-    // #6116 adds migration 0114 (+11 skipped CREATEs for tables already
-    // present from earlier migrations on this world): 46 → 57.
-    expect(body.d1.skipped).toHaveLength(57);
+    // #6116 adds 65 D1 CREATEs (none already present once ORM is excluded).
+    expect(body.d1.skipped).toHaveLength(46);
     // Two member instances (alice, bob), each planning the fresh DO leg.
     expect(body.instances).toHaveLength(2);
     for (const inst of body.instances) {
@@ -648,9 +647,9 @@ describe("recreate, tenant scope (#4383)", () => {
       expect(inst.verification.ok).toBe(true);
     }
     expect(body.uncreatableLayers).toHaveLength(5);
-    // #7284: the D1 leg runs in chunks of 50 now, so the 530-step
-    // leg takes 11 batches, not 1.
-    expect(world.d1.batchCalls).toBe(11);
+    // #7284 + #6116: the D1 leg runs in chunks of 50 now, so the 595-step
+    // leg takes 12 batches, not 1.
+    expect(world.d1.batchCalls).toBe(12);
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
     // Tenant scope touches only the tenant's member instances
     // (alice, bob) — the operator's own instance is not a member
@@ -735,8 +734,8 @@ describe("recreate, tenant scope (#4383)", () => {
     }
     // The second run's D1 leg selects zero steps, so no batch is
     // sent at all (the aspect only calls batch() when the unit
-    // buffered statements) — batchCalls stays at the first run's 11.
-    expect(world.d1.batchCalls).toBe(11);
+    // buffered statements) — batchCalls stays at the first run's 12.
+    expect(world.d1.batchCalls).toBe(12);
   });
 
   it("a failed D1 batch yields a truthful partial report and a safe re-run", async () => {
