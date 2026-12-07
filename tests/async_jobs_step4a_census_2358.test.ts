@@ -119,23 +119,22 @@ describe("step-4a family census (#2358)", () => {
     // remainderCatalogue.ts) — same disposition: a DDL-only
     // writer, executed by the adapter through
     // remainderAlterSql. The writer set gains that home.
-    const WRITER = /(INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE IF NOT EXISTS|CREATE INDEX IF NOT EXISTS \w+ ON|ALTER TABLE)\s+(?:IF NOT EXISTS \w+ ON\s+)?mas_async_jobs/;
+    const WRITER = /(INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE(?:\s+IF NOT EXISTS)?|CREATE INDEX(?:\s+IF NOT EXISTS)?\s+`?\w+`?\s+ON|ALTER TABLE)\s+(?:IF NOT EXISTS `?\w+`? ON\s+)?`?mas_async_jobs`?\b/;
     const writers: string[] = [];
     const walk = (dir: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (entry.name.endsWith(".ts") && WRITER.test(readFileSync(path, "utf8"))) {
+        else if ((entry.name.endsWith(".ts") || entry.name.endsWith(".sql")) && WRITER.test(readFileSync(path, "utf8"))) {
           writers.push(path.replace(/\\/g, "/"));
         }
       }
     };
     walk("src");
-    expect(writers).toEqual([
+    expect(writers.sort()).toEqual([
+      "src/data/ddl/do/do_legacy_compat.sql",
       "src/data/doSqliteAsyncJobAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
-      "src/data/schemaComponent/remainderCatalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
   });
 

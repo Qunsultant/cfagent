@@ -67,11 +67,11 @@ import {
   ensureIaaaSessionsSchema,
 } from "../src/data/d1SessionAdapter";
 import {
-  MIGRATION_0101_IAAA_MEMBERSHIPS,
-  MIGRATION_0096_IAAA_SESSIONS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaGenesisMarkers,
   iaaaMemberships,
@@ -211,12 +211,10 @@ describe("memberships family on D1 (#7036)", () => {
       "roles",
       "tenantId",
     ]);
-    expect(MIGRATION_0101_IAAA_MEMBERSHIPS.version).toBe(101);
-    // applyMigrations records the version exactly once.
-    const applied = await applyMigrations(
-      membershipDb as unknown as MigrationDb,
-      [MIGRATION_0101_IAAA_MEMBERSHIPS],
-    );
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("iaaa_memberships")).toContain("iaaa_memberships");
+    // applyMigrations records the migration hashes exactly once.
+    const applied = await applyMigrations(membershipDb as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 

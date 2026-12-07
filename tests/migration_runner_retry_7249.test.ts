@@ -28,7 +28,6 @@ import { describe, expect, it } from "vitest";
 import type { SQL } from "drizzle-orm";
 import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type DataMigration,
   type MigrationDb,
@@ -51,25 +50,18 @@ class SqliteMigrationDb implements MigrationDb {
 }
 
 describe("migration runner retry convergence (#7249)", () => {
-  it("two concurrent applyMigrations(ALL_MIGRATIONS) both converge (concurrent-ensure race)", async () => {
-    // The wedge the pin run proved (pin-7249-red.log:606/633): the
-    // same statement ran twice 3ms apart — first ok, then
-    // "duplicate column name: tier_source". One probe triggers two
-    // concurrent ensures (e.g. marketplace + audit), both read
-    // "0008 not applied", both run its DDL, and the second one's
-    // bare ADD COLUMN throws. The #3647 race test only covers the
-    // marker-insert race, not this statement race.
+  it("two concurrent applyMigrations() calls both converge (concurrent-ensure race)", async () => {
     const db = new SqliteMigrationDb();
     const results = await Promise.allSettled([
-      applyMigrations(db, ALL_MIGRATIONS),
-      applyMigrations(db, ALL_MIGRATIONS),
+      applyMigrations(db),
+      applyMigrations(db),
     ]);
     const rejected = results.filter(
       (r): r is PromiseRejectedResult => r.status === "rejected",
     );
     expect(rejected).toEqual([]);
     // And the schema is fully applied exactly once.
-    const third = await applyMigrations(db, ALL_MIGRATIONS);
+    const third = await applyMigrations(db);
     expect(third).toEqual([]);
   });
 

@@ -890,7 +890,7 @@ describe("runComparison", () => {
       ledgerSql: sql,
       runId: "run-1",
     });
-    expect(queries.some((q) => /CREATE TABLE IF NOT EXISTS mas_comparison_arm_outcomes/i.test(q.query))).toBe(true);
+    expect(queries.some((q) => /CREATE TABLE IF NOT EXISTS `?mas_comparison_arm_outcomes`?/i.test(q.query))).toBe(true);
     const inserts = queries.filter((q) => /^INSERT INTO mas_comparison_arm_outcomes/i.test(q.query));
     expect(inserts).toHaveLength(3);
     expect(inserts.map((q) => q.args[2])).toEqual(expect.arrayContaining(["llm", "quant", "hybrid"]));

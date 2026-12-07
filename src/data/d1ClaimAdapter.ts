@@ -53,7 +53,6 @@ import { and, eq, lte } from "drizzle-orm";
 import { iaaaClaims } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0113_DO_EXIT,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -79,9 +78,7 @@ export function createD1ClaimDb(d1: D1Database): IaaaClaimsDb {
 export async function ensureIaaaClaimsSchema(
   db: IaaaClaimsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0113_DO_EXIT,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Row shape (Drizzle select). */

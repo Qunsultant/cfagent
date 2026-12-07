@@ -19,7 +19,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { accountBindingRegistries, accountBindings } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0098_ACCOUNT_BINDINGS_D1,
   type MigrationDb,
 } from "./migrationRunner";
 import type {
@@ -47,9 +46,7 @@ export function createD1AccountBindingDb(d1: D1Database): AccountBindingDb {
 export async function ensureAccountBindingSchema(
   db: AccountBindingDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0098_ACCOUNT_BINDINGS_D1,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toBinding(row: typeof accountBindings.$inferSelect): AccountBinding {

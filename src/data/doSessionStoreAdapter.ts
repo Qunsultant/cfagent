@@ -126,7 +126,7 @@ export class DoSessionStoreAdapter {
     // through this adapter's own exec funnel (not a second
     // `sql.exec` site — the census pins the adapter at exactly
     // two sql.exec sites, tests/global_dd_census_2356.test.ts);
-    // CREATE TABLE IF NOT EXISTS, so the call stays idempotent
+    // Idempotent table DDL (`IF NOT EXISTS`), so the call stays safe
     // exactly like the kv_store line above it.
     this.exec(doTableSql("iaaa_audit_events"));
     runDoSchemaMigration(

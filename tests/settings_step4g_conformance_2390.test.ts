@@ -219,18 +219,14 @@ describe("G-7 ownership: one writer, one ensurer", () => {
     ]);
   });
 
-  it("mas_settings DDL ensurers in src/ are exactly the settings adapter", () => {
-    // #4282 P2b: the mas_settings CREATE moved from the adapter
-    // into the DO catalogue (src/data/schemaComponent/
-    // doCatalogue.ts), so the catalogue is now the SOLE file
-    // holding the statement text — the adapter still executes
-    // it, through MAS_SETTINGS_DDL. The DDL has exactly one
-    // home, as the pin requires; only the file changed.
-    const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+mas_settings(?![\w])/gi;
-    const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
-    expect(actual).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
-    ]);
+  it("mas_settings DDL ensurer in src/ lives solely in the externalized Drizzle SQL migration", () => {
+    // #7279: zero .ts files in src/ hold literal CREATE TABLE mas_settings;
+    // the sole copy lives in src/data/migrations/0000_initial_schema.sql.
+    const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+`?mas_settings`?(?![\w])/gi;
+    const actualTs = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
+    expect(actualTs).toEqual([]);
+    const initialSql = readFileSync("src/data/migrations/0000_initial_schema.sql", "utf8");
+    expect(re.test(initialSql)).toBe(true);
   });
 });
 

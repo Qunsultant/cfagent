@@ -80,7 +80,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0106_IAAA_PROPOSALS,
   type MigrationDb,
 } from "./migrationRunner";
 import type { KvLike } from "../security/kvResilience";
@@ -111,9 +110,7 @@ export function createD1ProposalsDb(d1: D1Database): IaaaProposalsDb {
 export async function ensureIaaaProposalsSchema(
   db: IaaaProposalsDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0106_IAAA_PROPOSALS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /** Row shapes (Drizzle select). */

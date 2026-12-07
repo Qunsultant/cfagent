@@ -16,7 +16,6 @@ import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentUsageEvents } from "./drizzleSchema";
 import {
-  MIGRATION_0077_USAGE_EVENTS_MIRROR,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -36,9 +35,7 @@ export function createD1UsageEventMirrorDb(d1: unknown) {
 export async function ensureUsageEventMirrorSchema(
   db: D1UsageEventMirrorDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0077_USAGE_EVENTS_MIRROR,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 export interface MirrorUsageEventRow {

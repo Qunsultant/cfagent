@@ -24,6 +24,7 @@ import {
   type JobPipelineDeps,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+import { externalTableSql } from "../src/data/externalDdl";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 
 function makeHarness() {
@@ -122,14 +123,17 @@ describe("5887-P04 the builder refuses a non-integer version", () => {
   });
 });
 
-describe("5887-P05 each store's migration carries its own ALTER", () => {
-  it("0075 stamps the instance, 0076 the run record", () => {
-    const instanceSql = d1MigrationSql(75);
-    expect(instanceSql).toContain("ALTER TABLE job_pipeline_instances ADD COLUMN run_definition_version INTEGER");
+describe("5887-P05 each store's schema carries its version column in the consolidated Drizzle DDL", () => {
+  it("0000_initial_schema creates run_definition_version on job_pipeline_instances and definition_version on job_run_records", () => {
+    const initialSql = d1MigrationSql(1);
+    const instanceSql = externalTableSql("job_pipeline_instances");
+    expect(initialSql).toContain(instanceSql);
+    expect(instanceSql).toMatch(/`run_definition_version`\s+integer/i);
     expect(instanceSql).not.toContain("job_run_records");
 
-    const runSql = d1MigrationSql(76);
-    expect(runSql).toContain("ALTER TABLE job_run_records ADD COLUMN definition_version INTEGER");
+    const runSql = externalTableSql("job_run_records");
+    expect(initialSql).toContain(runSql);
+    expect(runSql).toMatch(/`definition_version`\s+integer/i);
     expect(runSql).not.toContain("job_pipeline_instances");
   });
 });

@@ -20,7 +20,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { agentBreakerState, breakerTripAlerts } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0034_BREAKER_STATE,
   type MigrationDb,
 } from "./migrationRunner";
 import type {
@@ -51,7 +50,7 @@ export function createD1BreakerStateStoreDb(d1: D1Database): BreakerStateStoreDb
  * which is the normal state.
  */
 export async function ensureBreakerStateSchema(db: BreakerStateStoreDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0034_BREAKER_STATE]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toState(row: typeof agentBreakerState.$inferSelect): BreakerPersistedState {

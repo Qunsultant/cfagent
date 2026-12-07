@@ -12,7 +12,6 @@ import { desc } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentPolicyVerdicts } from "./drizzleSchema";
 import {
-  MIGRATION_0112_AUTOPILOT_HOME,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -36,9 +35,7 @@ export function createD1PolicyVerdictDb(d1: unknown) {
 export async function ensurePolicyVerdictSchema(
   db: D1PolicyVerdictDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0112_AUTOPILOT_HOME,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRecentRow(

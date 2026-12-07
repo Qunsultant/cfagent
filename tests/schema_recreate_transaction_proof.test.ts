@@ -55,11 +55,10 @@ import {
 } from "../src/data/schemaComponent/recreateRunner";
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
 
-const REBUILD_CREATE_CODE =
-  "schema.d1.agent_price_catalogue.create_table_m0058";
-const LEGACY_SEED_CODE = "seed.d1.agent_price_catalogue.insert_from_legacy";
+const REBUILD_CREATE_CODE = "schema.d1.agent_price_catalogue.create_table";
+const LEGACY_SEED_CODE = "seed.d1.job_pipeline_definition_versions.seed_3";
 const GENERATION_INDEX_CODE =
-  "schema.index.mas_reports.create_unique_index_idx_mas_reports_generation";
+  "schema.d1.mas_reports.create_unique_index_idx_mas_reports_generation";
 
 /* ------------------------------------------------------------------ */
 /* Doubles (the #2288 idiom)                                           */
@@ -188,13 +187,6 @@ function createFrameworkStubs(d1: MockD1Database): void {
   d1.sqlite.exec(
     `CREATE TABLE cf_agents_jobs (time TEXT, exclusive TEXT, singleflight TEXT, running TEXT, execution_started_at TEXT, hung_timeout_seconds TEXT)`,
   );
-  // #6503 — migration 0092 owns the full unified_schedules table
-  // in the D1 leg (CREATE TABLE IF NOT EXISTS + seed INSERTs), so
-  // the stub must carry the full 12-column shape: the old 2-column
-  // stub let the CREATE no-op, then the seed INSERTs failed with
-  // "no such column: kind" and the whole batch rolled back. Same
-  // full shape as tests/data_lifecycle_recreate_4383.test.ts.
-  d1.sqlite.exec(`CREATE TABLE unified_schedules (id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT NOT NULL, callback TEXT, operation TEXT, definition_json TEXT NOT NULL, owner_login TEXT, provenance_json TEXT, alarm_id TEXT, paused_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`);
 }
 
 function tableExists(d1: MockD1Database, table: string): boolean {
@@ -226,8 +218,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(report.selected);
     expect(report.failed).toEqual([]);
     expect(report.rolledBack).toEqual([]);
-    // 654 steps in chunks of at most 50: 14 batches, one per chunk.
-    expect(chunks.length).toBe(14);
+    // 522 steps in chunks of at most 50: 11 batches, one per chunk.
+    expect(chunks.length).toBe(11);
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
     expect(rec.outcomes.map((o) => o.code)).toEqual(
@@ -240,53 +232,100 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(tableExists(d1, "mas_messages")).toBe(true);
   });
 
-  it("never splits a re-create sequence across chunks (fresh leg)", async () => {
-    const steps = freshD1Steps();
-    const chunks = chunkD1LegSteps(steps);
-    const chunkOf = new Map<RecreateStep, number>();
-    chunks.forEach((chunk, i) => {
-      for (const s of chunk) chunkOf.set(s, i);
-    });
-    // Every rename's sequence (rename → rebuild creation →
-    // copy-from-legacy seed → legacy drop) lies in one chunk:
-    // find each sequence's legacy drop by scanning forward from
-    // the rename, whatever the sequence's length.
-    const renames = steps.filter((s) =>
-      /RENAME\s+TO/i.test(s.entry.statement),
-    );
-    expect(renames.length).toBeGreaterThan(0);
-    for (const rename of renames) {
-      const target = rename.entry.statement.match(
-        /RENAME\s+TO\s+["`]?([\w]+)/i,
-      )?.[1];
-      expect(target).toBeDefined();
-      const idx = steps.indexOf(rename);
-      const dropIdx = steps.findIndex(
-        (s, i) =>
-          i > idx &&
-          s.table === target &&
-          /^DROP TABLE/i.test(s.entry.statement.trim()),
-      );
-      expect(dropIdx).toBeGreaterThan(idx);
-      const chunkIdx = chunkOf.get(rename);
-      for (let i = idx; i <= dropIdx; i++) {
-        expect(chunkOf.get(steps[i])).toBe(chunkIdx);
-      }
-    }
+  it("never splits a synthetic re-create sequence across chunks", async () => {
+    const baseSteps = freshD1Steps().slice(0, 60);
+    const renameStep: RecreateStep = {
+      leg: "d1",
+      code: "schema.d1.synthetic_tbl.alter_table_rename_to_synthetic_tbl_legacy",
+      table: "synthetic_tbl",
+      order: 1000,
+      entry: {
+        code: "schema.d1.synthetic_tbl.alter_table_rename_to_synthetic_tbl_legacy",
+        plane: "d1",
+        table: "synthetic_tbl",
+        statement: "ALTER TABLE synthetic_tbl RENAME TO synthetic_tbl_legacy",
+        kind: "schema",
+        form: "literal",
+      },
+    };
+    const rebuildStep: RecreateStep = {
+      leg: "d1",
+      code: "schema.d1.synthetic_tbl.create_table",
+      table: "synthetic_tbl",
+      order: 1001,
+      entry: {
+        code: "schema.d1.synthetic_tbl.create_table",
+        plane: "d1",
+        table: "synthetic_tbl",
+        statement: "CREATE TABLE synthetic_tbl (id TEXT PRIMARY KEY)",
+        kind: "schema",
+        form: "literal",
+      },
+    };
+    const seedStep: RecreateStep = {
+      leg: "d1",
+      code: "seed.d1.synthetic_tbl.insert_from_legacy",
+      table: "synthetic_tbl",
+      order: 1002,
+      entry: {
+        code: "seed.d1.synthetic_tbl.insert_from_legacy",
+        plane: "d1",
+        table: "synthetic_tbl",
+        statement: "INSERT INTO synthetic_tbl SELECT id FROM synthetic_tbl_legacy",
+        kind: "seed",
+        form: "literal",
+      },
+    };
+    const dropStep: RecreateStep = {
+      leg: "d1",
+      code: "schema.d1.synthetic_tbl_legacy.drop_table",
+      table: "synthetic_tbl_legacy",
+      order: 1003,
+      entry: {
+        code: "schema.d1.synthetic_tbl_legacy.drop_table",
+        plane: "d1",
+        table: "synthetic_tbl_legacy",
+        statement: "DROP TABLE synthetic_tbl_legacy",
+        kind: "schema",
+        form: "literal",
+      },
+    };
+    const synthetic = [
+      ...baseSteps.slice(0, 48),
+      renameStep,
+      rebuildStep,
+      seedStep,
+      dropStep,
+      ...baseSteps.slice(48),
+    ];
+    const chunks = chunkD1LegSteps(synthetic);
+    expect(chunks[0]).toHaveLength(48);
+    expect(chunks[1].slice(0, 4)).toEqual([renameStep, rebuildStep, seedStep, dropStep]);
   });
 
-  it("moves a chunk boundary back to a sequence start instead of splitting it", async () => {
+  it("moves a chunk boundary back to a synthetic sequence start instead of splitting it", async () => {
     const steps = freshD1Steps();
-    // Take the first re-create sequence and place it straddling the
-    // 50-cut: 48 filler steps, then rename/create/seed/drop. A naive
-    // cut at 50 would split the creation from its seed; the chunker
-    // cuts at 48 instead, keeping the sequence whole.
-    const renameIdx = steps.findIndex((s) =>
-      /RENAME\s+TO/i.test(s.entry.statement),
+    const seq = steps.slice(0, 4).map((s, idx) =>
+      idx === 0
+        ? {
+            ...s,
+            entry: {
+              ...s.entry,
+              statement: "ALTER TABLE synthetic_tbl RENAME TO synthetic_tbl_legacy",
+            },
+          }
+        : idx === 3
+          ? {
+              ...s,
+              table: "synthetic_tbl_legacy",
+              entry: {
+                ...s.entry,
+                statement: "DROP TABLE synthetic_tbl_legacy",
+              },
+            }
+          : s,
     );
-    const seq = steps.slice(renameIdx, renameIdx + 4);
-    expect(seq).toHaveLength(4);
-    const rest = steps.filter((s) => !seq.includes(s));
+    const rest = steps.slice(4);
     const synthetic = [...rest.slice(0, 48), ...seq, ...rest.slice(48)];
     expect(synthetic).toHaveLength(steps.length);
     const chunks = chunkD1LegSteps(synthetic);
@@ -311,8 +350,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(chunks[0].map((s) => s.code));
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
-    expect(report.failed[0].error).toContain("chunk 2 of 14");
-    expect(report.failed[0].error).toContain("steps 51-100 of 654");
+    expect(report.failed[0].error).toContain("chunk 2 of 11");
+    expect(report.failed[0].error).toContain("steps 51-100 of 522");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks
@@ -386,23 +425,15 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
   it("a mid-DDL throw discards the whole batch: the batch runs and fails whole, nothing lands, TX_ROLLED_BACK", async () => {
     const d1 = new MockD1Database();
     createFrameworkStubs(d1);
-    // The rebuild creation fails on real SQLite when the table
-    // already exists (no IF NOT EXISTS) — a genuine DDL failure
-    // mode for the leg. The failure surfaces at batch time (the
-    // statements are only validated when the batch runs), so the
-    // batch IS called once and fails whole — D1's all-or-nothing
-    // contract means nothing was applied — and the report attributes
-    // the failure to the batch as a whole (its error text carries
-    // the cause) rather than pretending to name one step.
-    d1.sqlite.exec(
-      `CREATE TABLE agent_price_catalogue (id TEXT PRIMARY KEY)`,
-    );
+    // Pre-create mas_reports without user_login so creating
+    // idx_mas_reports_generation fails in SQLite at batch time.
+    d1.sqlite.exec(`CREATE TABLE mas_reports (id TEXT PRIMARY KEY)`);
     const plan = resolveRecreatePlan();
     const first = stepByCode(
       plan,
       "schema.d1.agent_referral_rules.create_table",
     );
-    const failing = stepByCode(plan, REBUILD_CREATE_CODE);
+    const failing = stepByCode(plan, GENERATION_INDEX_CODE);
     const rec = outcomeRecorder();
     const report = await executeD1Leg(
       d1 as any,
@@ -414,7 +445,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual([]);
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
-    expect(report.failed[0].error).toContain("already exists");
+    expect(report.failed[0].error).toContain("no such column");
     expect(report.rolledBack).toEqual([first.code, failing.code]);
     expect(report.skipped).toEqual([]);
     expect(d1.batchCalls).toBe(1);
@@ -429,12 +460,11 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
   it("a mid-seed failure after DDL discards the DDL too: the whole batch fails, TX_ROLLED_BACK", async () => {
     const d1 = new MockD1Database();
     createFrameworkStubs(d1);
-    // The target table exists, but the legacy source table does
-    // not — so the seed fails at its SELECT, after the DDL step
-    // was buffered. The failure surfaces at batch time, so the
-    // batch is called once and fails whole.
+    // The target table exists, but the source table job_pipeline_definitions
+    // does not — so the backfill seed fails at its SELECT, after the DDL step
+    // was buffered.
     d1.sqlite.exec(
-      `CREATE TABLE agent_price_catalogue (id TEXT PRIMARY KEY, family TEXT, price_usd REAL, updated_at_ms INTEGER, approval_status TEXT, approved_by TEXT, approved_at_ms INTEGER, product_id TEXT, segment TEXT, version INTEGER, effective_from_ms INTEGER, effective_to_ms INTEGER)`,
+      `CREATE TABLE job_pipeline_definition_versions (id TEXT PRIMARY KEY, job_id TEXT NOT NULL, version INTEGER NOT NULL, definition_json TEXT NOT NULL, updated_at TEXT NOT NULL)`,
     );
     const plan = resolveRecreatePlan();
     const ddl = stepByCode(
@@ -476,16 +506,16 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     );
     expect(failed.outcome).toBe("failed");
     expect(d1.batchCalls).toBe(1); // the failed batch ran once
-    // Repair: the legacy table now exists with a row to copy, and
+    // Repair: the source table now exists with a row to backfill, and
     // the target table exists — so the seed can run.
     d1.sqlite.exec(
-      `CREATE TABLE agent_price_catalogue (id TEXT PRIMARY KEY, family TEXT, price_usd REAL, updated_at_ms INTEGER, approval_status TEXT, approved_by TEXT, approved_at_ms INTEGER, product_id TEXT, segment TEXT, version INTEGER, effective_from_ms INTEGER, effective_to_ms INTEGER)`,
+      `CREATE TABLE job_pipeline_definition_versions (id TEXT PRIMARY KEY, job_id TEXT NOT NULL, version INTEGER NOT NULL, definition_json TEXT NOT NULL, updated_at TEXT NOT NULL)`,
     );
     d1.sqlite.exec(
-      `CREATE TABLE agent_price_catalogue_legacy (family TEXT, price_usd REAL, updated_at_ms INTEGER, approval_status TEXT, approved_by TEXT, approved_at_ms INTEGER)`,
+      `CREATE TABLE job_pipeline_definitions (job_id TEXT PRIMARY KEY, name TEXT NOT NULL, definition_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at TEXT NOT NULL)`,
     );
     d1.sqlite.exec(
-      `INSERT INTO agent_price_catalogue_legacy VALUES ('stock', 1.5, 0, 'approved', NULL, NULL)`,
+      `INSERT INTO job_pipeline_definitions VALUES ('job-1', 'Test', '{}', 1, '2026-11-20T00:00:00.000Z')`,
     );
     const retried = await executeD1Leg(
       d1 as any,
@@ -497,7 +527,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(tableExists(d1, "agent_referral_rules")).toBe(true);
     expect(
       d1.sqlite
-        .prepare(`SELECT COUNT(*) AS n FROM agent_price_catalogue`)
+        .prepare(`SELECT COUNT(*) AS n FROM job_pipeline_definition_versions`)
         .get() as { n: number },
     ).toMatchObject({ n: 1 });
   });
@@ -583,15 +613,13 @@ describe("#4383 proof — control: the D1 rollback pins go red against a lying b
   it("a batch that applies without a transaction leaves the buffered DDL in place", async () => {
     const d1 = new LyingD1Database();
     createFrameworkStubs(d1);
-    d1.sqlite.exec(
-      `CREATE TABLE agent_price_catalogue (id TEXT PRIMARY KEY)`,
-    );
+    d1.sqlite.exec(`CREATE TABLE mas_reports (id TEXT PRIMARY KEY)`);
     const plan = resolveRecreatePlan();
     const first = stepByCode(
       plan,
       "schema.d1.agent_referral_rules.create_table",
     );
-    const failing = stepByCode(plan, REBUILD_CREATE_CODE);
+    const failing = stepByCode(plan, GENERATION_INDEX_CODE);
     const report = await executeD1Leg(
       d1 as any,
       buildCombinedCatalogue(),

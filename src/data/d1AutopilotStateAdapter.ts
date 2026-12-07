@@ -11,7 +11,6 @@ import { eq } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentAutopilotState } from "./drizzleSchema";
 import {
-  MIGRATION_0112_AUTOPILOT_HOME,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -31,9 +30,7 @@ export function createD1AutopilotStateDb(d1: unknown) {
 export async function ensureAutopilotStateSchema(
   db: D1AutopilotStateDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0112_AUTOPILOT_HOME,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 /**

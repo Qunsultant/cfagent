@@ -48,8 +48,6 @@ import {
   quotaWindowId,
 } from "../src/data/d1QuotaAdapter";
 import {
-  MIGRATION_0096_IAAA_SESSIONS,
-  MIGRATION_0108_IAAA_QUOTAS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -83,9 +81,7 @@ async function freshDb() {
   // The alias table lives under migration 0096 (Sessions
   // family) — production D1 already has it; the fresh test
   // D1 applies it so the login→user resolution exists.
-  await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0096_IAAA_SESSIONS,
-  ]);
+  await applyMigrations(db as unknown as MigrationDb);
   await ensureIaaaQuotasSchema(db);
   return { d1, db };
 }
@@ -146,9 +142,7 @@ describe("quotas family on D1 (#7173)", () => {
       "windowStartMs",
     ]);
     // The migration constant is registered and applies cleanly twice.
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0108_IAAA_QUOTAS,
-    ]);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 

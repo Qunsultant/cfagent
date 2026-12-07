@@ -48,23 +48,8 @@ import {
   chargeDoorBudget,
   createMeshDoorBudgetLedger,
 } from "../src/services/meshDoorBudgets";
-import {
-  ALL_MIGRATIONS,
-  MIGRATION_0025_AGENT_MESH_PROPOSALS,
-  MIGRATION_0026_TENANT_AUTO_REFRESH,
-  MIGRATION_0028_TENANT_PROVIDERS,
-  MIGRATION_0029_PROOF_REDEMPTIONS,
-  MIGRATION_0030_BILLING_CUSTOMERS,
-  MIGRATION_0031_REFERRAL_ATTRIBUTION,
-  MIGRATION_0032_STORE_OPERATORS,
-  MIGRATION_0033_DEAD_LETTER_STORE,
-  MIGRATION_0034_BREAKER_STATE,
-  MIGRATION_0035_DIGEST_PASS,
-  MIGRATION_0036_REFUND_POLICY_APPROVAL,
-  MIGRATION_0037_CFPAY_CHANNEL,
-  MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
-  MIGRATION_0039_TENANT_CHANNELS,
-} from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
 import { agentMeshProposals } from "../src/data/drizzleSchema";
 import { InMemoryMeshProposalStore } from "../src/data/inMemoryMeshProposalAdapter";
 import { meshProposalStoreForEnv } from "../src/data/createMeshProposalPorts";
@@ -212,41 +197,18 @@ describe("door budget guard", () => {
 
 describe("mesh proposal store", () => {
   it("migration 0025 is registered, and the drizzle schema carries the table", () => {
-    expect(MIGRATION_0025_AGENT_MESH_PROPOSALS.version).toBe(25);
-    expect(MIGRATION_0025_AGENT_MESH_PROPOSALS.sql).toContain("agent_mesh_proposals");
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0025_AGENT_MESH_PROPOSALS);
-    // #2481 appended migration 0026 (tenant auto-refresh) after 0025.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0026_TENANT_AUTO_REFRESH);
-    // #2547 appended migration 0027 (price catalogue approval) after 0026.
-    // Slice 1 of the provider/broker programme appends migration 0028
-    // (tenant data-provider / broker columns) after 0027.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0028_TENANT_PROVIDERS);
-    // #2548 appended migration 0029 (proof redemptions) after 0028.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0029_PROOF_REDEMPTIONS);
-    // #2656 (Phase 2.1) appends migration 0030 (billing customers) after 0029.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0030_BILLING_CUSTOMERS);
-    // #2657 (Phase 2.2) appends migration 0031 (referral attribution) after 0030.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0031_REFERRAL_ATTRIBUTION);
-    // #2680 appends migration 0032 (store operators) after 0031.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0032_STORE_OPERATORS);
-    // Phase 5 Slice 1 (#2000) appends migration 0033 (dead-letter store) after 0032.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0033_DEAD_LETTER_STORE);
-    // Phase 5 Slice 2 (#2000) appends migration 0034 (breaker state) after 0033.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0034_BREAKER_STATE);
-    // #2659 (Phase 2.4) appends migration 0035 (digest pass) after 0034.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0035_DIGEST_PASS);
-    // #2662 (Phase 2.7) appends migration 0036 (refund policy approval) after 0035.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0036_REFUND_POLICY_APPROVAL);
-    // #2945 (Phase 2.17) appends migration 0037 (cfpay channel purchases) after 0036.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0037_CFPAY_CHANNEL);
-    // #2989 appends migration 0038 (shard-job workflow run id) after 0037.
-    expect(ALL_MIGRATIONS).toContain(
-      MIGRATION_0038_AGENT_SHARD_JOBS_WORKFLOW_RUN_ID,
-    );
-    // #3169 appends migration 0039 (tenant channels) after 0038.
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0039_TENANT_CHANNELS);
-    // NOTE (#3189): no "latest" assertion lives here anymore. The
-    // registry's "latest" is owned solely by tests/migration_registry.test.ts.
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_mesh_proposals");
+    expect(externalTableSql("agent_mesh_proposals")).toContain("agent_mesh_proposals");
+    expect(externalTableSql("agent_tenant_settings")).toContain("auto_refresh_enabled");
+    expect(externalTableSql("agent_tenant_settings")).toContain("data_provider_id");
+    expect(externalTableSql("agent_payment_proof_redemptions")).toContain("redemption_key");
+    expect(externalTableSql("agent_billing_customers")).toContain("stripe_customer_id");
+    expect(externalTableSql("agent_referral_attributions")).toContain("referrer_user_id");
+    expect(externalTableSql("agent_store_operators")).toContain("login");
+    expect(externalTableSql("agent_dead_letter_records")).toContain("id");
+    expect(externalTableSql("agent_breaker_state")).toContain("state");
+    expect(externalTableSql("agent_shard_jobs")).toContain("workflow_run_id");
+    expect(externalTableSql("agent_tenant_channels")).toContain("channel");
     expect(getTableName(agentMeshProposals)).toBe("agent_mesh_proposals");
   });
 

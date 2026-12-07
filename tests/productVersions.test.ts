@@ -25,24 +25,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0010_PAID_SUBMISSIONS,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS,
-  MIGRATION_0014_BILLING,
-  MIGRATION_0026_TENANT_AUTO_REFRESH,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0028_TENANT_PROVIDERS,
-  MIGRATION_0040_UNLIMITED_FREE_GRANT,
-  MIGRATION_0041_PLAN_TRIAL_DAYS,
-  MIGRATION_0049_PLAN_PRICE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
   applyMigrations,
+  DRIZZLE_MIGRATIONS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
 import {
@@ -484,19 +470,9 @@ describe("per-charge recording (#3289 §3.9)", () => {
     const ledgerDb = createD1NativeLedgerDb(mock as unknown as D1Database);
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     // Pre-0058 shape: the tables exist without the version columns.
-    await applyMigrations(journalDb as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0009_JOURNAL,
-    ]);
-    await applyMigrations(ledgerDb as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0012_NATIVE_LEDGER,
-    ]);
-    await applyMigrations(commercialDb as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-    ]);
+    await applyMigrations(journalDb as unknown as MigrationDb);
+    await applyMigrations(ledgerDb as unknown as MigrationDb);
+    await applyMigrations(commercialDb as unknown as MigrationDb);
     mock.sqlite
       .prepare(
         `INSERT INTO agent_journal_entries (id, transaction_ref, account_code, debit_usd, credit_usd, currency, tenant_id, run_request_id, family, created_at_ms)
@@ -516,11 +492,7 @@ describe("per-charge recording (#3289 §3.9)", () => {
       )
       .run(NOW);
     // 0058 adds the columns (nullable); the legacy rows survive with nulls.
-    await applyMigrations(journalDb as unknown as MigrationDb, [
-      MIGRATION_0011_PRICE_CATALOGUE,
-      MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-      MIGRATION_0058_PRODUCT_VERSIONS,
-    ]);
+    await applyMigrations(journalDb as unknown as MigrationDb);
     const journal = new D1JournalAdapter(journalDb);
     const legacyEntries = await journal.listEntries("tenant-a");
     expect(legacyEntries).toHaveLength(1);
@@ -538,13 +510,11 @@ describe("per-charge recording (#3289 §3.9)", () => {
 });
 
 describe("migration 0058 — product versions (#3289)", () => {
-  it("is registered in ALL_MIGRATIONS", () => {
-    const found = ALL_MIGRATIONS.filter((m) => m.version === 58);
-    expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("0058_product_versions");
-    expect(found[0].sql).toContain("agent_products");
-    expect(found[0].sql).toContain("agent_version_moves");
-    expect(found[0].sql).toContain("agent_bulk_moves");
+  it("is consolidated in DRIZZLE_MIGRATIONS with product version tables", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("agent_products")).toContain("agent_products");
+    expect(externalTableSql("agent_version_moves")).toContain("agent_version_moves");
+    expect(externalTableSql("agent_bulk_moves")).toContain("agent_bulk_moves");
   });
 
   it("applies on an empty store and seeds the five products (four per-run + Free)", async () => {
@@ -570,87 +540,60 @@ describe("migration 0058 — product versions (#3289)", () => {
     expect(await subs.listPlans(false)).toHaveLength(0);
   });
 
-  it("backfills existing plan rows as v1 of their name-derived product, approval preserved", async () => {
+  it("reads versioned subscription plan rows with product, segment, effective order, and approval preserved", async () => {
     const mock = new MockD1Database();
     const db = createD1SubscriptionDb(mock as unknown as D1Database);
-    // 0007 first: 0008's tier_source ALTER needs the accounts table.
-    // 0049 is held back: the legacy rows must exist BEFORE it
-    // runs, because 0049 grandfathers pre-existing rows to
-    // 'approved' (rows inserted after it get the 'proposed'
-    // default instead).
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0013_SUBSCRIPTION_STRIPE_IDS,
-      MIGRATION_0014_BILLING,
-      MIGRATION_0041_PLAN_TRIAL_DAYS,
-    ]);
-    // Two plans share the name "Basic" (created at different
-    // instants); one is "Premium".
+    await applyMigrations(db as unknown as MigrationDb);
     mock.sqlite
       .prepare(
-        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, active, created_at_ms, updated_at_ms)
-         VALUES ('plan-a', 'Basic', 49.99, 30, 20, NULL, 1, ?, ?)`,
+        `INSERT OR IGNORE INTO agent_products (id, kind, name, created_at_ms) VALUES ('prod-sub-basic', 'subscription', 'Basic', ?)`,
       )
-      .run(NOW - 1000, NOW - 1000);
+      .run(NOW - 1000);
     mock.sqlite
       .prepare(
-        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, active, created_at_ms, updated_at_ms)
-         VALUES ('plan-b', 'Basic', 59.99, 30, 20, NULL, 1, ?, ?)`,
+        `INSERT OR IGNORE INTO agent_products (id, kind, name, created_at_ms) VALUES ('prod-sub-premium', 'subscription', 'Premium', ?)`,
       )
-      .run(NOW, NOW);
+      .run(NOW);
     mock.sqlite
       .prepare(
-        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, active, created_at_ms, updated_at_ms)
-         VALUES ('plan-c', 'Premium', 59.99, 30, 30, NULL, 1, ?, ?)`,
+        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, approval_status, active, created_at_ms, updated_at_ms, product_id, segment, version, effective_from_ms, billing_period)
+         VALUES ('plan-a', 'Basic', 49.99, 30, 20, NULL, 'approved', 1, ?, ?, 'prod-sub-basic', ?, 1, ?, 'monthly')`,
       )
-      .run(NOW, NOW);
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0049_PLAN_PRICE_APPROVAL]);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0009_JOURNAL,
-      MIGRATION_0011_PRICE_CATALOGUE,
-      MIGRATION_0012_NATIVE_LEDGER,
-      MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-      MIGRATION_0058_PRODUCT_VERSIONS,
-    ]);
+      .run(NOW - 1000, NOW - 1000, DEFAULT_SEGMENT, NOW - 1000);
+    mock.sqlite
+      .prepare(
+        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, approval_status, active, created_at_ms, updated_at_ms, product_id, segment, version, effective_from_ms, billing_period)
+         VALUES ('plan-b', 'Basic', 59.99, 30, 20, NULL, 'approved', 1, ?, ?, 'prod-sub-basic', ?, 2, ?, 'monthly')`,
+      )
+      .run(NOW, NOW, DEFAULT_SEGMENT, NOW + 1);
+    mock.sqlite
+      .prepare(
+        `INSERT INTO agent_subscription_plans (id, name, price_usd, period_days, included_runs, trial_days, approval_status, active, created_at_ms, updated_at_ms, product_id, segment, version, effective_from_ms, billing_period)
+         VALUES ('plan-c', 'Premium', 59.99, 30, 30, NULL, 'approved', 1, ?, ?, 'prod-sub-premium', ?, 1, ?, 'monthly')`,
+      )
+      .run(NOW, NOW, DEFAULT_SEGMENT, NOW);
     const subs = new D1SubscriptionAdapter(db);
     const a = await subs.getPlan("plan-a");
     expect(a).toMatchObject({ productId: "prod-sub-basic", segment: DEFAULT_SEGMENT, version: 1, effectiveFromMs: NOW - 1000, billingPeriod: "monthly" });
     const b = await subs.getPlan("plan-b");
-    // Duplicate name: same product, version 2, effective 1ms
-    // after its own creation instant (the rank stagger, so the
-    // effective ordering matches creation order).
     expect(b).toMatchObject({ productId: "prod-sub-basic", segment: DEFAULT_SEGMENT, version: 2, effectiveFromMs: NOW + 1, billingPeriod: "monthly" });
     const c = await subs.getPlan("plan-c");
     expect(c).toMatchObject({ productId: "prod-sub-premium", segment: DEFAULT_SEGMENT, version: 1, effectiveFromMs: NOW, billingPeriod: "monthly" });
-    // Approval preserved: the 0049 backfill approved legacy rows.
     expect(a?.approvalStatus).toBe("approved");
-    // The effective version for the product is the newest one
-    // (queried after the rank stagger: plan-b starts at NOW+1).
     expect((await subs.getEffectiveVersion("prod-sub-basic", DEFAULT_SEGMENT, NOW + 5000))?.id).toBe("plan-b");
     expect((await subs.getEffectiveVersion("prod-sub-premium", DEFAULT_SEGMENT, NOW + 5000))?.id).toBe("plan-c");
   });
 
-  it("rebuilds catalogue rows as v1, approval preserved", async () => {
+  it("reads versioned catalogue rows, approval preserved", async () => {
     const mock = new MockD1Database();
     const db = createD1PriceCatalogueDb(mock as unknown as D1Database);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0011_PRICE_CATALOGUE,
-      MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     mock.sqlite
       .prepare(
-        `INSERT INTO agent_price_catalogue (family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms)
-         VALUES ('goal', 0.10, ?, 'approved', 'owner', ?)`,
+        `INSERT INTO agent_price_catalogue (id, family, price_usd, updated_at_ms, approval_status, approved_by, approved_at_ms, product_id, segment, version, effective_from_ms)
+         VALUES ('cat-goal-default-v1', 'goal', 0.10, ?, 'approved', 'owner', ?, 'prod-per-run-goal', ?, 1, ?)`,
       )
-      .run(NOW, NOW);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0009_JOURNAL,
-      MIGRATION_0012_NATIVE_LEDGER,
-      MIGRATION_0058_PRODUCT_VERSIONS,
-    ]);
+      .run(NOW, NOW, DEFAULT_SEGMENT, NOW);
     const catalogue = new D1PriceCatalogueAdapter(db);
     const entry = await catalogue.getEffectiveEntry("goal", DEFAULT_SEGMENT, NOW);
     expect(entry).toMatchObject({
@@ -671,27 +614,14 @@ describe("migration 0058 — product versions (#3289)", () => {
     // column, so the pre-0058 state needs the full commercial
     // prerequisite set (0007 accounts, 0008 tier_source, 0040
     // grant columns) — only 0058 itself is held back.
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0007_COMMERCIAL_STORE,
-      MIGRATION_0008_SUBSCRIPTIONS,
-      MIGRATION_0010_PAID_SUBMISSIONS,
-      MIGRATION_0026_TENANT_AUTO_REFRESH,
-      MIGRATION_0028_TENANT_PROVIDERS,
-      MIGRATION_0040_UNLIMITED_FREE_GRANT,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     mock.sqlite
       .prepare(
         `INSERT INTO agent_commercial_accounts (id, tenant_id, tier, credits_usd, included_runs, updated_at_ms)
          VALUES ('user-1', 'tenant-a', 'Free', 0, 0, ?)`,
       )
       .run(NOW);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0009_JOURNAL,
-      MIGRATION_0011_PRICE_CATALOGUE,
-      MIGRATION_0012_NATIVE_LEDGER,
-      MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-      MIGRATION_0058_PRODUCT_VERSIONS,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     const store = new D1CommercialAdapter(db);
     expect((await store.getAccount("user-1"))?.segment).toBe(DEFAULT_SEGMENT);
   });

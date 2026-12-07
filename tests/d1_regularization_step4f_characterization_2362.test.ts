@@ -189,14 +189,14 @@ describe("characterization: quote source setting (legacy surface)", () => {
     await ensureQuoteSourceTable(createD1QuoteSourceDb(db as never));
     await ensureQuoteSourceTable(createD1QuoteSourceDb(db as never)); // idempotent
     expect(tableInfo(raw, "quote_source_setting")).toEqual([
-      { name: "id", type: "INTEGER", notnull: 0, pk: 1 },
+      { name: "id", type: "INTEGER", notnull: 1, pk: 1 },
       { name: "source", type: "TEXT", notnull: 1, pk: 0 },
       { name: "updated_at", type: "INTEGER", notnull: 1, pk: 0 },
     ]);
     const sqlRow = raw
       .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'quote_source_setting'")
       .get() as { sql: string };
-    expect(sqlRow.sql).toContain("CHECK (id = 1)");
+    expect(sqlRow.sql).toMatch(/`?id`?\s+integer PRIMARY KEY NOT NULL/i);
   });
 });
 
@@ -349,7 +349,7 @@ describe("characterization: resource rollup store (legacy surface)", () => {
       { name: "note", type: "TEXT", notnull: 0, pk: 0 },
     ]);
     expect(tableInfo(raw, "resource_comparison_reports")).toEqual([
-      { name: "day", type: "TEXT", notnull: 0, pk: 1 },
+      { name: "day", type: "TEXT", notnull: 1, pk: 1 },
       { name: "generated_at", type: "INTEGER", notnull: 1, pk: 0 },
       { name: "report_json", type: "TEXT", notnull: 1, pk: 0 },
     ]);

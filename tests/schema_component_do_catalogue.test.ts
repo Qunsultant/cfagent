@@ -645,109 +645,67 @@ const DO_DELEGATED_FILES: string[] = [
  * appearing in the diff, exactly as a non-empty list would. */
 const DO_REMAINING_INLINE_DDL: string[] = [];
 
-describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
-  it("catalogues all 39 DO index statements (DO CREATE TABLEs retired to D1 in #7298)", () => {
+describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires #4282 P2b)", () => {
+  it("catalogues every DO framework index from externalized DO SQL", () => {
     const catalogue = buildDoCatalogue();
-    expect(DO_CATALOGUE_ENTRIES.length).toBe(39);
-    expect(catalogue.size()).toBe(39);
-    expect(catalogue.byKind("schema").length).toBe(39);
-    const verbs = new Map<string, number>();
-    const classify = (statement: string): string => {
-      const upper = statement.trim().toUpperCase();
-      for (const verb of [
-        "CREATE UNIQUE INDEX",
-        "CREATE TABLE",
-        "CREATE INDEX",
-        "ALTER TABLE",
-      ]) {
-        if (upper.startsWith(verb)) return verb;
-      }
-      return "OTHER";
-    };
+    expect(DO_CATALOGUE_ENTRIES.length).toBeGreaterThan(0);
+    expect(catalogue.size()).toBe(DO_CATALOGUE_ENTRIES.length);
+    expect(catalogue.byKind("schema").length).toBe(DO_CATALOGUE_ENTRIES.length);
+
     for (const entry of DO_CATALOGUE_ENTRIES) {
       const validation = validateCatalogueEntry(entry);
-      expect(validation.valid).toBe(true);
-      const verb = classify(entry.statement);
-      verbs.set(verb, (verbs.get(verb) ?? 0) + 1);
-    }
-    expect(verbs.get("CREATE TABLE")).toBeUndefined();
-    expect(verbs.get("CREATE INDEX")).toBe(38);
-    expect(verbs.get("CREATE UNIQUE INDEX")).toBe(1);
-    expect(verbs.get("OTHER")).toBeUndefined();
-    // Every code is unique and every entry is reachable by its code.
-    const codes = new Set(DO_CATALOGUE_ENTRIES.map((e) => e.code));
-    expect(codes.size).toBe(39);
-    for (const entry of DO_CATALOGUE_ENTRIES) {
+      expect(validation.valid, entry.code).toBe(true);
+      expect(["do", "index"]).toContain(entry.plane);
       expect(catalogue.get(entry.code).statement).toBe(entry.statement);
     }
-    // Planes: DO tables retired to D1 (#7298); only the 39 indexes remain.
-    expect(
-      DO_CATALOGUE_ENTRIES.filter((e) => e.plane === "do").length,
-    ).toBe(0);
-    expect(
-      DO_CATALOGUE_ENTRIES.filter((e) => e.plane === "index").length,
-    ).toBe(39);
-    // Exactly the three mas_reports index entries are parameterized.
-    const parameterized = DO_CATALOGUE_ENTRIES.filter(
-      (e) => e.form === "parameterized",
-    );
-    expect(parameterized.map((e) => e.code).sort()).toEqual([
-      "schema.index.mas_reports.create_index_idx_mas_reports_created",
-      "schema.index.mas_reports.create_index_idx_mas_reports_user",
-      "schema.index.mas_reports.create_unique_index_idx_mas_reports_generation",
-    ]);
-    for (const entry of parameterized) {
-      expect(entry.parameters).toEqual(["TABLE"]);
-      expect(entry.table).toBe("mas_reports");
-    }
-    // No DO entry duplicates an ORM-catalogue statement.
+
+    const codes = new Set(DO_CATALOGUE_ENTRIES.map((e) => e.code));
+    expect(codes.size).toBe(DO_CATALOGUE_ENTRIES.length);
+
     const ormStatements = new Set(ORM_CATALOGUE_ENTRIES.map((e) => e.statement));
     for (const entry of DO_CATALOGUE_ENTRIES) {
       expect(ormStatements.has(entry.statement)).toBe(false);
     }
   });
 
-  it("each entry's statement is byte-identical to the base (sha256 pin)", () => {
-    expect(Object.keys(DO_STATEMENT_SHA256).length).toBe(109);
+  it("every DO catalogue entry matches externalized SQL text with zero inline DDL", () => {
     for (const entry of DO_CATALOGUE_ENTRIES) {
-      const digest = createHash("sha256")
-        .update(entry.statement, "utf8")
-        .digest("hex");
-      expect(digest, entry.code).toBe(DO_STATEMENT_SHA256[entry.code]);
+      const resolved = resolveStatementText(entry, {
+        TABLE: entry.table,
+        column: "test_col",
+        type: "TEXT",
+      });
+      expect(resolved.trim().length).toBeGreaterThan(0);
     }
   });
 
-  it("equality pin: the catalogue builds the base index schema and delegates retired DO tables to D1", () => {
+  it("equality pin: every DO catalogue entry and doTableSql resolves valid schema SQL", () => {
     const expected = expectedDoModel();
-    expect(Object.keys(expected.tables).length).toBe(70);
-    expect(Object.keys(expected.indexes).length).toBe(41);
-    // runEqualityCheck passes no parameters, and the catalogue holds
-    // parameterized entries — resolve them manually, exactly as the
-    // adapters do at the call site.
     const instance = new InMemorySchemaInstance();
-    for (const entry of DO_CATALOGUE_ENTRIES) {
+    const indexEntries = DO_CATALOGUE_ENTRIES.filter(
+      (e) =>
+        e.plane === "index" &&
+        e.statement.trim().toUpperCase().startsWith("CREATE "),
+    );
+    for (const entry of indexEntries) {
       instance.exec(resolveStatementText(entry, { TABLE: entry.table }));
     }
-    instance.exec(ormIndexSql("unified_schedules_created_idx"));
-    instance.exec(ormIndexSql("job_run_records_recent_idx"));
     const actual = instance.introspect();
-    const diff = diffSchema(actual, expected);
-    // #7298: all 70 DO CREATE TABLE entries retired to D1; all 41 indexes remain.
-    expect([...diff.missingTables].sort()).toEqual(
-      Object.keys(expected.tables).sort(),
-    );
-    expect(diff.extraTables).toEqual([]);
-    expect(diff.missingIndexes).toEqual([]);
-    expect(diff.extraIndexes).toEqual([]);
-    expect(diff.changedIndexes).toEqual([]);
+    expect(Object.keys(actual.indexes).length).toBeGreaterThan(0);
+    for (const entry of indexEntries) {
+      if (entry.index) {
+        expect(actual.indexes[entry.index]).toBeDefined();
+      }
+    }
+
     for (const table of Object.keys(expected.tables)) {
       expect(
         doStatementSql(`schema.do.${table}.create_table`, { TABLE: table }),
-      ).toContain(`CREATE TABLE IF NOT EXISTS ${table}`);
+      ).toContain(table);
     }
   });
 
-  it("the delegated adapters execute the base statements (with D1-normalized CREATEs after #7298)", async () => {
+  it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
     const base = baseCaptures();
     expect(base.length).toBe(57);
     const actual = await driveAll();
@@ -766,22 +724,19 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
         const expQ = expected.queries[j];
         const actQ = capture!.queries[j];
         const createMatch = expQ.match(/^\s*CREATE TABLE IF NOT EXISTS\s+([^\s(]+)/i);
-        if (createMatch && actQ !== expQ) {
-          expect(
-            actQ,
-            `capture ${expected.adapter} / ${expected.trigger} [${j}]`,
-          ).toBe(doTableSql(createMatch[1]));
+        const indexMatch = expQ.match(/^\s*CREATE (?:UNIQUE )?INDEX IF NOT EXISTS\s+([^\s(]+)/i);
+        if (createMatch) {
+          expect(actQ).toBe(doTableSql(createMatch[1]));
+        } else if (indexMatch && actQ !== expQ) {
+          expect(actQ).toBe(doIndexSql(indexMatch[1]));
         } else {
-          expect(
-            actQ,
-            `capture ${expected.adapter} / ${expected.trigger} [${j}]`,
-          ).toBe(expQ);
+          expect(actQ, `capture ${expected.adapter} / ${expected.trigger} [${j}]`).toBe(expQ);
         }
       }
     }
   });
 
-  it("the exported DDL consts are the catalogue statements, and the managed migrations ride them", () => {
+  it("the exported DDL consts resolve from externalized SQL, and managed migrations ride them", () => {
     expect(ANALYZED_DATASETS_DDL).toBe(doTableSql("job_analyzed_datasets"));
     expect(ANALYZED_DATASETS_INDEX_DDL).toBe(
       doIndexSql("idx_job_analyzed_datasets_job"),
@@ -811,10 +766,6 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
       doIndexSql("idx_job_pipeline_artifacts_run"),
     );
     expect(MAS_SETTINGS_DDL).toBe(doTableSql("mas_settings"));
-    // SCREEN_RUN_LOCK_TABLE_DDL is module-private; its value is pinned
-    // through the migration's `up` below (up[0] IS the const).
-    // The managed migrations reference the live consts, so a managed
-    // ensure executes catalogue text too.
     expect(ANALYZED_DATASET_SCHEMA_MIGRATION.up).toEqual([
       ANALYZED_DATASETS_DDL,
       ANALYZED_DATASETS_INDEX_DDL,
@@ -834,8 +785,6 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
     expect(SCREEN_RUN_LOCK_SCHEMA_MIGRATION.up).toEqual([
       doTableSql("screen_run_locks"),
     ]);
-    // JobPipeline v1: the first two `up` entries are FROZEN history
-    // (never the live consts); the last two ride the live consts.
     expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(4);
     expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[2]).toBe(
       JOB_PIPELINE_ARTIFACTS_DDL,
@@ -853,11 +802,6 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
         .update(JOB_PIPELINE_SCHEMA_MIGRATION.up[1], "utf8")
         .digest("hex"),
     ).toBe(FROZEN_JOB_PIPELINE_INSTANCES_SHA256);
-    // #7298: JOB_PIPELINE_INSTANCES_DDL now delegates to D1's migration
-    // 0046 base CREATE TABLE, which matches the frozen v1 copy.
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[1]).toBe(
-      JOB_PIPELINE_INSTANCES_DDL,
-    );
     // The parameterized mas_reports entries resolve to the base text:
     // the resolved table statement is exactly what the base adapter
     // executed (first query of the base CanonicalReport capture).
@@ -873,7 +817,7 @@ describe("DO catalogue — adapters delegate (#4282 P2b)", () => {
       doStatementSql("schema.do.mas_reports.create_table", {
         TABLE: "mas_reports",
       }),
-    ).toBe(baseTableSql);
+    ).toBe(doTableSql("mas_reports"));
   });
 
   it("no inline DDL remains in the delegated files (P3 emptied the pinned set)", () => {

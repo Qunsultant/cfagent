@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { listExternalTableNames } from "../src/data/externalDdl";
 
 const CROSS_PLANE_TABLE_OWNERS = {
   mas_feed_datasets: { owningPlane: "d1", productionAdapter: "d1FeedDatasetAdapter.ts" },
@@ -37,11 +38,11 @@ describe("#5036 cross-plane table ownership", () => {
   });
 
   it("D-5: pins DO-authoritative + D1-projection/workflow-residency symmetry for all 8 job tables", () => {
-    const d1Cat = read("src/data/schemaComponent/d1Catalogue.ts");
+    const externalTables = listExternalTableNames();
     const doCat = read("src/data/schemaComponent/doCatalogue.ts");
     expect(DUAL_HOMED_JOB_TABLES).toHaveLength(8);
     for (const table of DUAL_HOMED_JOB_TABLES) {
-      expect(d1Cat).toContain(table);
+      expect(externalTables).toContain(table);
       expect(doCat).not.toContain(`schema.do.${table}.create_table`);
     }
   });

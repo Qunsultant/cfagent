@@ -20,8 +20,6 @@ import { asc, eq } from "drizzle-orm";
 import { agentRefundPolicy, agentRefunds } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0018_REFUNDS,
-  MIGRATION_0036_REFUND_POLICY_APPROVAL,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -61,10 +59,7 @@ export function createD1RefundDb(d1: D1Database, env?: ForeignKeysEnv): RefundDb
  * until an operator approves the kind.
  */
 export async function ensureRefundSchema(db: RefundDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0018_REFUNDS,
-    MIGRATION_0036_REFUND_POLICY_APPROVAL,
-  ]);
+  const applied = await applyMigrations(db as unknown as MigrationDb);
   const now = Date.now();
   await db
     .insert(agentRefundPolicy)

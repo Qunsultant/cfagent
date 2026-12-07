@@ -269,7 +269,7 @@ describe("provider-config store (issue #1118)", () => {
     expect(PROVIDER_CONFIG_TABLE).toBe("mas_data_providers");
     expect(
       executed.some((q) =>
-        /CREATE TABLE IF NOT EXISTS mas_data_providers\b/i.test(q)
+        /CREATE TABLE IF NOT EXISTS `?mas_data_providers`?\b/i.test(q)
       )
     ).toBe(true);
   });
@@ -378,7 +378,7 @@ describe("provider-config store (issue #1118)", () => {
     expect(PROVIDER_ROUTING_TABLE).toBe("mas_data_provider_routes");
     expect(
       executed.some((q) =>
-        /CREATE TABLE IF NOT EXISTS mas_data_provider_routes\b/i.test(q)
+        /CREATE TABLE IF NOT EXISTS `?mas_data_provider_routes`?\b/i.test(q)
       )
     ).toBe(true);
   });

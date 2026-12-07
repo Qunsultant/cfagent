@@ -38,6 +38,7 @@ import {
   resolveScheduleRunTrigger,
 } from "../src/services/jobRunRecords";
 import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
+import { externalTableSql } from "../src/data/externalDdl";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
 import {
   MAS_EVENTS_RETENTION_DEFAULT_DAYS,
@@ -628,17 +629,10 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
   });
 
   it("pins mas_opportunity_scans as carrying the three §4 linkage id columns (#3314; trigger still rides summary_json)", () => {
-    // #4282 P2b & #7298: the CREATE TABLE text moved from the DO catalogue
-    // into the D1 catalogue (src/data/schemaComponent/d1Catalogue.ts).
+    // #7279: the CREATE TABLE text lives in the externalized Drizzle SQL schema.
     const adapter = read("src/data/doSqliteScanRunAdapter.ts");
     expect(adapter).toContain('doTableSql("mas_opportunity_scans")');
-    const catalogue = read("src/data/schemaComponent/d1Catalogue.ts");
-    const code = "schema.d1.mas_opportunity_scans.create_table";
-    const entryStart = catalogue.indexOf(code);
-    expect(entryStart).toBeGreaterThan(-1);
-    const stmtStart = catalogue.indexOf("statement: `", entryStart);
-    const stmtEnd = catalogue.indexOf("`,", stmtStart);
-    const create = catalogue.slice(stmtStart, stmtEnd);
+    const create = externalTableSql("mas_opportunity_scans");
     for (const col of ["schedule_id", "async_job_id", "workflow_id"]) {
       expect(create).toContain(col);
     }

@@ -486,7 +486,7 @@ describe("top-up mint failures are catalog-coded (#3571)", () => {
     // mint-time ensureStores re-runs the CREATE and the armed
     // sentinel throws there.
     await db.prepare("DROP TABLE IF EXISTS agent_top_up_drafts").bind().run();
-    await db.prepare("DELETE FROM _migrations WHERE version = 48").bind().run();
+    await db.prepare("DELETE FROM __drizzle_migrations WHERE hash = '0000_initial_schema'").bind().run();
     db.arm();
     stubPayments();
     const { res, body } = await mintCard(ctx, 25);

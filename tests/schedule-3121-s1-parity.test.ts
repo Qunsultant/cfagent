@@ -1041,7 +1041,7 @@ describe("S1-P14 SQL adapter round-trip incl. legacy NULL row (#3121)", () => {
     await store.record(buildJobRunRecord(baseRecord({ jobId: "seed" })));
     d1.sqlite
       .prepare(
-        "INSERT INTO job_run_records (system, job_id, operation, started, finished, outcome, triggered_by, trigger_text, schedule_id, async_job_id, workflow_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL)",
+        "INSERT INTO job_run_records (system, job_id, operation, started, finished, outcome, triggered_by, trigger_text, schedule_id, async_job_id, workflow_id, tenant_id, platform_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, 'primary', 'cfagent')",
       )
       .run(
         "orchestrator-schedule",

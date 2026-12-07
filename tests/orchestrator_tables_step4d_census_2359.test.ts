@@ -102,12 +102,12 @@ function stripComments(text: string): string {
   return out;
 }
 
-function listTsFiles(dir: string): string[] {
+function listSourceAndSqlFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) out.push(...listTsFiles(full));
-    else if (entry.endsWith(".ts")) out.push(full.replace(/\\/g, "/"));
+    if (statSync(full).isDirectory()) out.push(...listSourceAndSqlFiles(full));
+    else if (entry.endsWith(".ts") || entry.endsWith(".sql")) out.push(full.replace(/\\/g, "/"));
   }
   return out;
 }
@@ -128,10 +128,10 @@ const FAMILY_TABLES = [
 /** The pin's write-verb pattern and constant resolution,
  *  replicated exactly (string form — see the global pin). */
 const WRITE_VERB =
-  "(?:INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE|DELETE\\s+FROM|CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|CREATE\\s+(?:UNIQUE\\s+)?INDEX(?:\\s+IF\\s+NOT\\s+EXISTS)?[^;]*?ON)";
+  "(?:INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE|DELETE\\s+FROM|CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?|CREATE\\s+(?:UNIQUE\\s+)?INDEX(?:\\s+IF\\s+NOT\\s+EXISTS)?[^;]*?ON|ALTER\\s+TABLE)";
 
 const STRIPPED = new Map<string, string>();
-for (const f of [...listTsFiles("src"), ...listTsFiles("tests")]) {
+for (const f of [...listSourceAndSqlFiles("src"), ...listSourceAndSqlFiles("tests")]) {
   STRIPPED.set(f, stripComments(read(f)));
 }
 
@@ -150,7 +150,7 @@ function fileWritesTable(file: string, table: string): boolean {
   for (const m of text.matchAll(/(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?::[^=;]+)?=\s*"([a-z_0-9]+)"/g)) {
     if ((FAMILY_TABLES as readonly string[]).includes(m[2])) constants.set(m[1], m[2]);
   }
-  const names = [`${table}(?![\\w])`];
+  const names = [`\`?${table}\`?(?![\\w])`];
   for (const [name, t] of constants) {
     if (t === table) names.push(`\\$\\{${name}\\}`);
   }
@@ -257,82 +257,56 @@ describe("4d family census: writer sets", () => {
     // doIndexSql. The writer set is the adapter + the
     // statement's home.
     expect(writerSet("mas_autopilot")).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
       "src/data/schemaComponent/doDmlEntries.ts",
     ]);
     expect(writerSet("mas_policy_verdicts")).toEqual([
+      "src/data/ddl/do/do_legacy_compat.sql",
       "src/data/doSqlitePolicyVerdictAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
-    // #7146 (Gap 4b) & #7298: migration 0110 moved mas_report_confirmations
-    // to D1 as the single store and retired the DO catalogue CREATE.
+    // #7146 (Gap 4b) & #7298 & #7279: consolidated Drizzle DDL lives in 0000_initial_schema.sql.
     expect(writerSet("mas_report_confirmations")).toEqual([
+      "src/data/ddl/do/do_legacy_compat.sql",
       "src/data/doSqliteReportConfirmationAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
     expect(writerSet("mas_screener_presets")).toEqual([
       "src/data/doSqliteScreenerPresetAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
   });
 
   it("the canonical-report write side and usage_events name exactly the new adapters", () => {
-    // #7298 migrated mas_reports into D1 (migration 0115).
+    // #7298 migrated mas_reports into D1; #7279 externalized DDL into 0000_initial_schema.sql.
     expect(writerSet("mas_reports")).toEqual([
       "src/data/doSqliteCanonicalReportStoreAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
     expect(writerSet("usage_events")).toEqual([
+      "src/data/ddl/do/do_legacy_compat.sql",
       "src/data/doSqliteUsageEventAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
   });
 
   it("the closed bypasses leave only the data layer (and the named out-of-slice remainders)", () => {
-    // #4282 P2a retarget (disclosed pin update): the schema
-    // authority for these tables moved from ormSchema.ts /
-    // masRetentionIndexSchema.ts into the ORM catalogue
-    // (src/data/schemaComponent/ormCatalogue.ts) — the writer
-    // set is unchanged in kind (port + schema authority), only
-    // the file moved; the authority consolidates from two files
-    // into one for mas_messages.
-    // mas_messages: orchestrator.ts bypass CLOSED; the
-    // masRetentionIndexes bypass was retired by #2362
-    // (step 4f) — the index helper now lives in the data
-    // layer.
-    // #4386 (P6c): the DML moved from the adapters into the DO
-    // DML catalogue as repository entries — the writer set is
-    // unchanged in kind (DML home + schema authority), only the
-    // file moved.
     expect(writerSet("mas_messages")).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
       "src/data/schemaComponent/doDmlEntries.ts",
-      "src/data/schemaComponent/ormCatalogue.ts",
     ]);
-    // mas_memory: unchanged — the layer was already its only
-    // writer; this slice closed its READ bypasses instead.
-    // #4386 (P6c): the DML moved into the DO DML catalogue
-    // (see mas_messages above).
     expect(writerSet("mas_memory")).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
       "src/data/schemaComponent/doDmlEntries.ts",
     ]);
-    // mas_transactions: orchestrator.ts seed-purge bypass
-    // CLOSED by 4d; the payments route bypass was closed by
-    // #2360 (step 4d-2) — the writer set is layer-only.
-    // #4386 (P6c): the DML moved into the DO DML catalogue
-    // (see mas_messages above).
     expect(writerSet("mas_transactions")).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/ddl/do/do_legacy_compat.sql",
+      "src/data/migrations/0000_initial_schema.sql",
       "src/data/schemaComponent/doDmlEntries.ts",
-      "src/data/schemaComponent/ormCatalogue.ts",
     ]);
-    // mas_ads: orchestrator.ts seed bypass CLOSED; #7298 retired ormCatalogue CREATE.
     expect(writerSet("mas_ads")).toEqual([
       "src/data/doSqliteMarketplaceAdapter.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
+      "src/data/migrations/0000_initial_schema.sql",
     ]);
   });
 });

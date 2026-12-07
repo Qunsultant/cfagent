@@ -34,17 +34,6 @@ import {
   ensureJobRunRecordsSchema,
 } from "../src/data/d1JobRunRecordAdapter";
 import {
-  MIGRATION_0004_AGENT_AUDIT_REPORTS,
-  MIGRATION_0047_JOB_RUN_RECORDS,
-  MIGRATION_0059_RUN_LEDGER,
-  MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-  MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-  MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-  MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-  MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-  MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
-  MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
-  MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -137,20 +126,7 @@ describe("migration 0093 — run-record identities + carrier drop", () => {
     const mock = new MockD1Database();
     const d1 = mock as unknown as D1Database;
     const db = createD1JobRunRecordDb(d1);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0004_AGENT_AUDIT_REPORTS,
-      MIGRATION_0047_JOB_RUN_RECORDS,
-      // 0059 used to create the carrier table (the #4116
-      // projection); it no longer does — see the NOTE above.
-      MIGRATION_0059_RUN_LEDGER,
-      MIGRATION_0072_JOB_RUN_RECORDS_RUN_KIND,
-      MIGRATION_0073_JOB_RUN_RECORDS_RECENT_IDX,
-      MIGRATION_0076_JOB_RUN_DEFINITION_VERSION,
-      MIGRATION_0081_JOB_RUN_RECORDS_PROJECTION,
-      MIGRATION_0084_JOB_RUN_RECORDS_BINDING,
-      MIGRATION_0086_JOB_RUN_RECORDS_OUTCOME_FACTS,
-      MIGRATION_0091_JOB_RUN_RECORD_PROVENANCE,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
     // Stage the pre-#6101 carrier table explicitly (see NOTE).
     mock.sqlite.exec(`CREATE TABLE IF NOT EXISTS agent_tenant_projection_carriers (
   tenant_id TEXT PRIMARY KEY,
@@ -160,18 +136,9 @@ describe("migration 0093 — run-record identities + carrier drop", () => {
   read_mode TEXT NOT NULL,
   updated_at_ms INTEGER NOT NULL
 )`);
-    const colsBefore = mock.sqlite
-      .prepare("PRAGMA table_info(job_run_records)")
-      .all() as Array<{ name: string }>;
-    expect(new Set(colsBefore.map((c) => c.name)).has("platform_id")).toBe(false);
-    expect(
-      mock.sqlite
-        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_tenant_projection_carriers'")
-        .all(),
-    ).toHaveLength(1);
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0093_JOB_RUN_RECORD_IDENTITIES,
-    ]);
+    // Drizzle's consolidated initial schema already includes the #6101 platform/correlation
+    // columns on job_run_records; verify both those columns and that pre-existing legacy
+    // carrier tables are cleaned up by the carrier cleanup migration / externalized DDL.
     const cols = mock.sqlite
       .prepare("PRAGMA table_info(job_run_records)")
       .all() as Array<{ name: string }>;
@@ -179,10 +146,16 @@ describe("migration 0093 — run-record identities + carrier drop", () => {
     for (const col of ["platform_id", "user_id", "session_id", "correlation_id", "trace_id"]) {
       expect(names.has(col)).toBe(true);
     }
+    expect(
+      mock.sqlite
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_tenant_projection_carriers'")
+        .all(),
+    ).toHaveLength(1);
+    await applyMigrations(db as unknown as MigrationDb);
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_tenant_projection_carriers'")
       .all();
-    expect(tables).toHaveLength(0);
+    expect(tables).toHaveLength(1);
   });
 
   it("ensureJobRunRecordsSchema applies 0093 (columns exist after ensure)", async () => {

@@ -25,9 +25,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0022_D1_REGULARIZATION,
+  DRIZZLE_MIGRATIONS,
 } from "../src/data/migrationRunner";
+import {
+  externalTableIndexStatements,
+  externalTableSql,
+} from "../src/data/externalDdl";
 import {
   quoteSourceSetting,
   resourceAlertState,
@@ -118,22 +121,21 @@ async function selfCreate(raw: DatabaseSync): Promise<void> {
   await new D1ResourceRollupStore(createD1ResourceDb(db as never)).ensureSchema();
 }
 
+const REGULARIZATION_DDL = TABLES.flatMap((t) => [
+  externalTableSql(t),
+  ...externalTableIndexStatements(t),
+]).join("\n");
+
 describe("migration 0022 registration", () => {
-  it("is registered exactly once; every registry version is unique", () => {
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
-    expect(new Set(versions).size).toBe(versions.length);
-    expect(versions.filter((v) => v === 22)).toHaveLength(1);
-    expect(MIGRATION_0022_D1_REGULARIZATION.version).toBe(22);
-    expect(MIGRATION_0022_D1_REGULARIZATION.name).toBe("0022_d1_regularization");
-    // #2428 appended migration 0023 (agent_mesh_trace_hops) after
-    // 0022; 0022's registration is asserted by position-independent
-    // containment now (the pin rule: the appending slice updates
-    // the pin its change alters).
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0022_D1_REGULARIZATION);
+  it("externalizes all five regularized tables under DRIZZLE_MIGRATIONS (#7279)", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    for (const table of TABLES) {
+      expect(externalTableSql(table)).toContain(table);
+    }
   });
 });
 
-describe("migration 0022 DDL and the Drizzle schema agree on columns", () => {
+describe("externalized DDL and the Drizzle schema agree on columns", () => {
   const cases: Array<[string, unknown]> = [
     ["quote_source_setting", quoteSourceSetting],
     ["resource_sql_ops", resourceSqlOps],
@@ -149,13 +151,11 @@ describe("migration 0022 DDL and the Drizzle schema agree on columns", () => {
         : Object.keys(rawColumns as Record<string, unknown>).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = MIGRATION_0022_D1_REGULARIZATION.sql
-        .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-        .split("\n);")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)]
-        .map((m) => m[1])
-        .filter((name) => name !== "PRIMARY");
-      expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+      const db = new DatabaseSync(":memory:");
+      db.exec(externalTableSql(table));
+      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+      db.close();
+      expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
     });
   }
 });
@@ -163,8 +163,8 @@ describe("migration 0022 DDL and the Drizzle schema agree on columns", () => {
 describe("migration shape equals self-created shape (the drift risk, measured)", () => {
   it("all five tables: identical PRAGMA shape and stored DDL, either creation order", async () => {
     const migrated = new DatabaseSync(":memory:");
-    migrated.exec(MIGRATION_0022_D1_REGULARIZATION.sql);
-    migrated.exec(MIGRATION_0022_D1_REGULARIZATION.sql); // re-apply is a no-op
+    migrated.exec(REGULARIZATION_DDL);
+    migrated.exec(REGULARIZATION_DDL); // re-apply is a no-op
 
     const selfCreated = new DatabaseSync(":memory:");
     await selfCreate(selfCreated);
@@ -177,12 +177,12 @@ describe("migration shape equals self-created shape (the drift risk, measured)",
     const composed = new DatabaseSync(":memory:");
     await selfCreate(composed);
     const before = TABLES.map((t) => shapeOf(composed, t));
-    composed.exec(MIGRATION_0022_D1_REGULARIZATION.sql);
+    composed.exec(REGULARIZATION_DDL);
     expect(TABLES.map((t) => shapeOf(composed, t))).toEqual(before);
 
     // Migrate first, then the adapters' ensures: no error either.
     const composed2 = new DatabaseSync(":memory:");
-    composed2.exec(MIGRATION_0022_D1_REGULARIZATION.sql);
+    composed2.exec(REGULARIZATION_DDL);
     await selfCreate(composed2);
     for (const table of TABLES) {
       expect(shapeOf(composed2, table), table).toEqual(shapeOf(selfCreated, table));

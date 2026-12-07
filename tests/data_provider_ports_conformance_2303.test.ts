@@ -35,9 +35,9 @@ import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { MockSqlStorage } from "./mock-sql";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0019_DATA_PROVIDER_PLATFORM,
+  DRIZZLE_MIGRATIONS,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentDataCaptures,
   agentDataProviderRoutes,
@@ -639,16 +639,13 @@ providerCaptureSuite(
 /* ------------------------------------------------------------------ */
 
 describe("#2303 structural pins", () => {
-  it("migration 0019 is registered exactly once; 13 claimed on main (#2198), the 14 gap remains (gate G-3)", () => {
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
+  it("registers generated Drizzle migrations cleanly with unique versions", () => {
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions.filter((v) => v === 19)).toHaveLength(1);
-    expect(versions.filter((v) => v === 13)).toHaveLength(1);
-    expect(versions).toContain(14); // claimed by #2296 (billing, #2202)
-    expect(MIGRATION_0019_DATA_PROVIDER_PLATFORM.version).toBe(19);
+    expect(versions).toEqual([1, 2]);
   });
 
-  it("migration 0019 DDL and the Drizzle schema agree on columns for all three tables", () => {
+  it("externalized DDL and the Drizzle schema agree on columns for all three tables", () => {
     for (const [table, mapping] of [
       ["agent_data_providers", agentDataProviders],
       ["agent_data_provider_routes", agentDataProviderRoutes],
@@ -660,13 +657,12 @@ describe("#2303 structural pins", () => {
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
           );
-      const block = MIGRATION_0019_DATA_PROVIDER_PLATFORM.sql
-        .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-        .split(");")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map(
-        (m) => m[1]
-      );
-      expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
+      const db = new DatabaseSync(":memory:");
+      db.exec("PRAGMA foreign_keys = OFF;");
+      db.exec(externalTableSql(table));
+      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+      db.close();
+      expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
     }
   });
 

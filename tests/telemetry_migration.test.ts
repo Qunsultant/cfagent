@@ -16,10 +16,8 @@ import {
   createD1TelemetryDb,
   ensureTelemetrySchema,
 } from "../src/telemetry/d1TelemetryAdapter";
-import {
-  MIGRATION_0006_AGENT_TELEMETRY_CALIBRATION,
-  applyMigrations,
-} from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { applyMigrations } from "../src/data/migrationRunner";
 import {
   agentCalibrationDecisions,
   agentThesisRealizations,
@@ -74,16 +72,15 @@ class MockD1Database {
 }
 
 describe("migration 0006 (#1742)", () => {
-  it("applies once, records _migrations, second apply is a no-op", async () => {
+  it("applies once, records __drizzle_migrations, second apply is a no-op", async () => {
     const mock = new MockD1Database();
     const db = createD1TelemetryDb(mock as any);
-    await applyMigrations(db, [MIGRATION_0006_AGENT_TELEMETRY_CALIBRATION]);
-    await applyMigrations(db, [MIGRATION_0006_AGENT_TELEMETRY_CALIBRATION]);
+    await applyMigrations(db);
+    await applyMigrations(db);
     const rows = mock.sqlite
-      .prepare("SELECT version, name FROM _migrations ORDER BY version")
+      .prepare("SELECT id, hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ version: 6 });
+    expect(rows).toHaveLength(2);
     for (const table of ["agent_thesis_realizations", "agent_calibration_decisions"]) {
       const found = mock.sqlite
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
@@ -97,25 +94,22 @@ describe("migration 0006 (#1742)", () => {
       [
         "agent_thesis_realizations",
         agentThesisRealizations,
-        MIGRATION_0006_AGENT_TELEMETRY_CALIBRATION.sql,
+        externalTableSql("agent_thesis_realizations"),
       ],
       [
         "agent_calibration_decisions",
         agentCalibrationDecisions,
-        MIGRATION_0006_AGENT_TELEMETRY_CALIBRATION.sql,
+        externalTableSql("agent_calibration_decisions"),
       ],
     ];
-    for (const [table, schema, sqlText] of pairs) {
+    for (const [_table, schema, sqlText] of pairs) {
       const rawColumns = getTableConfig(schema as any).columns as any;
       const schemaColumns = Array.isArray(rawColumns)
         ? rawColumns.map((c: any) => c.name as string)
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = (sqlText as string)
-        .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-        .split("\n);")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+      const ddlColumns = [...sqlText.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
       expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     }
   });
@@ -125,7 +119,7 @@ describe("migration 0006 (#1742)", () => {
     const db = createD1TelemetryDb(mock as any);
     const first = await ensureTelemetrySchema(db);
     const second = await ensureTelemetrySchema(db);
-    expect(first).toContain(6);
+    expect(first).toEqual([1, 2]);
     expect(second).toEqual([]);
   });
 });

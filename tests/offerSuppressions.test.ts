@@ -11,8 +11,12 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { ALL_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
-import { applyMigrations } from "../src/data/migrationRunner";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations";
 import {
   assertOfferSuppressionInput,
   assertOfferTrigger,
@@ -139,17 +143,12 @@ describe("in-memory suppression adapter (#3246 §4.4)", () => {
   });
 });
 
-describe("migration 0062 — offer suppressions + product rank (#3246)", () => {
-  it("is registered in ALL_MIGRATIONS, in order, with the suppressions table and rank column", () => {
-    const found = ALL_MIGRATIONS.filter((m) => m.version === 62);
-    expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("0062_offer_suppressions_rank");
-    expect(found[0].sql).toContain("agent_offer_suppressions");
-    expect(found[0].sql).toContain("ADD COLUMN rank");
-    expect(found[0].sql).toContain("rank = 1 WHERE id = 'prod-free'");
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
-    const sorted = [...versions].sort((a, b) => a - b);
-    expect(versions).toEqual(sorted);
+describe("offer suppressions + product rank externalized schema (#3246 / #7279)", () => {
+  it("defines agent_offer_suppressions, agent_products.rank, and the rank backfill seed", () => {
+    expect(INITIAL_SCHEMA_SQL).toContain("`agent_offer_suppressions`");
+    expect(INITIAL_SCHEMA_SQL).toContain("`rank` integer");
+    expect(SEEDS_SQL).toContain("rank = 1 WHERE id = 'prod-free'");
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
   });
 
   it("applies on an empty store: the D1 adapter round-trips and prod-free reads rank 1", async () => {
@@ -174,7 +173,7 @@ describe("migration 0062 — offer suppressions + product rank (#3246)", () => {
     });
     expect((await store.getSuppression("u1", "manual_402"))?.suppressedUntilMs).toBe(NOW + 14 * 86400000);
     expect(await store.getSuppression("u1", "skip_notice")).toBeNull();
-    // The rank backfill: 0058 seeds prod-free, 0062 ranks it 1.
+    // The rank backfill seeds prod-free rank = 1.
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.getProduct("prod-free"))?.rank).toBe(1);
   });
@@ -183,21 +182,19 @@ describe("migration 0062 — offer suppressions + product rank (#3246)", () => {
     const mock = new MockD1Database();
     const db = createD1OfferSuppressionDb(mock as unknown as D1Database);
     const first = await ensureOfferSuppressionSchema(db);
-    expect(first).toContain(62);
+    expect(first.length).toBeGreaterThan(0);
     const second = await ensureOfferSuppressionSchema(db);
-    expect(second).not.toContain(62);
+    expect(second).toEqual([]);
     const store = new D1OfferSuppressionAdapter(db);
     await store.setSuppression({ login: "u1", trigger: "trial_end", suppressedUntilMs: NOW + 1000, dismissedAtMs: NOW });
     await ensureOfferSuppressionSchema(db);
     expect((await store.getSuppression("u1", "trial_end"))?.suppressedUntilMs).toBe(NOW + 1000);
   });
 
-  it("applies after 0058 alone (the prerequisite chain in the ensure list)", async () => {
+  it("applies cleanly via applyMigrations(db)", async () => {
     const mock = new MockD1Database();
     const db = createD1OfferSuppressionDb(mock as unknown as D1Database);
-    // Apply only the 0058 chain via the suppression ensure's own list:
-    // a store ensured through this path alone has agent_products.
-    await applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS.filter((m) => m.version <= 62));
+    await applyMigrations(db as unknown as MigrationDb);
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.listProducts()).map((p) => p.id)).toContain("prod-free");
     expect((await products.getProduct("prod-free"))?.rank).toBe(1);

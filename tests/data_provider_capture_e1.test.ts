@@ -252,7 +252,7 @@ describe("provider capture store (issue #1133)", () => {
     expect(DATA_CAPTURE_TABLE).toBe("mas_data_captures");
     expect(
       executed.some((q) =>
-        /CREATE TABLE IF NOT EXISTS mas_data_captures\b/i.test(q)
+        /CREATE TABLE IF NOT EXISTS `?mas_data_captures`?\b/i.test(q)
       )
     ).toBe(true);
   });

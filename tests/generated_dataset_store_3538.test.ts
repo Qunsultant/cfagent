@@ -40,11 +40,11 @@ import {
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { createGeneratedDatasetPorts } from "../src/data/createGeneratedDatasetPorts";
 import {
-  ALL_MIGRATIONS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
-  MIGRATION_0056_JOB_GENERATED_DATASETS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { jobGeneratedDatasets } from "../src/data/drizzleSchema";
 import type {
   GeneratedDatasetStore,
@@ -294,13 +294,14 @@ describe("generated-dataset store conformance (#3538)", () => {
     expect((await store.latest(JOB))?.run.runId).toBe("run-1");
   });
 
-  it("migration 0056 is registered and the D1 ensure applies it", async () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0056_JOB_GENERATED_DATASETS);
+  it("job_generated_datasets is externalized and the D1 ensure applies it", async () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("job_generated_datasets")).toContain("job_generated_datasets");
     const mock = new MockD1Database();
     const applied = await ensureGeneratedDatasetSchema(
       createD1GeneratedDatasetDb(mock as unknown as D1Database),
     );
-    expect(applied).toEqual([56]);
+    expect(applied.length).toBeGreaterThan(0);
   });
 
   it("the composition root returns null without AGENT_DB", () => {
@@ -317,7 +318,6 @@ describe("schema ↔ migration agreement (the foundation drift pin)", () => {
     const mock = new MockD1Database();
     await applyMigrations(
       createD1GeneratedDatasetDb(mock as unknown as D1Database) as unknown as MigrationDb,
-      ALL_MIGRATIONS,
     );
     const pragmaColumns = (
       mock.sqlite.prepare(`PRAGMA table_info(job_generated_datasets)`).all() as Array<{

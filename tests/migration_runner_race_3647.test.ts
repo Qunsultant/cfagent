@@ -17,12 +17,21 @@ import type { SQL } from "drizzle-orm";
 import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import {
   applyMigrations,
-  MIGRATION_0054_APPROVED_FREE_QUOTA,
+  type DataMigration,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 
 const dialect = new SQLiteSyncDialect();
-const MIGRATION = MIGRATION_0054_APPROVED_FREE_QUOTA;
+const MIGRATION: DataMigration = {
+  version: 54,
+  name: "0054_approved_free_quota",
+  sql: [
+    externalTableSql("agent_approved_free_quotas"),
+    externalTableSql("agent_approved_free_quota_counts"),
+    externalTableSql("agent_approved_free_quota_settings"),
+  ].join(";"),
+};
 const FIRST_NOW_MS = 1_793_923_200_000;
 const SECOND_NOW_MS = FIRST_NOW_MS + 1_000;
 

@@ -9,7 +9,7 @@
  *
  * Pattern: `D1ChainScheduleAdapter` (#1651) — Drizzle over
  * `env.AGENT_DB` via `createD1ChainScheduleDb` + `createDrizzleD1Db`,
- * schema-ensure = `applyMigrations(db, ALL_MIGRATIONS)`, called
+ * schema-ensure = `applyMigrations(db)`, called
  * lazily and memoized per adapter instance (one adapter per host).
  *
  * Fail-closed (owner decision 2026-11-25, FAIL CLOSED tap): there is
@@ -32,7 +32,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { asc, eq } from "drizzle-orm";
 import { unifiedSchedules } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -60,7 +59,7 @@ export function createD1UnifiedScheduleDb(d1: D1Database): UnifiedScheduleDb {
 export async function ensureUnifiedScheduleSchema(
   db: UnifiedScheduleDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toValues(record: UnifiedScheduleRecord) {

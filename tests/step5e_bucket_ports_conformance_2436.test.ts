@@ -899,7 +899,7 @@ function etradeEnv(
  */
 class FailingClaimsD1 extends MockD1Database {
   override prepare(sql: string) {
-    if (sql.includes("iaaa_claims")) {
+    if (!/^\s*CREATE\b/i.test(sql) && sql.includes("iaaa_claims")) {
       throw new Error("FailingClaimsD1: claims table unavailable (injected)");
     }
     return super.prepare(sql);

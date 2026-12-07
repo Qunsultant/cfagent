@@ -1,89 +1,123 @@
 /**
- * Migration registry — the ONE test that owns "latest" (#3189, sub-issue
- * of #2323).
- *
- * Every D1 migration used to break unrelated tests that pin "latest is N"
- * (PR #3176 failed CI shards 1+4 on three such pins for migration 0038).
- * Those pins are undiscoverable from the diff, and their count grows with
- * every slice. The fix is ownership, not vigilance: this file alone may
- * assert on ALL_MIGRATIONS[last] or the max version, and every assertion
- * below is derived from the registry itself — a well-formed new migration
- * passes with zero updates. scripts/check-migration-pins.sh enforces the
- * ownership in CI (Fast gates) and in scripts/verify-before-merge.sh;
- * see gitops §7, pin rule 5.
- *
- * Per-feature migration tests assert only their own migration's
- * registration (position-independent containment) and their own
- * DDL/schema parity. They never assert on "latest".
+ * Migration registry & runner verification (#3189, updated for Drizzle Kit #7279).
+ * Preserves this filename per `scripts/check-migration-pins.sh` and Policy Gate (i).
  */
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { getTableName, isTable } from "drizzle-orm";
-import { ALL_MIGRATIONS } from "../src/data/migrationRunner";
-import * as drizzleSchema from "../src/data/drizzleSchema";
+import * as migrationRunner from "../src/data/migrationRunner";
+import {
+  DRIZZLE_MIGRATIONS,
+  applyMigrations,
+  migrateD1Database,
+  type DataMigration,
+  type MigrationDb,
+} from "../src/data/migrationRunner";
 
-function tableTargets(sql: string): string[] {
-  const targets = new Set<string>();
-  for (const re of [
-    /CREATE TABLE IF NOT EXISTS (\w+)/g,
-    /ALTER TABLE (\w+)/g,
-    // Data migrations (#3315): a seed-only migration touches its
-    // table through INSERT, not DDL. The table-existence check
-    // below is the point — an INSERT into a table the drizzle
-    // schema does not know is still caught — so INSERT targets
-    // count exactly like DDL targets.
-    /INSERT (?:OR (?:IGNORE|REPLACE) )?INTO (\w+)/g,
-    // Index-only migrations (#4204): migration 0073 adds only the
-    // recent-read index, no table. The indexed table is the
-    // target — an index on a table the drizzle schema does not
-    // know is still caught.
-    /CREATE (?:UNIQUE )?INDEX IF NOT EXISTS \w+ ON (\w+)/g,
-  ]) {
-    for (const m of sql.matchAll(re)) targets.add(m[1]);
-  }
-  return [...targets];
+const require = createRequire(import.meta.url);
+const { DatabaseSync } = require("node:sqlite") as {
+  DatabaseSync: new (path: string) => {
+    exec(sql: string): void;
+    prepare(sql: string): {
+      run(...args: unknown[]): unknown;
+      all(...args: unknown[]): unknown[];
+      get(...args: unknown[]): unknown;
+    };
+  };
+};
+
+function makeSqliteMigrationDb(sqlite: InstanceType<typeof DatabaseSync>): MigrationDb {
+  return {
+    async run(query: unknown) {
+      if (typeof query === "string") {
+        sqlite.exec(query);
+        return;
+      }
+      const q = query as { queryChunks?: unknown[] };
+      if (Array.isArray(q?.queryChunks)) {
+        const parts: string[] = [];
+        const params: unknown[] = [];
+        for (const c of q.queryChunks) {
+          if (c && typeof c === "object" && "value" in c && Array.isArray((c as { value: unknown }).value)) {
+            parts.push(((c as { value: string[] }).value).join(""));
+          } else {
+            parts.push("?");
+            params.push(c);
+          }
+        }
+        sqlite.prepare(parts.join("")).run(...params);
+      }
+    },
+    async all<T = unknown>(query: unknown): Promise<T[]> {
+      const q = query as { queryChunks?: unknown[] };
+      if (Array.isArray(q?.queryChunks)) {
+        const parts: string[] = [];
+        const params: unknown[] = [];
+        for (const c of q.queryChunks) {
+          if (c && typeof c === "object" && "value" in c && Array.isArray((c as { value: unknown }).value)) {
+            parts.push(((c as { value: string[] }).value).join(""));
+          } else {
+            parts.push("?");
+            params.push(c);
+          }
+        }
+        return sqlite.prepare(parts.join("")).all(...params) as T[];
+      }
+      return [];
+    },
+  };
 }
 
-describe("migration registry (canonical latest owner, #3189)", () => {
-  it("registry is non-empty; versions are positive integers, unique, and strictly increasing in registry order", () => {
-    expect(ALL_MIGRATIONS.length).toBeGreaterThan(0);
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
-    for (const v of versions) {
-      expect(Number.isInteger(v)).toBe(true);
-      expect(v).toBeGreaterThan(0);
+describe("migration registry (canonical Drizzle externalized SQL, #7279)", () => {
+  it("exposes strictly ordered generated SQL migrations with zero hardcoded MIGRATION_0* registry consts", () => {
+    expect(DRIZZLE_MIGRATIONS.length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < DRIZZLE_MIGRATIONS.length; i += 1) {
+      const m = DRIZZLE_MIGRATIONS[i];
+      expect(m.version).toBe(i + 1);
+      expect(m.tag.length).toBeGreaterThan(0);
+      expect(m.statements.length).toBeGreaterThan(0);
     }
-    expect(new Set(versions).size).toBe(versions.length);
-    for (let i = 0; i < versions.length - 1; i++) {
-      expect(versions[i]).toBeLessThan(versions[i + 1]);
-    }
-  });
-
-  it("every migration name carries its zero-padded version", () => {
-    for (const m of ALL_MIGRATIONS) {
-      expect(m.name.startsWith(`${String(m.version).padStart(4, "0")}_`)).toBe(true);
-    }
-  });
-
-  it("every migration has non-empty SQL", () => {
-    for (const m of ALL_MIGRATIONS) {
-      expect(m.sql.trim().length).toBeGreaterThan(0);
-    }
-  });
-
-  it("the latest migration's tables exist in the drizzle schema", () => {
-    // This last-index access is allowed ONLY here: this file is the
-    // canonical owner, and the lint exempts it (see the header).
-    const latest = ALL_MIGRATIONS[ALL_MIGRATIONS.length - 1];
-    const targets = tableTargets(latest.sql);
-    // A latest migration that touches no table would make this test
-    // vacuous; fail loudly instead of passing silently.
-    expect(targets.length).toBeGreaterThan(0);
-    const drizzleNames = new Set(
-      Object.values(drizzleSchema)
-        .filter(isTable)
-        .map((t) => getTableName(t)),
+    const legacyConstNames = Object.keys(migrationRunner).filter(
+      (k) => k === "ALL_MIGRATIONS" || /^MIGRATION_0\d+_/.test(k),
     );
-    for (const table of targets) {
-      expect(drizzleNames.has(table)).toBe(true);
-    }
+    expect(legacyConstNames).toEqual([]);
+  });
+
+  it("applies generated Drizzle SQL migrations idempotently to an empty DB and a pre-cutover v115 DB", async () => {
+    const emptySqlite = new DatabaseSync(":memory:");
+    const emptyDb = makeSqliteMigrationDb(emptySqlite);
+    const first = await migrateD1Database(emptyDb);
+    expect(first.length).toBe(DRIZZLE_MIGRATIONS.length);
+    const second = await applyMigrations(emptyDb);
+    expect(second).toEqual([]);
+
+    const preCutoverSqlite = new DatabaseSync(":memory:");
+    const preDb = makeSqliteMigrationDb(preCutoverSqlite);
+    preCutoverSqlite.exec(
+      "CREATE TABLE _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at_ms INTEGER NOT NULL);",
+    );
+    preCutoverSqlite
+      .prepare("INSERT INTO _migrations (version, name, applied_at_ms) VALUES (?, ?, ?)")
+      .run(115, "0115_mas_reports", 1);
+    const preFirst = await migrateD1Database(preDb);
+    expect(preFirst).toEqual([1, 2]);
+    const preSecond = await migrateD1Database(preDb);
+    expect(preSecond).toEqual([]);
+  });
+
+  it("rejects mismatched custom DataMigration names for the same version", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const db = makeSqliteMigrationDb(sqlite);
+    const m1: DataMigration = {
+      version: 1,
+      name: "first",
+      sql: "CREATE TABLE IF NOT EXISTS t1 (id TEXT PRIMARY KEY)",
+    };
+    const m1Drift: DataMigration = {
+      version: 1,
+      name: "renamed",
+      sql: "CREATE TABLE IF NOT EXISTS t1 (id TEXT PRIMARY KEY)",
+    };
+    expect(await applyMigrations(db, [m1])).toEqual([1]);
+    await expect(applyMigrations(db, [m1Drift])).rejects.toThrow(/different name/);
   });
 });

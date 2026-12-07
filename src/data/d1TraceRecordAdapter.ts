@@ -14,7 +14,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { asc, desc, eq } from "drizzle-orm";
 import { agentTraceRecords } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -34,7 +33,7 @@ export function createD1TraceRecordDb(d1: D1Database): TraceRecordDb {
 export async function ensureTraceRecordSchema(
   db: TraceRecordDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRecord(raw: typeof agentTraceRecords.$inferSelect): TraceRecord {

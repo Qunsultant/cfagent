@@ -20,7 +20,8 @@ import {
   DEFAULT_TENANT_CHANNELS,
   TENANT_CHANNEL_IDS,
 } from "../src/data/tenantChannelPorts";
-import { MIGRATION_0039_TENANT_CHANNELS } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 
 describe("tenant channel port: channel ids and defaults (#3169)", () => {
   it("names exactly the five delivery channels, in panel order", () => {
@@ -85,11 +86,11 @@ describe("tenant channel port: composition root and migration (#3169)", () => {
     expect(createTenantChannelAdapter({ AGENT_DB: undefined })).toBeNull();
   });
 
-  it("migration 0039 creates the channel table with one flag per channel", () => {
-    expect(MIGRATION_0039_TENANT_CHANNELS.version).toBe(39);
-    const sql = MIGRATION_0039_TENANT_CHANNELS.sql;
+  it("externalized DDL creates the channel table with one flag per channel", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const sql = externalTableSql("agent_tenant_channels");
     expect(sql).toContain("agent_tenant_channels");
-    expect(sql).toContain("tenant_id TEXT PRIMARY KEY");
+    expect(sql).toContain("`tenant_id` text PRIMARY KEY NOT NULL");
     for (const column of [
       "email_enabled",
       "slack_enabled",

@@ -468,10 +468,10 @@ describe.each(["d1", "memory"] as const)("referral-code adapters (%s)", (kind) =
 });
 
 describe("migration 0066 — referral codes (#3307)", () => {
-  it("ensureReferralCodeSchema alone on an empty store applies 0066 (with the 0058 chain) and is idempotent", async () => {
+  it("ensureReferralCodeSchema alone on an empty store applies the Drizzle migrations and is idempotent", async () => {
     const db = createD1ReferralCodeDb(new MockD1Database() as unknown as D1Database);
     const first = await ensureReferralCodeSchema(db);
-    expect(first).toContain(66);
+    expect(first).toEqual([1, 2]);
     const second = await ensureReferralCodeSchema(db);
     expect(second).toEqual([]);
     // The seed rules land INACTIVE with PROPOSED defaults — one

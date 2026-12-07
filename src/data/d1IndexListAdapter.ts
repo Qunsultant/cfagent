@@ -22,20 +22,21 @@ import type {
   IndexListStore,
   IndexListStoreOptions,
 } from "./indexListPorts";
-import { masIndexLists } from "./drizzleSchema";
-import { d1TableSql } from "./schemaComponent/d1Catalogue";
+import { masIndexLists, masIndexMembers } from "./drizzleSchema";
+import { externalTableSql } from "./externalDdl";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 
 /** Drizzle D1 database object carrying the index-list schema. */
 export type IndexListD1Db = DrizzleD1Database<{
   masIndexLists: typeof masIndexLists;
+  masIndexMembers: typeof masIndexMembers;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1IndexListDb(d1: D1Database): IndexListD1Db {
   return createDrizzleD1Db(d1, {
-    schema: { masIndexLists },
+    schema: { masIndexLists, masIndexMembers },
   });
 }
 
@@ -50,7 +51,8 @@ export function createD1IndexListStore(
   return new D1IndexListStore(createD1IndexListDb(d1), options);
 }
 
-const CREATE_TABLE_SQL = d1TableSql("mas_index_lists");
+const CREATE_TABLE_SQL = externalTableSql("mas_index_lists");
+const CREATE_MEMBERS_TABLE_SQL = externalTableSql("mas_index_members");
 
 interface IndexListRow {
   id: string;
@@ -58,16 +60,22 @@ interface IndexListRow {
   source: string;
   source_label: string;
   derived_from_holdings: number;
-  members_json: string;
+  members?: IndexMember[];
+  members_json?: string;
   created_at: string;
 }
 
 function parseRow(row: IndexListRow, index: IndexId): IndexListArtifact {
+  const symbols = Array.isArray(row.members)
+    ? row.members
+    : typeof row.members_json === "string"
+      ? (JSON.parse(row.members_json) as IndexMember[])
+      : [];
   return {
     id: row.id,
     index,
     snapshotDate: row.snapshot_date,
-    symbols: JSON.parse(row.members_json) as IndexMember[],
+    symbols,
     source: row.source,
     sourceLabel: row.source_label,
     derivedFromHoldings: row.derived_from_holdings === 1,
@@ -97,6 +105,7 @@ export class D1IndexListStore implements IndexListStore {
     nowIso?: string;
   }): Promise<IndexListArtifact> {
     await this.db.run(sql.raw(CREATE_TABLE_SQL));
+    await this.db.run(sql.raw(CREATE_MEMBERS_TABLE_SQL));
     const id = this.idFactory();
     const createdAt = input.nowIso ?? new Date().toISOString();
     await executeDml(DML_CATALOGUE, this.db, "dml.d1.mas_index_lists.insert", {
@@ -108,8 +117,8 @@ export class D1IndexListStore implements IndexListStore {
         source: input.source,
         sourceLabel: input.sourceLabel,
         derivedFromHoldings: input.derivedFromHoldings ? 1 : 0,
-        membersJson: JSON.stringify(input.symbols),
       },
+      members: input.symbols,
     });
     const ids = (await executeDml(
       DML_CATALOGUE,

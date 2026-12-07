@@ -40,14 +40,6 @@ import {
 import { agentJournalAccounts, agentJournalEntries } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0007_COMMERCIAL_STORE,
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0012_NATIVE_LEDGER,
-  MIGRATION_0009_JOURNAL,
-  MIGRATION_0011_PRICE_CATALOGUE,
-  MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-  MIGRATION_0058_PRODUCT_VERSIONS,
-  MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -86,16 +78,7 @@ export function createD1JournalDb(d1: D1Database, env?: ForeignKeysEnv): Journal
  * catalogue, 0012 native ledger) ride along.
  */
 export async function ensureJournalSchema(db: JournalDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0007_COMMERCIAL_STORE,
-    MIGRATION_0008_SUBSCRIPTIONS,
-    MIGRATION_0009_JOURNAL,
-    MIGRATION_0011_PRICE_CATALOGUE,
-    MIGRATION_0027_PRICE_CATALOGUE_APPROVAL,
-    MIGRATION_0012_NATIVE_LEDGER,
-    MIGRATION_0058_PRODUCT_VERSIONS,
-    MIGRATION_0062_OFFER_SUPPRESSIONS_RANK,
-  ]);
+  const applied = await applyMigrations(db as unknown as MigrationDb);
   const now = Date.now();
   for (const account of MINIMAL_CHART) {
     await db

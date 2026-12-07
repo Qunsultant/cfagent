@@ -68,9 +68,10 @@ import {
   normalizePresetMap,
 } from "../src/data/navPresetPorts";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0085_NAV_PRESETS,
-} from "../src/data/migrationRunner";
+  externalIndexSql,
+  externalTableSql,
+} from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { D1_MIGRATION_CODES } from "../src/data/schemaComponent/d1Catalogue";
 import {
   agentNavPresets,
@@ -363,25 +364,21 @@ describe("normalizePresetMap + name rules (#6151 S3)", () => {
 });
 
 describe("migration 0085 registration (#6151 S3)", () => {
-  it("is registered, versioned 85, and carries both tables' DDL", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0085_NAV_PRESETS);
-    expect(MIGRATION_0085_NAV_PRESETS.version).toBe(85);
-    expect(MIGRATION_0085_NAV_PRESETS.name).toBe("0085_nav_presets");
-    expect(MIGRATION_0085_NAV_PRESETS.sql).toContain(
-      "CREATE TABLE IF NOT EXISTS agent_nav_presets",
+  it("is registered in Drizzle externalized DDL and carries both tables", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("agent_nav_presets")).toContain("agent_nav_presets");
+    expect(externalTableSql("agent_nav_preset_state")).toContain("agent_nav_preset_state");
+    expect(externalIndexSql("agent_nav_presets_user_name_idx")).toContain(
+      "agent_nav_presets_user_name_idx",
     );
-    expect(MIGRATION_0085_NAV_PRESETS.sql).toContain(
-      "CREATE TABLE IF NOT EXISTS agent_nav_preset_state",
+    expect(D1_MIGRATION_CODES[1]).toEqual(
+      expect.arrayContaining([
+        "schema.d1.agent_nav_presets.create_table",
+        "schema.d1.agent_nav_presets.create_unique_index_agent_nav_presets_user_name_idx",
+        "schema.d1.agent_nav_presets.create_index_agent_nav_presets_user_idx",
+        "schema.d1.agent_nav_preset_state.create_table",
+      ]),
     );
-    expect(MIGRATION_0085_NAV_PRESETS.sql).toContain(
-      "CREATE UNIQUE INDEX IF NOT EXISTS agent_nav_presets_user_name_idx",
-    );
-    expect(D1_MIGRATION_CODES[85]).toEqual([
-      "schema.d1.agent_nav_presets.create_table",
-      "schema.d1.agent_nav_presets.create_index_agent_nav_presets_user_name_idx",
-      "schema.d1.agent_nav_presets.create_index_agent_nav_presets_user_idx",
-      "schema.d1.agent_nav_preset_state.create_table",
-    ]);
   });
 
   it("the drizzle tables exist with the migrated columns", () => {
@@ -427,7 +424,7 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
     const mock = new MockD1Database();
     const db = createD1NavPresetDb(mock as unknown as D1Database);
     const applied = await ensureNavPresetSchema(db);
-    expect(applied).toContain(85);
+    expect(applied).toEqual([1, 2]);
     const store = new D1NavPresetAdapter(db);
     const created = await store.createPreset("user-1", "Morning", mapWith("stock-hub", false));
     expect((await store.listPresets("user-1")).map((p) => p.id)).toEqual([created.id]);

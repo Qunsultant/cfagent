@@ -28,8 +28,6 @@ import { and, eq, lt } from "drizzle-orm";
 import { agentFreeRunAllowances, agentFreeRunCounts } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0043_FREE_RUN_COUNTER,
-  MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -67,10 +65,7 @@ export function createD1FreeRunCounterDb(d1: D1Database): FreeRunCounterDb {
  * in migration 0044's rows, never in code.
  */
 export async function ensureFreeRunCounterSchema(db: FreeRunCounterDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0043_FREE_RUN_COUNTER,
-    MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 export class D1FreeRunCounterAdapter implements FreeRunCounter {

@@ -18,7 +18,6 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq } from "drizzle-orm";
 import { agentDataCaptures } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -55,7 +54,7 @@ export function createD1ProviderCaptureDb(d1: D1Database, env?: ForeignKeysEnv):
 export async function ensureProviderCaptureSchema(
   db: ProviderCaptureDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 type CaptureRow = typeof agentDataCaptures.$inferSelect;

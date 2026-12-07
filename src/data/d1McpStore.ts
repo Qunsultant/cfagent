@@ -22,7 +22,6 @@ import { agentMcpJobs, agentMcpSettings } from "./drizzleSchema";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import {
   applyMigrations,
-  MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
   type MigrationDb,
 } from "./migrationRunner";
 
@@ -108,9 +107,7 @@ export function createD1McpStoreDb(d1: D1Database): McpStoreDb {
 }
 
 export async function ensureMcpStoreSchema(db: McpStoreDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0095_MCP_SETTINGS_AND_JOBS,
-  ]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function parseBooleanSetting(raw: string | undefined, fallback: boolean): boolean {

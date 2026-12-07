@@ -15,7 +15,8 @@ import {
   normalizeTenantProviders,
   resolveTenantBroker,
 } from "../src/services/tenantProviders";
-import { ALL_MIGRATIONS, MIGRATION_0028_TENANT_PROVIDERS } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveOutcome, codedMessage } from "../src/outcomes/outcomeAspects";
 import { recordStrategyScreenRun } from "../src/services/optionsServeRecord";
@@ -50,12 +51,12 @@ describe("tenant provider selection ids", () => {
 });
 
 describe("migration 0027", () => {
-  it("is registered after migration 0026 with etrade defaults", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0028_TENANT_PROVIDERS);
-    expect(MIGRATION_0028_TENANT_PROVIDERS.version).toBe(28);
-    expect(MIGRATION_0028_TENANT_PROVIDERS.sql).toContain("data_provider_id");
-    expect(MIGRATION_0028_TENANT_PROVIDERS.sql).toContain("broker_id");
-    expect(MIGRATION_0028_TENANT_PROVIDERS.sql).toContain("DEFAULT 'etrade'");
+  it("carries data_provider_id and broker_id with etrade defaults in externalized DDL", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const ddl = externalTableSql("agent_tenant_settings");
+    expect(ddl).toContain("data_provider_id");
+    expect(ddl).toContain("broker_id");
+    expect(ddl).toContain("DEFAULT 'etrade'");
   });
 });
 

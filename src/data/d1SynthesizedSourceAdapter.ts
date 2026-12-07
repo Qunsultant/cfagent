@@ -15,7 +15,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, asc, eq, notInArray } from "drizzle-orm";
 import { agentSynthesizedSource } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -42,7 +41,7 @@ export function createD1SynthesizedSourceDb(
 export async function ensureSynthesizedSourceSchema(
   db: SynthesizedSourceDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toSourceRow(

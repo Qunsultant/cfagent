@@ -33,7 +33,8 @@
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
-import { ALL_MIGRATIONS, MIGRATION_0050_USER_PROFILES, MIGRATION_0068_USER_PROFILE_EMAIL } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { agentProfileIdempotencyKeys, agentUserProfiles } from "../src/data/drizzleSchema";
 import {
@@ -65,14 +66,13 @@ import {
 // Migration 0050 ------------------------------------------------------------
 
 describe("migration 0050 — user profiles (#3261)", () => {
-  it("is registered with CREATE TABLEs for agent_user_profiles + idempotency keys, and both tables exist in the drizzle schema", () => {
-    const migration = ALL_MIGRATIONS.find((m) => m.version === 50);
-    expect(migration).toBeDefined();
-    expect(migration!.name).toBe("0050_user_profiles");
-    expect(migration!.sql).toContain("CREATE TABLE IF NOT EXISTS agent_user_profiles");
-    expect(migration!.sql).toContain("user_login TEXT PRIMARY KEY");
-    expect(migration!.sql).toContain("CREATE TABLE IF NOT EXISTS agent_profile_idempotency_keys");
-    expect(migration!.sql).toContain("idempotency_key TEXT PRIMARY KEY");
+  it("carries CREATE TABLEs for agent_user_profiles + idempotency keys in externalized DDL and drizzle schema", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    const profilesSql = externalTableSql("agent_user_profiles");
+    const keysSql = externalTableSql("agent_profile_idempotency_keys");
+    expect(profilesSql).toContain("`agent_user_profiles`");
+    expect(keysSql).toContain("`agent_profile_idempotency_keys`");
+    expect(keysSql).toContain("`idempotency_key` text PRIMARY KEY NOT NULL");
     const drizzleNames = new Set(
       Object.values(drizzleSchema)
         .filter(isTable)
@@ -84,10 +84,6 @@ describe("migration 0050 — user profiles (#3261)", () => {
 
   it("DDL and the Drizzle schema agree on both tables and columns", () => {
     const columns = Object.keys(getTableColumns(agentUserProfiles));
-    // #5160 (migration 0087) rebuilt agent_user_profiles with the
-    // composite (internal_user_id, tenant_id) PK plus the IDP
-    // attribute columns; the 0050 DDL below still holds for the
-    // original columns it created.
     expect(columns).toEqual([
       "userLogin",
       "displayName",
@@ -101,26 +97,22 @@ describe("migration 0050 — user profiles (#3261)", () => {
       "provenance",
       "idpUpdatedAtMs",
     ]);
-    expect(MIGRATION_0050_USER_PROFILES.sql).toContain("display_name TEXT");
-    expect(MIGRATION_0050_USER_PROFILES.sql).toContain("phone TEXT");
+    const profilesSql = externalTableSql("agent_user_profiles");
+    expect(profilesSql).toContain("`display_name` text");
+    expect(profilesSql).toContain("`phone` text");
     const keyColumns = Object.keys(getTableColumns(agentProfileIdempotencyKeys));
     expect(keyColumns).toEqual(["idempotencyKey", "userLogin", "createdAtMs"]);
-    expect(MIGRATION_0050_USER_PROFILES.sql).toContain("user_login TEXT NOT NULL");
-    expect(MIGRATION_0050_USER_PROFILES.sql).toContain("created_at_ms INTEGER NOT NULL");
+    const keysSql = externalTableSql("agent_profile_idempotency_keys");
+    expect(keysSql).toContain("`user_login` text NOT NULL");
+    expect(keysSql).toContain("`created_at_ms` integer NOT NULL");
   });
 });
 
 // Migration 0068 ------------------------------------------------------------
 
 describe("migration 0068 — profile contact email (#3261)", () => {
-  it("is registered as an ALTER TABLE adding a nullable email column, and the column exists in the drizzle schema", () => {
-    const migration = ALL_MIGRATIONS.find((m) => m.version === 68);
-    expect(migration).toBeDefined();
-    expect(migration!.name).toBe("0068_user_profile_email");
-    expect(migration!.sql).toContain("ALTER TABLE agent_user_profiles ADD COLUMN email TEXT");
-    expect(MIGRATION_0068_USER_PROFILE_EMAIL.sql).toContain(
-      "ALTER TABLE agent_user_profiles ADD COLUMN email TEXT",
-    );
+  it("carries nullable email column on agent_user_profiles in externalized DDL and drizzle schema", () => {
+    expect(externalTableSql("agent_user_profiles")).toContain("`email` text");
     const columns = Object.keys(getTableColumns(agentUserProfiles));
     expect(columns).toContain("email");
   });

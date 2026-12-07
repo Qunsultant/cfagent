@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import { JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL } from "../src/data/doSqliteJobPipelineAdapter";
+import { externalTableSql } from "../src/data/externalDdl";
 import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 
 function definition(version: number, marker: string): JobDefinition {
@@ -89,23 +90,23 @@ describe("5865-P04 the backfill is idempotent and seeds from the pointer", () =>
   });
 });
 
-describe("5865-P05 the D1 migration 0074 creates the table", () => {
-  it("builds the CREATE TABLE from the catalogue", () => {
-    const sql = d1MigrationSql(74);
-    expect(sql).toContain("CREATE TABLE IF NOT EXISTS job_pipeline_definition_versions");
-    expect(sql).toContain("id TEXT PRIMARY KEY");
-    expect(sql).toContain("definition_json TEXT NOT NULL");
+describe("5865-P05 the D1 consolidated schema creates the table", () => {
+  it("builds the CREATE TABLE from externalized Drizzle DDL", () => {
+    const initialSql = d1MigrationSql(1);
+    const tableSql = externalTableSql("job_pipeline_definition_versions");
+    expect(initialSql).toContain(tableSql);
+    expect(tableSql).toMatch(/CREATE TABLE(?:\s+IF NOT EXISTS)? `?job_pipeline_definition_versions`?/i);
+    expect(tableSql).toMatch(/`?id`?\s+text PRIMARY KEY NOT NULL/i);
+    expect(tableSql).toMatch(/`?definition_json`?\s+text NOT NULL/i);
   });
 });
 
 describe("5865-P06 the D1 residency backfills too, not just the DO one", () => {
-  it("migration 0074 carries the idempotent backfill after the CREATE", () => {
-    const sql = d1MigrationSql(74);
-    expect(sql).toContain("INSERT OR IGNORE INTO job_pipeline_definition_versions");
-    expect(sql).toContain("FROM job_pipeline_definitions");
-    // The table must exist before the backfill selects from the pointer.
-    expect(sql.indexOf("CREATE TABLE IF NOT EXISTS")).toBeLessThan(
-      sql.indexOf("INSERT OR IGNORE INTO"),
-    );
+  it("seed migration 0001 carries the idempotent backfill after 0000 CREATE", () => {
+    const schemaSql = d1MigrationSql(1);
+    const seedSql = d1MigrationSql(2);
+    expect(schemaSql).toMatch(/CREATE TABLE(?:\s+IF NOT EXISTS)? `?job_pipeline_definition_versions`?/i);
+    expect(seedSql).toContain("INSERT OR IGNORE INTO job_pipeline_definition_versions");
+    expect(seedSql).toContain("FROM job_pipeline_definitions");
   });
 });

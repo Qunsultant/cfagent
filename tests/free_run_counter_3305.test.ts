@@ -17,12 +17,11 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableColumns } from "drizzle-orm";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0043_FREE_RUN_COUNTER,
-  MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations";
 import {
   agentFreeRunAllowances,
   agentFreeRunCounts,
@@ -104,15 +103,13 @@ describe("free-run counter: month key (#3305)", () => {
   });
 });
 
-describe("free-run counter: migration 0044 seed rows (#3315)", () => {
-  it("is registered (position-independent containment)", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED);
-    expect(MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED.version).toBe(44);
-    expect(MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED.name).toBe("0044_free_run_allowance_seed");
+describe("free-run counter: externalized seed rows (#3315)", () => {
+  it("registers generated Drizzle migrations", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
   });
 
   it("seeds every family with INSERT OR IGNORE (operator edits survive)", () => {
-    const sql = MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED.sql;
+    const sql = SEEDS_SQL;
     expect(sql).toContain("INSERT OR IGNORE INTO agent_free_run_allowances");
     for (const family of ["stock", "goal", "options", "strategy"]) {
       expect(sql).toContain(`('${family}', 10, 0)`);
@@ -120,16 +117,10 @@ describe("free-run counter: migration 0044 seed rows (#3315)", () => {
   });
 });
 
-describe("free-run counter: migration 0043 registration", () => {
-  it("is registered (position-independent containment)", () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0043_FREE_RUN_COUNTER);
-    expect(MIGRATION_0043_FREE_RUN_COUNTER.version).toBe(43);
-    expect(MIGRATION_0043_FREE_RUN_COUNTER.name).toBe("0043_free_run_counter");
-  });
-
+describe("free-run counter: externalized DDL schema", () => {
   it("DDL and the Drizzle schema agree on tables and columns", () => {
-    expect(MIGRATION_0043_FREE_RUN_COUNTER.sql).toContain("agent_free_run_allowances");
-    expect(MIGRATION_0043_FREE_RUN_COUNTER.sql).toContain("agent_free_run_counts");
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_free_run_allowances");
+    expect(INITIAL_SCHEMA_SQL).toContain("agent_free_run_counts");
     const allowanceColumns = Object.keys(getTableColumns(agentFreeRunAllowances));
     expect(allowanceColumns).toEqual(["family", "runs", "updatedAtMs"]);
     const countColumns = Object.keys(getTableColumns(agentFreeRunCounts));
@@ -252,9 +243,6 @@ describe("free-run counter: D1 ensure", () => {
     await ensureFreeRunCounterSchema(db);
     expect(await counter.getAllowance("goal")).toBe(25);
     // The ensure applies migrations 0043+0044 through the shared runner.
-    await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0043_FREE_RUN_COUNTER,
-      MIGRATION_0044_FREE_RUN_ALLOWANCE_SEED,
-    ]);
+    await applyMigrations(db as unknown as MigrationDb);
   });
 });

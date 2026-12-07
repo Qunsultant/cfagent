@@ -20,7 +20,6 @@ import {
   agentMarketNodes,
 } from "../data/drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../data/migrationRunner";
@@ -49,7 +48,7 @@ export function createD1MarketGraphDb(d1: D1Database): MarketGraphDb {
 export async function ensureMarketGraphSchema(
   db: MarketGraphDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 export class D1MarketGraphAdapter implements MarketGraphStore {

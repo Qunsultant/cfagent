@@ -568,164 +568,90 @@ const PORTED_TABLES = [
  * appearing anywhere else fails the pin.
  */
 const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<string, string> }> = {
-  mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  // The D1 catalogue carries the mirrored CREATE TABLE entries for these
-  // D1-backed stores; the DO catalogue and DML entries remain the DO plane.
-  mas_opportunity_scans: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_discovery_runs: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts"] },
-  mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
+  mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.ts"] },
+  mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.ts"] },
+  mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.ts"] },
+  // #7279: DDL moved out of d1Catalogue.ts / doCatalogue.ts / ormCatalogue.ts into externalized .sql files.
+  mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_discovery_setup_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_discovery_alerts: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_iv_history: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_strategy_profiles: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_feed_snapshots: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   paused_schedules: {
     // #3123: the legacy table is frozen — its only writer is the
     // deprecated adapter; live pause state lives in unified_schedules.
-    layer: ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts"],
   },
   unified_schedules: {
-    // Issue #3121 Phase 2 (#3124) — the catalogue is a layer writer
-    // like the index-schema module was: DDL only (CREATE INDEX IF
-    // NOT EXISTS), never a row write. #4282 P2a moved the index
-    // statement from unifiedScheduleIndexSchema.ts into the ORM
-    // catalogue (src/data/schemaComponent/ormCatalogue.ts).
-    // #6503 — migration 0092's `unified_schedules` CREATE TABLE +
-    // seed INSERTs live in the D1 catalogue, so d1Catalogue.ts is a
-    // writer of this table in the same layer-writer kind (DDL + seed
-    // statements reproduced there, applied by the migration runner).
-    layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts", "src/data/schemaComponent/ormCatalogue.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],
   },
-  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
+  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_messages: {
-    // #4386 (P6c): the DML moved from the adapters into the DO
-    // DML catalogue as repository entries — the writer set is
-    // unchanged in kind (DML home + schema authority), only the
-    // file moved.
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
   },
   mas_events: {
-    // #4386 (P6c): the two events entries (ids_created_before,
-    // tail_hash) are reads, but the catalogue carve-out counts
-    // the registration as writing — uniform with the other
-    // catalogue tables.
-    // #4387 (P6d): the clear entry (dml.do.mas_events.clear)
-    // joins the catalogue, and the maintenance route no longer
-    // holds the DELETE text — its #2489 bypass retires here.
-    // The route still performs the wipe (auditConfirm-gated),
-    // through the catalogue.
-    // #6102: the live table is D1 now — the D1 catalogue files
-    // join the layer (d1Catalogue holds the CREATE TABLE, dmlEntries
-    // holds the chained insert + tail/window reads); the DO files
-    // stay as the frozen DO table's home.
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"],
+    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
   mas_memory: {
-    // #4386 (P6c): same move as mas_messages (see above).
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
   },
-  mas_watchlists: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
+  mas_watchlists: { layer: [] },
   mas_transactions: {
-    // #4386 (P6c): same move as mas_messages (see above).
-    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/ormCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
   },
-  // #7221: migration 0111's CREATE TABLE + indexes live in
-  // d1Catalogue.ts, so it joins the layer (same precedent as
-  // mas_report_confirmations). #7298 retires ormCatalogue.ts.
-  mas_trades: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_categories: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_external_ads: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
+  mas_trades: { layer: [] },
+  mas_categories: { layer: [] },
+  mas_external_ads: { layer: [] },
   mas_ads: {
-    layer: ["src/data/doSqliteMarketplaceAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/doSqliteMarketplaceAdapter.ts"],
   },
-  mas_referrals: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
-  webhook_replay_nonces: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_options_chain_cache: { layer: ["src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_reports: { layer: ["src/data/doSqliteCanonicalReportStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
+  mas_referrals: { layer: [] },
+  webhook_replay_nonces: { layer: [] },
+  mas_options_chain_cache: { layer: [] },
+  mas_reports: { layer: ["src/data/doSqliteCanonicalReportStoreAdapter.ts"] },
+  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
+  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
+  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
   mas_job_outcomes: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"],
+    layer: ["src/data/doSqliteJobOutcomeAdapter.ts"],
   },
   mas_job_outcomes_meta: {
-    // #4387 (P6d): the clear entry
-    // (dml.do.mas_job_outcomes_meta.clear) joins the DO DML
-    // catalogue, and the maintenance route no longer holds the
-    // DELETE text — its #2489 bypass retires here. The route
-    // still performs the watermark reset, through the catalogue.
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/doDmlEntries.ts"],
+    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts"],
   },
-  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_challenger_approvals: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_challenger_promotions: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_bank_active: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_weights_v2: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_weight_versions: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_weight_caps: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_gates: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_async_jobs: { layer: ["src/data/doSqliteAsyncJobAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  // #7223: migration 0112's CREATE TABLE + indexes live in
-  // d1Catalogue.ts, so it joins the layer (same precedent as
-  // mas_trades).
-  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  // #7146: migration 0110's CREATE TABLE + indexes live in
-  // d1Catalogue.ts, so it joins the layer (same precedent as
-  // mas_opportunity_scans / mas_discovery_runs).
-  mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/data/schemaComponent/doCatalogue.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  research_task_store: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  research_runs: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  research_evaluations: { layer: ["src/data/doSqliteResearchStoreAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  screen_run_locks: { layer: ["src/data/doSqliteScreenRunLockAdapter.ts", "src/data/schemaComponent/d1Catalogue.ts"] },
-  // #4282 P2a: the schema authority for the ORM + index-schema
-  // tables above moved from ormSchema.ts / ormFacade.ts / the
-  // index-schema modules to the ORM catalogue
-  // (src/data/schemaComponent/ormCatalogue.ts) — the writer set is
-  // unchanged in kind (port + schema authority), only the file moved;
-  // the authority consolidates from two files (ormSchema.ts +
-  // masRetentionIndexSchema.ts) into one for mas_messages/mas_events.
-  // #4282 P2b: the schema authority for the DO tables above
-  // moved from the DO adapters into the DO catalogue
-  // (src/data/schemaComponent/doCatalogue.ts) — the writer set
-  // is unchanged in kind (port + schema authority), only the
-  // file moved. The catalogue is a DDL-only layer writer
-  // (CREATE TABLE / CREATE INDEX statements naming the table),
-  // never a row writer; the adapter still executes the
-  // statements through doTableSql / doIndexSql / doStatementSql.
-  // mas_reports is the one exception: its four catalogue
-  // entries are parameterized on ${TABLE}, so no literal table
-  // name follows a write verb and the detector does not count
-  // the catalogue as its writer.
-  // #4282 P1: the schema authority for these tables moved from
-  // migrationRunner.ts to the D1 catalogue
-  // (src/data/schemaComponent/d1Catalogue.ts) — the writer set is
-  // unchanged in kind (port + schema authority), only the file moved.
-  // #4282 P6a (#4384): the DML for these five tables moved
-  // from the adapters into the DML catalogue
-  // (src/data/schemaComponent/dmlEntries.ts) — the adapters no
-  // longer contain write-verb + table-name text, so they leave
-  // the writer set and the catalogue enters it. The catalogue
-  // declares its tables with a `table: "<name>"` entry field;
-  // fileWritesTable below counts that declaration as writing
-  // the table.
-  quote_source_setting: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
-  resource_sql_ops: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
-  resource_daily_rollups: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
-  resource_alert_state: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
-  resource_comparison_reports: { layer: ["src/data/schemaComponent/d1Catalogue.ts", "src/data/schemaComponent/dmlEntries.ts"] },
+  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts"] },
+  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts"] },
+  mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts"] },
+  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts"] },
+  mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_challenger_approvals: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_challenger_promotions: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_strategy_bank_active: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_strategy_weights_v2: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts"] },
+  mas_strategy_weight_versions: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts"] },
+  mas_strategy_weight_caps: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts"] },
+  mas_strategy_gates: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts"] },
+  mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts"] },
+  mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts"] },
+  mas_async_jobs: { layer: ["src/data/doSqliteAsyncJobAdapter.ts"] },
+  mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
+  mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
+  mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts"] },
+  mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts"] },
+  mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts"] },
+  usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts"] },
+  research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
+  research_task_store: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
+  research_runs: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
+  research_evaluations: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
+  screen_run_locks: { layer: ["src/data/doSqliteScreenRunLockAdapter.ts"] },
+  quote_source_setting: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  resource_sql_ops: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  resource_daily_rollups: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  resource_alert_state: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
+  resource_comparison_reports: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
 };
 
 const WRITE_VERB =
@@ -814,12 +740,10 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
   });
 
   it("the only DDL ensurer is the settings port's adapter", () => {
-    // #6116 & #7298: canonical D1 CREATE in migration 0114 is the sole DDL ensurer.
+    // #7279: zero inline CREATE TABLE literals in TypeScript source (externalized to src/data/migrations/*.sql).
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+mas_settings(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
-    expect(actual).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
-    ]);
+    expect(actual).toEqual([]);
   });
 });
 
@@ -1048,12 +972,10 @@ describe("global D-D census: step 5 — kv_store writer set (#2432)", () => {
   });
 
   it("the only DDL ensurer is the SessionStore DO's statement adapter", () => {
-    // #6116 & #7298: canonical D1 CREATE in migration 0114 is the sole DDL ensurer.
+    // #7279: zero inline CREATE TABLE literals in TypeScript source (externalized to src/data/migrations/*.sql).
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+kv_store(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
-    expect(actual).toEqual([
-      "src/data/schemaComponent/d1Catalogue.ts",
-    ]);
+    expect(actual).toEqual([]);
   });
 });
 

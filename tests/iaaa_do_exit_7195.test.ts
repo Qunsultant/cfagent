@@ -60,8 +60,6 @@ import {
   ensureIaaaUserEmailDestinationsSchema,
 } from "../src/data/d1UserEmailDestinationAdapter";
 import {
-  MIGRATION_0096_IAAA_SESSIONS,
-  MIGRATION_0113_DO_EXIT,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
@@ -179,9 +177,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
       Object.keys(getTableColumns(iaaaUserEmailDestinations)).sort(),
     ).toEqual(["email", "updatedAtMs", "updatedBy", "userLogin"]);
     // The migration constant is registered and applies cleanly twice.
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0113_DO_EXIT,
-    ]);
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 
@@ -328,9 +324,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
     const sessionDb = createD1SessionFamilyPorts(env);
     // The alias table lives under migration 0096 (Sessions family).
     const sessionDrizzle = createD1SessionDb(d1 as unknown as D1Database);
-    await applyMigrations(sessionDrizzle as unknown as MigrationDb, [
-      MIGRATION_0096_IAAA_SESSIONS,
-    ]);
+    await applyMigrations(sessionDrizzle as unknown as MigrationDb);
     await sessionDrizzle.insert(iaaaIdentityAliases).values({
       aliasKey: `iaaa-alias:login:${LOGIN}`,
       internalUserId: USER_ID,

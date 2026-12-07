@@ -51,10 +51,14 @@ const GOALS_PATH = path.join(
   "builtin-scheduled-goals.json",
 );
 
-function seedEntry(code: string) {
-  const entry = D1_CATALOGUE_ENTRIES.find((e) => e.code === code);
+function findUnifiedScheduleSeed(needle: string) {
+  const entry = D1_CATALOGUE_ENTRIES.find(
+    (e) =>
+      e.kind === "seed" &&
+      e.statement.includes("unified_schedules") &&
+      e.statement.includes(needle),
+  );
   expect(entry).toBeDefined();
-  expect(entry!.kind).toBe("seed");
   expect(entry!.form).toBe("literal");
   expect(entry!.statement.startsWith("INSERT OR IGNORE")).toBe(true);
   return entry!;
@@ -73,7 +77,7 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
       Record<string, unknown>
     >;
     expect(goals).toHaveLength(7); // #6799: the seed carries exactly the 7 goals in the JSON
-    const entry = seedEntry("seed.d1.unified_schedules.insert_builtin_goals");
+    const entry = findUnifiedScheduleSeed("daily-qa-sweep");
     const rows = [...entry.statement.matchAll(GOAL_TUPLE)].map((m) => ({
       id: m[1],
       state: m[2],
@@ -111,9 +115,7 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
       { id: "schedule-watchdog", callback: "watchdogMissedSchedules", state: "paused", intervalSeconds: MONTHLY_SECONDS, pausedAt: `'${SEED_LITERAL_TS}'` },
     ];
     for (const { id, callback, state, intervalSeconds, pausedAt } of expected) {
-      const entry = seedEntry(
-        `seed.d1.unified_schedules.insert_${id.replaceAll("-", "_")}`,
-      );
+      const entry = findUnifiedScheduleSeed(`'${id}'`);
       const rows = [...entry.statement.matchAll(SCHEDULE_TUPLE)];
       expect(rows).toHaveLength(1);
       const m = rows[0];
@@ -147,40 +149,38 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
     ).toEqual([]);
   });
 
-  it("migration 0092 carries the schema entries then the goals seed, in order", () => {
-    // Issue #6503 step 7 — the five system seeds are Recreate
-    // steps, not migration-applied: a fresh store starts empty and
-    // the onStart reconcile seeds them, so the migration applies
-    // the schema plus the goals seed only.
-    expect(D1_MIGRATION_CODES[92]).toEqual([
-      "schema.d1.unified_schedules.create_table",
+  it("externalized DDL & seeds include unified_schedules schema, indexes, and the built-in goals seed", () => {
+    // #7279 retired migration 0092 into Drizzle 0000_initial_schema.sql + 0001_seeds.sql.
+    expect(D1_MIGRATION_CODES[1]).toContain("schema.d1.unified_schedules.create_table");
+    expect(D1_MIGRATION_CODES[1]).toContain(
       "schema.d1.unified_schedules.create_index_unified_schedules_kind_idx",
+    );
+    expect(D1_MIGRATION_CODES[1]).toContain(
       "schema.d1.unified_schedules.create_index_unified_schedules_state_idx",
+    );
+    expect(D1_MIGRATION_CODES[1]).toContain(
       "schema.d1.unified_schedules.create_index_unified_schedules_created_idx",
-      "seed.d1.unified_schedules.insert_builtin_goals",
-    ]);
+    );
+    const goalSeed = findUnifiedScheduleSeed("daily-qa-sweep");
+    expect(D1_MIGRATION_CODES[2]).toContain(goalSeed.code);
   });
 
   it("on a fresh store the Recreate selection picks the table creation and all six seeds", () => {
-    // This is the registration proof: the seeds run through the
-    // Recreate flow when the table is being built. (On a healthy
-    // store they are skipped as "present" — the #6538 selection
-    // rule — which the recreate suite pins via its stub world.)
     const plan = planForLeg(resolveRecreatePlan(), "d1");
     const { schema, seeds } = selectSteps(plan, emptySchemaModel());
     expect(schema.map((s) => s.code)).toContain(
       "schema.d1.unified_schedules.create_table",
     );
-    const seedCodes = seeds.map((s) => s.code);
-    for (const code of [
-      "seed.d1.unified_schedules.insert_token_renewal",
-      "seed.d1.unified_schedules.insert_retention",
-      "seed.d1.unified_schedules.insert_nightly_research",
-      "seed.d1.unified_schedules.insert_sweep_stale_async_jobs",
-      "seed.d1.unified_schedules.insert_schedule_watchdog",
-      "seed.d1.unified_schedules.insert_builtin_goals",
+    const seedCodes = new Set(seeds.map((s) => s.code));
+    for (const id of [
+      "token-renewal",
+      "retention",
+      "nightly-research",
+      "sweep-stale-async-jobs",
+      "schedule-watchdog",
+      "daily-qa-sweep",
     ]) {
-      expect(seedCodes).toContain(code);
+      expect(seedCodes.has(findUnifiedScheduleSeed(`'${id}'`).code)).toBe(true);
     }
   });
 });

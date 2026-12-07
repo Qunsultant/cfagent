@@ -38,8 +38,8 @@ import type {
 } from "../src/observability/observabilityPorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
-import { ALL_MIGRATIONS } from "../src/data/migrationRunner";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { externalTableSql } from "../src/data/externalDdl";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { resetSharedOutboundLimiters } from "../src/security/outboundRateLimiter";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -357,11 +357,11 @@ describe("tenant-scoped timeout store (#5423)", () => {
 });
 
 describe("migration 0078: tenant turn-step timeout column (#5423)", () => {
-  it("adds turn_step_timeout_ms to agent_tenant_settings and registers in ALL_MIGRATIONS", () => {
-    const sql = d1MigrationSql(78);
-    expect(sql).toContain("ALTER TABLE agent_tenant_settings ADD COLUMN turn_step_timeout_ms");
-    const versions = ALL_MIGRATIONS.map((m) => m.version);
-    expect(versions).toContain(78);
+  it("carries turn_step_timeout_ms on agent_tenant_settings in externalized DDL", () => {
+    const ddl = externalTableSql("agent_tenant_settings");
+    expect(ddl).toContain("turn_step_timeout_ms");
+    const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
+    expect(versions).toEqual([1, 2]);
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

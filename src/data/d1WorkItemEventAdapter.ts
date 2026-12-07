@@ -15,7 +15,6 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq } from "drizzle-orm";
 import { agentWorkItemEvents } from "./drizzleSchema";
 import {
-  ALL_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "./migrationRunner";
@@ -40,7 +39,7 @@ export function createD1WorkItemEventDb(d1: D1Database): WorkItemEventDb {
 export async function ensureWorkItemEventSchema(
   db: WorkItemEventDb,
 ): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, ALL_MIGRATIONS);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRow(

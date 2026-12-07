@@ -17,7 +17,6 @@ import { eq } from "drizzle-orm";
 import { agentPaymentProofRedemptions } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0029_PROOF_REDEMPTIONS,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -42,7 +41,7 @@ export function createD1ProofRedemptionDb(d1: D1Database): ProofRedemptionDb {
 
 /** Idempotent schema-ensure: applies migration 0029 if unapplied. Money paths ensure before confirming. */
 export async function ensureProofRedemptionSchema(db: ProofRedemptionDb): Promise<number[]> {
-  return applyMigrations(db as unknown as MigrationDb, [MIGRATION_0029_PROOF_REDEMPTIONS]);
+  return applyMigrations(db as unknown as MigrationDb);
 }
 
 function toRecord(raw: typeof agentPaymentProofRedemptions.$inferSelect): ProofRedemptionRecord {

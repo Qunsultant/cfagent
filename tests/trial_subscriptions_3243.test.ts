@@ -39,11 +39,10 @@ import {
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
-  MIGRATION_0008_SUBSCRIPTIONS,
-  MIGRATION_0041_PLAN_TRIAL_DAYS,
-  ALL_MIGRATIONS,
   applyMigrations,
+  DRIZZLE_MIGRATIONS,
   type MigrationDb,
 } from "../src/data/migrationRunner";
 import {
@@ -127,22 +126,15 @@ async function adapters(): Promise<Array<{ name: string; subs: SubscriptionStore
 }
 
 describe("migration 0041 — plan trial days (#3243)", () => {
-  it("is registered in ALL_MIGRATIONS (position-independent containment, never 'latest')", () => {
-    const found = ALL_MIGRATIONS.filter((m) => m.version === 41);
-    expect(found).toHaveLength(1);
-    expect(found[0].name).toBe("0041_plan_trial_days");
-    expect(found[0].sql).toContain("trial_days");
+  it("is consolidated in DRIZZLE_MIGRATIONS with trial_days on agent_subscription_plans", () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("agent_subscription_plans")).toContain("trial_days");
   });
 
-  it("adds the trial_days column to agent_subscription_plans on a 0008 database", async () => {
+  it("creates agent_subscription_plans with the trial_days column on applyMigrations", async () => {
     const mock = new MockD1Database();
     const commercialDb = createD1CommercialDb(mock as unknown as D1Database);
     await ensureCommercialSchema(commercialDb);
-    const db = createD1SubscriptionDb(mock as unknown as D1Database);
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0008_SUBSCRIPTIONS]);
-    const before = mock.sqlite.prepare("PRAGMA table_info(agent_subscription_plans)").all() as Array<{ name: string }>;
-    expect(before.map((c) => c.name)).not.toContain("trial_days");
-    await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0041_PLAN_TRIAL_DAYS]);
     const after = mock.sqlite.prepare("PRAGMA table_info(agent_subscription_plans)").all() as Array<{ name: string }>;
     expect(after.map((c) => c.name)).toContain("trial_days");
   });

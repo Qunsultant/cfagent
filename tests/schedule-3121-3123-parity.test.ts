@@ -360,7 +360,6 @@ describe("3123-P03 pause is record state", () => {
     // file may name the table.
     expect(liveSrcContaining("paused_schedules")).toEqual([
       "src/data/drizzleSchema.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
       "src/privacy/privacyDsar.ts",
     ]);
   });
@@ -676,9 +675,6 @@ describe("3123-P10 before/after counts", () => {
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
       "src/data/drizzleSchema.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
-      "src/data/schemaComponent/ormCatalogue.ts",
       "src/data/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
@@ -693,7 +689,6 @@ describe("3123-P10 before/after counts", () => {
     // home since #4282 P2b.
     expect(liveSrcContaining("paused_schedules")).toEqual([
       "src/data/drizzleSchema.ts",
-      "src/data/schemaComponent/d1Catalogue.ts",
       "src/privacy/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record")).toEqual([

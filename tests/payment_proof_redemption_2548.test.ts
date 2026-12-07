@@ -27,7 +27,7 @@ import {
   x402NonceRedemptionKey,
   type ProofRedemptionStore,
 } from "../src/data/proofRedemptionPorts";
-import { MIGRATION_0029_PROOF_REDEMPTIONS } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { agentPaymentProofRedemptions } from "../src/data/drizzleSchema";
 import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
 import { X402CheckoutAdapter } from "../src/services/x402CheckoutAdapter";
@@ -159,10 +159,9 @@ describe("proof redemption store (#2548)", () => {
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
       : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
-    const block = MIGRATION_0029_PROOF_REDEMPTIONS.sql.split(
-      "CREATE TABLE IF NOT EXISTS agent_payment_proof_redemptions (",
-    )[1].split(");")[0];
-    const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+    const ddlColumns = [
+      ...externalTableSql("agent_payment_proof_redemptions").matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+    ].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
   });
 });

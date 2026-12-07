@@ -36,7 +36,7 @@ import {
   ensureJournalSchema,
 } from "../src/data/d1JournalAdapter";
 import { InMemoryJournalAdapter } from "../src/data/inMemoryJournalAdapter";
-import { MIGRATION_0009_JOURNAL, MIGRATION_0058_PRODUCT_VERSIONS } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import {
   agentJournalAccounts,
   agentJournalEntries,
@@ -580,21 +580,10 @@ describe("journal structural pins (#2155)", () => {
         : Object.keys(rawColumns).map((s) =>
             s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
           );
-      const block = MIGRATION_0009_JOURNAL.sql.split(
-        `CREATE TABLE IF NOT EXISTS ${table} (`,
-      )[1].split(");")[0];
-      const ddlColumns = [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
-      // Issue #3289: migration 0058 adds the per-charge
-      // recording columns to agent_journal_entries by ALTER.
-      const alterColumns =
-        table === "agent_journal_entries"
-          ? [
-              ...MIGRATION_0058_PRODUCT_VERSIONS.sql.matchAll(
-                /ALTER TABLE agent_journal_entries ADD COLUMN (\w+)/g,
-              ),
-            ].map((m) => m[1])
-          : [];
-      expect([...ddlColumns, ...alterColumns].sort()).toEqual(schemaColumns.sort());
+      const ddlColumns = [
+        ...externalTableSql(table).matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
+      ].map((m) => m[1]);
+      expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     }
   });
 });

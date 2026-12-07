@@ -133,7 +133,7 @@ interface ColumnInfo {
 function introspectCreateTables(queries: string[]): Map<string, ColumnInfo[]> {
   const out = new Map<string, ColumnInfo[]>();
   for (const q of queries) {
-    const m = q.match(/CREATE TABLE IF NOT EXISTS\s+(\w+)\s*\(([\s\S]*)\)/);
+    const m = q.match(/CREATE TABLE IF NOT EXISTS\s+[`"]?(\w+)[`"]?\s*\(([\s\S]*)\)/i);
     if (!m) continue;
     const [, name, body] = m;
     const parts: string[] = [];
@@ -157,7 +157,7 @@ function introspectCreateTables(queries: string[]): Map<string, ColumnInfo[]> {
       .map((def) => {
         const tokens = def.split(" ");
         return {
-          name: tokens[0],
+          name: tokens[0].replace(/^[`"]|[`"]$/g, ""),
           type: tokens[1] ?? "",
           notnull: /\bNOT NULL\b/i.test(def),
           defaultValue: def.match(/\bDEFAULT\s+(\S+)/i)?.[1] ?? null,
@@ -172,7 +172,7 @@ function introspectCreateTables(queries: string[]): Map<string, ColumnInfo[]> {
 /** The whitespace-normalized DDL a path executed for one table. */
 function normalizedDdlFor(queries: string[], table: string): string | null {
   const found = queries.find((q) =>
-    new RegExp(`CREATE TABLE IF NOT EXISTS\\s+${table}\\b`).test(q)
+    new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i").test(q)
   );
   return found ? found.replace(/\s+/g, " ").trim() : null;
 }
@@ -224,34 +224,21 @@ describe("issue #782: single-source shared mas_* schema", () => {
     for (const table of SHARED_TABLES) {
       const ddl: string = schema.SHARED_TABLE_DDL[table];
       expect(typeof ddl, `SHARED_TABLE_DDL.${table}`).toBe("string");
-      expect(ddl).toContain(`CREATE TABLE IF NOT EXISTS ${table}`);
+      expect(ddl).toMatch(new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i"));
       // Each canonical entry defines exactly its own table.
-      const creates = ddl.match(/CREATE TABLE IF NOT EXISTS\s+\w+/g) ?? [];
+      const creates = ddl.match(/CREATE TABLE IF NOT EXISTS\s+[`"]?\w+[`"]?/g) ?? [];
       expect(creates).toHaveLength(1);
     }
   });
 
-  it("source pin: shared-table DDL exists only in the catalogue homes under src/", () => {
+  it("source pin: shared-table DDL exists only in externalized SQL, never inline in src/ TS modules", () => {
     const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
     const sharedAlt = SHARED_TABLES.join("|");
-    const pattern = new RegExp(`CREATE TABLE IF NOT EXISTS\\s+(?:${sharedAlt})\\b`);
+    const pattern = new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?(?:${sharedAlt})[\`"]?\\b`);
     const offenders = walkSrc(srcRoot)
       .filter((file) => pattern.test(readFileSync(file, "utf-8")))
       .map((file) => path.relative(srcRoot, file).replace(/\\/g, "/"));
-    // #4282 P2a retarget (disclosed pin update): the single home for
-    // the shared-table DDL moved from src/data/ormSchema.ts into the
-    // schema catalogue — ormSchema.ts still exports SHARED_TABLE_DDL
-    // (now catalogue-derived, so the canonical-module pin above still
-    // holds), but the literal DDL text lives in exactly one file, the
-    // catalogue module. The single-source intent is unchanged.
-    // #6102 (disclosed pin update): migration 0089 gives mas_events a
-    // D1 home — its CREATE TABLE now also lives in d1Catalogue.ts
-    // (the table's new D1 home), while the frozen DO DDL stays in
-    // #7298 retires shared-table CREATEs from ormCatalogue.ts;
-    // d1Catalogue.ts is now the single home in src/.
-    expect(offenders).toEqual([
-      "data/schemaComponent/d1Catalogue.ts",
-    ]);
+    expect(offenders).toEqual([]);
   });
 
   it("source pin: both initialization paths consume the canonical module", () => {
@@ -330,7 +317,7 @@ describe("issue #782: single-source shared mas_* schema", () => {
     for (const table of SHARED_TABLES) {
       const variants = new Set(
         rec.queries
-          .filter((q) => new RegExp(`CREATE TABLE IF NOT EXISTS\\s+${table}\\b`).test(q))
+          .filter((q) => new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i").test(q))
           .map((q) => q.replace(/\s+/g, " ").trim())
       );
       expect(variants.size, `${table} DDL variants`).toBe(1);

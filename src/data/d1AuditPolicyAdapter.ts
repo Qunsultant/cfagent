@@ -26,7 +26,6 @@ import {
 } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0016_AUDIT_POLICY,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -72,9 +71,7 @@ export function createD1AuditPolicyDb(d1: D1Database): AuditPolicyDb {
  * audit-only; nothing here enables blocking.
  */
 export async function ensureAuditPolicySchema(db: AuditPolicyDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0016_AUDIT_POLICY,
-  ]);
+  const applied = await applyMigrations(db as unknown as MigrationDb);
   const now = Date.now();
   for (const action of AUDIT_POLICY_BLOCKING_ACTIONS) {
     await db

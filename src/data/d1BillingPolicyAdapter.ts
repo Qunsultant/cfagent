@@ -13,7 +13,6 @@ import { eq } from "drizzle-orm";
 import { agentBillingPolicy } from "./drizzleSchema";
 import {
   applyMigrations,
-  MIGRATION_0014_BILLING,
   type MigrationDb,
 } from "./migrationRunner";
 import {
@@ -51,7 +50,7 @@ export function createD1BillingPolicyDb(d1: D1Database): BillingPolicyDb {
  * approval, not an activation.
  */
 export async function ensureBillingPolicySchema(db: BillingPolicyDb): Promise<number[]> {
-  const applied = await applyMigrations(db as unknown as MigrationDb, [MIGRATION_0014_BILLING]);
+  const applied = await applyMigrations(db as unknown as MigrationDb);
   const now = Date.now();
   const seedRows: Array<[string, unknown]> = [
     [BILLING_POLICY_KEYS.billingPeriodDefault, PROPOSED_SEED_BILLING_POLICY.billingPeriodDefault],

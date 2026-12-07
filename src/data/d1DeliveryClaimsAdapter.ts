@@ -13,7 +13,6 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import {
   applyMigrations,
-  MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
   type MigrationDb,
 } from "./migrationRunner";
 import { masDeliveryClaims } from "./drizzleSchema";
@@ -27,9 +26,7 @@ export function createD1DeliveryClaimsDb(d1: D1Database): DeliveryClaimsDb {
 }
 
 export async function ensureDeliveryClaimsSchema(db: DeliveryClaimsDb): Promise<void> {
-  await applyMigrations(db as unknown as MigrationDb, [
-    MIGRATION_0097_WORKFLOW_CLAIMS_AND_QUOTA,
-  ]);
+  await applyMigrations(db as unknown as MigrationDb);
 }
 
 export class D1DeliveryClaims {

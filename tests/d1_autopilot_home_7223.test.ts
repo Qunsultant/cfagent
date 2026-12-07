@@ -57,11 +57,11 @@ import {
   agentPolicyVerdicts,
 } from "../src/data/drizzleSchema";
 import {
-  ALL_MIGRATIONS,
-  MIGRATION_0112_AUTOPILOT_HOME,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
 } from "../src/data/migrationRunner";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { externalTableSql } from "../src/data/externalDdl";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
 import type { PolicyVerdictInsert } from "../src/data/orchestratorTablePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as #7167). */
@@ -157,11 +157,13 @@ function verdict(overrides: Partial<PolicyVerdictInsert> = {}): PolicyVerdictIns
   };
 }
 
-function ddlColumns(sql: string, table: string): string[] {
-  const block = sql
-    .split(`CREATE TABLE IF NOT EXISTS ${table} (`)[1]
-    .split("\n)")[0];
-  return [...block.matchAll(/^\s{2}(\w+) /gm)].map((m) => m[1]);
+function ddlColumns(_sql: string, table: string): string[] {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys = OFF;");
+  db.exec(externalTableSql(table));
+  const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  db.close();
+  return rows.map((r) => r.name);
 }
 
 function schemaColumns(table: unknown): string[] {
@@ -174,14 +176,12 @@ function schemaColumns(table: unknown): string[] {
 }
 
 describe("autopilot D1 home (#7223)", () => {
-  it("migration 0112 is registered and creates both tables + the index", async () => {
-    expect(ALL_MIGRATIONS).toContain(MIGRATION_0112_AUTOPILOT_HOME);
+  it("externalized schema creates both tables + the index cleanly", async () => {
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
     const mock = new MockD1Database();
     const db = createD1AutopilotStateDb(mock as any);
-    const applied = await applyMigrations(db as any, [
-      MIGRATION_0112_AUTOPILOT_HOME,
-    ]);
-    expect(applied).toEqual([112]);
+    const applied = await applyMigrations(db as any);
+    expect(applied.length).toBeGreaterThan(0);
     for (const table of ["mas_autopilot", "mas_policy_verdicts"]) {
       const found = mock.sqlite
         .prepare(
@@ -197,16 +197,14 @@ describe("autopilot D1 home (#7223)", () => {
       .all()
       .map((row: any) => row.name);
     expect(indexes).toContain("idx_mas_policy_verdicts_created");
-    expect(d1MigrationSql(112)).toContain(
-      "CREATE TABLE IF NOT EXISTS mas_autopilot",
-    );
-    expect(d1MigrationSql(112)).toContain(
-      "CREATE TABLE IF NOT EXISTS mas_policy_verdicts",
+    expect(externalTableSql("mas_autopilot")).toContain("mas_autopilot");
+    expect(externalTableSql("mas_policy_verdicts")).toContain(
+      "mas_policy_verdicts",
     );
   });
 
-  it("the Drizzle schema maps migration 0112's DDL column for column", () => {
-    const sql = MIGRATION_0112_AUTOPILOT_HOME.sql;
+  it("the Drizzle schema maps the autopilot externalized DDL column for column", () => {
+    const sql = INITIAL_SCHEMA_SQL;
     expect(ddlColumns(sql, "mas_autopilot").sort()).toEqual(
       schemaColumns(agentAutopilotState).sort(),
     );
@@ -448,10 +446,10 @@ describe("autopilot D1 home (#7223)", () => {
     expect(root).toContain("IN_MEMORY_MODE_SETTING_KEY");
   });
 
-  it("the D1 adapters self-ensure lazily via migration 0112 only", async () => {
+  it("the D1 adapters self-ensure lazily cleanly", async () => {
     const mock = new MockD1Database();
     const stateDb = createD1AutopilotStateDb(mock as any);
-    expect(await ensureAutopilotStateSchema(stateDb)).toEqual([112]);
+    expect(await ensureAutopilotStateSchema(stateDb)).toEqual([1, 2]);
     const verdictDb = createD1PolicyVerdictDb(mock as any);
     expect(await ensurePolicyVerdictSchema(verdictDb)).toEqual([]);
     // Second ensure is a no-op (memoized + already applied).
@@ -459,10 +457,9 @@ describe("autopilot D1 home (#7223)", () => {
     await store.ensureSchema();
     await store.ensureSchema();
     const markers = mock.sqlite
-      .prepare("SELECT version FROM _migrations ORDER BY version")
-      .all()
-      .map((row: any) => row.version);
-    expect(markers).toEqual([112]);
+      .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
+      .all();
+    expect(markers).toHaveLength(2);
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

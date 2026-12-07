@@ -2,6 +2,9 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "ai-search-agent",
   "main": "src/server.ts",
+  "rules": [
+    { "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }
+  ],
   // Issue #4968 — minify the Worker bundle (deploy error 10021: startup exceeded the 1s CPU limit).
   // Measured: bundle 24,942,845 → 13,228,323 bytes; parse 456ms → 369ms median; check-startup
   // active-time minimum 703ms → 576ms. Parse is ~45% of the startup budget. limits.cpu_ms
@@ -78,7 +81,15 @@
   // Issue #1546 — D1 AgentDB (owner-created): shared cross-agent query
   // projection. D1 is the system of record for durable application data
   // (ADR 0040); DO holds runtime state only.
-  "d1_databases": [{ "binding": "AGENT_DB", "database_name": "agentdb", "database_id": "8d1bebf1-b2c4-4a55-8673-03140afb8023" }],
+  "d1_databases": [
+    {
+      "binding": "AGENT_DB",
+      "database_name": "agentdb",
+      "database_id": "8d1bebf1-b2c4-4a55-8673-03140afb8023",
+      "migrations_dir": "src/data/migrations",
+      "migrations_table": "__drizzle_migrations"
+    }
+  ],
   // Issue #1743 — Analytics Engine dataset for the observability
   // stream (owner-provisioned dataset name; unbound degrades to
   // local logging, never fails the request).

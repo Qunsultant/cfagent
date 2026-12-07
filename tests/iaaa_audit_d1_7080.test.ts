@@ -42,10 +42,11 @@ import {
   rowToAuditEvent,
 } from "../src/data/d1AuditAdapter";
 import {
-  MIGRATION_0104_IAAA_AUDIT_EVENTS,
+  DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
 } from "../src/data/migrationRunner";
+import { externalTableSql } from "../src/data/externalDdl";
 import { iaaaAuditEvents } from "../src/data/drizzleSchema";
 import {
   computeEventHash,
@@ -136,11 +137,10 @@ describe("audit family on D1 (#7080)", () => {
       "seq",
       "tenantId",
     ]);
-    expect(MIGRATION_0104_IAAA_AUDIT_EVENTS.version).toBe(104);
-    // applyMigrations records the version exactly once.
-    const applied = await applyMigrations(db as unknown as MigrationDb, [
-      MIGRATION_0104_IAAA_AUDIT_EVENTS,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(externalTableSql("iaaa_audit_events")).toContain("iaaa_audit_events");
+    // applyMigrations records the migration hashes exactly once.
+    const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([]);
   });
 
