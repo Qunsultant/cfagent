@@ -5,33 +5,201 @@
  * Pre-deployment D1 migration runner (#7331, #7279).
  *
  * All D1 DDL must execute pre-deployment (never inside runtime application or
- * business code). This script handles three target D1 states safely:
- *   1. Empty DB (fresh local/test/staging/prod env): runs
- *      `npx wrangler d1 migrations apply AGENT_DB` directly.
- *   2. Already-managed DB (`d1_migrations` table exists): runs
- *      `npx wrangler d1 migrations apply AGENT_DB` to apply pending migrations.
+ * business code).
+ *
+ * Modes:
+ *   - `--local`: inspects and reconciles local Wrangler D1 state and runs
+ *     `wrangler d1 migrations apply --local`.
+ *   - `--remote`: deploys an ephemeral pre-deploy migrator Worker
+ *     (`scripts/ci/d1-migrator-worker.mjs`) bound directly to `env.AGENT_DB`,
+ *     authenticates with a per-run 256-bit bearer secret (`MIGRATE_TOKEN`),
+ *     inspects schema state and applies reconciled/pending migrations over
+ *     `env.AGENT_DB.batch()`, verifies `d1_migrations`, and always deletes the
+ *     temporary Worker in `finally`. This avoids requiring direct REST
+ *     `Account -> D1 -> Edit` scopes on `CF_API_TOKEN`.
+ *
+ * Target D1 states handled safely:
+ *   1. Empty DB (fresh env): creates `d1_migrations` and runs all migrations.
+ *   2. Already-managed DB (`d1_migrations` exists): runs only unapplied migrations.
  *   3. Pre-cutover live DB (application tables / `_migrations` exist without
- *      `d1_migrations`): safely creates missing tables (`IF NOT EXISTS`),
- *      adds missing 3NF columns (`ALTER TABLE ... ADD COLUMN` before indexes),
- *      creates missing indexes (`IF NOT EXISTS`), records baseline tags in
- *      `d1_migrations` (and `__drizzle_migrations` if present), and then runs
- *      `npx wrangler d1 migrations apply AGENT_DB` so subsequent incremental
- *      Drizzle Kit migrations apply natively.
+ *      `d1_migrations`): creates missing tables (`IF NOT EXISTS`), adds missing
+ *      3NF columns (`ALTER TABLE ... ADD COLUMN` before indexes), creates
+ *      missing indexes (`IF NOT EXISTS`), seeds baseline rows if `< 115`,
+ *      records baseline tags in `d1_migrations` (and `__drizzle_migrations`
+ *      if present), and runs any subsequent Drizzle Kit migrations.
  */
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const WRANGLER_BIN = path.join(path.dirname(require.resolve("wrangler/package.json")), "bin/wrangler.js");
 
-const DEFAULT_BINDING = "AGENT_DB";
-const DEFAULT_MIGRATIONS_DIR = "src/data/migrations";
-const CHUNK_SIZE = 50;
-const MAX_CHUNK_CHARS = 20_000;
+const DEFAULT_CONFIG_PATH = "scripts/ci/predeploy-d1.config.json";
+const DEFAULT_WRANGLER_PATH = "wrangler.jsonc";
+const MIGRATION_FILE_RE = /^[0-9]{4}_[a-z0-9_.-]+\.sql$/i;
+const D1_MIGRATIONS_CREATE_SQL =
+  "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)";
+
+export function loadPredeployConfig(configPath = DEFAULT_CONFIG_PATH) {
+  const raw = readFileSync(configPath, "utf8");
+  const parsed = JSON.parse(raw);
+  const requiredStrings = [
+    "bindingName",
+    "migrationsDir",
+    "migratorWorkerName",
+    "migratorEntrypoint",
+    "compatibilityDate",
+  ];
+  for (const key of requiredStrings) {
+    if (typeof parsed[key] !== "string" || parsed[key].trim().length === 0) {
+      throw new Error(`Invalid ${configPath}: "${key}" must be a non-empty string`);
+    }
+  }
+  const requiredPositiveInts = [
+    "workerBatchSize",
+    "cliChunkSize",
+    "cliMaxChunkChars",
+    "propagationMaxAttempts",
+    "propagationDelayMs",
+  ];
+  for (const key of requiredPositiveInts) {
+    if (!Number.isInteger(parsed[key]) || parsed[key] <= 0) {
+      throw new Error(`Invalid ${configPath}: "${key}" must be a positive integer`);
+    }
+  }
+  return parsed;
+}
+
+/**
+ * Strip `//` line comments, block comments, and trailing commas from JSONC
+ * while preserving strings (including URLs like `"https://..."`).
+ */
+export function stripJsoncComments(rawText) {
+  let out = "";
+  let inString = false;
+  let escapeNext = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = 0; i < rawText.length; i += 1) {
+    const ch = rawText[i];
+    const next = rawText[i + 1];
+
+    if (inLineComment) {
+      if (ch === "\n") {
+        inLineComment = false;
+        out += ch;
+      }
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === "*" && next === "/") {
+        inBlockComment = false;
+        i += 1;
+      }
+      continue;
+    }
+    if (inString) {
+      out += ch;
+      if (escapeNext) {
+        escapeNext = false;
+      } else if (ch === "\\") {
+        escapeNext = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      inLineComment = true;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      inBlockComment = true;
+      i += 1;
+      continue;
+    }
+    out += ch;
+  }
+
+  // Remove trailing commas outside strings before `}` or `]`.
+  let cleaned = "";
+  inString = false;
+  escapeNext = false;
+  for (let i = 0; i < out.length; i += 1) {
+    const ch = out[i];
+    if (inString) {
+      cleaned += ch;
+      if (escapeNext) {
+        escapeNext = false;
+      } else if (ch === "\\") {
+        escapeNext = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      cleaned += ch;
+      continue;
+    }
+    if (ch === ",") {
+      let j = i + 1;
+      while (j < out.length && /\s/.test(out[j])) j += 1;
+      if (out[j] === "}" || out[j] === "]") {
+        continue;
+      }
+    }
+    cleaned += ch;
+  }
+  return cleaned;
+}
+
+export function parseWranglerD1Binding(wranglerPath = DEFAULT_WRANGLER_PATH, bindingName) {
+  const raw = readFileSync(wranglerPath, "utf8");
+  const parsed = JSON.parse(stripJsoncComments(raw));
+  const list = Array.isArray(parsed.d1_databases) ? parsed.d1_databases : [];
+  const entry = list.find((db) => db && db.binding === bindingName);
+  if (!entry || !entry.database_name || !entry.database_id) {
+    throw new Error(`D1 binding "${bindingName}" not found in ${wranglerPath}`);
+  }
+  return {
+    binding: entry.binding,
+    database_name: entry.database_name,
+    database_id: entry.database_id,
+    migrations_dir: entry.migrations_dir,
+  };
+}
+
+export function listMigrationFiles(migrationsDir) {
+  const entries = readdirSync(migrationsDir, { withFileTypes: true });
+  const files = entries
+    .filter((e) => e.isFile() && e.name.endsWith(".sql"))
+    .map((e) => {
+      if (!MIGRATION_FILE_RE.test(e.name)) {
+        throw new Error(`Invalid migration filename "${e.name}" in ${migrationsDir}`);
+      }
+      return e.name;
+    })
+    .sort();
+  if (files.length === 0) {
+    throw new Error(`No .sql migrations found in ${migrationsDir}`);
+  }
+  return files;
+}
 
 export function splitSqlBreakpoints(rawSql) {
   return rawSql
@@ -150,10 +318,10 @@ export function planPreCutoverReconciliation({
       : splitSqlBreakpoints(seedsSql);
 
   const markerStatements = [
-    "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+    D1_MIGRATIONS_CREATE_SQL,
     ...migrationFiles.map(
       (fileName) =>
-        `INSERT INTO d1_migrations (name) SELECT '${fileName.replace(/'/g, "''")}' WHERE NOT EXISTS (SELECT 1 FROM d1_migrations WHERE name = '${fileName.replace(/'/g, "''")}')`,
+        `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
     ),
   ];
 
@@ -178,38 +346,109 @@ export function planPreCutoverReconciliation({
   ];
 }
 
-function runWrangler(args, { json = false, input } = {}) {
+const BASELINE_MIGRATION_FILES = new Set(["0000_initial_schema.sql", "0001_seeds.sql"]);
+
+/**
+ * Compute all SQL statements required to bring either a fresh, already-managed,
+ * or pre-cutover D1 database up to the full ordered `migrationFiles` list.
+ */
+export function planMigrationStatements({
+  existingTables,
+  existingColumnsByTable,
+  preCutoverVersion,
+  appliedD1Migrations = [],
+  migrationsDir,
+  migrationFiles,
+}) {
+  const tableSet = existingTables instanceof Set ? existingTables : new Set(existingTables ?? []);
+  const appliedSet = new Set(appliedD1Migrations);
+  const colsMap = new Map();
+  if (existingColumnsByTable instanceof Map) {
+    for (const [tbl, cols] of existingColumnsByTable.entries()) {
+      colsMap.set(tbl, cols instanceof Set ? cols : new Set(cols));
+    }
+  } else if (existingColumnsByTable && typeof existingColumnsByTable === "object") {
+    for (const [tbl, cols] of Object.entries(existingColumnsByTable)) {
+      colsMap.set(tbl, new Set(cols));
+    }
+  }
+
+  const hasD1Migrations = tableSet.has("d1_migrations");
+  const hasAppTables =
+    tableSet.has("_migrations") ||
+    tableSet.has("iaaa_sessions") ||
+    tableSet.has("unified_schedules");
+
+  const readSql = (fileName) => readFileSync(path.join(migrationsDir, fileName), "utf8");
+
+  if (!hasD1Migrations && hasAppTables) {
+    const baselineFiles = migrationFiles.filter((f) => BASELINE_MIGRATION_FILES.has(f));
+    const statements = planPreCutoverReconciliation({
+      existingTables: tableSet,
+      existingColumnsByTable: colsMap,
+      initialSchemaSql: readSql("0000_initial_schema.sql"),
+      seedsSql: migrationFiles.includes("0001_seeds.sql") ? readSql("0001_seeds.sql") : "",
+      preCutoverVersion,
+      migrationFiles: baselineFiles,
+    });
+    for (const fileName of migrationFiles) {
+      if (BASELINE_MIGRATION_FILES.has(fileName)) continue;
+      statements.push(...splitSqlBreakpoints(readSql(fileName)));
+      statements.push(
+        `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
+      );
+    }
+    return { mode: "pre-cutover", statements };
+  }
+
+  const unapplied = migrationFiles.filter((f) => !appliedSet.has(f));
+  if (unapplied.length === 0) {
+    return { mode: hasD1Migrations ? "managed-up-to-date" : "fresh", statements: [] };
+  }
+
+  const statements = [D1_MIGRATIONS_CREATE_SQL];
+  for (const fileName of unapplied) {
+    statements.push(...splitSqlBreakpoints(readSql(fileName)));
+    statements.push(
+      `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
+    );
+  }
+  return { mode: hasD1Migrations ? "managed-incremental" : "fresh", statements };
+}
+
+function runWrangler(args, { captureOutput = false, input, allowFailure = false } = {}) {
   const res = spawnSync(process.execPath, [WRANGLER_BIN, ...args], {
     input,
     encoding: "utf8",
-    stdio: [input !== undefined ? "pipe" : "ignore", json ? "pipe" : "inherit", json ? "pipe" : "inherit"],
+    stdio: [input !== undefined ? "pipe" : "ignore", captureOutput ? "pipe" : "inherit", captureOutput ? "pipe" : "inherit"],
     shell: false,
   });
-  if (res.status !== 0) {
+  const status = res.status ?? 1;
+  if (status !== 0 && !allowFailure) {
     const stderr = res.stderr ? `\n${res.stderr}` : "";
-    const stdout = json && res.stdout ? `\n${res.stdout}` : "";
-    throw new Error(`wrangler ${args.join(" ")} exited with ${res.status}${stderr}${stdout}`);
+    const stdout = captureOutput && res.stdout ? `\n${res.stdout}` : "";
+    throw new Error(`wrangler ${args.join(" ")} exited with ${status}${stderr}${stdout}`);
   }
-  return res.stdout ?? "";
+  return { status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
 }
 
 function execD1Json(binding, locationFlags, sqlText) {
-  const out = runWrangler(
+  const { stdout } = runWrangler(
     ["d1", "execute", binding, ...locationFlags, "--yes", "--json", "--command", `${sqlText.trim().replace(/;+$/, "")};`],
-    { json: true },
+    { captureOutput: true },
   );
-  const start = out.indexOf("[");
+  const start = stdout.indexOf("[");
   if (start === -1) {
-    throw new Error(`Unexpected wrangler --json output:\n${out}`);
+    throw new Error(`Unexpected wrangler --json output:\n${stdout}`);
   }
-  return JSON.parse(out.slice(start));
+  return JSON.parse(stdout.slice(start));
 }
 
 function applyWranglerMigrations(binding, locationFlags) {
   runWrangler(["d1", "migrations", "apply", binding, ...locationFlags], { input: "y\n" });
 }
 
-function chunkStatements(statements, size = CHUNK_SIZE, maxChars = MAX_CHUNK_CHARS) {
+export function chunkStatements(statements, size = 25, maxChars = Infinity) {
   const chunks = [];
   let current = [];
   let currentChars = 0;
@@ -227,16 +466,202 @@ function chunkStatements(statements, size = CHUNK_SIZE, maxChars = MAX_CHUNK_CHA
   return chunks;
 }
 
-export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
-  const isRemote = argv.includes("--remote");
-  const bindingIdx = argv.indexOf("--binding");
-  const binding = bindingIdx !== -1 && argv[bindingIdx + 1] ? argv[bindingIdx + 1] : DEFAULT_BINDING;
-  const persistIdx = argv.indexOf("--persist-to");
-  const locationFlags = isRemote ? ["--remote"] : ["--local"];
-  if (!isRemote && persistIdx !== -1 && argv[persistIdx + 1]) {
-    locationFlags.push("--persist-to", argv[persistIdx + 1]);
+/**
+ * Extract and strictly validate the deployed `https://<worker>.<subdomain>.workers.dev`
+ * origin from `wrangler deploy` output before issuing any authenticated HTTP call.
+ */
+export function extractWorkersDevUrl(deployOutput, workerName) {
+  const matches = deployOutput.match(/https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\b/gi) ?? [];
+  for (const raw of matches) {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname.startsWith(`${workerName}.`) &&
+      /^[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/i.test(parsed.hostname)
+    ) {
+      return `https://${parsed.hostname}`;
+    }
+  }
+  throw new Error(
+    `Could not locate https://${workerName}.<subdomain>.workers.dev URL in wrangler deploy output`,
+  );
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function callMigratorWorker(baseUrl, endpointPath, token, payload) {
+  const target = new URL(endpointPath, baseUrl);
+  if (target.origin !== baseUrl || target.protocol !== "https:") {
+    throw new Error(`Refusing unexpected migrator URL: ${target.toString()}`);
+  }
+  const res = await fetch(target, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: payload !== undefined ? JSON.stringify(payload) : "{}",
+  });
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  return { status: res.status, text, json };
+}
+
+async function waitForMigratorInspect(baseUrl, token, maxAttempts, delayMs) {
+  let lastDetail = "no response";
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await callMigratorWorker(baseUrl, "/inspect", token);
+      if (res.status === 200 && res.json && res.json.ok === true) {
+        return res.json;
+      }
+      lastDetail = `HTTP ${res.status}: ${res.text.slice(0, 300)}`;
+      // Retry 404/503/5xx/401 briefly while edge route + secret propagation complete.
+      const retryable = res.status === 401 || res.status === 404 || res.status === 503 || res.status >= 500;
+      if (!retryable) {
+        throw new Error(`Migrator /inspect failed: ${lastDetail}`);
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("Migrator /inspect failed:")) {
+        throw err;
+      }
+      lastDetail = err instanceof Error ? err.message : String(err);
+    }
+    if (attempt < maxAttempts) {
+      await sleep(delayMs);
+    }
+  }
+  throw new Error(`Migrator /inspect did not become ready after ${maxAttempts} attempts (${lastDetail})`);
+}
+
+async function runRemoteViaMigratorWorker({ config, d1Binding, migrationsDir, migrationFiles }) {
+  if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) {
+    throw new Error(
+      "CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required for --remote pre-deploy migration",
+    );
   }
 
+  const tempDir = mkdtempSync(path.join(tmpdir(), "cfagent-d1-migrator-"));
+  const migratorConfigPath = path.join(tempDir, "wrangler.migrator.jsonc");
+  const migratorConfig = {
+    name: config.migratorWorkerName,
+    main: path.resolve(config.migratorEntrypoint),
+    compatibility_date: config.compatibilityDate,
+    workers_dev: true,
+    d1_databases: [
+      {
+        binding: config.bindingName,
+        database_name: d1Binding.database_name,
+        database_id: d1Binding.database_id,
+      },
+    ],
+  };
+  writeFileSync(migratorConfigPath, JSON.stringify(migratorConfig, null, 2), "utf8");
+
+  const migrateToken = randomBytes(32).toString("hex");
+  let workerDeployed = false;
+
+  try {
+    console.log(
+      `[predeploy-d1-migrate] Deploying temporary pre-deploy migrator Worker "${config.migratorWorkerName}" bound to ${config.bindingName} (${d1Binding.database_name})...`,
+    );
+    const deployRes = runWrangler(["deploy", "--config", migratorConfigPath], { captureOutput: true });
+    if (deployRes.stdout) process.stdout.write(deployRes.stdout);
+    workerDeployed = true;
+
+    const workersDevUrl = extractWorkersDevUrl(
+      `${deployRes.stdout}\n${deployRes.stderr}`,
+      config.migratorWorkerName,
+    );
+    console.log(`[predeploy-d1-migrate] Setting ephemeral MIGRATE_TOKEN secret on ${config.migratorWorkerName}...`);
+    runWrangler(["secret", "put", "MIGRATE_TOKEN", "--config", migratorConfigPath], {
+      input: `${migrateToken}\n`,
+    });
+
+    console.log(`[predeploy-d1-migrate] Inspecting remote D1 schema via ${workersDevUrl}/inspect...`);
+    const initialState = await waitForMigratorInspect(
+      workersDevUrl,
+      migrateToken,
+      config.propagationMaxAttempts,
+      config.propagationDelayMs,
+    );
+
+    const { mode, statements } = planMigrationStatements({
+      existingTables: initialState.existingTables,
+      existingColumnsByTable: initialState.existingColumnsByTable,
+      preCutoverVersion: initialState.preCutoverVersion,
+      appliedD1Migrations: initialState.appliedD1Migrations,
+      migrationsDir,
+      migrationFiles,
+    });
+
+    console.log(
+      `[predeploy-d1-migrate] Remote D1 state=${mode}, tables=${initialState.existingTables.length}, preCutoverVersion=${initialState.preCutoverVersion}, statements=${statements.length}.`,
+    );
+
+    if (statements.length === 0) {
+      console.log("[predeploy-d1-migrate] Remote D1 schema is already up to date.");
+      return;
+    }
+
+    const batches = chunkStatements(statements, config.workerBatchSize, config.cliMaxChunkChars);
+    for (let i = 0; i < batches.length; i += 1) {
+      const batch = batches[i];
+      console.log(
+        `[predeploy-d1-migrate] Executing remote D1 batch ${i + 1}/${batches.length} (${batch.length} statements)...`,
+      );
+      const execRes = await callMigratorWorker(workersDevUrl, "/exec-batch", migrateToken, {
+        statements: batch,
+      });
+      if (execRes.status !== 200 || !execRes.json?.ok) {
+        throw new Error(
+          `Remote D1 batch ${i + 1}/${batches.length} failed (HTTP ${execRes.status}): ${execRes.text.slice(0, 500)}`,
+        );
+      }
+    }
+
+    const finalState = await callMigratorWorker(workersDevUrl, "/inspect", migrateToken);
+    if (finalState.status !== 200 || !finalState.json?.ok) {
+      throw new Error(`Post-migration /inspect verification failed (HTTP ${finalState.status})`);
+    }
+    const recorded = new Set(finalState.json.appliedD1Migrations ?? []);
+    const missing = migrationFiles.filter((f) => !recorded.has(f));
+    if (missing.length > 0) {
+      throw new Error(`d1_migrations missing expected entries after migration: ${missing.join(", ")}`);
+    }
+    console.log(
+      `[predeploy-d1-migrate] Verified ${finalState.json.appliedD1Migrations.length} migration(s) recorded in remote d1_migrations.`,
+    );
+  } finally {
+    if (workerDeployed) {
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const del = runWrangler(["delete", "--config", migratorConfigPath, "--force"], {
+          captureOutput: true,
+          allowFailure: true,
+        });
+        if (del.status === 0) {
+          console.log(`[predeploy-d1-migrate] Deleted temporary migrator Worker "${config.migratorWorkerName}".`);
+          break;
+        }
+        if (attempt === 2) {
+          console.warn(
+            `[predeploy-d1-migrate] Warning: failed to delete temporary migrator Worker "${config.migratorWorkerName}": ${del.stderr || del.stdout}`,
+          );
+        }
+      }
+    }
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+function runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, migrationFiles }) {
   console.log(`[predeploy-d1-migrate] Inspecting D1 binding ${binding} (${locationFlags.join(" ")})...`);
   const tablesResult = execD1Json(
     binding,
@@ -282,17 +707,21 @@ export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
     if (typeof rawVer === "number") preCutoverVersion = rawVer;
   }
 
-  const initialSchemaSql = readFileSync(path.join(DEFAULT_MIGRATIONS_DIR, "0000_initial_schema.sql"), "utf8");
-  const seedsSql = readFileSync(path.join(DEFAULT_MIGRATIONS_DIR, "0001_seeds.sql"), "utf8");
+  const initialSchemaSql = readFileSync(path.join(migrationsDir, "0000_initial_schema.sql"), "utf8");
+  const seedsSql = migrationFiles.includes("0001_seeds.sql")
+    ? readFileSync(path.join(migrationsDir, "0001_seeds.sql"), "utf8")
+    : "";
+  const baselineFiles = migrationFiles.filter((f) => BASELINE_MIGRATION_FILES.has(f));
   const statements = planPreCutoverReconciliation({
     existingTables,
     existingColumnsByTable,
     initialSchemaSql,
     seedsSql,
     preCutoverVersion,
+    migrationFiles: baselineFiles,
   });
 
-  const chunks = chunkStatements(statements);
+  const chunks = chunkStatements(statements, config.cliChunkSize, config.cliMaxChunkChars);
   console.log(`[predeploy-d1-migrate] Executing ${statements.length} reconciliation statements in ${chunks.length} chunk(s)...`);
   for (let i = 0; i < chunks.length; i += 1) {
     const chunkSql = chunks[i].map((s) => `${s};`).join("\n");
@@ -302,6 +731,28 @@ export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
   console.log("[predeploy-d1-migrate] Verifying with `wrangler d1 migrations apply`...");
   applyWranglerMigrations(binding, locationFlags);
   console.log("[predeploy-d1-migrate] Pre-deployment D1 migration complete.");
+}
+
+export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
+  const config = loadPredeployConfig();
+  const isRemote = argv.includes("--remote");
+  const bindingIdx = argv.indexOf("--binding");
+  const binding = bindingIdx !== -1 && argv[bindingIdx + 1] ? argv[bindingIdx + 1] : config.bindingName;
+  const d1Binding = parseWranglerD1Binding(DEFAULT_WRANGLER_PATH, binding);
+  const migrationsDir = config.migrationsDir;
+  const migrationFiles = listMigrationFiles(migrationsDir);
+
+  if (isRemote) {
+    await runRemoteViaMigratorWorker({ config, d1Binding, migrationsDir, migrationFiles });
+    return;
+  }
+
+  const persistIdx = argv.indexOf("--persist-to");
+  const locationFlags = ["--local"];
+  if (persistIdx !== -1 && argv[persistIdx + 1]) {
+    locationFlags.push("--persist-to", argv[persistIdx + 1]);
+  }
+  runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, migrationFiles });
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

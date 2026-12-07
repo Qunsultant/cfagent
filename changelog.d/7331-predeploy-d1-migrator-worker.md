@@ -1,0 +1,2 @@
+### Fixed
+- Switch `--remote` pre-deployment D1 migration execution in `scripts/ci/predeploy-d1-migrate.mjs` and `.github/workflows/deploy.yml` to an ephemeral pre-deploy migrator Worker (`scripts/ci/d1-migrator-worker.mjs`) bound to `env.AGENT_DB` and configured via `scripts/ci/predeploy-d1.config.json`, unblocking production deploys and restoring OAuth sign-in without requiring direct REST `D1:Edit` permission ([#7331](https://github.com/Qunsultant/cfagent/issues/7331)).
