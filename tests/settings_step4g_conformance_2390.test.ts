@@ -230,7 +230,6 @@ describe("G-7 ownership: one writer, one ensurer", () => {
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
     expect(actual).toEqual([
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
     ]);
   });
 });

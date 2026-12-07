@@ -121,8 +121,9 @@ describe("manual panel route through the pipeline (#3186 step 3e)", () => {
     const fakeAgent = {
       generateAndStoreStrategyReport: async () => ({}),
     };
+    const d1 = new MockD1Database();
     const ctx = {
-      env: { AGENT_DB: new MockD1Database() },
+      env: { AGENT_DB: d1 },
       requestedEnv: undefined,
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
@@ -135,17 +136,19 @@ describe("manual panel route through the pipeline (#3186 step 3e)", () => {
       body: JSON.stringify(panelBody),
     });
     const response = await handleEtradeOptionsRoutes(undefined, undefined, ctx, request, new URL(`https://agent.internal${path}`), path, "sess-panel-3186");
-    return { response, storage };
+    return { response, d1 };
   }
 
   it("strategies returns the panel result (ranked + riskReports + snapshot)", async () => {
-    const { response, storage } = await runPanel("/api/trading/options/strategies");
+    const { response, d1 } = await runPanel("/api/trading/options/strategies");
     expect(response).not.toBeNull();
     expect(response!.status).toBe(200);
-    // The route ran the pipeline: all 8 stage artifacts are in storage.
-    expect(
-      storage.keys().filter((k) => k.startsWith("options:options-panel:route:")).length,
-    ).toBe(8);
+    // The route ran the pipeline: all 8 stage artifacts are in D1.
+    const artifactRows = await d1
+      .prepare("SELECT artifact_key FROM job_pipeline_artifacts WHERE artifact_key LIKE 'options:options-panel:route:%'")
+      .bind()
+      .all<{ artifact_key: string }>();
+    expect(artifactRows.results.length).toBe(8);
     const body = (await response!.json()) as Record<string, unknown>;
     expect(body.status).toBe("ranked_candidates");
     expect(Array.isArray(body.ranked)).toBe(true);

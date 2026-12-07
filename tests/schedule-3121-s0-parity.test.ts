@@ -628,14 +628,12 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
   });
 
   it("pins mas_opportunity_scans as carrying the three §4 linkage id columns (#3314; trigger still rides summary_json)", () => {
-    // #4282 P2b: the CREATE TABLE text moved from the adapter
-    // into the DO catalogue (src/data/schemaComponent/
-    // doCatalogue.ts) — asserted at its new home. The adapter
-    // still executes it, through doTableSql.
+    // #4282 P2b & #7298: the CREATE TABLE text moved from the DO catalogue
+    // into the D1 catalogue (src/data/schemaComponent/d1Catalogue.ts).
     const adapter = read("src/data/doSqliteScanRunAdapter.ts");
     expect(adapter).toContain('doTableSql("mas_opportunity_scans")');
-    const catalogue = read("src/data/schemaComponent/doCatalogue.ts");
-    const code = "schema.do.mas_opportunity_scans.create_table";
+    const catalogue = read("src/data/schemaComponent/d1Catalogue.ts");
+    const code = "schema.d1.mas_opportunity_scans.create_table";
     const entryStart = catalogue.indexOf(code);
     expect(entryStart).toBeGreaterThan(-1);
     const stmtStart = catalogue.indexOf("statement: `", entryStart);

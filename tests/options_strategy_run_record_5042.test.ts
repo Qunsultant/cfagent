@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { runOptionsStrategyScreenViaDoor } from "../src/agents/orchestrator/meshOptionsStrategyDoor";
 
 describe("#5042 options strategy screen durable run record", () => {
-  it("threads pipelineStorage, engineSql, and env into runOptionsStrategyAction for durable engine recording", async () => {
+  it("threads env and userLogin into runOptionsStrategyAction for D1-backed engine recording", async () => {
     const fakeSql = { exec: vi.fn() };
     const fakeStorage = { sql: fakeSql, get: vi.fn(), put: vi.fn() };
     const fakeEnv = { WORKFLOW_HOST: "test" };
@@ -42,8 +42,6 @@ describe("#5042 options strategy screen durable run record", () => {
     expect(runOptionsStrategy).toHaveBeenCalledTimes(1);
     const deps = runOptionsStrategy.mock.calls[0]?.[3] as Record<string, unknown>;
     expect(deps.userLogin).toBe("alice");
-    expect(deps.pipelineStorage).toBe(fakeStorage);
-    expect(deps.engineSql).toBe(fakeSql);
     expect(deps.env).toBe(fakeEnv);
   });
 });

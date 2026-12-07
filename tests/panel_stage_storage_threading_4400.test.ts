@@ -43,7 +43,7 @@ import {
   memoryStageStorage,
 } from "../src/workflows/optionsScreenWorkflow";
 import {
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromD1,
   runOptionsPanelViaEngineWithAgents,
   runStrategyScreenViaEngine,
   strategyScreenJobId,
@@ -180,7 +180,7 @@ describe("panel stage-storage threading (#4400)", () => {
     const d1 = new MockD1Database();
     // #6101: the engine settlement records the run to D1;
     // without AGENT_DB the recorder fails closed.
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const runId = "panel-storage:threaded";
     const result = await runOptionsPanelViaEngineWithAgents(panelAgents(), PANEL_REQUEST, {
       runId,
@@ -214,8 +214,8 @@ describe("panel stage-storage threading (#4400)", () => {
   it("a rerun with no threaded storage refuses by name instead of reporting an unexecuted completion", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores: OptionsEngineStores = optionsEngineStoresFromSql(
-      sql as unknown as SqlStorage,
+    const engineStores: OptionsEngineStores = optionsEngineStoresFromD1(
+      d1,
       { AGENT_DB: d1 },
     );
     const runId = "panel-storage:unthreaded";
@@ -266,8 +266,8 @@ describe("panel stage-storage threading (#4400)", () => {
   it("a first-stage rerun needs no threaded storage: plan re-executes from the request", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores: OptionsEngineStores = optionsEngineStoresFromSql(
-      sql as unknown as SqlStorage,
+    const engineStores: OptionsEngineStores = optionsEngineStoresFromD1(
+      d1,
       { AGENT_DB: d1 },
     );
     const runId = "panel-storage:plan";
@@ -312,63 +312,39 @@ describe("panel stage-storage threading (#4400)", () => {
     expect(rerun.stageUnits[0]?.status).toBe("completed");
   });
 
-  it("caller-supplied storage still wins: a rerun reads and writes the storage it is given", async () => {
+  it("D1 engine store wins over deprecated caller-supplied DO storage: a rerun reads and writes D1 artifacts", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores: OptionsEngineStores = optionsEngineStoresFromSql(
-      sql as unknown as SqlStorage,
+    const engineStores: OptionsEngineStores = optionsEngineStoresFromD1(
+      d1,
       { AGENT_DB: d1 },
     );
     const runId = "panel-storage:supplied";
-    const shared = memoryStageStorage();
-    const outcome = await runStrategyScreenViaEngine(
-      {
-        runId,
-        userLogin: USER,
-        trigger: "manual",
-        request: {
-          assetClass: "options",
-          runIdentity: { runId },
-          trigger: "manual",
-          classInput: {
-            strategyRequest: PANEL_REQUEST,
-            alternatives: 3,
-          },
-        },
-      },
-      {
-        stages: createStrategyScreenPorts({
-          agents: createStrategyScreenAgents(undefined),
-          storage: shared,
-        }),
-        claims: memoryStageClaims(),
-        queue: null,
-        engineStores,
-      },
-    );
-    expect(outcome.outcome).toBe("completed");
-    const before = await shared.get<{ contracts?: Array<{ underlyingPrice?: number }> }>(
-      `options:${runId}:chainFetch`,
-    );
-    expect(before?.contracts?.[0]?.underlyingPrice).toBe(130);
+    const result = await runOptionsPanelViaEngineWithAgents(panelAgents(), PANEL_REQUEST, {
+      runId,
+      userLogin: USER,
+      engineStores,
+    });
+    expect(result.bestTrade).toBeDefined();
+    const engineRunId = await engineRunIdFor(engineStores, runId);
+    expect(await artifactSpot(engineStores, engineRunId, runId)).toBe(130);
 
-    // The fixture moves: the rerun reads the plan from the SUPPLIED
-    // storage and writes the refetched artifact back into it.
+    // Even when a caller passes the deprecated DO storage handle, D1 wins:
+    // the rerun reads and writes the D1 artifact store and leaves DO storage untouched.
+    const deprecatedDoStorage = memoryStageStorage();
     DynamicOptionsScreener.setTestChainsFixture({ TREND: makeChain("TREND", 150) });
     const rerun = await controlOptionsStage({
       sql: sql as unknown as SqlStorage,
       env: { AGENT_DB: d1 },
-      storage: shared,
+      storage: deprecatedDoStorage,
       runId,
       stage: "chainFetch",
       operation: "rerun",
       userLogin: USER,
     });
     expect(rerun.state).toBe("completed");
-    const after = await shared.get<{ contracts?: Array<{ underlyingPrice?: number }> }>(
-      `options:${runId}:chainFetch`,
-    );
-    expect(after?.contracts?.[0]?.underlyingPrice).toBe(150);
+    expect(await artifactSpot(engineStores, engineRunId, runId)).toBe(150);
+    expect(await deprecatedDoStorage.get(`options:${runId}:chainFetch`)).toBeUndefined();
   });
 
   it("a panel run without engine stores is unchanged: per-call storage, same result shape", async () => {

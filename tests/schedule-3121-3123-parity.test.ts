@@ -361,7 +361,6 @@ describe("3123-P03 pause is record state", () => {
     expect(liveSrcContaining("paused_schedules")).toEqual([
       "src/data/drizzleSchema.ts",
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
       "src/privacy/privacyDsar.ts",
     ]);
   });
@@ -695,7 +694,6 @@ describe("3123-P10 before/after counts", () => {
     expect(liveSrcContaining("paused_schedules")).toEqual([
       "src/data/drizzleSchema.ts",
       "src/data/schemaComponent/d1Catalogue.ts",
-      "src/data/schemaComponent/doCatalogue.ts",
       "src/privacy/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record")).toEqual([

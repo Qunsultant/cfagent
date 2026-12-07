@@ -37,7 +37,7 @@ import {
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import {
   comparisonJobId,
-  optionsEngineStoresFromSql,
+  optionsEngineStoresFromD1,
   runComparisonViaEngine,
   runOptionsPanelViaEngine,
   type OptionsEngineStores,
@@ -272,8 +272,8 @@ const etradeStub = {
 
 describe("discovery leg engine threading (#4276)", () => {
   it("threads the request's engine stores into the pipeline runner", async () => {
-    const sql = new SqliteTestStorage();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage);
+    const d1 = new MockD1Database();
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const seen: Array<{ engineStores?: OptionsEngineStores | null }> = [];
     const store = new InMemoryDiscoverySetupStore({ idFactory: () => "run-thread" });
     await runDiscovery(
@@ -302,8 +302,8 @@ describe("discovery leg engine threading (#4276)", () => {
   });
 
   it("ranking semantics are unchanged with engine stores threaded (same inputs, same outcome)", async () => {
-    const sql = new SqliteTestStorage();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage);
+    const d1 = new MockD1Database();
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const storeA = new InMemoryDiscoverySetupStore({ idFactory: () => "run-sem-a" });
     const storeB = new InMemoryDiscoverySetupStore({ idFactory: () => "run-sem-b" });
     const without = await runDiscovery(
@@ -322,9 +322,8 @@ describe("discovery leg engine threading (#4276)", () => {
 
   it("a discovery run over real engine stores defines a strategy job with a durable run record, addressable by control", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ TREND: makeChain("TREND", 130) });
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const store = new InMemoryDiscoverySetupStore({ idFactory: () => "run-real" });
     const { run, errors } = await runDiscovery(
       makeFakeDeps(store, (request, options) =>
@@ -357,9 +356,8 @@ describe("discovery leg engine threading (#4276)", () => {
     const runId = jobId.slice("strategy-screen:".length);
     const refused = await expectControlError(
       controlOptionsStage({
-        sql: sql as unknown as SqlStorage,
         env: { AGENT_DB: d1 },
-        storage: { ...memoryStageStorage(), sql: sql as unknown as SqlStorage },
+        storage: memoryStageStorage(),
         runId,
         stage: "screen",
         operation: "stop",
@@ -370,8 +368,8 @@ describe("discovery leg engine threading (#4276)", () => {
     expect(refused.message).toContain(runId);
   });
 
-  it("the NLQ discovery leg threads engine stores from engineSql, and omits them when absent", async () => {
-    const sql = new SqliteTestStorage();
+  it("the NLQ discovery leg threads engine stores from env.AGENT_DB, and omits them when absent", async () => {
+    const d1 = new MockD1Database();
     const mockOutcome = {
       run: {
         id: "run-nlq",
@@ -393,7 +391,7 @@ describe("discovery leg engine threading (#4276)", () => {
       {
         discoveryRunner: { run: runWithSql } as never,
         userLogin: USER,
-        engineSql: sql as unknown as SqlStorage,
+        env: { AGENT_DB: d1 } as never,
       },
     );
     expect(runWithSql).toHaveBeenCalledTimes(1);
@@ -454,9 +452,8 @@ describe("comparison runner engine threading (#4276)", () => {
   });
 
   it("a comparison run with engine stores creates a comparison engine job with a durable record", async () => {
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const runner = createComparisonRunner({
       client: undefined,
       env: {},
@@ -512,9 +509,8 @@ describe("comparison runner engine threading (#4276)", () => {
   });
 
   it("the engine path preserves the comparison core's inputs (same inputs, same artifact modulo the run id)", async () => {
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const runner = createComparisonRunner({ client: undefined, env: {} });
     const direct = await runner.run({ request: COMPARISON_REQUEST, riskProfile: "balanced" });
     const directArgs = mockRunProductionComparison.mock.calls[0][0] as Record<string, unknown>;
@@ -550,8 +546,8 @@ describe("comparison runner engine threading (#4276)", () => {
     });
   });
 
-  it("the NLQ comparison leg threads engine stores from engineSql, and omits them when absent", async () => {
-    const sql = new SqliteTestStorage();
+  it("the NLQ comparison leg threads engine stores from env.AGENT_DB, and omits them when absent", async () => {
+    const d1 = new MockD1Database();
     const runWithSql = vi.fn(async () => ({
       ok: true as const,
       result: cannedComparisonResult("cmp-test-1"),
@@ -563,7 +559,7 @@ describe("comparison runner engine threading (#4276)", () => {
       { request: COMPARISON_REQUEST, riskProfile: "balanced" } as never,
       {
         comparisonRunner: { run: runWithSql } as never,
-        engineSql: sql as unknown as SqlStorage,
+        env: { AGENT_DB: d1 } as never,
       },
     );
     expect(runWithSql).toHaveBeenCalledTimes(1);
@@ -605,9 +601,8 @@ describe("comparison engine dispatch (#4276)", () => {
   }
 
   it("dispatches the thunk as a single-step comparison job and returns its result verbatim", async () => {
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const canned = cannedComparisonResult("cmp-wrapper-1");
     const execute = vi.fn(async () => canned);
     const result = await runComparisonViaEngine(
@@ -634,9 +629,8 @@ describe("comparison engine dispatch (#4276)", () => {
   });
 
   it("a thunk failure rethrows the original error and records a failed run", async () => {
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     const boom = new Error("core exploded");
     const execute = vi.fn(async () => {
       throw boom;
@@ -674,9 +668,8 @@ describe("comparison engine dispatch (#4276)", () => {
 
 describe("comparison control (#4276)", () => {
   it("an execution op on a comparison run refuses stage_port_unavailable by name", async () => {
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     await runComparisonViaEngine(
       {
         runId: "cmp-control-1",
@@ -692,9 +685,8 @@ describe("comparison control (#4276)", () => {
     );
     const refused = await expectControlError(
       controlOptionsStage({
-        sql: sql as unknown as SqlStorage,
         env: { AGENT_DB: d1 },
-        storage: { ...memoryStageStorage(), sql: sql as unknown as SqlStorage },
+        storage: memoryStageStorage(),
         runId: "cmp-control-1",
         stage: "screen",
         operation: "run",
@@ -707,9 +699,8 @@ describe("comparison control (#4276)", () => {
   });
 
   it("stop on a comparison run refuses stage_vocabulary_unknown (no stage node in a single-step job)", async () => {
-    const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const engineStores = optionsEngineStoresFromSql(sql as unknown as SqlStorage, { AGENT_DB: d1 });
+    const engineStores = optionsEngineStoresFromD1(d1, { AGENT_DB: d1 });
     await runComparisonViaEngine(
       {
         runId: "cmp-control-2",
@@ -725,9 +716,8 @@ describe("comparison control (#4276)", () => {
     );
     const refused = await expectControlError(
       controlOptionsStage({
-        sql: sql as unknown as SqlStorage,
         env: { AGENT_DB: d1 },
-        storage: { ...memoryStageStorage(), sql: sql as unknown as SqlStorage },
+        storage: memoryStageStorage(),
         runId: "cmp-control-2",
         stage: "screen",
         operation: "stop",

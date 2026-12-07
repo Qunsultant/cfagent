@@ -40,6 +40,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 /**
@@ -83,7 +84,10 @@ function chainFixture(symbol: string) {
   } as any;
 }
 
-const mockEnv = { ETRADE_ENVIRONMENT: "sandbox" } as unknown as Env;
+const mockEnv = {
+  ETRADE_ENVIRONMENT: "sandbox",
+  AGENT_DB: new MockD1Database(),
+} as unknown as Env;
 
 describe("UnifiedOptionsService cache segmentation (#986)", () => {
   afterEach(() => {
