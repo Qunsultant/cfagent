@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (223 tables / 193 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (224 tables / 193 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -137,7 +137,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // D1-only — no new overlap): tables 221 → 223, indexes 192 → 193.
     // #6116 adds migration 0114 (65 D1 schema homes): the tables
     // already exist on other planes, so the union remains 223 / 193.
-    expect(Object.keys(model.tables).length).toBe(223);
+    // #7380 adds migration 0116 (mail-suppression home: 1 table,
+    // D1-only — no new overlap): tables 223 → 224, indexes
+    // unchanged at 193.
+    expect(Object.keys(model.tables).length).toBe(224);
     expect(Object.keys(model.indexes).length).toBe(193);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
@@ -221,7 +224,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #7195 adds migration 0113 (DO-exit: 2 tables + 1 index): d1 tables 154 → 156, d1 indexes 156 → 157.
       // #6116 adds migration 0114 (65 D1 schema homes): d1 tables 156 → 221.
       // #7298 adds migration 0115 (mas_reports D1 home): d1 tables 221 → 222.
-      d1: [222, 157],
+      // #7380 adds migration 0116 (iaaa_mail_suppressions): d1 tables 222 → 223, d1 indexes unchanged at 157.
+      d1: [223, 157],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],
@@ -430,6 +434,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 3 entries): 813 → 816.
     // #6116 adds migration 0114 (65 D1 schema homes): 816 → 881.
     // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
+    // #7380 adds migration 0116 (iaaa_mail_suppressions: 1 table, one statement).
+    // Live executedStatements is 630 after this slice (629 before it, +1 for the
+    // table; #7353's 0002 seed is the +1 before that). The 777 ledger total above
+    // predates the #7279 catalogue consolidation and is stale — re-baselined
+    // here, not extended.
     expect(executedStatements).toBeGreaterThan(500);
     const actual = instance.introspect();
     const diff = diffSchema(actual, combinedExpectedModel());

@@ -68,6 +68,7 @@ import {
   type SessionRegistryEntry,
 } from "./iaaaSessionRegistry";
 import type { KvLike } from "./kvResilience";
+import { MAIL_SUPPRESSION_KEY_PREFIX } from "../data/d1MailSuppressionAdapter";
 
 /** Session-registry port: list all live sessions, delete one by id. */
 export interface OffboardSessionPort {
@@ -163,7 +164,9 @@ export interface OffboardReport {
 
 /** Kv key for one principal's mail-suppression record. */
 export function mailSuppressionKey(internalUserId: string): string {
-  return `iaaa-mail-suppression:${internalUserId}`;
+  // The prefix lives in the D1 adapter (#7380, migration 0116)
+  // so the key and its D1 home can never drift apart.
+  return `${MAIL_SUPPRESSION_KEY_PREFIX}${internalUserId}`;
 }
 
 /** Record mail suppression for a principal. Idempotent: re-setting overwrites. */

@@ -348,7 +348,17 @@ describe("self-service deactivation (#1758 F-17)", () => {
         .prepare("SELECT id FROM iaaa_broker_tokens WHERE id = ?")
         .get("etrade:token:TEST:target-user"),
     ).toBeUndefined();
-    expect(fake.store.has(`sessions:iaaa-mail-suppression:${TARGET_ID}`)).toBe(true);
+    // #7380: mail suppression lives on D1 now (migration 0116) —
+    // assert against the iaaa_mail_suppressions table, not the
+    // DO fake. The flag is what the offboard verify step checks,
+    // so its D1 home is what makes `verified` true.
+    expect(
+      d1After.sqlite
+        .prepare(
+          "SELECT internal_user_id FROM iaaa_mail_suppressions WHERE internal_user_id = ?",
+        )
+        .get(TARGET_ID),
+    ).toBeDefined();
     // #7080: audit lives on D1 now — assert against the D1 audit store, not the DO fake.
     const events = await createWiredAuditStore(env).list();
     expect(events.some((e) => e.action === "iaaa.deactivate")).toBe(true);

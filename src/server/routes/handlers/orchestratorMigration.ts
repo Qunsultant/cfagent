@@ -33,10 +33,9 @@
  * onRequest branch (like the service-user provision route) so POSTs
  * are not async-queued into 202s.
  */
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { resolveCaller, type ServiceUserRouteDeps } from "./serviceUser";
 import { canonicalJson } from "../../../services/scheduleDedupe";
-import { sessionStore } from "../../../security/session";
+import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
 import type { MembershipStore } from "../../../security/authorization";
 import type { KvLike } from "../../../security/kvResilience";
 import type { Env } from "../../../types";
@@ -180,8 +179,8 @@ async function resolveAdmin(
   const caller = await resolveCaller(request, {
     env: deps.env,
     audit: deps.audit,
-    membershipStore: deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env)),
-    aliasKv: deps.aliasKv ?? sessionStore(deps.env),
+    membershipStore: deps.membershipStore ?? wiredMembershipStore(deps.env),
+    aliasKv: deps.aliasKv ?? wiredAliasKv(deps.env),
   } as ServiceUserRouteDeps);
   return caller instanceof Response ? caller : null;
 }

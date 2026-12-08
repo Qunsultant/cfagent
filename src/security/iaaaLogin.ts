@@ -133,12 +133,13 @@ import {
   setSessionCookie,
 } from "./session";
 import {
-  sessionStore,
   wiredMembershipStore,
   d1SessionFamilyPorts,
   recordLoginCount,
 } from "./session";
-import { createAliasRoutingKv, createD1AliasKv } from "./d1AliasKv";
+import { createD1AliasKv } from "./d1AliasKv";
+import { createD1FamilyKv, createD1GenesisMarkerKv } from "./d1GenesisMarkerKv";
+import { createD1MembershipDb, D1GenesisMarkerStore } from "../data/d1MembershipAdapter";
 import { setCsrfCookie } from "./csrf";
 import { invalidatePlatformContextSession } from "./platformContext";
 import {
@@ -920,11 +921,18 @@ export async function completeWiredLogin(
   // belt-and-braces for store construction.
   if (options?.postLoginEnabled) {
     try {
-      // #6989: alias keys route to the D1 alias store (the same
-      // kv the migration deps above use); every other key
-      // (genesis markers) still routes to the DO handle until
-      // the Memberships slice moves them.
-      const kv = createAliasRoutingKv(migrationDeps.aliasKv, sessionStore(env));
+      // #6989/#7036: alias keys route to the D1 alias store (the
+      // same kv the migration deps above use — injected in tests);
+      // genesis markers route to the D1 genesis-marker kv. No DO
+      // fallback remains (#7380, #7379). An unbound AGENT_DB
+      // throws here, inside the post-login try — post-login is
+      // skipped, the login itself still succeeds.
+      const d1 = env.AGENT_DB;
+      if (!d1) throw new Error("AGENT_DB is not bound: the identity alias family lives on D1 (#6989); no DO fallback remains.");
+      const kv = createD1FamilyKv(
+        migrationDeps.aliasKv,
+        createD1GenesisMarkerKv(new D1GenesisMarkerStore(createD1MembershipDb(d1))),
+      );
       await runWiredPostLogin(
         {
           kv,

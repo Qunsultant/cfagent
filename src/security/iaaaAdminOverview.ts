@@ -69,7 +69,7 @@ export const IAAA_ADMIN_OVERVIEW_LIMIT = 100;
 export interface AdminOverviewDeps {
   membershipStore: MembershipStore;
   auditStore: AuditStore;
-  /** SessionStore DO kv (for the genesis marker key read). */
+  /** D1 family kv (for the genesis marker key read). */
   kv: KvLike;
   tenantId: string;
   nowMs: number;
