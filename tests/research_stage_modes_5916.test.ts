@@ -80,7 +80,7 @@ describe("5916-P03 config refusals are named", () => {
   it("refuses ephemeral durability for research stages", () => {
     expect(() =>
       resolveResearchStageModes({ RESEARCH_STAGE_MODES: '{"analyze":{"durability":"in-memory"}}' }),
-    ).toThrow(/stageModes.analyze.durability must be "durable"/);
+    ).toThrow(/RESEARCH_STAGE_MODES\.analyze\.durability must be "durable"/);
   });
 
   it("refuses a non-string value and invalid JSON", () => {
