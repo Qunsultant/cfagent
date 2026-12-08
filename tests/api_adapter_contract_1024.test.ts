@@ -377,7 +377,7 @@ describe("the spec merge (#1024 P2)", () => {
     expect(paths["/api/me"].description).not.toContain(
       "schema: not yet specified",
     );
-    expect(paths["/api/me"].description).toContain("chanfana");
+    expect(paths["/api/me"].description).toContain("@hono/zod-openapi");
     expect(me.description).toContain("Returns the caller's session status");
     expect([...CONTRACT_SPEC_PATHS].sort()).toEqual(["/api/me"]);
   });

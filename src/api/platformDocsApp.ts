@@ -21,11 +21,10 @@
  * untouched (it serves buildOpenApiSpec() directly, untagged), and
  * operations that already carry a tag keep it.
  */
-import { Hono } from "hono";
-import { Scalar } from "@scalar/hono-api-reference";
 import type { Env } from "../types";
 import { buildOpenApiSpec } from "../security/openapiSpec";
 import { platformRouteById } from "../data/platformUrlCatalog";
+import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./v2/openApiFactory";
 
 /** The platform docs page path (issue #6801). */
 export const PLATFORM_DOCS_PATH = "/api/docs";
@@ -156,14 +155,12 @@ export function platformScalarDocument(): Record<string, unknown> {
  * platform-wide document inline, on the hunt's pattern. The document
  * is built once at module load — the spec is static per deploy.
  */
-const docsApp = new Hono<{ Bindings: Env }>();
-docsApp.get(
-  PLATFORM_DOCS_PATH,
-  Scalar({
-    spec: { content: platformScalarDocument() },
-    pageTitle: PLATFORM_SCALAR_TITLE,
-  }),
-);
+const docsApp = createUnifiedOpenApiHono();
+mountUnifiedScalarDocs(docsApp, {
+  path: PLATFORM_DOCS_PATH,
+  specContent: platformScalarDocument(),
+  title: PLATFORM_SCALAR_TITLE,
+});
 
 /**
  * The Worker mount: claims GET /api/docs (wired in

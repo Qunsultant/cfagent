@@ -1098,3 +1098,16 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: the D1 capture port (`capturePort: ProviderCaptureStore`), the only row path in the workflow residency.
 - Consumers at deprecation: zero feed consumers. Remaining live consumer of the shared legacy `recordCapture(sql)` flow: `src/services/goalGather.ts` (goal-gather capture reads/writes via `input.sql`); test-only hand-built deps in `tests/data_provider_service_capture_p1661.test.ts`. The DO adapter files (`doSqliteJobRunRecordAdapter.ts`, `doSqliteIndexListAdapter.ts`) and the `createJobPipelineStoresFromSql` fallback are NOT deprecated here — they are the CDO lane's #7298 cut-over scope (hand-off recorded in the #7316 §15 loose-ends).
 - Deletion condition: goalGather migrates to the capture port (or #7298 cuts over the remaining DO/ORM callers) plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
+
+## 2026-12-07 — #7350 retires `chanfana` and deprecates `honoAdapter.ts` / `huntHonoApp.ts` wrapper apps in place
+
+- Package / files deprecated or retired:
+  - `chanfana` (`3.4.0` removed from `package.json` & `package-lock.json`)
+  - `src/api/honoAdapter.ts` (`handleContractApiRoutes`, `createContractApp` marked `@deprecated` in place, zero `chanfana`, backed by `OpenAPIHono`)
+  - `src/api/huntHonoApp.ts` (`handleHuntApiRoutes`, marked `@deprecated` in place, zero `chanfana`, delegating to `src/api/v2/routes/opportunityHuntRoutes.ts`)
+- Date: 2026-12-07
+- Reason: Issue #7350 (Round 2A of #7347) unifies Hono API routing, OpenAPI 3.0/3.1 schema generation, and Scalar docs onto one shared `@hono/zod-openapi` factory (`src/api/v2/openApiFactory.ts`), removing the duplicate `chanfana` dependency and per-domain Scalar setup while keeping legacy paths `/api/me`, `/api/opportunity-hunt/*`, and `/api/docs` compatible until Round 3 (#7352).
+- Replacement: `src/api/v2/openApiFactory.ts`, `src/api/v2/app.ts`, and `src/api/v2/routes/opportunityHuntRoutes.ts`.
+- Consumers at deprecation: `src/server/routes/core.ts` still mounts `handleContractApiRoutes`, `handleHuntApiRoutes`, and `handlePlatformDocsRoutes` until Round 3 consolidates all REST routes onto `src/api/v2/app.ts`.
+- Deletion condition: Round 3 (#7352) migration complete plus zero remaining imports plus an owner deletion decision.

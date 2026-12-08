@@ -1,0 +1,3 @@
+### Changed
+- Migrate existing Hono/`chanfana` surfaces (`GET /api/me`, `/api/opportunity-hunt/*`, and `/api/docs`) onto the unified `@hono/zod-openapi` (`OpenAPIHono`) + Scalar factory (`src/api/v2/openApiFactory.ts`, `src/api/v2/routes/opportunityHuntRoutes.ts`) and uninstall `chanfana` ([#7350](https://github.com/Qunsultant/cfagent/issues/7350), part of [#7347](https://github.com/Qunsultant/cfagent/issues/7347)).
+- Mark `src/api/honoAdapter.ts` and `src/api/huntHonoApp.ts` compatibility mounts `@deprecated` and record the retirement in `docs/architecture/transition/deprecations.md` per `docs/agents/gitops.md` §22.
