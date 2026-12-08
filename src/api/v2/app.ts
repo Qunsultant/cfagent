@@ -10,7 +10,6 @@
  * - Streamable HTTP MCP mount (`ALL /mcp/v2`) via `@hono/mcp`
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { Scalar } from "@scalar/hono-api-reference";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
@@ -18,6 +17,7 @@ import { getV2FoundationConfig } from "../../config/v2Config";
 import { handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
 import { attachV2CallerMiddleware, type V2HonoEnv } from "./authMiddleware";
+import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./openApiFactory";
 import { registerV2IdentityRoutes } from "./routes/identityRoutes";
 import { registerV2JobRoutes } from "./routes/jobsRoutes";
 import { registerV2OAuthRoutes } from "./routes/oauthRoutes";
@@ -26,38 +26,10 @@ import { registerV2SystemRoutes } from "./routes/systemRoutes";
 export function createV2App(): OpenAPIHono<V2HonoEnv> {
   const cfg = getV2FoundationConfig();
 
-  const app = new OpenAPIHono<V2HonoEnv>({
-    defaultHook: (result, c) => {
-      if (!result.success) {
-        const firstIssue = result.error.issues[0];
-        return c.json(
-          {
-            ok: false as const,
-            code: "invalid_request",
-            error: firstIssue ? `${firstIssue.path.join(".") || "request"}: ${firstIssue.message}` : "Validation failed",
-            details: result.error.issues,
-          },
-          400,
-        );
-      }
-      return undefined;
-    },
+  const app = createUnifiedOpenApiHono<V2HonoEnv>({
+    notFoundCode: "route_not_found",
+    notFoundPrefix: "No v2 route",
   });
-
-  app.onError((err, c) => {
-    const message = err instanceof Error ? err.message : "Unexpected v2 internal error";
-    return c.json(
-      { ok: false as const, code: "internal_error", error: message },
-      500,
-    );
-  });
-
-  app.notFound((c) =>
-    c.json(
-      { ok: false as const, code: "route_not_found", error: `No v2 route for ${c.req.path}.` },
-      404,
-    ),
-  );
 
   app.use("*", secureHeaders());
   app.use(
@@ -106,13 +78,11 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     },
   });
 
-  app.get(
-    cfg.docsPath,
-    Scalar({
-      url: cfg.openApiPath,
-      pageTitle: cfg.openApiTitle,
-    }),
-  );
+  mountUnifiedScalarDocs(app, {
+    path: cfg.docsPath,
+    specUrl: cfg.openApiPath,
+    title: cfg.openApiTitle,
+  });
 
   // Single MCP Streamable HTTP endpoint mounted inside Hono via @hono/mcp
   app.all(cfg.mcpPath, handleV2McpHonoRequest);

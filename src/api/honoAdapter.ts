@@ -1,26 +1,10 @@
 /**
- * Issue #1024 P2 — the one Hono adapter.
- *
- * The single framework touchpoint for API routes. `mountContractRoutes`
- * registers contract route definitions (`src/api/contractRoutes.ts`)
- * on one chanfana app (`fromHono`, doc routes disabled, OpenAPI 3.0,
- * `passthroughErrors` — the hunt's settings, `src/api/huntHonoApp.ts`):
- * the adapter resolves the auth context once per request, validates
- * JSON bodies from the definition's zod schema before the handler
- * runs, and maps errors to the one coded shape. The mount
- * (`handleContractApiRoutes`) claims only the defined routes and
- * returns null for everything else, so dispatch falls through exactly
- * like the hunt mount. The served spec gains the mounted routes from
- * `contractOpenApiDocument()` (merged by `src/security/openapiSpec.ts`,
- * the hunt pattern) — components are NOT merged from this document;
- * the zod registry stays the one source for component schemas.
- *
- * No Durable Objects in the adapter path: the adapter runs in the
- * Worker; `env` flows through untouched and DO bindings are `env`
- * properties the adapter never reads, wraps, or forwards.
+ * @deprecated Superseded by `src/api/v2/openApiFactory.ts` and `src/api/v2/app.ts`
+ * (issue #7350, Round 2A of #7347). New domain routes belong in
+ * `src/api/v2/routes/*.ts`; this module stays temporarily as a zero-`chanfana`
+ * compatibility bridge for `CONTRACT_ROUTES` (`/api/me`) until Round 3 (#7352).
  */
-import { Hono, type Context, type Next } from "hono";
-import { fromHono, MultiException, OpenAPIRoute } from "chanfana";
+import type { Context, Next } from "hono";
 import { z } from "zod";
 import type { Env } from "../types";
 import { resolveApiCaller } from "../server/resolveApiCaller";
@@ -31,10 +15,10 @@ import {
   type ApiRequest,
 } from "./handlerContract";
 import { CONTRACT_ROUTES } from "./contractRoutes";
+import { createUnifiedOpenApiHono } from "./v2/openApiFactory";
 
 /**
- * One contract route definition. A family lane adds a route by adding
- * one of these (plus one framework-free handler) — no adapter change.
+ * One contract route definition.
  */
 export interface ContractRouteDef {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -67,33 +51,9 @@ export type ContractAppContext = Context<{
   Variables: { auth: ApiAuthContext };
 }>;
 
-/**
- * The cached chanfana document (contractOpenApiDocument, below).
- * Declared here, with the other module state, because the document
- * is built at registration time — the same temporal-dead-zone reason
- * as the hunt's cachedDocument.
- */
 let cachedDocument: ContractOpenApiDocument | null = null;
 
-/** The module-level contract app: the one adapter, built once. */
-const contractApp = createContractApp(CONTRACT_ROUTES);
-
-function firstValidationMessage(err: unknown): string | null {
-  if (err instanceof MultiException) {
-    const first = (err.errors as unknown[] | undefined)?.[0];
-    if (first instanceof Error) return first.message;
-    return null;
-  }
-  if (err instanceof z.ZodError) return err.issues[0]?.message ?? null;
-  return null;
-}
-
-/**
- * Map any failure to the one coded shape
- * (`{ ok: false, code, error }` + status). ApiError carries its own
- * code + status; chanfana/zod validation failures are 400; anything
- * else is an unexpected failure.
- */
+/** Map any failure to `{ ok: false, code, error }` + HTTP status. */
 function mapContractError(err: unknown, _path: string): Response {
   if (err instanceof ApiError) {
     return Response.json(
@@ -101,10 +61,9 @@ function mapContractError(err: unknown, _path: string): Response {
       { status: err.status },
     );
   }
-  const validationMessage = firstValidationMessage(err);
-  if (validationMessage !== null) {
+  if (err instanceof z.ZodError) {
     return Response.json(
-      { ok: false, code: "invalid_request", error: validationMessage },
+      { ok: false, code: "invalid_request", error: err.issues[0]?.message ?? "Invalid request." },
       { status: 400 },
     );
   }
@@ -115,11 +74,6 @@ function mapContractError(err: unknown, _path: string): Response {
   );
 }
 
-/**
- * The auth middleware: resolve the caller once per request and carry
- * it on the Hono context. Handlers read it from `req.auth` and never
- * re-resolve auth.
- */
 async function contractAuthMiddleware(
   c: ContractAppContext,
   next: Next,
@@ -129,11 +83,6 @@ async function contractAuthMiddleware(
   await next();
 }
 
-/**
- * Run one contract route: enforce its auth mode, validate the JSON
- * body against its zod schema, build the framework-independent
- * request, and convert the handler's response.
- */
 async function handleContractRequest(
   c: ContractAppContext,
   def: ContractRouteDef,
@@ -189,88 +138,61 @@ async function handleContractRequest(
   });
 }
 
-/**
- * Generate the chanfana route class for one definition: the schema is
- * the spec (tags, summary, description, request/response zod schemas)
- * and the handler is the adapter's request runner. The class never
- * calls `getValidatedData` — the adapter validates the body itself
- * with the same zod schema, so there is exactly one validation path.
- */
-function routeClassFor(def: ContractRouteDef) {
-  const routeSchema = {
-    tags: def.tags,
-    summary: def.summary,
-    description: def.description,
-    ...(def.requestSchema
-      ? {
-          request: {
-            body: {
-              content: {
-                "application/json": { schema: def.requestSchema },
-              },
-            },
-          },
-        }
-      : {}),
-    responses: {
-      "200": {
-        description: def.responseDescription,
-        content: {
-          "application/json": { schema: def.responseSchema },
-        },
-      },
-    },
-  };
-  return class extends OpenAPIRoute {
-    schema = routeSchema;
-    async handle(c: ContractAppContext): Promise<Response> {
-      return handleContractRequest(c, def);
-    }
-  };
+function toOpenApiPath(honoPath: string): string {
+  return honoPath.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 }
 
 /**
- * Build the contract app for a set of definitions: one Hono app, the
- * auth middleware, then the routes. Production uses the module-level
- * app over CONTRACT_ROUTES; tests build probe apps over probe defs.
+ * Build the `OpenAPIHono` adapter for a set of contract route definitions.
+ * @deprecated Superseded by `src/api/v2/openApiFactory.ts`; prefer modular `createRoute` registrations on `src/api/v2/app.ts`.
  */
 export function createContractApp(defs: ContractRouteDef[]) {
-  const rawApp = new Hono<{ Bindings: Env; Variables: { auth: ApiAuthContext } }>();
-  rawApp.onError((err, c) => mapContractError(err, c.req.path));
-  rawApp.notFound((c) =>
-    c.json(
-      {
-        ok: false,
-        code: "route_not_found",
-        error: `No contract route for ${c.req.path}.`,
-      },
-      404,
-    ),
-  );
-  const app = fromHono(rawApp, {
-    openapi_url: null,
-    docs_url: null,
-    redoc_url: null,
-    openapiVersion: "3",
-    passthroughErrors: true,
+  const app = createUnifiedOpenApiHono<{
+    Bindings: Env;
+    Variables: { auth: ApiAuthContext };
+  }>({
+    onError: (err, path) => mapContractError(err, path),
+    notFoundPrefix: "No contract route",
   });
   app.use("*", contractAuthMiddleware);
+
   for (const def of defs) {
-    const route = routeClassFor(def);
-    if (def.method === "GET") app.get(def.path, route);
-    else if (def.method === "POST") app.post(def.path, route);
-    else if (def.method === "PUT") app.put(def.path, route);
-    else if (def.method === "PATCH") app.patch(def.path, route);
-    else app.delete(def.path, route);
+    const method = def.method.toLowerCase() as "get" | "post" | "put" | "patch" | "delete";
+    app.openAPIRegistry.registerPath({
+      method,
+      path: toOpenApiPath(def.path),
+      tags: def.tags,
+      summary: def.summary,
+      description: def.description,
+      ...(def.requestSchema
+        ? {
+            request: {
+              body: {
+                content: {
+                  "application/json": { schema: def.requestSchema as never },
+                },
+              },
+            },
+          }
+        : {}),
+      responses: {
+        200: {
+          description: def.responseDescription,
+          content: {
+            "application/json": { schema: def.responseSchema as never },
+          },
+        },
+      },
+    });
+    app.on(def.method, def.path, (c) =>
+      handleContractRequest(c as unknown as ContractAppContext, def),
+    );
   }
   return app;
 }
 
-/**
- * Does a request path match a Hono path pattern (`:param` segments
- * match one segment)? The mount gates on this so a path no contract
- * route defines falls through instead of hitting the app's notFound.
- */
+const contractApp = createContractApp(CONTRACT_ROUTES);
+
 function pathMatches(pattern: string, path: string): boolean {
   const regex = new RegExp(
     "^" +
@@ -293,9 +215,7 @@ export function matchContractRoute(path: string): ContractRouteDef | undefined {
 }
 
 /**
- * The Worker mount: claims the defined contract routes before the
- * generic /api/* fallthrough to the DO. Returns null for any other
- * path so the dispatch falls through.
+ * @deprecated Superseded by `src/api/v2/app.ts`; Worker mount for contract routes until consolidated in Round 3 (#7352).
  */
 export async function handleContractApiRoutes(
   request: Request,
@@ -312,16 +232,14 @@ export interface ContractOpenApiDocument {
 }
 
 /**
- * The chanfana-generated OpenAPI document for the contract routes
- * (paths + component schemas), merged into the worker's own spec by
- * src/security/openapiSpec.ts (contractPaths). Cached: the document
- * is pure schema generation, identical on every call. Components are
- * carried for inspection only — the spec merge takes paths, never
- * components; the zod registry stays the one source for components.
+ * `@hono/zod-openapi`-generated OpenAPI 3.0.3 document for the contract routes.
  */
 export function contractOpenApiDocument(): ContractOpenApiDocument {
   if (!cachedDocument) {
-    const doc = contractApp.schema as unknown as {
+    const doc = contractApp.getOpenAPIDocument({
+      openapi: "3.0.3",
+      info: { title: "Contract API", version: "1.0.0" },
+    }) as unknown as {
       paths?: Record<string, Record<string, unknown>>;
       components?: { schemas?: Record<string, unknown> };
     };

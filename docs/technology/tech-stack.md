@@ -75,8 +75,8 @@ time and records the pinned version.
 | cockatiel | 4.0.0 | **Adopted 2026-12-07 (#7347 / #7348)** for retry / circuit-breaker policies behind resilience ports. |
 | croner | 11.1.0 | **Adopted 2026-12-07 (#7347 / #7348)** for timezone-aware cron parsing / next-run math. |
 | big.js | 7.0.1 | **Adopted 2026-12-07 (#7347 / #7348)** for decimal-exact monetary boundary calculations. |
-| @tanstack/react-table | 8.21.3 | **Adopted 2026-12-07 (#7347 / #7348)** for headless client tables. |
-| chanfana | 3.4.0 | Legacy strangler dependency on `src/api/honoAdapter.ts` and `src/api/huntHonoApp.ts`; scheduled for retirement in Round 2 (#7350). |
+| @tanstack/react-table | 9.3.1 | **Adopted 2026-12-07 (#7347 / #7348)** for headless client tables. |
+| chanfana | retired | **Retired 2026-12-07 (#7350)** — removed from `package.json`; `src/api/honoAdapter.ts` (`/api/me`) and `src/api/huntHonoApp.ts` (`/api/opportunity-hunt/*`) migrated onto `@hono/zod-openapi` (`OpenAPIHono` + `openApiFactory.ts`). |
 | jose | 6.2.17 | Token signing/verification & HMAC helpers, behind `src/security/v2/` & token ports (D4). |
 | @hono/zod-validator | 0.9.1 | Request validation with Hono on legacy/auxiliary Zod routes (D4). |
 
