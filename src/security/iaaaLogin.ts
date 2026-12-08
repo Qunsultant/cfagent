@@ -139,7 +139,6 @@ import {
   recordLoginCount,
 } from "./session";
 import { createAliasRoutingKv, createD1AliasKv } from "./d1AliasKv";
-import { setCsrfCookie } from "./csrf";
 import { invalidatePlatformContextSession } from "./platformContext";
 import {
   authOutcomeLoginUrl,
@@ -1004,13 +1003,13 @@ export async function completeWiredLogin(
   // (the outcome still travels on it, so the boot toast still
   // shows and the parameter is still stripped on boot); an absent
   // or invalid target keeps exactly the default landing above.
-  // Issue #3113 (#945 Q5): mint the CSRF token cookie alongside the
-  // session cookie at login — every post-login mutation needs it.
+  // Issue #7387: no csrf_token cookie is minted at login anymore —
+  // Hono's built-in `csrf` middleware (origin-based) is the one
+  // CSRF mechanism and needs no token.
   const loginHeaders = new Headers({
     Location: buildPostLoginRedirect(options?.returnTarget ?? null),
   });
   loginHeaders.append("Set-Cookie", setSessionCookie(sessionId));
-  loginHeaders.append("Set-Cookie", setCsrfCookie(crypto.randomUUID()));
   return new Response(null, {
     status: 302,
     headers: loginHeaders,

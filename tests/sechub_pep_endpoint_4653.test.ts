@@ -104,7 +104,7 @@ function req(method: string, path: string, cookie?: string) {
     method,
     headers: {
       ...(cookie
-        ? { Cookie: `session_id=${cookie}; csrf_token=csrf-test-token`, "X-CSRF-Token": "csrf-test-token" }
+        ? { Cookie: `session_id=${cookie}`, Origin: "https://agent.openaimp.com", "Sec-Fetch-Site": "same-origin" }
         : {}),
     },
   });

@@ -169,6 +169,32 @@ logged-out id is dead even if the cookie survives.
 
 ## CSRF rule for mutations (new in this slice)
 
+> **Retired 2026-12-08 (#7387).** The double-submit token mechanism
+> described in this section is retired. The ONE CSRF mechanism is now
+> Hono's built-in `csrf` middleware (`hono/csrf`, origin-based),
+> applied once at the Worker ingress (`createIngressApp` in
+> `src/api/v2/app.ts`), covering every cookie-authenticated mutation
+> — the v2 app and the main route table alike. No `csrf_token` cookie
+> is minted (login, `/api/me`, page renewal) and no client call
+> attaches an `X-CSRF-Token` header. The custom gate module is frozen
+> as `src/security/csrf.deprecated.ts` (gitops §22; deletion needs
+> zero consumers plus an owner decision plus a gate amendment). The
+> sections below record what #3113 built, as history — not the
+> current mechanism. Honest delta of the framework mechanism: Hono
+> `csrf` checks only CORS-simple content types
+> (`application/x-www-form-urlencoded`, `multipart/form-data`,
+> `text/plain`, `text/ping`); `application/json` mutations are not
+> checked by it — browser protection for those rides on the CORS
+> preflight. The readable-cookie XSS residual of the double-submit
+> model is gone with the token.
+>
+> Pins for the current mechanism:
+> `tests/csrf_hono_ingress_7387.test.ts` (ingress contract: quota
+> panel save passes with no token, cross-origin FORM POST 403s,
+> same-origin passes, exempt paths pass, no `csrf_token` minted)
+> and `tests/iaaa_csrf_routes_3113.test.ts` (rewritten to the
+> framework contract).
+
 Before this slice there was no CSRF token mechanism for
 cookie-authenticated mutations anywhere in `src/` — only OAuth
 `state` for the login leg. Mutations relied solely on `SameSite=Lax`.
@@ -189,11 +215,13 @@ authenticated response that lacks the cookie re-issues one
 (`ensureCsrfCookie`), so the next page load fixes the session
 instead of failing every mutation until re-login.
 
-- Enforced: `src/security/csrf.ts` (`setCsrfCookie`,
-  `ensureCsrfCookie`); issuance at login in
+- Enforced (retired #7387): was `src/security/csrf.ts`
+  (`setCsrfCookie`, `ensureCsrfCookie`); issuance at login in
   `src/security/iaaaLogin.ts` and on `/api/me` in `src/server.ts`.
-- Pin: `tests/iaaa_csrf_3113.test.ts` (`setCsrfCookie` attributes
-  incl. NOT `HttpOnly`).
+  Now Hono `csrf` at the ingress — see the retirement notice above.
+- Pin (retired #7387): was `tests/iaaa_csrf_3113.test.ts`
+  (`setCsrfCookie` attributes incl. NOT `HttpOnly`) — the frozen
+  module's tests keep running against `src/security/csrf.deprecated.ts`.
 
 ### Gate: state-changing methods with a session cookie need the header
 
@@ -206,16 +234,15 @@ routing. Safe methods pass. Requests without a session cookie pass:
 Bearer/API-key/MCP callers carry no ambient credential, and the auth
 layer still rejects unauthenticated callers.
 
-- Enforced: `src/security/csrf.ts` (`csrfGateResult`); wired in
-  `src/server.ts`.
-- Pin: `tests/iaaa_csrf_3113.test.ts` (pure gate matrix: no token,
-  mismatched token, header without cookie, matching pass, safe
-  methods pass, no-cookie pass, exempt paths pass, PUT/PATCH gated);
-  `tests/iaaa_csrf_routes_3113.test.ts` (worker-fetch: grant route
-  403s without a token, mismatched token 403s, matching token passes
-  the gate and then fails the PDP deny — a different message, proving
-  the gate is not what stopped it; GET with cookie and no token is
-  not csrf-rejected; Bearer-only POST is not csrf-rejected).
+- Enforced (retired #7387): was `src/security/csrf.ts`
+  (`csrfGateResult`); wired in `src/server.ts`. Now Hono `csrf` at
+  the ingress — see the retirement notice above.
+- Pin (retired #7387): was `tests/iaaa_csrf_3113.test.ts` (pure gate
+  matrix: no token, mismatched token, header without cookie,
+  matching pass, safe methods pass, no-cookie pass, exempt paths
+  pass, PUT/PATCH gated);
+  `tests/iaaa_csrf_routes_3113.test.ts` (rewritten #7387 to the
+  framework contract — see the retirement notice above).
 
 ### Exempt paths
 
@@ -233,6 +260,9 @@ layer still rejects unauthenticated callers.
   follow-up (not built in this slice).
 
 ### Client migration (lands with the gate)
+
+> Retired 2026-12-08 (#7387): the header migration below is undone —
+> no client call attaches a token header anymore. Recorded as history.
 
 The gate and the full client migration land together — a gate without
 migration would 403 every existing client mutation. Coverage:

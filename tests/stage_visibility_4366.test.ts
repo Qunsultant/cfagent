@@ -216,11 +216,11 @@ describe("4366-P06 the run parameters are bound and the mutation is CSRF-safe", 
     ).toThrow(/unknown universe "MARS"/);
   });
 
-  it("the route passes the parameters through, and the client sends them with CSRF", () => {
+  it("the route passes the parameters through, and the client sends them with no CSRF header (#7387)", () => {
     const route = readFileSync(join(root, "src/server/routes/handlers/jobDefinitions.ts"), "utf8");
     expect(route).toContain("deps.defineJobFromSpec(spec.id, jobId, params, {");
     const client = readFileSync(join(root, "src/client/WorkflowDefinitionFlow.tsx"), "utf8");
-    expect(client).toContain("csrfHeaders()");
+    expect(client).not.toContain("csrfHeaders()");
     expect(client).toContain("params: paramValues");
   });
 });

@@ -9,8 +9,8 @@
  * POST /api/schedules/create path — the same alarm machinery every other
  * schedule uses, no second scheduler.
  *
- * Every mutation carries the CSRF header (`csrfHeaders`) — the cookie-
- * authenticated route refuses a mutation without it.
+ * Every mutation carries no CSRF header (#7387) — the origin-based
+ * Hono `csrf` middleware is the one gate.
  *
  * A definition is only scheduled after it validates and its required
  * parameters are supplied; a failure names the reason and leaves nothing
@@ -18,7 +18,6 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, CardHeader, Modal, Notice, Select, Stack, TextInput } from "./components/ui";
-import { csrfHeaders } from "./apiFetch";
 import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../config/jobDefinitionScheduling";
 
 interface DefinitionParameter {
@@ -220,7 +219,6 @@ export function WorkflowDefinitionFlow() {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          ...csrfHeaders(),
         },
         body: JSON.stringify({ jobId, params: paramValues, stageModes, stageParams, stageSchedules, stageTimeouts: timeoutValues, stageMaxParallel: maxParallelValues, stageRetryBuckets: retryBucketValues, stageProcessing: processingValues }),
       });
@@ -233,7 +231,6 @@ export function WorkflowDefinitionFlow() {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          ...csrfHeaders(),
         },
         body: JSON.stringify({
           scheduleType: "interval",

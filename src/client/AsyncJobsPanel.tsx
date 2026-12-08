@@ -13,7 +13,7 @@ import {
 import { AsyncJobResultViewer } from "./AsyncJobResultViewer";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
-import { csrfHeaders } from "./apiFetch";
+
 
 /** Badge tone for a job status (sheet rules, token-only). */
 function jobStatusTone(status: AsyncJob["status"]): BadgeTone {
@@ -147,9 +147,9 @@ export function AsyncJobsPanel({ embedded = false }: AsyncJobsPanelProps = {}) {
   const retryJob = async (jobId: string) => {
     setError("");
     try {
-      // Q5 slice: direct fetch bypasses apiFetch, so attach the
-      // CSRF header explicitly (same-origin mutation).
-      const response = await globalThis.fetch(`/api/jobs/${jobId}/retry`, { method: "POST", headers: csrfHeaders() });
+      // Direct fetch bypasses apiFetch; no CSRF header is attached
+      // (#7387) — Hono's origin-based `csrf` middleware is the one gate.
+      const response = await globalThis.fetch(`/api/jobs/${jobId}/retry`, { method: "POST" });
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not retry the job.");
       await refresh();

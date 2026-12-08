@@ -2,7 +2,9 @@
  * Unified v2 composition root (#7347 / #7348 / #7349).
  *
  * ONE `OpenAPIHono` app serving:
- * - Built-in Hono middleware (`secureHeaders`, `cors`, cookie-scoped `csrf`)
+ * - Built-in Hono middleware (`secureHeaders`, `cors`) — `csrf` is
+ *   applied once by the ingress app below (one application point,
+ *   #7387), not here, so every surface shares the one gate.
  * - Single auth resolution (`attachV2CallerMiddleware`)
  * - Uniform error envelope (`{ ok: false, code, error }`)
  * - Modular domain `createRoute` groups mounted cleanly via registration functions
@@ -10,10 +12,12 @@
  * - Streamable HTTP MCP mount (`ALL /mcp/v2`) via `@hono/mcp`
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { Hono, type Context, type MiddlewareHandler, type Next } from "hono";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
-import { getV2FoundationConfig } from "../../config/v2Config";
+import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2Config";
+import { COOKIE_NAME } from "../../security/session";
 import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
 import { attachV2CallerMiddleware, type V2HonoEnv } from "./authMiddleware";
@@ -44,23 +48,14 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
         return undefined;
       },
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["Content-Type", "Authorization", "X-API-Key", "X-CSRF-Token", "Mcp-Session-Id"],
+      allowHeaders: ["Content-Type", "Authorization", "X-API-Key", "Mcp-Session-Id"],
       credentials: true,
     }),
   );
 
-  // Apply Hono CSRF origin protection on cookie-authenticated mutations outside /mcp/.
-  const csrfMiddleware = csrf({
-    origin: (origin) =>
-      cfg.corsAllowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin),
-  });
-  app.use("*", async (c, next) => {
-    if (c.req.path.startsWith("/mcp/")) return next();
-    const cookie = c.req.header("cookie");
-    if (!cookie) return next();
-    return csrfMiddleware(c, next);
-  });
-
+  // Issue #7387: no csrf application here — the ingress app below is
+  // the ONE application point, so v2 routes share the gate with every
+  // other surface instead of carrying a second copy of it.
   app.use("*", attachV2CallerMiddleware);
 
   // Register domain route modules onto the ONE OpenAPIHono app.
@@ -147,6 +142,129 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
 }
 
 const v2App = createV2App();
+
+/**
+ * Issue #7387 — the ONE CSRF mechanism, applied once at the Worker
+ * ingress (the front door). Hono's built-in `csrf` middleware is the
+ * only gate: the retired custom #3113 double-submit gate
+ * (`src/security/csrf.deprecated.ts`) is gone, and the v2 app carries
+ * no second copy of this middleware.
+ *
+ * Application scope mirrors the retired gate's contract, so no surface
+ * is left unprotected when the custom gate is removed:
+ * - Only cookie-authenticated requests are gated: the session cookie
+ *   (`session_id`) is the one ambient credential. Requests without it
+ *   (Bearer/API-key/MCP callers) pass — the auth layer still rejects
+ *   unauthenticated callers downstream.
+ * - Exempt paths pass: login/callback (no session exists yet when the
+ *   flow starts; the OAuth `state` parameter covers the callback leg),
+ *   HMAC webhooks, token-authenticated /mcp and /a2a, and
+ *   signature-verified Slack events.
+ * - Safe methods pass inside the framework middleware itself
+ *   (GET/HEAD/OPTIONS), and `application/json` mutations are not
+ *   checked by it — browser protection for those rides on the CORS
+ *   preflight (the v2 `cors()` middleware allows only
+ *   `corsAllowedOrigins`).
+ * - The app's own origin is in `corsAllowedOrigins`
+ *   (`defaults.v2Foundation` in `src/config/environment.config.json`:
+ *   `https://agent.openaimp.com`, `https://api.openaimp.com`), so
+ *   legitimate same-origin mutations are never blocked by this gate.
+ */
+
+/** Exact paths exempt from the gate (mirror of the retired gate). */
+const CSRF_EXEMPT_PATHS = new Set([
+  "/nlq/webhook",
+  "/api/nlq/webhook",
+  "/api/trading/nlq/webhook",
+  "/mcp",
+  "/slack/events",
+]);
+
+/** Path prefixes exempt from the gate (mirror of the retired gate). */
+const CSRF_EXEMPT_PREFIXES = ["/auth/", "/mcp/", "/a2a/"];
+
+function parseIngressCookies(header: string | null | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!header) return out;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const name = part.slice(0, eq).trim();
+    const value = part.slice(eq + 1).trim();
+    if (name && !out.has(name)) out.set(name, value);
+  }
+  return out;
+}
+
+function isCsrfExemptPath(path: string): boolean {
+  if (CSRF_EXEMPT_PATHS.has(path)) return true;
+  return CSRF_EXEMPT_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+function isAllowedIngressOrigin(origin: string, cfg: V2FoundationConfig): boolean {
+  return (
+    cfg.corsAllowedOrigins.includes(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+  );
+}
+
+/** The one `csrf` middleware instance factory — one definition. */
+export function createCsrfMiddleware(): MiddlewareHandler {
+  const cfg = getV2FoundationConfig();
+  return csrf({
+    origin: (origin) => isAllowedIngressOrigin(origin, cfg),
+  });
+}
+
+/**
+ * The one application of the framework gate: exempt paths and
+ * requests without a session cookie pass through; everything else
+ * runs the framework middleware.
+ */
+export function csrfIngressMiddleware(csrfMiddleware: MiddlewareHandler): MiddlewareHandler {
+  return async (c: Context, next: Next) => {
+    if (isCsrfExemptPath(c.req.path)) return next();
+    const cookies = parseIngressCookies(c.req.header("cookie"));
+    if (!cookies.has(COOKIE_NAME)) return next();
+    return csrfMiddleware(c, next);
+  };
+}
+
+/** The legacy route dispatcher the ingress app delegates to. */
+export type LegacyDispatch = (
+  request: Request,
+  env: Env,
+  ctx?: ExecutionContext,
+) => Promise<Response>;
+
+/**
+ * The Worker front door: one Hono app that runs the one CSRF gate,
+ * then delegates every request to the legacy dispatcher. v2 routes
+ * are reached through it (ingress → legacy chain →
+ * `handleV2HttpRequest` → v2 app), so the gate covers the v2 app
+ * and the main route table alike.
+ */
+export function createIngressApp(dispatch: LegacyDispatch): Hono<{ Bindings: Env }> {
+  const app = new Hono<{ Bindings: Env }>();
+  app.use("*", csrfIngressMiddleware(createCsrfMiddleware()));
+  app.all("*", async (c) => {
+    // Hono's `c.executionCtx` getter throws when the app was invoked
+    // without an ExecutionContext — the unit-test harness calls
+    // worker.fetch with no ctx, while the production runtime always
+    // passes one. The legacy dispatcher already tolerates an
+    // undefined ctx, so preserve exactly that (never a fake object).
+    // The cast is honest at runtime: the value IS the platform's
+    // ExecutionContext; Hono's type for it is just narrower.
+    let executionCtx: ExecutionContext | undefined;
+    try {
+      executionCtx = c.executionCtx as unknown as ExecutionContext;
+    } catch {
+      executionCtx = undefined;
+    }
+    return dispatch(c.req.raw, c.env, executionCtx);
+  });
+  return app;
+}
 
 export type V2AppType = typeof v2App;
 
