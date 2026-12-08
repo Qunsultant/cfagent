@@ -17,27 +17,7 @@ vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} })
 vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
-// Local node_modules is stale (installed 2026-10-25) and lacks the
-// hunt-stack packages; the hunt routes are never exercised here, so
-// they are stubbed the same way the agent SDK is stubbed above.
-// CI installs fresh and exercises the real modules.
-vi.mock("chanfana", () => {
-  const app = {
-    fetch: async () => new Response("not found", { status: 404 }),
-    post: () => {},
-    get: () => {},
-    route: () => {},
-    use: () => {},
-    on: () => {},
-    all: () => {},
-    schema: { paths: {}, components: { schemas: {} } },
-  };
-  return {
-    fromHono: () => app,
-    MultiException: class MockMultiException extends Error {},
-    OpenAPIRoute: class MockOpenAPIRoute {},
-  };
-});
+// @scalar/hono-api-reference mock retained cleanly below.
 vi.mock("@scalar/hono-api-reference", () => ({
   Scalar: () => async () => new Response("ok"),
 }));

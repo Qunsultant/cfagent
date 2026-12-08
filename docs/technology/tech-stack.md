@@ -66,20 +66,21 @@ time and records the pinned version.
 
 | Technology | Version | Decision |
 |---|---|---|
-| Hono | 4.13.19 | The single API layer, used fully — routing + middleware + ecosystem, not a shim (D5). Sequenced after #1024 Phase 2 adapter design. |
-| chanfana | 3.4.0 | OpenAPI generation (`fromHono` wrapper) over @hono/zod-openapi — the incremental strangler fit wins (D4). |
-| jose | 6.2.17 | Token verification, behind a token-verification port — chosen over Hono's built-in JWT middleware (D4). |
-| @hono/zod-validator | 0.9.1 | Request validation with Hono, on zod schemas (D4). |
+| Hono | 4.13.19 | The single API layer, used fully — routing + built-in middleware (`cors`, `csrf`, `secure-headers`) + ecosystem (D5). |
+| @hono/zod-openapi | 1.6.4 | **Adopted 2026-12-07 (#7347 / #7348)** for `v2+` OpenAPI 3.1 generation & native Zod v4 request/params/query validation (`OpenAPIHono` + `createRoute`), superseding `chanfana` on new code (`chanfana` stays temporarily on `src/api/honoAdapter.ts` / `huntHonoApp.ts` until Round 2 `#7350`). |
+| @hono/mcp | 0.4.0 | **Adopted 2026-12-07 (#7347 / #7348)** for Streamable HTTP MCP mounting inside Hono over `@modelcontextprotocol/sdk` (`McpServer`). |
+| @hono/node-server | 2.1.11 | **Adopted 2026-12-07 (#7347 / #7348)** for portable Node/Docker execution of the `v2` Hono app (`src/runtime/nodeServer.ts`). |
+| oauth4webapi | 3.8.9 | **Adopted 2026-12-07 (#7347 / #7348)** for OAuth 2.0/OIDC PKCE flows (`panva`, MIT, zero deps; chosen over deprecated `arctic@3.7.0`; legacy OAuth 1.0a broker flow excluded). |
+| openapi-fetch | 0.17.0 | **Adopted 2026-12-07 (#7347 / #7348)** + `openapi-typescript` for OpenAPI-generated typed client SDKs replacing hand-rolled `*Api.ts` fetchers in Round 2–3. |
+| cockatiel | 4.0.0 | **Adopted 2026-12-07 (#7347 / #7348)** for retry / circuit-breaker policies behind resilience ports. |
+| croner | 11.1.0 | **Adopted 2026-12-07 (#7347 / #7348)** for timezone-aware cron parsing / next-run math. |
+| big.js | 7.0.1 | **Adopted 2026-12-07 (#7347 / #7348)** for decimal-exact monetary boundary calculations. |
+| @tanstack/react-table | 9.3.1 | **Adopted 2026-12-07 (#7347 / #7348)** for headless client tables. |
+| chanfana | retired | **Retired 2026-12-07 (#7350)** — removed from `package.json`; `src/api/honoAdapter.ts` (`/api/me`) and `src/api/huntHonoApp.ts` (`/api/opportunity-hunt/*`) migrated onto `@hono/zod-openapi` (`OpenAPIHono` + `openApiFactory.ts`). |
+| jose | 6.2.17 | Token signing/verification & HMAC helpers, behind `src/security/v2/` & token ports (D4). |
+| @hono/zod-validator | 0.9.1 | Request validation with Hono on legacy/auxiliary Zod routes (D4). |
 
-Rejected (ADR 0034): Hono v5 (pre-release, re-evaluate at GA);
-@hono/zod-openapi (chanfana wins); @cloudflare/workers-oauth-provider
-(OUT for the shared-server role — Workers-only and KV-bound, against
-the portability rule; the portable provider is an open survey
-evaluation); Hono's built-in JWT middleware (recorded
-algorithm-confusion history, minimal JOSE coverage, Hono-coupled);
-sidecar gateways (Kong, Envoy, Tyk, APISIX, KrakenD — the gateway IS
-a Worker); auth frameworks, FOSS identity, FOSS logging, FOSS audit,
-other ORMs (each duplicates an existing working repo capability).
+Rejected (ADR 0034 original + 2026-12-07 amendment): Hono v5 (pre-release, re-evaluate at GA); `@cloudflare/workers-oauth-provider` (OUT — Workers-only and KV-bound, against portability rule); Hono's built-in JWT middleware (minimal JOSE coverage); sidecar gateways (Kong, Envoy, Tyk, APISIX, KrakenD); `chanfana` for new `v2+` routes (superseded by `@hono/zod-openapi`).
 
 ## Proposed replacements — not yet adopted (owner survey)
 

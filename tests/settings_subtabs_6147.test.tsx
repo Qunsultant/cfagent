@@ -134,16 +134,20 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
   });
 
   it("6147-S4-P24: each sub-tab renders its own section and no other", () => {
-    // #6938: the retired `view=environment` deep link falls back to
-    // Broker — and the Broker view now renders the Environment &
-    // Connection controls itself, so the fallback page shows both
-    // sections and no other.
+    // #7320 S1 notice-instead: the retired `view=environment` deep
+    // link no longer renders the Broker page. The resolver still maps
+    // it to Broker (P21) as the notice's "Go to" target, but the page
+    // renders only the UnknownView notice, never default content.
     const env = renderPage("/?tab=nav-settings&view=environment");
-    expect(env).toContain("broker-select-pills");
-    expect(env).toContain("<span>Environment &amp; Connection</span>");
-    expect(env).toContain("account-binding-selector");
-    expect(env).toContain("broker-brand-title");
+    expect(env).toContain("Unknown view");
+    expect(env).toContain("environment");
+    expect(env).toContain('role="tablist"');
+    expect(env).not.toContain("broker-select-pills");
+    expect(env).not.toContain("<span>Environment &amp; Connection</span>");
+    expect(env).not.toContain("account-binding-selector");
+    expect(env).not.toContain("broker-brand-title");
     expect(env).not.toContain("<span>Data provider</span>");
+    expect(env).not.toContain('role="tabpanel"');
 
     const data = renderPage("/?tab=nav-settings&view=data-provider");
     expect(data).toContain("data-provider-select-pills");
@@ -169,10 +173,15 @@ describe("Issue #6147 (S4) — settings sub-tabs", () => {
     expect(nav).not.toContain("broker-select-pills");
   });
 
-  it("6147-S4-P25: an unknown view falls back to Broker", () => {
+  it("6147-S4-P25: an unknown view renders only the UnknownView notice, never the Broker page", () => {
+    // #7320 S1 notice-instead: unknown view, no default content.
     const html = renderPage("/?tab=nav-settings&view=nope");
-    expect(html).toContain("broker-select-pills");
+    expect(html).toContain("Unknown view");
+    expect(html).toContain("nope");
+    expect(html).toContain('role="tablist"');
+    expect(html).not.toContain("broker-select-pills");
     expect(html).not.toContain("Navigation presets");
+    expect(html).not.toContain('role="tabpanel"');
   });
 
   it("6147-S4-P26: the floating menu is unchanged — all sections stack", () => {

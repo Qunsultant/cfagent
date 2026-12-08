@@ -24,6 +24,7 @@ import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleContractApiRoutes } from "../../api/honoAdapter";
+import { handleV2HttpRequest } from "../../api/v2/app";
 import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
 import { handlePlatformAdminWorkerRoutes } from "./platformAdminApi";
@@ -69,6 +70,11 @@ import { createObservabilitySink } from "../../observability/createObservability
  * next delegation exactly as the inline chain did.
  */
 export async function handleCoreEarlyRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
+    // #7347 / #7349 — Unified v2 OpenAPIHono + @hono/mcp foundation: claims
+    // strictly `/api/v2/*` and `/mcp/v2*`; returns null for all legacy paths.
+    const v2Response = await handleV2HttpRequest(request, env, path);
+    if (v2Response) return v2Response;
+
     // Issue #1247: Public.com Client ID Metadata Document — the
     // OAuth client_id for the Public resource provider IS this URL
     // (no RFC 7591 registration exists; see src/security/publicOAuth.ts).

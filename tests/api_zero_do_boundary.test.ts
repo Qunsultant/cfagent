@@ -110,14 +110,15 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
         .split("\n")
         .filter((line) => !/^\s*\/\//.test(line))
         .join("\n");
-    // Template literals: a ${...} that fills a whole path segment
-    // ("/runs/${runId}/stages") becomes a dummy id; a ${...} that
+    // Template literals and OpenAPI path parameters: a ${...} or {param}
+    // that fills a whole path segment ("/runs/${runId}/stages",
+    // "/api/v2/jobs/{runId}") becomes a dummy id; a ${...} that
     // holds a query string or a dynamic suffix (".../news${params}",
     // "/api/broker${suffix}") ends the path there — the path is
     // everything before it. A literal that normalizes to nothing
     // usable is rejected, never silently dropped.
     const normalizeTemplate = (raw: string): string | null => {
-      let p = raw.replace(/\/\$\{[^}]*\}/g, "/test-id");
+      let p = raw.replace(/\/(?:\$\{[^}]*\}|\{[A-Za-z0-9_.-]+\})/g, "/test-id");
       const cut = p.indexOf("${");
       if (cut >= 0) p = p.slice(0, cut);
       p = p.split(/[?#\s`$]/)[0];

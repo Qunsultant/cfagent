@@ -3,13 +3,14 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-49. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-50. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered SW-43 by #7266 (2026-12-06).
+**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (PROPOSED — its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-50.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -27,6 +28,8 @@ way; SupraReg registers definitions/steps a way may select; SupraSet resolves
 the values a way consumes; SupraWho carries the actor context; SupraRec
 records which way actually ran. A way that cannot name its mechanism on main
 is proposed, not landed.
+
+This doc is the one home for the ways of working: the catalogue (§§1–5), the families (§6), the doctrine (§7), the improvement plan (§8), the survey (§9), the baseline and measures (§10), the programme (§11), the ops placeholders (§12), and the open items (§13). Detail lives in the docs named in §14; this doc states the plan and links, it does not copy them.
 
 ## 1. What a way is
 
@@ -551,6 +554,26 @@ skip. **Mechanism:** SupraExp — its §12.4 build-out checklist is the
 per-product form of these rules; §8 is the per-touch form. Grounded on main
 by the #3695 programme (28/37 sub-issues closed, gates green) and the #3830audit baseline (`tests/wcag_baseline_3830.json`).
 
+### The one-way building way (SW-50) — PROPOSED
+
+Skills-based agentic SDLC for building modular, reliable, scalable, secure, and reusable systems with consistency and uniformity. Qualified name: Agentic DevOps — One-Way Building: the one way of building the system, enforced. Family: Agentic DevOps (§6).
+
+What each word means:
+
+- **Skills-based** — the SDLC is executed as named skills: reproducible playbooks (`SKILL.md`) with named inputs, steps, and evidence — not ad-hoc prompting. Each SDLC step maps to a skill or a skill chain. Skills are how "reusable" is made mechanical: the same skill, the same steps, every time.
+- **Agentic** — agents do the work (the builder agent, the lanes); humans decide at gates. The agent proposes; deterministic Worker services validate, authorize, calculate, persist, and execute (ADD.md). The process is executed by agents under deterministic enforcement — never a human checklist, never a free autonomous run.
+- **SDLC** — issue → branch → build → test → gate → merge → deploy → verify (gitops §15). This scope is what makes the family DevOps.
+- **Modular** — one implementation per slot; components, ports/adapters; one of everything. The register enforces it.
+- **Reliable** — pinned, tested (TDD + pins), verified against fresh live main and the live app; the gitops §15 / §18.2 bar.
+- **Scalable** — what the SDLC builds must scale with the platform: one engine, one scheduler, one code base; multi-tenant, multi-user, multi-provider by construction, not by later retrofit. A build that works for one tenant and breaks for ten is not built the One-Way way.
+- **Secure** — security is part of the build, not a review after it: identity-aware authorization, the approvals door, CISO-owned seams, OWASP agentic guidance. A way that cannot name its security mechanism is not landed.
+- **Reusable** — skills + register + primitives; the same mechanism reused, never duplicated.
+- **With consistency and uniformity** — the same surface, the same controls, the same behavior everywhere: the UX-as-product doctrine (#3695). Consistency is a property of the system the SDLC produces, enforced by the conformance gates (composed-page gate, token tiers, contrast pins), not a style preference. Uniformity is what makes "one way" visible to the user.
+
+**Intent:** build the system — one canonical implementation per slot, from issue to merged gitops §15. **Determinism:** deterministic — the build follows the register; the census test fails the build on a duplicate; no judgment call about which implementation to use. **Dispatch:** manual (issue filed, builder claims via branch-as-lock) + triggered (CI gates on every PR) + scheduled (drift inventory). **Residency:** R2 workflow (CI gates, merge queue, deploy) + R1 sync-host (Tier 1 census test in the test host). **Exec mode:** agent-backed, human-in-the-loop at gates (approval cards for GitHub writes; Ceos's go where a decision is his). **Attendance:** attended — builder agent + reviewer; Ceos present for writes that need approval. **Evidence:** register entry named in issue + PR; census test green; gitops §15 filed; deploy tag.
+
+**PROPOSED:** a way that cannot name its mechanism on main is proposed, not landed. This one names the register, the census test, and the gate — the mechanism exists as S2/S3 work (programme: §11); the way lands when S2/S3 land. S1 (seed audit, #7049) is done; S2 filing waits on Ceos's go. Added 2026-12-06 by #7266 (consolidation); the name is confirmed by the user.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -567,6 +590,7 @@ by the #3695 programme (28/37 sub-issues closed, gates green) and the #3830audit
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50, PROPOSED) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7). |
 
 ## 4. Proposed vs landed
 
@@ -593,7 +617,7 @@ merge-into-the-engine way, and the two-questions-plus-singularity gate.
 **Proposed or open:** a general SupraFlo HITL stage type (#6844), exec-mode
 combinatorial conformance (#6910), payment/saga one-engine stage adoption
 (#3554/#3555), context/dependency-bundle consolidation (#6998), configuration
-consolidation (#6899), and catalogue→D1 UX stage editing (#6897). **#7131
+consolidation (#6899), and catalogue→D1 UX stage editing (#6897). The One-Way Building way (SW-50) is proposed: its definition is written (§2), but its mechanism — the register (S2) and the workflow wiring (S3) — is not on main yet; it lands when S2/S3 land (programme: §11). **#7131
 proposed:** failed-load-is-never-an-empty-state (error notice + Refresh exist
 in `JobsPanel.tsx`; suppressing the empty state on failed load does not),
 the Autopilot way, the loop way, the one-loop-two-modes way, the RSI
@@ -607,6 +631,524 @@ working while SupraFlo executes, SupraTik times, SupraVia admits, SupraWho
 carries identity, SupraSet resolves values, SupraReg registers selections, and
 SupraRec records the way that ran.
 
+## 6. Qualification — the families
+
+Every way carries a family qualifier — `Agentic <Family>` — so that when
+other process types arrive (operational, financial, billing, …) they are
+distinguishable at a glance. The qualifier names the DOMAIN the way serves.
+"Agentic" is the shared prefix on every family: every process here is
+executed by agents under deterministic enforcement.
+
+The taxonomy is two-axis: **Domain × Execution mode**. The family axis is
+the domain (what the way operates on, what outcome it produces); the
+"Agentic" axis is the mode of execution (agents act within guardrails,
+humans own strategy, policy, and approval of material/irreversible
+actions). Governance sits ABOVE the families, common to all of them — it
+is never a family of its own.
+
+Families named so far:
+
+- **Agentic DevOps** — building and delivering the system (SDLC). First
+  way: One-Way Building (SW-50, §2).
+- **Agentic FinOps** — money: billing, budgets, cost, payments. Ways not
+  yet defined.
+- **Agentic SecOps** — security operations. Ways not yet defined.
+- **AgentOps** — operating the agent fleet itself in production. No
+  "Agentic" prefix: "Agent" is already the qualifier, and "Agentic
+  AgentOps" would be redundant. Ways not yet defined.
+
+Nesting: this doc lists families; each family lists its ways; each way
+carries the seven SupraWay fields (§1). One-Way Building is the first way
+under Agentic DevOps.
+
+**AgentOps — where it sits.** AgentOps is the discipline of operating AI
+agents in production: observability of agent runs, evaluation,
+cost/latency, guardrails, incident response for agents, agent lifecycle.
+It is industry practice, not a standard — no ISO/ITIL framework defines
+it. It is NOT Agentic DevOps. The distinction is the object: Agentic
+DevOps = agents BUILD the system (the system is the object). AgentOps =
+the agents ARE the operated thing (the agent fleet is the object). One
+builds, the other runs. "DevOps for agents" (building agent software) is
+Agentic DevOps's scope; "operating agents" is AgentOps's. In the
+qualified taxonomy AgentOps is a sibling family under operations.
+
+## 7. Governing doctrine (deduplicated)
+
+The platform improvement doctrine (Ceos, 2026-11-23) and the doctrine
+Ceos sent 2026-12-01 are the same doctrine, stated twice. This section is
+the single merged statement, keeping only what the 2026-12-01 message
+added. Where a rule already exists in the repo it is cited; where it is
+new it is stated as a rule to be written into the standards ("improve
+those standards where necessary").
+
+### 7.1 Rank, map, analyze — then build
+
+- Rank every platform improvement by business value, technical effort,
+  risk reduction, and user impact.
+- Map each optimization through reuse / enhancement / consolidation to the
+  existing workflows, efficiencies, or outcomes it unlocks for end users.
+- Architectural gap analysis per change: systemic bottlenecks, scalability
+  limitations, maintainability concerns, platform maturity.
+- Every change names what it enables for the user/system: what will be
+  reused, optimized, enhanced, consolidated, standardized, and deprecated
+  — in SupraStack and/or outside it.
+- Define a use-case for any change. We optimize SupraStack; we are not
+  building anything new.
+
+### 7.2 No one-off changes
+
+- A change must be platform-wide AND must reuse / optimize / enhance /
+  consolidate existing code/issues before writing new code/issues.
+- One RCA per set of related changes.
+- Define once, implement once, one of everything across full-stack and
+  platform-wide, consistently and uniformly, with end-to-end resilience,
+  reliability, and security.
+- One engine, one scheduler, one ledger, one code base, one of everything.
+  Don't duplicate anything — reuse first before writing new code. (Ledger
+  = SupraRec: the run/stage record contract, supralab.md §2.)
+- Every capability broker- and provider-neutral, on one engine, one
+  scheduler, one ledger, with no parallel implementations.
+- Reuse, converge, harmonize, consolidate, optimize.
+- Consolidation / deprecation / convergence must be lossless/additive with
+  full coverage.
+
+### 7.3 Architecture rules (execution shape)
+
+- DO for think-agent code only. All code — MCPs, APIs, services, data
+  layer, security layer, etc. — must be outside the DO host. (Consistent
+  with ADD.md: PortThink = reasoning only; deterministic work lives in
+  Worker services/Workflows.)
+- DO for agentic / RSI / ASI / reasoning tasks only. Workers for all
+  deterministic tasks.
+- D1 as the primary datastore for agentic and deterministic work.
+- SDKAlarms as the primary scheduling mechanism. (New — not yet in ADD.md;
+  to be written into the standards.)
+- Orchestrator with no responsibility other than orchestration.
+- Agent-as-a-tool as the primary agentic coordination mechanism.
+
+### 7.4 Delivery mechanics
+
+- PRs merge automatically through auto-merge and the merge queue.
+- Fix failing PRs through the browser (GitHub.dev or GitHub.com) when
+  possible and/or applicable.
+- Add a comment to code with the issue# for every change.
+- All issues must identify which SupraStack capability will be
+  built/optimized.
+
+### 7.5 Where things live in GitHub (locate and comply)
+
+- Plans: `docs/plans/` — executive-ready roadmap grouping improvements
+  into short-, medium-, and long-term initiatives.
+- Design: `docs/architecture/design` — multi-agent, everything
+  externalized, configurable, manageable through UX/Chat with full
+  lifecycle.
+- Architecture change: `docs/architecture/adr/`.
+- Surveys/research: `docs/architecture/survey`.
+- Code: per `gitops.md`, `standards.md` (GoF, SOLID, GRASP, 15-factor,
+  AOP, OTEL), full stack (UX, Chat, Service layer, API layer, MCP layer,
+  Data layer), `docs/architecture/code`.
+- SupraStack updates: `docs/supra/`.
+
+(All paths verified to exist 2026-12-01. The investment platform already
+lives in `docs/agentic-org/platforms.md` — CIO, Investment and portfolio
+platform; CFO row covers FinOps and investment appraisal. The
+platform-plan already lives in
+`docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`
+— 2,129 lines, the target architecture.)
+
+### 7.6 Plan contents
+
+Every plan includes: (1) benefits delivered, (2) risks eliminated, (3)
+resources optimized, (4) user-journey (lifecycle) improvements, (5)
+measurable success criteria — KPIs, adoption metrics, performance targets
+per enhancement.
+
+### 7.7 Compliance
+
+- Industry standards, best practices, approaches: design by contract,
+  design thinking, systems thinking, etc.
+- Tech stack: libraries first before custom code (`docs/technology`).
+- Architectural layers: platform-first, agentic first, workflow first, UX
+  first, ADD.md, multi-tenant, etc.
+- Design: components, services, API, MCP, UX, chat/agents, webhooks.
+- Security model: security first — IAAA, RBAC, TBAC, etc.
+- Coding standards: always rebase onto latest main; no hard coding —
+  always externalized and configurable defaults/parameters; reuse-first;
+  each SupraStack capability independently deployable on its own worker
+  and/or docker.
+- Performance: efficient sub-second response in both sync and async modes.
+- Operational excellence: anomalies discovered/resolved to ensure
+  consistency across the platform.
+- Platform improvements / enhancements / optimizations / consolidation:
+  one of everything, `platforms.md`, `docs/supra`.
+
+## 8. How SupraStack gets improved
+
+This section consolidates the improvement plan in one place: the doctrine,
+the mechanism that enforces it, and the work order Ceos has directed.
+Detail lives in the docs linked here; this section states the plan, it
+does not copy it.
+
+### 8.1 The doctrine
+
+The doctrine in one paragraph (Ceos, 2026-12-06 — quoted verbatim; the
+full deduplicated statement is §7 above):
+
+> we optimize SupraStack, we don't build anything new. Every improvement ranks by business value, effort, risk reduction, and user impact, and every change has to be platform-wide — reuse, enhance, or consolidate what exists before writing anything new, with one RCA per set of related changes and one of everything: one engine, one scheduler, one ledger, one registry, one config.
+
+### 8.2 The mechanism — enforced by construction
+
+Improvement sticks because it is enforced by construction, not by rules
+people remember:
+
+- **One-Way register** — one canonical implementation per slot; the
+  census test fails the build on a duplicate. A second implementation
+  cannot land; it is caught by the test, not by review. Slices and
+  register design: §11 below; program record:
+  `~/workspace/docs/cfagent-one-way-program.md` (retired by this
+  consolidation; its content is §11 below).
+- **SupraWay SW-49 with the §8 page-touch checklist as its
+  verification** — every surface a person sees renders conforming, and
+  the checklist is what proves it. The way is catalogued in
+  [`suprahub.md`](suprahub.md) §11 (SW-49); the checklist lives at §8 of
+  `docs/architecture/UX/consistent-ux-standards-and-patterns.md`.
+  Change pack:
+  `~/workspace/docs/cfagent-supraway-numbering-and-conforming-surface.md`
+  (issue #7266, PR #7269).
+- **Pins travel with the change they guard** — a change that alters a
+  pinned surface updates the corresponding pin in the same PR (gitops §7
+  same-PR pin rule). A pin updated later, in a cleanup PR, means the
+  surface changed unpinned.
+
+### 8.3 The work order
+
+The queue Ceos has directed, in order:
+
+1. **Finish PR #7269** — SupraWay numbering SW-19…SW-49 + SW-49 + §8
+   checklist (issue #7266).
+2. **The #3695 UX completion program** — checklist definition done via
+   #7266; gate automation last. Ledger:
+   `~/workspace/docs/cfagent-3695-completion-ledger.md`.
+3. **One-Way S2** — register JSON + doc + drift/census tests; waits on
+   Ceos's go. Slices: §11 below.
+4. **The November 29 blanket-go list** — in the order Ceos gave it.
+
+Technical direction underneath it all: D1 as the primary datastore, DOs
+for think-agent code only, Workers for deterministic work (architecture
+rules: §7.3 above).
+
+## 9. Framework survey findings
+
+Survey conducted 2026-12-01 (frameworks only, not a codebase survey).
+Full findings: the page "Framework Process Taxonomy — Findings" (artifact
+`framework-process-taxonomy-findings`, kept under the One-Way program
+goal); full report at
+`~/workspace/research_notes/framework-process-taxonomy-agentic-famil-20261202-0408/report.md`.
+Its repo home, when it lands in the repo, is `docs/architecture/survey/`
+(per §7.5). This section summarizes; it does not copy the report.
+
+**Verdict.** No major framework uses "Agentic DevOps", "Agentic FinOps",
+"Agentic SecOps" or "Agentic BizOps" as a standard term, and none
+prescribes a "<Qualifier> <Family>" naming pattern. Those phrases appear
+since ~2025–2026 in vendor and practitioner blogs as emerging industry
+usage, not in ISO, NIST, ITIL, COBIT, TOGAF, CMMI or CSA documents. The
+underlying unqualified families ARE established: DevOps, FinOps (FinOps
+Foundation, 2026 framework), SecOps and BizOps/DataOps are each defined by
+a distinct asset/outcome (code delivery, technology spend, security
+operations, business operations / data pipelines), and that domain-by-asset
+distinction is exactly how the frameworks classify work. A qualified
+"Agentic <Family>" taxonomy is therefore consistent in structure
+(qualifier = mode of execution, family = domain of work), provided
+"Agentic" is defined strictly as agents acting within guardrails with
+humans owning policy/approval, and each family is scoped to its
+established processes.
+
+**How the frameworks group processes.**
+
+| Framework | Grouping |
+|---|---|
+| ISO 9001 | No prescribed taxonomy; Harmonized Structure cl. 4–10 + PDCA; practitioner COP/SP/MP convention. |
+| ISO/IEC 20000-1:2018 | cl. 8 in 8.1–8.7. |
+| ISO/IEC 27001:2022 | Annex A, 93 controls, 4 themes (Org 37 / People 8 / Physical 14 / Tech 34). |
+| ISO/IEC 42001:2023 | cl. 4–10 + Annex A, 38 controls in 9 objectives A.2–A.10; A.6 life cycle largest. |
+| ITIL 4 | Service Value System; 6-activity value chain; 34 practices (14 general / 17 service / 3 technical). |
+| TOGAF | ADM Preliminary + phases A–H; Requirements Management central. |
+| COBIT 2019 | 40 objectives: EDM 5 governance + APO 14 / BAI 11 / DSS 6 / MEA 4 management. |
+| CMMI 2.0 | 4 Category Areas (Doing / Managing / Enabling / Improving), 12 Capability Areas, 25 Practice Areas. |
+| NIST CSF 2.0 | 6 Functions, 22 Categories, 106 Subcategories. |
+| NIST AI RMF 1.0 | Govern / Map / Measure / Manage (6 / 5 / 4 / 4 categories). |
+| CSA CCM v4.1 | 17 domains, 207 controls (v4.0: 197). |
+| APQC PCF (reference) | 13 categories; 1–6 operating, 7–13 management/support; verb+object naming. |
+
+**Where financial/cost processes sit.** Never a top-level family — always
+a management/support process: COBIT APO06 Managed budget and costs, ITIL
+Service financial management, ISO 20000 8.4 Supply & demand (budgeting &
+accounting), APQC 9.0 Manage Financial Resources, FinOps Invoicing &
+Chargeback. Billing/chargeback appears only in ITIL, COBIT APO06
+evidence, ISO 20000 8.4 and FinOps. Consequence: if Agentic DevOps also
+"optimises cost", that is FinOps work performed inside a delivery value
+stream — recorded as a FinOps capability invoked by DevOps, not as a
+second cost family.
+
+**What the frameworks say about AI/agents.** Only ISO 42001 and NIST AI
+RMF govern AI as such (life cycle, impact assessment, TEVV, human
+oversight, monitoring, decommissioning) — neither uses "agent/agentic".
+ITIL 4 has no AI practice ("Optimize and automate" principle; AI mapped
+into existing practices by secondary guidance; ITIL 5 announced Feb 2026
+with explicit AI focus). COBIT has no AI objective; ISACA's Jan 2025 white
+paper maps the existing 40 objectives across the AI life cycle. All other
+frameworks are silent on agent-driven processes.
+
+**Naming.** No "<Qualifier> <Family>" standard found. Closest guidance:
+APQC verb+object families, mutually exclusive; Microsoft Dynamics
+catalogue verb–noun / "This to That" naming; taxonomy hygiene (name by
+work not tool, distinguish similar processes clearly). Recommendation:
+treat "Agentic" as an execution-mode facet, family noun as primary key,
+common governance layer above families.
+
+**Proposed contents per family (grounded in the frameworks, not invented).**
+
+| Agentic family | Domain home (framework anchor) | Should contain | Must NOT contain / boundary |
+|---|---|---|---|
+| Agentic DevOps | ITIL technical practices + release/change enablement + CMMI Doing + TOGAF build | Agent-planned/executed CI/CD, build/test, deployment, release, change-risk assessment, incident triage & remediation proposals, root-cause analysis, self-healing within guardrails; human approval for production changes | Cost optimisation as a goal (→ FinOps); security sign-off as a goal (→ SecOps); architecture decisions (→ TOGAF B–D) |
+| Agentic FinOps | FinOps Foundation (Inform–Optimize–Operate) + COBIT APO06 + ITIL service financial management + ISO 20000 8.4 | Agent ingestion/allocation of cost & usage data, anomaly detection, forecasting/budgeting, rightsizing & idle removal, commitment sizing & purchase, showback/chargeback & invoicing, policy enforcement, unit-economics reporting; human approval for commitment purchases above threshold | Software delivery itself (→ DevOps); general accounting/ERP (outside FinOps scope — FinOps is technology spend) |
+| Agentic SecOps | NIST CSF Detect/Respond/Recover + ISO 27001 A.5/A.8 + COBIT DSS05/APO13 + CSA CCM LOG/SEF/TVM/IAM | Agent alert triage, enrichment, threat hunting, investigation, containment proposals/execution within approval, incident documentation, vulnerability prioritisation, detection engineering | Security governance/policy setting (→ EDM/Govern/A.5); secure development gates (→ DevSecOps/DevOps) |
+| Agentic BizOps (proposed label — define first) | APQC 1.0/5.0/6.0/13.0 + COBIT APO/DSS06 + ITIL Engage/Plan | Agent execution of routine cross-functional business processes: case/request triage & routing, renewals & pricing-approval preparation, SLA monitoring, reporting follow-ups, vendor/partner coordination, status chase-downs — human approval for customer-facing, financial or irreversible steps | Any single domain's core work — BizOps orchestrates across them; it is not a catch-all |
+| Agentic DataOps (if added) | COBIT APO14 + ISO 42001 A.7 + CCM DSP | Agent pipeline monitoring, data-quality checks, lineage/allocation, preparation & provenance for AI systems | Model training/deployment itself (→ MLOps) |
+
+**Caveats / open questions from the survey.** Full licensed texts were
+not read (ISO/PeopleCert/ISACA texts are paywalled); clause-level claims
+rest on official summaries and reputable secondary guides — a licensed
+copy should be checked before citing clause numbers in a formal
+catalogue. "Agentic BizOps" exact phrase unattested — confirm whether to
+coin it or use "Agentic Business Operations". ITIL 5's practice list may
+change the 34-practice grouping. CCM v4.1 vs v4.0 counts (207 vs 197)
+both circulate; v4.1 is newer. CMMI practice-area lists differ by model
+view. ISO 9001:2026 was published 16 Sep 2026, replacing 9001:2015.
+
+## 10. Baseline and measures
+
+**Baseline (S1 seed audit, 2026-12-01, HEAD 95cd7ee3c).** 7 live
+duplicate groups, 134 live duplicate instances: tab system 8, HTTP error
+shape 90 files, header forwarding 1, Notice bypasses 24, SortHeader
+copies 5, sort-logic copies 3, scroll-frame bypasses 3. Seed table
+OW-01–OW-20. Findings:
+`~/workspace/one-way-seed-audit-findings.md`.
+Headline: the hand-rolled HTTP error shape is the biggest group (82
+files, 912 lines); the header violation is exactly 1 site; 8 patterns
+clean (context, scheduler, workflow engine, queues, toast, modal,
+markdown, cards, feature flags). 10 open verifications for S2. Before
+S1 the working baseline was: 2 live tab systems; 0 hunt outcome codes;
+1 header-mutation class; silent-failure rendering in StockHub.
+
+**Effectiveness measures (does it achieve the aim).**
+
+- E1 Drift count — duplicates found by the inventory, trending to zero.
+- E2 Detection time — from a duplicate landing on main to detection.
+  Target: caught by CI in the same PR; if it escapes, caught by the drift
+  inventory within 7 days. Baseline: the second tab system lived
+  undetected until Ceos asked.
+- E3 Register naming — % of PRs touching a registered slot that name the
+  register entry. Target: 100%.
+- E4 Coded outcomes — % of failures surfacing a coded outcome. Target:
+  100%. Baseline: hunt 0%.
+- E5 Repeat defects — zero second occurrences of the same defect class.
+
+**Efficiency measures (does it achieve the aim cheaply).**
+
+- F1 Slice time — filing → merged → §15 per slice. Proposed target: each
+  slice inside 7 days (proposed — Ceos's call).
+- F2 False positives — census-test false positives. Target: zero; every
+  false positive filed and fixed in the same slice.
+- F3 Builder overhead — gate rejections for a missing register entry,
+  trending to zero as builders learn the step.
+
+## 11. The One-Way Building programme
+
+Programme epic #7048. One-Way Building (SW-50, §2) is the first way
+under Agentic DevOps; this section is its execution record — objective,
+measures, slices, register design, sequencing, cadence. It does not
+duplicate the definition: the first way, the qualified families, the
+doctrine, the survey findings, the baseline, and the open items live in
+§§2 and 6–10 and §13 of this doc.
+
+### 11.1 Objective
+
+Every change to the platform is built the One-Way Building way: one
+canonical implementation per slot, named in the issue and the PR, enforced
+by a failing build — so no second implementation of anything registered can
+land, and every failure surfaces a coded outcome.
+
+### 11.2 Measures
+
+Effectiveness: E1 drift count → 0 (baseline 2026-12-01: 134 live
+instances in 7 groups, S1 audit) · E2 detection time (CI same-PR, else
+drift inventory ≤ 7 days) · E3 register naming 100% · E4 coded outcomes
+100% (hunt baseline 0%) · E5 zero repeat defects. Efficiency: F1 slice
+time (proposed ≤ 7 days per slice — Ceos's call) · F2 census false
+positives 0 · F3 gate rejections for a missing register entry → 0.
+(Full definitions in §10 above.)
+
+### 11.3 Slices
+
+- S1: Seed audit (#7049) — DONE 2026-12-01 22:54. Findings
+  `~/workspace/one-way-seed-audit-findings.md` (335 lines): 7 live
+  duplicate groups, 134 live instances; seed table OW-01–OW-20; 10 open
+  verifications for S2.
+- S2: Register JSON + doc + doc-vs-JSON drift test + census test. NEXT —
+  file the issue when Ceos says go (no build for the program now).
+- S3: Workflow wiring (gitops step, template field, gate literal).
+- S4: Recipes + builder entry-point index.
+- S5: Workerd test capability + rule.
+- S6: Drift inventory job + measure.
+- Then: the other ways (Verifying, Releasing, Fixing, Deciding,
+  Measuring), one slice each, as SupraWay catalogue entries.
+
+Register design (Ceos's directives): ONE JSON
+(`tests/one_way_register.json`) as source of truth — layer/capability are
+fields, not files; prose doc `docs/architecture/one-way-register.md`
+beside ADD.md; test asserts doc table matches JSON. Platform-wide AND
+aligned with `docs/supra/`: every entry tagged by capability (one of the
+fifteen, or `platform`); `docs/supra/` remains the single authority for
+what capabilities are — the register never redefines one; drift check
+asserts entry capability names against supralab.md §2. Enforcement:
+census test in Tier 1 + CI shards; Policy Gate literal naming the entry
+reused; new one-way registers entry + test in the same PR; scheduled
+drift inventory.
+
+### 11.4 The six ways — one defined, five identified
+
+Count, 2026-12-06: **6 ways. 1 defined (SW-50). 5 identified. 0 implementations.**
+
+| Way | Family | Status | Intent (one line) |
+|---|---|---|---|
+| One-Way Building | Agentic DevOps | DEFINED (SW-50, §2) | Build the system: one canonical implementation per slot. |
+| One-Way Verifying | Agentic DevOps | Identified | Prove done: live verification, §15, §18.2, post-deploy QA. |
+| One-Way Releasing | Agentic DevOps | Identified | Release: merge queue, merge windows, deploy, rollout/rollback. |
+| One-Way Fixing | Agentic DevOps | Identified | Fix failures: diagnose with evidence, fix forward, one RCA per set, never "blocked / awaiting CI". |
+| One-Way Deciding | Platform-shared (proposed) | Identified | Decide: Ceos's go/hold, the lanes, open calls, discuss-first halts. |
+| One-Way Measuring | Platform-shared (proposed) | Identified | Know health: drift inventory, outcome ledgers, audits. |
+
+"Defined" means the definition is written (SW-50, §2); it is not the
+same as landed. SW-50 carries a PROPOSED marker until its mechanism
+(the register, S2, and the workflow wiring, S3) is on main. Deciding and
+Measuring are proposed as platform-shared ways — they serve every family
+(a go/hold governs any family's work; drift and outcomes are read across
+families), so they sit at platform level, not under DevOps.
+(Ceos's call.)
+
+The run ways SupraWay already catalogues (deterministic/non-deterministic
+screen, dispatch, residency, exec-mode, agent-backed/HITL, paid/saga) are
+separate and already landed; they are not in this count.
+
+The merge-window protocol is a Releasing fragment. It is not copied here.
+It lives once in
+`~/workspace/docs/cfagent-merge-window-protocol.md`
+and is linked from wherever it is needed, never duplicated.
+
+### 11.5 Sequencing
+
+Define first. No survey, no build, until the first way is defined and the
+qualified structure is agreed. Process first. The hunt +
+stock-hub build (#7047) follows the process — it is the first consumer,
+not a parallel build. The tab standard (#7046: Autopilot's Tabs primitive
+as the one tab system; build halted 2026-12-01 22:00) is the first Building
+enforcement once the process lands. S2 filing waits on Ceos's go. One
+slice at a time; program review when each slice closes (§15); drift
+inventory report per run; measures updated in the ledger each close.
+
+### 11.6 Cadence
+
+One slice at a time; program review when each slice closes (§15); drift
+inventory report per run; measures updated in the ledger each close.
+Ledger: `~/workspace/docs/cfagent-one-way-program-ledger.md`. Tracking
+goal: `goal_d87def5813b7`. Epic: #7048.
+
+## 12. docs/ops/ — the placeholder folder
+
+Workspace `docs/ops/` holds one placeholder file per *Ops family known
+today (30 files + index): the 7 survey-attested families (DevOps, FinOps,
+SecOps, BizOps, DataOps, MLOps, AIOps), the other industry-usage families
+(GitOps, CloudOps, NetOps, ITOps, SysOps, DevSecOps, ChatOps, LLMOps,
+ModelOps, PlatformOps, RevOps, NoOps, MarketingOps, SalesOps, PeopleOps,
+DesignOps, ResearchOps, ContentOps, LegalOps, WebOps, DBOps,
+StorageOps), and the sibling AgentOps. Each file states its domain, its
+Agentic attestation status, and its ways (none yet, except DevOps). They
+are placeholders: definitions come later, each family an open item until
+its ways are defined. This folder lives in the workspace next to the
+retired definition doc; its repo home (`docs/ops/` in the repo) comes
+through the normal issue-and-PR route when the definition is agreed —
+implementations later.
+
+## 13. Open items — to be worked on later
+
+- **Agentic FinOps ways** — none named yet. Contents proposed by the
+  survey (§9); definition comes after Building lands.
+- **Agentic SecOps ways** — none named yet. Contents proposed by the
+  survey (§9); definition comes after Building lands.
+- **AgentOps ways** — none named yet. Candidates (not identified ways):
+  agent-run observability, agent evaluation, agent incident handling.
+- **One-Way Verifying / Releasing / Fixing** — identified (§11.4); each gets
+  its SupraWay definition (seven fields) after Building's enforcement
+  lands.
+- **One-Way Deciding / Measuring as platform-shared** — proposed (§11.4);
+  Ceos's call.
+- **"Agentic BizOps"** — exact phrase unattested; confirm whether to coin
+  it or use "Agentic Business Operations".
+- **Register custodian + reviewer rule** for register changes.
+- **F1 target** (7 days per slice) — confirm or adjust.
+- **Announcement timing** in #agentic-org when the process lands.
+- **Family set** — does Agentic DevOps / Agentic FinOps / Agentic SecOps /
+  AgentOps stand as the family set? Any other family to name now?
+- **Survey open questions** — licensed framework texts (check before
+  citing clause numbers formally); ITIL 5 practice list; CCM v4.1 vs
+  v4.0 counts; CMMI view-dependent practice lists.
+
+## 14. Sources and links
+
+This doc links; it does not embed fragments. Repo paths are relative to
+the cfagent repo root; workspace paths are relative to `~/workspace/`.
+Paths named as workspace paths live in the workspace until they land in
+the repo through the normal issue-and-PR route — they are named here, not
+hyperlinked, because a hyperlink to a file that is not in the repo would
+not resolve.
+
+- This doc is the SupraWay catalogue (#7013) — the one home for the ways
+  of working. Capability names: `docs/supra/supralab.md` §2. One ledger:
+  SupraRec (`docs/supra/suprarec.md`). Engine: SupraFlo. Scheduler:
+  SupraTik.
+- Architecture: `docs/architecture/enterprise/ADD.md` (15-factor, AOP,
+  OTEL, PortThink reasoning-only, D1). Delivery: `docs/agents/gitops.md`
+  §22. Standards: `docs/architecture/code/` + `standards.md` (GoF,
+  SOLID, GRASP, 15-factor, AOP, OTEL).
+- Platforms and gaps: `docs/agentic-org/platforms.md` (investment
+  platform: CIO row). Target architecture:
+  `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
+- Governance gaps: `docs/agents/governance-v2.md` (frameworks invoked ad
+  hoc; G3/G5/G6 open). Tech stack: `docs/technology/` (libraries first).
+- Framework survey: page "Framework Process Taxonomy — Findings"
+  (artifact `framework-process-taxonomy-findings`, kept under the One-Way
+  program goal); full report at
+  `~/workspace/research_notes/framework-process-taxonomy-agentic-famil-20261202-0408/report.md`;
+  repo home when it lands: `docs/architecture/survey/`.
+- Seed audit: `~/workspace/one-way-seed-audit-findings.md` (S1, #7049).
+- Merge-window protocol (Releasing fragment, created once, reused):
+  `~/workspace/docs/cfagent-merge-window-protocol.md`.
+- Placeholder families: workspace `docs/ops/` (30 files + index).
+- Programme ledger:
+  `~/workspace/docs/cfagent-one-way-program-ledger.md`;
+  tracking goal `goal_d87def5813b7`; epic #7048; S1 #7049.
+- SupraStack improvement plan (§8): #3695 completion ledger
+  `~/workspace/docs/cfagent-3695-completion-ledger.md`;
+  SupraWay numbering + SW-49 change pack
+  `~/workspace/docs/cfagent-supraway-numbering-and-conforming-surface.md`
+  (issue #7266, PR #7269).
+- Retired by this consolidation (marked retired, not deleted — each
+  carries a note pointing here):
+  `~/workspace/docs/agentic-ways-of-working.md` (the definition doc; its
+  content is now §§1–14 of this doc) and
+  `~/workspace/docs/cfagent-one-way-program.md` (the program record; its
+  content is now §11).
 
 ## Platform qualities, products, and features
 
@@ -663,6 +1205,7 @@ that reader's validation, not copied into this document as a second list.
 | Unify way (SW-47, PROPOSED) | One ledger, one registry, one config via SupraRec / SupraReg / SupraSet | the single SupraRec record, SupraReg identity, SupraSet definition |
 | Reside way (SW-48, PROPOSED) | R2 workflow residency by default; no DOs except agent code | the run record's residency field naming R2 |
 | Conforming-surface way (SW-49) | One shell, primitives only, token-only styling, every control named, unique URLs, step-up confirmation; verified by the §8 checklist | `consistent-ux-standards-and-patterns.md` §8, WCAG/template/#4825/rule-of-three/census/pin gates |
+| One-Way Building way (SW-50, PROPOSED) | One canonical implementation per slot; register + census test + gate; gitops §15 filed per change | `tests/one_way_register.json` (S2, not on main), this doc §11 |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
