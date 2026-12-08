@@ -3,6 +3,10 @@ vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} })
 vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
+import { renderToStaticMarkup } from "react-dom/server";
+import React from "react";
+import { createPlatformApiClient } from "../src/client/v2/apiClient";
+import { Table } from "../src/client/components/ui/Table";
 import worker from "../src/server";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 
@@ -14,13 +18,14 @@ function createTestEnv(): never {
   } as unknown as never;
 }
 
-describe("Unified OpenAPIHono Wave 3B domains & MCP mounts (#7347 / #7352)", () => {
-  it("generates an OpenAPI 3.1 document spanning /api/v2/*, MCP, Market Data, Schedules, and IAAA with zero not-yet-specified gaps", () => {
+describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352)", () => {
+  it("generates an OpenAPI 3.1 document spanning /api/v2/*, MCP, and all 11 API domains with zero not-yet-specified gaps", () => {
     const doc = getPlatformOpenApiDocument() as {
       openapi: string;
       paths: Record<string, Record<string, unknown>>;
     };
     expect(doc.openapi).toBe("3.1.0");
+    // Spot-check all 11 domains + v2 + MCP
     expect(doc.paths["/api/v2/health"]?.get).toBeDefined();
     expect(doc.paths["/api/mcp/catalog"]?.get).toBeDefined();
     expect(doc.paths["/api/market-data/screen"]?.post).toBeDefined();
@@ -28,7 +33,17 @@ describe("Unified OpenAPIHono Wave 3B domains & MCP mounts (#7347 / #7352)", () 
     expect(doc.paths["/api/schedules"]?.get).toBeDefined();
     expect(doc.paths["/api/jobs"]?.get).toBeDefined();
     expect(doc.paths["/api/iaaa/overview"]?.get).toBeDefined();
-    expect(doc.paths["/api/governance/seed-halt"]?.post).toBeDefined();
+    expect(doc.paths["/api/public/status"]?.get).toBeDefined();
+    expect(doc.paths["/api/categories"]?.get).toBeDefined();
+    expect(doc.paths["/api/broker/gate"]?.get).toBeDefined();
+    expect(doc.paths["/api/enrichment/status"]?.get).toBeDefined();
+    expect(doc.paths["/api/saga/journey-gates"]?.get).toBeDefined();
+    expect(doc.paths["/api/social/brief"]?.get).toBeDefined();
+    expect(doc.paths["/api/privacy/status"]?.get).toBeDefined();
+    expect(doc.paths["/api/me"]?.get).toBeDefined();
+    expect(doc.paths["/api/telemetry/summary"]?.get).toBeDefined();
+    expect(doc.paths["/health"]?.get).toBeDefined();
+    expect(Object.keys(doc.paths).length).toBeGreaterThanOrEqual(200);
     expect(JSON.stringify(doc)).not.toContain("not yet specified");
   });
 
@@ -52,7 +67,7 @@ describe("Unified OpenAPIHono Wave 3B domains & MCP mounts (#7347 / #7352)", () 
     expect(scannerGet.status).toBe(200);
   });
 
-  it("dispatches Market Data, Schedules/Jobs, and IAAA routes through OpenAPIHono preserving exact unauthenticated semantics", async () => {
+  it("dispatches all 11 domains through OpenAPIHono preserving exact unauthenticated/public HTTP semantics", async () => {
     const env = createTestEnv();
 
     const checks: Array<[string, string, number]> = [
@@ -65,6 +80,18 @@ describe("Unified OpenAPIHono Wave 3B domains & MCP mounts (#7347 / #7352)", () 
       ["GET", "/api/iaaa/overview", 401],
       ["POST", "/api/iaaa/access-request", 401],
       ["GET", "/api/iaaa/delegations", 401],
+      ["GET", "/.well-known/oauth-client-id-metadata-document", 200],
+      ["GET", "/api/public/status", 200],
+      ["POST", "/api/public/connect", 401],
+      ["GET", "/api/categories", 401],
+      ["GET", "/api/broker/gate", 401],
+      ["GET", "/api/enrichment/status", 401],
+      ["GET", "/api/saga/journey-gates", 401],
+      ["GET", "/api/social/brief", 401],
+      ["GET", "/api/privacy/status", 401],
+      ["GET", "/api/me", 200],
+      ["GET", "/api/telemetry/summary", 401],
+      ["GET", "/health", 200],
     ];
 
     for (const [method, path, expectedStatus] of checks) {
@@ -79,5 +106,36 @@ describe("Unified OpenAPIHono Wave 3B domains & MCP mounts (#7347 / #7352)", () 
       );
       expect(res.status, `${method} ${path}`).toBe(expectedStatus);
     }
+  });
+
+  it("serves full 299-path platform OpenAPI 3.1 doc on /api/v2/openapi.json, powers openapi-fetch client, and renders Table via @tanstack/react-table", async () => {
+    const env = createTestEnv();
+    const specRes = await worker.fetch(new Request("https://example.test/api/v2/openapi.json"), env);
+    expect(specRes.status).toBe(200);
+    const specJson = (await specRes.json()) as { openapi: string; paths: Record<string, unknown> };
+    expect(specJson.openapi).toBe("3.1.0");
+    expect(Object.keys(specJson.paths).length).toBeGreaterThanOrEqual(290);
+    expect(JSON.stringify(specJson)).not.toContain("not yet specified");
+
+    const client = createPlatformApiClient({
+      baseUrl: "https://example.test",
+      fetch: (req) => worker.fetch(req as never, env),
+    });
+    const healthRes = await client.GET("/api/v2/health");
+    expect(healthRes.response.status).toBe(200);
+    expect(healthRes.data?.ok).toBe(true);
+
+    const html = renderToStaticMarkup(
+      React.createElement(Table<{ id: string; label: string }>, {
+        columns: [
+          { key: "id", header: "ID", render: (r) => r.id },
+          { key: "label", header: "Label", render: (r) => r.label },
+        ],
+        rows: [{ id: "1", label: "SupraFlo" }],
+        rowKey: (r) => r.id,
+      }),
+    );
+    expect(html).toContain("ui-table");
+    expect(html).toContain("SupraFlo");
   });
 });

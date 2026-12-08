@@ -1,4 +1,9 @@
 /**
+ * @deprecated Superseded by `src/api/v2/platformApp.ts` (`getPlatformOpenApiDocument()`,
+ * #7347 / #7352 Wave 3C), which generates the full OpenAPI 3.1 schema surface across
+ * all 11 API domains and `/api/v2/*` directly from `@hono/zod-openapi` routes with zero
+ * `"not yet specified"` gaps. Retained temporarily as a compatibility bridge for `/openapi.json`.
+ *
  * OpenAPI spec (issue #1024 Phase 1 — no framework change; Scalar docs
  * since #6801, Swagger retired).
  *

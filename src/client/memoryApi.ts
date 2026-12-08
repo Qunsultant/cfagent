@@ -1,7 +1,7 @@
 /**
- * Issue #164: client API for the VectorMemory browser.
+ * Issue #164 / #7352 Wave 3C: typed `openapi-fetch` client for VectorMemory browser.
  */
-import { csrfHeaders } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface MemoryChunk {
   summary: string;
@@ -14,16 +14,17 @@ export async function searchMemory(
   query: string,
   opts: { topK?: number; operationFilter?: string } = {}
 ): Promise<{ chunks: MemoryChunk[] }> {
-  const response = await globalThis.fetch("/api/memory/search", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...csrfHeaders() },
-    body: JSON.stringify({
+  const { data, error } = await platformApiClient.POST("/api/memory/search", {
+    body: {
       query,
       topK: opts.topK ?? 10,
       operationFilter: opts.operationFilter,
-    }),
+    },
   });
-  const data = (await response.json()) as { chunks?: MemoryChunk[]; error?: string };
-  if (!response.ok) throw new Error(data.error || "Memory search failed.");
-  return { chunks: data.chunks || [] };
+  const rec = (data ?? {}) as { chunks?: MemoryChunk[]; error?: string };
+  if (error || !data) {
+    const errRec = (error ?? rec) as { error?: string } | undefined;
+    throw new Error(errRec?.error || "Memory search failed.");
+  }
+  return { chunks: rec.chunks || [] };
 }

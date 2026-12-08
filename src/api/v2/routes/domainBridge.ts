@@ -14,6 +14,8 @@ export type DomainHonoEnv = {
   Bindings: Env;
   Variables: {
     rawSnapshot?: Request;
+    domainHandler?: DomainHandlerFn;
+    inHandler?: boolean;
   };
 };
 
@@ -52,6 +54,12 @@ export function createDomainOpenApiApp(): OpenAPIHono<DomainHonoEnv> {
   });
 
   app.onError((err, c) => {
+    // If @hono/zod-openapi rejected a malformed body before the matched handler
+    // ran, delegate to the bridged handler with rawSnapshot so legacy 400/401 semantics hold.
+    const matchedHandler = c.get("domainHandler");
+    if (matchedHandler && !c.get("inHandler")) {
+      return invokeDomainHandler(c, matchedHandler);
+    }
     const msg = err instanceof Error ? err.message : String(err);
     return c.json({ error: msg }, 500);
   });
@@ -78,6 +86,7 @@ export async function invokeDomainHandler(
   c: Context<DomainHonoEnv>,
   handler: DomainHandlerFn,
 ): Promise<Response> {
+  c.set("inHandler", true);
   const waiter = (p: Promise<unknown>) => {
     try {
       c.executionCtx.waitUntil(p);
@@ -165,6 +174,14 @@ export function registerBridgedDomainRoute(
         content: { "application/json": { schema: GenericErrorSchema } },
       },
     },
+  });
+
+  const honoPath = spec.path.replace(/\{([^}]+)\}/g, ":$1");
+  app.use(honoPath, async (c, next) => {
+    if (c.req.method.toUpperCase() === spec.method.toUpperCase()) {
+      c.set("domainHandler", spec.handler);
+    }
+    return next();
   });
 
   app.openapi(routeDef as never, (async (c: Context<DomainHonoEnv>) => {

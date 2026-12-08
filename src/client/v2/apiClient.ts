@@ -4,6 +4,8 @@
  */
 import createClient from "openapi-fetch";
 import type { z } from "zod";
+import type { paths as GeneratedPlatformPaths } from "../../../generated/openapi/platformV2";
+import { csrfHeaders } from "../apiFetch";
 import type {
   V2ErrorSchema,
   V2GetJobResponseSchema,
@@ -110,6 +112,94 @@ export interface V2OpenApiPaths {
   };
 }
 
+export type { GeneratedPlatformPaths };
+
+const RELATIVE_URL_SYM = Symbol("openapi.relativeUrl");
+const RAW_INIT_SYM = Symbol("openapi.rawInit");
+
+type TaggedRequest = Request & {
+  [RELATIVE_URL_SYM]?: string;
+  [RAW_INIT_SYM]?: RequestInit;
+};
+
+function createRelativeAwareRequestCtor(): typeof globalThis.Request {
+  const NativeRequest = globalThis.Request;
+  const Wrapper = function RelativeAwareRequest(input: RequestInfo | URL, init?: RequestInit) {
+    if (typeof input === "string" && input.startsWith("/")) {
+      try {
+        return new NativeRequest(input, init);
+      } catch {
+        const origin =
+          typeof window !== "undefined" &&
+          window.location?.origin &&
+          window.location.origin !== "null"
+            ? window.location.origin
+            : "http://localhost";
+        const req = new NativeRequest(`${origin}${input}`, init) as TaggedRequest;
+        req[RELATIVE_URL_SYM] = input;
+        req[RAW_INIT_SYM] = init;
+        return req;
+      }
+    }
+    return new NativeRequest(input, init);
+  };
+  return Wrapper as unknown as typeof globalThis.Request;
+}
+
+const RelativeAwareRequest = createRelativeAwareRequestCtor();
+
+/** Create a typed `openapi-fetch` client spanning ALL platform OpenAPI 3.1 paths with CSRF protection. */
+export function createPlatformApiClient(options: {
+  baseUrl?: string;
+  fetch?: typeof globalThis.fetch;
+  headers?: Record<string, string>;
+} = {}) {
+  const customFetch: typeof globalThis.fetch = async (input, init) => {
+    const req = (input instanceof Request ? input : new RelativeAwareRequest(input, init)) as TaggedRequest;
+    const method = req.method.toUpperCase();
+    const extraCsrf = method === "GET" || method === "HEAD" ? {} : csrfHeaders();
+    const mergedHeaders = new Headers(req.headers);
+    for (const [k, v] of Object.entries(extraCsrf)) {
+      if (!mergedHeaders.has(k)) mergedHeaders.set(k, v);
+    }
+    const baseFetch = options.fetch ?? globalThis.fetch;
+    const relUrl = req[RELATIVE_URL_SYM];
+    const response = relUrl
+      ? await baseFetch(relUrl, {
+          ...(req[RAW_INIT_SYM] ?? init ?? {}),
+          method: req.method,
+          headers: mergedHeaders,
+        })
+      : await baseFetch(new globalThis.Request(req, { headers: mergedHeaders }));
+
+    // Minimal fetch mocks in unit tests (e.g. okJson) omit .headers / .text(); openapi-fetch reads both.
+    if (response && (!response.headers || typeof response.text !== "function")) {
+      const normalizedHeaders = response.headers ?? new Headers({ "content-type": "application/json" });
+      const textFn =
+        typeof response.text === "function"
+          ? response.text.bind(response)
+          : async () => JSON.stringify(await response.json());
+      const proto = Object.getPrototypeOf(response) ?? Object.prototype;
+      const wrapped: Response = Object.assign(Object.create(proto), response, {
+        headers: normalizedHeaders,
+        text: textFn,
+        clone: typeof response.clone === "function" ? response.clone.bind(response) : () => wrapped,
+      });
+      return wrapped;
+    }
+    return response;
+  };
+
+  return createClient<GeneratedPlatformPaths>({
+    baseUrl: options.baseUrl ?? "",
+    Request: RelativeAwareRequest,
+    fetch: customFetch,
+    ...(options.headers ? { headers: options.headers } : {}),
+  });
+}
+
+export const platformApiClient = createPlatformApiClient();
+
 /** Create a typed `openapi-fetch` client for `/api/v2/*`. */
 export function createV2ApiClient(options: {
   baseUrl?: string;
@@ -118,6 +208,7 @@ export function createV2ApiClient(options: {
 } = {}) {
   return createClient<V2OpenApiPaths>({
     baseUrl: options.baseUrl ?? "",
+    Request: RelativeAwareRequest,
     ...(options.fetch ? { fetch: options.fetch } : {}),
     ...(options.headers ? { headers: options.headers } : {}),
   });
