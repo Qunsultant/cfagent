@@ -1158,6 +1158,22 @@ function measure(): Map<string, number> {
  * 1597/12804 — the header's last recorded 1461/11692 (#7056) is
  * stale by 136 rows / 1112 lines of un-noted drift since, the same
  * class the #6528 note records.) Totals move 1597/12804 -> 1604/12846.
+ * Baseline update (#7388 slice 1, 2026-12-08): the saga/auth/social
+ * bridged routes gain strict per-field Zod schemas, and the schema
+ * names carry the provider the routes serve — the E*TRADE OAuth
+ * schemas live in the shared domain-schemas module and are wired
+ * into the auth & public route module, dispositioned INTEGRATION
+ * (naming the provider is the routes' and schemas' job; the
+ * schemas document the provider's own OAuth/status/diagnostics
+ * responses, and neutralizing them would falsify the contract).
+ * 1 new row (domainSchemas.ts/etrade 14) and 2 raises
+ * (authPublicRoutes.ts/etrade 8->19 — the ETrade* schema imports
+ * and per-route wiring; deprecations.md/etrade 4->5 — the slice-1
+ * ledger entry names the ETrade replacement schema).
+ * (Counted totals before this update are 1614/12877 — the header's
+ * last recorded 1604/12846 (#7221) is stale by 10 rows / 31 lines of
+ * un-noted drift since, the same class the #6528 note records.)
+ * Totals move 1614/12877 -> 1615/12903.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -2974,7 +2990,10 @@ const BASELINE: Array<[string, string, number]> = [
   // in #4802/#4813/#5024. (The broker-naming sweep #5236 renames the panel
   // to TradeHub, which shrinks this row to 0 in its own slice.)
   // #5236: +3 for the ETradeDynamicMenu.deprecated.tsx ledger entry.
-  ["docs/architecture/transition/deprecations.md", "etrade", 4],
+  // #7388 slice 1 INTEGRATION: +1 for the GenericDomain deprecation ledger
+  // entry, which names the replacement schema (ETradeAuthStatusResponseSchema)
+  // — the provenance a reader needs to trace the deprecation.
+  ["docs/architecture/transition/deprecations.md", "etrade", 5],
   // #5404 INTEGRATION (tech-stack inventory, 5 rows / 5 matching lines):
   // docs/technology/tech-stack.md names the providers its data-provider
   // adapters integrate (E*TRADE live, Alpaca live, Yahoo delayed, Nasdaq
@@ -3305,7 +3324,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/researchDelivery.ts", "etrade", 4],
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
   // (`/auth/etrade/*`, `/api/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
-  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 8],
+  // #7388 slice 1: the strict per-field ETrade* schemas wire into this module (8->19).
+  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 19],
+  // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
+  // provider its E*TRADE OAuth/status/diagnostics schemas document.
+  ["src/api/v2/domainSchemas.ts", "etrade", 14],
   // #7353 INTEGRATION: the restored Stock Market Screen schedule row
   // re-creates the DO-era definition (Alpaca paper) through the
   // migration path that owns seeded schedules; the snapshot is the
