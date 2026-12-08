@@ -10084,7 +10084,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        token: string;
+                        token?: string;
                     } & {
                         [key: string]: unknown;
                     };
@@ -10997,7 +10997,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        verifier: string;
+                        verifier?: string;
                         requestToken?: string;
                         requestTokenSecret?: string;
                     } & {
@@ -26197,13 +26197,13 @@ export interface paths {
                     "application/json": {
                         sagaId?: string;
                         runRequestId?: string;
-                        screenerCommand: {
+                        screenerCommand?: {
                             jobId: string;
                             userLogin: string;
                         } & {
                             [key: string]: unknown;
                         };
-                        tradeIntent: {
+                        tradeIntent?: {
                             /** @enum {string} */
                             kind: "stock" | "options";
                             symbol: string;
@@ -26227,7 +26227,7 @@ export interface paths {
                         } & {
                             [key: string]: unknown;
                         };
-                        email: string;
+                        email?: string;
                         /** @enum {string} */
                         family?: "goal";
                         /** @enum {string} */
@@ -26482,7 +26482,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        text: string;
+                        text?: string;
                         date?: string;
                     } & {
                         [key: string]: unknown;
@@ -26627,11 +26627,11 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        date: string;
+                        date?: string;
                         /** @enum {string} */
-                        channel: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                        channel?: "threads" | "x" | "facebook" | "instagram" | "linkedin";
                         /** @enum {string} */
-                        action: "approve" | "reject";
+                        action?: "approve" | "reject";
                     } & {
                         [key: string]: unknown;
                     };
@@ -27554,8 +27554,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        query: string;
-                        timestamp: string;
+                        query?: string;
+                        timestamp?: string;
                         emailTo?: string;
                         userId?: unknown;
                     };
@@ -27662,8 +27662,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        query: string;
-                        timestamp: string;
+                        query?: string;
+                        timestamp?: string;
                         emailTo?: string;
                         userId?: unknown;
                     };
@@ -27770,8 +27770,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        query: string;
-                        timestamp: string;
+                        query?: string;
+                        timestamp?: string;
                         emailTo?: string;
                         userId?: unknown;
                     };
