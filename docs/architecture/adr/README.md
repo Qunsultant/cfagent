@@ -58,6 +58,10 @@ PR.
 | [0039](data/0039-one-identity-resolution-path.md) | One identity-resolution path: the verified session is the authoritative caller identity (#6238 + #6259) | Accepted |
 | [0040](data/0040-d1-system-of-record.md) | D1 as the system of record for durable application data; Durable Objects retained as agent runtime only (#6593) | Accepted; definitions part superseded by [0041](data/0041-catalog-definitions-json-files-first.md) |
 | [0041](data/0041-catalog-definitions-json-files-first.md) | Catalog definitions as JSON files first; D1 keeps the versions (#6593, #6604) | Accepted |
+| [0042](0042-supratik-one-scheduler.md) | One scheduler: consolidate scheduled implementations and schedule surfaces into one scheduler and one surface family (#3121) | Accepted |
+| [0043](0043-portable-core-wasm-target.md) | Portable core, thin platform shell, WASM as a target | Accepted |
+| [0044](data/0044-d1-authoritative-deterministic-work.md) | D1 authoritative for deterministic work; no DO-to-D1 migration or backfill (#7378) | Accepted |
+| [0045](data/0045-metering-is-a-real-gate.md) | Metering is a real gate: pay-per-use and/or subscription; no payment means no usage (#7378) | Accepted |
 
 **Note on ADR 0004:** the number 0004 was assigned twice — to the UX token
 architecture decision and to the screener decoupling decision. Both records
