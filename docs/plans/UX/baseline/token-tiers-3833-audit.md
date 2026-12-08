@@ -135,3 +135,13 @@ update in the same PR fails.
   standardization). The tier gate does not claim it.
 - **The utilities slice has no issue number.** The margins ratchet's
   proposal field names the slice; filing it is main-chat work.
+
+## 7. Baseline bumps (each names its reason)
+
+- **#7320 S1 — the one content inset (2026-12-07).** Two tokens added,
+  both `other`-tier sizing tokens: `--content-inset` (`tokens.css`,
+  `var(--space-4)`, owned by the shell layer — every page's text sits
+  at exactly this edge) and `--shell-inset` (`primitives.css`, set to
+  `0` by `.ui-page-frame` so a shell hosted inside the frame adds no
+  second inset; the inset applies exactly once). Inventory:
+  `tokens.css:other` 73 → 74, `primitives.css:other` 0 → 1.

@@ -209,6 +209,7 @@ export function PlatformAdminPage({
           defaultViewLabel={PLATFORM_ADMIN_TABS.find((t) => t.id === active)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       <TabPanel idBase="platform-admin" tabId="ads" active={active === "ads"}>
         <Card>
@@ -282,6 +283,7 @@ export function PlatformAdminPage({
         </Card>
       </TabPanel>
 
+      </>)}
     </PageShell>
   );
 }

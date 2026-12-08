@@ -86,6 +86,7 @@ export function WorkflowCatalogPage() {
           defaultViewLabel={WORKFLOW_CATALOG_VIEW_LABELS[view]}
         />
       )}
+      {unknownView === null && (<>
 
       <TabPanel idBase="workflow-catalog" tabId="workflows" active={view === "workflows"}>
         <PageSection
@@ -104,6 +105,7 @@ export function WorkflowCatalogPage() {
           <WorkflowDefinitionFlow />
         </PageSection>
       </TabPanel>
+      </>)}
     </PageTemplate>
   );
 }

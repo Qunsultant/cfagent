@@ -80,6 +80,7 @@ export function MarketingHubHome({ adsProps, referralsProps }: MarketingHubHomeP
           defaultViewLabel={MARKETING_HUB_VIEW_LABELS[activeTab]}
         />
       )}
+      {unknownView === null && (<>
 
       {visitedTabs.has("referrals") && (
         <TabPanel
@@ -119,6 +120,7 @@ export function MarketingHubHome({ adsProps, referralsProps }: MarketingHubHomeP
           </PageChromeContext.Provider>
         </TabPanel>
       )}
+      </>)}
     </PageShell>
   );
 }

@@ -1146,6 +1146,7 @@ export function AutopilotControlCenter({
           defaultViewLabel={AUTOPILOT_SUB_TABS.find((t) => t.id === activeView)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       <TabPanel idBase="autopilot-sections" tabId="performance" active={activeView === "performance"}>
       {/* Strategy performance — #4407: no live equity-history source
@@ -1931,6 +1932,7 @@ export function AutopilotControlCenter({
             </Flex>
                   </Modal>
       )}
+      </>)}
     </PageTemplate>
   );
 }

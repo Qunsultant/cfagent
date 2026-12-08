@@ -201,6 +201,7 @@ export function AuditVaultPage({ isBusy = false, onAsk }: AuditVaultPageProps) {
           defaultViewLabel={AUDIT_VAULT_VIEW_LABELS[view]}
         />
       )}
+      {unknownView === null && (<>
 
       <TabPanel idBase="audit-vault" tabId="audit" active={view === "audit"}>
         <PageSection
@@ -440,6 +441,7 @@ export function AuditVaultPage({ isBusy = false, onAsk }: AuditVaultPageProps) {
           </Button>
         </>
       </Modal>
+      </>)}
     </PageTemplate>
   );
 }

@@ -204,6 +204,7 @@ export function SearchHub() {
           defaultViewLabel={tabs.find((t) => t.id === hubTab)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       {SEARCH_HUB_TABS.map(
         (tab) =>
@@ -220,6 +221,7 @@ export function SearchHub() {
             </div>
           )
       )}
+      </>)}
     </PageSection>
     </PageShell>
   );

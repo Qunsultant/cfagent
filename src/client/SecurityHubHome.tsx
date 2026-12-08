@@ -123,6 +123,7 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
           defaultViewLabel={SECURITY_HUB_VIEW_LABELS[deepLink.view]}
         />
       )}
+      {deepLink.unknownView === null && (<>
 
       <TabPanel idBase="security-hub" tabId="iaaa-admin" active={deepLink.view === "iaaa-admin"}>
         <Card>
@@ -196,6 +197,7 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
           <PolicyProposalsPanel />
         </Card>
       </TabPanel>
+      </>)}
       </PageSection>
     </PageTemplate>
   );

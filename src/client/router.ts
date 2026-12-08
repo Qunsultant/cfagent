@@ -81,10 +81,14 @@ export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly string[]>> = {
   // bookmarked ?iaaaTab=members landed on the default tab instead.
   iaaaTab: ["security-hub"],
   iaaaSection: ["security-hub"],
-  // Issue #3978: the data-providers inner tabs (`providerTab`) live on
-  // platform-admin, so the param survives navigation to it and drops
-  // on the way out, like every other page-owned param (#3238).
-  providerTab: ["platform-admin"],
+  // #7320 S1 — the data-providers panel lives under data-hub now
+  // (DataHubHome, view data-providers; the platform-admin address
+  // redirects there per dataHubView.ts), so its inner-tab param is
+  // owned by data-hub. It was owned by ["platform-admin"]: every
+  // navigateToTab("data-hub", …) dropped it, so a bookmarked
+  // ?providerTab=etrade landed on Overview instead — the same shape
+  // as the #6164 iaaaTab move above.
+  providerTab: ["data-hub"],
   run: ["workflow-runs", "schedules"],
   q: ["workflow-runs"],
   screenerTab: ["options", "stock-hub"],

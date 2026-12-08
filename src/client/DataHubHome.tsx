@@ -86,6 +86,7 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
           defaultViewLabel={DATA_HUB_VIEW_LABELS[deepLink.view]}
         />
       )}
+      {deepLink.unknownView === null && (<>
 
       <TabPanel idBase="data-hub" tabId="data-providers" active={deepLink.view === "data-providers"}>
         <Card>
@@ -131,6 +132,7 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
           <QuotaPolicyPanel />
         </Card>
       </TabPanel>
+      </>)}
       </PageSection>
     </PageTemplate>
   );

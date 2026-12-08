@@ -322,6 +322,7 @@ export function OptionsHub({
           defaultViewLabel={OPTIONS_HUB_TAB_ITEMS.find((t) => t.id === hubTab)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       {visitedTabs.has("strategy-scanner") && (
         <TabPanel
@@ -408,6 +409,7 @@ export function OptionsHub({
           />
         </TabPanel>
       )}
+      </>)}
     </PageTemplate>
   );
 }

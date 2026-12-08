@@ -322,10 +322,12 @@ describe("autopilot sections as sub-tabs (#4409)", () => {
     },
   );
 
-  it("an unknown view falls back to the Performance panel", async () => {
+  it("an unknown view renders only the unknown-view notice, never the Performance panel", async () => {
     await mountAutopilot("?tab=autopilot&view=not-a-section");
     expect(tabByLabel("Performance")?.getAttribute("aria-selected")).toBe("true");
-    expect(container.textContent).toContain("Strategy Equity vs S&P 500 Benchmark");
+    expect(container.textContent).toContain("Unknown view");
+    expect(container.textContent).not.toContain("Strategy Equity vs S&P 500 Benchmark");
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(0);
   });
 
   it("clicking a tab updates the URL and switches the panel", async () => {

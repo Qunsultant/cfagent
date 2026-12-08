@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -344,9 +344,21 @@ describe("token governance (#1337)", () => {
       // submodule import (./components/ui/Button): the barrel is the
       // repo's dominant idiom (29 barrel vs 0 submodule imports), so
       // requiring the trailing slash false-positived on it.
+      // A file inside components/ spells the same directory
+      // relatively (./ui/Button): resolve relative specifiers
+      // against the importing file and accept when the target is the
+      // primitives directory — the spelling differs, the import does
+      // not.
+      const uiDir = join(CLIENT_DIR, "components", "ui");
       const usesPrimitive =
         /from\s+["'][^"']*components\/ui(\/|["'])/.test(text) ||
-        /import\s+["'][^"']*components\/ui(\/|["'])/.test(text);
+        /import\s+["'][^"']*components\/ui(\/|["'])/.test(text) ||
+        [...text.matchAll(/from\s+["']([^"']+)["']/g)].some((m) => {
+          const spec = m[1];
+          if (!spec.startsWith(".")) return false;
+          const resolved = resolve(dirname(file), spec);
+          return resolved === uiDir || resolved.startsWith(uiDir + sep);
+        });
       if (usesPrimitive) continue;
       const exemption = exempted.get(rel);
       if (exemption?.reason) continue;

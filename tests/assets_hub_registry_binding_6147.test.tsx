@@ -64,7 +64,7 @@ describe("#6248 — Assets Hub registry + binding tabs removed (were #6147 S2)",
     expect(isValidScreenerTab(undefined)).toBe(false);
   });
 
-  it("deep-links ?view=binding fall back to the default forex tab (no binding panel)", async () => {
+  it("deep-links ?view=binding select the Forex tab and render the unknown-view notice (no binding panel)", async () => {
     window.history.replaceState(null, "", "/screeners?view=binding");
 
     await act(async () => {
@@ -75,6 +75,8 @@ describe("#6248 — Assets Hub registry + binding tabs removed (were #6147 S2)",
     expect(activeTab).not.toBeNull();
     expect(activeTab?.textContent).toContain("Forex");
 
+    expect(container?.textContent).toContain("Unknown view");
+    expect(container?.querySelector('[role="tabpanel"]')).toBeNull();
     expect(container?.querySelector("#screener-tabpanel-registry")).toBeNull();
     expect(container?.querySelector("#screener-tabpanel-binding")).toBeNull();
     expect(container?.textContent).not.toContain("Account & Asset-Class Binding");
@@ -101,7 +103,7 @@ describe("#6248 — Assets Hub registry + binding tabs removed (were #6147 S2)",
     expect(container?.querySelector("#screener-tabpanel-bonds")?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("composition: one tablist, four tabs, exactly one visible tabpanel", async () => {
+  it("composition: one tablist, four tabs, zero tabpanels for an unknown view (notice-instead)", async () => {
     window.history.replaceState(null, "", "/screeners?view=binding");
 
     await act(async () => {
@@ -110,9 +112,8 @@ describe("#6248 — Assets Hub registry + binding tabs removed (were #6147 S2)",
 
     expect(container?.querySelectorAll('[role="tablist"]').length).toBe(1);
     expect(container?.querySelectorAll(".capability-tab-btn").length).toBe(4);
-    const panels = Array.from(container?.querySelectorAll('[role="tabpanel"]') || []);
-    expect(panels.filter((p) => !p.hasAttribute("hidden")).length).toBe(1);
-    expect(panels.find((p) => !p.hasAttribute("hidden"))?.id).toBe("screener-tabpanel-forex");
+    expect(container?.querySelectorAll('[role="tabpanel"]').length).toBe(0);
+    expect(container?.textContent).toContain("Unknown view");
   });
 
   it("#4681: the hub still activates on the forex views; registry/binding sub-items are gone", () => {

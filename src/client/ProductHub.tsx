@@ -235,6 +235,7 @@ export function ProductHub() {
           defaultViewLabel={PRODUCT_HUB_TAB_OPTIONS.find((t) => t.id === activeTab)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       {visitedTabs.has("products") && (
         <TabPanel
@@ -315,6 +316,7 @@ export function ProductHub() {
           </ErrorBoundary>
         </TabPanel>
       )}
+      </>)}
       </PageChromeContext.Provider>
     </PageTemplate>
   );

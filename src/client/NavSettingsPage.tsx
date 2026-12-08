@@ -159,6 +159,7 @@ export function NavSettingsPage({
             defaultViewLabel={NAV_SETTINGS_VIEW_LABELS[deepLink.view]}
           />
         )}
+        {deepLink.unknownView === null && (<>
 
         <TabPanel
           idBase="nav-settings"
@@ -302,6 +303,7 @@ export function NavSettingsPage({
             })}
           </PageSection>
         </TabPanel>
+        </>)}
       </PageSection>
     </PageTemplate>
   );

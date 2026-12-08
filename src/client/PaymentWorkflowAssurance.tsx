@@ -1071,6 +1071,7 @@ export function PaymentWorkflowAssurance({ userLogin }: { userLogin?: string }) 
             defaultViewLabel={ASSURANCE_TABS.find((t) => t.id === activeTab)?.label}
           />
         )}
+        {unknownView === null && (<>
 
         <TabPanel idBase="payment-assurance" tabId="simulation" active={activeTab === "simulation"} retain>
           <PageSection title="What this page is (and is not)">
@@ -1256,6 +1257,7 @@ export function PaymentWorkflowAssurance({ userLogin }: { userLogin?: string }) 
         <TabPanel idBase="payment-assurance" tabId="operators" active={activeTab === "operators"} retain>
           <StoreOperatorsPanel />
         </TabPanel>
+        </>)}
       </PageShell>
     </div>
   );

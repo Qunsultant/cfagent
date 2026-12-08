@@ -201,9 +201,10 @@ describe("DataProvidersPanel tabs (issue #3978)", () => {
     const link = container.querySelector("a.ui-link") as HTMLAnchorElement | null;
     expect(link).not.toBeNull();
     expect(link?.textContent).toBe("E*TRADE");
-    expect(link?.getAttribute("href")).toBe(
-      "/?tab=platform-admin&view=data-providers&providerTab=etrade",
-    );
+    // #7320 S1: the panel lives under data-hub (DataHubHome, view
+    // data-providers, the default) — the link names the registry
+    // address, not the retired platform-admin address.
+    expect(link?.getAttribute("href")).toBe("?tab=data-hub&providerTab=etrade");
 
     await act(async () => {
       link!.click();
