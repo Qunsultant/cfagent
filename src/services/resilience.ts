@@ -16,7 +16,7 @@
  * assert the schedule without waiting.
  */
 
-import { DelegateBackoff, handleWhen, retry, type IRetryBackoffContext } from "cockatiel";
+import { DelegateBackoff, handleWhen, retry } from "cockatiel";
 import type { RetryPolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -164,7 +164,7 @@ export async function withRetry<T>(
       handleWhen((err) => (opts.shouldRetry ? opts.shouldRetry(err) : true)),
       {
         maxAttempts: Math.max(0, maxAttempts - 1),
-        backoff: new DelegateBackoff((ctx: IRetryBackoffContext<unknown>) => {
+        backoff: new DelegateBackoff((ctx: { attempt: number; result: { error?: unknown; value?: unknown } }) => {
           const err = "error" in ctx.result ? ctx.result.error : ctx.result.value;
           return retryAfterMsForError(err) ?? computeBackoffDelayMs(policy, ctx.attempt);
         }),
