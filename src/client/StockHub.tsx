@@ -1103,6 +1103,7 @@ export function StockHub({
           defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       {/* Tabbed Browsing Panels — reference multi-tab state retention:
           Panels mount on first visit and stay preserved in the DOM with role="tabpanel",
@@ -1798,6 +1799,7 @@ export function StockHub({
       <p className="ui-footnote">
         Provider adapters declare the instrument classes and screening endpoint they support. Add a broker, market-data API, or MCP connector by registering its capabilities and mapping its response to the common result table; unsupported instrument classes are not silently routed to an unrelated feed.
       </p>
+      </>)}
     </PageSection>
   );
 }

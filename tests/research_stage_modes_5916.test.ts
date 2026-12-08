@@ -55,6 +55,13 @@ describe("5916-P02 an override lands on exactly one stage", () => {
       pacing: "stream",
     });
   });
+
+  it("exposes durability as an explicit per-stage axis", () => {
+    const children = build({ analyze: { durability: "durable" } }).root.children ?? [];
+    expect(children.find((c) => c.kind === "analyze")!.executionMode).toEqual({
+      durability: "durable",
+    });
+  });
 });
 
 describe("5916-P03 config refusals are named", () => {
@@ -68,6 +75,12 @@ describe("5916-P03 config refusals are named", () => {
     expect(() =>
       resolveResearchStageModes({ RESEARCH_STAGE_MODES: '{"analyze":{"delivry":"sync"}}' }),
     ).toThrow(/Unknown execution-mode axis "delivry"/);
+  });
+
+  it("refuses ephemeral durability for research stages", () => {
+    expect(() =>
+      resolveResearchStageModes({ RESEARCH_STAGE_MODES: '{"analyze":{"durability":"in-memory"}}' }),
+    ).toThrow(/RESEARCH_STAGE_MODES\.analyze\.durability must be "durable"/);
   });
 
   it("refuses a non-string value and invalid JSON", () => {

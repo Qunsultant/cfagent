@@ -77,13 +77,18 @@ describe("router param scoping (#3238)", () => {
     expect(
       buildSearchWithTab("?tab=security-hub&iaaaSection=audit-events", "security-hub"),
     ).toBe("?tab=security-hub&iaaaSection=audit-events");
-    // Issue #3978: the data-providers inner tab param is owned by
-    // platform-admin — it survives navigation to the page and drops
-    // on the way out, like iaaaTab.
-    expect(buildSearchWithTab("?tab=platform-admin&providerTab=yahoo", "platform-admin")).toBe(
-      "?tab=platform-admin&providerTab=yahoo",
+    // #7320 S1: the data-providers panel lives under data-hub now
+    // (DataHubHome, view data-providers), so providerTab is owned by
+    // data-hub — it survives navigation to data-hub and drops on the
+    // way out, like iaaaTab (including the retired platform-admin
+    // address, which no longer owns it).
+    expect(buildSearchWithTab("?tab=data-hub&providerTab=yahoo", "data-hub")).toBe(
+      "?tab=data-hub&providerTab=yahoo",
     );
-    expect(buildSearchWithTab("?tab=platform-admin&providerTab=yahoo", "portfolio")).toBe(
+    expect(buildSearchWithTab("?tab=data-hub&providerTab=yahoo", "platform-admin")).toBe(
+      "?tab=platform-admin",
+    );
+    expect(buildSearchWithTab("?tab=data-hub&providerTab=yahoo", "portfolio")).toBe(
       "?tab=portfolio",
     );
     expect(buildSearchWithTab("?tab=checkout&checkoutTab=pay", "checkout")).toBe(

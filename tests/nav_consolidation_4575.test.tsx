@@ -25,7 +25,11 @@ import { WorkflowCatalogPage } from "../src/client/WorkflowCatalogPage";
 import { DEFAULT_LEFT_NAV_CONFIG, SUB_MENU_CONFIGS } from "../src/client/navConfig";
 import { PLATFORM_ADMIN_TABS } from "../src/client/PlatformAdminPage";
 import { DEFAULT_PLATFORM_ADMIN_CONFIG } from "../src/client/platformAdminConfig";
-import { DEEP_LINK_OVERRIDES, SURFACE_TAB_DEFS, SURFACE_TAB_CATALOG } from "../src/client/deepLinks";
+import {
+  SURFACE_TAB_DEFS,
+  SURFACE_TAB_CATALOG,
+  deepLinkForNavNode,
+} from "../src/client/deepLinks";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -89,11 +93,13 @@ describe("Workflows menu (#4575)", () => {
 // --------------------------------------------------------------------------
 describe("Workflow Catalog sub-tabs (#4575)", () => {
   it("publishes one deep link and one surface value per section", () => {
-    expect(DEEP_LINK_OVERRIDES["workflow-catalog:workflows"]).toEqual({
+    // #7320 S1: the links live on their registry nodes (subMenus `url`),
+    // not in the orphan table — resolve through the published function.
+    expect(deepLinkForNavNode("workflow-catalog", "workflows")).toEqual({
       tab: "workflow-catalog",
       view: "workflows",
     });
-    expect(DEEP_LINK_OVERRIDES["workflow-catalog:define"]).toEqual({
+    expect(deepLinkForNavNode("workflow-catalog", "define")).toEqual({
       tab: "workflow-catalog",
       view: "define",
     });
@@ -138,8 +144,10 @@ describe("Audit & Vault menu (#4575)", () => {
   });
 
   it("publishes a deep link and a surface value per view", () => {
-    expect(DEEP_LINK_OVERRIDES["audit-vault:audit"]).toEqual({ tab: "audit-vault", view: "audit" });
-    expect(DEEP_LINK_OVERRIDES["audit-vault:nlq"]).toEqual({ tab: "audit-vault", view: "nlq" });
+    // #7320 S1: the links live on their registry nodes (subMenus `url`),
+    // not in the orphan table — resolve through the published function.
+    expect(deepLinkForNavNode("audit-vault", "audit")).toEqual({ tab: "audit-vault", view: "audit" });
+    expect(deepLinkForNavNode("audit-vault", "nlq")).toEqual({ tab: "audit-vault", view: "nlq" });
     const surface = SURFACE_TAB_DEFS.find((s) => s.surface === "audit-vault");
     expect(surface?.values).toEqual(["audit", "nlq"]);
     expect(

@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import {
   ResearchConfigService,
   RESEARCH_CONFIG_DEFAULTS,
+  RESEARCH_CONFIG_SCHEMA,
   type ResearchSettingsStore,
 } from "../src/services/researchConfig";
 
@@ -32,6 +33,40 @@ describe("ResearchConfigService", () => {
   it("loads defaults from an empty store", () => {
     const svc = new ResearchConfigService(memStore());
     expect(svc.load()).toEqual(RESEARCH_CONFIG_DEFAULTS);
+  });
+
+  it("#6333 exposes persisted OODA controls in the existing settings schema", () => {
+    const keys = RESEARCH_CONFIG_SCHEMA.map((field) => field.key);
+    expect(keys).toEqual(expect.arrayContaining([
+      "assignmentRiskDte",
+      "dividendYield",
+      "maxChainsPerRun",
+      "oodaMaxIterations",
+    ]));
+  });
+
+  it("#6333 round-trips OODA controls through the existing settings store", () => {
+    const store = memStore();
+    const svc = new ResearchConfigService(store);
+    const { config, errors } = svc.save({
+      assignmentRiskDte: 5,
+      dividendYield: 0.015,
+      maxChainsPerRun: 8,
+      oodaMaxIterations: 24,
+    });
+    expect(errors).toEqual([]);
+    expect(config).toMatchObject({
+      assignmentRiskDte: 5,
+      dividendYield: 0.015,
+      maxChainsPerRun: 8,
+      oodaMaxIterations: 24,
+    });
+    expect(new ResearchConfigService(store).load()).toMatchObject({
+      assignmentRiskDte: 5,
+      dividendYield: 0.015,
+      maxChainsPerRun: 8,
+      oodaMaxIterations: 24,
+    });
   });
 
   it("round-trips overrides", () => {

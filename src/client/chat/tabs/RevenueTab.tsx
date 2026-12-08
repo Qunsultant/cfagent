@@ -138,6 +138,7 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
             defaultViewLabel={REVENUE_TABS.find((t) => t.id === activeTab)?.label}
           />
         )}
+        {unknownView === null && (<>
 
         <TabPanel idBase="revenue" tabId="metrics" active={activeTab === "metrics"} retain={visitedTabs.has("metrics")}>
           <PageSection title="Metrics">
@@ -644,6 +645,7 @@ export function RevenueTab({adBannerConfig, ads, browseTable, catErrorMsg, catSu
           </Card>
           </PageSection>
         </TabPanel>
+        </>)}
       </PageShell>
     </div>
   );

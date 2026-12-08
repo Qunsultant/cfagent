@@ -277,6 +277,7 @@ export function BillingServicingPanel() {
               defaultViewLabel={BILLING_TAB_OPTIONS.find((t) => t.id === activeTab)?.label}
             />
           )}
+          {unknownView === null && (<>
 
           {visitedTabs.has("overview") && (
             <TabPanel
@@ -494,6 +495,7 @@ export function BillingServicingPanel() {
             </TabPanel>
           )}        </>
       )}
+          </>)}
       </PageSection>
     </PageShell>
   );

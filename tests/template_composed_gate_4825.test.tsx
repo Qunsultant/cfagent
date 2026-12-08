@@ -300,7 +300,7 @@ async function flush(times = 6) {
 let container: HTMLDivElement;
 let root: Root | null = null;
 
-async function mountRoute(id: string): Promise<"hub" | "standalone"> {
+async function mountRoute(id: string, search?: string): Promise<"hub" | "standalone"> {
   const hub = HUB_ROUTES[id];
   if (hub) {
     window.history.pushState(null, "", hub.search);
@@ -320,7 +320,7 @@ async function mountRoute(id: string): Promise<"hub" | "standalone"> {
   }
   const Component = STANDALONE_ROUTES[id];
   if (!Component) throw new Error(`no mount wired for template route "${id}"`);
-  window.history.pushState(null, "", STANDALONE_SEARCH[id] ?? `/?tab=${id}`);
+  window.history.pushState(null, "", search ?? STANDALONE_SEARCH[id] ?? `/?tab=${id}`);
   vi.stubGlobal("fetch", standaloneFetch());
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -661,4 +661,35 @@ describe("one-inset gate (#7320)", () => {
       expect(uncovered, `${route.id}: top-level cards the page-card rule does not cover`).toEqual([]);
     });
   }
+});
+
+describe("unknown view renders only the notice (#7320)", () => {
+  /**
+   * Notice-instead: a URL naming a view the page does not have renders
+   * ONLY the explicit UnknownView notice — the default view's content
+   * never renders. The Tabs row (navigation, not default content) and
+   * the page frame stay; every TabPanel is gated on the view being
+   * known. This pins the plan rule ("Unknown tab/view renders explicit
+   * unknown state, never default page") at the composed-page level.
+   * No pin asserted the old notice-plus-default rendering, so these
+   * tests pin the decided behavior rather than updating one.
+   */
+  it("schedules with an unknown view renders the notice and no tabpanel", async () => {
+    await mountRoute("schedules", "/?tab=schedules&view=bogus");
+    const text = container.textContent ?? "";
+    expect(text).toContain("Unknown view");
+    expect(text).toContain("bogus");
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(0);
+    // The tab strip stays: navigation, not default content.
+    expect(container.querySelector('[role="tablist"]')).not.toBeNull();
+  });
+
+  it("observability with an unknown view renders the notice and no tabpanel", async () => {
+    await mountRoute("observability", "/?tab=observability&view=bogus");
+    const text = container.textContent ?? "";
+    expect(text).toContain("Unknown view");
+    expect(text).toContain("bogus");
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(0);
+    expect(container.querySelector('[role="tablist"]')).not.toBeNull();
+  });
 });

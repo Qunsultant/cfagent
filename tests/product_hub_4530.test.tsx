@@ -297,11 +297,13 @@ describe("Product Hub (#4530)", () => {
     expect(text()).toContain(marker);
   });
 
-  it("an unknown view falls back to the Products tab", async () => {
+  it("an unknown view renders only the unknown-view notice, never the Products tab", async () => {
     const { impl } = hubFetch();
     await renderHub(impl, "/?tab=product-hub&view=billing");
     expect(hubTabButton("products").getAttribute("aria-selected")).toBe("true");
-    expect(text()).toContain("Options Screener");
+    expect(text()).toContain("Unknown view");
+    expect(text()).not.toContain("Options Screener");
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(0);
   });
 
   it("a stale nested productTab param is ignored by the hub; the catalog shows", async () => {

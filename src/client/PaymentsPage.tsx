@@ -214,6 +214,7 @@ export function PaymentsPage({ active, user }: { active: boolean; user: User }) 
           defaultViewLabel={PAYMENTS_TABS.find((t) => t.id === activeTab)?.label}
         />
       )}
+      {unknownView === null && (<>
 
       {visitedTabs.has("gateways") && (
         <TabPanel idBase="payments" tabId="gateways" active={activeTab === "gateways"} retain>
@@ -485,6 +486,7 @@ export function PaymentsPage({ active, user }: { active: boolean; user: User }) 
           </FieldShell>
         </Modal>
       )}
+      </>)}
     </PageShell>
   );
 }

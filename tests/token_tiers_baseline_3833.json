@@ -340,11 +340,12 @@
     ],
     "tierCounts": {
       "src/client/tokens.css:T1": 96,
-      "src/client/tokens.css:other": 73,
+      "src/client/tokens.css:other": 74,
       "src/client/tokens.css:T3": 9,
       "src/client/tokens.css:T2": 318,
       "src/client/tokens.css:brand": 28,
-      "src/client/components/ui/primitives.css:brand": 30
+      "src/client/components/ui/primitives.css:brand": 30,
+      "src/client/components/ui/primitives.css:other": 1
     },
     "brandUsesOutsidePrimitives": [
       {

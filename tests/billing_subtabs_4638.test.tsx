@@ -210,10 +210,12 @@ describe("Billing sub-tabs (#4638)", () => {
     },
   );
 
-  it("an unknown view falls back to the Overview tab", async () => {
+  it("an unknown view renders only the unknown-view notice, never the Overview tab", async () => {
     await renderPanel("/?tab=billing&view=not-a-tab");
     expect(billingTabButton("overview").getAttribute("aria-selected")).toBe("true");
-    expect(text()).toContain("Current tier:");
+    expect(text()).toContain("Unknown view");
+    expect(text()).not.toContain("Current tier:");
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(0);
   });
 
   it("every section appears exactly once after visiting all tabs", async () => {

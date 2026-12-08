@@ -114,14 +114,17 @@ describe("Issue #6147 (S1) — settings menu core: header, IBKR picker, section 
     expect(renderSettingsPage("/?tab=nav-settings&view=broker")).toContain(
       "<span>Environment &amp; Connection</span>",
     );
-    // The retired `view=environment` deep link falls back to Broker,
-    // which renders the Environment & Connection controls itself.
+    // The retired `view=environment` deep link names no view: the page
+    // renders only the unknown-view notice, never the Broker content.
     expect(
       renderSettingsPage("/?tab=nav-settings&view=environment"),
-    ).toContain("<span>Environment &amp; Connection</span>");
+    ).toContain("Unknown view");
     expect(
       renderSettingsPage("/?tab=nav-settings&view=environment"),
-    ).toContain("broker-select-pills");
+    ).not.toContain("<span>Environment &amp; Connection</span>");
+    expect(
+      renderSettingsPage("/?tab=nav-settings&view=environment"),
+    ).not.toContain("broker-select-pills");
     expect(
       renderSettingsPage("/?tab=nav-settings&view=data-provider"),
     ).toContain("<span>Data provider</span>");

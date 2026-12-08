@@ -6,7 +6,15 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { planPreCutoverReconciliation } from "../scripts/ci/predeploy-d1-migrate.mjs";
+import { handleMigratorRequest } from "../scripts/ci/d1-migrator-worker.mjs";
+import {
+  extractWorkersDevUrl,
+  listMigrationFiles,
+  loadPredeployConfig,
+  parseWranglerD1Binding,
+  planMigrationStatements,
+  planPreCutoverReconciliation,
+} from "../scripts/ci/predeploy-d1-migrate.mjs";
 import * as migrationRunner from "../src/data/migrationRunner";
 import {
   DRIZZLE_MIGRATIONS,
@@ -184,5 +192,195 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
       name: string;
     }>;
     expect(d1Migs.map((r) => r.name)).toEqual(["0000_initial_schema.sql", "0001_seeds.sql"]);
+  });
+});
+
+function makeFakeD1Binding(sqlite: InstanceType<typeof DatabaseSync>) {
+  const prepare = (sql: string) => ({
+    sql,
+    bind(...params: unknown[]) {
+      return { sql, params };
+    },
+    async all<T = unknown>() {
+      return { results: sqlite.prepare(sql).all() as T[] };
+    },
+    async first<T = unknown>() {
+      return (sqlite.prepare(sql).get() as T | undefined) ?? null;
+    },
+    async run() {
+      sqlite.prepare(sql).run();
+      return { success: true };
+    },
+  });
+  return {
+    prepare,
+    async batch(stmts: Array<{ sql: string }>) {
+      for (const stmt of stmts) {
+        sqlite.exec(stmt.sql);
+      }
+      return stmts.map(() => ({ success: true }));
+    },
+  };
+}
+
+describe("pre-deploy D1 migrator Worker & config (#7331)", () => {
+  const VALID_TOKEN = "a".repeat(64);
+
+  it("loads externalized predeploy config and wrangler AGENT_DB binding", () => {
+    const cfg = loadPredeployConfig(path.resolve(__dirname, "../scripts/ci/predeploy-d1.config.json"));
+    expect(cfg.bindingName).toBe("AGENT_DB");
+    expect(cfg.migratorWorkerName).toBe("ai-search-agent-d1-migrator");
+    expect(cfg.workerBatchSize).toBeGreaterThan(0);
+
+    const d1 = parseWranglerD1Binding(path.resolve(__dirname, "../wrangler.jsonc"), cfg.bindingName);
+    expect(d1.binding).toBe("AGENT_DB");
+    expect(d1.database_name).toBe("agentdb");
+    expect(d1.database_id).toMatch(/^[0-9a-f-]{36}$/);
+
+    const files = listMigrationFiles(path.resolve(__dirname, "../", cfg.migrationsDir));
+    expect(files.slice(0, 2)).toEqual(["0000_initial_schema.sql", "0001_seeds.sql"]);
+  });
+
+  it("validates deployed workers.dev URLs strictly before issuing HTTP calls", () => {
+    const sampleOut = `
+Deployed ai-search-agent-d1-migrator triggers (0.50 sec)
+  https://ai-search-agent-d1-migrator.example-acct.workers.dev
+`;
+    expect(extractWorkersDevUrl(sampleOut, "ai-search-agent-d1-migrator")).toBe(
+      "https://ai-search-agent-d1-migrator.example-acct.workers.dev",
+    );
+    expect(() =>
+      extractWorkersDevUrl("https://evil.example.com", "ai-search-agent-d1-migrator"),
+    ).toThrow(/Could not locate/);
+    expect(() =>
+      extractWorkersDevUrl("https://other-worker.example-acct.workers.dev", "ai-search-agent-d1-migrator"),
+    ).toThrow(/Could not locate/);
+  });
+
+  it("fails closed when MIGRATE_TOKEN is missing/short and rejects unauthorized requests", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const AGENT_DB = makeFakeD1Binding(sqlite);
+
+    const unconfigured = await handleMigratorRequest(
+      new Request("https://migrator.workers.dev/inspect", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${VALID_TOKEN}` },
+      }),
+      { AGENT_DB },
+    );
+    expect(unconfigured.status).toBe(503);
+
+    const badToken = await handleMigratorRequest(
+      new Request("https://migrator.workers.dev/inspect", {
+        method: "POST",
+        headers: { Authorization: "Bearer wrong-token" },
+      }),
+      { AGENT_DB, MIGRATE_TOKEN: VALID_TOKEN },
+    );
+    expect(badToken.status).toBe(401);
+
+    const badMethod = await handleMigratorRequest(
+      new Request("https://migrator.workers.dev/inspect", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${VALID_TOKEN}` },
+      }),
+      { AGENT_DB, MIGRATE_TOKEN: VALID_TOKEN },
+    );
+    expect(badMethod.status).toBe(405);
+  });
+
+  it("inspects and upgrades a pre-cutover DB missing mas_report_confirmations.tenant_id end-to-end", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec(`
+      CREATE TABLE _migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at_ms INTEGER NOT NULL);
+      INSERT INTO _migrations VALUES (115, '0115_mas_reports', 1);
+      CREATE TABLE mas_report_confirmations (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        decided_at TEXT,
+        decided_by TEXT,
+        report_id TEXT,
+        created_by TEXT
+      );
+      INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at)
+      VALUES ('conf-1', 'k', '{}', 'pending', '2026-01-01');
+    `);
+
+    const env = { AGENT_DB: makeFakeD1Binding(sqlite), MIGRATE_TOKEN: VALID_TOKEN };
+    const inspectRes = await handleMigratorRequest(
+      new Request("https://migrator.workers.dev/inspect", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${VALID_TOKEN}` },
+      }),
+      env,
+    );
+    expect(inspectRes.status).toBe(200);
+    const state = (await inspectRes.json()) as {
+      ok: boolean;
+      existingTables: string[];
+      existingColumnsByTable: Record<string, string[]>;
+      preCutoverVersion: number;
+      appliedD1Migrations: string[];
+    };
+    expect(state.ok).toBe(true);
+    expect(state.preCutoverVersion).toBe(115);
+    expect(state.existingColumnsByTable.mas_report_confirmations).not.toContain("tenant_id");
+
+    const migrationsDir = path.resolve(__dirname, "../src/data/migrations");
+    const migrationFiles = listMigrationFiles(migrationsDir);
+    const { mode, statements } = planMigrationStatements({
+      existingTables: state.existingTables,
+      existingColumnsByTable: state.existingColumnsByTable,
+      preCutoverVersion: state.preCutoverVersion,
+      appliedD1Migrations: state.appliedD1Migrations,
+      migrationsDir,
+      migrationFiles,
+    });
+    expect(mode).toBe("pre-cutover");
+    expect(statements.length).toBeGreaterThan(200);
+
+    for (let i = 0; i < statements.length; i += 25) {
+      const chunk = statements.slice(i, i + 25);
+      const execRes = await handleMigratorRequest(
+        new Request("https://migrator.workers.dev/exec-batch", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${VALID_TOKEN}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ statements: chunk }),
+        }),
+        env,
+      );
+      expect(execRes.status).toBe(200);
+    }
+
+    const postInspectRes = await handleMigratorRequest(
+      new Request("https://migrator.workers.dev/inspect", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${VALID_TOKEN}` },
+      }),
+      env,
+    );
+    const postState = (await postInspectRes.json()) as {
+      existingColumnsByTable: Record<string, string[]>;
+      appliedD1Migrations: string[];
+    };
+    expect(postState.existingColumnsByTable.mas_report_confirmations).toContain("tenant_id");
+    expect(postState.appliedD1Migrations).toEqual(migrationFiles);
+
+    const noopPlan = planMigrationStatements({
+      existingTables: Object.keys(postState.existingColumnsByTable),
+      existingColumnsByTable: postState.existingColumnsByTable,
+      preCutoverVersion: state.preCutoverVersion,
+      appliedD1Migrations: postState.appliedD1Migrations,
+      migrationsDir,
+      migrationFiles,
+    });
+    expect(noopPlan.mode).toBe("managed-up-to-date");
+    expect(noopPlan.statements).toEqual([]);
   });
 });

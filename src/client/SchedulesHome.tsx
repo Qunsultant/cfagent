@@ -121,6 +121,7 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
           defaultViewLabel={SCHEDULES_HOME_VIEW_LABELS[deepLink.view]}
         />
       )}
+      {deepLink.unknownView === null && (<>
 
       <TabPanel idBase="schedules-home" tabId="list" active={deepLink.view === "list"}>
         <Card>
@@ -220,6 +221,7 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
         </div>
         </Card>
       </TabPanel>
+      </>)}
     </PageTemplate>
   );
 }

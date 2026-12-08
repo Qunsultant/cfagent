@@ -82,6 +82,7 @@ export function ObservabilityHome() {
           defaultViewLabel={OBSERVABILITY_VIEW_LABELS[deepLink.view]}
         />
       )}
+      {deepLink.unknownView === null && (<>
 
       <TabPanel idBase="observability" tabId="archive" active={deepLink.view === "archive"}>
         <Card>
@@ -112,6 +113,7 @@ export function ObservabilityHome() {
           <SloPanel tenantId={deepLink.tenantId} />
         </Card>
       </TabPanel>
+      </>)}
     </PageTemplate>
   );
 }

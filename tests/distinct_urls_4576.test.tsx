@@ -78,6 +78,10 @@ describe("nested sub-tab params (#4576)", () => {
     // home — scoped to ["schedules"] it still drops on a tab change,
     // and the section surfaces are addressable through the registry.
     expect(TAB_PARAM_OWNERS.section).toEqual(["schedules"]);
+    // #7320 S1: the data-providers panel lives under data-hub
+    // (DataHubHome, view data-providers), so `providerTab` is owned
+    // by data-hub, not the retired platform-admin address.
+    expect(TAB_PARAM_OWNERS.providerTab).toEqual(["data-hub"]);
     // Issue 4682: the Marketing Hub's three nested section params,
     // owned by the hub only — the same shape as flowsTab/researchTab.
     expect(TAB_PARAM_OWNERS.adsTab).toEqual(["marketing-hub"]);

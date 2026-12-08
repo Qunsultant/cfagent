@@ -1160,6 +1160,7 @@ export function WorkflowsHub({ onNavigateTab, onSendPrompt }: WorkflowsHubProps)
           defaultViewLabel={WORKFLOWS_VIEW_LABELS[activeTab]}
         />
       )}
+      {unknownView === null && (<>
 
       {activeTab === "faq" && (
         <PageSection title="Quantitative Playbooks (8 Core FAQs)">
@@ -1893,6 +1894,7 @@ export function WorkflowsHub({ onNavigateTab, onSendPrompt }: WorkflowsHubProps)
           </Stack>
         </PageSection>
       )}
+      </>)}
     </PageShell>
     </div>
   );
