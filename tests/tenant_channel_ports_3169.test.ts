@@ -87,7 +87,7 @@ describe("tenant channel port: composition root and migration (#3169)", () => {
   });
 
   it("externalized DDL creates the channel table with one flag per channel", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
     const sql = externalTableSql("agent_tenant_channels");
     expect(sql).toContain("agent_tenant_channels");
     expect(sql).toContain("`tenant_id` text PRIMARY KEY NOT NULL");

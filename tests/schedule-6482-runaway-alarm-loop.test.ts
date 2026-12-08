@@ -709,6 +709,13 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
 
   /** Seed the five system rows the way onStart does (#6503 step 7). */
   async function seedSystemRows(mockD1: MockD1Database, schedules: Map<string, Record<string, unknown>>) {
+    // Issue #7353 — the v3 fixture seeds a paused screen row
+    // (36T9yF2WQ); clear migration-seeded screen rows first so the
+    // inventory holds only the five system rows.
+    const seedStore = createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
+    for (const screen of await seedStore.listByKind("screen")) {
+      await seedStore.remove(screen.id);
+    }
     // No userLogin, so the ledger sweep is skipped and exactly the
     // five render. Fresh seeds are paused — except nightly-research,
     // which Issue #6798 (D5) corrects to active/nightly and arms in
@@ -1215,6 +1222,15 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
    * for. Applies the D1 schema first (the store's lazy ensure).
    */
   async function seedEtradeBroker(mockD1: MockD1Database) {
+    // Issue #7353 — the v3 fixture seeds a screen row (36T9yF2WQ);
+    // clear migration-seeded screen rows first so the store holds
+    // only the 7 goal rows + the created row.
+    const seedStore = createD1UnifiedSchedulePorts({
+      d1: mockD1 as unknown as D1Database,
+    }).unifiedSchedules;
+    for (const screen of await seedStore.listByKind("screen")) {
+      await seedStore.remove(screen.id);
+    }
     await createD1UnifiedSchedulePorts({
       d1: mockD1 as unknown as D1Database,
     }).unifiedSchedules.list();

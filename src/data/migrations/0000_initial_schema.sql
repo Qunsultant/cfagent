@@ -1615,6 +1615,12 @@ CREATE TABLE `iaaa_identity_bindings` (
 );
 --> statement-breakpoint
 CREATE INDEX `iaaa_identity_bindings_internal_user_id_idx` ON `iaaa_identity_bindings` (`internal_user_id`);--> statement-breakpoint
+CREATE TABLE `iaaa_mail_suppressions` (
+	`internal_user_id` text PRIMARY KEY NOT NULL,
+	`suppressed_at_ms` integer NOT NULL,
+	`reason` text NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `iaaa_memberships` (
 	`id` text PRIMARY KEY NOT NULL,
 	`internal_user_id` text NOT NULL,

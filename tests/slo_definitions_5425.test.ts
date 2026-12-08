@@ -368,7 +368,7 @@ describe("migration 0079: tenant SLO threshold columns (#5425)", () => {
     expect(ddl).toContain("slo_uptime_target_ratio");
     expect(ddl).toContain("slo_p95_latency_max_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2]);
+    expect(versions).toEqual([1, 2, 3]); // Issue #7353 — version 3 is the 0002 stock-screen restore.
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

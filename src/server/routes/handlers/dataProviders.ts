@@ -142,9 +142,8 @@ import {
   type FeedJobConfigRow,
 } from "../../../data/feedJobConfigPorts";
 import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../../security/session";
+import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
 import type { MembershipStore } from "../../../security/authorization";
 import type { KvLike } from "../../../security/kvResilience";
 import { ENRICH_JOB_CODES } from "../../../services/enrichJobs";
@@ -602,8 +601,8 @@ async function isFeedJobConfigOperator(
   let kv: KvLike | undefined;
   let membershipStore: MembershipStore | undefined;
   try {
-    kv = sessionStore(env as Env);
-    membershipStore = createKvMembershipStore(kv);
+    kv = wiredAliasKv(env as Env);
+    membershipStore = wiredMembershipStore(env as Env);
   } catch {
     kv = undefined;
     membershipStore = undefined;

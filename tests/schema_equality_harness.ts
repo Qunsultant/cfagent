@@ -176,8 +176,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  represented on the DO/ORM/remainder planes. It adds 59 new
  *  cross-plane overlaps and no new tables or indexes to the combined
  *  union. Re-seeded via computeCombinedUnion. */
+/** #7380 (migration 0116) re-seeds it: iaaa_mail_suppressions. The
+ *  table is D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "8bde9d2adffa952a68c8065a155bb635d4fcdc996034683d666fec71ac710511";
+  "507c6d1376129a583ec571114df581cd628e372fa46ce1b99937749656e0a9f1";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

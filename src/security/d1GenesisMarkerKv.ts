@@ -48,6 +48,11 @@ import {
   createD1ProposalsDb,
   createD1ProposalsKv,
 } from "../data/d1ProposalsAdapter";
+import {
+  MAIL_SUPPRESSION_KEY_PREFIX,
+  createD1MailSuppressionDb,
+  createD1MailSuppressionKv,
+} from "../data/d1MailSuppressionAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "./iaaaMigration";
 import { IAAA_PLATFORM_GENESIS_KEY_PREFIX } from "./iaaaGithubEndToEnd";
 import { IAAA_MEMBERSHIP_KEY_PREFIX } from "./iaaaMembershipStore";
@@ -225,12 +230,13 @@ export function createD1GenesisMarkerKv(
  * keys go to the D1 genesis kv, membership keys go to the
  * D1 membership kv when one is given (#7036), proposals
  * keys go to the D1 proposals kv when one is given (#7143),
- * and everything else goes to the fallback kv when one is
- * supplied. With no fallback, a non-D1 key reads as absent
- * (get -> null) and writes fail closed (put / delete /
- * putIfAbsent throw) — the post-login flow's kv carries
- * only alias + genesis + membership keys, so an unknown
- * key there is a wiring error, not a DO read.
+ * mail-suppression keys go to the D1 mail-suppression kv
+ * when one is given (#7380), and everything else goes to
+ * the fallback kv when one is supplied. With no fallback, a
+ * non-D1 key reads as absent (get -> null) and writes fail
+ * closed (put / delete / putIfAbsent throw) — the post-login
+ * flow's kv carries only alias + genesis + membership keys,
+ * so an unknown key there is a wiring error, not a DO read.
  */
 export function createD1FamilyKv(
   aliasKv: KvLike,
@@ -238,6 +244,7 @@ export function createD1FamilyKv(
   membershipKv?: KvLike,
   fallbackKv?: KvLike,
   proposalsKv?: KvLike,
+  mailSuppressionKv?: KvLike,
 ): KvLike {
   const route = (key: string): KvLike | null => {
     if (isAliasKey(key)) return aliasKv;
@@ -254,11 +261,18 @@ export function createD1FamilyKv(
       // must never silently land on the DO when D1 owns it.
       return proposalsKv ?? fallbackKv ?? null;
     }
+    if (key.startsWith(MAIL_SUPPRESSION_KEY_PREFIX)) {
+      // A mail-suppression key with no suppression kv falls
+      // through to the fallback (or the fail-closed throw
+      // below) — it must never silently land on the DO when
+      // D1 owns it.
+      return mailSuppressionKv ?? fallbackKv ?? null;
+    }
     return fallbackKv ?? null;
   };
   const noRouteError = (key: string, op: string): Error =>
     new Error(
-      `D1 family kv cannot ${op} non-D1 key ${key}: only ${IAAA_ALIAS_KEY_PREFIX}, ${IAAA_PLATFORM_GENESIS_KEY_PREFIX}, ${IAAA_MEMBERSHIP_KEY_PREFIX} and the proposals key spaces live on D1`,
+      `D1 family kv cannot ${op} non-D1 key ${key}: only ${IAAA_ALIAS_KEY_PREFIX}, ${IAAA_PLATFORM_GENESIS_KEY_PREFIX}, ${IAAA_MEMBERSHIP_KEY_PREFIX}, ${MAIL_SUPPRESSION_KEY_PREFIX} and the proposals key spaces live on D1`,
     );
   return {
     get: (key) => {
@@ -309,5 +323,6 @@ export function createD1FamilyKvForEnv(env: Env, fallbackKv?: KvLike): KvLike {
     createD1MembershipKv(new D1MembershipStore(membershipDb)),
     fallbackKv,
     createD1ProposalsKv(createD1ProposalsDb(d1)),
+    createD1MailSuppressionKv(createD1MailSuppressionDb(d1)),
   );
 }

@@ -14,7 +14,7 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { sessionStore, SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "../../security/session";
+import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "../../security/session";
 import { createD1AliasKv } from "../../security/d1AliasKv";
 import { unauthorizedJson } from "./apiRefusals";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
@@ -621,7 +621,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
           {
             membershipStore: wiredMembershipStore(env),
             auditStore: createWiredAuditStore(env),
-            kv: createD1FamilyKvForEnv(env, sessionStore(env)),
+            kv: createD1FamilyKvForEnv(env),
             tenantId: resolveIaaaTenant(env),
             nowMs: Date.now(),
           },
@@ -663,7 +663,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: createD1FamilyKvForEnv(env, sessionStore(env)),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -733,7 +733,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
       const tenantId = resolveIaaaTenant(env);
       const membershipStore = wiredMembershipStore(env);
       const requestStore = wiredAccessRequestStore(env);
-      const kv = createD1FamilyKvForEnv(env, sessionStore(env));
+      const kv = createD1FamilyKvForEnv(env);
       // #6164 (F4) — every request returned here carries its requester's
       // login, resolved server-side via the alias record (null when no
       // alias exists). The client renders it, never invents it.
@@ -1020,7 +1020,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
       }
       const tenantId = resolveIaaaTenant(env);
       const membershipStore = wiredMembershipStore(env);
-      const kv = createD1FamilyKvForEnv(env, sessionStore(env));
+      const kv = createD1FamilyKvForEnv(env);
       const nowMs = Date.now();
       // GAP-1 (seam A): the PDP platform-scope decision replaces the
       // hand-rolled isPlatformAdmin predicate — behavior-identical
@@ -3241,7 +3241,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               }
             };
             const report = await runStaleIdentityCleanup({
-              aliasKv: createD1FamilyKvForEnv(env, sessionStore(env)),
+              aliasKv: createD1FamilyKvForEnv(env),
               bindingStore: createWiredBindingStore(env),
               listAliasEntries: () => Promise.resolve(aliasEntries),
               listReverseIndexEntries: () => Promise.resolve(reverseEntries),

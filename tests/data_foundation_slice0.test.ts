@@ -238,7 +238,7 @@ describe("migration 0001 (#1548)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3); // Issue #7353 — version 3 (0002 restore) is recorded too.
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'agent_governance'",

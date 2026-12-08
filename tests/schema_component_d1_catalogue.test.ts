@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { makeIdempotentDdlStatement } from "../src/data/externalDdl";
 import {
   INITIAL_SCHEMA_SQL,
   RECREATE_SEEDS_SQL,
@@ -38,12 +39,17 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, and recreate_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
     const expectedSchemaCount = splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length;
+    // Issue #7353 — version 3 (the 0002 restore) enters the
+    // catalogue as seed entries under its migration version.
+    const restoreStatements =
+      DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
     const expectedSeedCount =
       splitSqlBreakpoints(SEEDS_SQL).length +
-      splitSqlBreakpoints(RECREATE_SEEDS_SQL).length;
+      splitSqlBreakpoints(RECREATE_SEEDS_SQL).length +
+      restoreStatements.length;
     const expectedTotal = expectedSchemaCount + expectedSeedCount;
 
     expect(D1_CATALOGUE_ENTRIES.length).toBe(expectedTotal);
@@ -61,11 +67,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2]);
+    expect(versions).toEqual([1, 2, 3]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -82,16 +88,19 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(allCodes).toEqual(runtimeCodes);
   });
 
-  it("seed entries match 0001_seeds.sql and recreate_seeds.sql statements", () => {
+  it("seed entries match 0001_seeds.sql, 0002_restore_stock_market_screen.sql, and recreate_seeds.sql statements", () => {
     const catalogue = buildD1Catalogue();
     const seedStatements = catalogue
       .byKind("seed")
       .map((entry) => entry.statement.trim().replace(/;+$/, ""))
       .sort();
+    const restoreStatements =
+      DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
     expect(seedStatements).toEqual(
       [
         ...splitSqlBreakpoints(SEEDS_SQL),
         ...splitSqlBreakpoints(RECREATE_SEEDS_SQL),
+        ...restoreStatements,
       ]
         .map((s) => s.trim().replace(/;+$/, ""))
         .sort(),
@@ -104,7 +113,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       const codes = D1_MIGRATION_CODES[migration.version];
       const assembled = codes
@@ -112,6 +121,16 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
         .join(";\n");
       const actual = d1MigrationSql(migration.version).trim().replace(/;+$/, "");
       expect(actual).toBe(assembled);
+      // Issue #7353 — the assembly is a real content pin, not just
+      // a codes round-trip: the catalogue-assembled SQL equals the
+      // migration's own SQL (breakpoints normalized, idempotence
+      // applied the same way the runner applies it).
+      const migrationSql = migration.sql
+        .split("--> statement-breakpoint")
+        .map((s) => makeIdempotentDdlStatement(s).trim().replace(/;+$/, ""))
+        .filter((s) => s.length > 0)
+        .join(";\n");
+      expect(assembled).toBe(migrationSql);
     }
   });
 

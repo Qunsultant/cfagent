@@ -1,6 +1,7 @@
 import {
   DO_FRAMEWORK_INDEXES_SQL,
   DO_LEGACY_COMPAT_SQL,
+  GENERATED_SQL_MIGRATIONS,
   INITIAL_SCHEMA_SQL,
   RECREATE_SEEDS_SQL,
   RUNNER_BOOKKEEPING_SQL,
@@ -40,6 +41,16 @@ interface ParsedExternalDdl {
   bookkeepingStatements: string[];
   seedStatements: string[];
   recreateSeedStatements: string[];
+  /**
+   * Issue #7353 — statements of the Drizzle migrations after the
+   * 0001 seeds (version 3+: data-only restores such as
+   * 0002_restore_stock_market_screen.sql), each tagged with its
+   * migration version so the catalogue can map version → codes.
+   * Convention: post-0001 migrations are data-only. A future DDL
+   * migration re-opens this mapping (its statements are schema, not
+   * seed) — see D1_MIGRATION_CODES in d1Catalogue.ts.
+   */
+  laterMigrationSeedStatements: Array<{ version: number; statement: string }>;
   allSchemaStatements: string[];
   legacyByCode: Map<string, LegacyCompatRecord>;
   legacyRecords: LegacyCompatRecord[];
@@ -252,6 +263,17 @@ function getParsed(): ParsedExternalDdl {
     recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL).map((s) =>
       s.trim().replace(/;+$/, ""),
     ),
+    // Issue #7353 — post-0001 migrations (version 3+) are data-only
+    // restores; their statements enter the catalogue as seed entries
+    // under their migration version (see buildExternalD1CatalogueEntries).
+    laterMigrationSeedStatements: GENERATED_SQL_MIGRATIONS.filter(
+      (m) => m.version > 2,
+    ).flatMap((m) =>
+      m.statements.map((s) => ({
+        version: m.version,
+        statement: s.trim().replace(/;+$/, ""),
+      })),
+    ),
     allSchemaStatements,
     legacyByCode,
     legacyRecords,
@@ -440,5 +462,24 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
       form: "literal",
     });
   });
+  // Issue #7353 — post-0001 migration statements enter the catalogue
+  // as seed entries under their migration version
+  // (`seed.d1.<table>.v<version>_seed_<n>`), so the version → codes
+  // map in d1Catalogue.ts assembles every Drizzle migration's SQL.
+  const laterIdxByVersion = new Map<number, number>();
+  for (const { version, statement } of parsed.laterMigrationSeedStatements) {
+    const info = classifyDdlStatement(statement);
+    const tbl = info.targetTable ?? "unknown";
+    const idx = (laterIdxByVersion.get(version) ?? 0) + 1;
+    laterIdxByVersion.set(version, idx);
+    entries.push({
+      code: `seed.d1.${tbl}.v${version}_seed_${idx}`,
+      plane: "d1",
+      table: tbl,
+      statement,
+      kind: "seed",
+      form: "literal",
+    });
+  }
   return entries;
 }

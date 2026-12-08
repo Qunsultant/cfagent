@@ -74,7 +74,7 @@
  *   privilege survives offboarding.
  */
 
-import { createKvMembershipStore, grantMembership } from "../../../security/iaaaMembershipStore";
+import { grantMembership } from "../../../security/iaaaMembershipStore";
 import { resolveGrantDefaultExpiryDays } from "../../../security/grantRules";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import {
@@ -95,7 +95,7 @@ import {
   serviceUserInternalUserId,
 } from "../../../security/serviceIdentity";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { getSession, getSessionId, sessionStore, wiredPermissionDenialStore } from "../../../security/session";
+import { getSession, getSessionId, wiredMembershipStore, wiredPermissionDenialStore } from "../../../security/session";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
@@ -126,9 +126,9 @@ export interface ServiceUserRouteDeps {
     agent: "orchestrator",
     payload: Record<string, unknown>,
   ): void;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the D1 membership store. */
   membershipStore?: MembershipStore;
-  /** Test seam: use this KV instead of the SessionStore KV for aliases. */
+  /** Test seam: use this KV instead of the D1 alias kv. */
   aliasKv?: KvLike;
   /** Test seam: use this service login instead of env SERVICE_USER_LOGIN. */
   serviceLogin?: string | null;
@@ -215,7 +215,7 @@ export async function resolveCaller(
       403,
     );
   }
-  const store = deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+  const store = deps.membershipStore ?? wiredMembershipStore(deps.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,

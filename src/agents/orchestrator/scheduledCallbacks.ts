@@ -38,7 +38,7 @@ import {
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import type { MembershipStore } from "../../security/authorization";
 import { enforceOwnerDispatch } from "../../security/runRevocationGate";
-import { sessionStore } from "../../security/session";
+import { wiredAliasKv } from "../../security/session";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
 import type { JobRunOutcome, JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../../data/jobRunRecordPorts";
@@ -197,8 +197,7 @@ async function resolveCallbackDispatch(
     // #3154 (Q6): revocation-mid-run consumer — an owner firing
     // re-checks live membership at dispatch, mirroring the service
     // tier's membership check. The resolver is the iaaa-alias login
-    // lookup over the SessionStore KV (the same store the
-    // membership store reads); an unresolvable login, a missing
+    // lookup over the D1 alias kv; an unresolvable login, a missing
     // store, or a lookup failure preserves pre-existing behavior
     // (allow, logged inside enforceOwnerDispatch) — see
     // runRevocationGate.ts. A denial audits via auditCallbackDenial
@@ -207,7 +206,7 @@ async function resolveCallbackDispatch(
       store: deps.serviceMembershipStore,
       resolveInternalUserId:
         deps.resolveOwnerInternalUserId ??
-        ((login) => lookupInternalUserIdByLogin(sessionStore(deps.env), login)),
+        ((login) => lookupInternalUserIdByLogin(wiredAliasKv(deps.env), login)),
       login: identity.login,
       nowMs: Date.now(),
     });
@@ -317,9 +316,9 @@ export interface ScheduledCallbacksDeps {
   /**
    * #3154 (Q6): owner-identity resolver for the revocation-mid-run
    *  consumer. When supplied (tests, and any future builder that
-   *  resolves identity outside the SessionStore), the dispatch
+   *  resolves identity outside the D1 alias kv), the dispatch
    *  guard uses it instead of the default iaaa-alias lookup over
-   *  sessionStore(ctx.env). The default keeps production contexts
+   *  the D1 alias kv (wiredAliasKv). The default keeps production contexts
    *  (built by the orchestrator builder, which does not set this
    *  port) working with no builder change.
    */
