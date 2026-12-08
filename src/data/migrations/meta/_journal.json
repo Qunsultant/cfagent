@@ -15,6 +15,13 @@
       "when": 1796660259201,
       "tag": "0001_seeds",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796742458942,
+      "tag": "0002_schedule_tick_history",
+      "breakpoints": true
     }
   ]
 }

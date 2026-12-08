@@ -113,7 +113,7 @@ describe("3185-B01 migration creates the mirror", () => {
 
   it("registers Drizzle schema + seed migrations in ascending order", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2]);
+    expect(versions).toEqual([1, 2, 3]);
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     const tags = DRIZZLE_MIGRATIONS.map((m) => m.tag);
     expect(new Set(tags).size).toBe(tags.length);

@@ -144,8 +144,10 @@ import {
   agentScheduleProvenance,
   classifyAgentScheduleRequest,
   createPausedAgentSdkScheduleRecord,
+  decidePendingScheduleApproval,
   executeAgentScheduleAction,
   nlqPortToAgentSdkAdapter,
+  recordPendingScheduleApproval,
   type AgentScheduleApprovalConfig,
   type PendingScheduleApproval,
 } from "../src/services/agentScheduleCapability";
@@ -403,8 +405,24 @@ describe("6482-P04 the executor refuses a 1s create with the coded outcome", () 
       },
       pendingApprovals: {
         load: async () => pending,
-        save: async (list: PendingScheduleApproval[]) => {
-          pending = list;
+        insert: async (entry: PendingScheduleApproval) => {
+          pending = recordPendingScheduleApproval(pending, entry);
+        },
+        decide: async (
+          id: string,
+          decision: "approved" | "rejected",
+          decidedBy: string,
+          decidedAt: string,
+        ) => {
+          const decided = decidePendingScheduleApproval(
+            pending,
+            id,
+            decision,
+            decidedBy,
+            decidedAt,
+          );
+          pending = decided;
+          return decided.find((item) => item.id === id)!;
         },
       },
       stores: {

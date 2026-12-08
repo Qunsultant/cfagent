@@ -50,14 +50,25 @@ export interface ScheduledOptionsManagerProps {
    *  analysis + discovery. Absent/"all" shows every screening kind. */
   groupFilter?: "all" | "stocks" | "options";
   /** S7: bumped by the host's ONE Refresh control to ask the section
-   *  to refetch everything it reads (list, latest runs, audit). The
+   *  to refetch everything it reads (list, latest runs). The
    *  create form is opened by the section's own hero button — the
    *  page has two create actions (issue #2329's one single-create
    *  plus issue #5895's Quick create for bulk create with defaults). */
   refreshSignal?: number;
   /**
+   * Issue #7320 S2: false when the schedules home hosts the list — the
+   * creation hero (title, description, Trigger/New Schedule/Quick
+   * create buttons, execution-guarantee notice) lives on the create
+   * view only; the list keeps the form modals (row Edit) and the live
+   * preview. Defaults to true (standalone use keeps the hero).
+   */
+  showCreateHero?: boolean;
+  /**
    * Issue #4331 (#4329 S2): false when the schedules home hosts the one list —
    * the manager then renders its form, latest runs and audit trail only.
+   * Issue #7320 S2: the audit trail no longer renders here at all — it
+   * lives on the Run ledger view (`ScheduleAuditTrailPanel`); this flag
+   * now only gates the embedded schedules section.
    */
   showSchedulesSection?: boolean;
   /** The page's Edit control: open the form for this schedule (nonce re-opens). */

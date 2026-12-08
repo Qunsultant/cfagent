@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import {
+  GENERATED_SQL_MIGRATIONS,
   INITIAL_SCHEMA_SQL,
   RECREATE_SEEDS_SQL,
   SEEDS_SQL,
@@ -40,7 +41,12 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
   it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
-    const expectedSchemaCount = splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length;
+    const expectedSchemaCount =
+      splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length +
+      GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).reduce(
+        (n, m) => n + splitSqlBreakpoints(m.sql).length,
+        0,
+      );
     const expectedSeedCount =
       splitSqlBreakpoints(SEEDS_SQL).length +
       splitSqlBreakpoints(RECREATE_SEEDS_SQL).length;
@@ -61,11 +67,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2]);
+    expect(versions).toEqual([1, 2, 3]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -104,7 +110,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       const codes = D1_MIGRATION_CODES[migration.version];
       const assembled = codes
@@ -115,14 +121,17 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     }
   });
 
-  it("equality pin: executing the D1 catalogue on real SQLite matches 0000_initial_schema.sql in 3NF", async () => {
+  it("equality pin: executing the D1 catalogue on real SQLite matches 0000_initial_schema.sql + later schema migrations in 3NF", async () => {
     const catalogue = buildD1Catalogue();
     const fromCatalogue = await buildModelFromSql(
       catalogue.byKind("schema").map((e) => e.statement),
     );
-    const fromExternalSql = await buildModelFromSql(
-      splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
-    );
+    const fromExternalSql = await buildModelFromSql([
+      ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
+      ...GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
+        (m) => splitSqlBreakpoints(m.sql),
+      ),
+    ]);
     const diff = diffSchema(fromCatalogue, fromExternalSql);
     expect(diff.missingTables).toEqual([]);
     expect(diff.extraTables).toEqual([]);

@@ -4772,6 +4772,30 @@ export const pendingScheduleApprovals = sqliteTable("pending_schedule_approvals"
   ],
 );
 
+/**
+ * Issue #7320 slice 2 — the D1 home of the ScheduledAgent tick
+ * history: one row per alarm-tick aggregate (timestamp, goals
+ * evaluated, jobs created/skipped, errors). Replaces the DO
+ * `tickHistory` KV list (capped 50-entry ScheduleTick[] in
+ * ScheduledAgent storage): the cap moves to the read (LIMIT 50),
+ * the table is append-only — no DELETE, no sweep in this slice;
+ * at the 30-minute default heartbeat cadence that is ~48 rows/day.
+ * D1 starts empty (NO-COPY, owner direction): no rows are copied
+ * from the DO list.
+ */
+export const scheduleTickHistory = sqliteTable("schedule_tick_history", {
+  id: text("id").primaryKey(),
+  recordedAt: text("recorded_at").notNull(),
+  goalsEvaluated: integer("goals_evaluated").notNull(),
+  jobsCreated: integer("jobs_created").notNull(),
+  jobsSkipped: integer("jobs_skipped").notNull(),
+  errorsJson: text("errors_json").notNull(),
+},
+  (table) => [
+    index("idx_schedule_tick_history_recorded_at").on(desc(table.recordedAt)),
+  ],
+);
+
 export const researchEvaluations = sqliteTable("research_evaluations", {
   id: text("id").primaryKey(),
   runId: text("run_id").notNull().references(() => researchRuns.runId),

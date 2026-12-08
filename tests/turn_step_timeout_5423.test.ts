@@ -361,7 +361,7 @@ describe("migration 0078: tenant turn-step timeout column (#5423)", () => {
     const ddl = externalTableSql("agent_tenant_settings");
     expect(ddl).toContain("turn_step_timeout_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2]);
+    expect(versions).toEqual([1, 2, 3]);
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

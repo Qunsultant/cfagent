@@ -1,6 +1,7 @@
 import journal from "./meta/_journal.json";
 import m0000 from "./0000_initial_schema.sql";
 import m0001 from "./0001_seeds.sql";
+import m0002 from "./0002_schedule_tick_history.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -32,6 +33,7 @@ export function splitSqlBreakpoints(rawSql: string): string[] {
 const SQL_BY_TAG: Record<string, string> = {
   "0000_initial_schema": m0000,
   "0001_seeds": m0001,
+  "0002_schedule_tick_history": m0002,
 };
 
 export const DRIZZLE_JOURNAL: {

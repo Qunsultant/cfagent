@@ -24,6 +24,10 @@ function getCachedInitSql(): string {
     "--> statement-breakpoint",
     ";",
   );
+  const tickHistorySql = readFileSync(path.join(MIGRATIONS_DIR, "0002_schedule_tick_history.sql"), "utf8").replaceAll(
+    "--> statement-breakpoint",
+    ";",
+  );
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
     "--> statement-breakpoint",
     ";",
@@ -32,10 +36,11 @@ function getCachedInitSql(): string {
     `PRAGMA foreign_keys = OFF;\n` +
     `${schemaSql};\n` +
     `${seedsSql};\n` +
+    `${tickHistorySql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_schedule_tick_history.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_schedule_tick_history', 1);\n`;
   return cachedInitSql;
 }
 

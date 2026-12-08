@@ -123,7 +123,7 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     const mock = new MockD1Database(true);
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([1, 2, 3]);
     const again = await applyMigrations(db as unknown as MigrationDb);
     expect(again).toEqual([]);
     const tables = mock.sqlite
@@ -289,7 +289,7 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     const rows = mock.sqlite
       .prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations")
       .all() as Array<{ n: number }>;
-    expect(rows[0].n).toBe(2);
+    expect(rows[0].n).toBe(3);
   });
 
   it("ensureUnifiedScheduleSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {

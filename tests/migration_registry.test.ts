@@ -110,7 +110,7 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
       .prepare("INSERT INTO _migrations (version, name, applied_at_ms) VALUES (?, ?, ?)")
       .run(115, "0115_mas_reports", 1);
     const preFirst = await migrateD1Database(preDb);
-    expect(preFirst).toEqual([1, 2]);
+    expect(preFirst).toEqual([1, 2, 3]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

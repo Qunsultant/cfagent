@@ -20,8 +20,10 @@ import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedSchedul
 import {
   adoptAgentSdkScheduleRecord,
   agentScheduleProvenance,
+  decidePendingScheduleApproval,
   executeAgentScheduleAction,
   nlqPortToAgentSdkAdapter,
+  recordPendingScheduleApproval,
   type AgentScheduleApprovalConfig,
   type PendingScheduleApproval,
 } from "../src/services/agentScheduleCapability";
@@ -95,8 +97,24 @@ describe("3122-P18..P21 SDK adapter adopts into the unified store", () => {
       audit: () => {},
       pendingApprovals: {
         load: async () => pending,
-        save: async (list: PendingScheduleApproval[]) => {
-          pending = list;
+        insert: async (entry: PendingScheduleApproval) => {
+          pending = recordPendingScheduleApproval(pending, entry);
+        },
+        decide: async (
+          id: string,
+          decision: "approved" | "rejected",
+          decidedBy: string,
+          decidedAt: string,
+        ) => {
+          const decided = decidePendingScheduleApproval(
+            pending,
+            id,
+            decision,
+            decidedBy,
+            decidedAt,
+          );
+          pending = decided;
+          return decided.find((item) => item.id === id)!;
         },
       },
       stores: { sdk: nlqPortToAgentSdkAdapter(port, store) },

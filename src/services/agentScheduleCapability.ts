@@ -65,7 +65,10 @@ import {
 } from "../data/createJobRunRecordPorts";
 import type { AgentScheduleItem } from "../types";
 import type { Env } from "../types";
-import { createPendingScheduleApprovalPort } from "../data/doSqlitePendingScheduleApprovalsAdapter";
+import {
+  createD1PendingScheduleApprovalPort,
+  type PendingScheduleApprovalPort,
+} from "../data/d1PendingScheduleApprovalsAdapter";
 import type {
   ResolvedScheduleTiming,
   ScheduleAlarmLike,
@@ -679,10 +682,7 @@ export interface AgentScheduleExecutorDeps {
   nowIso: () => string;
   recordLedger: (record: JobRunRecord) => void | Promise<void>;
   audit: (type: string, payload: Record<string, unknown>) => void;
-  pendingApprovals: {
-    load(): Promise<PendingScheduleApproval[]>;
-    save(list: PendingScheduleApproval[]): Promise<void>;
-  };
+  pendingApprovals: PendingScheduleApprovalPort;
   stores: {
     sdk?: AgentSdkScheduleAdapter;
     goals?: AgentGoalScheduleAdapter;
@@ -1286,19 +1286,16 @@ export async function executeAgentScheduleAction(
                         goal: (request as { goal: unknown }).goal,
                         ...(loopOrigin ? { loopOrigin } : {}),
                       };
-        const pending = await deps.pendingApprovals.load();
-        await deps.pendingApprovals.save(
-          recordPendingScheduleApproval(pending, {
-            id: pendingId,
-            kind,
-            requestedBy: principal.login,
-            agentId: principal.agentId,
-            requestedAt: nowIso,
-            definition,
-            approvalReasons: classification.approvalReasons,
-            status: "pending",
-          }),
-        );
+        await deps.pendingApprovals.insert({
+          id: pendingId,
+          kind,
+          requestedBy: principal.login,
+          agentId: principal.agentId,
+          requestedAt: nowIso,
+          definition,
+          approvalReasons: classification.approvalReasons,
+          status: "pending",
+        });
         await recordOutcome(
           "skipped",
           action !== "create" && action !== "list" ? (request as { scheduleId: string }).scheduleId : null,
@@ -1932,7 +1929,7 @@ export function createAgentScheduleExecutorDepsForDo(
       await recordLedgerRunD1(ledgerStore, record, ledgerAttribution);
     },
     audit,
-    pendingApprovals: createPendingScheduleApprovalPort(sql),
+    pendingApprovals: createD1PendingScheduleApprovalPort({ d1: env.AGENT_DB }),
     stores,
   };
 }

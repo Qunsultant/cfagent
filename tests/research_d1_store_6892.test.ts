@@ -243,7 +243,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     expect(await ensureResearchStoreSchema(db)).toEqual([]);
-    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3]);
     const ports = createD1ResearchStorePorts(db);
     await ports.ensureSchema();
     await ports.ensureSchema();

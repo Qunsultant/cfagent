@@ -222,7 +222,6 @@ import {
   createAgentScheduleExecutorDepsForDo,
   createAgentSchedulePdpDeps,
   createPausedAgentSdkScheduleRecord,
-  decidePendingScheduleApproval,
   evaluateAgentSchedulePdp,
   executeAgentScheduleAction,
   removeAgentSdkScheduleRecord,
@@ -260,7 +259,7 @@ import {
   sharedMemoryReplayStore,
   type ReplayStore,
 } from "../../../security/webhookReplay";
-import { createPendingScheduleApprovalPort } from "../../../data/doSqlitePendingScheduleApprovalsAdapter";
+import { createD1PendingScheduleApprovalPort } from "../../../data/d1PendingScheduleApprovalsAdapter";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -1914,7 +1913,7 @@ export async function handleSchedulesRoutes(
     // retry once the cause is fixed.
     if (request.method === "GET" && (path.endsWith("/schedules/approvals") || path.endsWith("/api/schedules/approvals"))) {
       try {
-        const port = createPendingScheduleApprovalPort(deps.agentCtx.storage.sql);
+        const port = createD1PendingScheduleApprovalPort({ d1: deps.env.AGENT_DB });
         const approvals = (await port.load()).filter((entry) => entry.status === "pending");
         return Response.json({ count: approvals.length, approvals });
       } catch (err: any) {
@@ -2166,7 +2165,7 @@ export async function handleSchedulesRoutes(
           });
           return Response.json({ error: `Approval denied by policy: ${reason}` }, { status: 403 });
         }
-        const port = createPendingScheduleApprovalPort(deps.agentCtx.storage.sql);
+        const port = createD1PendingScheduleApprovalPort({ d1: deps.env.AGENT_DB });
         const entry = resolvePendingScheduleApproval(await port.load(), approvalId);
         if (!entry) {
           return Response.json({ error: `Pending approval '${approvalId}' was not found.` }, { status: 404 });
@@ -2176,15 +2175,15 @@ export async function handleSchedulesRoutes(
         }
         const nowIso = new Date().toISOString();
         if (decision === "reject") {
-          await port.save(decidePendingScheduleApproval(await port.load(), approvalId, "rejected", trusted.userLogin, nowIso));
+          await port.decide(approvalId, "rejected", trusted.userLogin, nowIso);
           deps.audit("agent.schedule.approval-rejected", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind });
           return Response.json({ approvalId, status: "rejected" });
         }
         // Approve: arm the recorded definition through the capability
         // under the original requester's principal. A goal definition
-        // cannot arm from this DO (goals live in the ScheduledAgent
-        // DO) — it is decided on the goal endpoint instead. A
-        // stage-schedule arms through the stages adapter (the
+        // cannot arm here (this handler's capability deps carry only
+        // the stages store) — it is decided on the goal endpoint
+        // instead. A stage-schedule arms through the stages adapter (the
         // unified store + the alarms port + the door registry read).
         if (entry.kind === "goal") {
           return Response.json({ error: `Pending approval '${approvalId}' is a goal approval; decide it at POST /api/schedule/goals/approvals/${approvalId}/approve.` }, { status: 409 });
@@ -2227,7 +2226,7 @@ export async function handleSchedulesRoutes(
           if (!armedStage.ok) {
             return Response.json({ error: `Approval could not be armed: ${armedStage.reason}` }, { status: 502 });
           }
-          await port.save(decidePendingScheduleApproval(await port.load(), approvalId, "approved", trusted.userLogin, nowIso));
+          await port.decide(approvalId, "approved", trusted.userLogin, nowIso);
           deps.audit("agent.schedule.approval-approved", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind, scheduleId: armedStage.scheduleId });
           return Response.json({ approvalId, status: "approved", scheduleId: armedStage.scheduleId });
         }
@@ -2317,7 +2316,7 @@ export async function handleSchedulesRoutes(
         if (!armed.ok) {
           return Response.json({ error: `Approval could not be armed: ${armed.reason}` }, { status: 502 });
         }
-        await port.save(decidePendingScheduleApproval(await port.load(), approvalId, "approved", trusted.userLogin, nowIso));
+        await port.decide(approvalId, "approved", trusted.userLogin, nowIso);
         deps.audit("agent.schedule.approval-approved", "orchestrator", { pendingApprovalId: approvalId, decidedBy: trusted.userLogin, kind: entry.kind, scheduleId: armed.scheduleId });
         return Response.json({ approvalId, status: "approved", scheduleId: armed.scheduleId });
       } catch (err: any) {

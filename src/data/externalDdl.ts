@@ -1,6 +1,7 @@
 import {
   DO_FRAMEWORK_INDEXES_SQL,
   DO_LEGACY_COMPAT_SQL,
+  GENERATED_SQL_MIGRATIONS,
   INITIAL_SCHEMA_SQL,
   RECREATE_SEEDS_SQL,
   RUNNER_BOOKKEEPING_SQL,
@@ -206,9 +207,17 @@ function getParsed(): ParsedExternalDdl {
   const tables = new Map<string, string>();
   const indexes = new Map<string, string>();
   const tableIndexes = new Map<string, string[]>();
-  const allSchemaStatements = splitSqlBreakpoints(INITIAL_SCHEMA_SQL).map(
-    ensureIfNotExists,
-  );
+  // Schema migrations after the initial schema (journal version 3+,
+  // #7320 slice 2 first): each version's statements join the initial
+  // schema here, in journal order, so the catalogue always reflects
+  // every applied schema migration — not just the initial snapshot.
+  const laterSchemaSql = GENERATED_SQL_MIGRATIONS.filter(
+    (migration) => migration.version > 2,
+  ).map((migration) => migration.sql);
+  const allSchemaStatements = [
+    ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
+    ...laterSchemaSql.flatMap((sql) => splitSqlBreakpoints(sql)),
+  ].map(ensureIfNotExists);
 
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);

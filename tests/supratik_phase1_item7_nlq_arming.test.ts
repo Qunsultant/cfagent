@@ -24,7 +24,9 @@
  *  6. The orchestrator's capability builder uses remote inputs: an
  *     sdk list reads the remote host's alarms, an sdk create arms
  *     through the remote stub and writes the D1 record, and a goal
- *     list still rides the door (already remote).
+ *     list rides the D1 goal service (issue #7320 slice 2 moved
+ *     goal CRUD off the ScheduledAgent door; only trigger still
+ *     rides the door, because firing stays on the DO).
  *  7. Source pins: the orchestrator's nlqPortsContext binds the
  *     remote stub (not `this.schedule`); ScheduledAgent owns the
  *     NLQ binding + the full-shape builder.
@@ -377,7 +379,7 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     expect(listed.map((s: { id: string }) => s.id)).toContain("remote-alarm-1");
   });
 
-  it("the orchestrator's capability builder reads/arms remotely; goal list still rides the door", async () => {
+  it("the orchestrator's capability builder reads/arms remotely; goal list rides the D1 service, not the door", async () => {
     const { agent, d1, scheduledStub, remoteScheduleCalls } = makeOrchestratorHarness();
     const deps = agent.agentScheduleExecutorDeps();
     // Same PDP override as the goal-create test above (see the
@@ -413,7 +415,9 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     expect(remoteScheduleCalls[0]).toMatchObject({ callback: "autonomousMarketScreen" });
     const records = await createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules.list();
     expect(records.some((r) => r.callback === "autonomousMarketScreen")).toBe(true);
-    // Goal list still rides the door (already remote).
+    // Goal list rides the D1 goal service now (issue #7320 slice 2):
+    // no door call, and the empty store seeds the built-in goals
+    // from config — the door's fixture goal is not in the answer.
     const goals = await executeAgentScheduleAction(deps as never, {
       action: "list",
       kind: "goal",
@@ -421,10 +425,12 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
       tenantId: "primary",
     } as never);
     expect(goals.ok).toBe(true);
-    expect(scheduledStub.listGoals).toHaveBeenCalled();
-    expect(
-      ((goals as { schedule?: Array<{ id: string }> }).schedule ?? []).map((s) => s.id),
-    ).toContain("door-goal-1");
+    expect(scheduledStub.listGoals).not.toHaveBeenCalled();
+    const goalIds = (
+      ((goals as { schedule?: Array<{ id: string }> }).schedule ?? []).map((s) => s.id)
+    );
+    expect(goalIds).not.toContain("door-goal-1");
+    expect(goalIds.length).toBeGreaterThan(0);
   });
 
   it("source pins: the arming binding lives on ScheduledAgent; the orchestrator's is remote", () => {

@@ -2,12 +2,14 @@
 /**
  * Issue #5878 — bulk pause / resume / run-now on the Schedules home.
  *
- * Pins the toolbar: Pause all / Resume all / Run all now over the
- * whole list, plus the same three verbs over the kind the filter
- * currently shows; every bulk action confirms (naming the scope and
- * its count) before it runs, posts one `{ scope }` call, and shows
- * the per-row summary — counts plus each refused row with its
- * reason — without stopping on a refusal.
+ * Pins the toolbar: Pause all schedules / Resume all schedules /
+ * Trigger all schedules now over the whole list (issue #7320 slice 2:
+ * one verb `Trigger`, noun labels with the scope noun, never a count),
+ * plus the same three verbs over the kind the filter currently
+ * shows; every bulk action confirms (naming the scope and its count)
+ * before it runs, posts one `{ scope }` call, and shows the per-row
+ * summary — counts plus each refused row with its reason — without
+ * stopping on a refusal.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
@@ -150,9 +152,9 @@ afterEach(async () => {
 });
 
 describe("bulk schedule toolbar (#5878)", () => {
-  it("renders Pause all / Resume all / Run all now over the whole list", async () => {
+  it("renders Pause all schedules / Resume all schedules / Trigger all schedules now over the whole list", async () => {
     await renderPanel([optionsItem, screenItem]);
-    for (const label of ["Pause all", "Resume all", "Run all now"]) {
+    for (const label of ["Pause all schedules", "Resume all schedules", "Trigger all schedules now"]) {
       expect(buttonOrNull(document, label)).toBeTruthy();
     }
     // No kind-scoped buttons while the filter is All.
@@ -161,14 +163,14 @@ describe("bulk schedule toolbar (#5878)", () => {
 
   it("confirms before pausing all, posts one scoped call, and shows the per-row summary", async () => {
     await renderPanel([optionsItem, screenItem]);
-    await click(buttonIn(document, "Pause all"));
+    await click(buttonIn(document, "Pause all schedules"));
     const dialog = document.querySelector(".sched-confirm-modal") as HTMLElement;
     expect(dialog).toBeTruthy();
     expect(dialog.textContent).toContain("Pause all schedules?");
-    expect(dialog.textContent).toContain("2 schedules");
+    expect(dialog.textContent).toContain("Pause all schedules (2 schedules in scope)");
     // Nothing posted yet — the confirm gates the call.
     expect(recorded.filter((r) => r.url === "/api/schedules/pause")).toHaveLength(0);
-    await click(buttonIn(dialog, "Pause all"));
+    await click(buttonIn(dialog, "Pause all schedules"));
     // Issue #7320 — the Notice title is the service's sentence,
     // rendered verbatim (not the old client-composed "Paused 1 schedule").
     await waitForText("Paused 1 of 2 schedules · 1 refused.");
@@ -183,16 +185,16 @@ describe("bulk schedule toolbar (#5878)", () => {
 
   it("offers the same three verbs over the filtered kind, scoped to it", async () => {
     await renderPanel([optionsItem, screenItem]);
-    await click(buttonIn(document, "Options (1)"));
+    await click(buttonIn(document, "Options"));
     await flush(40);
-    expect(buttonOrNull(document, "Pause Options")).toBeTruthy();
-    expect(buttonOrNull(document, "Resume Options")).toBeTruthy();
-    expect(buttonOrNull(document, "Run Options now")).toBeTruthy();
-    await click(buttonIn(document, "Pause Options"));
+    expect(buttonOrNull(document, "Pause Options schedules")).toBeTruthy();
+    expect(buttonOrNull(document, "Resume Options schedules")).toBeTruthy();
+    expect(buttonOrNull(document, "Trigger Options schedules now")).toBeTruthy();
+    await click(buttonIn(document, "Pause Options schedules"));
     const dialog = document.querySelector(".sched-confirm-modal") as HTMLElement;
     expect(dialog.textContent).toContain("Pause Options schedules?");
-    expect(dialog.textContent).toContain("1 schedule");
-    await click(buttonIn(dialog, "Pause Options"));
+    expect(dialog.textContent).toContain("Pause Options schedules (1 schedule in scope)");
+    await click(buttonIn(dialog, "Pause Options schedules"));
     // Issue #7320 — the Notice title is the service's sentence,
     // rendered verbatim.
     await waitForText("Paused 1 of 2 schedules · 1 refused.");
@@ -203,10 +205,10 @@ describe("bulk schedule toolbar (#5878)", () => {
 
   it("runs all now over the whole list through the trigger route", async () => {
     await renderPanel([optionsItem, screenItem]);
-    await click(buttonIn(document, "Run all now"));
+    await click(buttonIn(document, "Trigger all schedules now"));
     const dialog = document.querySelector(".sched-confirm-modal") as HTMLElement;
-    expect(dialog.textContent).toContain("Run all schedules now?");
-    await click(buttonIn(dialog, "Run all now"));
+    expect(dialog.textContent).toContain("Trigger all schedules now?");
+    await click(buttonIn(dialog, "Trigger all schedules now"));
     // Issue #7320 — the Notice title is the service's sentence,
     // rendered verbatim (not the old client-composed "Triggered 1 schedule").
     await waitForText("Triggered 1 of 2 schedules · 1 refused.");

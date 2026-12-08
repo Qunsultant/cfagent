@@ -614,7 +614,7 @@ describe("migration 0021 (marketplace to D1)", () => {
   it("is registered exactly once and all versions are unique", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toEqual([1, 2]);
+    expect(versions).toEqual([1, 2, 3]);
   });
 
   const parityCases = [
