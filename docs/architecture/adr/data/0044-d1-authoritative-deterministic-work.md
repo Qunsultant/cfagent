@@ -4,7 +4,7 @@
 - Date: 2026-12-08
 - Deciders: owner
 - Issue: #7378
-- Implementing PR: #TBD (filled after the PR opens)
+- Implementing PR: #7386
 
 ## Context
 
