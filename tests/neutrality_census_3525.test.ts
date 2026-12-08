@@ -3303,6 +3303,9 @@ const BASELINE: Array<[string, string, number]> = [
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
   ["src/services/researchDelivery.ts", "etrade", 4],
+  // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
+  // (`/auth/etrade/*`, `/api/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
+  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 8],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -53,6 +53,16 @@ export function registerAuthPublicRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     { method: "get", path: "/api/public/callback", summary: "Complete public OAuth PKCE callback", handler: wrapAuthLogin },
     { method: "get", path: "/api/public/status", summary: "Read public provider connection status", handler: wrapAuthLogin },
     { method: "post", path: "/api/public/disconnect", summary: "Disconnect public provider", handler: wrapAuthLogin },
+    { method: "get", path: "/auth/public/start", summary: "Begin public OAuth PKCE flow", handler: wrapAuthLogin },
+    { method: "get", path: "/auth/public/callback", summary: "Complete public OAuth PKCE browser callback", handler: wrapAuthLogin },
+    { method: "get", path: "/auth/etrade/start", summary: "Begin E*TRADE OAuth flow", handler: wrapAuthLogin },
+    { method: "get", path: "/auth/etrade/callback", summary: "Complete E*TRADE OAuth callback", handler: wrapAuthLogin },
+    { method: "get", path: "/api/etrade/oauth/start", summary: "Begin E*TRADE OAuth flow (API)", handler: wrapAuthLogin },
+    { method: "get", path: "/api/etrade/oauth/status", summary: "Read E*TRADE OAuth connection status", handler: wrapAuthLogin },
+    { method: "get", path: "/api/etrade/diagnostics", summary: "Inspect E*TRADE OAuth connectivity diagnostics", handler: wrapAuthLogin },
+    { method: "post", path: "/api/etrade/oauth/verifier", summary: "Submit E*TRADE OAuth verifier code", handler: wrapAuthLogin, requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/etrade/oauth/renew", summary: "Renew E*TRADE OAuth access token", handler: wrapAuthLogin },
+    { method: "post", path: "/api/etrade/oauth/revoke", summary: "Revoke E*TRADE OAuth session token", handler: wrapAuthLogin },
   ];
 
   for (const r of routes) {

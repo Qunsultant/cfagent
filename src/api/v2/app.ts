@@ -9,12 +9,12 @@
  * - Auto-generated OpenAPI 3.1 doc (`GET /api/v2/openapi.json`) + Scalar (`GET /api/v2/docs`)
  * - Streamable HTTP MCP mount (`ALL /mcp/v2`) via `@hono/mcp`
  */
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
 import { getV2FoundationConfig } from "../../config/v2Config";
-import { handleV2McpHonoRequest } from "../../mcps/v2/server";
+import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
 import { attachV2CallerMiddleware, type V2HonoEnv } from "./authMiddleware";
 import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./openApiFactory";
@@ -22,6 +22,7 @@ import { registerV2IdentityRoutes } from "./routes/identityRoutes";
 import { registerV2JobRoutes } from "./routes/jobsRoutes";
 import { registerV2OAuthRoutes } from "./routes/oauthRoutes";
 import { registerV2SystemRoutes } from "./routes/systemRoutes";
+import { V2ErrorSchema } from "./schemas";
 
 export function createV2App(): OpenAPIHono<V2HonoEnv> {
   const cfg = getV2FoundationConfig();
@@ -68,6 +69,46 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2OAuthRoutes(app);
   registerV2JobRoutes(app);
 
+  // Unified MCP catalog endpoint spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`.
+  const V2McpCatalogResponseSchema = z.object({
+    endpoints: z.array(z.record(z.string(), z.unknown())),
+    v2Tools: z.array(z.record(z.string(), z.unknown())),
+    platformTools: z.array(z.record(z.string(), z.unknown())),
+    scannerTools: z.array(z.record(z.string(), z.unknown())),
+    resources: z.array(z.unknown()),
+    prompts: z.array(z.unknown()),
+    totalTools: z.number(),
+  });
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/api/v2/mcp/catalog",
+      tags: ["MCP, agents & chat"],
+      summary: "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner",
+      responses: {
+        200: {
+          description: "Unified MCP server, tool, resource, and prompt catalog",
+          content: { "application/json": { schema: V2McpCatalogResponseSchema } },
+        },
+        401: {
+          description: "Authentication required",
+          content: { "application/json": { schema: V2ErrorSchema } },
+        },
+      },
+    }),
+    async (c) => {
+      if (!c.get("caller")) {
+        return c.json(
+          { ok: false as const, code: "unauthenticated", error: "Authentication required." },
+          401,
+        );
+      }
+      const catalog = await buildUnifiedV2McpCatalog();
+      return c.json(catalog as unknown as z.infer<typeof V2McpCatalogResponseSchema>, 200);
+    },
+  );
+
   // OpenAPI 3.1 JSON (serves combined `/api/v2/*` + all 11 migrated domains in Worker,
   // or falls back to core `/api/v2/*` spec in bare Node without Cloudflare shims)
   app.get(cfg.openApiPath, async (c) => {
@@ -85,6 +126,19 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     specUrl: cfg.openApiPath,
     title: cfg.openApiTitle,
   });
+
+  for (const method of ["get", "post"] as const) {
+    app.openAPIRegistry.registerPath({
+      method,
+      path: cfg.mcpPath,
+      tags: ["MCP, agents & chat"],
+      summary: "Unified v2 + legacy MCP Streamable HTTP endpoint (`@hono/mcp`)",
+      responses: {
+        200: { description: "MCP JSON-RPC 2.0 / Streamable HTTP response" },
+        401: { description: "Authentication required", content: { "application/json": { schema: V2ErrorSchema } } },
+      },
+    });
+  }
 
   // Single MCP Streamable HTTP endpoint mounted inside Hono via @hono/mcp
   app.all(cfg.mcpPath, handleV2McpHonoRequest);

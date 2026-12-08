@@ -5,7 +5,7 @@
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { handleBrokerOrderWorkerRoutes } from "../../../server/routes/brokerOrdersWorkerApi";
 import { handleBrokerScreenerWorkerRoutes } from "../../../server/routes/brokerScreenerWorkerApi";
-import { handleTradingApproveRoutes, handleTradingOmniRoutes } from "../../../server/routes/trading";
+import { handleTradingApproveRoutes, handleTradingOmniRoutes, handleTradingScheduleRoutes } from "../../../server/routes/trading";
 import { handleTradingBrokerWorkerRoutes } from "../../../server/routes/tradingBrokerApi";
 import type { Env } from "../../../types";
 import { GenericDomainRecordSchema, GenericDomainRequestSchema } from "../domainSchemas";
@@ -65,6 +65,29 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     { method: "post", path: "/trade/approve", summary: "Confirm signed HITL trade approval", handler: wrapTradingEdge },
     { method: "get", path: "/api/options/flows/summary", summary: "Read live options flows summary", handler: wrapTradingEdge },
     { method: "post", path: "/api/trading/options/recommend", summary: "Recommend options strategy", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    {
+      method: "get",
+      path: "/api/ledger/runs",
+      summary: "Read chronological ledger of trading & execution runs",
+      handler: (req, env, url, path) => handleTradingScheduleRoutes(req, env, url, path),
+    },
+    { method: "post", path: "/api/trading/email/inbound", summary: "Ingest signed inbound trading email reply", handler: wrapTradingEdge },
+    { method: "get", path: "/api/trading/email/approve", summary: "Execute signed HITL email trade approval", handler: wrapTradingEdge },
+    { method: "post", path: "/api/trading/slack/test", summary: "Send test Slack trading notification", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/trading/slack/link", summary: "Link Slack user/workspace for trade approvals", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/trading/voice/turn", summary: "Process voice trading assistant turn", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/trading/voice/test", summary: "Run voice trading smoke turn", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    { method: "get", path: "/api/trading/voice/greeting", summary: "Read voice trading session greeting", handler: wrapTradingEdge },
+    { method: "get", path: "/api/trading/options/catalog", summary: "List options strategy catalog", handler: wrapTradingEdge },
+    { method: "get", path: "/trading/options/catalog", summary: "List options strategy catalog (bare alias)", handler: wrapTradingEdge },
+    { method: "get", path: "/api/trading/options/config", summary: "Read options strategy configuration", handler: wrapTradingEdge },
+    { method: "post", path: "/api/trading/options/config", summary: "Update options strategy configuration", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    { method: "get", path: "/trading/options/config", summary: "Read options strategy configuration (bare alias)", handler: wrapTradingEdge },
+    { method: "post", path: "/trading/options/config", summary: "Update options strategy configuration (bare alias)", handler: wrapTradingEdge, requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/clear", summary: "Clear trading session workspace state", handler: wrapTradingEdge },
+    { method: "post", path: "/reset", summary: "Reset trading session workspace state", handler: wrapTradingEdge },
+    { method: "post", path: "/api/clear", summary: "Clear trading session workspace state (API)", handler: wrapTradingEdge },
+    { method: "post", path: "/api/reset", summary: "Reset trading session workspace state (API)", handler: wrapTradingEdge },
   ];
 
   for (const r of routes) {

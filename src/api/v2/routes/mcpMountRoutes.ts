@@ -170,6 +170,25 @@ export function registerMcpMountRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     return c.json({ error: "Method not allowed" }, 405);
   });
 
+  for (const endpoint of [
+    { path: "/mcp", summary: "Main Platform MCP Streamable HTTP endpoint (`@hono/mcp`)" },
+    { path: "/api/mcp", summary: "Platform MCP Streamable HTTP endpoint alias (`@hono/mcp`)" },
+    { path: "/mcp/scanner", summary: "Public x402 Paid Options Scanner MCP endpoint (`@hono/mcp`)" },
+  ]) {
+    for (const method of ["get", "post"] as const) {
+      app.openAPIRegistry.registerPath({
+        method,
+        path: endpoint.path,
+        tags: ["MCP, agents & chat"],
+        summary: endpoint.summary,
+        responses: {
+          200: { description: "MCP Streamable HTTP / JSON-RPC response" },
+          401: { description: "Unauthorized", content: { "application/json": { schema: McpErrorSchema } } },
+        },
+      });
+    }
+  }
+
   app.all("/mcp", handleMainMcpDispatch);
   app.all("/api/mcp", handleMainMcpDispatch);
   app.all("/mcp/scanner", handleScannerMcpDispatch);

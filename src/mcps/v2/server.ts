@@ -184,6 +184,173 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   return server;
 }
 
+const NATIVE_V2_TOOL_NAMES = new Set(V2_MCP_TOOL_METADATA.map((t) => t.name));
+
+export const SCANNER_MCP_TOOL_METADATA: readonly {
+  name: string;
+  endpoint: string;
+  pricing: string;
+  description: string;
+}[] = [
+  {
+    name: "screen_options",
+    endpoint: "/mcp/scanner",
+    pricing: "x402 USDC",
+    description: "Institutional options screener with Delta, Gamma, Theta, and IV percentile.",
+  },
+  {
+    name: "scanner_status",
+    endpoint: "/mcp/scanner",
+    pricing: "free",
+    description: "Check options scanner availability, pricing, and wallet config.",
+  },
+  {
+    name: "get_scan_job",
+    endpoint: "/mcp/scanner",
+    pricing: "free",
+    description: "Get the status or completed result of a paid asynchronous options scan.",
+  },
+  {
+    name: "list_scan_jobs",
+    endpoint: "/mcp/scanner",
+    pricing: "free",
+    description: "List recent paid options scans scoped to receipt token or account.",
+  },
+];
+
+/** Register all PlatformCommandRegistry / McpToolFactory domain tools onto `/mcp/v2`. */
+export async function registerLegacyMcpToolsOnV2Server(
+  server: McpServer,
+  env: Env,
+  caller: V2CallerState,
+  excludedNames: Set<string> = NATIVE_V2_TOOL_NAMES,
+): Promise<number> {
+  const [
+    { McpToolFactory },
+    { executeMCPTool },
+    { establishMcpToolContext },
+    { createProductionMcpPermissionPort },
+    { createObservabilitySink },
+    { resolveIaaaTenant },
+    { newAsyncJobId },
+    { submitSupraFloMcpJob },
+    { isSynchronousMcpTool },
+  ] = await Promise.all([
+    import("../openaimp/commands"),
+    import("../openaimp/index"),
+    import("../../security/mcpToolContext"),
+    import("../openaimp/mcpPermissionPorts"),
+    import("../../observability/createObservabilityPorts"),
+    import("../../security/iaaaGithubEndToEnd"),
+    import("../../services/executionTreeIds"),
+    import("../../services/supraFloJobs"),
+    import("../../config/asyncJobModes"),
+  ]);
+
+  let count = 0;
+  for (const cmd of McpToolFactory.getAllTools()) {
+    if (excludedNames.has(cmd.name)) continue;
+    const rawSchema = cmd.zodSchema as unknown;
+    const isZodObj =
+      rawSchema &&
+      typeof rawSchema === "object" &&
+      ("shape" in rawSchema || ("_zod" in rawSchema && "safeParse" in rawSchema));
+    const inputSchema = isZodObj ? (rawSchema as never) : z.object({}).passthrough();
+
+    const handler = async (args: Record<string, unknown>) => {
+      const principalKind = caller.principalKind === "session" ? ("session" as const) : ("api-key" as const);
+      const principal = { kind: principalKind, login: caller.userLogin };
+      const { outcome, refusal, resolveRoles } = await establishMcpToolContext(
+        { principal, sessionId: caller.userLogin },
+        env,
+      );
+      if (refusal) {
+        throw new Error(await refusal.text());
+      }
+      const executionContext = outcome.outcome === "resolved" ? outcome.context : undefined;
+      const permissionPort = resolveRoles
+        ? createProductionMcpPermissionPort({ resolveRoles })
+        : undefined;
+      const permissionDecisionSink = createObservabilitySink(env);
+      const runSync = () =>
+        executeMCPTool(cmd.name, args ?? {}, {
+          env,
+          sessionId: caller.userLogin,
+          principal,
+          actingLogin: () => caller.userLogin,
+          ...(executionContext ? { executionContext } : {}),
+          ...(permissionPort ? { permissionPort } : {}),
+          permissionDecisionSink,
+          audit: () => {},
+        });
+
+      const rawEnv = env as unknown as { AGENT_DB?: unknown } | undefined;
+      if (!isSynchronousMcpTool(cmd.name) && rawEnv?.AGENT_DB) {
+        const tenantId = resolveIaaaTenant(env) || "global";
+        const jobId = newAsyncJobId();
+        const queued = await submitSupraFloMcpJob({
+          env,
+          jobId,
+          ownerLogin: caller.userLogin,
+          tenantId,
+          capability: cmd.name,
+          toolName: cmd.name,
+          payload: { toolName: cmd.name, arguments: args ?? {} },
+          traceparent: null,
+          runner: runSync,
+        });
+        return jsonToolResult(queued);
+      }
+
+      const result = await runSync();
+      return jsonToolResult(result);
+    };
+
+    try {
+      server.registerTool(cmd.name, { description: cmd.description, inputSchema }, handler as never);
+    } catch {
+      server.registerTool(
+        cmd.name,
+        { description: cmd.description, inputSchema: z.object({}).passthrough() },
+        handler as never,
+      );
+    }
+    count++;
+  }
+  return count;
+}
+
+/** Unified discovery catalog spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`. */
+export async function buildUnifiedV2McpCatalog() {
+  let platformTools: Array<{ name: string; description: string; inputSchema: unknown; scope: string | null }> = [];
+  let resources: unknown[] = [];
+  let prompts: unknown[] = [];
+  try {
+    const { buildMcpCatalog } = await import("../openaimp/catalog");
+    const cat = buildMcpCatalog();
+    platformTools = cat.tools;
+    resources = cat.resources;
+    prompts = cat.prompts;
+  } catch {
+    // Pure Node environment without Worker runtime dependencies returns core v2 + scanner tools.
+  }
+
+  return {
+    endpoints: [
+      { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2+legacy" },
+      { path: "/mcp", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key", mode: "platform-mcp" },
+      { path: "/api/mcp", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key", mode: "platform-mcp-alias" },
+      { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },
+    ],
+    v2Tools: V2_MCP_TOOL_METADATA,
+    platformTools,
+    scannerTools: SCANNER_MCP_TOOL_METADATA,
+    resources,
+    prompts,
+    totalTools: V2_MCP_TOOL_METADATA.length + platformTools.length + SCANNER_MCP_TOOL_METADATA.length,
+  };
+}
+
 /** Handle `/mcp/v2` Streamable HTTP requests inside Hono via `@hono/mcp`. */
 export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Response> {
   const caller = c.get("caller");
@@ -194,6 +361,11 @@ export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Res
     );
   }
   const server = createV2McpServer(c.env, caller);
+  try {
+    await registerLegacyMcpToolsOnV2Server(server, c.env, caller);
+  } catch {
+    // Pure Node runtimes without Cloudflare Workers bindings serve native v2_* tools only.
+  }
   const response = await serveMcpOnHonoContext(server, c, { enableJsonResponse: true });
   return response ?? c.json({ ok: false as const, code: "mcp_unhandled", error: "Unhandled MCP request." }, 405);
 }
