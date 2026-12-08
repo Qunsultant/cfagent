@@ -23,6 +23,11 @@ import { establishMcpToolContext } from "../../security/mcpToolContext";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { newAsyncJobId } from "../../services/executionTreeIds";
 import {
+  getSupraFloMcpJob,
+  listSupraFloMcpJobs,
+  submitSupraFloMcpJob,
+} from "../../services/supraFloJobs";
+import {
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
@@ -173,7 +178,7 @@ export async function handleWorkerOpenaimpMcpRequest(
       permissionDecisionSink,
       deliveryModeRun: request.headers.get("x-delivery-mode"),
       audit,
-      submitJob: store
+      submitJob: env.AGENT_DB
         ? async (job) => {
             const jobId = newAsyncJobId();
             const jobPayload = (job.payload ?? {}) as Record<string, unknown>;
@@ -181,22 +186,21 @@ export async function handleWorkerOpenaimpMcpRequest(
               typeof jobPayload.toolName === "string"
                 ? jobPayload.toolName
                 : job.capability;
-            await store.submitJob({
-              id: jobId,
+            const args =
+              (jobPayload.arguments as Record<string, unknown> | undefined) ??
+              {};
+            return submitSupraFloMcpJob({
+              env,
+              jobId,
               ownerLogin: userLogin,
               tenantId,
               capability: job.capability,
               toolName,
               payload: jobPayload,
               traceparent: headerTraceparent ?? null,
-            });
-            const runWork = (async () => {
-              await store.markRunning(jobId);
-              try {
-                const args =
-                  (jobPayload.arguments as Record<string, unknown> | undefined) ??
-                  {};
-                const result = await executeMCPTool(toolName, args, {
+              executionWaiter,
+              runner: () =>
+                executeMCPTool(toolName, args, {
                   env,
                   orm: undefined,
                   sessionId: userLogin,
@@ -208,31 +212,16 @@ export async function handleWorkerOpenaimpMcpRequest(
                   permissionDecisionSink,
                   asyncJobId: jobId,
                   audit,
-                });
-                await store.completeJob(jobId, result);
-              } catch (err) {
-                await store.failJob(
-                  jobId,
-                  err instanceof Error ? err.message : String(err),
-                );
-              }
-            })();
-            if (executionWaiter) {
-              executionWaiter(runWork);
-            }
-            return {
-              jobId,
-              status: "queued" as const,
-              statusUrl: `/api/jobs/${jobId}`,
-            };
+                }),
+            });
           }
         : undefined,
-      getJob: store
-        ? async (jobId: string) => store.getJobForOwner(jobId, userLogin)
+      getJob: env.AGENT_DB
+        ? async (jobId: string) => getSupraFloMcpJob(env, { jobId, ownerLogin: userLogin })
         : undefined,
-      listJobs: store
+      listJobs: env.AGENT_DB
         ? async () => {
-            const jobs = await store.listJobsForOwner(userLogin);
+            const jobs = await listSupraFloMcpJobs(env, { ownerLogin: userLogin });
             return jobs.map(({ result: _result, ...rest }) => rest);
           }
         : undefined,

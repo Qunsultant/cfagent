@@ -16,22 +16,25 @@
  *   `public_scanner` leakage.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import type { Env, X402PaymentProof } from "../../types";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { optionScreenerFilterFields } from "../../trading";
 import { AGENT_DIDS } from "../../agents/did";
 import {
-  createD1McpStore,
   mintScannerReceiptToken,
   verifyScannerReceiptToken,
-  type D1McpStore,
 } from "../../data/d1McpStore";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { newAsyncJobId } from "../../services/executionTreeIds";
+import {
+  getSupraFloMcpJob,
+  listSupraFloMcpJobs,
+  submitSupraFloMcpJob,
+} from "../../services/supraFloJobs";
+import { dispatchHonoMcpRequest } from "../v2/mcpHonoBridge";
 import { verifyOnChainClaim } from "../../services/x402Verifier";
 import { resolveX402Network, usdToAtomic } from "../../services/x402Networks";
 import { executePlatformCommand } from "../../services/platformCommandRegistry";
@@ -40,8 +43,6 @@ import "../../services/platformDomainCommands";
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "mcps/scanner/workerScannerHandler",
 });
-
-const MCP_ACCEPT = "application/json, text/event-stream";
 
 export type ScannerPaymentVerification =
   | { valid: true; payer: string; txHash?: string }
@@ -207,16 +208,16 @@ function extractReceiptToken(
 }
 
 async function selectScannerJobScope(
-  store: D1McpStore | null,
   env: Env,
   request: Request,
   argReceiptToken: string | undefined,
   callerLogin: string | undefined,
 ): Promise<
-  | { kind: "receipt"; store: D1McpStore; receiptHash: string }
-  | { kind: "owner"; store: D1McpStore; ownerLogin: string }
+  | { kind: "receipt"; receiptHash: string }
+  | { kind: "owner"; ownerLogin: string }
 > {
-  if (!store) {
+  const db = (env as unknown as { AGENT_DB?: unknown })?.AGENT_DB;
+  if (!db) {
     throw new Error("Scanner job store is unavailable: AGENT_DB is not bound.");
   }
   const token = extractReceiptToken(argReceiptToken, request);
@@ -230,10 +231,10 @@ async function selectScannerJobScope(
         `[FAILURE_MCP_SCANNER_RECEIPT_REQUIRED] Invalid scanner receiptToken (${verification.reason}).`,
       );
     }
-    return { kind: "receipt", store, receiptHash: verification.receiptHash };
+    return { kind: "receipt", receiptHash: verification.receiptHash };
   }
   if (callerLogin?.trim()) {
-    return { kind: "owner", store, ownerLogin: callerLogin.trim() };
+    return { kind: "owner", ownerLogin: callerLogin.trim() };
   }
   throw new Error(
     "[FAILURE_MCP_SCANNER_RECEIPT_REQUIRED] A valid receiptToken or authenticated session/API key is required.",
@@ -389,7 +390,7 @@ export async function handleWorkerScannerMcpRequest(
     verifiedPayer = verification.payer || verifiedPayer;
   }
 
-  const store = env.AGENT_DB ? createD1McpStore(env.AGENT_DB) : null;
+  const db = (env as unknown as { AGENT_DB?: unknown })?.AGENT_DB;
   const server = new McpServer({
     name: "cfagent-options-scanner",
     version: "1.0.0",
@@ -419,7 +420,7 @@ export async function handleWorkerScannerMcpRequest(
     },
     { readOnlyHint: true, title: "Options Screener (Pay-Per-Use via Cloudflare Wallets)" },
     async (args) => {
-      if (!store) {
+      if (!db) {
         throw new Error("Scanner job store is unavailable: AGENT_DB is not bound.");
       }
       const receiptSecret = getScannerReceiptSecret(env);
@@ -446,20 +447,17 @@ export async function handleWorkerScannerMcpRequest(
         maxQuoteAgeSeconds: args.maxQuoteAgeSeconds,
         limit: args.limit,
       };
-      await store.submitJob({
-        id: jobId,
+      await submitSupraFloMcpJob({
+        env,
+        jobId,
         ownerLogin: verifiedPayer,
         receiptHash: receipt.receiptHash,
         capability: "options.screen",
         toolName: "screen_options",
         payload: scanInput,
-      });
-
-      const normalizedUnderlying = args.underlying?.toUpperCase().trim() || "all_exchange_listings";
-      const runWork = (async () => {
-        await store.markRunning(jobId);
-        try {
-          const result = await executePlatformCommand(
+        executionWaiter,
+        runner: () =>
+          executePlatformCommand(
             "run_options_strategy_screen",
             scanInput,
             {
@@ -472,18 +470,10 @@ export async function handleWorkerScannerMcpRequest(
                 recordScannerAuditBestEffort(env, verifiedPayer, { type, agent, ...payload }, executionWaiter);
               },
             },
-          );
-          await store.completeJob(jobId, result);
-        } catch (err) {
-          await store.failJob(
-            jobId,
-            err instanceof Error ? err.message : String(err),
-          );
-        }
-      })();
-      if (executionWaiter) {
-        executionWaiter(runWork);
-      }
+          ),
+      });
+
+      const normalizedUnderlying = args.underlying?.toUpperCase().trim() || "all_exchange_listings";
 
       recordScannerAuditBestEffort(
         env,
@@ -518,7 +508,7 @@ export async function handleWorkerScannerMcpRequest(
                 receiptToken: receipt.token,
                 expiresAtMs: receipt.expiresAtMs,
                 message:
-                  "Payment was accepted and the scan is running asynchronously. Retrieve the result with get_scan_job using your receiptToken.",
+                  "Payment was accepted and the scan is running asynchronously on SupraFlo. Retrieve the result with get_scan_job using your receiptToken.",
               },
               null,
               2,
@@ -580,16 +570,17 @@ export async function handleWorkerScannerMcpRequest(
     },
     async ({ jobId, receiptToken }) => {
       const scope = await selectScannerJobScope(
-        store,
         env,
         request,
         receiptToken,
         callerLogin,
       );
-      const job =
-        scope.kind === "receipt"
-          ? await scope.store.getJobByReceiptHash(jobId, scope.receiptHash)
-          : await scope.store.getJobForOwner(jobId, scope.ownerLogin);
+      const job = await getSupraFloMcpJob(env, {
+        jobId,
+        ...(scope.kind === "receipt"
+          ? { receiptHash: scope.receiptHash }
+          : { ownerLogin: scope.ownerLogin }),
+      });
       if (!job) {
         throw new Error(`Scan job '${jobId}' not found for this receipt or account.`);
       }
@@ -610,16 +601,16 @@ export async function handleWorkerScannerMcpRequest(
     },
     async ({ receiptToken }) => {
       const scope = await selectScannerJobScope(
-        store,
         env,
         request,
         receiptToken,
         callerLogin,
       );
-      const jobs =
-        scope.kind === "receipt"
-          ? await scope.store.listJobsByReceiptHash(scope.receiptHash)
-          : await scope.store.listJobsForOwner(scope.ownerLogin);
+      const jobs = await listSupraFloMcpJobs(env, {
+        ...(scope.kind === "receipt"
+          ? { receiptHash: scope.receiptHash }
+          : { ownerLogin: scope.ownerLogin }),
+      });
       return {
         content: [
           {
@@ -631,22 +622,10 @@ export async function handleWorkerScannerMcpRequest(
     },
   );
 
-  const accept = request.headers.get("Accept") ?? "";
-  let effectiveRequest = request;
-  if (!accept.includes("application/json") || !accept.includes("text/event-stream")) {
-    const headers = new Headers(request.headers);
-    headers.set("Accept", MCP_ACCEPT);
-    effectiveRequest = new Request(request, { headers });
-  }
-
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
+  return dispatchHonoMcpRequest({
+    server,
+    request,
+    env,
     enableJsonResponse: true,
   });
-  await server.connect(transport);
-  try {
-    return await transport.handleRequest(effectiveRequest);
-  } finally {
-    await server.close().catch(() => {});
-  }
 }
