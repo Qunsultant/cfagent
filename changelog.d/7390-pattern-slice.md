@@ -1,0 +1,3 @@
+### Changed
+
+- **Typed API client migration, slice 1 (Qunsultant/cfagent#7390):** the first UI callers move from the untyped `apiFetch` transport to `createPlatformApiClient` — the opportunity-hunt run/report calls (`src/client/jobsApi.ts`, via a typed twin that preserves the `ApiFailure` throw contract) and the sign-in identity read (`src/client/BrokerDynamicMenu.tsx`) — with `apiFetch` deprecated in place (`@deprecated`, pointing at `createPlatformApiClient`) and a pin (`tests/typed_client_migration_7390.test.ts`) ratcheting untyped call sites from 284 down to 282. No behavior change: same URLs, methods, payloads and headers on the wire.

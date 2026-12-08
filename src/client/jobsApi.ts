@@ -24,6 +24,7 @@ import type { PendingScheduleApproval } from "../services/agentScheduleCapabilit
 // by the #71 transport test). withCsrfInit is applied twice
 // (here and inside apiFetch) — the merge is idempotent.
 import { apiFetch as fetch, withCsrfInit } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export type { JobRunRecord };
 export type { UnifiedScheduleRecord };
@@ -134,6 +135,43 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw err;
   }
   return data as T;
+}
+
+/**
+ * Issue #7390 (slice 1) — the typed-call twin of `api<T>`: the same
+ * throw contract (`ApiFailure` with `status` + parsed body on `!ok`
+ * or `ok === false` or `success === false`), but the request goes
+ * through `createPlatformApiClient`, so the path, body and response
+ * are typed against the generated OpenAPI spec. The two
+ * opportunity-hunt calls are the first users; the remaining `api<T>`
+ * callers migrate one area slice at a time. No 202 polling here: the
+ * typed client does not poll, and the hunt routes answer
+ * synchronously (async is refused 501) — a 202 from a migrated route
+ * would surface as an `ApiFailure`, never a silent wait.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await call;
+  const body: unknown = response.ok ? (data ?? {}) : error;
+  const bodyFailed =
+    body !== null &&
+    typeof body === "object" &&
+    ((body as { ok?: unknown }).ok === false ||
+      (body as { success?: unknown }).success === false);
+  if (!response.ok || bodyFailed) {
+    const message =
+      body !== null &&
+      typeof body === "object" &&
+      typeof (body as { error?: unknown }).error === "string"
+        ? (body as { error: string }).error
+        : `HTTP ${response.status}`;
+    const err = new Error(message) as ApiFailure;
+    err.status = response.status;
+    err.data = body;
+    throw err;
+  }
+  return body as T;
 }
 
 /**
@@ -373,9 +411,9 @@ export async function triggerResearchRun(): Promise<{ runId: string | null }> {
  * shown immediately by the caller.
  */
 export function runOpportunityHuntNow() {
-  return api<{ ok: boolean } & OpportunityHuntResult>("/api/opportunity-hunt/run", {
-    method: "POST",
-  });
+  return apiTyped<{ ok: boolean } & OpportunityHuntResult>(
+    platformApiClient.POST("/api/opportunity-hunt/run", {}),
+  );
 }
 
 /**
@@ -386,13 +424,24 @@ export function runOpportunityHuntNow() {
  * the error, never a fabricated link).
  */
 export function generateOpportunityHuntReport(result: OpportunityHuntResult) {
-  return api<{ ok: boolean; pdfKey: string; generationId: string; reportUrl: string }>(
-    "/api/opportunity-hunt/report",
-    {
-      method: "POST",
+  return apiTyped<{ ok: boolean; pdfKey: string; generationId: string; reportUrl: string }>(
+    platformApiClient.POST("/api/opportunity-hunt/report", {
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ result }),
-    },
+      // The generated body type takes mutable series, while the
+      // panel's result carries readonly series; the copy keeps the
+      // wire bytes identical (the serializer only reads them).
+      body: {
+        result: {
+          ...result,
+          seriesBySymbol: Object.fromEntries(
+            Object.entries(result.seriesBySymbol).map(([symbol, series]) => [
+              symbol,
+              [...series],
+            ]),
+          ),
+        },
+      },
+    }),
   );
 }
 

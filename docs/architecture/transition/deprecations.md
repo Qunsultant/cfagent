@@ -42,6 +42,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: the READ surface is live — MCP `meshDoorCommands` (`listReportAssetsViaDoor` / `getReportAssetViaDoor`, `src/mcps/openaimp/meshDoorCommands.ts`), the A2A door (`report-asset`, `src/a2a/resolution.ts`, operations `report_asset.generate` / `report_asset.get` / `report_asset.list`), and the chat-turn door (`list_report_assets` / `get_report_asset`). All three are frozen with the class (annotated `@deprecated`, no new callers). The GENERATE surface (`generateAsset` / `generateAssetOutcome`) has zero production callers (deprecated by #7152).
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
+## 2026-12-08 — #7390 deprecates `apiFetch` in place (slice 1)
+
+- File: `src/client/apiFetch.ts` (function `apiFetch`; the module's helpers stay)
+- Date: 2026-12-08
+- Reason: Issue #7390 (sub of #6439), slice 1 (pattern slice). UI API calls move from the untyped `apiFetch` transport to `createPlatformApiClient` (`src/client/v2/apiClient.ts`, typed over the generated OpenAPI spec), one area slice at a time. `apiFetch` is deprecated in place per gitops §22 — `@deprecated` with successor, frozen, no new callers. The module itself is deleted only in the final #7390 slice, after its helpers (`csrfHeaders`, `withCsrfInit`, ...) are relocated to the typed-client module.
+- Replacement: `createPlatformApiClient` (`src/client/v2/apiClient.ts`); the jobs-module twin `apiTyped` (`src/client/jobsApi.ts`) preserves the `ApiFailure` throw contract for migrated `api<T>` callers.
+- Consumers at deprecation: 282 untyped call sites across 92 files (149 direct `apiFetch(`, 112 aliased `fetch(`, 21 `api<T>` wrapper calls in `src/client/jobsApi.ts`), per `tests/typed_client_migration_7390.test.ts`; plus direct `globalThis.fetch` callers outside the census. Slice 1 migrates 2 wrapper calls (opportunity-hunt run/report) and the `/api/me` direct-fetch call.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice (the final #7390 slice deletes the module once the helpers are relocated and the pin reads zero).
+
 ## 2026-12-03 — #7152 SupraDoc vocab + consolidation deprecations
 
 - Vocabularies: the legacy generate-job kind names
