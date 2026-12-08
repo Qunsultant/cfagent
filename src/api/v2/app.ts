@@ -106,20 +106,22 @@ export function getV2OpenApiDocument() {
   });
 }
 
-/** Worker integration hook: claims `/api/v2/*` and `/mcp/v2*`; returns null otherwise. */
+/** Worker integration hook: claims `/api/v2/*`, `/mcp/v2*`, and migrated OpenAPIHono domains; returns null otherwise. */
 export async function handleV2HttpRequest(
   request: Request,
   env: Env,
   path: string,
+  ctx?: ExecutionContext,
 ): Promise<Response | null> {
   const cfg = getV2FoundationConfig();
   if (
-    !path.startsWith(`${cfg.apiPrefix}/`) &&
-    path !== cfg.apiPrefix &&
-    path !== cfg.mcpPath &&
-    !path.startsWith(`${cfg.mcpPath}/`)
+    path.startsWith(`${cfg.apiPrefix}/`) ||
+    path === cfg.apiPrefix ||
+    path === cfg.mcpPath ||
+    path.startsWith(`${cfg.mcpPath}/`)
   ) {
-    return null;
+    return v2App.fetch(request, env, ctx);
   }
-  return v2App.fetch(request, env);
+  const { handleUnifiedDomainRoutes } = await import("./platformApp");
+  return handleUnifiedDomainRoutes(request, env, path, ctx);
 }
