@@ -75,9 +75,16 @@ export function registerMessagingSocialRoutes(app: OpenAPIHono<DomainHonoEnv>): 
     { method: "post", path: "/slack/interactions", summary: "Handle Slack interactive payload", handler: wrapSlack, responseSchema: SlackInteractionResponseSchema },
     { method: "get", path: "/slack/install", summary: "Begin Slack OAuth app install", handler: wrapSlack, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/slack/oauth_callback", summary: "Complete Slack OAuth app callback", handler: wrapSlack, responseSchema: PassthroughResponseSchema },
-    { method: "post", path: "/nlq/webhook", summary: "Handle signed NLQ webhook (bare alias)", handler: wrapNlqWebhook, requestBody: nlqWebhookBodySchema, responseSchema: NlqWebhookResponseSchema },
-    { method: "post", path: "/api/nlq/webhook", summary: "Handle signed NLQ webhook", handler: wrapNlqWebhook, requestBody: nlqWebhookBodySchema, responseSchema: NlqWebhookResponseSchema },
-    { method: "post", path: "/api/trading/nlq/webhook", summary: "Handle signed trading NLQ webhook", handler: wrapNlqWebhook, requestBody: nlqWebhookBodySchema, responseSchema: NlqWebhookResponseSchema },
+    // NLQ webhook bodies use the handler schema with all fields optional
+    // (#7388 slice 1): the handler verifies the HMAC signature (401)
+    // BEFORE its own safeParse, which maps a missing/invalid timestamp
+    // to 401 and a missing query to 400 with the handler's exact messages.
+    // A strict route schema would newly 400 both cases with a ZodError
+    // body. The handler's own nlqWebhookBodySchema (src/api/ingressSchemas.ts)
+    // still enforces presence/shape; the route schema only documents it.
+    { method: "post", path: "/nlq/webhook", summary: "Handle signed NLQ webhook (bare alias)", handler: wrapNlqWebhook, requestBody: nlqWebhookBodySchema.partial(), responseSchema: NlqWebhookResponseSchema },
+    { method: "post", path: "/api/nlq/webhook", summary: "Handle signed NLQ webhook", handler: wrapNlqWebhook, requestBody: nlqWebhookBodySchema.partial(), responseSchema: NlqWebhookResponseSchema },
+    { method: "post", path: "/api/trading/nlq/webhook", summary: "Handle signed trading NLQ webhook", handler: wrapNlqWebhook, requestBody: nlqWebhookBodySchema.partial(), responseSchema: NlqWebhookResponseSchema },
   ];
 
   for (const r of routes) {

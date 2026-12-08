@@ -140,12 +140,17 @@ export const SagaEntryBodySchema = z.object({
   sagaId: z.string().optional(),
   // Defaults to sagaId when absent.
   runRequestId: z.string().optional(),
+  // Optional at the route layer (#7388 slice 1): the entry handler
+  // returns 401 without a session (then 403 with the monetization
+  // flag off) BEFORE reading the body, so a required field would
+  // newly 400 an unauthenticated call. Presence is enforced by the
+  // handler's validateSagaEntryBody with its own statuses.
   screenerCommand: z.object({
     jobId: z.string(),
     userLogin: z.string(),
-  }).catchall(z.unknown()),
-  tradeIntent: SagaTradeIntentSchema,
-  email: z.string(),
+  }).catchall(z.unknown()).optional(),
+  tradeIntent: SagaTradeIntentSchema.optional(),
+  email: z.string().optional(),
   // The handler accepts only "goal" when present (goal-only saga).
   family: z.literal("goal").optional(),
   rail: z.enum(["stripe", "x402"]).optional(),
@@ -222,7 +227,11 @@ export const AuthProviderParamsSchema = z.object({
 });
 
 export const PublicConnectBodySchema = z.object({
-  token: z.string(),
+  // Optional at the route layer (#7388 slice 1): the handler returns
+  // 401 without a session BEFORE reading the body, so a required
+  // token would newly 400 an unauthenticated call. Presence is
+  // enforced by the handler ("A personal access token is required.", 400).
+  token: z.string().optional(),
 }).catchall(z.unknown());
 
 export const PublicConnectResponseSchema = z.object({
@@ -314,7 +323,11 @@ export const ETradeDiagnosticsResponseSchema = z.object({
 }).catchall(z.unknown());
 
 export const ETradeVerifierBodySchema = z.object({
-  verifier: z.string(),
+  // Optional at the route layer (#7388 slice 1): the handler returns
+  // 401 without a session (then 403 from the PEP gate) BEFORE reading
+  // the body, so a required verifier would newly 400 an unauthenticated
+  // call. Presence is enforced by the handler ("Verifier PIN is required", 400).
+  verifier: z.string().optional(),
   requestToken: z.string().optional(),
   requestTokenSecret: z.string().optional(),
 }).catchall(z.unknown());
@@ -359,7 +372,11 @@ export const SocialBriefResponseSchema = z.object({
 }).catchall(z.unknown());
 
 export const SocialBriefBodySchema = z.object({
-  text: z.string(),
+  // Optional at the route layer (#7388 slice 1): the handler returns
+  // 401 without a session BEFORE reading the body, so a required text
+  // would newly 400 an unauthenticated call. Presence is enforced by
+  // the handler ("text must be a non-empty string.", 400).
+  text: z.string().optional(),
   date: z.string().optional(),
 }).catchall(z.unknown());
 
@@ -369,9 +386,14 @@ export const SocialBriefCreateResponseSchema = z.object({
 }).catchall(z.unknown());
 
 export const SocialApprovalBodySchema = z.object({
-  date: z.string(),
-  channel: SocialChannelSchema,
-  action: z.enum(["approve", "reject"]),
+  // Optional at the route layer (#7388 slice 1): the handler returns
+  // 401 without a session BEFORE reading the body, so required fields
+  // would newly 400 an unauthenticated call. Presence/shape is enforced
+  // by the handler (400 "date must be YYYY-MM-DD, channel must be a
+  // known social channel, action must be approve or reject.").
+  date: z.string().optional(),
+  channel: SocialChannelSchema.optional(),
+  action: z.enum(["approve", "reject"]).optional(),
 }).catchall(z.unknown());
 
 export const ChannelPublishResultSchema = z.object({
