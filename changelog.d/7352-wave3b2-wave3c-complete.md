@@ -1,0 +1,3 @@
+### Added
+
+- Migrated all remaining API domain families (Domains #4–#11: Auth & Public, Commercial/CBO, Trading, Agents/Chat, Saga, Messaging/Social, Privacy/User, and Observability/Ops) onto `OpenAPIHono` (`src/api/v2/platformApp.ts`), exposed the full 299-path OpenAPI 3.1 schema on `/api/v2/openapi.json`, generated TypeScript client types via `openapi-typescript` (`generated/openapi/platformV2.ts`, `npm run gen:openapi`), wired `openapi-fetch` (`createPlatformApiClient`, `src/client/memoryApi.ts`), upgraded `Table` (`src/client/components/ui/Table.tsx`) onto `@tanstack/react-table`, and deprecated `src/security/openapiSpec.ts` in `docs/architecture/transition/deprecations.md` (`Fixes #7352`).

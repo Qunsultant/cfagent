@@ -2,9 +2,10 @@
  * Platform-wide unified OpenAPIHono aggregator & document generator
  * (#7347 / #7352 Wave 3B).
  *
- * Composes `/api/v2/*` + `/mcp/v2` (`app.ts`) together with the domain
- * `OpenAPIHono` route modules under `src/api/v2/routes/*.ts`, giving one
- * authoritative OpenAPI 3.1 schema surface across every migrated domain.
+ * Composes `/api/v2/*` + `/mcp/v2` (`app.ts`) together with ALL 11 API domain
+ * modules (`docs/architecture/application/api-domains.md`) and unified MCP mounts
+ * (`src/api/v2/routes/*.ts`), giving one authoritative OpenAPI 3.1 schema and
+ * Hono execution plane across the platform.
  */
 import type { Env } from "../../types";
 import { getV2FoundationConfig } from "../../config/v2Config";
@@ -14,12 +15,52 @@ import { registerMcpMountRoutes, handleUnifiedMcpRoutes } from "./routes/mcpMoun
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
 import { registerSchedulesRunsRoutes, handleUnifiedSchedulesRunsRoutes } from "./routes/schedulesRunsRoutes";
 import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "./routes/iaaaRoutes";
+import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "./routes/authPublicRoutes";
+import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
+import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
+import { registerAgentsChatRoutes, handleUnifiedAgentsChatRoutes } from "./routes/agentsChatRoutes";
+import { registerSagaRoutes, handleUnifiedSagaRoutes } from "./routes/sagaRoutes";
+import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } from "./routes/messagingSocialRoutes";
+import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
+import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 
-const unifiedDomainSpecApp = createDomainOpenApiApp();
-registerMcpMountRoutes(unifiedDomainSpecApp);
-registerMarketDataRoutes(unifiedDomainSpecApp);
-registerSchedulesRunsRoutes(unifiedDomainSpecApp);
-registerIaaaRoutes(unifiedDomainSpecApp);
+let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
+function getUnifiedDomainSpecApp() {
+  if (!cachedSpecApp) {
+    const app = createDomainOpenApiApp();
+    registerMcpMountRoutes(app);
+    registerMarketDataRoutes(app);
+    registerSchedulesRunsRoutes(app);
+    registerIaaaRoutes(app);
+    registerAuthPublicRoutes(app);
+    registerCommercialRoutes(app);
+    registerTradingRoutes(app);
+    registerAgentsChatRoutes(app);
+    registerSagaRoutes(app);
+    registerMessagingSocialRoutes(app);
+    registerPrivacyUserRoutes(app);
+    registerOpsRoutes(app);
+    cachedSpecApp = app;
+  }
+  return cachedSpecApp;
+}
+
+function getDomainDispatchers() {
+  return [
+    handleUnifiedMcpRoutes,
+    handleUnifiedMarketDataRoutes,
+    handleUnifiedSchedulesRunsRoutes,
+    handleUnifiedIaaaRoutes,
+    handleUnifiedAuthPublicRoutes,
+    handleUnifiedCommercialRoutes,
+    handleUnifiedTradingRoutes,
+    handleUnifiedAgentsChatRoutes,
+    handleUnifiedSagaRoutes,
+    handleUnifiedMessagingSocialRoutes,
+    handleUnifiedPrivacyUserRoutes,
+    handleUnifiedOpsRoutes,
+  ] as const;
+}
 
 /** Dispatches a Worker HTTP request through the migrated OpenAPIHono domain modules. */
 export async function handleUnifiedDomainRoutes(
@@ -29,22 +70,18 @@ export async function handleUnifiedDomainRoutes(
   ctx?: ExecutionContext,
 ): Promise<Response | null> {
   const url = new URL(request.url);
-  const mcpRes = await handleUnifiedMcpRoutes(request, env, url, path, ctx);
-  if (mcpRes) return mcpRes;
-  const marketRes = await handleUnifiedMarketDataRoutes(request, env, url, path, ctx);
-  if (marketRes) return marketRes;
-  const schedulesRes = await handleUnifiedSchedulesRunsRoutes(request, env, url, path, ctx);
-  if (schedulesRes) return schedulesRes;
-  const iaaaRes = await handleUnifiedIaaaRoutes(request, env, url, path, ctx);
-  if (iaaaRes) return iaaaRes;
+  for (const dispatch of getDomainDispatchers()) {
+    const res = await dispatch(request, env, url, path, ctx);
+    if (res) return res;
+  }
   return null;
 }
 
-/** Returns the combined OpenAPI 3.1 document spanning `/api/v2/*` and migrated domain routes. */
-export function getPlatformOpenApiDocument() {
+/** Returns the combined OpenAPI 3.1 document spanning `/api/v2/*` and all 11 migrated domain families. */
+export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) {
   const cfg = getV2FoundationConfig();
-  const v2Doc = getV2OpenApiDocument() as unknown as Record<string, unknown>;
-  const domainDoc = unifiedDomainSpecApp.getOpenAPI31Document({
+  const v2Doc = baseV2Doc ?? (getV2OpenApiDocument() as unknown as Record<string, unknown>);
+  const domainDoc = getUnifiedDomainSpecApp().getOpenAPI31Document({
     openapi: "3.1.0",
     info: {
       title: cfg.openApiTitle,
@@ -59,6 +96,12 @@ export function getPlatformOpenApiDocument() {
   const domainComponents = (domainDoc.components ?? {}) as Record<string, Record<string, unknown>>;
 
   return {
+    openapi: "3.1.0",
+    info: {
+      title: cfg.openApiTitle,
+      version: cfg.openApiVersion,
+      description: "Unified OpenAPIHono + @hono/mcp + SupraFlo platform API.",
+    },
     ...v2Doc,
     paths: {
       ...domainPaths,

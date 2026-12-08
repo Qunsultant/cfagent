@@ -1123,3 +1123,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/mcps/v2/mcpHonoBridge.ts` and `src/services/supraFloJobs.ts`.
 - Consumers at deprecation: zero production writers to `agent_mcp_jobs` remain; legacy unit test `tests/d1_mcp_store_6768.test.ts` continues to verify `D1McpStore` schema compatibility in place per Policy Gate `(i)`.
 - Deletion condition: Round 3 (#7352) cleanup + owner deletion decision.
+
+
+## 2026-12-08 — #7352 migrates all 11 API domains & MCP mounts onto OpenAPIHono and cuts UI clients to `openapi-typescript` / `openapi-fetch`
+
+- Modules / adapters deprecated in place (`Superseded by src/api/v2/platformApp.ts` and `src/api/v2/routes/*.ts`):
+  - `src/security/openapiSpec.ts` (`buildOpenApiSpec` marked `@deprecated Superseded by src/api/v2/platformApp.ts`)
+  - Legacy imperative route dispatchers (`src/server/routes/{auth,privacy,trading,platform,core}.ts` & `src/server/routes/*WorkerApi.ts`), now front-mounted via `handleUnifiedDomainRoutes` inside `handleV2HttpRequest` (`src/api/v2/app.ts`) while keeping Policy Gate `(i)` and route inventory pins compatible until owner deletion amendment.
+- Date: 2026-12-08
+- Reason: Issue #7352 (Round 3 of #7347) consolidates all 11 API domains (`src/api/v2/routes/{marketDataRoutes,schedulesRunsRoutes,iaaaRoutes,authPublicRoutes,commercialRoutes,tradingRoutes,agentsChatRoutes,sagaRoutes,messagingSocialRoutes,privacyUserRoutes,opsRoutes}.ts`) and `/mcp`, `/api/mcp`, `/api/mcp/catalog`, `/mcp/scanner*` (`src/api/v2/routes/mcpMountRoutes.ts`) onto `@hono/zod-openapi` + `@hono/mcp` + SupraFlo, auto-generates `generated/openapi/platformV2.ts` via `openapi-typescript`, wires `openapi-fetch` (`createPlatformApiClient` in `src/client/v2/apiClient.ts`) and `@tanstack/react-table` (`src/client/components/ui/Table.tsx`), and exposes the zero-gap 299-path OpenAPI 3.1 document on `/api/v2/openapi.json` & `/api/v2/docs`.
+- Replacement: `src/api/v2/platformApp.ts`, `src/api/v2/routes/*.ts`, `generated/openapi/platformV2.ts`, `src/client/v2/apiClient.ts`, and `scripts/generate-openapi-types.mjs`.
+- Consumers at deprecation: Worker traffic enters `handleV2HttpRequest` -> `handleUnifiedDomainRoutes` first; legacy `src/security/openapiSpec.ts` stays solely for legacy `/openapi.json` catalog pin compatibility (`tests/openapi_spec.test.ts`, `tests/rest_catalog_generated_7056.test.ts`).
+- Deletion condition: Zero legacy catalog/pin dependencies plus an owner deletion decision and Policy Gate `(i)` amendment.

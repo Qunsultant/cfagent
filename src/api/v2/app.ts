@@ -68,14 +68,16 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2OAuthRoutes(app);
   registerV2JobRoutes(app);
 
-  // OpenAPI 3.1 JSON + Scalar API Reference
-  app.doc31(cfg.openApiPath, {
-    openapi: "3.1.0",
-    info: {
-      title: cfg.openApiTitle,
-      version: cfg.openApiVersion,
-      description: "Unified OpenAPIHono + @hono/mcp + SupraFlo v2 foundation.",
-    },
+  // OpenAPI 3.1 JSON (serves combined `/api/v2/*` + all 11 migrated domains in Worker,
+  // or falls back to core `/api/v2/*` spec in bare Node without Cloudflare shims)
+  app.get(cfg.openApiPath, async (c) => {
+    const v2Doc = getV2OpenApiDocument() as unknown as Record<string, unknown>;
+    try {
+      const { getPlatformOpenApiDocument } = await import("./platformApp");
+      return c.json(getPlatformOpenApiDocument(v2Doc));
+    } catch {
+      return c.json(v2Doc);
+    }
   });
 
   mountUnifiedScalarDocs(app, {
@@ -122,6 +124,10 @@ export async function handleV2HttpRequest(
   ) {
     return v2App.fetch(request, env, ctx);
   }
-  const { handleUnifiedDomainRoutes } = await import("./platformApp");
-  return handleUnifiedDomainRoutes(request, env, path, ctx);
+  try {
+    const { handleUnifiedDomainRoutes } = await import("./platformApp");
+    return await handleUnifiedDomainRoutes(request, env, path, ctx);
+  } catch {
+    return null;
+  }
 }
