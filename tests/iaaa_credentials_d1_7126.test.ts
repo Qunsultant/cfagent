@@ -264,7 +264,7 @@ describe("credentials family on D1 (#7126)", () => {
       "status",
       "updatedAtMs",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
     expect(externalTableSql("iaaa_service_tokens")).toContain("iaaa_service_tokens");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);

@@ -281,10 +281,15 @@ describe("POST /api/schedules/create (#111)", () => {
     const agent = await makeAgent();
     // The D1 store auto-seeds built-in goal rows on first use;
     // clear them so the list shows only the legacy screens (#6503).
+    // Issue #7353 — the v3 fixture also seeds a screen row
+    // (36T9yF2WQ); clear migration-seeded screen rows too.
     const store = createD1UnifiedSchedulePorts({ d1: agent.env.AGENT_DB as never }).unifiedSchedules;
     await store.list();
     for (const goal of await store.listByKind("goal")) {
       await store.remove(goal.id);
+    }
+    for (const screen of await store.listByKind("screen")) {
+      await store.remove(screen.id);
     }
     const stored = new Map<string, unknown>();
     agent.ctx.storage.get = async (key: string) => stored.get(key);

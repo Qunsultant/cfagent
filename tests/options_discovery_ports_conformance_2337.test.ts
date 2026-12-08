@@ -959,7 +959,8 @@ describe("#2337 structural pins", () => {
   it("Drizzle externalized migrations are registered in order without duplicate versions", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toEqual([1, 2]);
+    // Issue #7353 — version 3 is the 0002 stock-screen restore.
+    expect(versions).toEqual([1, 2, 3]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns", () => {

@@ -72,8 +72,12 @@ describe("readScheduleItemsFromD1 (#6926)", () => {
     // five system seeds are Recreate steps only, never
     // migration-applied), so a fresh store is never empty — and none
     // of the seven carries a DO alarm: no alarmId, no DO provenance.
+    // Issue #7353 — migration 0002 adds the restored screen row
+    // 36T9yF2WQ (paused, no alarm, system provenance), so a fresh
+    // store holds eight seeded rows, still none with a DO alarm.
     expect(items.map((i) => i.id).sort()).toEqual(
       [
+        "36T9yF2WQ",
         "autopilot-monthly-evaluation",
         "daily-qa-sweep",
         "daily-social-post",

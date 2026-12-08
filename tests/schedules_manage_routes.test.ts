@@ -25,6 +25,12 @@ const NOW = "2026-11-12T00:00:00.000Z";
  */
 async function seedD1(mockD1: MockD1Database) {
   const store = createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
+  // Issue #7353 — the v3 fixture seeds a paused screen row
+  // (36T9yF2WQ); clear migration-seeded screen rows first so the
+  // list shows only this suite's two rows.
+  for (const screen of await store.listByKind("screen")) {
+    await store.remove(screen.id);
+  }
   const records: UnifiedScheduleRecord[] = [
     {
       id: "job-interval",

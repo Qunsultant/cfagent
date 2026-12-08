@@ -923,7 +923,7 @@ describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
       "../src/data/migrationRunner"
     );
     const { externalTableSql } = await import("../src/data/externalDdl");
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
     expect(externalTableSql("job_pipeline_instances")).toContain(
       "run_schedule_id",
     );

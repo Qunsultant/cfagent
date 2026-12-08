@@ -23,12 +23,21 @@ export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
 export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
   1: D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "schema").map((e) => e.code),
   2: D1_CATALOGUE_ENTRIES.filter(
-    (e) => e.kind === "seed" && !e.code.includes(".recreate_"),
+    (e) => e.kind === "seed" && /\.seed_\d+$/.test(e.code),
+  ).map((e) => e.code),
+  // Issue #7353 — version 3: the post-0001 data-only restore
+  // migration (0002_restore_stock_market_screen.sql). Its catalogue
+  // codes carry the `.v3_seed_` infix (see
+  // buildExternalD1CatalogueEntries in externalDdl.ts). A future
+  // DDL migration re-opens this mapping — its statements are schema,
+  // not seed — and adds its version here.
+  3: D1_CATALOGUE_ENTRIES.filter(
+    (e) => e.kind === "seed" && e.code.includes(".v3_seed_"),
   ).map((e) => e.code),
 };
 
 /** @deprecated Derived from generated Drizzle migrations (#7279). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3];
 
 /** @deprecated Kept for recreate / diagnostic API compatibility. */
 export interface D1MigrationSqlShape {
@@ -107,7 +116,7 @@ export function findLatestD1CreateTableEntry(
   return undefined;
 }
 
-/** @deprecated Assemble externalized SQL for migration version 1 or 2. */
+/** @deprecated Assemble externalized SQL for migration version 1, 2, or 3. Superseded by DRIZZLE_MIGRATIONS in src/data/migrationRunner.ts — use that instead. */
 export function d1MigrationSql(version: number): string {
   const codes = D1_MIGRATION_CODES[version];
   if (!codes) {
