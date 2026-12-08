@@ -15,6 +15,13 @@
       "when": 1796660259201,
       "tag": "0001_seeds",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796701848238,
+      "tag": "0002_restore_stock_market_screen",
+      "breakpoints": true
     }
   ]
 }

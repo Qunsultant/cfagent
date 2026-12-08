@@ -190,7 +190,7 @@ function storedSystemRecord(id: (typeof STORED_SYSTEM_IDS)[number]): UnifiedSche
   };
 }
 
-/** Seed the six stored rows and clear the migration-seeded goal rows (else exact counts break). */
+/** Seed the six stored rows and clear the migration-seeded goal rows (else exact counts break). Issue #7353 — the 0002 restore seeds a screen row (36T9yF2WQ) into the same fixture; clear migration-seeded screen rows too, so this suite keeps its controlled set (two managed + six system). */
 async function seedStoredSystemRows() {
   const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
   for (const id of STORED_SYSTEM_IDS) {
@@ -198,6 +198,9 @@ async function seedStoredSystemRows() {
   }
   for (const goal of await store.listByKind("goal")) {
     await store.remove(goal.id);
+  }
+  for (const screen of await store.listByKind("screen")) {
+    await store.remove(screen.id);
   }
 }
 

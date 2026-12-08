@@ -3306,6 +3306,13 @@ const BASELINE: Array<[string, string, number]> = [
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
   // (`/auth/etrade/*`, `/api/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
   ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 8],
+  // #7353 INTEGRATION: the restored Stock Market Screen schedule row
+  // re-creates the DO-era definition (Alpaca paper) through the
+  // migration path that owns seeded schedules; the snapshot is the
+  // drizzle-kit copy of the 0001 snapshot and carries the same
+  // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
+  ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
+  ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
