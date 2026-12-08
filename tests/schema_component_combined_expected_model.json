@@ -11630,6 +11630,26 @@
       ],
       "constraints": {}
     },
+    "iaaa_mail_suppressions": {
+      "columns": [
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "suppressed_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "mas_feed_datasets": {
       "columns": [
         {

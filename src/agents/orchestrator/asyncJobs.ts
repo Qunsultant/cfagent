@@ -69,7 +69,7 @@ import {
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import type { MembershipStore } from "../../security/authorization";
 import { enforceOwnerDispatch } from "../../security/runRevocationGate";
-import { sessionStore } from "../../security/session";
+import { wiredAliasKv } from "../../security/session";
 import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
 import { executePlatformCommand } from "../../services/platformCommandRegistry";
 import "../../services/platformDomainCommands";
@@ -217,7 +217,8 @@ export interface AsyncJobsDeps {
   /**
    * #3154 (Q6): owner-identity resolver for the revocation-mid-run
    *  consumer. When supplied, the execution guard uses it instead
-   *  of the default iaaa-alias lookup over sessionStore(ctx.env).
+   *  of the default iaaa-alias lookup over the D1 alias kv
+   *  (wiredAliasKv).
    *  The default keeps production contexts (built by the
    *  orchestrator builder, which does not set this port) working
    *  with no builder change.
@@ -3149,8 +3150,8 @@ export async function executeAsyncJob(
     // execution, is marked failed (via the throw into the catch
     // below, which audits async_job.failed), and never reaches a
     // capability leg. The schedule that queued it is preserved.
-    // The resolver is the iaaa-alias login lookup over the
-    // SessionStore KV; unresolvable logins, a missing store, or a
+    // The resolver is the iaaa-alias login lookup over the D1
+    // alias kv; unresolvable logins, a missing store, or a
     // lookup failure preserve pre-existing behavior (allow, logged
     // inside enforceOwnerDispatch) — see runRevocationGate.ts.
     if (identity.kind === "owner") {
@@ -3158,7 +3159,7 @@ export async function executeAsyncJob(
         store: deps.serviceMembershipStore,
         resolveInternalUserId:
           deps.resolveOwnerInternalUserId ??
-          ((login) => lookupInternalUserIdByLogin(sessionStore(deps.env), login)),
+          ((login) => lookupInternalUserIdByLogin(wiredAliasKv(deps.env), login)),
         login: identity.login,
         nowMs: Date.now(),
       });

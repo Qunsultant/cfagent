@@ -18,6 +18,7 @@ import {
   type UserLoginCounts,
 } from "../data/d1SessionAdapter";
 import { createD1MembershipDb, D1MembershipStore } from "../data/d1MembershipAdapter";
+import { createD1AliasKv } from "./d1AliasKv";
 import {
   createD1PermissionDenialKv,
   createD1ProposalsDb,
@@ -234,6 +235,21 @@ export function wiredMembershipStore(env: Env): MembershipStore {
     throw new Error("AGENT_DB is not bound: the Memberships family lives on D1 (#7036); no DO fallback remains.");
   }
   return new D1MembershipStore(createD1MembershipDb(env.AGENT_DB));
+}
+
+/**
+ * Identity-alias kv for this env. Aliases have moved to D1
+ * (#6989): the D1 alias kv over the session-family ports,
+ * and an unbound AGENT_DB is a configuration error, not a
+ * DO fallback. (#7380, #7379 — the SessionStore deletion
+ * slice's alias re-point; the one alias kv every handler
+ * consumes instead of sessionStore(env).)
+ */
+export function wiredAliasKv(env: Env): KvLike {
+  if (!env.AGENT_DB) {
+    throw new Error("AGENT_DB is not bound: the identity alias family lives on D1 (#6989); no DO fallback remains.");
+  }
+  return createD1AliasKv(d1SessionFamilyPorts(env).aliases);
 }
 
 /**

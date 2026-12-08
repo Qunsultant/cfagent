@@ -78,9 +78,8 @@ import { createTenantDirectoryAdapter } from "../../../data/createTenantDirector
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../../security/session";
+import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
 import type { MembershipStore } from "../../../security/authorization";
 import type { KvLike } from "../../../security/kvResilience";
 import {
@@ -164,8 +163,8 @@ async function resolveOperator(
   let kv: KvLike | undefined;
   let membershipStore: MembershipStore | undefined;
   try {
-    kv = sessionStore(deps.env);
-    membershipStore = createKvMembershipStore(kv);
+    kv = wiredAliasKv(deps.env);
+    membershipStore = wiredMembershipStore(deps.env);
   } catch {
     kv = undefined;
     membershipStore = undefined;

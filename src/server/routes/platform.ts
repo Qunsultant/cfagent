@@ -15,8 +15,9 @@
  * the routes/ relative path by the extractor.
  */
 
-import { sessionStore, wiredMembershipStore, d1SessionFamilyPorts } from "../../security/session";
+import { wiredMembershipStore, d1SessionFamilyPorts } from "../../security/session";
 import { createD1AliasKv } from "../../security/d1AliasKv";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
 import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { buildAdminOverview } from "../../security/iaaaAdminOverview";
@@ -178,7 +179,7 @@ export async function handlePlatformTelemetryRoutes(request: Request, env: Env, 
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -286,7 +287,7 @@ export async function handlePlatformRetrievalRoutes(request: Request, env: Env, 
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },

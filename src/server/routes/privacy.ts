@@ -15,6 +15,7 @@
 import type { Env } from "../../types";
 import { clearSessionCookie } from "../../session";
 import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
 import { requiresStepUpForAction } from "../../security/iaaaGates";
 import { handlePrivacyErasureRoute, handlePrivacyExportRoute, handlePrivacyPreferencesRoute, handlePrivacyStatusRoute } from "../../privacy/privacyRoutes";
 import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "../../privacy/privacyDsar";
@@ -339,7 +340,7 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -634,7 +635,7 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -693,7 +694,7 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -866,7 +867,7 @@ export async function handlePrivacyReportsRoutes(request: Request, env: Env, url
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
@@ -909,7 +910,7 @@ export async function handlePrivacyReportsRoutes(request: Request, env: Env, url
             {
               membershipStore: wiredMembershipStore(env),
               auditStore: createWiredAuditStore(env),
-              kv: sessionStore(env),
+              kv: createD1FamilyKvForEnv(env),
               tenantId: resolveIaaaTenant(env),
               nowMs: Date.now(),
             },
