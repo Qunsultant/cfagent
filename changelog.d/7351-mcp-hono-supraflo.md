@@ -1,0 +1,3 @@
+### Changed
+- Re-host `/mcp`, `/api/mcp` (`src/mcps/openaimp/handler.ts`, `workerHandler.ts`), and `/mcp/scanner` (`src/mcps/scanner/workerScannerHandler.ts`) onto the shared `@hono/mcp` (`StreamableHTTPTransport`) bridge (`src/mcps/v2/mcpHonoBridge.ts`), eliminating duplicate transport and `Accept` normalization boilerplate ([#7351](https://github.com/Qunsultant/cfagent/issues/7351), part of [#7347](https://github.com/Qunsultant/cfagent/issues/7347)).
+- Consolidate queued MCP and paid x402 scanner async jobs onto SupraFlo (`submitSupraFloMcpJob`, `getSupraFloMcpJob`, `listSupraFloMcpJobs` in `src/services/supraFloJobs.ts` backed by D1 `job_run_records`, `mas_runs`, and `mas_run_aliases`), ending production writes to `agent_mcp_jobs`.

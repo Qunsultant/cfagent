@@ -6,10 +6,10 @@
  * `v2Config.ts`) as `/api/v2/*` REST routes — never calls REST over HTTP and
  * never executes async jobs on parallel `agent_mcp_jobs` / `mas_async_jobs`.
  */
-import { StreamableHTTPTransport } from "@hono/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Context } from "hono";
 import { z } from "zod";
+import { serveMcpOnHonoContext } from "./mcpHonoBridge";
 import { getV2FoundationConfig } from "../../config/v2Config";
 import {
   getSupraFloJobStatus,
@@ -194,8 +194,6 @@ export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Res
     );
   }
   const server = createV2McpServer(c.env, caller);
-  const transport = new StreamableHTTPTransport({ enableJsonResponse: true });
-  await server.connect(transport);
-  const response = await transport.handleRequest(c);
+  const response = await serveMcpOnHonoContext(server, c, { enableJsonResponse: true });
   return response ?? c.json({ ok: false as const, code: "mcp_unhandled", error: "Unhandled MCP request." }, 405);
 }

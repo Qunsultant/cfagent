@@ -37,7 +37,7 @@
  */
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { dispatchHonoMcpRequest } from "../v2/mcpHonoBridge";
 import {
   CallToolRequestSchema,
   ErrorCode,
@@ -357,12 +357,10 @@ export function createOpenaimpMcpServer(context: OpenaimpMcpHandlerContext): Ser
   return server;
 }
 
-const MCP_ACCEPT = "application/json, text/event-stream";
-
 /**
- * Serves one /mcp HTTP exchange through the SDK transport. The route
- * shell keeps owning authentication and identity stamping (server.ts
- * + the DO route); this handler owns the protocol.
+ * Serves one /mcp HTTP exchange through the shared `@hono/mcp` transport bridge
+ * (`src/mcps/v2/mcpHonoBridge.ts`, issue #7351). Kept as the `/mcp` & `/api/mcp`
+ * parity shell until Round 3 consolidates all MCP routes onto `/mcp/v2`.
  */
 export async function handleOpenaimpMcpHttpRequest(
   request: Request,
@@ -431,33 +429,14 @@ export async function handleOpenaimpMcpHttpRequest(
     }
   }
 
-  // Accept normalization (named adaptation): the Streamable HTTP
-  // transport enforces the spec's Accept contract (406 when the
-  // client does not accept both application/json and
-  // text/event-stream). The pre-SDK endpoint accepted any Accept —
-  // including the browser default the in-app explorer sends — so a
-  // non-compliant Accept is upgraded here, at the route edge, the
-  // same seam that already rewrites identity headers. Compliant
-  // clients are untouched.
-  const accept = request.headers.get("Accept") ?? "";
-  let effectiveRequest = request;
-  if (!accept.includes("application/json") || !accept.includes("text/event-stream")) {
-    const headers = new Headers(request.headers);
-    headers.set("Accept", MCP_ACCEPT);
-    effectiveRequest = new Request(request, { headers });
-  }
-
+  // Delegate transport & Accept normalization to the shared `@hono/mcp` bridge (`mcpHonoBridge.ts`).
   const server = createOpenaimpMcpServer(context);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
+  return dispatchHonoMcpRequest({
+    server,
+    request,
+    env: context.env,
     enableJsonResponse: true,
   });
-  await server.connect(transport);
-  try {
-    return await transport.handleRequest(effectiveRequest);
-  } finally {
-    await server.close().catch(() => {});
-  }
 }
 
 /**
@@ -486,7 +465,10 @@ export async function handleMCPRequest(
       : request;
   const httpRequest = new Request("https://agent.internal/mcp", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: MCP_ACCEPT },
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
     body: JSON.stringify(wireMessage),
   });
   const response = await handleOpenaimpMcpHttpRequest(httpRequest, context);

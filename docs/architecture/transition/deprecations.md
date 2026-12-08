@@ -1111,3 +1111,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/api/v2/openApiFactory.ts`, `src/api/v2/app.ts`, and `src/api/v2/routes/opportunityHuntRoutes.ts`.
 - Consumers at deprecation: `src/server/routes/core.ts` still mounts `handleContractApiRoutes`, `handleHuntApiRoutes`, and `handlePlatformDocsRoutes` until Round 3 consolidates all REST routes onto `src/api/v2/app.ts`.
 - Deletion condition: Round 3 (#7352) migration complete plus zero remaining imports plus an owner deletion decision.
+
+
+## 2026-12-07 — #7351 consolidates `/mcp`, `/api/mcp`, and `/mcp/scanner` onto `@hono/mcp` and SupraFlo
+
+- Transports / methods deprecated in place:
+  - `src/data/d1McpStore.ts`: `D1McpStore.submitJob` and `D1McpStore.getJobForOwner` (alongside the remaining `agent_mcp_jobs` helpers; `agent_mcp_settings` runtime flags and `mintScannerReceiptToken` / `verifyScannerReceiptToken` remain active)
+  - Custom `WebStandardStreamableHTTPServerTransport` + duplicated `Accept` normalization removed from `src/mcps/openaimp/handler.ts` and `src/mcps/scanner/workerScannerHandler.ts`
+- Date: 2026-12-07
+- Reason: Issue #7351 (Round 2B of #7347) consolidates Streamable HTTP MCP transport onto ONE `@hono/mcp` bridge (`src/mcps/v2/mcpHonoBridge.ts`) across `/mcp/v2`, `/mcp`, `/api/mcp`, and `/mcp/scanner`, and routes queued MCP + paid scanner jobs through SupraFlo (`submitSupraFloMcpJob`, `getSupraFloMcpJob`, `listSupraFloMcpJobs` over D1 `job_run_records`, `mas_runs`, and `mas_run_aliases`) rather than writing new rows to parallel `agent_mcp_jobs`.
+- Replacement: `src/mcps/v2/mcpHonoBridge.ts` and `src/services/supraFloJobs.ts`.
+- Consumers at deprecation: zero production writers to `agent_mcp_jobs` remain; legacy unit test `tests/d1_mcp_store_6768.test.ts` continues to verify `D1McpStore` schema compatibility in place per Policy Gate `(i)`.
+- Deletion condition: Round 3 (#7352) cleanup + owner deletion decision.
