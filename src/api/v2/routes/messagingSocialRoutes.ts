@@ -3,7 +3,9 @@
  * (Domain #9 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
+import { createIngressThrottle } from "../../ingress";
 import {
+  handleMessagingSagaRoutes,
   handleMessagingSlackRoutes,
   handleMessagingSocialRoutes,
 } from "../../../server/routes/messaging";
@@ -24,6 +26,9 @@ const wrapSocial: DomainHandlerFn = (req, env, url, path) =>
 
 const wrapSlack: DomainHandlerFn = (req, env, url, path) =>
   handleMessagingSlackRoutes(req, env, url, path);
+
+const wrapNlqWebhook: DomainHandlerFn = (req, env, url, path) =>
+  handleMessagingSagaRoutes(req, env, url, path, createIngressThrottle(req));
 
 export function registerMessagingSocialRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
   const routes: Array<{
@@ -47,6 +52,9 @@ export function registerMessagingSocialRoutes(app: OpenAPIHono<DomainHonoEnv>): 
     { method: "post", path: "/slack/interactions", summary: "Handle Slack interactive payload", handler: wrapSlack },
     { method: "get", path: "/slack/install", summary: "Begin Slack OAuth app install", handler: wrapSlack },
     { method: "get", path: "/slack/oauth_callback", summary: "Complete Slack OAuth app callback", handler: wrapSlack },
+    { method: "post", path: "/nlq/webhook", summary: "Handle signed NLQ webhook (bare alias)", handler: wrapNlqWebhook },
+    { method: "post", path: "/api/nlq/webhook", summary: "Handle signed NLQ webhook", handler: wrapNlqWebhook },
+    { method: "post", path: "/api/trading/nlq/webhook", summary: "Handle signed trading NLQ webhook", handler: wrapNlqWebhook },
   ];
 
   for (const r of routes) {

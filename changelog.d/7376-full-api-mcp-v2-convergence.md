@@ -1,0 +1,3 @@
+### Added
+
+- Completed full legacy REST and MCP v2 convergence (`#7376`): mounted `/api/opportunity-hunt/*`, all `/api/research/*` OODA sub-routes, E*TRADE OAuth, ledger, products catalog, usage reconcile, webhooks, browser-snap, clear/reset, and MCP HTTP routes onto `src/api/v2/platformApp.ts` (`355` OpenAPI 3.1 paths); converged all `McpToolFactory` tools onto `/mcp/v2` (`createV2McpServer` + `registerLegacyMcpToolsOnV2Server`); added `GET /api/v2/mcp/catalog`; regenerated `generated/openapi/platformV2.ts`; and added automated OpenAPI codegen drift verification (`tests/openapi_codegen_drift.test.ts`, `npm run check:openapi`).

@@ -16,7 +16,7 @@ import {
   handlePlatformTelemetryRoutes,
 } from "../../../server/routes/platform";
 import { handlePlatformAdminWorkerRoutes } from "../../../server/routes/platformAdminApi";
-import { handlePrivacyReportsRoutes } from "../../../server/routes/privacy";
+import { handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "../../../server/routes/privacy";
 import type { Env } from "../../../types";
 import {
   GenericDomainRecordSchema,
@@ -87,7 +87,12 @@ export function registerOpsRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     { method: "post", path: "/api/schema/query", summary: "Query allow-listed SQLite tables", handler: wrapOpsAudit, requestBody: GenericDomainRequestSchema },
     { method: "get", path: "/api/admin/tenants", summary: "List tenants for queue/ops admin", handler: wrapPlatformAdmin },
     { method: "post", path: "/api/maintenance/kv-wipe", summary: "Controlled maintenance KV wipe", handler: wrapPlatformAdmin, requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/ops/usage-events-reconcile", summary: "Reconcile usage metering ledger events", handler: (req, env, url, path) => handlePrivacyChainsRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
     { method: "post", path: "/api/browser/snapshot", summary: "Capture rendered URL snapshot", handler: (req, env, url, path) => handlePlatformBrowserRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/browser/snapshot", summary: "Capture rendered URL snapshot (bare alias)", handler: (req, env, url, path) => handlePlatformBrowserRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/browser/transaction-snap", summary: "Capture and deliver browser transaction snapshot", handler: (req, env, url, path) => handlePlatformBrowserRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/browser/transaction-snap", summary: "Capture browser transaction snapshot (bare alias)", handler: (req, env, url, path) => handlePlatformBrowserRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
+    { method: "post", path: "/api/browser/snap/transaction", summary: "Capture browser transaction snapshot (canonical snap alias)", handler: (req, env, url, path) => handlePlatformBrowserRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
     { method: "get", path: "/api/api-keys", summary: "List user API keys", handler: (req, env, url, path) => handleAuthIaaaRoutes(req, env, url, path) },
     { method: "post", path: "/api/api-keys", summary: "Mint a new per-user API key", handler: (req, env, url, path) => handleAuthIaaaRoutes(req, env, url, path), requestBody: GenericDomainRequestSchema },
   ];

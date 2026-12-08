@@ -15,6 +15,7 @@ import { handlePaymentsCopilotWorkerRoutes } from "../../../server/routes/paymen
 import { handlePaymentsWorkerRoutes } from "../../../server/routes/paymentsWorkerApi";
 import { handlePlatformAdminWorkerRoutes } from "../../../server/routes/platformAdminApi";
 import { handlePlatformPaymentsRoutes } from "../../../server/routes/platform";
+import { handlePrivacyChainsRoutes } from "../../../server/routes/privacy";
 import type { Env } from "../../../types";
 import { GenericDomainRecordSchema, GenericDomainRequestSchema } from "../domainSchemas";
 import {
@@ -101,6 +102,13 @@ export function registerCommercialRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     { method: "post", path: "/api/external-ads", summary: "Manage external ad campaign", handler: wrapCommercial, requestBody: GenericDomainRequestSchema },
     { method: "get", path: "/api/payments/webhook", summary: "Inspect payment webhook status", handler: wrapPaymentsChain },
     { method: "post", path: "/api/payments/webhook", summary: "Handle signed Stripe/payment webhook", handler: wrapPaymentsChain },
+    { method: "post", path: "/payments/webhook", summary: "Handle signed payment webhook (bare alias)", handler: wrapPaymentsChain },
+    {
+      method: "get",
+      path: "/api/products/catalog",
+      summary: "List marketplace product catalog",
+      handler: (req, env, url, path) => handlePrivacyChainsRoutes(req, env, url, path),
+    },
     {
       method: "get",
       path: "/api/assurance/payment-workflow/status",

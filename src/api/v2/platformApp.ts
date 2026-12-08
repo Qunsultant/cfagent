@@ -11,7 +11,9 @@ import type { Env } from "../../types";
 import { getV2FoundationConfig } from "../../config/v2Config";
 import { getV2OpenApiDocument } from "./app";
 import { createDomainOpenApiApp } from "./routes/domainBridge";
+import { handleHuntApiRoutes } from "../huntHonoApp";
 import { registerMcpMountRoutes, handleUnifiedMcpRoutes } from "./routes/mcpMountRoutes";
+import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
 import { registerSchedulesRunsRoutes, handleUnifiedSchedulesRunsRoutes } from "./routes/schedulesRunsRoutes";
 import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "./routes/iaaaRoutes";
@@ -29,6 +31,7 @@ function getUnifiedDomainSpecApp() {
   if (!cachedSpecApp) {
     const app = createDomainOpenApiApp();
     registerMcpMountRoutes(app);
+    registerOpportunityHuntRoutes(app as never);
     registerMarketDataRoutes(app);
     registerSchedulesRunsRoutes(app);
     registerIaaaRoutes(app);
@@ -69,6 +72,10 @@ export async function handleUnifiedDomainRoutes(
   path: string,
   ctx?: ExecutionContext,
 ): Promise<Response | null> {
+  if (path.startsWith("/api/opportunity-hunt/")) {
+    const huntRes = await handleHuntApiRoutes(request, env, path);
+    if (huntRes) return huntRes;
+  }
   const url = new URL(request.url);
   for (const dispatch of getDomainDispatchers()) {
     const res = await dispatch(request, env, url, path, ctx);
