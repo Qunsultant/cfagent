@@ -236,10 +236,16 @@ describe("#2120 slice 1 hub chrome", () => {
     expect(text()).toContain("Agent memory search");
   });
 
-  it("unknown ?view= falls back to the default nlq tab", async () => {
+  it("unknown ?view= renders only the UnknownView notice, never the default nlq tab", async () => {
+    // #7320 S1 notice-instead: unknown view, no default content.
     window.history.pushState(null, "", "/?tab=search&view=bogus");
     await render(<SearchHub />);
-    expect(text()).toContain("NLQ records search");
+    expect(text()).toContain("Unknown view");
+    expect(text()).toContain("bogus");
+    expect(text()).not.toContain("NLQ records search");
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(0);
+    // The tab strip stays: navigation, not default content.
+    expect(container.querySelector('[role="tablist"]')).not.toBeNull();
   });
 });
 
