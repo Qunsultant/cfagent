@@ -77,7 +77,7 @@ describe("migration 0038: workflow_run_id on agent_shard_jobs (#2989)", () => {
     const mock = new MockD1Database(true);
     const db = createD1ShardJobDb(mock as never);
     const applied = await applyMigrations(db);
-    expect(applied).toEqual([1, 2]);
+    expect(applied).toEqual([1, 2, 3, 4]);
     const cols = mock.sqlite
       .prepare("PRAGMA table_info(agent_shard_jobs)")
       .all() as Array<{ name: string }>;

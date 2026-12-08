@@ -16,12 +16,17 @@
  * view — the pins below now assert seven.)
  *
  * Pins:
- * - 4561-P01 the home resolves exactly seven views, Flags last.
+ * - 4561-P01 the home resolves exactly eight views, Flags last.
+ *   (#7320 S2: the create view joins the home, second after list — the
+ *   seven browse views below stay the nav/surface vocabulary.)
  * - 4561-P02 the Schedules left-nav item carries one sub-menu entry per
  *   view, each with a label, description, and a resolvable icon.
  * - 4561-P03 every Schedules view resolves through the deep-link catalog
  *   to `?tab=schedules&view=<view>` — no view falls back to autopilot.
  * - 4561-P04 the schedules surface lists the seven views and the home
+ *   mounts a TabPanel for each (#7320 S2: the surface def is the
+ *   registry's seven browse views; the create view is a home tab, not
+ *   a registry surface value).
  *   mounts a TabPanel for each.
  * - 4561-P05 background-tasks / scheduled-goals / jobs are gone from the
  *   platform-admin sub-menu, the config items, the deep-link overrides,
@@ -76,10 +81,18 @@ function read(rel: string): string {
 const SEVEN_VIEWS = ["list", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const;
 const SEVEN_LABELS = ["Schedules", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
 
-describe("4561-P01 the home resolves exactly seven views (#4561)", () => {
-  it("SCHEDULES_HOME_VIEWS lists the seven views, Flags last", () => {
-    expect([...SCHEDULES_HOME_VIEWS]).toEqual([...SEVEN_VIEWS]);
-    expect(SEVEN_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(SEVEN_LABELS);
+// Issue #7320 S2: the create view joins the home, second after list —
+// the eight home views and their tab labels. The nav sub-menu and the
+// registry surface def keep the seven browse views (SEVEN_* above);
+// creation is reached from the list's "+ New Schedule" button, not a
+// nav entry.
+const EIGHT_VIEWS = ["list", "create", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const;
+const EIGHT_LABELS = ["Schedules", "New schedule", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
+
+describe("4561-P01 the home resolves exactly eight views (#4561)", () => {
+  it("SCHEDULES_HOME_VIEWS lists the eight views, Flags last", () => {
+    expect([...SCHEDULES_HOME_VIEWS]).toEqual([...EIGHT_VIEWS]);
+    expect(EIGHT_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(EIGHT_LABELS);
   });
 });
 
@@ -238,13 +251,13 @@ describe("4561-P07 the home renders the Background Tasks tab (#4561)", () => {
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(SEVEN_LABELS);
+    expect(tabs).toEqual(EIGHT_LABELS);
     expect(container.querySelector('[data-testid="async-jobs-panel"]')).toBeTruthy();
     expect(container.textContent).toContain("Background Tasks");
     expect(container.textContent).toContain("Async jobs & execution queue");
   });
 
-  it("the default list view still renders all seven tabs", async () => {
+  it("the default list view still renders all eight tabs", async () => {
     window.history.pushState(null, "", "/?tab=schedules");
     await render(
       <ToastProvider>
@@ -255,6 +268,6 @@ describe("4561-P07 the home renders the Background Tasks tab (#4561)", () => {
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(SEVEN_LABELS);
+    expect(tabs).toEqual(EIGHT_LABELS);
   });
 });

@@ -181,7 +181,7 @@ function schemaColumns(table: unknown): string[] {
 
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4]);
     const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);
@@ -463,7 +463,7 @@ describe("autopilot D1 home (#7223)", () => {
     const markers = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all();
-    expect(markers).toHaveLength(3);
+    expect(markers).toHaveLength(4); // Issue #7353 — the fixture is fully migrated, so version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

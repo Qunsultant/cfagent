@@ -11534,6 +11534,61 @@
         }
       ],
       "constraints": {}
+    },
+    "iaaa_mail_suppressions": {
+      "columns": [
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "suppressed_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "schedule_tick_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "recorded_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "goals_evaluated",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "jobs_created",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "jobs_skipped",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "errors_json",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
@@ -12747,6 +12802,13 @@
       "table": "iaaa_claims",
       "columns": [
         "expires_at_ms"
+      ],
+      "unique": false
+    },
+    "idx_schedule_tick_history_recorded_at": {
+      "table": "schedule_tick_history",
+      "columns": [
+        "recorded_at DESC"
       ],
       "unique": false
     }

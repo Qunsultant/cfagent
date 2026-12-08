@@ -29,8 +29,9 @@ const primitives = readFileSync(
 
 describe("4330-P01 one frame per sub-tab", () => {
   it("wraps every tab panel's card content", () => {
-    expect(home.split('className="ui-scroll-frame"').length - 1).toBe(7);
-    for (const view of ["list", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]) {
+    // Issue #7320 S2: the create view adds the eighth frame.
+    expect(home.split('className="ui-scroll-frame"').length - 1).toBe(8);
+    for (const view of ["list", "create", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]) {
       expect(home).toContain(`tabId="${view}"`);
     }
   });

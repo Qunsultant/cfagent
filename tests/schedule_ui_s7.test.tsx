@@ -24,6 +24,9 @@
  *     other callbacks, the latest-runs and audit sections, and tab
  *     filtering across both. #2329 replaced the kind cards with rows:
  *     the frequency-only editor became part of the one Edit form.
+ *     Issue #7320 S2: the audit trail moves to the Run ledger view
+ *     (ScheduleAuditTrailPanel); the list keeps kind rows, generic
+ *     rows, and the latest runs.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
@@ -42,6 +45,7 @@ import {
 } from "../src/client/ScheduledOptionsManager";
 import type { ScheduleFormState } from "../src/client/scheduledOptionsManager/types";
 import { SchedulesPanel } from "../src/client/SchedulesPanel";
+import { ScheduleAuditTrailPanel } from "../src/client/ScheduleAuditTrailPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -501,8 +505,20 @@ async function renderPanel() {
   await waitForText("Strategy Discovery · No-view");
 }
 
+// Issue #7320 S2: the audit trail's one home is the Run ledger view.
+async function renderAudit() {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(<ToastProvider><ScheduleAuditTrailPanel activeEnv="TEST" userLogin="venus" /></ToastProvider>);
+  });
+  await flush(60);
+  await waitForText("Execution History & Audit Trail");
+}
+
 describe("S7 survivor — the one schedule UI renders the union", () => {
-  it("kind cards, generic cards, latest runs, and audit on one surface", async () => {
+  it("kind cards, generic cards, and latest runs on one surface", async () => {
     await renderPanel();
     const text = container.textContent || "";
     // Screening kinds as kind cards in the hosted section.
@@ -512,9 +528,10 @@ describe("S7 survivor — the one schedule UI renders the union", () => {
     // The other callbacks as generic cards on the same surface.
     // Issue #3121 #4238 — the IV job reads its friendly name now.
     expect(text).toContain("Scheduled IV collection");
-    // Folded-in sections: the audit trail stays; the options-runs card moved
-    // into the one run ledger (#4329 S3, pinned in 4332's tests).
-    expect(text).toContain("Execution History & Audit Trail");
+    // Issue #7320 S2: the audit trail lives on the Run ledger view
+    // now (pinned by the audit test below); the options-runs card
+    // moved into the one run ledger (#4329 S3, pinned in 4332's
+    // tests).
   });
 
   it("shows stock and options executions with run metadata and explicit empty values", async () => {
@@ -542,8 +559,11 @@ describe("S7 survivor — the one schedule UI renders the union", () => {
         payload: { scheduleId: "schedule-789", callback: "autonomousOptionsAnalysis" },
       },
     ];
-    await renderPanel();
-    const audit = [...container.querySelectorAll("section")].find((section) => section.textContent?.includes("Execution History & Audit Trail"));
+    await renderAudit();
+    // Issue #7320 S2: the audit trail renders standalone on the Run
+    // ledger view — its root is the Card (aria-labelledby
+    // sched-audit-heading, #4913), not a <section> wrapper.
+    const audit = container.querySelector('[aria-labelledby="sched-audit-heading"]');
     expect(audit?.textContent).toContain("Run ID");
     expect(audit?.textContent).toContain("Screen Type");
     expect(audit?.textContent).toContain("Run Type");

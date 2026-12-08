@@ -141,7 +141,7 @@ export function findLatestD1CreateTableEntry(
   return undefined;
 }
 
-/** @deprecated Assemble externalized SQL for migration version 1 or 2. */
+/** @deprecated Assemble externalized SQL for migration version 1, 2, or 3. Superseded by DRIZZLE_MIGRATIONS in src/data/migrationRunner.ts — use that instead. */
 export function d1MigrationSql(version: number): string {
   const codes = D1_MIGRATION_CODES[version];
   if (!codes) {

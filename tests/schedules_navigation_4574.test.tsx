@@ -11,10 +11,11 @@
  * async-jobs copy STAYS" decision — the condition in Ceos's directive
  * (coverage) is met, so the copy goes.
  * (Issue #4260, later: the scheduling-channel flags become the seventh
- * view — the pins below now assert seven.)
+ * view — the pins below now assert seven for the nav/surface
+ * vocabulary; #7320 S2 adds the create view as the eighth home view.)
  *
  * Pins:
- * - 4574-P01 the home resolves exactly seven views, Flags last.
+ * - 4574-P01 the home resolves exactly eight views, Flags last.
  * - 4574-P02 the Schedules left-nav item carries one sub-menu entry per
  *   view, each with a label, description, and a resolvable icon.
  * - 4574-P03 the new view resolves through the deep-link catalog to
@@ -89,10 +90,34 @@ const SEVEN_LABELS = [
   "Flags",
 ];
 
-describe("4574-P01 the home resolves exactly seven views (#4574)", () => {
-  it("SCHEDULES_HOME_VIEWS lists the seven views, Flags last", () => {
-    expect([...SCHEDULES_HOME_VIEWS]).toEqual([...SEVEN_VIEWS]);
-    expect(SEVEN_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(SEVEN_LABELS);
+// Issue #7320 S2: the create view joins the home, second after list —
+// the eight home views and their tab labels. The nav sub-menu and the
+// registry surface def keep the seven browse views (SEVEN_* above).
+const EIGHT_VIEWS = [
+  "list",
+  "create",
+  "runs",
+  "goals",
+  "queue",
+  "background-tasks",
+  "dead-letter-queue",
+  "flags",
+] as const;
+const EIGHT_LABELS = [
+  "Schedules",
+  "New schedule",
+  "Run ledger",
+  "Goal schedules",
+  "Queue",
+  "Background Tasks",
+  "Dead-letter queue",
+  "Flags",
+];
+
+describe("4574-P01 the home resolves exactly eight views (#4574)", () => {
+  it("SCHEDULES_HOME_VIEWS lists the eight views, Flags last", () => {
+    expect([...SCHEDULES_HOME_VIEWS]).toEqual([...EIGHT_VIEWS]);
+    expect(EIGHT_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(EIGHT_LABELS);
   });
 });
 
@@ -240,13 +265,13 @@ describe("4574-P06 the home renders the Dead-letter queue tab (#4574)", () => {
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(SEVEN_LABELS);
+    expect(tabs).toEqual(EIGHT_LABELS);
     expect(container.querySelector('[data-testid="dlq-panel"]')).toBeTruthy();
     expect(container.textContent).toContain("Dead-letter queue");
     expect(container.textContent).toContain("Unreplayed records");
   });
 
-  it("the default list view still renders all seven tabs", async () => {
+  it("the default list view still renders all eight tabs", async () => {
     window.history.pushState(null, "", "/?tab=schedules");
     await render(
       <ToastProvider>
@@ -257,7 +282,7 @@ describe("4574-P06 the home renders the Dead-letter queue tab (#4574)", () => {
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(SEVEN_LABELS);
+    expect(tabs).toEqual(EIGHT_LABELS);
   });
 });
 

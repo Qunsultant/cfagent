@@ -12,6 +12,7 @@ import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1ScheduleTickHistoryAdapter } from "../src/data/d1ScheduleTickHistoryAdapter";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 
 vi.mock("@cloudflare/ai-chat", () => {
@@ -53,7 +54,17 @@ async function makeEnv() {
   // ScheduledAgent stub: seed the one live goal row here (the seed
   // rule plants built-ins only when NO live goal exists, so one
   // seeded row keeps GET goals at length 1). The fake agent below
-  // serves only the staying branches (ticks, trigger).
+  // serves only the staying branch (trigger); ticks read D1 now.
+  // Issue #7320 slice 2 — tick history lives in D1
+  // (`schedule_tick_history`); seed the one tick through the D1
+  // adapter — D1 starts empty, no rows are copied from the DO.
+  await createD1ScheduleTickHistoryAdapter({ d1: d1 as unknown as D1Database }).recordTick({
+    timestamp: "t0",
+    goalsEvaluated: 1,
+    jobsCreated: 0,
+    jobsSkipped: 0,
+    errors: [],
+  });
   const store = createD1UnifiedSchedulePorts({
     d1: d1 as unknown as D1Database,
   }).unifiedSchedules;

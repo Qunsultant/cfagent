@@ -132,8 +132,7 @@ import {
 import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
 import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
-import { sessionStore } from "../../../security/session";
+import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
 
 import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
 import {
@@ -810,7 +809,7 @@ async function resolveScheduleFlagsCaller(
     return { kind: "unauthenticated" };
   }
   try {
-    const kv = deps.flagAliasKv ?? sessionStore(deps.env);
+    const kv = deps.flagAliasKv ?? wiredAliasKv(deps.env);
     const internalUserId = await lookupInternalUserIdByLogin(kv, login);
     if (!internalUserId) {
       return {
@@ -819,7 +818,7 @@ async function resolveScheduleFlagsCaller(
       };
     }
     const store =
-      deps.flagMembershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+      deps.flagMembershipStore ?? wiredMembershipStore(deps.env);
     const decision = await checkPlatformPermission(store, {
       internalUserId,
       permission: "role:assign",
@@ -923,13 +922,13 @@ export async function resolveScheduleControlCaller(
   }
   const login = trusted.userLogin;
   try {
-    const kv = deps.flagAliasKv ?? sessionStore(deps.env);
+    const kv = deps.flagAliasKv ?? wiredAliasKv(deps.env);
     const internalUserId = await lookupInternalUserIdByLogin(kv, login);
     if (!internalUserId) {
       return { kind: "user", login, internalUserId: null };
     }
     const store =
-      deps.flagMembershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+      deps.flagMembershipStore ?? wiredMembershipStore(deps.env);
     const decision = await checkPlatformPermission(store, {
       internalUserId,
       permission: "role:assign",
@@ -3873,7 +3872,7 @@ export async function handleSchedulesRoutes(
             if (config.retentionDays <= 0) {
               idpProfilePrune.skipped = "retentionDays is 0 (retain while the identity exists)";
             } else {
-              const membershipStore = createKvMembershipStore(sessionStore(deps.env));
+              const membershipStore = wiredMembershipStore(deps.env);
               const nowMs = Date.now();
               const pruned = await profileStore.purgeExpiredProfiles({
                 cutoffMs: nowMs - config.retentionDays * 86_400_000,

@@ -195,7 +195,7 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4]);
   });
 
   it("seeds every family at the decided default (10) with INSERT OR IGNORE, plus the default settings row", () => {
@@ -384,6 +384,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     expect(applied).toContain(1);
     expect(applied).toContain(2);
     expect(applied).toContain(3);
+    expect(applied).toContain(4);
     const quota = new D1ApprovedFreeQuotaAdapter(db);
     await quota.setCap({ family: "goal", capRuns: 3 });
     const reapplied = await applyMigrations(db as never);
@@ -393,7 +394,9 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     expect(await quota.getCap("stock")).toBe(10);
   });
 
-  it("applyMigrations records all three versions in __drizzle_migrations", async () => {
+  // Issue #7353 — version 3 (0002 restore) is recorded too.
+  // Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
+  it("applyMigrations records all four versions in __drizzle_migrations", async () => {
     const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     await applyMigrations(db as never);
@@ -401,7 +404,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
   });
 });
 

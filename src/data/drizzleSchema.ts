@@ -944,6 +944,23 @@ export const iaaaUserEmailDestinations = sqliteTable(
 );
 
 /**
+ * Issue #7380 (#7379, #6803) — the mail-suppression flag on D1
+ * (migration 0116). Grain: one row per internal user id. The
+ * columns carry the record the KvLike store produces
+ * (suppressed_at_ms, reason) so the table is queryable without
+ * parsing JSON. Column names match migration 0116 exactly; the
+ * test pins the two together.
+ */
+export const iaaaMailSuppressions = sqliteTable(
+  "iaaa_mail_suppressions",
+  {
+    internalUserId: text("internal_user_id").notNull().primaryKey(),
+    suppressedAtMs: integer("suppressed_at_ms").notNull(),
+    reason: text("reason").notNull(),
+  },
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via
@@ -4104,7 +4121,7 @@ export const accountBindingRegistries = sqliteTable(
   },
 );
 
-/** D1 schema mappings for the tables introduced by migration 0114 (#6116). */
+/** D1 schema mappings for the tables introduced by migration 0116 (#6116). */
 
 export const kvStore = sqliteTable("kv_store", {
   ns: text("ns").notNull(),
