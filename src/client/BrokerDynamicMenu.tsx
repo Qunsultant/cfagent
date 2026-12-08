@@ -6,6 +6,7 @@ import type { NavSettingsView } from "./navSettingsView";
 import { PillGroup, Button, TextInput, Select, Notice, SmallHeader } from "./components/ui";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { syncTarget, connectStatusEndpoint } from "./brokerEndpoints";
 import { brokerPresentation, defaultBrokerId } from "../trading";
 import { PublicTokenCard } from "./PublicTokenCard";
@@ -337,12 +338,11 @@ export function BrokerDynamicMenu({
   const [loginProviderName, setLoginProviderName] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    globalThis
-      .fetch("/api/me")
-      .then((r) => r.json())
-      .then((data: unknown) => {
+    platformApiClient
+      .GET("/api/me")
+      .then(({ data }) => {
         if (cancelled) return;
-        const provider = (data as { provider?: { name?: unknown } } | null)?.provider;
+        const provider = data?.provider;
         if (provider && typeof provider.name === "string" && provider.name !== "") {
           setLoginProviderName(provider.name);
         }
