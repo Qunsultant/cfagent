@@ -33,6 +33,7 @@ import { getCuratedStockBySymbol } from "../../config/curatedStockUniverse";
 import { getETradeAuthStatus, etradeIdentityFromLogin } from "../../security/etradeOAuth";
 import { parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
 import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../agents/did";
+import { divideMoneyUsd, multiplyMoneyUsd } from "../moneyV2";
 import { isAuctionTimeInForce, type NormalizedTimeInForce } from "../timeInForce";
 import { validateReplaceOrder } from "../advancedOrders";
 import { computeBracketExits } from "../bracketPercent";
@@ -600,12 +601,12 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const auctionPriceType = etradeAuctionPriceType(orderType, params.timeInForce);
 
     let executionPrice = orderType === "LIMIT" && params.limitPrice ? params.limitPrice : quote?.lastPrice ?? 0;
-    let estimatedTotal = Number((executionPrice * params.quantity).toFixed(2));
+    let estimatedTotal = Number(multiplyMoneyUsd(executionPrice, params.quantity));
     if (optionLegs.length) {
       const hasOptions = optionLegs.some((leg) => leg.securityType === "OPTN");
       const shareQuantity = optionLegs.filter((leg) => leg.securityType === "EQ").reduce((total, leg) => total + leg.quantity, 0);
       executionPrice = params.limitPrice ?? Math.abs(params.strategyNetDebit || 0) / (hasOptions ? 100 : Math.max(shareQuantity, 1));
-      estimatedTotal = Number((executionPrice * (hasOptions ? params.quantity * 100 : shareQuantity)).toFixed(2));
+      estimatedTotal = Number(multiplyMoneyUsd(executionPrice, hasOptions ? params.quantity * 100 : shareQuantity));
     }
     // Issue #3839: percent bracket exits. E*TRADE has no native bracket
     // placement in this client, so the preview carries the computed legs;
@@ -684,7 +685,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
           }
           if (upstreamPreview.estimatedTotal !== undefined && upstreamPreview.estimatedTotal > 0) {
             estimatedTotal = upstreamPreview.estimatedTotal;
-            executionPrice = Number((estimatedTotal / (params.quantity || 1)).toFixed(2));
+            executionPrice = Number(divideMoneyUsd(estimatedTotal, params.quantity || 1));
           }
           if (upstreamPreview.message) {
             brokerNotice = upstreamPreview.message;

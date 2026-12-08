@@ -32,6 +32,7 @@ import { AlpacaMarketDataProvider } from "../../services/marketDataResearch";
 import { validateAdvancedOrder, validateReplaceOrder } from "../advancedOrders";
 import type { NormalizedTimeInForce } from "../timeInForce";
 import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../agents/did";
+import { multiplyMoneyUsd } from "../moneyV2";
 
 // Issue #3990: the paper/live resolver lives in optionsData.ts now
 // (the data adapter reads the same resolution for its options
@@ -796,7 +797,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
       const quote = await this.getQuote(params.symbol);
       const orderId = `alp_mleg_${crypto.randomUUID().slice(0, 8)}`;
       const userDid = getUserDid(params.sessionId || this.userLogin);
-      const estimatedTotal = Number((Number(params.limitPrice) * 100 * params.quantity).toFixed(2));
+      const estimatedTotal = Number(multiplyMoneyUsd(Number(params.limitPrice) * 100, params.quantity));
       const didProof = createDidAttestationSync({
         draftId: orderId,
         action: "options",
@@ -864,7 +865,7 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
           provider: quote.source || "Alpaca Real-Time NBBO Feed",
           timestamp: quote.timestamp || new Date().toISOString(),
         };
-    const estimatedTotal = Number((executionPrice * params.quantity).toFixed(2));
+    const estimatedTotal = Number(multiplyMoneyUsd(executionPrice, params.quantity));
 
     const didProof = createDidAttestationSync({
       draftId: orderId,

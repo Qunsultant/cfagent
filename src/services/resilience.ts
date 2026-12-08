@@ -16,6 +16,7 @@
  * assert the schedule without waiting.
  */
 
+import { DelegateBackoff, handleWhen, retry, type IRetryBackoffContext } from "cockatiel";
 import type { RetryPolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -153,8 +154,64 @@ export async function withRetry<T>(
   policy: RetryPolicy,
   opts: WithRetryOptions = {}
 ): Promise<T> {
-  const sleep = opts.sleep ?? defaultSleep;
   const maxAttempts = Math.max(1, Math.trunc(policy.maxAttempts) || 1);
+  // Production fast path: when callers rely on real timers without custom test
+  // sleep/rng hooks, delegate retry execution to `cockatiel` (honoring 429
+  // Retry-After overrides transparently inside the retry gate).
+  if (!opts.sleep && !opts.rng) {
+    let attempt = 0;
+    const retryPolicy = retry(
+      handleWhen((err) => (opts.shouldRetry ? opts.shouldRetry(err) : true)),
+      {
+        maxAttempts: Math.max(0, maxAttempts - 1),
+        backoff: new DelegateBackoff((ctx: IRetryBackoffContext<unknown>) => {
+          const err = "error" in ctx.result ? ctx.result.error : ctx.result.value;
+          return retryAfterMsForError(err) ?? computeBackoffDelayMs(policy, ctx.attempt);
+        }),
+      },
+    );
+    retryPolicy.onRetry((data) => {
+      if (!("reason" in data)) return;
+      const err =
+        typeof data.reason === "object" && data.reason !== null && "error" in data.reason
+          ? data.reason.error
+          : data.reason;
+      const event: RetryEvent = {
+        label: opts.label,
+        attempt: data.attempt,
+        maxAttempts,
+        delayMs: data.delay,
+        error: err instanceof Error ? err.message : String(err),
+      };
+      if (opts.onRetry) {
+        opts.onRetry(event);
+      } else {
+        structuredLog.warn("resilience.retry", {
+          message: `[resilience] retry ${data.attempt}/${maxAttempts - 1}${opts.label ? ` ${opts.label}` : ""} in ${data.delay}ms after: ${event.error}`,
+          label: opts.label,
+          attempt: data.attempt,
+          maxAttempts,
+          delayMs: data.delay,
+          error: event.error,
+        });
+      }
+    });
+    return retryPolicy.execute(async () => {
+      attempt += 1;
+      try {
+        return await fn(attempt);
+      } catch (err) {
+        try {
+          opts.onAttempt?.(attempt, err);
+        } catch {
+          // History is evidence, never a reason to fail the operation.
+        }
+        throw err;
+      }
+    });
+  }
+
+  const sleep = opts.sleep ?? defaultSleep;
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {

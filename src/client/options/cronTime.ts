@@ -16,9 +16,9 @@
  * shifts by one hour until it is re-saved. The UI discloses this next
  * to the presets; nothing here pretends the problem away.
  *
- * No dependencies: the offset is derived from Intl.DateTimeFormat with
- * an explicit timeZone, never from a hand-picked -4/-5 constant.
+ * Evaluated and validated through `croner` (`src/config/cronV2.ts`, #7352).
  */
+import { Cron } from "croner";
 
 export const NEW_YORK_TIME_ZONE = "America/New_York";
 
@@ -187,7 +187,10 @@ export function etToUtcCron(intent: EtCronIntent, referenceDate: Date = new Date
     );
   }
   const days = shiftDaysOfWeek(intent.daysOfWeek ?? "*", dayShift);
-  return `${utcMinute} ${utcHour} ${intent.dayOfMonth ?? "*"} ${month} ${days}`;
+  const utcCron = `${utcMinute} ${utcHour} ${intent.dayOfMonth ?? "*"} ${month} ${days}`;
+  // Validate the generated UTC schedule expression via `croner`.
+  new Cron(utcCron, { paused: true, timezone: "UTC" });
+  return utcCron;
 }
 
 /**
