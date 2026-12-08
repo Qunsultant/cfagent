@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-08 — #7388 slice 1 deprecates the GenericDomain* bridge schemas
+
+- Files: `src/api/v2/domainSchemas.ts` (`GenericDomainRequestSchema`, `GenericDomainRecordSchema` — the `z.record(z.string(), z.unknown())` bridge placeholders)
+- Date: 2026-12-08
+- Reason: Issue #7388 (sub of programme #6439), slice 1 (saga, auth & public, messaging & social routes). The strict per-field `z.object({...})` schemas in the same file now document every route the generics covered in these three files; the generics remain only for the 8 files still using them. Deprecated in place per gitops §22 — `@deprecated` with successor, frozen, no new consumers. Deletion at the end of #7388 Phase A, once no route file references them (owner deletion decision given by Venus 2026-12-08).
+- Replacement: the per-field schemas in `src/api/v2/domainSchemas.ts` (e.g. `SagaEntryBodySchema`, `ETradeAuthStatusResponseSchema`, `SocialApprovalResponseSchema`), one strict schema per route, wired per route in `src/api/v2/routes/*.ts`.
+- Consumers at deprecation: 185 usages across 8 route files (`agentsChatRoutes.ts` 9, `commercialRoutes.ts` 6, `iaaaRoutes.ts` 69, `marketDataRoutes.ts` 29, `opsRoutes.ts` 14, `privacyUserRoutes.ts` 4, `schedulesRunsRoutes.ts` 40, `tradingRoutes.ts` 14) — each slice of #7388 retires its files' usages in turn.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice (Phase A end-state, per the #7388 end state).
+
 ## 2026-12-05 — #7214 deprecates the ReportAssetAgent class (decides #7153)
 
 - File: `src/agents/report-asset-agent.ts` (class `ReportAssetAgent`; DO binding `REPORT_ASSET_AGENT` stays)

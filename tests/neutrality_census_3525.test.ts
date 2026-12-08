@@ -1158,6 +1158,21 @@ function measure(): Map<string, number> {
  * 1597/12804 — the header's last recorded 1461/11692 (#7056) is
  * stale by 136 rows / 1112 lines of un-noted drift since, the same
  * class the #6528 note records.) Totals move 1597/12804 -> 1604/12846.
+ * Baseline update (#7388 slice 1, 2026-12-08): the saga/auth/social
+ * bridged routes gain strict per-field Zod schemas, and the schema
+ * names carry the provider the routes serve — the E*TRADE OAuth
+ * schemas live in the shared domain-schemas module and are wired
+ * into the auth & public route module, dispositioned INTEGRATION
+ * (naming the provider is the routes' and schemas' job; the
+ * schemas document the provider's own OAuth/status/diagnostics
+ * responses, and neutralizing them would falsify the contract).
+ * 1 new row (domainSchemas.ts/etrade 14) and 1 raise
+ * (authPublicRoutes.ts/etrade 8->19 — the ETrade* schema imports
+ * and per-route wiring).
+ * (Counted totals before this update are 1613/12878 — the header's
+ * last recorded 1604/12846 (#7221) is stale by 9 rows / 32 lines of
+ * un-noted drift since, the same class the #6528 note records.)
+ * Totals move 1613/12878 -> 1614/12903.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -3305,7 +3320,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/researchDelivery.ts", "etrade", 4],
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
   // (`/auth/etrade/*`, `/api/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
-  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 8],
+  // #7388 slice 1: the strict per-field ETrade* schemas wire into this module (8->19).
+  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 19],
+  // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
+  // provider its E*TRADE OAuth/status/diagnostics schemas document.
+  ["src/api/v2/domainSchemas.ts", "etrade", 14],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
