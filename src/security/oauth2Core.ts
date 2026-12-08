@@ -1,3 +1,5 @@
+import * as oauth from "oauth4webapi";
+
 /**
  * Shared OAuth 2.1 core (issue #1247, owner consolidation directive
  * 2026-10-23).
@@ -93,18 +95,6 @@ type FetchImpl = typeof fetch;
 
 /* ------------------------------ helpers ---------------------------- */
 
-function randomHex(bytes: number): string {
-  const buf = new Uint8Array(bytes);
-  crypto.getRandomValues(buf);
-  return [...buf].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
 /** True for absolute https: URLs only. Used to validate remote-supplied discovery URLs. */
 function isHttpsUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
@@ -133,18 +123,14 @@ async function fetchJson(
 
 /* -------------------------------- PKCE ------------------------------ */
 
-/** PKCE S256 challenge for a verifier: base64url(SHA-256(verifier)). */
+/** PKCE S256 challenge for a verifier via `oauth4webapi`. */
 export async function pkceChallengeFor(verifier: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier)
-  );
-  return base64Url(new Uint8Array(digest));
+  return oauth.calculatePKCECodeChallenge(verifier);
 }
 
-/** A fresh PKCE pair (256-bit verifier, hex — a valid verifier charset). */
+/** A fresh RFC 7636 PKCE verifier/challenge pair via `oauth4webapi`. */
 export async function createPkcePair(): Promise<{ verifier: string; challenge: string }> {
-  const verifier = randomHex(32);
+  const verifier = oauth.generateRandomCodeVerifier();
   return { verifier, challenge: await pkceChallengeFor(verifier) };
 }
 
