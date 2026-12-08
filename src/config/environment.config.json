@@ -475,6 +475,32 @@
       "amazonPublisherId": "",
       "amazonAdSlots": {},
       "associatesTrackingId": "supralab-20"
+    },
+    "v2Foundation": {
+      "apiPrefix": "/api/v2",
+      "mcpPath": "/mcp/v2",
+      "docsPath": "/api/v2/docs",
+      "openApiPath": "/api/v2/openapi.json",
+      "openApiTitle": "SupraHub v2 Unified API",
+      "openApiVersion": "2.0.0",
+      "mcpServerName": "suprahub-v2",
+      "mcpServerVersion": "2.0.0",
+      "tokenIssuer": "suprahub-v2",
+      "tokenAudience": "suprahub-api",
+      "tokenTtlSeconds": 900,
+      "oauthStateTtlSeconds": 600,
+      "defaultNodePort": 8787,
+      "defaultJobsLimit": 25,
+      "maxJobsLimit": 100,
+      "corsAllowedOrigins": ["https://agent.openaimp.com", "https://api.openaimp.com"],
+      "resilience": {
+        "maxAttempts": 3,
+        "initialDelayMs": 100,
+        "maxDelayMs": 2000,
+        "breakerThreshold": 5,
+        "halfOpenAfterMs": 15000,
+        "timeoutMs": 10000
+      }
     }
   },
   "environments": {

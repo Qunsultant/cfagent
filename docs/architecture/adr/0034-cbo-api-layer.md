@@ -695,3 +695,17 @@ design time never substitutes for a check at build time.
 - **Custom idempotency-key layer**: DEFERRED to slice evaluation —
   adopted only if no FOSS piece fits behind the existing ports, with the
   gap documented; per-subsystem dedupe stays until then.
+
+---
+
+## Amendment 2026-12-07 — Unified v2 OpenAPIHono, `@hono/mcp` & SupraFlo Stack (#7347 / #7348)
+
+Supersedes the D4 `chanfana` selection for new `v2` and subsequent migration slices (while preserving `chanfana` untouched on legacy `GET /api/me` and `src/api/huntHonoApp.ts` until Round 2 `#7350`):
+
+- **OpenAPI & Routing (`v2+`):** Adopt `@hono/zod-openapi` (`1.6.4`, `OpenAPIHono` + `createRoute` with `zod ^4.1.8`) over `chanfana` `OpenAPIRoute` class wrappers — removes dynamic class synthesis, validates params/query/headers/body in one native pipeline, and emits OpenAPI 3.1 directly without manual spec merging.
+- **Middleware & Node/Docker Portability:** Use Hono built-in middleware (`hono/cors`, `hono/csrf`, `hono/secure-headers`) and `@hono/node-server` (`2.1.11`) so the same `v2` Hono app runs identically on Cloudflare Workers (`src/server.ts`) and standalone Node/Docker (`src/runtime/nodeServer.ts`).
+- **MCP Transport:** Adopt `@hono/mcp` (`0.4.0`) wrapping `@modelcontextprotocol/sdk` (`McpServer`) at `/mcp/v2`, sharing in-process domain services & `PlatformCommandRegistry` with REST routes (no REST↔MCP HTTP calls).
+- **Auth & Tokens:** Adopt `oauth4webapi` (`3.8.9`, MIT, `panva` — superseding deprecated `arctic@3.7.0`) for OAuth 2.0/OIDC PKCE provider flows (legacy OAuth 1.0a broker flows stay separate) and `jose` (`6.2.17`) for all JWS/JWT/HMAC signing and verification.
+- **Typed Clients & Runtime FOSS Libraries:** Adopt `openapi-fetch` (`0.17.0`) + `openapi-typescript` for OpenAPI-derived typed clients, `cockatiel` (`4.0.0`) for resilience policies, `croner` (`11.1.0`) for cron schedule evaluation, `big.js` for decimal money boundaries, and `@tanstack/react-table` for headless UI tables.
+- **Async Jobs (`SupraFlo` single engine):** All `v2` async API and MCP jobs execute on SupraFlo (`JobPipelineControl` / `D1JobRunRecordStore` / `DiscreteJobWorkflow`) rather than parallel `agent_mcp_jobs` or `mas_async_jobs` executors (`#7349`, `#7351`).
+
