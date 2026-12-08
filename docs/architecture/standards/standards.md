@@ -107,7 +107,7 @@ Data management must conform to the 11 DAMA DMBOK2 knowledge areas to ensure dat
 ```
 
 ### 5.1 Storage Hierarchy & Data Persistence Patterns
-* **Transactional State (Durable Objects / SQLite):** ACID-compliant, tenant-isolated relational state located close to execution logic at the edge.
+* **Transactional State (D1):** ACID-compliant, tenant-isolated relational state in D1, the system of record for all durable application data (ADR 0040, ADR 0044). Durable Objects hold no transactional state; they host only the agent runtime's transient state (chat store, sockets, alarms).
 * **Unstructured Blob Storage (R2 / S3):** Object stores for heavy artifacts (PDF reports, media blobs, export bundles) referenced via deterministic URI pointers in relational tables.
 * **Vector Memory & Embeddings (Vectorize / Pinecone):** High-dimensionality vector indexes stored separately from structured data, utilizing cosine/euclidean distance metrics with metadata filters for semantic retrieval.
 * **High-Throughput Caching (KV / In-Memory TTL):** Read-heavy, non-relational reference state stored with explicit Time-To-Live (TTL) eviction policies.

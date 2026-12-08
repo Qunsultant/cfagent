@@ -3,14 +3,14 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-50. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-53. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered SW-43 by #7266 (2026-12-06).
-**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (PROPOSED — its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-50.
+**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (PROPOSED — its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-53.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -574,6 +574,30 @@ What each word means:
 
 **PROPOSED:** a way that cannot name its mechanism on main is proposed, not landed. This one names the register, the census test, and the gate — the mechanism exists as S2/S3 work (programme: §11); the way lands when S2/S3 land. S1 (seed audit, #7049) is done; S2 filing waits on Ceos's go. Added 2026-12-06 by #7266 (consolidation); the name is confirmed by the user.
 
+### The deterministic way (SW-51) — PROPOSED
+
+D1 is authoritative for deterministic work; no DO-to-D1 migration or backfill, ever. Deterministic logic runs on Workers; deterministic data lives in D1; all sync and async deterministic work runs on SupraFlo R2. Sync and async are delivery modes over the one dispatch, never separate residencies; R1 sync-host is not a deterministic-work residency. A write that cannot land in D1 refuses by name or queues to SupraQue for retry/DLQ — never a silent log, never a DO fallback. D1 data is ACID through D1 transactions, batch writes, and versioned conditional writes. Grounded on main by ADR 0044 and the D1 run ledger.
+
+**Intent:** one store, one engine, one record for every deterministic job. **Determinism:** deterministic — the same input always produces the same outcome and the same D1 record. **Dispatch:** scheduled, manual, triggered, copilot, autopilot, event, replay/resume. **Residency:** R2 workflow. All sync and async deterministic work runs on SupraFlo R2; R1 sync-host is not a deterministic-work residency. R3 in-memory is tests only. **Exec mode:** concurrency, pacing, delivery, and shape per definition; durability durable. Delivery sync or async are modes over the one dispatch — the mode changes only the run-time, never behaviour or outcome. **Attendance:** as the job's. **Evidence:** the D1 run record naming R2 + the boundary gate test (`tests/unidirectional_do_boundary.test.ts`).
+
+**PROPOSED:** the way is defined by ADR 0044; it lands when the DO-independence programme removes the remaining DO reads/writes from deterministic paths. Added 2026-12-08 by #7378.
+
+### The metered way (SW-52) — PROPOSED
+
+Metering is a real gate: pay-per-use and/or subscription coverage is checked in D1 before the work is served, and no payment or subscription means no usage. The D1 usage-events write must succeed before the work is served; a failed meter write refuses the operation or queues for retry/DLQ — it never logs and continues and never falls through to a DO-only write. Grounded on main by ADR 0045 and the D1 usage-events table.
+
+**Intent:** usage is charged before it is served, so every metered call has a billing record. **Determinism:** deterministic — the coverage check and the meter write are D1 reads/writes with named refusals. **Dispatch:** as the metered surface's. **Residency:** R2 workflow. **Exec mode:** the coverage gate runs before execution; the meter write is ACID in D1 with the operation's own record where atomicity is required. **Attendance:** as the metered surface's. **Evidence:** the D1 usage-events row + the SupraRec audit record; the refusal names the missing coverage.
+
+**PROPOSED:** the way is defined by ADR 0045; it lands when the enforcement slice deletes the DO usage-events table and the D1-primary write is the only path. Added 2026-12-08 by #7378.
+
+### The agentic way (SW-53) — PROPOSED
+
+Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent concerns, using channels and tools. It owns no API, service, or MCP; those run on Workers and are reused, never hosted in DOs. All business/domain logic and data is non-DO. The agent reuses the existing APIs, services, and MCPs through SupraVia doors and SupraFlo execution; the DO agent runtime holds only the reasoning turn's transient state (chat store, sockets, alarms).
+
+**Intent:** the agent reasons; the platform does everything else. **Determinism:** non-deterministic reasoning over deterministic tools — the turn is agent-backed, the calls it makes are deterministic services with named refusals. **Dispatch:** chat, MCP, copilot, event. **Residency:** the reasoning turn in the DO agent runtime; every call it makes executes on Workers/R2 with D1 as the record. **Exec mode:** agent-backed, human-in-the-loop at gates where the surface requires it. **Attendance:** attended or unattended per surface. **Evidence:** the agent call record naming the reused API/service/MCP; the boundary gate test showing no domain logic in the agent.
+
+**PROPOSED:** the way is defined by ADR 0044; it lands when the DO-independence programme empties the remaining domain logic out of agent code. Added 2026-12-08 by #7378.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -590,7 +614,7 @@ What each word means:
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
-| SupraWay | The catalogue itself: One-Way Building way (SW-50, PROPOSED) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7). |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50, PROPOSED) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51, PROPOSED), the metered way (SW-52, PROPOSED), and the agentic way (SW-53, PROPOSED). |
 
 ## 4. Proposed vs landed
 
@@ -617,7 +641,7 @@ merge-into-the-engine way, and the two-questions-plus-singularity gate.
 **Proposed or open:** a general SupraFlo HITL stage type (#6844), exec-mode
 combinatorial conformance (#6910), payment/saga one-engine stage adoption
 (#3554/#3555), context/dependency-bundle consolidation (#6998), configuration
-consolidation (#6899), and catalogue→D1 UX stage editing (#6897). The One-Way Building way (SW-50) is proposed: its definition is written (§2), but its mechanism — the register (S2) and the workflow wiring (S3) — is not on main yet; it lands when S2/S3 land (programme: §11). **#7131
+consolidation (#6899), and catalogue→D1 UX stage editing (#6897). The One-Way Building way (SW-50) is proposed: its definition is written (§2), but its mechanism — the register (S2) and the workflow wiring (S3) — is not on main yet; it lands when S2/S3 land (programme: §11). The deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53) are proposed (#7378): their definitions are written (§2); their mechanisms land with the DO-independence programme. **#7131
 proposed:** failed-load-is-never-an-empty-state (error notice + Refresh exist
 in `JobsPanel.tsx`; suppressing the empty state on failed load does not),
 the Autopilot way, the loop way, the one-loop-two-modes way, the RSI
@@ -1206,6 +1230,9 @@ that reader's validation, not copied into this document as a second list.
 | Reside way (SW-48, PROPOSED) | R2 workflow residency by default; no DOs except agent code | the run record's residency field naming R2 |
 | Conforming-surface way (SW-49) | One shell, primitives only, token-only styling, every control named, unique URLs, step-up confirmation; verified by the §8 checklist | `consistent-ux-standards-and-patterns.md` §8, WCAG/template/#4825/rule-of-three/census/pin gates |
 | One-Way Building way (SW-50, PROPOSED) | One canonical implementation per slot; register + census test + gate; gitops §15 filed per change | `tests/one_way_register.json` (S2, not on main), this doc §11 |
+| Deterministic way (SW-51, PROPOSED) | D1 authoritative for deterministic work; all sync/async on SupraFlo R2; no DO reads, writes, or fallbacks | the D1 run record + `tests/unidirectional_do_boundary.test.ts` |
+| Metered way (SW-52, PROPOSED) | Coverage gate before execution; the D1 usage row + SupraRec audit record; refusal names the missing coverage | the D1 usage-events row + SupraRec audit record |
+| Agentic way (SW-53, PROPOSED) | Thin reasoning turns reusing existing APIs/services/MCPs, hosting none in DOs; only multi-modal, multi-model, multi-turn, multi-agent concerns | the agent call record naming the reused API/service/MCP |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
