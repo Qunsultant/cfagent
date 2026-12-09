@@ -1,0 +1,34 @@
+/**
+ * #7469 — SupraVia door catalogue: one zod schema feeding BOTH the
+ * v2 Hono API (@hono/zod-openapi) and the MCP tool (@hono/mcp), so
+ * the surfaces cannot drift (SW-40 API/MCP generation way).
+ */
+import { z } from "zod";
+import { SUPRAVIA_DISPATCH_GROUPS } from "./routeDispatch";
+
+export const SupraViaDoorCatalogueSchema = z.object({
+  capability: z.literal("supravia"),
+  alias: z.literal("@supra/via"),
+  surfaces: z.array(z.enum(["api", "mcp"])),
+  dispatchGroups: z.array(z.string()),
+  dispatchGroupCount: z.number(),
+});
+export type SupraViaDoorCatalogue = z.infer<typeof SupraViaDoorCatalogueSchema>;
+
+export function supraViaDoorCatalogue(): SupraViaDoorCatalogue {
+  return SupraViaDoorCatalogueSchema.parse({
+    capability: "supravia",
+    alias: "@supra/via",
+    surfaces: ["api", "mcp"],
+    dispatchGroups: [...SUPRAVIA_DISPATCH_GROUPS],
+    dispatchGroupCount: SUPRAVIA_DISPATCH_GROUPS.length,
+  });
+}
+
+/** SupraReg registry entry (name -> module binding, SW-45 proposed). */
+export const SUPRAVIA_REGISTRY_ENTRY = {
+  name: "supravia",
+  alias: "@supra/via",
+  module: "src/supra/supravia/index.ts",
+  surfaces: ["api", "mcp"],
+} as const;

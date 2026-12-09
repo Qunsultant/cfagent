@@ -51,6 +51,7 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
       { find: "@", replacement: configPath("./src") },
+      { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
     ],
   },
   // @ts-expect-error vitest configuration options

@@ -147,7 +147,7 @@ import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, g
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
-import { routeRequest, type RouteRequestDeps } from "./orchestrator/routeRequest";
+import { routeRequest, type RouteRequestDeps } from "@supra/via";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import { marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
@@ -155,7 +155,7 @@ import { readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchH
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
-import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./orchestrator/httpEntry";
+import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "@supra/via";
 import { runResearchAndPublish, createScheduledResearchExecute, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishDeps } from "./orchestrator/researchPublish";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
 import {
