@@ -106,9 +106,13 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerfile).toContain("npm run build");
     expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
 
-    expect(dockerignore).toContain("node_modules");
-    expect(dockerignore).toContain(".wrangler");
-    expect(dockerignore).toContain(".dev.vars");
+    expect(dockerignore).toMatch(/^\*$/m);
+    expect(dockerignore).toContain("!src/**");
+    expect(dockerignore).toContain("!scripts/**");
+    expect(dockerignore).toContain("!.dev.vars.example");
+    expect(dockerignore).not.toMatch(/^!node_modules/m);
+    expect(dockerignore).not.toMatch(/^!\.wrangler/m);
+    expect(dockerignore).not.toMatch(/^!\.dev\.vars$/m);
 
     expect(compose).toContain("suprahub_wrangler_state:/app/.wrangler/state");
     expect(compose).toContain("required: false");
