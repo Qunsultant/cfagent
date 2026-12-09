@@ -64,3 +64,7 @@ INSERT OR IGNORE INTO unified_schedules (id, kind, state, callback, operation, d
 UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-wikipedia';
 --> statement-breakpoint
 UPDATE unified_schedules SET state = 'deleted', updated_at = '2026-12-01T00:00:00.000Z' WHERE id = 'index-refresh-holdings';
+--> statement-breakpoint
+INSERT OR IGNORE INTO platforms (id, display_name, created_at) VALUES ('supralab', 'SupraLab', '2026-12-08T00:00:00.000Z');
+--> statement-breakpoint
+INSERT OR IGNORE INTO tenants (id, kind, display_name, created_at) VALUES ('iros', 'real', 'IROS', '2026-12-08T00:00:00.000Z');

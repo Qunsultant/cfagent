@@ -416,7 +416,7 @@ export function planMigrationStatements({
   return { mode: hasD1Migrations ? "managed-incremental" : "fresh", statements };
 }
 
-function runWrangler(args, { captureOutput = false, input, allowFailure = false } = {}) {
+export function runWrangler(args, { captureOutput = false, input, allowFailure = false } = {}) {
   const res = spawnSync(process.execPath, [WRANGLER_BIN, ...args], {
     input,
     encoding: "utf8",
@@ -432,7 +432,7 @@ function runWrangler(args, { captureOutput = false, input, allowFailure = false 
   return { status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
 }
 
-function execD1Json(binding, locationFlags, sqlText) {
+export function execD1Json(binding, locationFlags, sqlText) {
   const { stdout } = runWrangler(
     ["d1", "execute", binding, ...locationFlags, "--yes", "--json", "--command", `${sqlText.trim().replace(/;+$/, "")};`],
     { captureOutput: true },
