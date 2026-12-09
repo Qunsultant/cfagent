@@ -107,9 +107,18 @@ describe("stale sweep wiring (#618)", () => {
     // The reconcile leg moved to ScheduledAgent's onStart (item 3).
     const start = schedulerRegion("async onStart(");
     expect(start).toContain("reconcileSystemScheduleRecords");
+    // Issue #7420 — the sweep definitions live in config now, not
+    // in the seed function's literals: the seed derives from
+    // config/system-schedules.json, and the ledger sweep keeps its
+    // per-user payload.
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
+    expect(specs).toContain("getSystemSchedules()");
     expect(specs).toContain("STALE_LEDGER_SWEEP_RECORD_ID");
-    expect(specs).toContain('callback: "sweepStaleLedgerTasks"');
+    const config = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "config/system-schedules.json"), "utf8"),
+    ) as Array<Record<string, unknown>>;
+    const ledger = config.find((entry) => entry.id === "sweep-stale-ledger-tasks");
+    expect(ledger?.callback).toBe("sweepStaleLedgerTasks");
     const reconcile = managementRegion("export async function reconcileSystemScheduleRecords(");
     expect(reconcile).toContain("deps.store.get(spec.id)");
     expect(reconcile).toContain("if (!existing)");
@@ -168,9 +177,16 @@ describe("stale async-job sweep wiring (#3784)", () => {
     // The reconcile leg moved to ScheduledAgent's onStart (item 3).
     const start = schedulerRegion("async onStart(");
     expect(start).toContain("reconcileSystemScheduleRecords");
+    // Issue #7420 — the sweep definitions live in config now, not
+    // in the seed function's literals: the seed derives from
+    // config/system-schedules.json.
     const specs = managementRegion("export function systemScheduleSeedSpecs(");
-    expect(specs).toContain("STALE_ASYNC_JOB_SWEEP_RECORD_ID");
-    expect(specs).toContain('callback: "sweepStaleAsyncJobs"');
+    expect(specs).toContain("getSystemSchedules()");
+    const config = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "config/system-schedules.json"), "utf8"),
+    ) as Array<Record<string, unknown>>;
+    const asyncSweep = config.find((entry) => entry.id === "sweep-stale-async-jobs");
+    expect(asyncSweep?.callback).toBe("sweepStaleAsyncJobs");
     const reconcile = managementRegion("export async function reconcileSystemScheduleRecords(");
     expect(reconcile).toContain("deps.store.get(spec.id)");
     expect(reconcile).toContain("if (!existing)");

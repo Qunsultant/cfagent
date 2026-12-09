@@ -417,7 +417,19 @@ describe("4240 management works on the stored retention record (no derived refus
     );
     expect(deleted.ok).toBe(true);
     if (deleted.ok) expect(deleted.cancelled).toBe(true);
-    expect(await store.get("retention")).toBeUndefined();
+    // Issue #7420 — delete tombstones a system row (deletedBy
+    // "operator") instead of removing it, and the reconcile never
+    // re-seeds a tombstone: the duty stays gone.
+    const tombstone = await store.get("retention");
+    expect(tombstone?.state).toBe("deleted");
+    expect((tombstone?.definition as Record<string, unknown>).deletedBy).toBe("operator");
+    const reconciled = await reconcileSystemScheduleRecords(
+      { store, alarms: alarmsStub() },
+      NOW,
+      { userLogin: "mars" },
+    );
+    expect(reconciled.seeded).not.toContain("retention");
+    expect((await store.get("retention"))?.state).toBe("deleted");
   });
 
   it("a missing retention row 404s every verb, never a derived refusal", async () => {
