@@ -10,15 +10,13 @@
 
 import {
   ALL_FEATURE_FLAGS,
-  DEFAULT_MONETIZATION_FLAG_VALUE,
-  DEFAULT_SCHEDULE_CHAT_FLAG_VALUE,
-  DEFAULT_SCHEDULE_NLQ_FLAG_VALUE,
   type FeatureEvaluationContext,
   type FeatureFlag,
   type FeatureFlagPort,
   getFeatureFlagParent,
   isKnownFeatureFlag,
 } from "./featureFlagPorts";
+import { getConfiguredFeatureDefault, readConfiguredFeatureDefault } from "./featureDefaults";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -52,16 +50,9 @@ export class CfFlagshipAdapter implements FeatureFlagPort {
       // the missing-flag case (the dashboard flag is still the
       // authoritative control; an explicit Flagship value wins, and
       // an evaluation failure still fails closed below).
-    // Issue #2742 / #4613: single monetization default shared via DEFAULT_MONETIZATION_FLAG_VALUE.
-    // Issue #4249: the scheduling-channel defaults (chat ON, NLQ OFF)
-    // are the provider defaults for a missing dashboard flag, via the
-    // same shared constants the Env adapter uses.
-    const defaultValue =
-      flag === "payment_assurance" ||
-      flag === "goal_workflow" ||
-      (flag === "schedule_chat" && DEFAULT_SCHEDULE_CHAT_FLAG_VALUE) ||
-      (flag === "schedule_nlq" && DEFAULT_SCHEDULE_NLQ_FLAG_VALUE) ||
-      (flag === "monetization" && DEFAULT_MONETIZATION_FLAG_VALUE);
+    // Issue #7476: resolve uniform defaults from externalized configuration
+    // (environment.config.json defaults.features) across both production Flagship
+    // fallback and local runtimes; Flagship dashboard values still take precedence.
     try {
       // Issue #2596: Flagship cannot distinguish an absent dashboard
       // flag from an explicit one, so parent inheritance is expressed
@@ -73,8 +64,9 @@ export class CfFlagshipAdapter implements FeatureFlagPort {
       // still fails closed below.
       const productParent = getFeatureFlagParent(flag);
       const inheritedDefault = productParent
-        ? await this.isEnabled(productParent, context)
-        : defaultValue;
+        ? (await this.isEnabled(productParent, context)) &&
+          (getConfiguredFeatureDefault(flag) ?? true)
+        : (readConfiguredFeatureDefault(flag) ?? false);
       const result = await this.flags.getBooleanValue(
         flag,
         inheritedDefault,

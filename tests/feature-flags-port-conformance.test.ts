@@ -98,7 +98,8 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
       expect(await port.isEnabled("screener")).toBe(true);
       expect(await port.isEnabled("options_research")).toBe(true);
       expect(await port.isEnabled("autopilot")).toBe(false);
-      expect(await port.isEnabled("trading_orders")).toBe(false);
+      expect(await port.isEnabled("trading_orders")).toBe(true);
+      expect(await port.isEnabled("social_publishing")).toBe(false);
     });
 
     it("evaluates FEATURE_FLAGS bulk JSON configuration", async () => {
@@ -107,6 +108,7 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
           screener: true,
           voice_trading: true,
           payments: false,
+          autopilot: false,
         }),
       });
 
@@ -114,6 +116,7 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
       expect(await port.isEnabled("voice_trading")).toBe(true);
       expect(await port.isEnabled("payments")).toBe(false);
       expect(await port.isEnabled("autopilot")).toBe(false);
+      expect(await port.isEnabled("trading_orders")).toBe(true);
     });
 
     it("preserves documented legacy SOCIAL_POSTING_ENABLED fallback", async () => {
@@ -278,19 +281,16 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
       const ctx = { userLogin: "test-user-1815" };
       expect(await port.isEnabled("screener", ctx)).toBe(true);
       expect(await port.isEnabled("autopilot", ctx)).toBe(false);
-      expect(getBooleanValue).toHaveBeenCalledWith("screener", false, ctx);
+      expect(getBooleanValue).toHaveBeenCalledWith("screener", true, ctx);
     });
 
-    it("uses the provider default for payment_assurance (issue #2054)", async () => {
-      // The binding returns whatever default it is given: the
-      // adapter must pass true for payment_assurance and false for
-      // other flags, so a missing dashboard flag evaluates ON for
-      // the assurance page and OFF for everything else.
+    it("uses externalized provider defaults from environment.config.json (#2054, #7476)", async () => {
       const getBooleanValue = vi.fn().mockImplementation((flag: string, defaultVal: boolean) => Promise.resolve(defaultVal));
       const binding: FlagshipBindingLike = { getBooleanValue };
       const port: FeatureFlagPort = new CfFlagshipAdapter(binding);
       expect(await port.isEnabled("payment_assurance")).toBe(true);
-      expect(await port.isEnabled("screener")).toBe(false);
+      expect(await port.isEnabled("autopilot")).toBe(true);
+      expect(await port.isEnabled("social_publishing")).toBe(false);
       expect(getBooleanValue).toHaveBeenCalledWith("payment_assurance", true, undefined);
     });
 
@@ -306,22 +306,22 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
       expect(getBooleanValue).not.toHaveBeenCalled();
     });
 
-    it("passes goal_workflow default true to Flagship, other flags false (issue #2051)", async () => {
+    it("passes goal_workflow default true and default-OFF flags false to Flagship (#2051, #7476)", async () => {
       const getBooleanValue = vi.fn().mockImplementation((flag: string, defaultVal: boolean) => Promise.resolve(defaultVal));
       const binding: FlagshipBindingLike = { getBooleanValue };
       const port: FeatureFlagPort = new CfFlagshipAdapter(binding);
       expect(await port.isEnabled("goal_workflow")).toBe(true);
-      expect(await port.isEnabled("screener")).toBe(false);
+      expect(await port.isEnabled("d1_fk_enforcement")).toBe(false);
       expect(getBooleanValue).toHaveBeenCalledWith("goal_workflow", true, undefined);
     });
 
-    it("passes the single monetization default (false) to Flagship, other flags false (#4613)", async () => {
+    it("passes configured monetization default to Flagship consistently with env adapter (#4613, #7476)", async () => {
       const getBooleanValue = vi.fn().mockImplementation((flag: string, defaultVal: boolean) => Promise.resolve(defaultVal));
       const binding: FlagshipBindingLike = { getBooleanValue };
       const port: FeatureFlagPort = new CfFlagshipAdapter(binding);
-      expect(await port.isEnabled("monetization")).toBe(false);
-      expect(await port.isEnabled("screener")).toBe(false);
-      expect(getBooleanValue).toHaveBeenCalledWith("monetization", false, undefined);
+      expect(await port.isEnabled("monetization")).toBe(true);
+      expect(await port.isEnabled("enrichment_alpaca")).toBe(false);
+      expect(getBooleanValue).toHaveBeenCalledWith("monetization", true, undefined);
     });
 
     it("fails closed when Flagship throws an error", async () => {
@@ -372,11 +372,11 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
   });
 
   describe("Adapter Parity (getAllFlags)", () => {
-    it("all adapters return the exact same schema structure for getAllFlags", async () => {
+    it("all adapters return identical default flag values and exact same schema structure (#7476)", async () => {
       const inMemoryPort = new InMemoryFeatureFlagAdapter({ screener: true });
-      const envPort = new EnvFeatureFlagAdapter({ FEATURE_SCREENER: "1" });
+      const envPort = new EnvFeatureFlagAdapter({});
       const cfPort = new CfFlagshipAdapter({
-        getBooleanValue: (flag) => Promise.resolve(flag === "screener"),
+        getBooleanValue: (_flag, defaultValue) => Promise.resolve(defaultValue),
       });
 
       const inMemoryFlags = await inMemoryPort.getAllFlags();
@@ -388,12 +388,11 @@ describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
       expect(Object.keys(cfFlags).sort()).toEqual([...ALL_FEATURE_FLAGS].sort());
 
       expect(inMemoryFlags.screener).toBe(true);
-      expect(envFlags.screener).toBe(true);
-      expect(cfFlags.screener).toBe(true);
-
-      expect(inMemoryFlags.autopilot).toBe(false);
-      expect(envFlags.autopilot).toBe(false);
-      expect(cfFlags.autopilot).toBe(false);
+      expect(cfFlags).toEqual(envFlags);
+      expect(envFlags.autopilot).toBe(true);
+      expect(cfFlags.autopilot).toBe(true);
+      expect(envFlags.social_publishing).toBe(false);
+      expect(cfFlags.social_publishing).toBe(false);
     });
   });
 });

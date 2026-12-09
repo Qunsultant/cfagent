@@ -441,10 +441,23 @@
     },
     "features": {
       "screener": true,
+      "optionsResearch": true,
+      "autopilot": true,
+      "tradingOrders": true,
+      "voiceTrading": true,
+      "socialPublishing": false,
+      "nlq": true,
+      "payments": true,
+      "monetization": true,
+      "schedules": true,
+      "enrichmentAlpaca": false,
       "goalWorkflow": true,
       "paymentAssurance": true,
       "optionsScreener": true,
-      "monetization": true,
+      "researchEngineCutover": false,
+      "scheduleChat": true,
+      "scheduleNlq": false,
+      "d1FkEnforcement": false,
       "sandbox": false,
       "workspace": true
     },
@@ -522,8 +535,10 @@
         "IAAA_FIELD_ENCRYPTION_KEY_PREVIOUS",
         "JWT_SECRET",
         "OTEL_INGEST_TOKEN",
-        "GRAFANA_CLOUD_API_KEY"
-      ]
+        "GRAFANA_CLOUD_API_KEY",
+        "FEATURE_FLAGS"
+      ],
+      "passthroughEnvPrefixes": ["FEATURE_"]
     }
   },
   "environments": {
