@@ -11,7 +11,7 @@ import {
 } from "../quotes/symbolSetResolver";
 import {
   fetchPositionSymbols,
-  fetchWatchlistDetails,
+  fetchWatchlists,
 } from "../accountApi";
 import type { NavTabId } from "./NavigationMenu";
 import { Button } from "./ui";
@@ -66,8 +66,14 @@ export function MarketTickerTape({ onSelectSymbol, onSelectTab, className = "" }
       setSelectionFetchError(null);
     };
     if (sel.kind === "watchlist") {
-      fetchWatchlistDetails(env, sel.id)
-        .then((data) => succeed(data.symbols ?? []))
+      // Issue #7402 (S1): the tape's watchlist set comes from the neutral
+      // list read plus a client-side pick — there is no neutral detail
+      // route, and the list already carries the symbols.
+      fetchWatchlists(env)
+        .then((data) => {
+          const list = data.watchlists.find((w) => String(w.watchlistId) === String(sel.id));
+          succeed(list?.symbols ?? []);
+        })
         .catch(fail);
     } else if (sel.kind === "holdings") {
       fetchPositionSymbols(env)

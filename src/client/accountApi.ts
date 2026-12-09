@@ -5,6 +5,8 @@
  */
 
 import type {
+  BrokerActivity,
+  BrokerTransaction,
   ETradeAlert,
   ETradeAlertDetails,
   ETradeCancelOrderResult,
@@ -14,8 +16,8 @@ import type {
   ETradeWatchlist,
 } from "../types";
 import { apiFetch } from "./apiFetch";
-import { positionsEndpoint } from "./brokerEndpoints";
-import { positionsFromPayload } from "./brokerPortfolio";
+import { alertsEndpoint, positionsEndpoint, remoteOrdersEndpoint, transactionsEndpoint, watchlistsEndpoint } from "./brokerEndpoints";
+import { activitiesFromPayload, alertsFromPayload, positionsFromPayload, remoteOrdersFromPayload, transactionsFromPayload, watchlistsFromPayload } from "./brokerPortfolio";
 
 export type { ETradeAlert, ETradeAlertDetails, ETradeCancelOrderResult, ETradeRemoteOrder, ETradeTransaction, ETradeTransactionDetails, ETradeWatchlist };
 
@@ -87,11 +89,20 @@ export function normalizeEpochMs(value: number): number {
   return value > 0 && value < 1e12 ? value * 1000 : value;
 }
 
+/**
+ * Issue #7402 (S1): the alerts read follows the one broker routing rule
+ * (`alertsEndpoint()` in `brokerEndpoints.ts`) instead of the hardcoded
+ * legacy broker route, so a tenant only ever runs its own selected
+ * broker's token check. The payload is read through
+ * `alertsFromPayload` (brokerPortfolio.ts), which unwraps the neutral
+ * `{ broker, environment, alerts }` envelope and the legacy
+ * `{ count, alerts }` shape.
+ */
 export async function fetchAlerts(env: string): Promise<{ count: number; alerts: ETradeAlert[] }> {
-  const data = await getJson<{ count: number; alerts: ETradeAlert[] }>("/api/etrade/alerts?count=50", env);
+  const data = await getJson<unknown>(alertsEndpoint(), env);
   // Shape guard (issue #71): never hand the renderer a non-array.
-  const alerts = Array.isArray(data?.alerts) ? data.alerts : [];
-  return { count: data?.count ?? 0, alerts: alerts.map((a) => ({ ...a, createTime: normalizeEpochMs(a.createTime) })) };
+  const alerts = alertsFromPayload(data);
+  return { count: alerts.length, alerts: alerts.map((a) => ({ ...a, createTime: normalizeEpochMs(a.createTime) })) };
 }
 
 export async function fetchAlertDetails(env: string, id: string | number): Promise<ETradeAlertDetails> {
@@ -105,9 +116,52 @@ export function deleteAlert(env: string, id: string | number): Promise<{ success
 
 // Transactions ----------------------------------------------------------------
 
+/**
+ * Issue #7402 (S1, decision D3): one activity row as the transaction row
+ * the panel renders. The neutral activities read carries the broker's own
+ * vocabulary (`activityType`, `activityDate`, `netAmount`) instead of the
+ * legacy transaction shape, so the client maps it — no new server route
+ * for a shape the client can map (reuse first).
+ *
+ * Nothing is invented: the description is composed from the row's own
+ * fields, the amount is the row's net amount (0 when the broker reports
+ * none), and the account id stays empty — the neutral read carries no
+ * account id and the panel never renders it.
+ */
+export function activityToTransaction(activity: BrokerActivity): BrokerTransaction {
+  const symbol = typeof activity.symbol === "string" ? activity.symbol.trim() : "";
+  const quantity = typeof activity.quantity === "number" && Number.isFinite(activity.quantity) ? activity.quantity : undefined;
+  const price = typeof activity.price === "number" && Number.isFinite(activity.price) ? activity.price : undefined;
+  const description = [activity.activityType, symbol, quantity !== undefined ? `× ${quantity}` : "", price !== undefined ? `@ ${price}` : ""]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    transactionId: String(activity.activityId),
+    accountId: "",
+    transactionDate: normalizeEpochMs(activity.activityDate),
+    amount: typeof activity.netAmount === "number" && Number.isFinite(activity.netAmount) ? activity.netAmount : 0,
+    description,
+    transactionType: activity.activityType,
+  };
+}
+
+/**
+ * Issue #7402 (S1): the transactions read follows the one broker routing
+ * rule (`transactionsEndpoint()` in `brokerEndpoints.ts`). The legacy leg
+ * answers `{ count, transactions }` and the rows are used as-is; the
+ * neutral leg answers `{ broker, environment, activities }` and the rows
+ * are mapped onto transaction rows by `activityToTransaction` and sorted
+ * newest first (the legacy route sorted server-side; the neutral one
+ * returns the broker's own order).
+ */
 export async function fetchTransactions(env: string): Promise<{ count: number; transactions: ETradeTransaction[] }> {
-  const data = await getJson<{ count: number; transactions: ETradeTransaction[] }>("/api/etrade/transactions?count=50&sortOrder=DESC", env);
-  return { count: data?.count ?? 0, transactions: Array.isArray(data?.transactions) ? data.transactions : [] };
+  const data = await getJson<unknown>(transactionsEndpoint(), env);
+  const legacy = transactionsFromPayload(data);
+  if (legacy.length > 0) return { count: legacy.length, transactions: legacy };
+  const transactions = activitiesFromPayload(data)
+    .map(activityToTransaction)
+    .sort((a, b) => b.transactionDate - a.transactionDate);
+  return { count: transactions.length, transactions };
 }
 
 export function fetchTransactionDetails(env: string, id: string): Promise<ETradeTransactionDetails> {
@@ -116,9 +170,18 @@ export function fetchTransactionDetails(env: string, id: string): Promise<ETrade
 
 // Watchlists ------------------------------------------------------------------
 
+/**
+ * Issue #7402 (S1): the watchlists read follows the one broker routing
+ * rule (`watchlistsEndpoint()` in `brokerEndpoints.ts`) instead of the
+ * hardcoded legacy broker route. The payload is read through
+ * `watchlistsFromPayload` (brokerPortfolio.ts), which unwraps the neutral
+ * `{ broker, environment, watchlists }` envelope and the legacy
+ * `{ count, watchlists }` shape.
+ */
 export async function fetchWatchlists(env: string): Promise<{ count: number; watchlists: ETradeWatchlist[] }> {
-  const data = await getJson<{ count: number; watchlists: ETradeWatchlist[] }>("/api/etrade/watchlists", env);
-  return { count: data?.count ?? 0, watchlists: Array.isArray(data?.watchlists) ? data.watchlists : [] };
+  const data = await getJson<unknown>(watchlistsEndpoint(), env);
+  const watchlists = watchlistsFromPayload(data);
+  return { count: watchlists.length, watchlists };
 }
 
 export function fetchWatchlistDetails(env: string, id: string | number): Promise<ETradeWatchlist> {
@@ -169,9 +232,18 @@ export function deleteWatchlist(env: string, id: string | number): Promise<{ suc
 
 // Remote (broker-side) orders ---------------------------------------------------
 
+/**
+ * Issue #7402 (S1): the remote-orders read follows the one broker routing
+ * rule (`remoteOrdersEndpoint()` in `brokerEndpoints.ts`) instead of the
+ * hardcoded legacy broker route. The payload is read through
+ * `remoteOrdersFromPayload` (brokerPortfolio.ts), which unwraps the
+ * neutral `{ broker, environment, orders }` envelope and the legacy
+ * `{ count, orders }` shape.
+ */
 export async function fetchRemoteOrders(env: string): Promise<{ count: number; orders: ETradeRemoteOrder[] }> {
-  const data = await getJson<{ count: number; orders: ETradeRemoteOrder[] }>("/api/etrade/orders/remote?count=50", env);
-  return { count: data?.count ?? 0, orders: Array.isArray(data?.orders) ? data.orders : [] };
+  const data = await getJson<unknown>(remoteOrdersEndpoint(), env);
+  const orders = remoteOrdersFromPayload(data);
+  return { count: orders.length, orders };
 }
 
 export function cancelRemoteOrder(env: string, orderId: string | number): Promise<ETradeCancelOrderResult> {

@@ -19,9 +19,9 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Flex, TextInput, Notice } from "./components/ui";
+import { Button, Flex, TextInput } from "./components/ui";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
-import { useTenantProviders, labelForBroker, brokerUnavailableNotice } from "./tenantProviders";
+import { useTenantProviders } from "./tenantProviders";
 import {
   cancelRemoteOrder,
   createWatchlist,
@@ -56,7 +56,6 @@ interface AccountPanelsProps {
 
 export function AccountPanels({ activeEnv, onUnreadAlertsChange }: AccountPanelsProps) {
   const [tenantProviders] = useTenantProviders();
-  const selectedBrokerLabel = labelForBroker(tenantProviders, tenantProviders.brokerId);
   const [open, setOpen] = useState({ alerts: true, transactions: true, watchlists: true, orders: true });
   const toggle = (key: keyof typeof open) => setOpen((o) => ({ ...o, [key]: !o[key] }));
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
@@ -121,8 +120,10 @@ export function AccountPanels({ activeEnv, onUnreadAlertsChange }: AccountPanels
     }
   }, [activeEnv]);
 
+  // Issue #7402 (S1): the gate is lifted — the list reads below run
+  // through the one broker routing rule, so the panels serve the
+  // selected broker instead of only E*TRADE.
   useEffect(() => {
-    if (tenantProviders.brokerId !== "etrade") return;
     void loadAlerts();
     void loadTransactions();
     void loadWatchlists();
@@ -159,13 +160,6 @@ export function AccountPanels({ activeEnv, onUnreadAlertsChange }: AccountPanels
   const openOrders = orders.filter((o) => o.status === "OPEN");
   const unreadCount = alerts.filter((a) => a.status === "UNREAD").length;
 
-  if (tenantProviders.brokerId !== "etrade") {
-    return (
-      <Notice tone="warning" title="[FAILURE_BROKER_UNAVAILABLE] Broker surface unavailable">
-        {brokerUnavailableNotice(tenantProviders.brokerId, selectedBrokerLabel)}
-      </Notice>
-    );
-  }
   return (
     <>
       {/* Issue #5099 (F2): the active account binding for the account
@@ -246,7 +240,11 @@ export function AccountPanels({ activeEnv, onUnreadAlertsChange }: AccountPanels
               <div className="ap-row" key={String(list.watchlistId)}>
                 <Button type="button" className="ap-row-main" onClick={() => void fetchWatchlistDetails(activeEnv, list.watchlistId).then(setWatchlistDetail).catch(() => setWatchlistDetail(null))}>
                   <strong>{list.name}</strong>
-                  <span>{list.symbols.length} symbols{list.source ? ` · ${list.source === "etrade_api" ? "E*TRADE" : "local"}` : ""}</span>
+                  {/* Issue #7402 (S1): no source suffix — the old one named
+                      the broker only for its own lists and called every
+                      other broker's list "local", which is wrong now the
+                      gate is lifted and the panels serve any broker. */}
+                  <span>{list.symbols.length} symbols</span>
                 </Button>
                 {destructive(`watchlist:${list.watchlistId}`, "Delete", () => void deleteWatchlist(activeEnv, list.watchlistId).then(() => { setWatchlistDetail(null); void loadWatchlists(); }).catch(() => undefined))}
               </div>
