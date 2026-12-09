@@ -5,6 +5,7 @@ import {
   isProductionFlagRuntime,
 } from "../src/features/envFeatureFlagAdapter";
 import { CfFlagshipAdapter } from "../src/features/cfFlagshipAdapter";
+import { readConfiguredFeatureDefault } from "../src/features/featureDefaults";
 import { DEFAULT_MONETIZATION_FLAG_VALUE } from "../src/features/featureFlagPorts";
 
 describe("Flagship is the flag system of record (#4613)", () => {
@@ -37,25 +38,23 @@ describe("Flagship is the flag system of record (#4613)", () => {
       FLAGS: { getBooleanValue },
     });
     expect(port).toBeInstanceOf(CfFlagshipAdapter);
-    expect(await port.isEnabled("monetization")).toBe(DEFAULT_MONETIZATION_FLAG_VALUE);
+    expect(await port.isEnabled("monetization")).toBe(
+      readConfiguredFeatureDefault("monetization"),
+    );
   });
 
-  it("shares one single monetization default across CfFlagshipAdapter and local/test EnvFeatureFlagAdapter", async () => {
-    // Phase 3 (#6550): FEATURE_MONETIZATION moved to
-    // environment.config.json (defaults.features.monetization, "1"),
-    // so a bare env now resolves to the FILE value (ON) — the env
-    // adapter no longer exercises the shared default in a bare env.
-    // The single default (false) still governs Flagship and the env
-    // adapter's explicit-OFF path.
+  it("shares one single configured monetization default across CfFlagshipAdapter and local/test EnvFeatureFlagAdapter (#7476)", async () => {
     const envPort = new EnvFeatureFlagAdapter({ ENVIRONMENT: "local" });
     const flagshipPort = new CfFlagshipAdapter({
       getBooleanValue: vi.fn().mockImplementation(async (_flag: string, defaultValue: boolean) => defaultValue),
     });
 
+    const configuredDefault = readConfiguredFeatureDefault("monetization");
     expect(DEFAULT_MONETIZATION_FLAG_VALUE).toBe(false);
-    expect(await envPort.isEnabled("monetization")).toBe(true);
+    expect(await envPort.isEnabled("monetization")).toBe(configuredDefault);
+    expect(await flagshipPort.isEnabled("monetization")).toBe(configuredDefault);
+
     const envOff = new EnvFeatureFlagAdapter({ FEATURE_MONETIZATION: "0" });
-    expect(await envOff.isEnabled("monetization")).toBe(DEFAULT_MONETIZATION_FLAG_VALUE);
-    expect(await flagshipPort.isEnabled("monetization")).toBe(DEFAULT_MONETIZATION_FLAG_VALUE);
+    expect(await envOff.isEnabled("monetization")).toBe(false);
   });
 });

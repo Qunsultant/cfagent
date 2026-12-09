@@ -90,29 +90,38 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       expect(enabled).toBe(false);
     });
 
-    it("defaults to closed (false) for all flags when feature configuration is set, except payment_assurance (issue #2054), goal_workflow (issue #2051), and schedule_chat (issue #4249)", async () => {
-      // Phase 3 (#6550): the file (environment.config.json,
-      // defaults.features) turns monetization and options_screener
-      // ON, and the options sub-products inherit options_screener —
-      // so the "defaults closed" pin holds those two off explicitly,
-      // exactly as it already held screener off.
-      const env = { FEATURE_SCREENER: "0", FEATURE_OPTIONS_SCREENER: "0", FEATURE_MONETIZATION: "0" };
-      for (const flag of ALL_FEATURE_FLAGS) {
-        const enabled = await isFeatureEnabled(env, flag);
-        // #2051 + #2054 + #4249: these three flags are default-ON
-        // (opt-out); every other flag defaults closed. This pin names
-        // the exceptions deliberately — a new default-ON flag must
-        // update it. schedule_chat is default-ON because chat is the
-        // default scheduling channel; schedule_nlq stays default-OFF.
-        expect(enabled).toBe(
-          flag === "payment_assurance" || flag === "goal_workflow" || flag === "schedule_chat",
-        );
-      }
+    it("resolves uniform configured defaults from environment.config.json across Flagship and env adapters (#7476)", async () => {
+      const envFlags = await getAllFeatureFlags({});
+      const flagshipFlags = await getAllFeatureFlags({
+        FLAGS: {
+          getBooleanValue: vi.fn().mockImplementation(async (_flag: string, defaultVal: boolean) => defaultVal),
+        },
+      } as any);
+
+      expect(flagshipFlags).toEqual(envFlags);
+      expect(flagshipFlags.autopilot).toBe(true);
+      expect(flagshipFlags.screener).toBe(true);
+      expect(flagshipFlags.options_research).toBe(true);
+      expect(flagshipFlags.options_screener).toBe(true);
+      expect(flagshipFlags.trading_orders).toBe(true);
+      expect(flagshipFlags.voice_trading).toBe(true);
+      expect(flagshipFlags.nlq).toBe(true);
+      expect(flagshipFlags.payments).toBe(true);
+      expect(flagshipFlags.schedules).toBe(true);
+      expect(flagshipFlags.payment_assurance).toBe(true);
+      expect(flagshipFlags.goal_workflow).toBe(true);
+      expect(flagshipFlags.schedule_chat).toBe(true);
+      expect(flagshipFlags.social_publishing).toBe(false);
+      expect(flagshipFlags.enrichment_alpaca).toBe(false);
+      expect(flagshipFlags.research_engine_cutover).toBe(false);
+      expect(flagshipFlags.schedule_nlq).toBe(false);
+      expect(flagshipFlags.d1_fk_enforcement).toBe(false);
     });
 
     it("evaluates Cloudflare Flagship native binding via env.FLAGS.getBooleanValue", async () => {
       const getBooleanValue = vi.fn().mockImplementation(async (flag: string, defaultVal: boolean) => {
         if (flag === "screener") return true;
+        if (flag === "autopilot") return false;
         return defaultVal;
       });
 
@@ -122,7 +131,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
 
       const screenerEnabled = await isFeatureEnabled(env as any, "screener", { userLogin: "analyst1" });
       expect(screenerEnabled).toBe(true);
-      expect(getBooleanValue).toHaveBeenCalledWith("screener", false, { userLogin: "analyst1" });
+      expect(getBooleanValue).toHaveBeenCalledWith("screener", true, { userLogin: "analyst1" });
 
       const autopilotEnabled = await isFeatureEnabled(env as any, "autopilot");
       expect(autopilotEnabled).toBe(false);
@@ -185,7 +194,8 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       expect(await isFeatureEnabled(env, "autopilot")).toBe(true);
       expect(await isFeatureEnabled(env, "voice_trading")).toBe(false);
       expect(await isFeatureEnabled(env, "payments")).toBe(false);
-      expect(await isFeatureEnabled(env, "nlq")).toBe(false); // unset
+      expect(await isFeatureEnabled(env, "nlq")).toBe(true);
+      expect(await isFeatureEnabled(env, "social_publishing")).toBe(false);
     });
 
     it("falls back to bulk JSON configuration in env.FEATURE_FLAGS", async () => {
@@ -194,6 +204,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
           screener: true,
           autopilot: false,
           trading_orders: true,
+          voice_trading: false,
         }),
       };
 
@@ -201,6 +212,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       expect(await isFeatureEnabled(env, "autopilot")).toBe(false);
       expect(await isFeatureEnabled(env, "trading_orders")).toBe(true);
       expect(await isFeatureEnabled(env, "voice_trading")).toBe(false);
+      expect(await isFeatureEnabled(env, "social_publishing")).toBe(false);
     });
 
     it("supports documented legacy fallback for social_publishing (SOCIAL_POSTING_ENABLED)", async () => {
@@ -214,13 +226,15 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
     it("getAllFeatureFlags returns dictionary of all flags", async () => {
       const env = {
         FEATURE_SCREENER: "1",
+        FEATURE_AUTOPILOT: "0",
       };
 
       const all = await getAllFeatureFlags(env);
       expect(all.screener).toBe(true);
       expect(all.autopilot).toBe(false);
-      expect(all.voice_trading).toBe(false);
-      expect(all.options_research).toBe(false);
+      expect(all.voice_trading).toBe(true);
+      expect(all.options_research).toBe(true);
+      expect(all.social_publishing).toBe(false);
       expect(Object.keys(all).length).toBe(ALL_FEATURE_FLAGS.length);
     });
   });
@@ -295,15 +309,10 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       expect(json.features.autopilot).toBe(false);
     });
 
-    it("blocks non-enabled features while screener is enabled (screener first rollout)", async () => {
+    it("blocks disabled features with 404 FEATURE_DISABLED while screener is enabled", async () => {
       const env = {
         FEATURE_SCREENER: "1", // Screener ON
-        // other features default to OFF
-        // Phase 3 (#6550): options_screener is ON via
-        // environment.config.json (defaults.features), and
-        // options_flows inherits it — so the flows route would pass
-        // the gate. Pin the options family off to keep "only
-        // screener is enabled" true here.
+        FEATURE_VOICE_TRADING: "0",
         FEATURE_OPTIONS_SCREENER: "0",
       };
 

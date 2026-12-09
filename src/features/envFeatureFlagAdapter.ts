@@ -14,15 +14,13 @@
 
 import {
   ALL_FEATURE_FLAGS,
-  DEFAULT_MONETIZATION_FLAG_VALUE,
-  DEFAULT_SCHEDULE_CHAT_FLAG_VALUE,
-  DEFAULT_SCHEDULE_NLQ_FLAG_VALUE,
   type FeatureEvaluationContext,
   type FeatureFlag,
   type FeatureFlagPort,
   getFeatureFlagParent,
   isKnownFeatureFlag,
 } from "./featureFlagPorts";
+import { getConfiguredFeatureDefault, readConfiguredFeatureDefault } from "./featureDefaults";
 import { fileBackedEnvValue } from "../config/environment";
 import type { Env } from "../types";
 
@@ -213,86 +211,15 @@ export class EnvFeatureFlagAdapter implements FeatureFlagPort {
     // does not silently disable an absent per-product flag.
     const productParent = getFeatureFlagParent(flag);
     if (productParent) {
-      return this.isEnabled(productParent, _context);
+      const parentEnabled = await this.isEnabled(productParent, _context);
+      const explicitDefault = getConfiguredFeatureDefault(flag);
+      return parentEnabled && (explicitDefault ?? true);
     }
 
-    // Issue #4613: single monetization default shared with CfFlagshipAdapter.
-    // Explicit overrides (FEATURE_FLAGS, FEATURE_MONETIZATION, MONETIZATION_ENABLED)
-    // still win above.
-    if (flag === "monetization") {
-      return DEFAULT_MONETIZATION_FLAG_VALUE;
-    }
-
-    // 4. Screener is ALWAYS default-closed (OFF)
-    if (flag === "screener") {
-      return false;
-    }
-
-    // S1 (#6115): d1_fk_enforcement is ALWAYS default-closed (OFF).
-    // The flag's registered default is OFF and enforcement is opt-in:
-    // the bare-env default-open branch below (step 5) would otherwise
-    // resolve it ON in any bare test env, failing FK-constrained
-    // writes that never configured the flag (e.g. feed captures
-    // naming the service login with no users row yet). Explicit ON
-    // (bulk JSON or direct var above) still wins.
-    if (flag === "d1_fk_enforcement") {
-      return false;
-    }
-
-    // Issue #2051: goal_workflow defaults OPEN (opt-out). It gates
-    // a shipped execution path (staged goal runs + the #1998 gather),
-    // not a new rollout — an unconfigured flag resolves ON, and
-    // explicit OFF (bulk false or direct "0"/"false"/"off" above)
-    // still wins. This reverses #1997's strictly-closed default.
-    if (flag === "goal_workflow") {
-      return true;
-    }
-
-    // Issue #4249: the scheduling-channel defaults are explicit, so
-    // they hold in a configured env too (where other unconfigured
-    // flags default OFF) and in a bare env (where they would
-    // otherwise default ON): chat ON (the default channel), NLQ OFF
-    // (secondary). Bulk JSON / direct vars above still win when set.
-    if (flag === "schedule_chat") {
-      return DEFAULT_SCHEDULE_CHAT_FLAG_VALUE;
-    }
-    if (flag === "schedule_nlq") {
-      return DEFAULT_SCHEDULE_NLQ_FLAG_VALUE;
-    }
-
-    // Issue #2054: payment_assurance is default-ON (owner direction).
-    // (The #2049 always-closed block that sat here is removed: it
-    // shadowed this return and made the #2054 default unreachable.)
-    // Bulk JSON and the direct var above already returned for an
-    // explicit enable or disable, so reaching here means no explicit
-    // setting: the page is visible. Rollback is an explicit disable
-    // (FEATURE_FLAGS bulk false, or FEATURE_PAYMENT_ASSURANCE=0) +
-    // redeploy. This replaces the #2049 always-closed rule.
-    if (flag === "payment_assurance") {
-      return true;
-    }
-
-    // 5. For other registered features:
-    // When feature configuration is present in the environment (bulk flags set,
-    // or direct FEATURE_<FLAG> configured), non-enabled features default to OFF (closed).
-    // In bare unit test environments with zero feature flags, baseline routes do not fail closed.
-    // Phase 3 (#6550): this check is deliberately ENV-ONLY — do NOT
-    // make it file-aware. environment.config.json is versioned code
-    // present in EVERY environment, including bare test fixtures, so
-    // a file-aware check would be always-true and kill the bare-env
-    // default-open branch (every unconfigured flag would read OFF in
-    // a bare env). Production does not depend on this branch: live
-    // runtimes use the Flagship adapter (FLAGS binding), and the env
-    // adapter returns false for every flag in a production runtime
-    // (isProductionFlagRuntime above). The seven moved flags resolve
-    // from the file in step 2b regardless of this check.
-    const hasFeatureConfig = Boolean(
-      bulkVar ||
-      rawDirectVar !== undefined ||
-      this.env.FEATURE_SCREENER !== undefined
-    );
-
-    return !hasFeatureConfig;
+    // 4. Unified externalized defaults from environment.config.json (defaults.features) (#7476):
+    // when no explicit runtime env override is set, both EnvFeatureFlagAdapter and
+    // CfFlagshipAdapter resolve the exact same configured defaults.
+    return readConfiguredFeatureDefault(flag) ?? false;
   }
 
   async getAllFlags(context?: FeatureEvaluationContext): Promise<Record<FeatureFlag, boolean>> {

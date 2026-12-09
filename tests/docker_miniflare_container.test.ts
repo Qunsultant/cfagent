@@ -26,6 +26,8 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(cfg.cronEnabled).toBe(true);
     expect(cfg.cronExpressions).toEqual(["0 * * * *", "*/30 * * * *"]);
     expect(cfg.passthroughEnvKeys).toContain("IAAA_FIELD_ENCRYPTION_KEY");
+    expect(cfg.passthroughEnvKeys).toContain("FEATURE_FLAGS");
+    expect(cfg.passthroughEnvPrefixes).toContain("FEATURE_");
   });
 
   it("applies env overrides cleanly for container runtime configuration", () => {
@@ -82,6 +84,8 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       {
         SESSION_SECRET: "local-dev-secret-value",
         IAAA_FIELD_ENCRYPTION_KEY: "base64-key-value",
+        FEATURE_AUTOPILOT: "0",
+        FEATURE_FLAGS: '{"autopilot":false}',
         UNRELATED_OS_VAR: "ignored",
       },
     );
@@ -90,6 +94,8 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       const content = readFileSync(written!.filePath, "utf8");
       expect(content).toContain('SESSION_SECRET="local-dev-secret-value"');
       expect(content).toContain('IAAA_FIELD_ENCRYPTION_KEY="base64-key-value"');
+      expect(content).toContain('FEATURE_AUTOPILOT="0"');
+      expect(content).toContain('FEATURE_FLAGS="{\\"autopilot\\":false}"');
       expect(content).not.toContain("UNRELATED_OS_VAR");
     } finally {
       if (written) rmSync(written.dir, { recursive: true, force: true });

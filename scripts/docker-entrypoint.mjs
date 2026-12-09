@@ -68,6 +68,9 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
     cronIntervalSeconds: parsePositiveInt(env.CONTAINER_CRON_INTERVAL_SECONDS, block.cronIntervalSeconds),
     cronExpressions: Array.isArray(block.cronExpressions) ? block.cronExpressions : [],
     passthroughEnvKeys: Array.isArray(block.passthroughEnvKeys) ? block.passthroughEnvKeys : [],
+    passthroughEnvPrefixes: Array.isArray(block.passthroughEnvPrefixes)
+      ? block.passthroughEnvPrefixes
+      : [],
   };
 }
 
@@ -92,6 +95,12 @@ export function writeRuntimeEnvFile(cfg, env = process.env) {
     ...parseEnvTemplateKeys(cfg.devVarsTemplatePath),
     ...(cfg.passthroughEnvKeys ?? []),
   ]);
+  const prefixes = cfg.passthroughEnvPrefixes ?? [];
+  for (const key of Object.keys(env)) {
+    if (prefixes.some((prefix) => prefix && key.startsWith(prefix))) {
+      allowedKeys.add(key);
+    }
+  }
   const lines = [];
   for (const key of allowedKeys) {
     const val = env[key];
