@@ -61,12 +61,12 @@ import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import {
   findMissedGoalFiring,
   missedFiringDetail,
-  SCHEDULE_WATCHDOG_FIRST_SEEN_KEY,
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
 } from "../services/scheduleWatchdog";
 import {
   nameLedgerWriteFailure,
   payloadRunProvenance,
+  recordCronDispatchRun,
   recordScheduleCallbackRun,
   type ScheduleCallbackRecordFailure,
 } from "./orchestrator/scheduleCallbackRunRecords";
@@ -82,7 +82,6 @@ import {
   buildLedgerLinkage,
   HEARTBEAT_ALARM_ORIGIN,
   isDue,
-  postGoalScheduleAuditEvent,
   provenanceFromPayload,
   stampScheduleProvenance,
   systemProvenance,
@@ -138,16 +137,12 @@ import {
 } from "../services/sweepWatchdogSchedule";
 import {
   ensureAsyncJobTables,
-  executeAsyncJob as executeAsyncJobModule,
-  getAsyncJob,
   recoverQueuedAsyncJobs as recoverQueuedAsyncJobsModule,
   recoverStaleRunningAsyncJobs as recoverStaleRunningAsyncJobsModule,
+  scheduleScreenerFollowups,
   submitAsyncJob as submitAsyncJobModule,
-  sweepStaleAsyncJobs as sweepStaleAsyncJobsModule,
   type AsyncJobsDeps,
 } from "./orchestrator/asyncJobs";
-import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
-import { retentionPassSummary } from "../services/consolidatedCronEntries";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,
@@ -167,10 +162,10 @@ import { isPlatformServiceProvisioned } from "../security/serviceDispatch";
 import { sessionStore, wiredMembershipStore } from "../security/session";
 import { armHeartbeatAlarm, isHeartbeatAlarmTick } from "../services/heartbeatClock";
 import { dispatchTickRiders } from "../services/tickRiders";
-import {
-  runAutopilotMonthlyEvaluation,
-  type AutopilotMonthlyEvaluationResult,
-} from "../services/autopilotMonthlyEvaluation";
+// Issue #7215 — the monthly Autopilot evaluation runs directly now
+// (core/autopilot.ts); the HTTP version in
+// ../services/autopilotMonthlyEvaluation.ts stays as the documented
+// fallback path and is no longer imported here.
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 import { createD1PendingScheduleApprovalPort } from "../data/d1PendingScheduleApprovalsAdapter";
 import { createD1ScheduleTickHistoryAdapter } from "../data/d1ScheduleTickHistoryAdapter";
@@ -194,7 +189,6 @@ import {
   type NlqPortsDeps,
 } from "./orchestrator/nlqPorts";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "./nlq";
-import { resolveScreenerAgentName } from "./screenerAgentName";
 import type { ScreenerAgent } from "./screener-agent";
 import {
   createJobRunRecordAdapter,
@@ -279,7 +273,10 @@ import {
   type PipelineCompletionNote,
   type ScheduledTasksPipelineDeps,
 } from "./scheduledTasksPipeline";
-import { createPipelineDoDoors } from "./scheduledTasksPipelineDoors";
+import {
+  createPipelineDoDoors,
+  createScreenerAgentDoor,
+} from "./scheduledTasksPipelineDoors";
 import type { CompletionFiringResult } from "./scheduledTasksCompletion";
 import type { CompletionEvent } from "../services/completionTrigger";
 import type { ThinkScheduledTasks } from "../actors/thinkAdapter";
@@ -394,14 +391,66 @@ import {
   type ReconcileReport,
 } from "../data/chainScheduleProjection";
 import { projectRunLegs } from "../data/createShardJobPorts";
-import {
-  claimGoalFiring,
-  goalFiringKey,
-  releaseGoalFiring,
-  type GoalFiringMarker,
-} from "../services/goalFiringClaims";
+
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { resolveAgentConfig } from "../services/agentConfigResolver";
+import { AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY } from "../services/agentScheduleLoopSettings";
+import {
+  runResearchAndPublish as runResearchAndPublishModule,
+  type ResearchPublishDeps,
+} from "./orchestrator/researchPublish";
+import {
+  REPORT_DISPATCH_HITL_KEY,
+  createReportConfirmation as createReportConfirmationModule,
+  getReportDispatchHitl as getReportDispatchHitlModule,
+  persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
+  sendReportEmail as sendReportEmailModule,
+  sendReportWebhook as sendReportWebhookModule,
+  type ReportDispatchDeps,
+} from "./orchestrator/reportDispatch";
+import {
+  AUTOPILOT_STATE_KEY,
+  getAutopilotState as getAutopilotStateModule,
+  incrementAutopilotOrdersToday as incrementAutopilotOrdersTodayModule,
+  type AutopilotDeps,
+} from "./orchestrator/autopilot";
+import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
+import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
+import { RESEARCH_TASK_HEARTBEAT_MS } from "./orchestrator";
+// Issue #7215 — the SupraTik capability surface. ScheduledAgent is
+// the DO host adapter for SupraTik: it consumes the capability
+// through its ONE importable entry (`@supra/tik`, the barrel),
+// never through the capability's internal files.
+import {
+  claimGoalFiring,
+  autoRenewETradeTokens as autoRenewETradeTokensModule,
+  autonomousGoalScreen as autonomousGoalScreenModule,
+  autonomousMarketScreen as autonomousMarketScreenModule,
+  autonomousStrategyDiscovery as autonomousStrategyDiscoveryModule,
+  collectIvHistory as collectIvHistoryModule,
+  createDeprecatedDoBudgetCheckPort,
+  createDirectScheduledCallbacksDeps,
+  createDirectTickFetch,
+  createFirstSeenStore,
+  createGoalFiringMarkerStore,
+  createResearchScheduleRunDeps,
+  executeAsyncJobOnHost,
+  executeCopilotCycleDirect as executeCopilotCycleDirectCore,
+  executeResearchScheduleRun,
+  isAsyncJobLocal,
+  postScheduleAuditEventDirect,
+  releaseGoalFiring,
+  researchAgentForLogin,
+  runAutopilotMonthlyEvaluationDirect,
+  runRetentionDirect,
+  runWorkflowStage as runWorkflowStageModule,
+  sweepStaleAsyncJobsOnHost,
+  type AutopilotMonthlyEvaluationResult,
+  type BudgetCheckPort,
+  type GoalFiringMarker,
+  type ResearchScheduleRunDeps,
+} from "@supra/tik";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -706,6 +755,15 @@ export class ScheduledAgent extends PortThink {
   private scheduledOptionsSlots?: Set<string>;
 
   /**
+   * Issue #7215 — the duplicate-minute-slot suppression set for
+   * scheduled strategy discovery, mirroring the orchestrator's
+   * `scheduledDiscoverySlots`. The direct callback deps share it
+   * by reference, so the re-entrancy guard keeps working across
+   * firings on this host.
+   */
+  private scheduledDiscoverySlots?: Set<string>;
+
+  /**
    * Issue #6503 — the unified schedule store for this DO is D1 ONLY
    * (owner direction 2026-11-25, FAIL CLOSED): built from the bound
    * AGENT_DB, and it THROWS when the binding is absent — no DO
@@ -725,6 +783,10 @@ export class ScheduledAgent extends PortThink {
    * `"jobRunRecords"` key is retired: a null post means no ledger
    * at all (reads return [], records return false), never a KV
    * fallback. Pre-cutover KV rows stay in storage, unread.
+   *
+   * @deprecated #7215 — dead: no caller remains (the ledger rows
+   * go through the D1 record adapter now). Kept in place (never
+   * deleted) so an alarm armed against it keeps resolving.
    */
   private ledgerPost(): ((req: Request) => Promise<Response>) | null {
     try {
@@ -1003,16 +1065,15 @@ export class ScheduledAgent extends PortThink {
     // First-seen attribution (same rule as the durable-schedule
     // sweep): a goal first observed after its expected tick is never
     // flagged for that tick. Stamped once per id, pruned to live goals.
+    // Issue #7215 — the map lives behind the FirstSeenStore port
+    // (core/goals.ts) now: the watchdog no longer reads storage
+    // directly. The store is still DO-backed today (no D1 table
+    // exists for it — open decision, #7393's migration scope); the
+    // D1 swap lands behind the port with zero call-site changes.
+    const firstSeenStore = createFirstSeenStore(this.ctx.storage);
     let firstSeen: Record<string, string> = {};
     try {
-      const stored = await this.ctx.storage.get<Record<string, string>>(
-        SCHEDULE_WATCHDOG_FIRST_SEEN_KEY,
-      );
-      if (stored && typeof stored === "object") {
-        for (const [k, v] of Object.entries(stored)) {
-          if (typeof v === "string" && v) firstSeen[k] = v;
-        }
-      }
+      firstSeen = await firstSeenStore.load();
       let changed = false;
       for (const goal of goals) {
         if (!(goal.id in firstSeen)) {
@@ -1026,7 +1087,7 @@ export class ScheduledAgent extends PortThink {
           changed = true;
         }
       }
-      if (changed) await this.ctx.storage.put(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, firstSeen);
+      if (changed) await firstSeenStore.save(firstSeen);
     } catch {
       // A first-seen failure fails closed to "unseen": no finding can
       // be attributed, but the sweep still runs and heartbeats.
@@ -1609,7 +1670,7 @@ export class ScheduledAgent extends PortThink {
    * table or failed read is null, never a throw). The copilot
    * declaration only reads the cadence here, which defaults when
    * unset — the cycle's real setting reads happen in the core, on
-   * the orchestrator.
+   * this host now (#7215).
    */
   private readSettingRaw(key: string): string | null {
     try {
@@ -1629,7 +1690,7 @@ export class ScheduledAgent extends PortThink {
     };
   }
 
-  /** Issue #3121 (SupraTik phase 1, item 4) — ports for the copilot declaration (./orchestrator/scheduledTasksCopilot.ts), moved as-is from OrchestratorAgent, plus the execute port: the handler's wrapper RPCs the cycle to the orchestrator entry point, where the cycle state lives. */
+  /** Issue #3121 (SupraTik phase 1, item 4) — ports for the copilot declaration (./orchestrator/scheduledTasksCopilot.ts), moved as-is from OrchestratorAgent. Issue #7215 — the execute port is the direct in-process executor below now: the one Stock Copilot loop runs on this host through `runStockCopilotCycleCore`, not through the orchestrator RPC. */
   private scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps {
     return {
       env: this.env,
@@ -1637,12 +1698,42 @@ export class ScheduledAgent extends PortThink {
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
       readSettingRaw: (key) => this.readSettingRaw(key),
-      executeCopilotCycle: (args) => this.executeCopilotCycleOnOrchestrator(args),
+      executeCopilotCycle: (args) => this.executeCopilotCycleDirect(args),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
 
-  /** Issue #3121 (SupraTik phase 1, item 4) — the typed stub to the orchestrator's copilot-cycle execution entry point (same internal stub channel as the item-2 execute RPC). */
+  /**
+   * Issue #7215 — run one copilot cycle directly on this host
+   * (core/copilot.ts): the firing probe lands on this host's
+   * storage first, then the one loop core runs against this
+   * host's ports. Deliberately NOT a recording wrapper: the
+   * caller already recorded.
+   */
+  private async executeCopilotCycleDirect(
+    args: CopilotCycleExecutionArgs,
+  ): Promise<ScheduledCallbackOutcome> {
+    return executeCopilotCycleDirectCore(
+      {
+        env: this.env,
+        agentCtx: this.ctx,
+        storage: this.ctx.storage,
+        getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+        getOrm: () => this.getOrm(),
+        readSettingRaw: (key) => this.readSettingRaw(key),
+        audit: (type, agent, payload) => this.audit(type, agent, payload),
+      },
+      args,
+    );
+  }
+
+  /**
+   * @deprecated #7215 — the typed stub to the orchestrator's
+   * copilot-cycle execution entry point. The cycle runs directly
+   * on this host now (`executeCopilotCycleDirect` above). Kept in
+   * place (never deleted) so an already-declared Think task keeps
+   * resolving; no caller remains.
+   */
   private async executeCopilotCycleOnOrchestrator(
     args: CopilotCycleExecutionArgs,
   ): Promise<ScheduledCallbackOutcome> {
@@ -1763,6 +1854,208 @@ export class ScheduledAgent extends PortThink {
     return orm;
   }
 
+  /**
+   * Issue #7215 — the settings writer over THIS host's
+   * mas_settings (the module fn over the settings port, same
+   * shape as the orchestrator's writeSetting). The research
+   * schedule run's Phase 6 steps write through it.
+   */
+  private writeSetting(key: string, value: string): void {
+    createSettingsPort(this.ctx.storage.sql).set(key, value);
+  }
+
+  /**
+   * Issue #7215 — the budget-check port for this host. The
+   * engine gates spend through the port, never through
+   * `env.PAYMENTS_AGENT` directly. Wired to the deprecated DO
+   * adapter for now: the D1-native derivation is blocked on
+   * #7231 (the ledger read/write must move to D1 first — D1
+   * `mas_transactions` is currently unwritten, so a D1 read
+   * today would report zero spend and fail OPEN on money). The
+   * port fails closed like the stub: any error denies.
+   */
+  private budgetCheckPort(): BudgetCheckPort {
+    return createDeprecatedDoBudgetCheckPort(this.env);
+  }
+
+  /**
+   * Issue #7215 — the direct scheduled-callback deps for this
+   * host (core/callbacks.ts): the module functions in
+   * ./orchestrator/scheduledCallbacks run IN PROCESS through
+   * these deps. The follow-up bridge is wired through this
+   * host's async-job surface, so the follow-up chain runs where
+   * the run ran; `waitUntilStable` is trivially true (this host
+   * runs no chat turns).
+   */
+  private directScheduledCallbacksDeps() {
+    return createDirectScheduledCallbacksDeps({
+      env: this.env,
+      agentCtx: this.ctx,
+      self: this,
+      getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+      removeUnownedBaselineSchedules: () => this.removeUnownedBaselineSchedules(),
+      getOrm: () => this.getOrm(),
+      sessionKey: () => this.sessionKey(),
+      scheduledDiscoverySlots: (this.scheduledDiscoverySlots ??= new Set<string>()),
+      scheduleScreenerFollowups: (outcome, userLogin, chainReport) =>
+        scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, userLogin, chainReport),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+    });
+  }
+
+  /** Issue #7215 — the ResearchAgent stub for this host (same null rule as the orchestrator: null for a missing/blank/"default" login). */
+  private getResearchAgent(userLogin?: string) {
+    return researchAgentForLogin(this.env.RESEARCH_AGENT, userLogin);
+  }
+
+  /**
+   * Issue #7215 — the report-dispatch context for this host,
+   * mirroring the orchestrator's: env, table ensure, ORM,
+   * storage, the D1 report-confirmation store, and the two
+   * delivery legs bound to this host's methods.
+   */
+  private reportDispatchContext(): ReportDispatchDeps {
+    return {
+      env: this.env,
+      ensureTables: () => {
+        this.getOrm();
+        return this.ctx.storage.sql;
+      },
+      getOrm: () => this.getOrm(),
+      storage: this.ctx.storage,
+      reportConfirmationStore: createReportConfirmationAdapter(this.env),
+      sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
+        this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
+      sendReportWebhook: (title, query, sheets, userLogin) =>
+        this.sendReportWebhook(title, query, sheets, userLogin),
+    };
+  }
+
+  /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportEmail); Issue #7215 — the same leg on this host, for the direct research publish. */
+  private async sendReportEmail(
+    recipient: string,
+    title: string,
+    fileName: string,
+    attachmentBase64: string,
+    userLogin: string,
+  ): Promise<boolean> {
+    return sendReportEmailModule(undefined, undefined, this.reportDispatchContext(), recipient, title, fileName, attachmentBase64, userLogin);
+  }
+
+  /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportWebhook); Issue #7215 — the same leg on this host, for the direct research publish. */
+  private async sendReportWebhook(
+    title: string,
+    query: string,
+    sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
+    userLogin: string,
+  ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
+    return sendReportWebhookModule(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
+  }
+
+  /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportDispatchHitl); Issue #7215 — the same read on this host, for the direct research publish. */
+  private getReportDispatchHitl(): boolean {
+    return getReportDispatchHitlModule(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY);
+  }
+
+  /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation); Issue #7215 — the same write on this host, for the direct research publish. */
+  private createReportConfirmation(
+    kind: "email" | "webhook",
+    payloadJson: string,
+    reportId?: string | null,
+    createdBy?: string | null,
+  ): string | Promise<string> {
+    return createReportConfirmationModule(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
+  }
+
+  /**
+   * Issue #7215 — the research publish context for this host,
+   * mirroring the orchestrator's: env, settings, agent context,
+   * table ensure, ORM, ResearchAgent stub, the SDK's
+   * `runAgentTool`, the HITL flag, and the confirmation writer.
+   */
+  private researchPublishContext(): ResearchPublishDeps {
+    return {
+      env: this.env,
+      readSettingRaw: (key) => this.readSettingRaw(key),
+      agentCtx: this.ctx,
+      ensureTables: () => {
+        this.getOrm();
+        return this.ctx.storage.sql;
+      },
+      getOrm: () => this.getOrm(),
+      getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
+      runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
+      getReportDispatchHitl: () => this.getReportDispatchHitl(),
+      createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
+        this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
+    };
+  }
+
+  /**
+   * Issue #7215 — the research publish entry on this host (the
+   * SAME path a manual run uses, via the module function). The
+   * engine's execute leg and the step deps both call this bound
+   * entry; the direct research schedule run passes it through.
+   */
+  private async runResearchAndPublish(
+    trigger: "manual" | "scheduled",
+    userLogin?: string,
+    selection?: Parameters<typeof runResearchAndPublishModule>[6],
+  ): Promise<{
+    success: boolean;
+    error?: string;
+    reportId?: string | null;
+    created?: boolean;
+    emailed?: boolean;
+    report?: unknown;
+    taskId?: string | null;
+    executionPath?: unknown;
+  }> {
+    return runResearchAndPublishModule(undefined, undefined, this.researchPublishContext(), RESEARCH_TASK_HEARTBEAT_MS, trigger, userLogin, selection);
+  }
+
+  /**
+   * Issue #7215 — the Autopilot deps for this host (same shape as
+   * the orchestrator's): env, table ensure, ORM, and the audit
+   * funnel. The monthly evaluation and the reflection route's
+   * state legs both build from it.
+   */
+  private autopilotContext(): AutopilotDeps {
+    return {
+      env: this.env,
+      ensureTables: () => this.ctx.storage.sql,
+      getOrm: () => this.getOrm(),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+    };
+  }
+
+  /** Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState); Issue #7215 — the same read on this host, for the reflection route's deps. */
+  private async getAutopilotState(): Promise<{ running: boolean }> {
+    return getAutopilotStateModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
+  }
+
+  /** Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday); Issue #7215 — the same counter on this host, for the reflection route's deps. */
+  private async incrementAutopilotOrdersToday(): Promise<void> {
+    return incrementAutopilotOrdersTodayModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
+  }
+
+  /** Issue #7215 — the direct research-run deps for this host (core/research.ts). */
+  private directResearchRunDeps(): ResearchScheduleRunDeps {
+    return createResearchScheduleRunDeps({
+      env: this.env,
+      getResearchAgent: (login: string) => this.getResearchAgent(login),
+      getOrm: () => this.getOrm(),
+      readSettingRaw: (key) => this.readSettingRaw(key),
+      writeSetting: (key, value) => this.writeSetting(key, value),
+      runResearchAndPublish: (trigger, login, selection) =>
+        this.runResearchAndPublish(
+          trigger,
+          login,
+          selection as Parameters<typeof this.runResearchAndPublish>[2],
+        ),
+    });
+  }
+
   /** The screener identity a scheduled run executes as (stored per host instance). */
   private async getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined> {
     return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY);
@@ -1785,19 +2078,22 @@ export class ScheduledAgent extends PortThink {
   /**
    * Issue #3121 (SupraTik phase 1, item 2) — the schedule-callback
    * methods, moved from OrchestratorAgent. The dispatch (methods +
-   * recording) lives here now; the domain execution stays on the
-   * orchestrator, reached through `executeScheduleCallbackOnOrchestrator`
-   * below — the delegates write to host-DO stores whose readers still
-   * live there, so the execution stays there until the goals conversion
-   * / R2 dispatch relocates it. Each method records its run through
+   * recording) lives here now. Issue #7215 — the domain execution
+   * runs directly on this host now for runResearchSchedule,
+   * runWorkflowStage, autoRenewETradeTokens, autonomousMarketScreen,
+   * autonomousGoalScreen, autonomousStrategyDiscovery and
+   * collectIvHistory (in-process module calls behind their doors);
+   * the remaining executions still ride the deprecated
+   * `executeScheduleCallbackOnOrchestrator` RPC (see its @deprecated
+   * note). Each method records its run through
    * `recordScheduleCallbackRun` against this host's sql (kill-switch,
    * paused/deleted gate, D1 ledger row — the wiring flag resolved in
-   * item 1), then RPCs the execution. The SDK fires these as
-   * method.call(this, payload, schedule), so the schedule object
-   * arrives as the second argument and the wrapper records the run
-   * against schedule.id (manual triggers resolve via the payload's
-   * stamped scheduleId instead). The methods stay Promise<void> (the
-   * sweeps return their result objects).
+   * item 1). The SDK fires these as method.call(this, payload,
+   * schedule), so the schedule object arrives as the second argument
+   * and the wrapper records the run against schedule.id (manual
+   * triggers resolve via the payload's stamped scheduleId instead).
+   * The methods stay Promise<void> (the sweeps return their result
+   * objects).
    */
 
   /** The host surface the binding guard reads: env, the ORM, the saved screener context. */
@@ -1814,6 +2110,16 @@ export class ScheduledAgent extends PortThink {
    * execution on the shared orchestrator instance. Called from the
    * recording wrapper's run closure, so a missing binding throws
    * inside the run and records a failure rather than a silent skip.
+   *
+   * @deprecated #7215 — the direct module calls replace this RPC
+   * for runResearchSchedule, runWorkflowStage,
+   * autoRenewETradeTokens, autonomousMarketScreen,
+   * autonomousGoalScreen, autonomousStrategyDiscovery and
+   * collectIvHistory. It still carries the remaining executions
+   * (autonomousOptionsAnalysis — #7217 blocker; expireStaleOrderDraft
+   * and sendScheduledReminder — host-DO tables; the executeAsyncJob
+   * and sweepStaleAsyncJobs remote legs and sweepStaleLedgerTasks —
+   * R2-dispatch blocker). Kept in place (never deleted).
    */
   private async executeScheduleCallbackOnOrchestrator(
     callback: string,
@@ -1888,9 +2194,10 @@ export class ScheduledAgent extends PortThink {
    * ledger join an operator already reads. An unowned firing is skipped, never
    * run as "default": `dispatchResearchEngineRun` refuses that login anyway.
    *
-   * Item 2: the login is resolved here (from this host's stored screener
-   * context) and rides the execute RPC; the research execution stays on
-   * the orchestrator.
+   * Issue #7215: the login is resolved here (from this host's stored
+   * screener context) and the research execution runs directly on
+   * this host now (core/research.ts) — the same module function the
+   * orchestrator's switch case runs.
    */
   async runResearchSchedule(
     payload?: { userLogin?: string; jobId?: string; trigger?: string },
@@ -1906,11 +2213,11 @@ export class ScheduledAgent extends PortThink {
         });
         return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
       }
-      const executed = await this.executeScheduleCallbackOnOrchestrator("runResearchSchedule", {
+      const executed = await executeResearchScheduleRun(undefined, undefined, this.directResearchRunDeps(), {
         ...payload,
         userLogin,
       });
-      return (outcome = executed.outcome ?? { outcome: "skipped", detail: "callback did not run" });
+      return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
     await recordScheduleCallbackRun(this.ctx.storage.sql, "runResearchSchedule", payload, schedule, run, {
       env: this.env,
@@ -1920,14 +2227,18 @@ export class ScheduledAgent extends PortThink {
 
   // Issue #6503 — the retention firing callback: a stored
   // `retention` schedule fires through the SDK alarm plane like
-  // every other stored schedule. The retention pass's single
-  // implementation is the trigger-retention route; this method
-  // dispatches through it exactly like runRetentionEntryPoint
-  // does (same URL, same background headers) — no second pass
-  // implementation. The run is recorded once, by the
-  // recordScheduleCallbackRun wrapper keyed by schedule id, so
-  // the method never calls the entry point (which would record
-  // a second dispatch row for the same firing).
+  // every other stored schedule. Issue #7215 — the retention pass
+  // runs directly on this host now (core/retention.ts): the same
+  // single entry point, `runRetentionEntryPoint`, called
+  // in-process with an in-process fetch of this host's
+  // trigger-retention route (so this host's tables are pruned,
+  // not the orchestrator's). The run is recorded once, by the
+  // recordScheduleCallbackRun wrapper keyed by schedule id — the
+  // entry point's own dispatch row is the same firing's dispatch
+  // record, not a second one. The Worker 04:00 cron still fires
+  // the orchestrator pass through the entry point; the delegated
+  // trigger-retention route stays until the store-table moves
+  // (#7216/#7217) give every table a D1 home.
   async retention(payload?: { userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
     return recordScheduleCallbackRun(
       this.ctx.storage.sql,
@@ -1943,24 +2254,48 @@ export class ScheduledAgent extends PortThink {
               "SERVICE_USER_LOGIN is not configured — retention skipped rather than running unattended work without a verified identity (#2331 slice 2)",
           };
         }
-        const stub = actorGateway.stub<DoStubLike>(
-          this.env.ORCHESTRATOR_AGENT,
-          SHARED_ORCHESTRATOR_INSTANCE,
-        );
-        const response = (await stub.fetch(
-          new Request("https://agent.internal/schedules/trigger-retention", {
-            method: "POST",
-            headers: { ...backgroundDispatchHeaders(serviceUserLogin) },
-          }),
-        )) as unknown as { status?: unknown; json?: () => Promise<unknown> };
-        const status = typeof response.status === "number" ? response.status : 0;
-        if (status < 200 || status >= 300) {
-          throw new Error(`retention dispatch returned non-2xx status ${status}`);
+        // The #2331 provisioning gate, evaluated eagerly here so
+        // the firing records a skip (not a hollow success) when the
+        // service user is not provisioned — the entry point itself
+        // only logs and returns in that case.
+        const serviceProvisioned = await isPlatformServiceProvisioned(wiredMembershipStore(this.env), serviceUserLogin, Date.now());
+        if (!serviceProvisioned) {
+          return {
+            outcome: "skipped",
+            detail:
+              "service user is not provisioned for the platform tier — retention skipped rather than running unattended work without a verified identity (#2331 slice 2)",
+          };
         }
-        const body = typeof response.json === "function" ? await response.json().catch(() => null) : null;
+        // The entry point returns void (it throws on a failed
+        // dispatch, which the wrapper records as a failure): a
+        // return here means the pass ran.
+        await runRetentionDirect({
+          env: this.env,
+          serviceUserLogin,
+          serviceProvisioned,
+          retentionFetch: async (request) => {
+            const url = new URL(request.url);
+            const response = await handleSchedulesRoutes(undefined, undefined, this.schedulesRouteContext(), request, url, url.pathname, this.sessionKey());
+            return response ?? new Response("Not found", { status: 404 });
+          },
+          recordDispatch: async (input) => {
+            try {
+              await recordCronDispatchRun(
+                createJobRunRecordAdapter(this.env),
+                input,
+                resolveLedgerAttribution(this.env),
+              );
+            } catch {
+              // Best-effort dispatch row: the retention pass itself
+              // still ran; a failed ledger write must not fail it.
+            }
+          },
+          logError: (...args) => structuredLog.error("scheduledAgent.retention_entry_point", { message: String(args[0]) }),
+          logInfo: (...args) => structuredLog.info("scheduledAgent.retention_entry_point", { message: String(args[0]) }),
+        });
         return {
           outcome: "success",
-          descriptor: retentionPassSummary(body) ?? "retention pass complete",
+          descriptor: "retention pass complete",
         };
       },
       { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -1974,9 +2309,9 @@ export class ScheduledAgent extends PortThink {
   // the run id as its descriptor; a throw records failure and
   // rethrows (the delegate itself never throws for a failed or
   // skipped run — see the #2964 contract in scheduledCallbacks).
-  // Item 2: the SDK schedule id rides the execute RPC in
-  // payload.scheduleId (the delegate prefers it over the schedule
-  // argument) — no schedule object crosses the RPC.
+  // Issue #7215: the SDK schedule id rides in payload.scheduleId
+  // (the delegate prefers it over the schedule argument) — the
+  // delegate runs in-process now, no RPC.
   async runWorkflowStage(payload?: {
     jobId?: string;
     nodePath?: string;
@@ -1991,13 +2326,13 @@ export class ScheduledAgent extends PortThink {
       payload,
       schedule,
       async () => {
-        const executed = await this.executeScheduleCallbackOnOrchestrator("runWorkflowStage", {
+        const outcome = await runWorkflowStageModule(undefined, undefined, this.directScheduledCallbacksDeps(), {
           ...payload,
           scheduleId:
             (typeof payload?.scheduleId === "string" && payload.scheduleId) ||
             (typeof schedule?.id === "string" ? schedule.id : undefined),
-        });
-        return executed.outcome ?? { outcome: "skipped", detail: "callback did not run" };
+        } as Parameters<typeof runWorkflowStageModule>[3]);
+        return outcome ?? { outcome: "skipped", detail: "callback did not run" };
       },
       { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
@@ -2017,7 +2352,8 @@ export class ScheduledAgent extends PortThink {
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("autoRenewETradeTokens", payload);
+        // Issue #7215 — direct module call, no RPC.
+        await autoRenewETradeTokensModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "token renewal complete" };
       },
       { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -2068,8 +2404,9 @@ export class ScheduledAgent extends PortThink {
           if (guard.resolved) return outcomeWithBinding({ outcome: "skipped", detail: guard.code }, guard.resolved);
           return { outcome: "skipped", detail: guard.code };
         }
-        const executed = await this.executeScheduleCallbackOnOrchestrator("autonomousMarketScreen", payload);
-        return outcomeWithBinding(executed.outcome ?? { outcome: "skipped", detail: "callback did not run" }, {
+        // Issue #7215 — direct module call, no RPC.
+        const outcome = await autonomousMarketScreenModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
+        return outcomeWithBinding(outcome ?? { outcome: "skipped", detail: "callback did not run" }, {
           brokerId: guard.tuple.broker,
           mode: guard.tuple.mode,
           ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
@@ -2115,8 +2452,9 @@ export class ScheduledAgent extends PortThink {
           if (guard.resolved) return outcomeWithBinding({ outcome: "skipped", detail: guard.code }, guard.resolved);
           return { outcome: "skipped", detail: guard.code };
         }
-        const executed = await this.executeScheduleCallbackOnOrchestrator("autonomousGoalScreen", payload);
-        return outcomeWithBinding(executed.outcome ?? { outcome: "skipped", detail: "callback did not run" }, {
+        // Issue #7215 — direct module call, no RPC.
+        const outcome = await autonomousGoalScreenModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
+        return outcomeWithBinding(outcome ?? { outcome: "skipped", detail: "callback did not run" }, {
           brokerId: guard.tuple.broker,
           mode: guard.tuple.mode,
           ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
@@ -2243,8 +2581,9 @@ export class ScheduledAgent extends PortThink {
           if (guard.resolved) return outcomeWithBinding({ outcome: "skipped", detail: guard.code }, guard.resolved);
           return { outcome: "skipped", detail: guard.code };
         }
-        const executed = await this.executeScheduleCallbackOnOrchestrator("autonomousStrategyDiscovery", payload);
-        return outcomeWithBinding(executed.outcome ?? { outcome: "skipped", detail: "callback did not run" }, {
+        // Issue #7215 — direct module call, no RPC.
+        const outcome = await autonomousStrategyDiscoveryModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
+        return outcomeWithBinding(outcome ?? { outcome: "skipped", detail: "callback did not run" }, {
           brokerId: guard.tuple.broker,
           mode: guard.tuple.mode,
           ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
@@ -2264,7 +2603,8 @@ export class ScheduledAgent extends PortThink {
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("collectIvHistory", payload);
+        // Issue #7215 — direct module call, no RPC.
+        await collectIvHistoryModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "IV collection complete" };
       },
       { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -2331,8 +2671,14 @@ export class ScheduledAgent extends PortThink {
         // inside the module fn makes the branch safe under duplicate
         // firings. (The presence read may fail a stale running row
         // on read — the #3784 read-path reap, by design.)
-        if (getAsyncJob(undefined, undefined, this.asyncJobsContext(), payload.jobId)) {
-          await executeAsyncJobModule(undefined, undefined, this.asyncJobsContext(), payload);
+        // Issue #7215 — the local leg runs through the core seam
+        // (core/jobs.ts); the remote leg stays on the deprecated
+        // RPC: no discrete job is registered for executeAsyncJob
+        // and the R2 workflow executor cannot read the orchestrator
+        // DO async-job store — dispatch is blocked on the
+        // async-job store move to D1 (#7216/#7217 family).
+        if (isAsyncJobLocal(this.asyncJobsContext(), payload.jobId)) {
+          await executeAsyncJobOnHost(this.asyncJobsContext(), payload);
         } else {
           await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);
         }
@@ -2366,7 +2712,10 @@ export class ScheduledAgent extends PortThink {
       payload,
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
       async () => {
-        const local = await sweepStaleAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
+        // Issue #7215 — the local leg runs through the core seam
+        // (core/jobs.ts); the remote leg stays on the deprecated
+        // RPC (same R2-dispatch blocker as executeAsyncJob).
+        const local = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
         const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleAsyncJobs", payload);
         const remote = (executed.result ?? { examined: 0, alerted: 0, reaped: 0 }) as {
           examined: number;
@@ -2417,6 +2766,14 @@ export class ScheduledAgent extends PortThink {
    * and return its response. The orchestrator's routeRequest still
    * serves these paths internally, so the execution runs where its
    * data lives.
+   *
+   * @deprecated #7215 — the fetch-handler delegation CANNOT be
+   * removed yet: `isDelegatedScheduleExecutionPath` still routes
+   * trigger-retention, trigger-options-analysis, trigger-discovery
+   * and trigger-iv-collection through it, and those executions
+   * stay on the orchestrator until their stores move to D1
+   * (#7216/#7217 family). This method stays as the deprecated
+   * carrier for those four paths; nothing new may ride it.
    */
   private async delegateScheduleExecutionToOrchestrator(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -3056,6 +3413,12 @@ export class ScheduledAgent extends PortThink {
       jobsSkipped: 0,
       errors: [],
     };
+    // Issue #7215 — the goal-firing marker store for this tick
+    // (core/goals.ts): the in-flight guard's durable half reads
+    // and writes through the port, never storage directly. Still
+    // DO-backed today (no D1 table — open decision, #7393's
+    // migration scope); the D1 swap lands behind the port.
+    const goalFiringMarkers = createGoalFiringMarkerStore(this.ctx.storage);
 
     // Issue #4234 (ADR 0030) — the heartbeat alarm tick: the SDK
     // invokes a scheduled callback as `handler(payload, schedule)`,
@@ -3283,8 +3646,8 @@ export class ScheduledAgent extends PortThink {
           goalId: goal.id,
           triggeredBy,
           nowMs: Date.now(),
-          readMarker: () => this.ctx.storage.get(goalFiringKey(goal.id)),
-          writeMarker: (marker) => this.ctx.storage.put(goalFiringKey(goal.id), marker),
+          readMarker: () => goalFiringMarkers.readMarker(goal.id),
+          writeMarker: (marker) => goalFiringMarkers.writeMarker(goal.id, marker),
         });
         if (!claim.claimed) {
           tick.errors.push(`${goal.id}: already in flight (run ${claim.runId}, status running)`);
@@ -3308,10 +3671,11 @@ export class ScheduledAgent extends PortThink {
       }
 
       try {
-        // #1779: the shared PaymentsAgentStub (budgetCheck) via the
-        // ActorGateway — replaces this site's inline stub type.
-        const payments = actorGateway.paymentsStub(env.PAYMENTS_AGENT);
-        const budgetOk = await payments.budgetCheck({
+        // #1779: the budget check via the SupraTik budget port
+        // (#7215) — the engine never touches env.PAYMENTS_AGENT
+        // directly. Wired to the deprecated DO adapter for now
+        // (the D1-native derivation is blocked on #7231).
+        const budgetOk = await this.budgetCheckPort().check({
           operation: goal.operation,
           amountCents: goal.budgetCents,
           // Issue #2327: name the budget bucket explicitly. The spend
@@ -3668,41 +4032,29 @@ export class ScheduledAgent extends PortThink {
 
         if (goal.operation === "autopilot.evaluate") {
           // #4411 monthly Autopilot evaluation: executes directly
-          // through the existing POST /api/autopilot/evaluate path
-          // (the social.publish / resource.* precedent),
-          // never through createJob — createJob mints a pending
-          // descriptor and executes nothing. The catalog entry
-          // exists so addGoal accepts the operation.
+          // (the social.publish / resource.* precedent), never
+          // through createJob — createJob mints a pending descriptor
+          // and executes nothing. The catalog entry exists so
+          // addGoal accepts the operation.
           //
           // An injected executor wins (tests; a caller that already
-          // owns an evaluate path). Otherwise the production path
-          // resolves the configured service identity and posts the
-          // representative dry-run intent through the OrchestratorAgent
-          // stub (the postGoalScheduleAuditEvent precedent: stub
-          // fetch over https://agent.internal). A missing service
-          // identity or a missing ORCHESTRATOR_AGENT binding fails
-          // visibly and leaves the goal due (the feed job's rule);
-          // an executor throw propagates to the loop's catch below:
-          // tick error, goal stays due.
+          // owns an evaluate path). Issue #7215 — the production
+          // path runs the evaluation directly on this host now
+          // (core/autopilot.ts: the same broker resolution + verdict
+          // + record the route ran, in process, no stub fetch).
+          // A missing service identity fails visibly and leaves the
+          // goal due (the feed job's rule); an executor throw
+          // propagates to the loop's catch below: tick error, goal
+          // stays due.
           let evaluation: AutopilotMonthlyEvaluationResult;
           if (opts?.autopilotEvaluateExecutor) {
             evaluation = await opts.autopilotEvaluateExecutor(goal);
           } else {
             const serviceLogin = getServiceUserLogin(env);
-            let evaluateFetch: ((req: Request) => Promise<Response>) | null = null;
-            try {
-              const orchestrator = actorGateway.stub<DoStubLike>(
-                env.ORCHESTRATOR_AGENT,
-                SHARED_ORCHESTRATOR_INSTANCE,
-              );
-              evaluateFetch = (req: Request) => orchestrator.fetch(req);
-            } catch {
-              evaluateFetch = null;
-            }
-            evaluation = await runAutopilotMonthlyEvaluation({
+            evaluation = await runAutopilotMonthlyEvaluationDirect(
+              this.autopilotContext(),
               serviceLogin,
-              evaluateFetch,
-            });
+            );
           }
           if (!evaluation.ok) {
             tick.errors.push(`${goal.id}: ${evaluation.error}`);
@@ -3899,7 +4251,7 @@ export class ScheduledAgent extends PortThink {
           await releaseGoalFiring(this.goalFiringClaims, {
             goalId: goal.id,
             runId: firingClaim.runId,
-            writeMarker: (marker) => this.ctx.storage.put(goalFiringKey(goal.id), marker),
+            writeMarker: (marker) => goalFiringMarkers.writeMarker(goal.id, marker),
           });
         }
       }
@@ -3949,13 +4301,34 @@ export class ScheduledAgent extends PortThink {
    */
   private async runAlarmTickWork(userLogin: string): Promise<void> {
     const env = this.env;
-    const orchestrator = actorGateway.stub<DoStubLike>(
-      env.ORCHESTRATOR_AGENT,
-      SHARED_ORCHESTRATOR_INSTANCE,
-    );
+    // Issue #7215 — the riders reach their doors directly now
+    // (core/tick.ts): reflection, the reports-index backfill, the
+    // lifecycle digest and the outcome recorder run in-process on
+    // this host; only adaptation and corpus-sync still ride the
+    // deprecated orchestrator stub fetch (their stores — the
+    // ResearchAgent track record, the knowledge backfill — have
+    // no Worker door yet; open decisions, #7216/#7217 family).
     await dispatchTickRiders({
       userLogin,
-      orchestratorFetch: (request) => orchestrator.fetch(request),
+      orchestratorFetch: createDirectTickFetch({
+        env,
+        userLogin,
+        getOrm: () => this.getOrm(),
+        readSettingRaw: (key) => this.readSettingRaw(key),
+        audit: (type, agent, payload) => this.audit(type, agent, payload),
+        getScreenerAgent: (login) => this.getScreenerAgent(login),
+        persistScreenerReportCanonical: (result) =>
+          persistScreenerReportCanonicalModule(undefined, undefined, this.reportDispatchContext(), result),
+        getAutopilotState: () => this.getAutopilotState(),
+        incrementAutopilotOrdersToday: () => this.incrementAutopilotOrdersToday(),
+        schedule: (when, callback, payload) =>
+          this.schedule(when, callback as never, payload),
+        cancelSchedule: (id) => this.cancelSchedule(id),
+        legacyFetch: (request) =>
+          actorGateway
+            .stub<DoStubLike>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE)
+            .fetch(request),
+      }),
       createSink: () => createObservabilitySink(env),
       dispatchAndAwait: async (promise) => {
         await promise;
@@ -4040,9 +4413,9 @@ export class ScheduledAgent extends PortThink {
   /**
    * Issue #3121 S3 (S3-P07) — the ONE audit poster call site: every
    * schedule audit event posts through this helper to the one
-   * `mas_events` funnel (the orchestrator's `POST /api/audit/event`
-   * via the ORCHESTRATOR_AGENT stub on the shared instance) — the
-   * goal-lifecycle sink (auditGoalLifecycle below) and the
+   * `mas_events` funnel — Issue #7215: the write is a direct D1
+   * write now (core/audit.ts), no ORCHESTRATOR_AGENT stub hop.
+   * The goal-lifecycle sink (auditGoalLifecycle below) and the
    * capability executor's audit dep (agentScheduleExecutorDeps)
    * alike, so no second audit system can creep in as a second
    * poster. Best-effort (the auditGoalLifecycle swallow rule): a
@@ -4056,16 +4429,10 @@ export class ScheduledAgent extends PortThink {
     agent: string;
     payload: Record<string, unknown>;
   }): Promise<void> {
-    try {
-      const auditAgent = actorGateway.stub<DoStubLike>(
-        this.env.ORCHESTRATOR_AGENT,
-        SHARED_ORCHESTRATOR_INSTANCE,
-      );
-      await postGoalScheduleAuditEvent((req) => auditAgent.fetch(req), event);
-    } catch {
-      // Best-effort audit: a missing binding or a failed post
-      // must never fail the action it records.
-    }
+    await postScheduleAuditEventDirect(
+      { env: this.env, sessionKey: () => this.sessionKey() },
+      event,
+    );
   }
 
   /**
@@ -4610,10 +4977,10 @@ export class ScheduledAgent extends PortThink {
       await recordOneShotRun("skipped", { detail: decision.reason });
       return { fired: false, reason: decision.reason, record };
     }
-    // #1779: the shared PaymentsAgentStub (budgetCheck) via the
-    // ActorGateway — the second site of the duplicated inline type.
-    const payments = actorGateway.paymentsStub(this.env.PAYMENTS_AGENT);
-    const budgetOk = await payments.budgetCheck({
+    // #1779: the budget check via the SupraTik budget port
+    // (#7215) — same port as the onCron goal check (see the
+    // attribution note there). No env.PAYMENTS_AGENT here.
+    const budgetOk = await this.budgetCheckPort().check({
       operation: CHAIN_EXECUTE_OPERATION,
       amountCents: record.budgetCents,
       // Issue #2327: same explicit bucket as the onCron goal check —
@@ -4807,6 +5174,11 @@ export class ScheduledAgent extends PortThink {
    * re-enter via the `/api/copilot-channels/config` door). An
    * unbound AGENT_DB fails closed with the D1-unavailable issue,
    * never a DO read and never a silent null without an issue.
+   * Issue #7215 — the loop-settings read is a direct service call
+   * now from D1, not an orchestrator RPC. The entry is registered
+   * for className "ScheduledAgent" and uses the D1-backed async
+   * resolver, so absent or malformed settings fail closed with
+   * the resolver's issues named.
    */
   private async getAgentScheduleLoopSettingsForLogin(
     login: string,
@@ -5109,11 +5481,14 @@ export class ScheduledAgent extends PortThink {
   private getScreenerAgent(userLogin?: string): ScreenerAgent {
     // Issue #1185: per-owner instances; naming/owner resolution lives
     // in ./screenerAgentName (fail closed without an identity).
-    // Addressing rides the ActorGateway (#1779); the stub type is unchanged.
-    return actorGateway.stub<ScreenerAgent>(
-      this.env.SCREENER_AGENT,
-      resolveScreenerAgentName(this.env, userLogin),
-    );
+    // Issue #7215 — the stub is built through the one screener
+    // door factory (./scheduledTasksPipelineDoors.ts) now, so the
+    // SCREENER_AGENT binding is named in exactly one place. The
+    // door is still the DO stub: no Worker search/chat door exists
+    // for the ScreenerAgent task methods yet (open decision,
+    // #7216/#7217 family) — the move lands when the search/chat
+    // service behind the chat/MCP door exposes them.
+    return createScreenerAgentDoor(this.env)(userLogin);
   }
 
   /**

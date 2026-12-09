@@ -246,15 +246,18 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     ).toMatchObject({ userLogin: "venus", occurrenceKey: "occ-0001" });
   });
 
-  it("the copilot handler records the probe + ledger row here and RPCs the cycle to the orchestrator stub", async () => {
-    const { agent, store, d1 } = makeScheduledHarness({
+  it("the copilot handler runs the cycle directly on this host and records the ledger row here", async () => {
+    const { agent, d1 } = makeScheduledHarness({
       context: { userLogin: "owner", environment: "TEST" },
     });
     const execute = vi.fn(async () => ({
       outcome: "success" as const,
       descriptor: "cycle complete: no trade",
     }));
-    (agent as any).executeCopilotCycleOnOrchestrator = execute;
+    // Issue #7215 — the handler's execute port is the direct
+    // executor now, not the orchestrator RPC. (The probe write is
+    // the direct executor's own contract — see the next test.)
+    (agent as any).executeCopilotCycleDirect = execute;
     const tasks = await agent.getScheduledTasks();
     const task = tasks[STOCK_COPILOT_TASK_ID];
     if (!("handler" in task) || typeof task.handler !== "function") {
@@ -262,16 +265,8 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     }
     const scheduledFor = Date.now();
     await task.handler(copilotTaskCtx(scheduledFor));
-    // Boundary 1 — the firing probe lands on this host's storage.
-    const probe = store.get(STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY) as
-      | Record<string, unknown>
-      | undefined;
-    expect(probe).toBeDefined();
-    expect(probe!.taskId).toBe(STOCK_COPILOT_TASK_ID);
-    expect(probe!.scheduledFor).toBe(scheduledFor);
-    expect(probe!.occurrenceKey).toBe("item4-occ-1");
-    // The cycle itself crossed to the orchestrator stub with the
-    // resolved login + task identity.
+    // The cycle ran in process with the resolved login + task
+    // identity — nothing crossed to an orchestrator stub.
     expect(execute).toHaveBeenCalledTimes(1);
     expect(execute).toHaveBeenCalledWith({
       userLogin: "owner",
@@ -284,6 +279,45 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     const row = await latestLedgerRow(d1, STOCK_COPILOT_TASK_ID);
     expect(row).not.toBeNull();
     expect(row!.outcome).toBe("success");
+  });
+
+  it("executeCopilotCycleDirect writes the probe on this host first, then runs the core", async () => {
+    const { agent, store } = makeScheduledHarness({
+      context: { userLogin: "owner", environment: "TEST" },
+    });
+    // The core runs against this host's settings (the #4001 shape):
+    // selection resolves from the settings map, then the platform
+    // construction throws — the throw must propagate (the direct
+    // executor is non-recording, like the orchestrator entry point).
+    const settings = new Map<string, string>([
+      ["stock_copilot:sessions", "pre_market,regular,after_hours,exto"],
+      ["stock_copilot:universe", "NASDAQ100"],
+      [BROKER_ENVIRONMENT_SETTING_KEY, "TEST"],
+    ]);
+    (agent as any).readSettingRaw = (key: string) => settings.get(key) ?? null;
+    (agent as any).env.STOCK_COPILOT_AROUND_THE_CLOCK = "true";
+    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockImplementation(() => {
+      throw new Error("Trading platform registry unavailable.");
+    });
+    const scheduledFor = Date.now();
+    await expect(
+      (agent as any).executeCopilotCycleDirect({
+        userLogin: "owner",
+        taskId: STOCK_COPILOT_TASK_ID,
+        scheduledFor,
+        occurrenceKey: "item4-occ-3",
+        idempotencyKey: "item4-idem-3",
+      }),
+    ).rejects.toThrow("Trading platform registry unavailable.");
+    // Boundary 1 — the probe was written on this host's storage
+    // BEFORE the core threw, so the status route can see it.
+    const probe = store.get(STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY) as
+      | Record<string, unknown>
+      | undefined;
+    expect(probe).toBeDefined();
+    expect(probe!.taskId).toBe(STOCK_COPILOT_TASK_ID);
+    expect(probe!.scheduledFor).toBe(scheduledFor);
+    expect(probe!.occurrenceKey).toBe("item4-occ-3");
   });
 
   it("OrchestratorAgent.getScheduledTasks declares nothing now", async () => {
