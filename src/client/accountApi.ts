@@ -134,8 +134,8 @@ export function fetchWatchlistDetails(env: string, id: string | number): Promise
  *
  * Issue #7402 (SW-54): the read follows the one broker routing rule
  * (`positionsEndpoint()` in `brokerEndpoints.ts`) instead of the hardcoded
- * legacy E*TRADE route, so a tenant whose selected broker is Alpaca never
- * runs an E*TRADE token check. The payload is read through
+ * legacy broker route, so a tenant only ever runs its own selected
+ * broker's token check. The payload is read through
  * `positionsFromPayload` (brokerPortfolio.ts), which unwraps the neutral
  * `{ broker, environment, result }` wrapper and the legacy direct shape.
  * Options are excluded on both markers: `optionType` (legacy) and

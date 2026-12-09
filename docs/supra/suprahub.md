@@ -1478,7 +1478,7 @@ Owned by: RSIHub (agent), TekHub (SupraFlo, SupraVia).
 
 ### SW-54 — the coded-failure way
 
-Every failure in the platform is a coded outcome from the one catalog, never a raw string, never a silent log. A failure names its code, its surface, and its remedy. The business message goes to the user, the technical detail goes to the log, and the raw upstream body reaches neither. A failed write that matters refuses by name or queues to SupraQue for retry/DLQ, never logs and continues. A genuine empty is explicit and distinguishable from a failure, and no surface renders another broker's failure under its own name. Every client fetch of a broker read goes through the one routing rule, which sends E*TRADE only when the tenant's selected broker is E*TRADE and the neutral route otherwise. PROPOSED. Added 2026-12-08 by #7402; defined by #7402.
+Every failure in the platform is a coded outcome from the one catalog, never a raw string, never a silent log. A failure names its code, its surface, and its remedy. The business message goes to the user, the technical detail goes to the log, and the raw upstream body reaches neither. A failed write that matters refuses by name or queues to SupraQue for retry/DLQ, never logs and continues. A genuine empty is explicit and distinguishable from a failure, and no surface renders another broker's failure under its own name. Every client fetch of a broker read goes through the one routing rule, which serves the tenant's selected broker only. PROPOSED. Added 2026-12-08 by #7402; defined by #7402.
 
 Implements: REQ-8, REQ-5, REQ-4.
 
