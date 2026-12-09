@@ -20,7 +20,6 @@ import { requireAuth, authenticateRequest } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { renewSession, setSessionCookie } from "../../session";
 import { invalidateSessionCache } from "../../security/sessionCache";
-import { ensureCsrfCookie } from "../../security/csrf";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleContractApiRoutes } from "../../api/honoAdapter";
@@ -605,15 +604,14 @@ export async function handleCoreLateRoutes(
           structuredLog.warn("core.session_renewal_failed", { message: "[session] renewal failed; page served with the existing session", error: renewErr instanceof Error ? renewErr.message : String(renewErr) });
         }
 
-        // Issue #3113 (#945 Q5): re-issue the session cookie and,
-        // for pre-slice sessions, mint a CSRF token cookie alongside.
+        // Issue #7387: re-issue the session cookie only — no
+        // csrf_token cookie is minted anymore (Hono `csrf` is the
+        // one mechanism and needs no token).
         const pageHeaders = new Headers({
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
         });
         pageHeaders.append("Set-Cookie", setSessionCookie(sessionId));
-        const renewalCsrf = ensureCsrfCookie(request);
-        if (renewalCsrf) pageHeaders.append("Set-Cookie", renewalCsrf);
         return new Response(modified, { headers: pageHeaders });
       }
     }

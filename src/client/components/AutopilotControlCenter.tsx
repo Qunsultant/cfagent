@@ -10,7 +10,6 @@ import { BRAND } from "../branding";
 import { normalizeAutopilotLimits, type AutopilotPolicyLimits } from "../../services/riskPolicyEngine";
 import type { TradeRecord } from "../../types";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../../data/jobRunRecordPorts";
-import { csrfHeaders } from "../apiFetch";
 import type { RunDetail } from "../../services/runDetails";
 import type { RunSummary } from "../../services/runSummaries";
 import { RunDetailsModal } from "./RunDetailsModal";
@@ -938,7 +937,7 @@ export function AutopilotControlCenter({
     try {
       const res = await fetch("/api/autopilot/state", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...csrfHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ running: next }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -966,7 +965,7 @@ export function AutopilotControlCenter({
     try {
       const res = await fetch("/api/autopilot/limits", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", ...csrfHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ limits: normalized }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1015,7 +1014,7 @@ export function AutopilotControlCenter({
       };
       const res = await fetch("/api/autopilot/evaluate", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...csrfHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(intents),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1906,7 +1905,7 @@ export function AutopilotControlCenter({
                     // stays open with the true state named.
                     const res = await fetch("/api/autopilot/kill-switch", {
                       method: "POST",
-                      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+                      headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
                         active: next,
                         reason: next ? `Activated from control center by ${user?.login || "operator"}` : null,

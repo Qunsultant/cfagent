@@ -1,10 +1,11 @@
 /** @vitest-environment jsdom */
 /**
- * Issue #3401 — Alpaca sign-in card CSRF and environment synchronization.
+ * Issue #3401 — Alpaca sign-in card environment synchronization.
  *
  * What these tests defend:
  *   1. Requests to /api/broker/connect/alpaca and /api/broker/disconnect/alpaca
- *      send X-CSRF-Token headers from csrfHeaders().
+ *      carry NO X-CSRF-Token header (#7387: Hono's origin-based `csrf`
+ *      middleware is the one mechanism and needs no token).
  *   2. Active environment prop synchronizes the card to Live trading or Paper trading.
  *   3. Submitting the sign-in form passes the active environment.
  */
@@ -12,7 +13,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AlpacaSignInCard } from "../src/client/AlpacaSignInCard";
-import * as apiFetch from "../src/client/apiFetch";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -29,7 +29,6 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  vi.spyOn(apiFetch, "csrfHeaders").mockReturnValue({ "X-CSRF-Token": "test-csrf-token-1234" });
 });
 
 afterEach(() => {
@@ -91,8 +90,8 @@ function submit() {
   });
 }
 
-describe("Alpaca sign-in card CSRF and environment synchronization (#3401)", () => {
-  it("sends CSRF header on POST /broker/connect/alpaca", async () => {
+describe("Alpaca sign-in card — no CSRF header, environment synchronization (#3401, #7387)", () => {
+  it("sends no CSRF header on POST /broker/connect/alpaca", async () => {
     const calls = mockRoutes({
       "/broker/connect/alpaca": (init) =>
         init?.method === "POST"
@@ -124,7 +123,7 @@ describe("Alpaca sign-in card CSRF and environment synchronization (#3401)", () 
     const postCall = calls.find((call) => call.init?.method === "POST");
     expect(postCall).toBeDefined();
     const headers = postCall?.init?.headers as Record<string, string>;
-    expect(headers["X-CSRF-Token"]).toBe("test-csrf-token-1234");
+    expect(headers).not.toHaveProperty("X-CSRF-Token");
     expect(postCall?.url).toContain("environment=PROD");
 
     const payload = JSON.parse(String(postCall?.init?.body));
@@ -132,7 +131,7 @@ describe("Alpaca sign-in card CSRF and environment synchronization (#3401)", () 
     expect(payload.apiKey).toBe("PKLIVE88888888");
   });
 
-  it("sends CSRF header on POST /broker/disconnect/alpaca", async () => {
+  it("sends no CSRF header on POST /broker/disconnect/alpaca", async () => {
     const calls = mockRoutes({
       "/broker/connect/alpaca": () => ({
         status: 200,
@@ -163,7 +162,7 @@ describe("Alpaca sign-in card CSRF and environment synchronization (#3401)", () 
     const disconnectCall = calls.find((call) => call.url.includes("/broker/disconnect/alpaca"));
     expect(disconnectCall).toBeDefined();
     const headers = disconnectCall?.init?.headers as Record<string, string>;
-    expect(headers["X-CSRF-Token"]).toBe("test-csrf-token-1234");
+    expect(headers).not.toHaveProperty("X-CSRF-Token");
   });
 
   it("dynamically queries environment on activeEnv prop change", async () => {

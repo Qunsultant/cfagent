@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Button, Card, CardHeader, Flex, Notice, Spinner, Stack, TextInput, useToast } from "./components/ui";
-import { apiFetch, csrfHeaders } from "./apiFetch";
+import { apiFetch } from "./apiFetch";
 import { connectStatusEndpoint, tokenConnectEndpoint, tokenDisconnectEndpoint } from "./brokerEndpoints";
 
 /**
@@ -92,7 +92,7 @@ export function PublicTokenCard() {
     try {
       const res = await apiFetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...csrfHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: value }),
       });
       const body = (await res.json().catch(() => null)) as { error?: string; toolCount?: number } | null;
@@ -115,7 +115,7 @@ export function PublicTokenCard() {
     if (!url) return;
     setSubmitting(true);
     try {
-      await apiFetch(url, { method: "POST", headers: { ...csrfHeaders() } });
+      await apiFetch(url, { method: "POST", headers: {  } });
       toast?.success("Public.com disconnected.");
       await refresh();
     } catch {

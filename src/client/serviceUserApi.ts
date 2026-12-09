@@ -15,8 +15,7 @@
  * not a platform admin, and this module never decides
  * authorization.
  */
-
-import { apiFetch, csrfHeaders } from "./apiFetch";
+import { apiFetch } from "./apiFetch";
 
 export interface ServiceUserPlatformStatus {
   membershipId: string;
@@ -161,7 +160,7 @@ export async function startServiceEtradeAuth(): Promise<{
   try {
     resp = await globalThis.fetch("/api/admin/service-user/etrade/start", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
   } catch {
@@ -181,7 +180,7 @@ export async function completeServiceEtradeAuth(verifier: string): Promise<void>
   try {
     resp = await globalThis.fetch("/api/admin/service-user/etrade/verifier", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ verifier }),
     });
   } catch {
@@ -200,7 +199,7 @@ export async function revokeServiceEtradeToken(): Promise<boolean> {
   try {
     resp = await globalThis.fetch("/api/admin/service-user/etrade/revoke", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
   } catch {
@@ -225,7 +224,7 @@ export async function provisionPlatformTier(): Promise<ProvisionOutcome> {
   try {
     resp = await globalThis.fetch("/api/admin/service-user/provision", {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tier: "platform" }),
     });
   } catch {

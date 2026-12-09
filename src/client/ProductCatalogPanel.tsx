@@ -55,7 +55,6 @@ import {
   FirstRunApiError,
 } from "./firstRunApi";
 import { trialEndedMessage } from "../services/trialSubscriptionActivation";
-import { csrfHeaders } from "./apiFetch";
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 const SELLING_BASE = COMMERCIAL_API_BASE;
 
@@ -271,7 +270,7 @@ async function postJson(
   try {
     res = await globalThis.fetch(path, {
       method: "POST",
-      headers: { "content-type": "application/json", ...csrfHeaders() },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
   } catch {
