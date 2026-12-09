@@ -113,7 +113,9 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // Issue #7353 — version 3 (the 0002 stock-screen restore)
     // applies on the pre-cutover DB too: 0001 is recorded without
     // running (its seeds are skipped), but 0002 runs.
-    expect(preFirst).toEqual([1, 2, 3]);
+    // Issue #7320 slice 2 — version 4 (0003 tick history) runs too;
+    // its DDL creates schedule_tick_history.
+    expect(preFirst).toEqual([1, 2, 3, 4]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

@@ -27,6 +27,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ScheduledOptionsManager } from "../src/client/ScheduledOptionsManager";
 import { SchedulesPanel } from "../src/client/SchedulesPanel";
+import { ScheduleCreatePanel } from "../src/client/ScheduleCreatePanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   buildScheduleDetail,
@@ -490,9 +491,24 @@ describe("#2329 one create entry point", () => {
   // Quick create (one action creates schedules for each job with
   // defaults). The rule is now exactly one single-create action AND
   // exactly one bulk-create action, not one create action total.
+  // Issue #7320 S2: creation lives on the create view — the bulk
+  // create action is pinned on its own view, not on the list.
   it("renders exactly one bulk-create action beside the single create", async () => {
-    await renderPanel([optionsItem, screenItem]);
-    await waitForText("Options Market Screen");
+    installFetch([optionsItem, screenItem]);
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(
+        <ToastProvider>
+          <ScheduleCreatePanel activeEnv="TEST" userLogin="trader1" />
+        </ToastProvider>,
+      );
+    });
+    await flush(60);
+    // Issue #7320 S2: the create view shows the creation hero, not the
+    // schedule rows — wait for the hero's bulk-create button.
+    await waitForText("Quick create");
 
     const bulkCreates = [...document.querySelectorAll("button")].filter((b) =>
       /quick create/i.test(b.textContent ?? "")

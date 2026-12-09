@@ -194,18 +194,20 @@ describe("S6-P04 U-08 corrected", () => {
 });
 
 describe("S6-P05 six surfaces reachable through the consolidated path", () => {
-  it("the home resolves exactly the seven views, ledger aliasing runs", () => {
+  it("the home resolves exactly the eight views, ledger aliasing runs", () => {
     expect([...SCHEDULES_HOME_VIEWS]).toEqual([
       "list",
+      // Issue #7320 S2: the create view joins the home, second after list.
+      "create",
       "runs",
       "goals",
       "queue",
       "background-tasks",
       "dead-letter-queue",
-      // Issue #4260: the flags view joins the home (seventh view).
+      // Issue #4260: the flags view joins the home (eighth view).
       "flags",
     ]);
-    for (const view of ["list", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
+    for (const view of ["list", "create", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
       expect(parseSchedulesDeepLink(`?tab=schedules&view=${view}`).view).toBe(
         view,
       );

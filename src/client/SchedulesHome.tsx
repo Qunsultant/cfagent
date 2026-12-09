@@ -41,6 +41,8 @@
 import { useEffect, useState } from "react";
 import { Card, CardHeader, PageSection, PageTemplate, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { SchedulesPanel } from "./SchedulesPanel";
+import { ScheduleCreatePanel } from "./ScheduleCreatePanel";
+import { ScheduleAuditTrailPanel } from "./ScheduleAuditTrailPanel";
 import { ScheduledGoalsPanel } from "./ScheduledGoalsPanel";
 import { ScheduleRunLedgerPanel } from "./ScheduleRunLedgerPanel";
 import { ScheduleChannelFlagsPanel } from "./ScheduleChannelFlagsPanel";
@@ -139,6 +141,19 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
         </Card>
       </TabPanel>
 
+      <TabPanel idBase="schedules-home" tabId="create" active={deepLink.view === "create"}>
+        <Card>
+          {/* Issue #4330 — the tab scrolls on both axes; the shell clips otherwise. */}
+          <div className="ui-scroll-frame">
+          <ScheduleCreatePanel
+            activeEnv={activeEnv}
+            userLogin={userLogin}
+            onPreviewTrade={onPreviewTrade}
+          />
+        </div>
+        </Card>
+      </TabPanel>
+
       <TabPanel idBase="schedules-home" tabId="runs" active={deepLink.view === "runs"}>
         <Card>
           {/* Issue #4330 — the tab scrolls on both axes; the shell clips otherwise. */}
@@ -151,6 +166,12 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
             scheduleId={deepLink.scheduleId}
             runId={deepLink.runId}
             kind={deepLink.kind}
+          />
+          {/* Issue #7320 S2 — the audit trail's one home is this view:
+              it moved here from the list view, below the ledger. */}
+          <ScheduleAuditTrailPanel
+            activeEnv={activeEnv}
+            userLogin={userLogin}
           />
         </div>
         </Card>

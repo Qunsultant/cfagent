@@ -365,8 +365,24 @@ describe("3122-P13..P15 executor", () => {
       },
       pendingApprovals: {
         load: async () => pending,
-        save: async (list: PendingScheduleApproval[]) => {
-          pending = list;
+        insert: async (entry: PendingScheduleApproval) => {
+          pending = recordPendingScheduleApproval(pending, entry);
+        },
+        decide: async (
+          id: string,
+          decision: "approved" | "rejected",
+          decidedBy: string,
+          decidedAt: string,
+        ) => {
+          const decided = decidePendingScheduleApproval(
+            pending,
+            id,
+            decision,
+            decidedBy,
+            decidedAt,
+          );
+          pending = decided;
+          return decided.find((item) => item.id === id)!;
         },
       },
       stores: {
@@ -665,9 +681,7 @@ describe("3122-P13..P15 executor", () => {
     expect(sdkItems).toHaveLength(0);
 
     // The recorded approval, once approved, arms the schedule.
-    await deps.pendingApprovals.save(
-      decidePendingScheduleApproval(getPending(), pendingId!, "approved", "approver", "2026-11-11T13:00:00.000Z"),
-    );
+    await deps.pendingApprovals.decide(pendingId!, "approved", "approver", "2026-11-11T13:00:00.000Z");
     const armed = await executeAgentScheduleAction(deps as never, { ...create, approvedPendingId: pendingId });
     expect(armed.ok).toBe(true);
     expect(sdkItems).toHaveLength(1);
@@ -701,9 +715,7 @@ describe("3122-P13..P15 executor", () => {
     if (!refused.ok) expect(refused.code).toBe("approval-required");
     const pendingId = !refused.ok ? refused.pendingApprovalId : undefined;
     expect(pendingId).toBeTruthy();
-    await deps.pendingApprovals.save(
-      decidePendingScheduleApproval(getPending(), pendingId!, "approved", "approver", "2026-11-11T13:00:00.000Z"),
-    );
+    await deps.pendingApprovals.decide(pendingId!, "approved", "approver", "2026-11-11T13:00:00.000Z");
     const armed = await executeAgentScheduleAction(deps as never, { ...update, approvedPendingId: pendingId });
     expect(armed.ok).toBe(true);
     // Remove + re-add: exactly one row remains, with the new budget

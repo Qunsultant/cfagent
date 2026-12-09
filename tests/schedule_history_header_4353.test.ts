@@ -7,8 +7,10 @@
  *    unparseable value says "not recorded" instead of rendering now.
  *  - 4353-P02 the audit section's name, count and description share one heading
  *    row — the table carries no second title (its caption) above it.
- *  - 4353-P03 the schedules list's header does the same: name + count + the
- *    table's description on one row, and the caption is gone.
+ *  - 4353-P03 the schedules list's header does the same: the
+ *    table's description stays on one row, and the caption is gone
+ *    (issue #7320 slice 2: the count badge is gone too — no numbers
+ *    in labels).
  *  - 4353-P04 the table is still named for assistive technology: the section is
  *    labelled by its heading, so removing the caption removes nothing.
  */
@@ -59,18 +61,12 @@ describe("4353-P02 one heading row on the audit trail", () => {
 });
 
 describe("4353-P03 one heading row on the schedules list", () => {
-  it("keeps the count and the description on the heading, and drops the caption", () => {
-    // The heading is a CardHeader now (issue 4913); slice the element.
-    // Issue #6503 step 14 — the feed card's CardHeader comes first
-    // in the file now, so slice the heading that carries the table's
-    // description, not the first CardHeader in the file.
-    const textAt = panel.indexOf("Every durable schedule, one row each");
-    const start = panel.lastIndexOf("<CardHeader", textAt);
-    const heading = panel.slice(start, panel.indexOf("/>", start));
-    expect(heading).toContain("Every durable schedule, one row each");
-    // Issue #5077: the count pill is a Badge now, not a bespoke span.
-    expect(heading).toContain("<Badge");
-    expect(heading).toContain("Shown");
+  it("keeps the description on the heading, drops the count badge and the caption", () => {
+    // Issue #7320 slice 2 — no numbers in labels: the `{rows.length}
+    // Shown` Badge is gone; the heading keeps the description and
+    // the caption stays gone.
+    expect(panel).toContain("Every durable schedule, one row each");
+    expect(panel).not.toContain("Shown");
     expect(panel).not.toContain('caption="Every durable schedule, one row each"');
   });
 });

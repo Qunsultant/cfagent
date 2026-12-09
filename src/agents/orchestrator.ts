@@ -1702,7 +1702,9 @@ export class OrchestratorAgent extends PortThink {
     // the NLQ scheduling port (remote, see nlqPortsContext), the
     // alarms port lists/cancels on ScheduledAgent, and the
     // runCallback resolves the callback methods on ScheduledAgent.
-    // Goals + stage registry already ride the door. The floor +
+    // Goal CRUD rides the D1 goal service now (issue #7320 slice 2);
+    // only trigger still rides the door (firing). The stage
+    // registry rides the pipeline dispatcher. The floor +
     // pending approvals still read this host's sql (known
     // limitation — see the build log); the ledger is D1 either way.
     const alarms = makeScheduleAlarmsPort(this.scheduledAgentSchedule(), {

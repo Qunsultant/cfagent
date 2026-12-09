@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { SchedulesPanel } from "../src/client/SchedulesPanel";
+import { ScheduleCreatePanel } from "../src/client/ScheduleCreatePanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import { JOB_CALLBACKS, type CreatableJob } from "../src/client/ScheduledOptionsManager";
 
@@ -85,6 +86,16 @@ async function waitForModal(selector: string, timeoutMs = 6000): Promise<HTMLEle
 async function render() {
   await act(async () => {
     root.render(<ToastProvider><SchedulesPanel userLogin="venus" activeEnv="PROD" /></ToastProvider>);
+  });
+  await act(async () => {});
+}
+
+// Issue #7320 S2: creation lives on the create view — the create form
+// (the screening section's modal) opens from the create view's hero,
+// not from the list.
+async function renderCreate() {
+  await act(async () => {
+    root.render(<ToastProvider><ScheduleCreatePanel userLogin="venus" activeEnv="PROD" /></ToastProvider>);
   });
   await act(async () => {});
 }
@@ -185,10 +196,10 @@ describe("SchedulesPanel (#273)", () => {
   });
 
   it("create form lists the server's creatable callbacks", async () => {
-    await render();
-    // #2329: exactly one create action exists on the page — the
-    // screening section's hero button (the duplicate tab button is
-    // gone), so this is the control the test must use.
+    await renderCreate();
+    // #2329: exactly one create action exists on the create view — the
+    // screening section's hero button, so this is the control the test
+    // must use.
     const newBtn = [...container.querySelectorAll("button")].find((b) =>
       (b.textContent || "").includes("New Schedule")
     );

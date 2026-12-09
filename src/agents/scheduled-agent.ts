@@ -42,9 +42,6 @@ import {
   type ScheduleTick,
 } from "../schedule";
 import {
-  isBuiltinScheduledGoalId,
-} from "../config/builtinScheduledGoals";
-import {
   createGoalScheduleService,
   loadGoalRecordsFromStore,
   saveGoalsToStore,
@@ -57,9 +54,7 @@ import {
 import { newRunId } from "../services/executionTreeIds";
 import {
   GOAL_RUN_JOB_RUN_RECORD_CAP_ENV_VAR,
-  GOAL_RUN_TICK_HISTORY_CAP_ENV_VAR,
   resolveGoalRunJobRunRecordCap,
-  resolveGoalRunTickHistoryCap,
 } from "../config/goalRunRetention";
 import { resolveMissedScheduleGraceMs } from "../config/missedScheduleAlert";
 import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
@@ -177,6 +172,8 @@ import {
   type AutopilotMonthlyEvaluationResult,
 } from "../services/autopilotMonthlyEvaluation";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
+import { createD1PendingScheduleApprovalPort } from "../data/d1PendingScheduleApprovalsAdapter";
+import { createD1ScheduleTickHistoryAdapter } from "../data/d1ScheduleTickHistoryAdapter";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
@@ -206,7 +203,6 @@ import {
 } from "../data/createJobRunRecordPorts";
 import {
   createAgentSchedulePdpDeps,
-  decidePendingScheduleApproval,
   evaluateAgentSchedulePdp,
   executeAgentScheduleAction,
   resolvePendingScheduleApproval,
@@ -597,15 +593,6 @@ export interface ScheduledAgentCronOpts {
  */
 export const SCHEDULED_AGENT_AUDIT_ACTOR = "scheduled-agent";
 
-/**
- * Issue #3122 — the DO storage key for pending agent-schedule
- * approvals (goal kind). Same KV-list pattern as goals / ticks on
- * this DO; the orchestrator DO keeps its own pending approvals in
- * its sql table (same port shape, separate instance — each DO
- * decides only its own approvals).
- */
-export const PENDING_SCHEDULE_APPROVALS_KEY = "pendingScheduleApprovals";
-
 type AgenticLoopStopReason =
   | "cost-cap"
   | "time-cap"
@@ -755,8 +742,8 @@ export class ScheduledAgent extends PortThink {
   /**
    * Issue #6935 slice 5 — the goal load/save live once in the
    * Worker-side goal service (`src/services/goalScheduleService.ts`).
-   * This host's methods delegate to it, passing this host's D1 store
-   * and its legacy KV removal list; the firing engine (`onCron`,
+   * This host's methods delegate to it, passing this host's D1 store;
+   * the firing engine (`onCron`,
    * `triggerGoal`) and the approval/tick paths call these wrappers
    * exactly as before.
    */
@@ -764,10 +751,7 @@ export class ScheduledAgent extends PortThink {
     goals: ScheduledGoal[];
     records: UnifiedScheduleRecord[];
   }> {
-    return loadGoalRecordsFromStore(
-      await this.unifiedScheduleStore(),
-      await this.getRemovedBuiltinGoalIds(),
-    );
+    return loadGoalRecordsFromStore(await this.unifiedScheduleStore());
   }
 
   private async saveGoals(
@@ -783,7 +767,7 @@ export class ScheduledAgent extends PortThink {
 
   /**
    * Issue #6935 slice 5 — the goal service bound to this host's D1
-   * store and its legacy KV removal list. The agent's goal methods
+   * store. The agent's goal methods
    * delegate to it; the firing/approval/tick parts stay here. The
    * optional gate is the pre-resolved agentic-loop resolution for
    * `addGoal` (the agent reads the owner-managed settings through
@@ -796,19 +780,17 @@ export class ScheduledAgent extends PortThink {
     return createGoalScheduleService({
       env: this.env,
       store: await this.unifiedScheduleStore(),
-      legacyRemovedBuiltinGoalIds: await this.getRemovedBuiltinGoalIds(),
       ...(agenticLoopGate !== undefined ? { agenticLoopGate } : {}),
     });
   }
 
   /**
-   * Issue #6503 step 13 — the goal-run retention caps, resolved
+   * Issue #6503 step 13 — the goal-run retention cap, resolved
    * from this agent's env (the managed leg needs the cross-DO
    * mirror follow-up: this agent's storage cannot see the
    * orchestrator's mas_settings, so a managed
-   * `goalRun.jobRunRecordCap` / `goalRun.tickHistoryCap` does not
-   * reach the tick yet; env/default governs until then, exactly
-   * as today — 500 records / 50 ticks).
+   * `goalRun.jobRunRecordCap` does not reach the ledger yet;
+   * env/default governs until then — 500 records).
    */
   private jobRunRecordCap(): number {
     return resolveGoalRunJobRunRecordCap({
@@ -818,24 +800,40 @@ export class ScheduledAgent extends PortThink {
     });
   }
 
-  private tickHistoryCap(): number {
-    return resolveGoalRunTickHistoryCap({
-      env: (this.env as unknown as Record<string, unknown> | undefined)?.[
-        GOAL_RUN_TICK_HISTORY_CAP_ENV_VAR
-      ],
-    });
+  /**
+   * Issue #7320 slice 2 — the tick-history store: D1
+   * (`schedule_tick_history`, migration 0002), fail-closed when
+   * AGENT_DB is unbound — no DO fallback, no KV fallback. Deploy
+   * must bind AGENT_DB on this host (already true for the goals
+   * store, #6503).
+   */
+  private tickHistoryStore() {
+    return createD1ScheduleTickHistoryAdapter({ d1: this.env.AGENT_DB });
   }
 
-  /** Recent cron ticks, newest first (capped). */
-  private async getTicks(): Promise<ScheduleTick[]> {
-    const stored = await this.ctx.storage.get<ScheduleTick[]>("tickHistory");
-    return stored ?? [];
+  /** The D1 pending-approvals port (same fail-closed binding). */
+  private approvalsStore() {
+    return createD1PendingScheduleApprovalPort({ d1: this.env.AGENT_DB });
   }
 
+  /**
+   * Record one cron tick (append-only; the store caps reads at 50).
+   * Best-effort — see the swallow rule in the body.
+   */
   private async recordTick(tick: ScheduleTick): Promise<void> {
-    const history = await this.getTicks();
-    history.unshift(tick);
-    await this.ctx.storage.put("tickHistory", history.slice(0, this.tickHistoryCap()));
+    // Best-effort: the tick already happened (or failed to run); a
+    // tick write that cannot reach D1 is logged, never thrown — a
+    // lost tick record must not crash the alarm (the same swallow
+    // rule as the audit post below).
+    try {
+      await this.tickHistoryStore().recordTick(tick);
+    } catch (error) {
+      structuredLog.error("scheduledAgent.tick_record_failed", {
+        message: `[ScheduledAgent][onCron] Could not record tick: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      });
+    }
   }
 
   /**
@@ -967,7 +965,7 @@ export class ScheduledAgent extends PortThink {
    * per-trigger watchdog of their own. The heartbeat shares the
    * 500-record cap with goal runs (documented trade-off: ~48
    * heartbeat rows a day against ~7 days of retained history at
-   * current goal volume; the 50-entry tickHistory stays the
+   * current goal volume; the 50-tick history stays the
    * short-term proof either way).
    */
   private async runScheduleWatchdog(
@@ -3966,36 +3964,11 @@ export class ScheduledAgent extends PortThink {
   }
 
   /**
-   * Issue #4253 — the durable removal record for built-in goals.
-   * Removing a built-in goal is an owner decision that must survive
-   * a re-seed and a redeploy. Issue #6503 — the live record is the
-   * D1 `deleted` tombstone row (written by saveGoals on removal);
-   * this `\"removedBuiltinGoals\"` KV key is LEGACY-READ-ONLY: it
-   * guards pre-cutover removals, whose ids have no D1 row yet, and
-   * nothing writes it anymore (removeGoal no longer appends; addGoal
-   * still clears an entry on explicit re-add, so the owner can always
-   * bring a goal back on purpose). The seed rule (in the goal service,
-   * `src/services/goalScheduleService.ts`) and the Seed-all button (via GET
-   * /api/schedule/builtin-goals) subtract this list plus the D1
-   * `deleted` ids.
-   */
-  private async getRemovedBuiltinGoalIds(): Promise<string[]> {
-    const stored = await this.ctx.storage
-      .get<string[]>("removedBuiltinGoals")
-      .catch(() => undefined);
-    if (!Array.isArray(stored)) return [];
-    return stored.filter((id): id is string => typeof id === "string");
-  }
-
-  private async setRemovedBuiltinGoalIds(ids: string[]): Promise<void> {
-    await this.ctx.storage.put("removedBuiltinGoals", [...ids]);
-  }
-
-  /**
    * Owner-removed built-in goal ids, in removal order. Issue #6935
-   * slice 5 — the union lives once in the goal service (the D1
-   * `deleted` rows + this host's legacy KV list, passed in by the
-   * `goalService` binding above).
+   * slice 5 — the record lives once in the goal service (the D1
+   * `deleted` rows). Issue #7320 slice 2 removed the legacy
+   * `removedBuiltinGoals` KV list: no schedules data lives in the
+   * DO anymore (alarms excepted), so there is no KV list to union.
    */
   async listRemovedBuiltinGoalIds(): Promise<string[]> {
     return (await this.goalService()).listRemovedBuiltinGoalIds();
@@ -4008,8 +3981,7 @@ export class ScheduledAgent extends PortThink {
 
   /** Recent cron tick history, newest first. */
   async getTickHistory(limit: number = 20): Promise<ScheduleTick[]> {
-    const history = await this.getTicks();
-    return history.slice(0, Math.max(1, Math.min(50, limit)));
+    return this.tickHistoryStore().listRecent(limit);
   }
 
   /**
@@ -4204,15 +4176,8 @@ export class ScheduledAgent extends PortThink {
     const created = await (await this.goalService(gate)).addGoal(goal);
     // Issue #4253 — an explicit re-add of a removed built-in goal
     // wins over the removal record: the goal comes back and stays
-    // back, so the record entry is cleared now that it is saved.
-    if (isBuiltinScheduledGoalId(created.id)) {
-      const removed = await this.getRemovedBuiltinGoalIds();
-      if (removed.includes(created.id)) {
-        await this.setRemovedBuiltinGoalIds(
-          removed.filter((id) => id !== created.id),
-        );
-      }
-    }
+    // back (the save overwrites the D1 `deleted` tombstone row, so
+    // the record is cleared by the save itself).
     return created;
   }
 
@@ -4822,8 +4787,9 @@ export class ScheduledAgent extends PortThink {
    * recordJobRun (the per-run view the Jobs UI reads); audit
    * events post best-effort to the orchestrator audit channel (the
    * auditGoalLifecycle swallow rule: a failed post never fails the
-   * action); pending approvals live under
-   * PENDING_SCHEDULE_APPROVALS_KEY. PDP is the same compiled policy
+   * action); pending approvals live in D1
+   * (`pending_schedule_approvals`, via the D1 port — the DO
+   * KV-list home was deleted by issue #7320 slice 2). PDP is the same compiled policy
    * + membership PIP as evaluateRoutePep, via authorize() with the
    * alias-resolved principal (the session precondition of
    * evaluateRoutePep cannot be met inside the DO).
@@ -4849,10 +4815,7 @@ export class ScheduledAgent extends PortThink {
   }
 
   private async hasPendingAgenticLoopApproval(scheduleId: string): Promise<boolean> {
-    const approvals =
-      (await this.ctx.storage.get<PendingScheduleApproval[]>(
-        PENDING_SCHEDULE_APPROVALS_KEY,
-      )) ?? [];
+    const approvals = await this.approvalsStore().load();
     return approvals.some((approval) => {
       const definition = approval.definition as Record<string, unknown> | null;
       return (
@@ -4881,10 +4844,7 @@ export class ScheduledAgent extends PortThink {
     goal: ScheduledGoal,
     active: ActiveAgenticLoop,
   ): Promise<string> {
-    const approvals =
-      (await this.ctx.storage.get<PendingScheduleApproval[]>(
-        PENDING_SCHEDULE_APPROVALS_KEY,
-      )) ?? [];
+    const approvals = await this.approvalsStore().load();
     const existing = approvals.find((approval) => {
       const definition = approval.definition as Record<string, unknown> | null;
       return (
@@ -4916,10 +4876,7 @@ export class ScheduledAgent extends PortThink {
       ],
       status: "pending",
     };
-    await this.ctx.storage.put(PENDING_SCHEDULE_APPROVALS_KEY, [
-      ...approvals,
-      entry,
-    ]);
+    await this.approvalsStore().insert(entry);
     return id;
   }
 
@@ -5215,21 +5172,14 @@ export class ScheduledAgent extends PortThink {
           payload,
         });
       },
-      pendingApprovals: {
-        load: async () =>
-          (await this.ctx.storage.get<PendingScheduleApproval[]>(PENDING_SCHEDULE_APPROVALS_KEY)) ?? [],
-        save: async (list) => {
-          await this.ctx.storage.put(PENDING_SCHEDULE_APPROVALS_KEY, list);
-        },
-      },
+      pendingApprovals: this.approvalsStore(),
       stores: { goals: goalsAdapter },
     };
   }
 
   /** List pending goal approvals (the queue the approval UI reads, #4142). */
   async listPendingGoalApprovals(): Promise<PendingScheduleApproval[]> {
-    const all =
-      (await this.ctx.storage.get<PendingScheduleApproval[]>(PENDING_SCHEDULE_APPROVALS_KEY)) ?? [];
+    const all = await this.approvalsStore().load();
     return all.filter((entry) => entry.status === "pending");
   }
 
@@ -5250,8 +5200,7 @@ export class ScheduledAgent extends PortThink {
     scheduleId?: string;
     continuation?: ScheduleTick;
   }> {
-    const all =
-      (await this.ctx.storage.get<PendingScheduleApproval[]>(PENDING_SCHEDULE_APPROVALS_KEY)) ?? [];
+    const all = await this.approvalsStore().load();
     const entry = resolvePendingScheduleApproval(all, id);
     if (!entry) throw new Error(`Pending approval '${id}' was not found.`);
     if (entry.status !== "pending") {
@@ -5288,17 +5237,15 @@ export class ScheduledAgent extends PortThink {
                 "Owner-managed agentic-loop bounds are unavailable.",
         );
       }
-      const decided = decidePendingScheduleApproval(
-        all,
+      const approval = await this.approvalsStore().decide(
         id,
         "approved",
         decidedBy,
         new Date().toISOString(),
       );
-      await this.ctx.storage.put(PENDING_SCHEDULE_APPROVALS_KEY, decided);
       const continuation = await this.triggerGoal(scheduleId, undefined, decidedBy);
       return {
-        approval: decided.find((item) => item.id === id)!,
+        approval,
         scheduleId,
         continuation,
       };
@@ -5364,31 +5311,26 @@ export class ScheduledAgent extends PortThink {
       throw new Error(`Approval could not be armed: ${armed.reason}`);
     }
     const nowIso = new Date().toISOString();
-    const decided = decidePendingScheduleApproval(all, id, "approved", decidedBy, nowIso);
-    await this.ctx.storage.put(PENDING_SCHEDULE_APPROVALS_KEY, decided);
+    const approval = await this.approvalsStore().decide(id, "approved", decidedBy, nowIso);
     return {
-      approval: decided.find((item) => item.id === id)!,
+      approval,
       ...(armed.scheduleId !== undefined ? { scheduleId: armed.scheduleId } : {}),
     };
   }
 
   /** Reject a pending goal approval; arms nothing. */
   async rejectPendingGoalApproval(id: string, decidedBy: string): Promise<PendingScheduleApproval> {
-    const all =
-      (await this.ctx.storage.get<PendingScheduleApproval[]>(PENDING_SCHEDULE_APPROVALS_KEY)) ?? [];
+    const all = await this.approvalsStore().load();
     const entry = resolvePendingScheduleApproval(all, id);
     if (!entry) throw new Error(`Pending approval '${id}' was not found.`);
     if (entry.status !== "pending") {
       throw new Error(`Pending approval '${id}' is already decided (${entry.status}).`);
     }
-    const decided = decidePendingScheduleApproval(
-      all,
+    return this.approvalsStore().decide(
       id,
       "rejected",
       decidedBy,
       new Date().toISOString(),
     );
-    await this.ctx.storage.put(PENDING_SCHEDULE_APPROVALS_KEY, decided);
-    return decided.find((item) => item.id === id)!;
   }
 }

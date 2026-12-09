@@ -32,6 +32,13 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "0002_restore_stock_market_screen.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
+  // Issue #7320 slice 2 — version 4 (0003_schedule_tick_history.sql)
+  // is part of the baseline too: the fixture carries the tick-history
+  // table and the version-4 tag, exactly like production after deploy.
+  const tickHistorySql = readFileSync(
+    path.join(MIGRATIONS_DIR, "0003_schedule_tick_history.sql"),
+    "utf8",
+  ).replaceAll("--> statement-breakpoint", ";");
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
     "--> statement-breakpoint",
     ";",
@@ -41,10 +48,11 @@ function getCachedInitSql(): string {
     `${schemaSql};\n` +
     `${seedsSql};\n` +
     `${restoreSql};\n` +
+    `${tickHistorySql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1);\n`;
   return cachedInitSql;
 }
 

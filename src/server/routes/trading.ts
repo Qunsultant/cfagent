@@ -29,6 +29,7 @@ import { workerDutiesFromInventory } from "../../services/unifiedScheduleManagem
 import type { JobRunRecord } from "../../services/jobRunRecords";
 import { scheduleIdToLedgerJobId } from "../../services/jobRunRecords";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+import { createD1ScheduleTickHistoryAdapter } from "../../data/d1ScheduleTickHistoryAdapter";
 import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi";
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
@@ -147,15 +148,15 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       let goalService: GoalScheduleService | undefined;
       const goals = (): GoalScheduleService =>
         (goalService ??= createGoalScheduleService({ env }));
-      // The stub serves ONLY the staying branches: getTickHistory
-      // (DO KV, no D1 home — §6.4), triggerGoal (firing, not CRUD —
-      // §6.3), and the pending-approval queue (DO KV, no D1 home —
-      // §6.4). The goal-lifecycle methods left this stub in slice 5.
+      // The stub serves ONLY the staying branches: triggerGoal (firing,
+      // not CRUD — §6.3) and the pending-approval queue (the agent
+      // methods are D1-backed since #7320 slice 2 — §6.4 done).
+      // Tick history reads D1 directly below, not through the stub.
+      // The goal-lifecycle methods left this stub in slice 5.
       // It is built lazily, like the service above, so the moving
       // branches never touch the binding at all — not even its
       // construction (an unbound namespace throws at stub time).
       type StayingScheduleStub = {
-        getTickHistory(limit?: number): Promise<unknown[]>;
         triggerGoal(id: string, env?: unknown, actor?: string | null): Promise<unknown>;
         // Issue #3122 — pending goal-approval decisions (the DO
         // methods enforce the state machine and arm under the
@@ -209,8 +210,8 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       // config/builtin-scheduled-goals.json exactly. Issue #4253 —
       // goals the owner removed are subtracted here (from the D1
       // `deleted` tombstone record, via the goal service — slice 5;
-      // the legacy pre-cutover KV list is readable only by the
-      // agent, so a pre-cutover removal can re-appear here), so
+      // issue #7320 slice 2 removed the legacy pre-cutover KV list,
+      // so the D1 tombstone is the only removal record), so
       // Seed-all can never re-add them; the removed ids ride along
       // so the UI can say what was skipped.
       if (path === "/api/schedule/builtin-goals" && request.method === "GET") {
@@ -254,7 +255,19 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       }
       if (path === "/api/schedule/ticks" && request.method === "GET") {
         const limit = Number(new URL(request.url).searchParams.get("limit") || 20);
-        return Response.json({ ok: true, ticks: await sched().getTickHistory(limit) });
+        try {
+          // Issue #7320 slice 2 — tick history lives in D1
+          // (`schedule_tick_history`, migration 0002); the route reads
+          // it directly, never through the DO stub. Fail-closed: a D1
+          // failure is a 500, never an empty list (SW-21).
+          const ticks = await createD1ScheduleTickHistoryAdapter({ d1: env.AGENT_DB }).listRecent(limit);
+          return Response.json({ ok: true, ticks });
+        } catch (err) {
+          return Response.json(
+            { error: err instanceof Error ? err.message : "Could not load tick history." },
+            { status: 500 },
+          );
+        }
       }
       // Issue #2964 — per-run result records for ScheduledAgent goals
       // (newest first; jobId filters to one goal). The aggregate tick
@@ -290,7 +303,7 @@ export async function handleTradingScheduleRoutes(request: Request, env: Env, ur
       // goals. GET lists the pending queue (the approval UI, #4142);
       // POST approve/reject decides one. The approver is PDP-checked
       // here for action:approve in the resolved tenant (Worker-side
-      // PEP, the auth.ts pattern); the DO method enforces the state
+      // PEP, the auth.ts pattern); the agent method enforces the state
       // machine and arms the recorded definition under the ORIGINAL
       // requester's principal. A failed arming leaves the approval
       // pending for retry.

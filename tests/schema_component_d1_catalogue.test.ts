@@ -4,8 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
-import { makeIdempotentDdlStatement } from "../src/data/externalDdl";
+import { classifyDdlStatement, makeIdempotentDdlStatement } from "../src/data/externalDdl";
 import {
+  GENERATED_SQL_MIGRATIONS,
   INITIAL_SCHEMA_SQL,
   RECREATE_SEEDS_SQL,
   SEEDS_SQL,
@@ -39,9 +40,22 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, and recreate_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
-    const expectedSchemaCount = splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length;
+    // Post-0001 migrations, classified the same way the catalogue
+    // classifies them: CREATE TABLE/INDEX statements are schema
+    // entries, every other statement is a seed entry. Version 3
+    // (0002 restore, data-only) contributes one seed statement;
+    // version 4 (0003 tick history, DDL) contributes two schema
+    // statements. (Issue #7353, #7320 slice 2.)
+    const laterStatements = GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
+      (m) => m.statements,
+    );
+    const laterSchemaStatements = laterStatements.filter((s) =>
+      ["create_table", "create_index"].includes(classifyDdlStatement(s).kind),
+    );
+    const expectedSchemaCount =
+      splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length + laterSchemaStatements.length;
     // Issue #7353 — version 3 (the 0002 restore) enters the
     // catalogue as seed entries under its migration version.
     const restoreStatements =
@@ -67,11 +81,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2, 3]);
+    expect(versions).toEqual([1, 2, 3, 4]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -113,7 +127,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       const codes = D1_MIGRATION_CODES[migration.version];
       const assembled = codes
@@ -134,14 +148,17 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     }
   });
 
-  it("equality pin: executing the D1 catalogue on real SQLite matches 0000_initial_schema.sql in 3NF", async () => {
+  it("equality pin: executing the D1 catalogue on real SQLite matches 0000_initial_schema.sql + later schema migrations in 3NF", async () => {
     const catalogue = buildD1Catalogue();
     const fromCatalogue = await buildModelFromSql(
       catalogue.byKind("schema").map((e) => e.statement),
     );
-    const fromExternalSql = await buildModelFromSql(
-      splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
-    );
+    const fromExternalSql = await buildModelFromSql([
+      ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
+      ...GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
+        (m) => splitSqlBreakpoints(m.sql),
+      ),
+    ]);
     const diff = diffSchema(fromCatalogue, fromExternalSql);
     expect(diff.missingTables).toEqual([]);
     expect(diff.extraTables).toEqual([]);

@@ -14,30 +14,55 @@ import {
   externalIndexSql,
   externalTableSql,
 } from "../externalDdl";
+import {
+  GENERATED_SQL_MIGRATIONS,
+  splitSqlBreakpoints,
+} from "../migrations";
 
 /** @deprecated Derived from `src/data/migrations/*.sql` (#7279). */
 export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
   buildExternalD1CatalogueEntries();
 
-/** @deprecated Derived from generated Drizzle migrations (#7279). */
-export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
-  1: D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "schema").map((e) => e.code),
-  2: D1_CATALOGUE_ENTRIES.filter(
-    (e) => e.kind === "seed" && /\.seed_\d+$/.test(e.code),
-  ).map((e) => e.code),
-  // Issue #7353 — version 3: the post-0001 data-only restore
-  // migration (0002_restore_stock_market_screen.sql). Its catalogue
-  // codes carry the `.v3_seed_` infix (see
-  // buildExternalD1CatalogueEntries in externalDdl.ts). A future
-  // DDL migration re-opens this mapping — its statements are schema,
-  // not seed — and adds its version here.
-  3: D1_CATALOGUE_ENTRIES.filter(
-    (e) => e.kind === "seed" && e.code.includes(".v3_seed_"),
-  ).map((e) => e.code),
-};
+/**
+ * Normalize a DDL statement for comparison: the catalogue injects
+ * `IF NOT EXISTS` into CREATE TABLE/INDEX statements
+ * (ensureIfNotExists) while the migration SQL carries the raw
+ * generated text. Both sides normalize the same way, so a
+ * catalogue entry matches exactly the migration statement it came
+ * from.
+ */
+function normalizeDdlStatement(statement: string): string {
+  return statement
+    .trim()
+    .replace(/;+$/, "")
+    .replace(/\bIF NOT EXISTS\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-/** @deprecated Derived from generated Drizzle migrations (#7279). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3];
+/**
+ * Derived from the Drizzle journal (#7279, #7320 slice 2): each
+ * journal version's codes are the catalogue entries whose statement
+ * appears in that version's SQL — so a new migration (version 3+)
+ * maps itself with no hand-listed table names. The recreate-seed
+ * entries belong to no journal version and stay out of every
+ * version's list, as before.
+ */
+const codesByVersion: Record<number, readonly string[]> = {};
+for (const migration of GENERATED_SQL_MIGRATIONS) {
+  const statements = new Set(
+    splitSqlBreakpoints(migration.sql).map(normalizeDdlStatement),
+  );
+  codesByVersion[migration.version] = D1_CATALOGUE_ENTRIES.filter((entry) =>
+    statements.has(normalizeDdlStatement(entry.statement)),
+  ).map((entry) => entry.code);
+}
+export const D1_MIGRATION_CODES: Record<number, readonly string[]> =
+  codesByVersion;
+
+/** @deprecated Derived from the Drizzle journal (#7279, #7320 slice 2) — superseded by src/data/migrations/*.sql. */
+export const D1_MIGRATION_VERSIONS: readonly number[] =
+  GENERATED_SQL_MIGRATIONS.map((migration) => migration.version);
 
 /** @deprecated Kept for recreate / diagnostic API compatibility. */
 export interface D1MigrationSqlShape {
