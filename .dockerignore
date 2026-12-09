@@ -22,3 +22,8 @@
 !config/**
 !generated
 !generated/**
+!docs
+docs/*
+!docs/knowledge-corpus-seed-manifest.json
+!evaluations
+!evaluations/**
