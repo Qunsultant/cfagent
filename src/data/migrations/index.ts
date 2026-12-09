@@ -2,6 +2,7 @@ import journal from "./meta/_journal.json";
 import m0000 from "./0000_initial_schema.sql";
 import m0001 from "./0001_seeds.sql";
 import m0002 from "./0002_restore_stock_market_screen.sql";
+import m0003 from "./0003_same_exodus.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -34,6 +35,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "0000_initial_schema": m0000,
   "0001_seeds": m0001,
   "0002_restore_stock_market_screen": m0002,
+  "0003_same_exodus": m0003,
 };
 
 export const DRIZZLE_JOURNAL: {

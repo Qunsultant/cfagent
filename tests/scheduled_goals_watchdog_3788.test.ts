@@ -34,7 +34,10 @@ vi.mock("../src/orchestrate", () => ({
 }));
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { SCHEDULE_WATCHDOG_FIRST_SEEN_KEY } from "../src/services/scheduleWatchdog";
+import {
+  createFirstSeenStoreD1,
+  createWatchdogMarkerDb,
+} from "../src/supra/supratik/core/goals";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
@@ -54,6 +57,19 @@ async function plantGoals(mockD1: MockD1Database, goals: Array<Record<string, un
   for (const goal of goals) {
     await store.save(goalToRecord(goal as never));
   }
+}
+
+/**
+ * Issue #7424 — the first-seen map lives in D1 now: seed it through
+ * the FirstSeenStore port, not the DO storage double (which the
+ * watchdog no longer reads).
+ */
+async function seedFirstSeen(mockD1: MockD1Database, firstSeen: Record<string, string>) {
+  await createFirstSeenStoreD1(createWatchdogMarkerDb(mockD1 as never)).save(firstSeen);
+}
+
+async function readFirstSeen(mockD1: MockD1Database) {
+  return createFirstSeenStoreD1(createWatchdogMarkerDb(mockD1 as never)).load();
 }
 
 function makeStore() {
@@ -109,11 +125,11 @@ function missedGoal(overrides: Record<string, unknown> = {}) {
 
 describe("ScheduledAgent schedule watchdog (#3788)", () => {
   it("flags a goal that never fired: ledger record + Slack alert + heartbeat", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [missedGoal()]);
     const agent = new (ScheduledAgent as any)(ctx, makeEnv(mockD1));
-    store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+    await seedFirstSeen(mockD1, {
       "daily-qa-sweep": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
     // The watchdog reads the poster's args through postSlackText; capture
@@ -153,7 +169,7 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
   });
 
   it("flags a #1819 resource goal the same way (resource-daily-rollup)", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [
       missedGoal({
@@ -166,7 +182,7 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
       }),
     ]);
     const agent = new (ScheduledAgent as any)(ctx, makeEnv(mockD1));
-    store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+    await seedFirstSeen(mockD1, {
       "resource-daily-rollup": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
     const capturingPost = vi.fn(async () => ({ status: 200 }));
@@ -180,13 +196,13 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
   });
 
   it("does not flag a goal that ran at/after its expected tick", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     const goal = missedGoal();
     await plantGoals(mockD1, [goal]);
     const env = makeEnv(mockD1);
     const agent = new (ScheduledAgent as any)(ctx, env);
-    store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+    await seedFirstSeen(mockD1, {
       "daily-qa-sweep": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
     // A run 30 minutes ago covers the hour-ago tick. Issue #6926:
@@ -224,11 +240,11 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
   });
 
   it("never flags a disabled goal", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [missedGoal({ enabled: false })]);
     const agent = new (ScheduledAgent as any)(ctx, makeEnv(mockD1));
-    store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+    await seedFirstSeen(mockD1, {
       "daily-qa-sweep": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
     const capturingPost = vi.fn(async () => ({ status: 200 }));
@@ -238,7 +254,7 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
   });
 
   it("does not flag on first sight: the first tick stamps first-seen only", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [missedGoal()]);
     const agent = new (ScheduledAgent as any)(ctx, makeEnv(mockD1));
@@ -248,16 +264,16 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
     await agent.onCron({ watchdogSlackPost: capturingPost });
     expect(await agent.listJobRuns("daily-qa-sweep")).toHaveLength(0);
     expect(capturingPost).not.toHaveBeenCalled();
-    const firstSeen = store.get(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY) as Record<string, string>;
+    const firstSeen = await readFirstSeen(mockD1);
     expect(typeof firstSeen["daily-qa-sweep"]).toBe("string");
   });
 
   it("alerts exactly once per (goal, expected tick) across ticks", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [missedGoal()]);
     const agent = new (ScheduledAgent as any)(ctx, makeEnv(mockD1));
-    store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+    await seedFirstSeen(mockD1, {
       "daily-qa-sweep": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
     const capturingPost = vi.fn(async () => ({ status: 200 }));
@@ -272,11 +288,11 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
   });
 
   it("never stamps lastRun: the alert branch stays unstamped", async () => {
-    const { store, ctx } = makeStore();
+    const { ctx } = makeStore();
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [missedGoal()]);
     const agent = new (ScheduledAgent as any)(ctx, makeEnv(mockD1));
-    store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+    await seedFirstSeen(mockD1, {
       "daily-qa-sweep": new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     });
     const capturingPost = vi.fn(async () => ({ status: 200 }));

@@ -56,6 +56,7 @@ import {
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
   type DurableScheduleShape,
 } from "../../services/scheduleWatchdog";
+import type { FirstSeenStore } from "../../supra/supratik/core/goals";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "../../security/executionContext";
 
@@ -82,11 +83,18 @@ export interface ScheduleWatchdogSweepResult {
 export interface ScheduleWatchdogDeps {
   env: Record<string, unknown>;
   sql: SqlStorage;
-  /** Agent storage for the first-seen map (get/put of one key). */
+  /**
+   * Agent storage for the first-seen map (get/put of one key).
+   * @deprecated Issue #7424 — the map lives in D1 behind
+   * `firstSeenStore` now; this DO-backed path stays only for
+   * callers that have not moved yet. Never add a new reader.
+   */
   storage: {
     get: (key: string) => Promise<unknown>;
     put: (key: string, value: unknown) => Promise<void>;
   };
+  /** Issue #7424 — the D1-backed first-seen store; preferred over `storage` when present. */
+  firstSeenStore?: FirstSeenStore;
   listSchedules: () => Promise<ScheduleWatchdogSchedule[]>;
   audit: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
   /** #5157: optional instance owner login for alert attribution. */
@@ -152,23 +160,44 @@ export async function watchdogMissedSchedules(
   // First-seen attribution (same rule as the goals watchdog): a
   // schedule first observed after its expected tick is never flagged
   // for that tick. Stamped once per id, pruned to listed schedules.
+  // Issue #7424 — the map lives in D1 behind `firstSeenStore` when
+  // the caller passes one; the `storage` read below is the deprecated
+  // DO-backed fallback for callers that have not moved yet.
   let firstSeen: FirstSeenMap = {};
   try {
-    firstSeen = readFirstSeen(await deps.storage.get(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY));
-    let changed = false;
-    for (const s of schedules) {
-      if (typeof s.id === "string" && s.id && !(s.id in firstSeen)) {
-        firstSeen[s.id] = nowIso;
-        changed = true;
+    if (deps.firstSeenStore) {
+      firstSeen = await deps.firstSeenStore.load();
+      let changed = false;
+      for (const s of schedules) {
+        if (typeof s.id === "string" && s.id && !(s.id in firstSeen)) {
+          firstSeen[s.id] = nowIso;
+          changed = true;
+        }
       }
-    }
-    for (const id of Object.keys(firstSeen)) {
-      if (!schedules.some((s) => s.id === id)) {
-        delete firstSeen[id];
-        changed = true;
+      for (const id of Object.keys(firstSeen)) {
+        if (!schedules.some((s) => s.id === id)) {
+          delete firstSeen[id];
+          changed = true;
+        }
       }
+      if (changed) await deps.firstSeenStore.save(firstSeen);
+    } else {
+      firstSeen = readFirstSeen(await deps.storage.get(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY));
+      let changed = false;
+      for (const s of schedules) {
+        if (typeof s.id === "string" && s.id && !(s.id in firstSeen)) {
+          firstSeen[s.id] = nowIso;
+          changed = true;
+        }
+      }
+      for (const id of Object.keys(firstSeen)) {
+        if (!schedules.some((s) => s.id === id)) {
+          delete firstSeen[id];
+          changed = true;
+        }
+      }
+      if (changed) await deps.storage.put(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, firstSeen);
     }
-    if (changed) await deps.storage.put(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, firstSeen);
   } catch {
     // A first-seen failure fails closed to "unseen": no finding can
     // be attributed, but the sweep still runs and heartbeats.

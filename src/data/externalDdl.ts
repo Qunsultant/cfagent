@@ -43,14 +43,16 @@ interface ParsedExternalDdl {
   recreateSeedStatements: string[];
   /**
    * Issue #7353 — statements of the Drizzle migrations after the
-   * 0001 seeds (version 3+: data-only restores such as
-   * 0002_restore_stock_market_screen.sql), each tagged with its
-   * migration version so the catalogue can map version → codes.
-   * Convention: post-0001 migrations are data-only. A future DDL
-   * migration re-opens this mapping (its statements are schema, not
-   * seed) — see D1_MIGRATION_CODES in d1Catalogue.ts.
+   * 0001 seeds (version 3+), each tagged with its migration version
+   * so the catalogue can map version → codes. Version 3
+   * (0002_restore_stock_market_screen.sql) is a data-only restore;
+   * version 4 (#7424) is a DDL migration — its CREATE TABLE
+   * statements are schema entries, not seed entries (see
+   * buildExternalD1CatalogueEntries and D1_MIGRATION_CODES in
+   * d1Catalogue.ts). The old "post-0001 migrations are data-only"
+   * convention ended with #7424.
    */
-  laterMigrationSeedStatements: Array<{ version: number; statement: string }>;
+  laterMigrationStatements: Array<{ version: number; statement: string }>;
   allSchemaStatements: string[];
   legacyByCode: Map<string, LegacyCompatRecord>;
   legacyRecords: LegacyCompatRecord[];
@@ -235,6 +237,30 @@ function getParsed(): ParsedExternalDdl {
     }
   }
 
+  // Issue #7424 — a later migration can be DDL (version 4 creates
+  // tables). Its CREATE TABLE / CREATE INDEX statements join the
+  // same maps, in idempotent form, so externalTableSql,
+  // externalIndexSql, and the reconciler cover tables a later
+  // migration creates — not only the 0000 initial schema.
+  for (const migration of GENERATED_SQL_MIGRATIONS.filter(
+    (m) => m.version > 2,
+  )) {
+    for (const raw of migration.statements) {
+      const stmt = ensureIfNotExists(raw.trim().replace(/;+$/, ""));
+      const info = classifyDdlStatement(stmt);
+      if (info.kind === "create_table" && info.name) {
+        tables.set(info.name, stmt);
+      } else if (info.kind === "create_index" && info.name) {
+        indexes.set(info.name, stmt);
+        if (info.targetTable) {
+          const list = tableIndexes.get(info.targetTable) ?? [];
+          list.push(stmt);
+          tableIndexes.set(info.targetTable, list);
+        }
+      }
+    }
+  }
+
   const doFrameworkIndexes = new Map<string, string>();
   for (const stmt of splitSqlBreakpoints(DO_FRAMEWORK_INDEXES_SQL).map(
     ensureIfNotExists,
@@ -263,10 +289,14 @@ function getParsed(): ParsedExternalDdl {
     recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL).map((s) =>
       s.trim().replace(/;+$/, ""),
     ),
-    // Issue #7353 — post-0001 migrations (version 3+) are data-only
-    // restores; their statements enter the catalogue as seed entries
-    // under their migration version (see buildExternalD1CatalogueEntries).
-    laterMigrationSeedStatements: GENERATED_SQL_MIGRATIONS.filter(
+    // Issue #7353 — post-0001 migrations (version 3+) enter the
+    // catalogue under their migration version (see
+    // buildExternalD1CatalogueEntries). Version 3 is a data-only
+    // restore; version 4 (#7424) is DDL — its CREATE TABLE
+    // statements are schema entries, and they also join the
+    // tables/indexes maps below so externalTableSql and the
+    // reconciler cover the tables a later migration creates.
+    laterMigrationStatements: GENERATED_SQL_MIGRATIONS.filter(
       (m) => m.version > 2,
     ).flatMap((m) =>
       m.statements.map((s) => ({
@@ -463,23 +493,53 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
     });
   });
   // Issue #7353 — post-0001 migration statements enter the catalogue
-  // as seed entries under their migration version
+  // under their migration version
   // (`seed.d1.<table>.v<version>_seed_<n>`), so the version → codes
   // map in d1Catalogue.ts assembles every Drizzle migration's SQL.
+  // Issue #7424 — a later migration can be DDL: its CREATE TABLE /
+  // CREATE INDEX statements are schema entries (same code shape as
+  // the 0000 entries, statement in idempotent form so the assembly
+  // pin in tests/schema_component_d1_catalogue.test.ts matches),
+  // and only its DML statements are seed entries. Any other DDL
+  // kind in a later migration (ALTER / DROP) falls into the seed
+  // branch and fails catalogue registration with the seed-verb
+  // error — fail-closed, never silently catalogued as a seed.
   const laterIdxByVersion = new Map<number, number>();
-  for (const { version, statement } of parsed.laterMigrationSeedStatements) {
+  for (const { version, statement } of parsed.laterMigrationStatements) {
     const info = classifyDdlStatement(statement);
-    const tbl = info.targetTable ?? "unknown";
-    const idx = (laterIdxByVersion.get(version) ?? 0) + 1;
-    laterIdxByVersion.set(version, idx);
-    entries.push({
-      code: `seed.d1.${tbl}.v${version}_seed_${idx}`,
-      plane: "d1",
-      table: tbl,
-      statement,
-      kind: "seed",
-      form: "literal",
-    });
+    if (info.kind === "create_table" && info.name) {
+      entries.push({
+        code: `schema.d1.${info.name}.create_table`,
+        plane: "d1",
+        table: info.name,
+        statement: ensureIfNotExists(statement),
+        kind: "schema",
+        form: "literal",
+      });
+    } else if (info.kind === "create_index" && info.name && info.targetTable) {
+      const action = info.unique ? "create_unique_index" : "create_index";
+      entries.push({
+        code: `schema.d1.${info.targetTable}.${action}_${info.name}`,
+        plane: "d1",
+        table: info.targetTable,
+        index: info.name,
+        statement: ensureIfNotExists(statement),
+        kind: "schema",
+        form: "literal",
+      });
+    } else {
+      const tbl = info.targetTable ?? "unknown";
+      const idx = (laterIdxByVersion.get(version) ?? 0) + 1;
+      laterIdxByVersion.set(version, idx);
+      entries.push({
+        code: `seed.d1.${tbl}.v${version}_seed_${idx}`,
+        plane: "d1",
+        table: tbl,
+        statement,
+        kind: "seed",
+        form: "literal",
+      });
+    }
   }
   return entries;
 }

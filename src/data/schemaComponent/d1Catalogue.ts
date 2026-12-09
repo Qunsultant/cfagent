@@ -11,33 +11,72 @@ import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry } from "./catalogueTypes";
 import {
   buildExternalD1CatalogueEntries,
+  classifyDdlStatement,
   externalIndexSql,
   externalTableSql,
 } from "../externalDdl";
+import { GENERATED_SQL_MIGRATIONS } from "../migrations";
 
 /** @deprecated Derived from `src/data/migrations/*.sql` (#7279). */
 export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
   buildExternalD1CatalogueEntries();
 
+/**
+ * Issue #7424 — the tables a later DDL migration creates, by
+ * version (version 4: `schedule_watchdog_first_seen`,
+ * `goal_firing_markers`). A table belongs to the migration that
+ * created it; schema codes carry no version, so the version → codes
+ * map below derives each later version's set from that migration's
+ * own CREATE TABLE statements.
+ */
+const LATER_DDL_TABLES_BY_VERSION = new Map<number, ReadonlySet<string>>(
+  GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).map((m) => [
+    m.version,
+    new Set(
+      m.statements
+        .map((s) => classifyDdlStatement(s))
+        .filter((info) => info.kind === "create_table" && info.name)
+        .map((info) => info.name as string),
+    ),
+  ]),
+);
+
+function schemaCodesForVersion(version: number): readonly string[] {
+  const tables = LATER_DDL_TABLES_BY_VERSION.get(version) ?? new Set<string>();
+  return D1_CATALOGUE_ENTRIES.filter(
+    (e) => e.kind === "schema" && tables.has(e.table),
+  ).map((e) => e.code);
+}
+
 /** @deprecated Derived from generated Drizzle migrations (#7279). */
 export const D1_MIGRATION_CODES: Record<number, readonly string[]> = {
-  1: D1_CATALOGUE_ENTRIES.filter((e) => e.kind === "schema").map((e) => e.code),
+  1: D1_CATALOGUE_ENTRIES.filter(
+    (e) =>
+      e.kind === "schema" &&
+      ![...LATER_DDL_TABLES_BY_VERSION.values()].some((tables) =>
+        tables.has(e.table),
+      ),
+  ).map((e) => e.code),
   2: D1_CATALOGUE_ENTRIES.filter(
     (e) => e.kind === "seed" && /\.seed_\d+$/.test(e.code),
   ).map((e) => e.code),
   // Issue #7353 — version 3: the post-0001 data-only restore
   // migration (0002_restore_stock_market_screen.sql). Its catalogue
   // codes carry the `.v3_seed_` infix (see
-  // buildExternalD1CatalogueEntries in externalDdl.ts). A future
-  // DDL migration re-opens this mapping — its statements are schema,
-  // not seed — and adds its version here.
+  // buildExternalD1CatalogueEntries in externalDdl.ts).
   3: D1_CATALOGUE_ENTRIES.filter(
     (e) => e.kind === "seed" && e.code.includes(".v3_seed_"),
   ).map((e) => e.code),
+  // Issue #7424 — version 4: the first later DDL migration
+  // (0003_same_exodus.sql creates the watchdog marker tables).
+  // Its statements are schema entries, so version 4 maps to the
+  // schema codes of the tables migration 4 creates, and version 1
+  // above excludes them.
+  4: schemaCodesForVersion(4),
 };
 
 /** @deprecated Derived from generated Drizzle migrations (#7279). */
-export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3];
+export const D1_MIGRATION_VERSIONS: readonly number[] = [1, 2, 3, 4];
 
 /** @deprecated Kept for recreate / diagnostic API compatibility. */
 export interface D1MigrationSqlShape {

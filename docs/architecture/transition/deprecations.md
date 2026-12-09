@@ -1153,3 +1153,16 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/api/v2/platformApp.ts`, `src/api/v2/routes/*.ts`, `generated/openapi/platformV2.ts`, `src/client/v2/apiClient.ts`, and `scripts/generate-openapi-types.mjs`.
 - Consumers at deprecation: Worker traffic enters `handleV2HttpRequest` -> `handleUnifiedDomainRoutes` first; legacy `src/security/openapiSpec.ts` stays solely for legacy `/openapi.json` catalog pin compatibility (`tests/openapi_spec.test.ts`, `tests/rest_catalog_generated_7056.test.ts`).
 - Deletion condition: Zero legacy catalog/pin dependencies plus an owner deletion decision and Policy Gate `(i)` amendment.
+
+
+## 2026-12-08 — #7424 moves the watchdog marker stores off DO storage onto D1
+
+- DO-backed paths deprecated in place:
+  - The first-seen map's DO key `SCHEDULE_WATCHDOG_FIRST_SEEN_KEY` (`src/services/scheduleWatchdog.ts`) as read/written through `ScheduledAgent.ctx.storage` (`src/agents/scheduled-agent.ts`, `runScheduleWatchdog`) and through `ScheduleWatchdogDeps.storage` (`src/agents/orchestrator/scheduleWatchdog.ts`, `watchdogMissedSchedules`).
+  - The goal-firing marker's DO key `goalFiring:<goalId>` (`goalFiringKey`, `src/services/goalFiringClaims.ts`) as read/written through `ScheduledAgent.ctx.storage` in `onCron` (claim + release).
+  - `ScheduleWatchdogDeps.storage` itself is now the deprecated DO-backed fallback; the sweep prefers the D1-backed `firstSeenStore` when present.
+- Date: 2026-12-08
+- Reason: Issue #7424 (sub-issue of #6861) moves the watchdog first-seen map + goal-firing markers to D1 tables `schedule_watchdog_first_seen` and `goal_firing_markers` (migration 0003) behind the `FirstSeenStore` / `GoalFiringMarkerStore` ports (`src/supra/supratik/core/goals.ts`, D1 factories `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1`). The orphaned DO keys become unreachable dead data; new D1 tables start empty (no-copy rule).
+- Replacement: `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1` over `createWatchdogMarkerDb(this.env.AGENT_DB)`; pin test `tests/supratik_watchdog_markers_d1_7424.test.ts`.
+- Consumers at deprecation: no production caller uses the `storage`-only path — the OrchestratorAgent stub (`src/agents/orchestrator.ts:2527`) forwards to `ScheduledAgent.watchdogMissedSchedules`, whose context now passes `firstSeenStore`. The `storage` fallback stays only for the legacy watchdog tests that pass a Map-backed `storage` double (`tests/schedule_watchdog_orchestrator_3788.test.ts`, `tests/scheduled_goals_watchdog_3788.test.ts`). `goalFiringKey` and `SCHEDULE_WATCHDOG_FIRST_SEEN_KEY` stay defined (deprecated in place), never deleted.
+- Deletion condition: Zero `storage`-only callers plus an owner deletion decision plus a gate amendment. (The DO keys themselves are never deleted while the DO exists; the ScheduledAgent DO is only the thin tick host.)
