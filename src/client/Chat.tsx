@@ -6,6 +6,7 @@ import { useAutoRefresh } from "./autoRefresh";
 import { useTenantProviders, labelForBroker, brokerUnavailableNotice, isBrokerId } from "./tenantProviders";
 import { BRAND } from "./branding";
 import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { McpApiExplorer } from "./McpApiExplorer";
 import { GoogleAdUnit } from "./GoogleAdUnit";
 import { TradeHub } from "./TradeHub";
@@ -595,7 +596,8 @@ export function Chat({ user }: { user: User }) {
     }
 
     try {
-      fetch("/api/market/quotes").catch(() => {});
+      // Fire-and-forget quotes warm-up: same unparameterised GET as before.
+      platformApiClient.GET("/api/market/quotes", {}).catch(() => {});
     } catch {}
 
     setTimeout(() => {

@@ -676,7 +676,17 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    sector?: string;
+                    search?: string;
+                    maxRsi?: string;
+                    minRsi?: string;
+                    maxPeRatio?: string;
+                    gainersOnly?: string;
+                    losersOnly?: string;
+                    universe?: string;
+                    async?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -812,6 +822,8 @@ export interface paths {
                     symbols?: string;
                     symbol?: string;
                     env?: string;
+                    httpProviderMode?: string;
+                    expiryMode?: string;
                 };
                 header?: never;
                 path?: never;
@@ -830,6 +842,9 @@ export interface paths {
                                 [key: string]: unknown;
                             }[];
                             source?: string;
+                            unavailable?: string[];
+                            dataUnavailable?: boolean;
+                            timestamp?: number;
                         } & {
                             [key: string]: unknown;
                         };
@@ -895,6 +910,8 @@ export interface paths {
                     symbols?: string;
                     symbol?: string;
                     env?: string;
+                    httpProviderMode?: string;
+                    expiryMode?: string;
                 };
                 header?: never;
                 path?: never;
@@ -913,6 +930,9 @@ export interface paths {
                                 [key: string]: unknown;
                             }[];
                             source?: string;
+                            unavailable?: string[];
+                            dataUnavailable?: boolean;
+                            timestamp?: number;
                         } & {
                             [key: string]: unknown;
                         };
@@ -978,6 +998,8 @@ export interface paths {
                     symbols?: string;
                     symbol?: string;
                     env?: string;
+                    httpProviderMode?: string;
+                    expiryMode?: string;
                 };
                 header?: never;
                 path?: never;
@@ -996,6 +1018,9 @@ export interface paths {
                                 [key: string]: unknown;
                             }[];
                             source?: string;
+                            unavailable?: string[];
+                            dataUnavailable?: boolean;
+                            timestamp?: number;
                         } & {
                             [key: string]: unknown;
                         };
@@ -1071,10 +1096,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            quotes?: {
-                                [key: string]: unknown;
-                            }[];
-                            source?: string;
+                            /** @enum {string} */
+                            source: "auto" | "alpaca" | "yahoo";
                         } & {
                             [key: string]: unknown;
                         };
@@ -1130,7 +1153,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description Quote provider source: auto | alpaca | yahoo. */
+                        source?: string;
                     };
                 };
             };
@@ -1142,10 +1166,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            quotes?: {
-                                [key: string]: unknown;
-                            }[];
-                            source?: string;
+                            /** @enum {string} */
+                            source: "auto" | "alpaca" | "yahoo";
                         } & {
                             [key: string]: unknown;
                         };
@@ -1205,7 +1227,11 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    q?: string;
+                    source?: string;
+                    limit?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1277,7 +1303,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    reportId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1290,7 +1318,22 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ReportsListResponse"];
+                        "application/json": {
+                            reports: ({
+                                reportId: string;
+                                runId: string;
+                                generationId?: string;
+                                title: string;
+                                source: string;
+                                summary: string;
+                                version?: number;
+                                updatedAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
                     };
                 };
                 /** @description Validation or request error */
@@ -1356,13 +1399,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Seed canonical operator reports response */
                 200: {
@@ -1371,6 +1408,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            error: string;
+                            reason: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -1429,7 +1469,11 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    kind?: string;
+                    gate?: string;
+                    q?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1443,6 +1487,25 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            gates: string[];
+                            entries: ({
+                                /** @enum {string} */
+                                kind: "watchlist" | "rejected";
+                                symbol: string;
+                                outlook: string;
+                                structure: string;
+                                thesis: string;
+                                reason: string;
+                                gate: string;
+                                triggerCondition: string;
+                                reportId: string;
+                                reportTitle: string;
+                                runCreatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -1497,26 +1560,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
          * Semantic search over reports
          * @description Semantic search over reports
          */
-        post: {
+        get: {
             parameters: {
-                query?: never;
+                query?: {
+                    q?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Semantic search over reports response */
                 200: {
@@ -1525,6 +1582,18 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            hits: ({
+                                reportId: string;
+                                rank: number;
+                                /** @enum {string} */
+                                via: "lexical" | "semantic" | "both";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            semantic: boolean;
+                            timestamp?: string;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -1564,6 +1633,8 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1590,7 +1661,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReplayRequest"];
+                };
+            };
             responses: {
                 /** @description Replay a stored screener report response */
                 200: {
@@ -1598,9 +1673,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["ReplayResponse"];
                     };
                 };
                 /** @description Validation or request error */
@@ -1659,7 +1732,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -1729,7 +1804,15 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    kind?: string;
+                    limit?: string;
+                    broker?: string;
+                    mode?: string;
+                    accountType?: string;
+                    accountId?: string;
+                    bindingScope?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1743,6 +1826,14 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            kind: string;
+                            runs: {
+                                [key: string]: unknown;
+                            }[];
+                            storeErrors?: unknown;
+                            timestamp: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -1803,7 +1894,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    runId?: string;
+                    id?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1817,6 +1911,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            detail: {
+                                catalogVersion: string;
+                                id: string;
+                                runId: string;
+                                kind: string;
+                                source: string;
+                                title: string;
+                                createdAt: string;
+                                status: string | null;
+                                resultCount: number | null;
+                                store: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -1890,9 +1999,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["PresetsListResponse"];
                     };
                 };
                 /** @description Validation or request error */
@@ -1942,7 +2049,19 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        /** @enum {string} */
+                        assetClass?: "stocks" | "options";
+                        /** @description Criteria validated by the run path's strict parsers. */
+                        criteria?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
             responses: {
                 /** @description Create a screener preset response */
                 200: {
@@ -1950,9 +2069,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["PresetCreateResponse"];
                     };
                 };
                 /** @description Validation or request error */
@@ -2014,7 +2131,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -2025,9 +2144,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["PresetDeleteResponse"];
                     };
                 };
                 /** @description Validation or request error */
@@ -2239,7 +2356,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description Broker whose venue the run uses; defaults when absent. */
+                        brokerId?: string;
+                        /** @description Run mode (live | paper); defaults when absent. */
+                        mode?: string;
                     };
                 };
             };
@@ -2251,6 +2371,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            engineJobId?: string;
+                            runId?: string;
+                            trigger?: string;
+                            stages?: unknown;
+                            storageMode?: string;
+                            cutoverMode?: string;
+                            success?: boolean;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2323,6 +2452,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            latest?: unknown;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2397,6 +2528,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            history: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2457,9 +2592,13 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    includeOutput?: string;
+                };
                 header?: never;
-                path?: never;
+                path: {
+                    runId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -2471,6 +2610,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            stages: ({
+                                stageId: string;
+                                status?: string;
+                                output?: unknown;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            workflowInstanceId?: string | null;
+                            runStartedAt?: string | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2535,13 +2684,17 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    runId: string;
+                    stageId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description Stage operation: status | run | rerun | stop | resume | cancel | replay. Defaults to status. */
+                        op?: string;
                     };
                 };
             };
@@ -2553,6 +2706,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            op?: string;
+                            runId?: string;
+                            stageId?: string;
+                            engineJobId?: string;
+                            storageMode?: string;
+                            ephemeralFallback?: boolean;
+                            ephemeralReason?: string;
+                            jobState?: string;
+                            engineRunId?: string | null;
+                            stage?: ({
+                                status?: string;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2625,6 +2793,57 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            config?: {
+                                marketCapMin: number;
+                                priceCap: number | null;
+                                universe: string;
+                                etfsIncluded: boolean;
+                                maxIdeas: number;
+                                quoteFreshnessSeconds: number;
+                                maxQuoteAgeSeconds: number;
+                                maxSpreadPct: number;
+                                minOptionVolume: number;
+                                minOpenInterest: number;
+                                minDte: number;
+                                nearExpiryMinDte: number;
+                                nearExpiryMaxDte: number;
+                                leapsExpiryMinDte: number;
+                                maxExpiriesPerBand: number;
+                                calibratedNearMaxDte: number;
+                                calibratedLeapsMaxDte: number;
+                                assignmentRiskDte: number;
+                                ownershipStrategiesAllowed: boolean;
+                                pmccEnabled: boolean;
+                                autoEmail: boolean;
+                                emailTo: string;
+                                riskFreeRate: number;
+                                dividendYield: number;
+                                feePerContract: number;
+                                slippagePerContract: number;
+                                maxCandidates: number;
+                                maxChainsPerRun: number;
+                                oodaMaxIterations: number;
+                                rulesVersion: string;
+                                stageModes: {
+                                    [key: string]: unknown;
+                                };
+                                rules: {
+                                    [key: string]: unknown;
+                                };
+                                stageTimeouts: {
+                                    [key: string]: unknown;
+                                };
+                                stageRetryBuckets: {
+                                    [key: string]: unknown;
+                                };
+                                settlementWaitMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            universes?: unknown;
+                            execution?: unknown;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2679,6 +2898,50 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        marketCapMin?: number;
+                        priceCap?: number | null;
+                        universe?: string;
+                        etfsIncluded?: boolean;
+                        maxIdeas?: number;
+                        quoteFreshnessSeconds?: number;
+                        maxQuoteAgeSeconds?: number;
+                        maxSpreadPct?: number;
+                        minOptionVolume?: number;
+                        minOpenInterest?: number;
+                        minDte?: number;
+                        nearExpiryMinDte?: number;
+                        nearExpiryMaxDte?: number;
+                        leapsExpiryMinDte?: number;
+                        maxExpiriesPerBand?: number;
+                        calibratedNearMaxDte?: number;
+                        calibratedLeapsMaxDte?: number;
+                        assignmentRiskDte?: number;
+                        ownershipStrategiesAllowed?: boolean;
+                        pmccEnabled?: boolean;
+                        autoEmail?: boolean;
+                        emailTo?: string;
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feePerContract?: number;
+                        slippagePerContract?: number;
+                        maxCandidates?: number;
+                        maxChainsPerRun?: number;
+                        oodaMaxIterations?: number;
+                        rulesVersion?: string;
+                        stageModes?: {
+                            [key: string]: unknown;
+                        };
+                        rules?: {
+                            [key: string]: unknown;
+                        };
+                        stageTimeouts?: {
+                            [key: string]: unknown;
+                        };
+                        stageRetryBuckets?: {
+                            [key: string]: unknown;
+                        };
+                        settlementWaitMs?: number | null;
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -2691,6 +2954,57 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            config?: {
+                                marketCapMin: number;
+                                priceCap: number | null;
+                                universe: string;
+                                etfsIncluded: boolean;
+                                maxIdeas: number;
+                                quoteFreshnessSeconds: number;
+                                maxQuoteAgeSeconds: number;
+                                maxSpreadPct: number;
+                                minOptionVolume: number;
+                                minOpenInterest: number;
+                                minDte: number;
+                                nearExpiryMinDte: number;
+                                nearExpiryMaxDte: number;
+                                leapsExpiryMinDte: number;
+                                maxExpiriesPerBand: number;
+                                calibratedNearMaxDte: number;
+                                calibratedLeapsMaxDte: number;
+                                assignmentRiskDte: number;
+                                ownershipStrategiesAllowed: boolean;
+                                pmccEnabled: boolean;
+                                autoEmail: boolean;
+                                emailTo: string;
+                                riskFreeRate: number;
+                                dividendYield: number;
+                                feePerContract: number;
+                                slippagePerContract: number;
+                                maxCandidates: number;
+                                maxChainsPerRun: number;
+                                oodaMaxIterations: number;
+                                rulesVersion: string;
+                                stageModes: {
+                                    [key: string]: unknown;
+                                };
+                                rules: {
+                                    [key: string]: unknown;
+                                };
+                                stageTimeouts: {
+                                    [key: string]: unknown;
+                                };
+                                stageRetryBuckets: {
+                                    [key: string]: unknown;
+                                };
+                                settlementWaitMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            universes?: unknown;
+                            execution?: unknown;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2759,7 +3073,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        runId?: string;
                     };
                 };
             };
@@ -2771,6 +3085,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            evaluation?: unknown;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2843,6 +3159,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            trackRecord?: {
+                                ideas?: {
+                                    [key: string]: unknown;
+                                }[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2917,6 +3242,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            calibration?: unknown;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -2977,7 +3305,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    key?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3051,7 +3381,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    key?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3125,7 +3457,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    key?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3206,13 +3540,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Populate D1 market graph entities response */
                 200: {
@@ -3221,6 +3549,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            nodes: number;
+                            edges: number;
+                            symbols: number;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -31511,6 +31844,101 @@ export interface components {
             /** @description Generated PDF download URL when the stored body carries one. */
             reportUrl?: string;
         };
+        ReplayResponse: {
+            replay: components["schemas"]["StockReplayEnvelope"] | components["schemas"]["ResearchReplayEnvelope"];
+        };
+        StockReplayEnvelope: {
+            /** @enum {string} */
+            kind: "replay";
+            /** @enum {string} */
+            reportKind: "stock-screen";
+            /** @example false */
+            charged: boolean;
+            /** @example false */
+            liveFetch: boolean;
+            originalRunId: string;
+            generationId: string;
+            /** Format: date-time */
+            replayedAt: string;
+            /**
+             * Format: date-time
+             * @description The original run's timestamp.
+             */
+            timestamp?: string;
+            universe?: string;
+            sector?: string;
+            provider?: string;
+            trigger?: string;
+            success?: boolean;
+            /** @description The run's criteria when recorded; null when not recorded (partial gap). */
+            criteria?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Pinned pattern reference (string legacy form or { patternId, version }). */
+            patternRef?: {
+                [key: string]: unknown;
+            };
+            /** @description Resolved preset reference (string legacy form or { presetId, resolvedAt }). */
+            presetRef?: {
+                [key: string]: unknown;
+            };
+            patternQualifications?: string[];
+            totalScanned: number;
+            matchedCount: number;
+            /** @description The full persisted scanned set. */
+            rows: components["schemas"]["StockRow"][];
+            standouts: components["schemas"]["StockStandout"][];
+            artifacts: components["schemas"]["ReplayArtifacts"];
+            partial: boolean;
+            partialReasons: string[];
+            provenance: components["schemas"]["ReplayProvenance"];
+        };
+        ReplayArtifacts: {
+            pdfKey?: string;
+            xlsxKey?: string;
+            csvKey?: string;
+            reportUrl?: string;
+        };
+        ReplayProvenance: {
+            originalRunId: string;
+            generationId: string;
+            /** @enum {string} */
+            source: "persisted canonical report";
+        };
+        ResearchReplayEnvelope: {
+            /** @enum {string} */
+            kind: "replay";
+            /** @enum {string} */
+            reportKind: "research";
+            /** @example false */
+            charged: boolean;
+            /** @example false */
+            liveFetch: boolean;
+            originalRunId: string;
+            generationId: string;
+            /** Format: date-time */
+            replayedAt: string;
+            /** @description The stored research report body, verbatim — never regenerated. */
+            body: {
+                [key: string]: unknown;
+            };
+            /** @example false */
+            partial: boolean;
+            /** @example [] */
+            partialReasons: string[];
+            provenance: components["schemas"]["ReplayProvenance"];
+        };
+        /** @description At least one lookup key is required; reportId wins over runId, runId over symbol. */
+        ReplayRequest: {
+            /** @description Exact canonical row id (owner-scoped). */
+            reportId?: string;
+            /** @description Stored run_id (owner-scoped). */
+            runId?: string;
+            /** @description Alias of runId. */
+            generationId?: string;
+            /** @description Newest stored research report for this symbol. */
+            symbol?: string;
+        };
         ReportDetailResponse: {
             id: string;
             runId: string;
@@ -31525,6 +31953,30 @@ export interface components {
             body?: {
                 [key: string]: unknown;
             };
+        };
+        PresetsListResponse: {
+            presets: components["schemas"]["ScreenerPreset"][];
+        };
+        ScreenerPreset: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            assetClass: "stocks" | "options";
+            /** @description Parser-normalized criteria (StockScreenerFilter for stocks). */
+            criteria: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PresetCreateResponse: {
+            preset: components["schemas"]["ScreenerPreset"];
+        };
+        PresetDeleteResponse: {
+            /** @example true */
+            deleted: boolean;
         };
         RegenerateReportResponse: {
             /** @description "generated" on success. */

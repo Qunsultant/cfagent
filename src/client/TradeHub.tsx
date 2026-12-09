@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { mapScreenErrorFromBody } from "./paidScreenSubmit";
 import { getDisplayUserDid } from "../agents/did";
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
@@ -950,12 +951,11 @@ export function TradeHub({
     const envToUse = override || activeEnv;
     setOauthLoading(true);
     try {
-      const resp = await fetch("/api/etrade/oauth/status", {
+      const { data, response } = await platformApiClient.GET("/api/etrade/oauth/status", {
         headers: { "x-environment": envToUse },
       });
-      if (resp.ok) {
-        const data = (await resp.json()) as any;
-        setOauthStatus(data);
+      if (response.ok) {
+        setOauthStatus(data as unknown as NonNullable<Parameters<typeof setOauthStatus>[0]>);
       }
     } catch {
       // Ignore
@@ -995,13 +995,13 @@ export function TradeHub({
       ? window.setTimeout(() => controller.abort(), 30000)
       : undefined;
     try {
-      const resp = await fetch("/api/etrade/oauth/start", {
+      const { data, error, response } = await platformApiClient.GET("/api/etrade/oauth/start", {
         headers: { "x-environment": envToUse },
         signal: controller?.signal,
       });
-      const data = (await resp.json()) as any;
-      if (resp.ok && data.authorizeUrl) {
-        setRequestTokenInfo(data);
+      const body = (response.ok ? data : error) as { code?: unknown; error?: unknown } | undefined;
+      if (response.ok && data?.authorizeUrl) {
+        setRequestTokenInfo(data as unknown as NonNullable<Parameters<typeof setRequestTokenInfo>[0]>);
         setShowPinModal(true);
         if (authTab) {
           authTab.location.href = data.authorizeUrl;
@@ -1014,8 +1014,8 @@ export function TradeHub({
         // catalog) rides the reclaimed tab's URL so the error is
         // visible where the user is looking, not only on the
         // original tab's banner.
-        reclaimFailedStartTab(authTab, outcomeCodeForStartFailure(data?.code));
-        setOauthMsg(data.error || codedMessage("FAILURE_ETRADE_OAUTH_START_FAILED"));
+        reclaimFailedStartTab(authTab, outcomeCodeForStartFailure(body?.code));
+        setOauthMsg((typeof body?.error === "string" && body.error) || codedMessage("FAILURE_ETRADE_OAUTH_START_FAILED"));
       }
     } catch (err: any) {
       reclaimFailedStartTab(authTab, "FAILURE_ETRADE_OAUTH_START_FAILED");
@@ -1037,17 +1037,16 @@ export function TradeHub({
     setOauthSubmitting(true);
     setOauthMsg("");
     try {
-      const resp = await fetch("/api/etrade/oauth/verifier", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-environment": activeEnv },
-        body: JSON.stringify({
+      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/verifier", {
+        headers: { "x-environment": activeEnv },
+        body: {
           verifier: oauthPin.trim(),
           requestToken: requestTokenInfo?.requestToken,
-          requestTokenSecret: (requestTokenInfo as any)?.requestTokenSecret,
-        }),
+          requestTokenSecret: (requestTokenInfo as unknown as { requestTokenSecret?: string } | null)?.requestTokenSecret,
+        },
       });
-      const data = (await resp.json()) as any;
-      if (resp.ok && data.success) {
+      const body = (response.ok ? data : error) as { success?: unknown; error?: unknown } | undefined;
+      if (response.ok && body?.success) {
         setShowPinModal(false);
         setOauthPin("");
         await fetchOAuthStatus(activeEnv);
@@ -1056,7 +1055,7 @@ export function TradeHub({
         await fetchSymbolQuote(orderSymbol);
         setOauthMsg("E*TRADE Account Connected! Access token active until midnight Eastern Time.");
       } else {
-        setOauthMsg(data.error || "Failed to exchange verification code with E*TRADE");
+        setOauthMsg((typeof body?.error === "string" && body.error) || "Failed to exchange verification code with E*TRADE");
       }
     } catch (err: any) {
       setOauthMsg(err.message || "Failed to submit verification code");
@@ -1069,16 +1068,15 @@ export function TradeHub({
     setOauthLoading(true);
     setOauthMsg("");
     try {
-      const resp = await fetch("/api/etrade/oauth/renew", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/renew", {
         headers: { "x-environment": activeEnv },
       });
-      const data = (await resp.json()) as any;
-      if (resp.ok && data.success) {
+      const body = (response.ok ? data : error) as { success?: unknown; error?: unknown } | undefined;
+      if (response.ok && body?.success) {
         await fetchOAuthStatus(activeEnv);
         setOauthMsg("Token renewed successfully for today!");
       } else {
-        setOauthMsg(data.error || "Failed to renew token. Please re-authenticate.");
+        setOauthMsg((typeof body?.error === "string" && body.error) || "Failed to renew token. Please re-authenticate.");
       }
     } catch (err: any) {
       setOauthMsg(err.message || "Failed to renew token");
@@ -1100,13 +1098,16 @@ export function TradeHub({
       // confirmed revoke. A failed revoke leaves the panel exactly
       // as the server reports it — no optimistic flip, no blind
       // refetch snap-back.
-      const resp = await fetch("/api/etrade/oauth/revoke", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/revoke", {
         headers: { "x-environment": activeEnv },
       });
-      const data = (await resp.json().catch(() => ({}))) as any;
-      if (!resp.ok || data.success !== true) {
-        setOauthMsg(data.error || data.message || "Failed to disconnect E*TRADE account. Your connection is unchanged.");
+      const body = (response.ok ? data : error) as { success?: unknown; error?: unknown; message?: unknown } | undefined;
+      if (!response.ok || body?.success !== true) {
+        setOauthMsg(
+          (typeof body?.error === "string" && body.error) ||
+            (typeof body?.message === "string" && body.message) ||
+            "Failed to disconnect E*TRADE account. Your connection is unchanged."
+        );
         return;
       }
       setOauthStatus({

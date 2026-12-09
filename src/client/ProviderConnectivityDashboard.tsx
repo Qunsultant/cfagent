@@ -30,7 +30,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePolling } from "./usePolling";
-import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Card, CardHeader, EmptyState, Notice, Spinner } from "./components/ui";
 import {
   fetchDataProviders,
@@ -104,9 +104,8 @@ export function ProviderConnectivityDashboard() {
       setLoading(false);
     }
     try {
-      const res = await fetch("/api/etrade/oauth/status");
-      const data = (await res.json().catch(() => null)) as ETradeStatus | null;
-      setEtradeStatus(res.ok && data ? data : null);
+      const { data, response } = await platformApiClient.GET("/api/etrade/oauth/status");
+      setEtradeStatus(response.ok && data ? (data as unknown as ETradeStatus) : null);
     } catch {
       setEtradeStatus(null);
     }

@@ -1,6 +1,6 @@
 import React from "react";
 import { Badge, Button, CardHeader, EmptyState, Notice, Spinner, Table } from "../../components/ui";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 
 /**
  * Issue #340: Track-record surface — published research ideas joined to
@@ -166,11 +166,10 @@ export function ResearchTrackRecord() {
   const load = React.useCallback(async () => {
     setState({ phase: "loading" });
     try {
-      const res = await apiFetch(`/api/research/track-record`);
-      if (!res.ok) throw new Error(`Failed to load (${res.status})`);
-      const data = (await res.json()) as any;
-      if (!data.trackRecord) throw new Error("Track record unavailable");
-      setState({ phase: "loaded", data: data.trackRecord as TrackRecordData });
+      const { data, response } = await platformApiClient.GET("/api/research/track-record");
+      if (!response.ok) throw new Error(`Failed to load (${response.status})`);
+      if (!data?.trackRecord) throw new Error("Track record unavailable");
+      setState({ phase: "loaded", data: data.trackRecord as unknown as TrackRecordData });
     } catch (err) {
       setState({
         phase: "error",

@@ -13,7 +13,7 @@
  * market context, not a portfolio modifier.
  */
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Card, CardHeader, EmptyState, Notice, Spinner, Table } from "./components/ui";
 import type { CalibrationDashboard as CalibrationData } from "../services/calibrationReport";
 
@@ -66,21 +66,18 @@ export function CalibrationDashboard({ userLogin }: { userLogin?: string }) {
 
   const load = useCallback(async () => {
     try {
-      const resp = await apiFetch("/api/research/track-record/calibration", {
+      const { data, error, response } = await platformApiClient.GET("/api/research/track-record/calibration", {
         headers: {
           "Content-Type": "application/json",
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
       });
-      if (!resp.ok) {
-        const body = (await resp.json().catch(() => null)) as {
-          error?: string;
-        } | null;
+      if (!response.ok) {
+        const body = error as { error?: string } | undefined;
         throw new Error(body?.error ?? "calibration API unavailable");
       }
-      const body = (await resp.json()) as { calibration?: CalibrationData };
-      if (!body.calibration) throw new Error("calibration API unavailable");
-      setCalibration(body.calibration);
+      if (!data?.calibration) throw new Error("calibration API unavailable");
+      setCalibration(data.calibration as CalibrationData);
       setLoadError(null);
     } catch (err) {
       setLoadError(

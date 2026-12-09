@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 import { Button, TextInput } from "../../components/ui";
 import { buildJson, downloadTextFile } from "../../runExport";
 import type { SearchTabProps, TabHealth } from "../searchTabTypes";
@@ -27,19 +27,18 @@ export function NlqSearchTab({ pendingQuery, onHealth, onSearch }: SearchTabProp
     setLoading(true);
     setError("");
     try {
-      const res = await apiFetch("/api/nlq", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed }),
+      const { data, error, response } = await platformApiClient.POST("/api/nlq", {
+        body: { query: trimmed },
       });
-      const data = (await res.json()) as any;
-      if (!res.ok) throw new Error(data.error || "NLQ search failed.");
-      setResult(data as NlqResult);
+      const body = response.ok ? data : error;
+      if (!response.ok) throw new Error((body as { error?: string } | undefined)?.error || "NLQ search failed.");
+      const result = body as NlqResult;
+      setResult(result);
       const ms = Date.now() - started;
       setLatencyMs(ms);
       const health: TabHealth = {
-        status: (data.count ?? 0) > 0 ? "ok" : "empty",
-        hits: data.count ?? 0,
+        status: (result.count ?? 0) > 0 ? "ok" : "empty",
+        hits: result.count ?? 0,
         latencyMs: ms,
       };
       onHealth?.(health);

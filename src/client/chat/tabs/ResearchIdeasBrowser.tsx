@@ -10,7 +10,7 @@ import {
   Table,
   TextInput,
 } from "../../components/ui";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 
 /**
  * Issue #341: Watchlist & rejected-ideas browser — the §8 outputs beyond
@@ -48,15 +48,18 @@ export function ResearchIdeasBrowser(props: {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams();
-      if (kind !== "all") params.set("kind", kind);
-      if (gate !== "all") params.set("gate", gate);
-      if (query.trim()) params.set("q", query.trim());
-      const res = await apiFetch(`/api/reports/research/browse?${params}`);
-      if (!res.ok) throw new Error(`Failed to load (${res.status})`);
-      const data = (await res.json()) as any;
-      setEntries(Array.isArray(data.entries) ? data.entries : []);
-      setGates(Array.isArray(data.gates) ? data.gates : []);
+      const { data, response } = await platformApiClient.GET("/api/reports/research/browse", {
+        params: {
+          query: {
+            ...(kind !== "all" ? { kind } : {}),
+            ...(gate !== "all" ? { gate } : {}),
+            ...(query.trim() ? { q: query.trim() } : {}),
+          },
+        },
+      });
+      if (!response.ok) throw new Error(`Failed to load (${response.status})`);
+      setEntries(Array.isArray(data?.entries) ? data.entries : []);
+      setGates(Array.isArray(data?.gates) ? data.gates : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load");
     } finally {

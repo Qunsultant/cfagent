@@ -28,7 +28,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
-import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Card } from "./components/ui/Card";
 import { Flex } from "./components/ui/Flex";
 import { Stack } from "./components/ui/Stack";
@@ -61,13 +61,10 @@ function headers(userLogin?: string): Record<string, string> {
   };
 }
 
-async function readError(response: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: unknown };
-    if (typeof body.error === "string" && body.error) return body.error;
-  } catch {
-    // Fall through to the status fallback below.
-  }
+/** Typed-client twin of readError: same mapping over the already-parsed error body. */
+function readTypedError(error: unknown, response: Response, fallback: string): string {
+  const body = (typeof error === "object" && error !== null ? error : null) as { error?: unknown } | null;
+  if (typeof body?.error === "string" && body.error) return body.error;
   return `${fallback} [HTTP ${response.status}]`;
 }
 
@@ -86,13 +83,12 @@ function toPreset(raw: Record<string, unknown>): ScreenerPreset {
 }
 
 export async function listPresets(userLogin?: string): Promise<ScreenerPreset[]> {
-  const response = await fetch("/api/screener/presets", { headers: headers(userLogin) });
-  if (!response.ok) throw new Error(await readError(response, "Failed to list presets."));
-  const body = (await response.json()) as { presets?: unknown };
-  if (!Array.isArray(body.presets)) return [];
-  return body.presets
-    .filter((p): p is Record<string, unknown> => p !== null && typeof p === "object")
-    .map(toPreset);
+  const { data, error, response } = await platformApiClient.GET("/api/screener/presets", {
+    headers: headers(userLogin),
+  });
+  if (!response.ok) throw new Error(readTypedError(error, response, "Failed to list presets."));
+  if (!Array.isArray(data?.presets)) return [];
+  return data.presets.map(toPreset);
 }
 
 export async function createPreset(
@@ -101,25 +97,28 @@ export async function createPreset(
   // the server validates them with the run path's own strict parsers.
   input: { name: string; assetClass: string; criteria: StockScreenerFilter | OptionScreenerFilter }
 ): Promise<ScreenerPreset> {
-  const response = await fetch("/api/screener/presets", {
-    method: "POST",
+  const { data, error, response } = await platformApiClient.POST("/api/screener/presets", {
     headers: headers(userLogin),
-    body: JSON.stringify(input),
+    // assetClass is narrowed to the spec enum here; the server still
+    // validates with the run path's own strict parsers. The criteria
+    // spread turns the filter interface into an object literal (the
+    // wire bytes are identical), which the spec's loose-object
+    // criteria accepts — interfaces carry no implicit index signature.
+    body: { name: input.name, assetClass: input.assetClass as "stocks" | "options", criteria: { ...input.criteria } },
   });
-  if (!response.ok) throw new Error(await readError(response, "Failed to save preset."));
-  const body = (await response.json()) as { preset?: Record<string, unknown> };
-  if (!body.preset || typeof body.preset !== "object") {
+  if (!response.ok) throw new Error(readTypedError(error, response, "Failed to save preset."));
+  if (!data?.preset || typeof data.preset !== "object") {
     throw new Error("Failed to save preset.");
   }
-  return toPreset(body.preset);
+  return toPreset(data.preset as Record<string, unknown>);
 }
 
 export async function deletePreset(userLogin: string | undefined, id: string): Promise<void> {
-  const response = await fetch(`/api/screener/presets/${encodeURIComponent(id)}`, {
-    method: "DELETE",
+  const { error, response } = await platformApiClient.DELETE("/api/screener/presets/{id}", {
+    params: { path: { id } },
     headers: headers(userLogin),
   });
-  if (!response.ok) throw new Error(await readError(response, "Failed to delete preset."));
+  if (!response.ok) throw new Error(readTypedError(error, response, "Failed to delete preset."));
 }
 
 export interface ScreenerPresetManagerProps<C> {

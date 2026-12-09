@@ -257,9 +257,10 @@ export function BrokerDynamicMenu({
   const [tapeWatchlists, setTapeWatchlists] = useState<ETradeWatchlist[]>([]);
   useEffect(() => {
     let cancelled = false;
-    apiFetch("/api/market/quotes/source")
-      .then((res) =>
-        res.ok ? (res.json() as Promise<{ source?: unknown }>) : Promise.reject(new Error("source read failed")),
+    platformApiClient
+      .GET("/api/market/quotes/source")
+      .then(({ data, response }) =>
+        response.ok ? data : Promise.reject(new Error("source read failed")),
       )
       .then((data) => {
         if (!cancelled && (data?.source === "alpaca" || data?.source === "yahoo")) {
@@ -282,14 +283,11 @@ export function BrokerDynamicMenu({
   const handleQuoteSourceChange = (next: "auto" | "alpaca" | "yahoo") => {
     const previous = quoteSource;
     setQuoteSource(next);
-    apiFetch("/api/market/quotes/source", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: next }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("source write failed");
-        return res.json() as Promise<{ source?: unknown }>;
+    platformApiClient
+      .POST("/api/market/quotes/source", { body: { source: next } })
+      .then(({ data, response }) => {
+        if (!response.ok) throw new Error("source write failed");
+        return data;
       })
       .then((data) => {
         if (data?.source === "auto" || data?.source === "alpaca" || data?.source === "yahoo") {

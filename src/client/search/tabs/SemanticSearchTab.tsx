@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 import { Button, TextInput } from "../../components/ui";
 import { buildJson, downloadTextFile } from "../../runExport";
 import type { SearchTabProps } from "../searchTabTypes";
@@ -38,19 +38,21 @@ export function SemanticSearchTab({ pendingQuery, onHealth, onSearch }: SearchTa
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ q: trimmed });
-      const res = await apiFetch(`/api/reports/semantic-search?${params}`);
-      const data = (await res.json()) as any;
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const found: HybridHit[] = data.hits || [];
+      const { data, response } = await platformApiClient.GET("/api/reports/semantic-search", {
+        params: { query: { q: trimmed } },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const found: HybridHit[] = data?.hits || [];
       setHits(found);
       setLastResult(data);
-      setSemantic(data.semantic === true);
+      setSemantic(data?.semantic === true);
       const ids = found.map((h) => h.reportId);
       if (ids.length > 0) {
-        const all = await apiFetch("/api/reports?limit=100").then((r) => r.json()) as any;
+        const { data: all } = await platformApiClient.GET("/api/reports", {
+          params: { query: { limit: "100" } },
+        });
         const byId: Record<string, string> = {};
-        for (const r of all.reports || []) byId[String(r.id)] = r.title || String(r.id);
+        for (const r of all?.reports || []) byId[String(r.id)] = r.title || String(r.id);
         setTitles(byId);
       } else {
         setTitles({});

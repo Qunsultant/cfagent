@@ -429,7 +429,11 @@ describe("ReportsPanel runs surface (S5)", () => {
   const panel = readFileSync(join(process.cwd(), "src/client/ReportsPanel.tsx"), "utf8");
 
   it("lists from /api/runs and no longer fetches the /api/reports list", () => {
-    expect(panel).toContain("/api/runs?kind=");
+    // #7390 slice 2: the panel calls /api/runs through the typed
+    // client now — the path is "/api/runs" with kind in params.query,
+    // not the literal "/api/runs?kind=" query string.
+    expect(panel).toContain('platformApiClient.GET("/api/runs"');
+    expect(panel).toContain("kind,");
     expect(panel).not.toContain("`/api/reports?${params}`");
   });
 

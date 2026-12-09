@@ -6,7 +6,7 @@
  * x-user-login header is set by server.ts from the verified session,
  * so callers pass no identity here.
  */
-
+import { platformApiClient } from "./v2/apiClient";
 export interface ReplayResponse {
   ok: boolean;
   replay?: {
@@ -34,16 +34,14 @@ export async function replayReport(args: {
   runId?: string;
   symbol?: string;
 }): Promise<ReplayResponse> {
-  const res = await fetch("/api/reports/replay", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(args),
-  });
-  const data = (await res.json().catch(() => ({}))) as { replay?: unknown; error?: string };
-  if (!res.ok) {
-    return { ok: false, error: data.error || `Replay failed (HTTP ${res.status}).` };
+  // Issue #7387: no CSRF header is attached — Hono's built-in csrf
+  // middleware (origin-based) is the one mechanism.
+  const { data, error, response } = await platformApiClient.POST("/api/reports/replay", { body: args });
+  const body = (response.ok ? data : error) as { replay?: unknown; error?: string } | undefined;
+  if (!response.ok) {
+    return { ok: false, error: body?.error || `Replay failed (HTTP ${response.status}).` };
   }
-  return { ok: true, replay: data.replay as ReplayResponse["replay"] };
+  return { ok: true, replay: body?.replay as unknown as ReplayResponse["replay"] };
 }
 
 /** One-line human summary for a replay envelope, for Notices. */

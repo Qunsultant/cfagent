@@ -19,11 +19,45 @@ import {
   handleTradingQuotesRoutes,
 } from "../../../server/routes/trading";
 import {
-  GenericDomainRecordSchema,
-  GenericDomainRequestSchema,
   MarketQuotesQuerySchema,
   MarketQuotesResponseSchema,
+  MarketScreenQuerySchema,
+  PassthroughResponseSchema,
+  PopulateMarketGraphResponseSchema,
+  PresetIdParamsSchema,
+  QuoteSourceBodySchema,
+  QuoteSourceResponseSchema,
+  ReportDownloadQuerySchema,
+  ReportIdParamsSchema,
+  ReportsListProjectionQuerySchema,
+  ReportsListProjectionResponseSchema,
+  ReportsQuerySchema,
+  ResearchBrowseQuerySchema,
+  ResearchBrowseResponseSchema,
+  ResearchCalibrationResponseSchema,
+  ResearchConfigSchema,
+  ResearchEvaluateBodySchema,
+  ResearchEvaluateResponseSchema,
+  ResearchHistoryResponseSchema,
+  ResearchLatestResponseSchema,
+  ResearchRunBodySchema,
+  ResearchRunResponseSchema,
+  ResearchRunStagesParamsSchema,
+  ResearchSettingsResponseSchema,
+  ResearchStageControlBodySchema,
+  ResearchStageControlParamsSchema,
+  ResearchStageControlResponseSchema,
+  ResearchStagesQuerySchema,
+  ResearchStagesResponseSchema,
+  ResearchTrackRecordResponseSchema,
   ROUTE_SCHEMAS,
+  RunDetailResponseSchema,
+  RunDetailsQuerySchema,
+  RunsListQuerySchema,
+  RunsListResponseSchema,
+  SeedCanonicalTombstoneResponseSchema,
+  SemanticSearchQuerySchema,
+  SemanticSearchResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -48,9 +82,10 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     path: string;
     summary: string;
     handler: DomainHandlerFn;
+    requestParams?: z.ZodTypeAny;
     requestQuery?: z.ZodTypeAny;
     requestBody?: z.ZodTypeAny;
-    responseSchema?: z.ZodTypeAny;
+    responseSchema: z.ZodTypeAny;
   }> = [
     {
       method: "post",
@@ -65,6 +100,7 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       path: "/api/market-data/screen",
       summary: "Run or read latest stock screener scan",
       handler: wrapBrokerScreener,
+      requestQuery: MarketScreenQuerySchema,
       responseSchema: ROUTE_SCHEMAS.StockScreenResponse as unknown as z.ZodTypeAny,
     },
     {
@@ -96,21 +132,22 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       path: "/api/market/quotes/source",
       summary: "Read configured quote provider source",
       handler: (req, env, url, path) => handleTradingQuotesRoutes(req, env, url, path),
-      responseSchema: MarketQuotesResponseSchema,
+      responseSchema: QuoteSourceResponseSchema,
     },
     {
       method: "post",
       path: "/api/market/quotes/source",
       summary: "Update configured quote provider source",
       handler: (req, env, url, path) => handleTradingQuotesRoutes(req, env, url, path),
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: MarketQuotesResponseSchema,
+      requestBody: QuoteSourceBodySchema,
+      responseSchema: QuoteSourceResponseSchema,
     },
     {
       method: "get",
       path: "/api/reports",
       summary: "List screener and research reports",
       handler: wrapWorkerReports,
+      requestQuery: ReportsQuerySchema,
       responseSchema: ROUTE_SCHEMAS.ReportsListResponse as unknown as z.ZodTypeAny,
     },
     {
@@ -118,44 +155,54 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       path: "/api/reports/list",
       summary: "List AgentDB projected reports",
       handler: (req, env, url, path) => handlePrivacyReportsRoutes(req, env, url, path),
-      responseSchema: ROUTE_SCHEMAS.ReportsListResponse as unknown as z.ZodTypeAny,
+      requestQuery: ReportsListProjectionQuerySchema,
+      responseSchema: ReportsListProjectionResponseSchema,
     },
+    // POST /api/reports/seed-canonical is a RETIRED 410 Gone tombstone
+    // (#6101 step 8). The handler reads no body, so no requestBody is
+    // declared — auth/admin gating still runs first (401), then 410.
     {
       method: "post",
       path: "/api/reports/seed-canonical",
       summary: "Seed canonical operator reports",
       handler: (req, env, url, path) => handlePrivacyReportsRoutes(req, env, url, path),
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: SeedCanonicalTombstoneResponseSchema,
     },
     {
       method: "get",
       path: "/api/reports/research/browse",
       summary: "Browse stored research reports",
       handler: wrapWorkerReports,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: ResearchBrowseQuerySchema,
+      responseSchema: ResearchBrowseResponseSchema,
     },
+    // POST /api/reports/semantic-search was a dead declaration: the
+    // handler serves GET only and no POST semantic-search handler
+    // exists anywhere in src/server; both UI callers GET it. The route
+    // is corrected to GET here — a spec correction, not a behavior
+    // change (POST was never served).
     {
-      method: "post",
+      method: "get",
       path: "/api/reports/semantic-search",
       summary: "Semantic search over reports",
       handler: wrapWorkerReports,
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: SemanticSearchQuerySchema,
+      responseSchema: SemanticSearchResponseSchema,
     },
     {
       method: "post",
       path: "/api/reports/replay",
       summary: "Replay a stored screener report",
       handler: wrapWorkerReports,
-      requestBody: ROUTE_SCHEMAS.ReportReplayRequest as unknown as z.ZodTypeAny,
-      responseSchema: ROUTE_SCHEMAS.ReportReplayResponse as unknown as z.ZodTypeAny,
+      requestBody: ROUTE_SCHEMAS.ReplayRequest as unknown as z.ZodTypeAny,
+      responseSchema: ROUTE_SCHEMAS.ReplayResponse as unknown as z.ZodTypeAny,
     },
     {
       method: "get",
       path: "/api/reports/{id}",
       summary: "Read report by ID",
       handler: wrapWorkerReports,
+      requestParams: ReportIdParamsSchema,
       responseSchema: ROUTE_SCHEMAS.ReportDetailResponse as unknown as z.ZodTypeAny,
     },
     {
@@ -163,36 +210,44 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       path: "/api/runs",
       summary: "List screener runs",
       handler: wrapWorkerReports,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: RunsListQuerySchema,
+      responseSchema: RunsListResponseSchema,
     },
     {
       method: "get",
       path: "/api/runs/details",
       summary: "Read screener run details",
       handler: wrapWorkerReports,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: RunDetailsQuerySchema,
+      responseSchema: RunDetailResponseSchema,
     },
     {
       method: "get",
       path: "/api/screener/presets",
       summary: "List saved screener presets",
       handler: wrapBrokerScreener,
-      responseSchema: ROUTE_SCHEMAS.ScreenerPresetsListResponse as unknown as z.ZodTypeAny,
+      responseSchema: ROUTE_SCHEMAS.PresetsListResponse as unknown as z.ZodTypeAny,
     },
+    // PresetCreateRequest is used with all fields optional (#7388
+    // slice 1 auth-first rule): the preset handler authenticates
+    // first (401) and enforces name/assetClass/criteria presence with
+    // its own 400s. A required route field would newly 400 an
+    // unauthenticated call.
     {
       method: "post",
       path: "/api/screener/presets",
       summary: "Create a screener preset",
       handler: wrapBrokerScreener,
-      requestBody: ROUTE_SCHEMAS.ScreenerPresetCreateRequest as unknown as z.ZodTypeAny,
-      responseSchema: ROUTE_SCHEMAS.ScreenerPresetItemResponse as unknown as z.ZodTypeAny,
+      requestBody: (ROUTE_SCHEMAS.PresetCreateRequest as unknown as { partial: () => z.ZodTypeAny }).partial(),
+      responseSchema: ROUTE_SCHEMAS.PresetCreateResponse as unknown as z.ZodTypeAny,
     },
     {
       method: "delete",
       path: "/api/screener/presets/{id}",
       summary: "Delete a screener preset",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      requestParams: PresetIdParamsSchema,
+      responseSchema: ROUTE_SCHEMAS.PresetDeleteResponse as unknown as z.ZodTypeAny,
     },
     {
       method: "post",
@@ -201,120 +256,147 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       handler: wrapBrokerScreener,
       responseSchema: ROUTE_SCHEMAS.RegenerateReportResponse as unknown as z.ZodTypeAny,
     },
+    // GET /api/research is a dead route: no handler branch serves it
+    // anywhere in src/server, so it answers 404. It declares the
+    // passthrough response (slice-1 pattern — no GenericDomain
+    // fallback remains in this file) and is documented as a
+    // passthrough in the #7388 pin test — the route stays declared so
+    // the spec keeps the path, and the dead route itself is a later
+    // slice's decision, not this slice's deletion.
     {
       method: "get",
       path: "/api/research",
       summary: "List research history",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: PassthroughResponseSchema,
     },
     {
       method: "post",
       path: "/api/research/run",
       summary: "Trigger an OODA nightly research run",
       handler: wrapBrokerScreener,
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      requestBody: ResearchRunBodySchema,
+      responseSchema: ResearchRunResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/latest",
       summary: "Read latest OODA research run",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: ResearchLatestResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/history",
       summary: "List OODA research run history",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: ResearchHistoryResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/runs/{runId}/stages",
       summary: "Read OODA research run pipeline stages",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      requestParams: ResearchRunStagesParamsSchema,
+      requestQuery: ResearchStagesQuerySchema,
+      responseSchema: ResearchStagesResponseSchema,
     },
     {
       method: "post",
       path: "/api/research/runs/{runId}/stages/{stageId}",
       summary: "Control a single OODA research stage",
       handler: wrapBrokerScreener,
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      requestParams: ResearchStageControlParamsSchema,
+      requestBody: ResearchStageControlBodySchema,
+      responseSchema: ResearchStageControlResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/settings",
       summary: "Read canonical OODA research settings",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: ResearchSettingsResponseSchema,
     },
+    // ResearchConfigSchema is used with all fields optional (#7388
+    // slice 1 auth-first rule): the settings handler authenticates
+    // first (401) and 400s an unknown universe with its own message.
+    // A required route field would newly 400 an unauthenticated call.
     {
       method: "post",
       path: "/api/research/settings",
       summary: "Update canonical OODA research settings",
       handler: wrapBrokerScreener,
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      requestBody: ResearchConfigSchema.partial(),
+      responseSchema: ResearchSettingsResponseSchema,
     },
+    // ResearchEvaluateBodySchema is used with runId optional (#7388
+    // slice 1 auth-first rule): the handler 400s "runId is required"
+    // with its own message after authenticating (401).
     {
       method: "post",
       path: "/api/research/evaluate",
       summary: "Evaluate OODA research candidates and outcomes",
       handler: wrapBrokerScreener,
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      requestBody: ResearchEvaluateBodySchema.partial(),
+      responseSchema: ResearchEvaluateResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/track-record",
       summary: "Read OODA research track record",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: ResearchTrackRecordResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/track-record/calibration",
       summary: "Read OODA research calibration metrics",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: ResearchCalibrationResponseSchema,
     },
+    // The three research report downloads answer binary (PDF, XLSX,
+    // CSV), not JSON, so no JSON responseSchema can describe them.
+    // The `key` query param is documented; the response declares the
+    // passthrough (slice-1 pattern) and is a documented passthrough
+    // in the #7388 pin test.
     {
       method: "get",
       path: "/api/research/report.pdf",
       summary: "Download OODA research PDF report",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: ReportDownloadQuerySchema,
+      responseSchema: PassthroughResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/report.xlsx",
       summary: "Download OODA research XLSX report",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: ReportDownloadQuerySchema,
+      responseSchema: PassthroughResponseSchema,
     },
     {
       method: "get",
       path: "/api/research/report.csv",
       summary: "Download OODA research CSV report",
       handler: wrapBrokerScreener,
-      responseSchema: GenericDomainRecordSchema,
+      requestQuery: ReportDownloadQuerySchema,
+      responseSchema: PassthroughResponseSchema,
     },
+    // POST /api/retrieval/populate-market-graph reads no body, so no
+    // requestBody is declared — platform-admin gating runs first
+    // (401 unauthenticated, 403 non-admin), then population runs.
     {
       method: "post",
       path: "/api/retrieval/populate-market-graph",
       summary: "Populate D1 market graph entities",
       handler: (req, env, url, path) => handlePlatformRetrievalRoutes(req, env, url, path),
-      requestBody: GenericDomainRequestSchema,
-      responseSchema: GenericDomainRecordSchema,
+      responseSchema: PopulateMarketGraphResponseSchema,
     },
   ];
 
   for (const r of routes) {
-    registerBridgedDomainRoute(app, { ...r, tag: TAG, responseSchema: r.responseSchema ?? GenericDomainRecordSchema });
+    registerBridgedDomainRoute(app, { ...r, tag: TAG });
   }
 }
 

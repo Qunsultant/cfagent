@@ -20,7 +20,7 @@
  */
 
 import { useState } from "react";
-import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Button, Notice } from "./components/ui";
 
 export interface RegeneratePdfButtonProps {
@@ -36,25 +36,24 @@ export function RegeneratePdfButton({ onRegenerated }: RegeneratePdfButtonProps)
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/screener/report/regenerate", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/screener/report/regenerate", {
         headers: { Accept: "application/json" },
       });
-      const data = (await res.json().catch(() => null)) as {
-        pdfStatus?: unknown;
-        pdfError?: unknown;
-        error?: unknown;
-      } | null;
-      if (res.status === 404) {
+      if (response.status === 404) {
         setError("No stored run to regenerate.");
         return;
       }
-      if (!res.ok || data?.pdfStatus !== "generated") {
+      const body = (response.ok ? data : error) as {
+        pdfStatus?: unknown;
+        pdfError?: unknown;
+        error?: unknown;
+      } | undefined;
+      if (!response.ok || body?.pdfStatus !== "generated") {
         setError(
-          typeof data?.pdfError === "string" && data.pdfError
-            ? data.pdfError
-            : typeof data?.error === "string" && data.error
-              ? data.error
+          typeof body?.pdfError === "string" && body.pdfError
+            ? body.pdfError
+            : typeof body?.error === "string" && body.error
+              ? body.error
               : "Regeneration failed. The PDF was not generated."
         );
         return;

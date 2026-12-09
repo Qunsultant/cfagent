@@ -1174,6 +1174,17 @@ function measure(): Map<string, number> {
  * last recorded 1604/12846 (#7221) is stale by 10 rows / 31 lines of
  * un-noted drift since, the same class the #6528 note records.)
  * Totals move 1614/12877 -> 1615/12903.
+ * Baseline update (#7388 slice 2, 2026-12-09): the market-data (feeds)
+ * slice adds strict per-field schemas for the quote-source routes, and
+ * the schemas name the providers the handler itself returns/accepts —
+ * the response enum and the body describe carry auto/alpaca/yahoo,
+ * dispositioned INTEGRATION (neutralizing them would falsify the
+ * contract). One comment mention was reworded to "the three valid
+ * sources" instead of adding a third mention per term. 2 new rows
+ * (domainSchemas.ts/alpaca 2, domainSchemas.ts/yahoo 2). (The header's
+ * last recorded 1615/12903 (#7388 slice 1) is stale by 1 row / 6 lines
+ * of un-noted drift since, the same class the #6528 note records.)
+ * Totals move 1616/12909 -> 1618/12913.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -3337,6 +3348,12 @@ const BASELINE: Array<[string, string, number]> = [
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
   ["src/api/v2/domainSchemas.ts", "etrade", 14],
+  // #7388 slice 2 INTEGRATION: the quote-source schemas name the
+  // providers the handler itself returns/accepts (auto/alpaca/yahoo);
+  // the response enum and the body describe carry the values, and
+  // neutralizing them would falsify the contract.
+  ["src/api/v2/domainSchemas.ts", "alpaca", 2],
+  ["src/api/v2/domainSchemas.ts", "yahoo", 2],
   // #7353 INTEGRATION: the restored Stock Market Screen schedule row
   // re-creates the DO-era definition (Alpaca paper) through the
   // migration path that owns seeded schedules; the snapshot is the
