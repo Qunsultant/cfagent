@@ -19,6 +19,8 @@ import {
 } from "../../services/scheduleControls";
 import type { Env } from "../../types";
 import type { AgentScheduleLoopSettings } from "../../services/agentScheduleLoopSettings";
+import type { AgentScheduleLoopSettingsResolution } from "../../services/agentScheduleLoopSettings";
+import { createGoalScheduleService } from "../../services/goalScheduleService";
 import { getScheduledAgentDoor } from "./meshDoors";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../../server/routes/handlers/schedules";
@@ -42,10 +44,13 @@ export interface AgentScheduleExecutorInput {
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the host's goal adapter
    * and pipeline-status reader, when the caller supplies them
-   * (ScheduledAgent: direct local calls). Absent → the door-based
-   * defaults below (orchestrator: the goal ops already ride the
-   * door to ScheduledAgent). The builder is host-neutral; only
-   * these two inputs differ between hosts.
+   * (ScheduledAgent: direct local calls). Absent → the D1-service
+   * default below (issue #7320 slice 2: goal CRUD rides the
+   * Worker-side goal service over D1, never the ScheduledAgent
+   * door — no schedules operation routes through the DO stub; only
+   * `trigger` still rides the door, because firing is the alarm
+   * entrypoint that stays on the DO). The builder is host-neutral;
+   * only these two inputs differ between hosts.
    */
   goals?: AgentGoalScheduleAdapter;
   getPipelineJobStatus?: (jobId: string) => Promise<JobStatusView>;
@@ -75,11 +80,22 @@ export function createOrchestratorAgentScheduleExecutorDeps(
   };
   const scheduledAgent = () => getScheduledAgentDoor(context.env);
 
-  // Issue #3121 (SupraTik phase 1, item 7) — the goal ops ride the
-  // caller's adapter when supplied (ScheduledAgent: direct local
-  // calls, no door hop); otherwise the door-based adapter below.
+  // Issue #7320 slice 2 — goal CRUD rides the Worker-side goal
+  // service over D1 (`createGoalScheduleService`, the same service
+  // the routes and the `list_scheduled_goals` MCP tool call), never
+  // the ScheduledAgent door: no schedules operation routes through
+  // the DO stub. Only `trigger` still rides the door — firing is
+  // the alarm entrypoint that stays on the DO (no Worker-side
+  // firing path exists; the Worker trigger route fails closed with
+  // the #7007 named host error). The gate is resolved per add
+  // through the caller's settings resolver, the same resolution the
+  // agent passes to the service; a caller with no resolver gets
+  // the service's fail-closed refusal for agentic-loop creates.
+  // The input mapping is verbatim the door adapter's (the service's
+  // `AddGoalInput` is the agent's `addGoal` shape).
+  const goalService = () => createGoalScheduleService({ env: context.env });
   const goals: AgentGoalScheduleAdapter = context.goals ?? {
-    list: async () => (await scheduledAgent().listGoals()) as unknown as Array<Record<string, unknown>>,
+    list: async () => (await goalService().listGoals()) as unknown as Array<Record<string, unknown>>,
     add: async (goal, actor) => {
       if (
         typeof goal.id !== "string" ||
@@ -90,7 +106,16 @@ export function createOrchestratorAgentScheduleExecutorDeps(
       ) {
         throw new Error("Goal schedules require id, name, cron, operation, and budgetCents.");
       }
-      return (await scheduledAgent().addGoal({
+      let agenticLoopGate: AgentScheduleLoopSettingsResolution | null | undefined;
+      if (context.resolveAgentScheduleLoopSettings) {
+        const settings = await context.resolveAgentScheduleLoopSettings(actor ?? "");
+        agenticLoopGate = settings === null ? null : { settings, issues: [] };
+      }
+      const service =
+        agenticLoopGate === undefined
+          ? goalService()
+          : createGoalScheduleService({ env: context.env, agenticLoopGate });
+      return (await service.addGoal({
         id: goal.id,
         name: goal.name,
         cron: goal.cron,
@@ -106,9 +131,9 @@ export function createOrchestratorAgentScheduleExecutorDeps(
         ...(actor ? { actor } : {}),
       })) as unknown as Record<string, unknown>;
     },
-    remove: (id, actor) => scheduledAgent().removeGoal(id, actor),
+    remove: (id, actor) => goalService().removeGoal(id, actor),
     setEnabled: (id, enabled, actor) =>
-      scheduledAgent().setGoalEnabled(id, enabled, actor),
+      goalService().setGoalEnabled(id, enabled, actor),
     trigger: (id, actor) =>
       scheduledAgent().triggerGoal(id, context.env, actor),
   };

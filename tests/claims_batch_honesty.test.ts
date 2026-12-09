@@ -466,7 +466,7 @@ describe("F15 — ScheduledOptionsManager claims", () => {
     await renderManager();
     await waitForText("Autonomous Options Screening");
 
-    await click(buttonByText(container, "Run Now"));
+    await click(buttonByText(container, "Trigger Now"));
     await waitForText("Live Screening Execution Completed");
 
     // #2329: the per-channel result pills are Badge primitives now; the

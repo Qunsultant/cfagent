@@ -146,7 +146,10 @@ describe("4389-P05 the status filters are configuration", () => {
   });
 
   it("the panel composes the status filter with the kind filter", () => {
-    expect(panel).toContain("statusFilter === \"paused\" ? Boolean(s.paused) : !s.paused");
+    // Issue #7320 S2: the list hides empty kinds, so the panel reads the
+    // effective filter (status + hidden-kind composition), not the raw
+    // status filter.
+    expect(panel).toContain("effectiveStatusFilter === \"paused\" ? Boolean(s.paused) : !s.paused");
     expect(panel).toContain("Filter schedules by status");
   });
 });

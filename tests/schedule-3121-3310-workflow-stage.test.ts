@@ -426,7 +426,9 @@ import {
   type WorkflowStageRegistry,
 } from "../src/services/workflowStageSchedule";
 import {
+  decidePendingScheduleApproval,
   executeAgentScheduleAction,
+  recordPendingScheduleApproval,
   type AgentWorkflowStageScheduleAdapter,
   type PendingScheduleApproval,
 } from "../src/services/agentScheduleCapability";
@@ -513,8 +515,24 @@ describe("3310-E executor: workflow-stage actions through the stages adapter", (
         },
         pendingApprovals: {
           load: async () => pending,
-          save: async (list: PendingScheduleApproval[]) => {
-            pending = list;
+          insert: async (entry: PendingScheduleApproval) => {
+            pending = recordPendingScheduleApproval(pending, entry);
+          },
+          decide: async (
+            id: string,
+            decision: "approved" | "rejected",
+            decidedBy: string,
+            decidedAt: string,
+          ) => {
+            const decided = decidePendingScheduleApproval(
+              pending,
+              id,
+              decision,
+              decidedBy,
+              decidedAt,
+            );
+            pending = decided;
+            return decided.find((item) => item.id === id)!;
           },
         },
         stores: { stages: h.adapter },
@@ -923,7 +941,7 @@ describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
       "../src/data/migrationRunner"
     );
     const { externalTableSql } = await import("../src/data/externalDdl");
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4]);
     expect(externalTableSql("job_pipeline_instances")).toContain(
       "run_schedule_id",
     );

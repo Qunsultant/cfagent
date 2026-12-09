@@ -109,7 +109,7 @@ describe("free-run counter: month key (#3305)", () => {
 
 describe("free-run counter: externalized seed rows (#3315)", () => {
   it("registers generated Drizzle migrations", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4]);
   });
 
   it("seeds every family with INSERT OR IGNORE (operator edits survive)", () => {

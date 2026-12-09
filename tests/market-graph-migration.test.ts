@@ -84,7 +84,7 @@ describe("migration 0005 (#1740)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(3); // Issue #7353 — version 3 (0002 restore) is recorded too.
+    expect(rows).toHaveLength(4); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
     for (const table of ["agent_market_nodes", "agent_market_edges"]) {
       const found = mock.sqlite
         .prepare(

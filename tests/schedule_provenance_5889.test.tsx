@@ -154,6 +154,29 @@ function buttonOrNull(scope: ParentNode, text: string): HTMLButtonElement | null
   );
 }
 
+/** A button inside one PillGroup, by the group's aria-label — the filter
+ * groups share bare-noun labels (#7320 S2: the label is the noun, never
+ * a count), so "System" in the kind group and "System" in the source
+ * group are different buttons. */
+function buttonInGroup(groupLabel: string, text: string): HTMLButtonElement {
+  const group = document.querySelector(`[aria-label="${groupLabel}"]`);
+  if (!group) throw new Error(`group "${groupLabel}" not found`);
+  const btn = [...group.querySelectorAll("button")].find((b) =>
+    (b.textContent ?? "").includes(text),
+  );
+  if (!btn) throw new Error(`button "${text}" not found in group "${groupLabel}"`);
+  return btn as HTMLButtonElement;
+}
+
+function buttonOrNullInGroup(groupLabel: string, text: string): HTMLButtonElement | null {
+  const group = document.querySelector(`[aria-label="${groupLabel}"]`);
+  if (!group) return null;
+  return (
+    ([...group.querySelectorAll("button")].find((b) => (b.textContent ?? "").includes(text)) as HTMLButtonElement | undefined) ??
+    null
+  );
+}
+
 /** The visible row ids in the generic table, in render order. */
 function visibleRowIds(): string[] {
   return [...document.querySelectorAll("table tbody tr")].map((tr) =>
@@ -216,15 +239,20 @@ describe("5889 Source column", () => {
 });
 
 describe("5889 source view buttons", () => {
+  // Issue #7320 S2 — one filter pattern: every filter label is the
+  // noun, never a count, and an empty kind hides (no "(0)" button is
+  // ever rendered). The assertions below read the bare labels and
+  // scope each click to its PillGroup, because "System" is both a
+  // kind tab and a source button.
   it("the Source buttons filter the list to one source at a time", async () => {
     await renderPanel([systemItem, declaredItem, workflowItem, userItem]);
-    expect(buttonOrNull(document, "System (1)")).toBeTruthy();
-    expect(buttonOrNull(document, "Declared task (1)")).toBeTruthy();
-    expect(buttonOrNull(document, "Workflow (1)")).toBeTruthy();
-    expect(buttonOrNull(document, "User-created (1)")).toBeTruthy();
-    await click(buttonIn(document, "System (1)"));
+    expect(buttonOrNullInGroup("Filter schedules by source", "System")).toBeTruthy();
+    expect(buttonOrNullInGroup("Filter schedules by source", "Declared task")).toBeTruthy();
+    expect(buttonOrNullInGroup("Filter schedules by source", "Workflow")).toBeTruthy();
+    expect(buttonOrNullInGroup("Filter schedules by source", "User-created")).toBeTruthy();
+    await click(buttonInGroup("Filter schedules by source", "System"));
     expect(visibleRowIds()).toEqual(["token-renewal"]);
-    await click(buttonIn(document, "Declared task (1)"));
+    await click(buttonInGroup("Filter schedules by source", "Declared task"));
     expect(visibleRowIds()).toEqual(["alarm-declared-1"]);
   });
 
@@ -232,21 +260,26 @@ describe("5889 source view buttons", () => {
     await renderPanel([systemItem, declaredItem, workflowItem, userItem]);
     // Three of the four rows are cron-timed; the declared task is a
     // one-off scheduled alarm, so it drops out of the Cron view.
-    await click(buttonIn(document, "Cron (3)"));
+    await click(buttonInGroup("Filter schedules by source", "Cron"));
     expect(visibleRowIds()).toEqual(["token-renewal", "alarm-1", "screen-1"]);
   });
 
   it("an empty source view states it instead of showing a bare table", async () => {
-    await renderPanel([systemItem, userItem]);
-    await click(buttonIn(document, "Declared task (0)"));
+    await renderPanel([systemItem, declaredItem, workflowItem, userItem]);
+    // An empty source has no button to click (empty kinds hide), so the
+    // empty state is reached by composing a source with a kind that
+    // excludes it: the Stocks rows are user-created, the System rows
+    // are not.
+    await click(buttonInGroup("Filter schedules by group", "Stocks"));
+    await click(buttonInGroup("Filter schedules by source", "System"));
     expect(visibleRowIds()).toEqual([]);
-    expect(document.body.textContent).toContain("No Declared task schedules");
+    expect(document.body.textContent).toContain("No Stocks · System schedules.");
   });
 
   it("the source filter composes with the kind filter", async () => {
     await renderPanel([systemItem, declaredItem, workflowItem, userItem]);
-    await click(buttonIn(document, "System (2)"));
-    await click(buttonIn(document, "System (1)"));
+    await click(buttonInGroup("Filter schedules by group", "System"));
+    await click(buttonInGroup("Filter schedules by source", "System"));
     expect(visibleRowIds()).toEqual(["token-renewal"]);
   });
 });
@@ -254,11 +287,12 @@ describe("5889 source view buttons", () => {
 describe("5889 per-agent and per-workflow views", () => {
   it("the Agent buttons appear only for agents the rows name, and filter to them", async () => {
     await renderPanel([systemItem, declaredItem, workflowItem, userItem]);
-    expect(buttonOrNull(document, "OrchestratorAgent (1)")).toBeTruthy();
-    expect(buttonOrNull(document, "schedules-api (1)")).toBeTruthy();
+    // #7320 S2 — bare-noun labels, never counts.
+    expect(buttonOrNull(document, "OrchestratorAgent")).toBeTruthy();
+    expect(buttonOrNull(document, "schedules-api")).toBeTruthy();
     // No TickerAgent row is loaded, so no TickerAgent button is invented.
     expect(buttonOrNull(document, "TickerAgent")).toBeNull();
-    await click(buttonIn(document, "OrchestratorAgent (1)"));
+    await click(buttonIn(document, "OrchestratorAgent"));
     expect(visibleRowIds()).toEqual(["alarm-declared-1"]);
   });
 
@@ -269,8 +303,9 @@ describe("5889 per-agent and per-workflow views", () => {
 
   it("the Workflow buttons appear only for workflows the rows name, and filter to them", async () => {
     await renderPanel([systemItem, declaredItem, workflowItem, userItem]);
-    expect(buttonOrNull(document, "two-child (1)")).toBeTruthy();
-    await click(buttonIn(document, "two-child (1)"));
+    // #7320 S2 — bare-noun labels, never counts.
+    expect(buttonOrNull(document, "two-child")).toBeTruthy();
+    await click(buttonIn(document, "two-child"));
     expect(visibleRowIds()).toEqual(["alarm-1"]);
   });
 

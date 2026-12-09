@@ -13,6 +13,8 @@ vi.mock("agents", () => ({
 }));
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
+import { MockD1Database } from "./mock-d1";
+import { createD1PendingScheduleApprovalPort } from "../src/data/d1PendingScheduleApprovalsAdapter";
 
 const enabledSettings = {
   enabled: true,
@@ -29,7 +31,8 @@ function makeAgent() {
       put: async (key: string, value: unknown) => void store.set(key, value),
     },
   };
-  const agent = new ScheduledAgent(ctx as never, {} as never) as unknown as {
+  const mock = new MockD1Database();
+  const agent = new ScheduledAgent(ctx as never, { AGENT_DB: mock as unknown as D1Database } as never) as unknown as {
     lifecycle: { start: () => Promise<void> };
     runTurn: (options: Record<string, unknown>) => Promise<unknown>;
     beforeTurn: (context: unknown) => Promise<unknown>;
@@ -56,8 +59,12 @@ function makeAgent() {
     configurable: true,
     value: { requestId: "loop-turn" },
   });
-  return { agent, store };
+  return { agent, store, mock };
 }
+
+/** The pending-approval queue, read through the D1 port (the DO KV home is gone, #7320 slice 2). */
+const pendingApprovals = (mock: MockD1Database) =>
+  createD1PendingScheduleApprovalPort({ d1: mock as unknown as D1Database }).load();
 
 const loopGoal = {
   id: "loop-goal",
@@ -76,7 +83,7 @@ describe("agentic-loop execution guards", () => {
   });
 
   it("creates an approval request when measured model usage reaches the configured cap", async () => {
-    const { agent, store } = makeAgent();
+    const { agent, mock } = makeAgent();
     vi.spyOn(agent.lifecycle, "start").mockResolvedValue(undefined);
     vi.spyOn(agent, "getAgentScheduleLoopSettingsForLogin")
       .mockResolvedValue({ settings: enabledSettings, issues: [] });
@@ -93,7 +100,7 @@ describe("agentic-loop execution guards", () => {
     });
 
     const outcome = await agent.runBoundedAgenticLoop(loopGoal);
-    const approvals = store.get("pendingScheduleApprovals") as Array<Record<string, unknown>>;
+    const approvals = await pendingApprovals(mock);
     expect(outcome).toMatchObject({
       status: "approval-required",
       usedModelTokens: 100,
@@ -111,25 +118,23 @@ describe("agentic-loop execution guards", () => {
   });
 
   it("uses the existing owner approval to authorize one bounded continuation", async () => {
-    const { agent, store } = makeAgent();
-    store.set("pendingScheduleApprovals", [
-      {
-        id: "pending-loop-1",
-        kind: "agentic-loop",
-        requestedBy: "OpenAIMP",
-        agentId: "agent-1",
-        requestedAt: "2026-01-01T00:00:00.000Z",
-        definition: {
-          purpose: "continue-agentic-loop",
-          scheduleId: "loop-goal",
-          usedModelTokens: 100,
-          maxModelTokens: 100,
-          turns: 1,
-        },
-        approvalReasons: ["Configured model-token cap reached."],
-        status: "pending",
+    const { agent, mock } = makeAgent();
+    await createD1PendingScheduleApprovalPort({ d1: mock as unknown as D1Database }).insert({
+      id: "pending-loop-1",
+      kind: "agentic-loop",
+      requestedBy: "OpenAIMP",
+      agentId: "agent-1",
+      requestedAt: "2026-01-01T00:00:00.000Z",
+      definition: {
+        purpose: "continue-agentic-loop",
+        scheduleId: "loop-goal",
+        usedModelTokens: 100,
+        maxModelTokens: 100,
+        turns: 1,
       },
-    ]);
+      approvalReasons: ["Configured model-token cap reached."],
+      status: "pending",
+    });
     vi.spyOn(agent, "getGoals").mockResolvedValue([loopGoal]);
     vi.spyOn(agent, "getAgentScheduleLoopSettingsForLogin")
       .mockResolvedValue({ settings: enabledSettings, issues: [] });
@@ -156,7 +161,7 @@ describe("agentic-loop execution guards", () => {
   });
 
   it("stops at the configured step limit without treating it as a cost-cap approval", async () => {
-    const { agent, store } = makeAgent();
+    const { agent, mock } = makeAgent();
     vi.spyOn(agent.lifecycle, "start").mockResolvedValue(undefined);
     vi.spyOn(agent, "getAgentScheduleLoopSettingsForLogin")
       .mockResolvedValue({
@@ -181,7 +186,7 @@ describe("agentic-loop execution guards", () => {
       usedModelTokens: 10,
       turns: 1,
     });
-    expect(store.get("pendingScheduleApprovals")).toBeUndefined();
+    expect(await pendingApprovals(mock)).toEqual([]);
   });
 
   it("aborts at the configured duration boundary", async () => {
@@ -214,7 +219,7 @@ describe("agentic-loop execution guards", () => {
   });
 
   it("aborts at a live kill-switch change and does not request continuation approval", async () => {
-    const { agent, store } = makeAgent();
+    const { agent, mock } = makeAgent();
     vi.spyOn(agent.lifecycle, "start").mockResolvedValue(undefined);
     vi.spyOn(agent, "getAgentScheduleLoopSettingsForLogin")
       .mockResolvedValueOnce({ settings: enabledSettings, issues: [] })
@@ -237,11 +242,11 @@ describe("agentic-loop execution guards", () => {
 
     const outcome = await agent.runBoundedAgenticLoop(loopGoal);
     expect(outcome).toMatchObject({ status: "skipped" });
-    expect(store.get("pendingScheduleApprovals")).toBeUndefined();
+    expect(await pendingApprovals(mock)).toEqual([]);
   });
 
   it("fails closed when the provider does not report usage", async () => {
-    const { agent, store } = makeAgent();
+    const { agent, mock } = makeAgent();
     vi.spyOn(agent.lifecycle, "start").mockResolvedValue(undefined);
     vi.spyOn(agent, "getAgentScheduleLoopSettingsForLogin")
       .mockResolvedValue({ settings: enabledSettings, issues: [] });
@@ -258,6 +263,6 @@ describe("agentic-loop execution guards", () => {
     const outcome = await agent.runBoundedAgenticLoop(loopGoal);
     expect(outcome).toMatchObject({ status: "failed" });
     expect(outcome.detail).toContain("usage was unavailable");
-    expect(store.get("pendingScheduleApprovals")).toBeUndefined();
+    expect(await pendingApprovals(mock)).toEqual([]);
   });
 });

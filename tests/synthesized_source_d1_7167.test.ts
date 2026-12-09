@@ -132,7 +132,7 @@ describe("synthesized-records source home (#7167)", () => {
     const mock = new MockD1Database(true);
     const db = createD1SynthesizedSourceDb(mock as any);
     const applied = await applyMigrations(db as any);
-    expect(applied).toEqual([1, 2, 3]);
+    expect(applied).toEqual([1, 2, 3, 4]);
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_synthesized_source'",

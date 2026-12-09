@@ -52,7 +52,6 @@ import {
 import { LiveResultPreview } from "./scheduledOptionsManager/LiveResultPreview";
 import { LatestRunsSection } from "./scheduledOptionsManager/LatestRunsSection";
 import { SchedulesSection } from "./scheduledOptionsManager/SchedulesSection";
-import { AuditTrailSection } from "./scheduledOptionsManager/AuditTrailSection";
 import { ScheduleFormModal } from "./scheduledOptionsManager/ScheduleFormModal";
 import { QuickCreateModal } from "./scheduledOptionsManager/QuickCreateModal";
 import {
@@ -125,6 +124,8 @@ export function ScheduledOptionsManager({
   // Issue #4332 (#4329 S3): the two fields the latest-runs card carried now ride
   // the one ledger; the schedules home hides the card, standalone use keeps it.
   showLatestRuns = true,
+  // Issue #7320 S2: the creation hero lives on the create view only.
+  showCreateHero = true,
   // The page's Edit control asks this manager to open its form for a schedule
   // the hosted section used to own; the nonce lets the same id re-open.
   editRequest,
@@ -226,7 +227,7 @@ export function ScheduledOptionsManager({
     setDiscoveryRequests((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
 
   // On-Demand Execution State: which trigger is in flight — "hero" for
-  // the banner Run Now button, otherwise the schedule's id.
+  // the banner Trigger Now button, otherwise the schedule's id.
   const [triggeringKey, setTriggeringKey] = useState<string | null>(null);
   const [liveResult, setLiveResult] = useState<any | null>(null);
 
@@ -237,10 +238,6 @@ export function ScheduledOptionsManager({
   const [detail, setDetail] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
-
-  // Audit Logs State
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [loadingAudit, setLoadingAudit] = useState(false);
 
   const authHeaders = useCallback(
     (extra: Record<string, string> = {}) => ({
@@ -287,32 +284,9 @@ export function ScheduledOptionsManager({
     }
   }, [authHeaders]);
 
-  // Fetch Audit Trail
-  const fetchAudit = useCallback(async () => {
-    setLoadingAudit(true);
-    try {
-      const res = await fetch("/api/audit?limit=40", { headers: authHeaders() });
-      const data = (await res.json()) as any;
-      if (res.ok && Array.isArray(data.events)) {
-        const filtered = data.events.filter((e: any) =>
-          e.type.startsWith("options.") ||
-          e.type.startsWith("screener.") ||
-          e.type.startsWith("schedule.") ||
-          e.type.includes("scheduled")
-        );
-        setAuditLogs(filtered);
-      }
-    } catch {
-      // Non-critical audit fetch failure
-    } finally {
-      setLoadingAudit(false);
-    }
-  }, [authHeaders]);
-
   useEffect(() => {
     fetchSchedules();
-    fetchAudit();
-  }, [fetchSchedules, fetchAudit]);
+  }, [fetchSchedules]);
 
   // Strategy Profiles for the profile-derived discovery form and
   // for resolving profile names on schedule rows (issue #533; rows since #2329).
@@ -449,7 +423,6 @@ export function ScheduledOptionsManager({
         // explicit resume starts them.
         setSuccessMsg(`✓ Quick create: ${created} of ${results.length} schedules created paused. Resume them under Schedules to start them.`);
         fetchSchedules();
-        fetchAudit();
       }
       if (failed.length > 0) {
         setError(
@@ -656,7 +629,6 @@ export function ScheduledOptionsManager({
         setEditingScheduleId(null);
         setModalOpen(false);
         fetchSchedules();
-        fetchAudit();
       } else {
         setError(result.error || "Failed to save schedule");
       }
@@ -674,7 +646,6 @@ export function ScheduledOptionsManager({
       if (data.cancelled) {
         setSuccessMsg(`✓ Schedule ${scheduleId} cancelled`);
         fetchSchedules();
-        fetchAudit();
       } else {
         setError("Failed to cancel schedule");
       }
@@ -701,7 +672,6 @@ export function ScheduledOptionsManager({
       }
       setSuccessMsg(`✓ Schedule ${item.id} ${item.paused ? "resumed" : "paused"}`);
       fetchSchedules();
-      fetchAudit();
     } catch (err: any) {
       setError(err.message || "Failed to update schedule");
     }
@@ -750,7 +720,6 @@ export function ScheduledOptionsManager({
         } else {
           setSuccessMsg(`✓ ${label} executed.${data.message ? ` ${data.message}` : ""}`);
         }
-        fetchAudit();
       } else {
         setError(data.error || "Execution failed");
       }
@@ -761,7 +730,7 @@ export function ScheduledOptionsManager({
     }
   };
 
-  // Hero "Run Now": an immediate options analysis with the form state.
+  // Hero "Trigger Now": an immediate options analysis with the form state.
   const handleTriggerNow = async () => {
     setTriggeringKey("hero");
     setError(null);
@@ -822,7 +791,6 @@ export function ScheduledOptionsManager({
       if (data.success) {
         setLiveResult(data.data);
         setSuccessMsg(`✓ Autonomous options analysis executed! Found ${data.data?.withTrades ?? 0} actionable setups.`);
-        fetchAudit();
       } else {
         setError(data.error || "Execution failed");
       }
@@ -874,9 +842,8 @@ export function ScheduledOptionsManager({
       fetchSchedules();
       setRunsLoading(true);
       refreshOptionsLatest();
-      fetchAudit();
     }
-  }, [refreshSignal, fetchSchedules, fetchAudit]);
+  }, [refreshSignal, fetchSchedules]);
 
   // S7: the host's tab filter narrows which screening kinds show.
   const visibleSchedules = schedules.filter((s) =>
@@ -935,6 +902,10 @@ export function ScheduledOptionsManager({
           the schedule store. This cannot be undone.
         </p>
       </ConfirmModal>
+      {/* Issue #7320 S2 — the creation hero lives on the create view only;
+          the list view hides it (its buttons open the create modals, which
+          stay mounted for the row Edit flow). */}
+      {showCreateHero && (<>
       {/* Top Hero Banner — Card + Flex (Wave 2 W2-1, #7294): the
           bespoke sched-hero-banner / sched-hero-actions / sched-hero-info
           shell is the Card chrome + the Flex row; the copy is ui-meta. */}
@@ -964,9 +935,9 @@ export function ScheduledOptionsManager({
               variant="secondary"
               onClick={() => handleTriggerNow()}
               disabled={triggeringKey !== null}
-              title="Run the options intelligence scan immediately, on demand"
+              title="Trigger the options intelligence scan immediately, on demand"
              loading={triggeringKey === "hero"}>
-              {"Run Now"}
+              {"Trigger Now"}
             </Button>
             <Button
               type="button"
@@ -991,6 +962,7 @@ export function ScheduledOptionsManager({
       <Notice tone="info" variant="box" density="compact" icon="🛡️">
         <strong>Page-independent execution guarantee:</strong> timers live in server-side distributed state, so closing this browser never stops a scheduled job.
       </Notice>
+      </>)}
 
       {error && (
         <Notice tone="danger" title="Schedule action failed" onDismiss={() => setError(null)}>
@@ -1035,11 +1007,8 @@ export function ScheduledOptionsManager({
         />
       )}
 
-      {/* Execution Audit Trail Section */}
-      <AuditTrailSection
-        auditLogs={auditLogs}
-        loadingAudit={loadingAudit}
-      />
+      {/* Issue #7320 S2 — the audit trail lives on the Run ledger view
+          (`ScheduleAuditTrailPanel`), never here. */}
 
       {/* Quick Create Modal (issue #5895) */}
       {quickCreateOpen && (

@@ -10,8 +10,8 @@
  * `src/agents/scheduled-agent.ts` — the agent's methods delegate to it
  * where they share logic (load / save / CRUD), and keep only the parts
  * that are theirs: the firing engine (`onCron`, `triggerGoal`), the
- * pending-approval queue, the tick history, and the legacy
- * `removedBuiltinGoals` KV read. The route and the `list_scheduled_goals`
+ * pending-approval queue, and the tick history. The route and the
+ * `list_scheduled_goals`
  * MCP tool call this service directly; no route, MCP tool, or service
  * calls the agent for goal CRUD anymore (Mars, 2026-12-02 19:36 EST:
  * "only agent would be calling agents... so fix it").
@@ -34,16 +34,17 @@
  * filters `sessionId === userLogin`); the trigger/missed-fire events
  * keep the old shape until the trigger question (§6.3) is settled.
  *
- * Legacy-KV edge (named, not hidden): the seed rule and the
- * removed-builtin list subtract the legacy pre-cutover
- * `removedBuiltinGoals` KV ids, which live in the ScheduledAgent DO
- * storage and cannot be read from the Worker. The service takes them
- * as an explicit parameter (`legacyRemovedBuiltinGoalIds`); the agent
- * passes its KV list, the route passes none. A pre-cutover-removed
- * built-in can therefore be re-seeded by the Worker path when the
- * store is empty, and can re-appear in the builtin-goals read — the
- * D1 `deleted` tombstone is the live record, and it is what the
- * service subtracts.
+ * Removal record (named, not hidden): the seed rule and the
+ * removed-builtin list subtract the D1 `deleted` tombstone rows
+ * only. Issue #7320 slice 2 removed the legacy pre-cutover
+ * `removedBuiltinGoals` KV list from the ScheduledAgent DO: no
+ * schedules data lives in the DO anymore (alarms excepted), so
+ * there is no legacy list for the service to subtract — the D1
+ * `deleted` tombstone is the only removal record, and it is what
+ * the service subtracts. A pre-cutover removal whose id has no D1
+ * row is therefore re-seedable by any path when the store is
+ * empty; that is the accepted end state (the KV list is gone,
+ * not migrated).
  *
  * Agentic-loop rule (fail-closed): creating an `agentic-loop` goal
  * needs the owner-managed loop settings + kill switch, which live
@@ -129,14 +130,6 @@ export interface GoalScheduleServiceDeps {
    */
   store?: ScheduleStore;
   /**
-   * Legacy pre-cutover removal ids the caller can still read (the
-   * ScheduledAgent's DO `removedBuiltinGoals` KV list). The Worker
-   * route passes none; the agent passes its KV list. The D1
-   * `deleted` tombstones are always subtracted, with or without
-   * this list.
-   */
-  legacyRemovedBuiltinGoalIds?: string[];
-  /**
    * Pre-resolved agentic-loop gate for this caller. `undefined` =
    * the caller cannot read the owner-managed settings (the Worker
    * route): agentic-loop creates fail closed. `null` = resolved,
@@ -196,12 +189,8 @@ function reconcileStaleOpportunityHuntCron(goals: ScheduledGoal[]): boolean {
 }
 
 /** The config's built-in goals minus the owner-removed ones: what a seed may plant. */
-function seedableBuiltinGoals(
-  deletedIds: Set<string>,
-  legacyRemovedBuiltinGoalIds: string[],
-): ScheduledGoal[] {
-  const removed = new Set([...legacyRemovedBuiltinGoalIds, ...deletedIds]);
-  return getBuiltinScheduledGoals().filter((goal) => !removed.has(goal.id));
+function seedableBuiltinGoals(deletedIds: Set<string>): ScheduledGoal[] {
+  return getBuiltinScheduledGoals().filter((goal) => !deletedIds.has(goal.id));
 }
 
 /**
@@ -216,7 +205,6 @@ function seedableBuiltinGoals(
  */
 export async function loadGoalRecordsFromStore(
   store: ScheduleStore,
-  legacyRemovedBuiltinGoalIds: string[] = [],
 ): Promise<{
   goals: ScheduledGoal[];
   records: UnifiedScheduleRecord[];
@@ -235,9 +223,7 @@ export async function loadGoalRecordsFromStore(
   if (goals.length === 0) {
     // Seed rule: the built-in goals config, only when no live goal
     // exists — minus goals the owner removed. The removal record is
-    // the D1 `deleted` row (written by saveGoals on removal) plus
-    // the legacy `#4253` KV list (read-only: pre-cutover removals,
-    // whose ids have no D1 row yet) when the caller can supply it.
+    // the D1 `deleted` row (written by saveGoals on removal).
     // Distinct created_at values (one second apart) preserve the
     // seed order under the store's created_at ordering.
     const deletedIds = new Set(
@@ -245,7 +231,7 @@ export async function loadGoalRecordsFromStore(
         .filter((record) => record.state === "deleted")
         .map((record) => record.id),
     );
-    const seedable = seedableBuiltinGoals(deletedIds, legacyRemovedBuiltinGoalIds);
+    const seedable = seedableBuiltinGoals(deletedIds);
     const baseMs = Date.now();
     const seeded: UnifiedScheduleRecord[] = [];
     for (let i = 0; i < seedable.length; i++) {
@@ -429,12 +415,10 @@ export function createGoalScheduleService(
   const store =
     deps.store ??
     createD1UnifiedSchedulePorts({ d1: deps.env.AGENT_DB }).unifiedSchedules;
-  const legacyRemovedBuiltinGoalIds = deps.legacyRemovedBuiltinGoalIds ?? [];
   const agenticLoopGate = deps.agenticLoopGate;
 
   async function listGoals(): Promise<ScheduledGoal[]> {
-    return (await loadGoalRecordsFromStore(store, legacyRemovedBuiltinGoalIds))
-      .goals;
+    return (await loadGoalRecordsFromStore(store)).goals;
   }
 
   async function addGoal(goal: AddGoalInput): Promise<ScheduledGoal> {
@@ -458,10 +442,7 @@ export function createGoalScheduleService(
     }
     // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
     // save below reuses this load's snapshot.
-    const { goals, records } = await loadGoalRecordsFromStore(
-      store,
-      legacyRemovedBuiltinGoalIds,
-    );
+    const { goals, records } = await loadGoalRecordsFromStore(store);
     if (goals.some((g) => g.id === id)) throw new Error(`Goal already exists: ${id}`);
     const { OPERATION_CATALOG } = await import("../orchestrate");
     const known = OPERATION_CATALOG.some((e) => e.operations.includes(goal.operation));
@@ -567,10 +548,7 @@ export function createGoalScheduleService(
     // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
     // snapshot is taken before the splice, so the save still finds
     // the removed row and deletes it — one scan, same removal.
-    const { goals, records } = await loadGoalRecordsFromStore(
-      store,
-      legacyRemovedBuiltinGoalIds,
-    );
+    const { goals, records } = await loadGoalRecordsFromStore(store);
     const idx = goals.findIndex((g: ScheduledGoal) => g.id === id);
     if (idx < 0) return false;
     goals.splice(idx, 1);
@@ -578,9 +556,7 @@ export function createGoalScheduleService(
     // Issue #6503 — removing a built-in goal is a durable owner
     // decision, recorded as a D1 `deleted` tombstone by saveGoals
     // above — the seed rule subtracts `deleted` ids, so the goal never
-    // resurrects. The `#4253` KV list is legacy-read-only (pre-cutover
-    // removals); nothing writes it anymore. Removing a user goal
-    // records nothing.
+    // resurrects. Removing a user goal records nothing.
     // Issue #3121 S3 (#3312) — only an actual removal is a
     // lifecycle event; a miss is a state answer, not an event.
     await writeGoalLifecycleAudit(
@@ -600,10 +576,7 @@ export function createGoalScheduleService(
   ): Promise<boolean> {
     // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
     // save below reuses this load's snapshot.
-    const { goals, records } = await loadGoalRecordsFromStore(
-      store,
-      legacyRemovedBuiltinGoalIds,
-    );
+    const { goals, records } = await loadGoalRecordsFromStore(store);
     const goal = goals.find((g: ScheduledGoal) => g.id === id);
     if (!goal) return false;
     goal.enabled = enabled;
@@ -621,11 +594,10 @@ export function createGoalScheduleService(
   }
 
   async function listRemovedBuiltinGoalIds(): Promise<string[]> {
-    // Issue #6503 — the D1 `deleted` rows are the live removal
-    // record; the legacy KV list (when the caller supplies it) is
-    // pre-cutover removals, read-only.
+    // Issue #6503 — the D1 `deleted` rows are the only removal
+    // record (issue #7320 slice 2 removed the legacy KV list).
     const deleted = await store.listByState("deleted");
-    const ids = [...legacyRemovedBuiltinGoalIds];
+    const ids: string[] = [];
     for (const record of deleted) {
       if (record.kind === "goal" && !ids.includes(record.id)) ids.push(record.id);
     }

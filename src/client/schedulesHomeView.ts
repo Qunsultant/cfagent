@@ -5,10 +5,14 @@
  * Home: `?tab=schedules` (owner-decided, inventory §8.3). Sub-route
  * scheme, following the app's existing `?tab=` + `?view=` deep-link
  * pattern (`src/client/router.ts` `parseViewFromSearch`):
- * `?tab=schedules&view=list|runs|ledger|goals|queue|background-tasks|dead-letter-queue|flags&schedule=<id>&run=<id>`.
+ * `?tab=schedules&view=list|create|runs|ledger|goals|queue|background-tasks|dead-letter-queue|flags&schedule=<id>&run=<id>`.
  *
  * - `view=list` (default): the schedule list (today's `SchedulesPanel`
- *   capabilities, incl. the embedded `ScheduledOptionsManager`).
+ *   capabilities, incl. the embedded `ScheduledOptionsManager`). Creation
+ *   does not live here: `view=create` is the one creation view (#7320 S2).
+ * - `view=create` (#7320 S2): the one creation view — the screening
+ *   create form (New Schedule + Quick create) that used to sit on the
+ *   list view, behind the list's `+ New Schedule` button.
  * - `view=runs` / `view=ledger`: the consolidated run ledger, read from
  *   the S1 ledger (`job_run_records` with the §4 columns `trigger`,
  *   `scheduleId`, `asyncJobId`, `workflowId`). `runs` and `ledger` are
@@ -92,6 +96,7 @@ export const SCHEDULES_HOME_TAB = "schedules";
 /** The consolidated home's views; `ledger` is an alias of `runs`, not a seventh view. */
 export type SchedulesHomeView =
   | "list"
+  | "create"
   | "runs"
   | "goals"
   | "queue"
@@ -101,6 +106,7 @@ export type SchedulesHomeView =
 
 export const SCHEDULES_HOME_VIEWS: readonly SchedulesHomeView[] = [
   "list",
+  "create",
   "runs",
   "goals",
   "queue",
@@ -111,6 +117,7 @@ export const SCHEDULES_HOME_VIEWS: readonly SchedulesHomeView[] = [
 
 export const SCHEDULES_HOME_VIEW_LABELS: Record<SchedulesHomeView, string> = {
   list: "Schedules",
+  create: "New schedule",
   runs: "Run ledger",
   goals: "Goal schedules",
   queue: "Queue",

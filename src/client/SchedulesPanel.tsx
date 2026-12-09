@@ -2,7 +2,7 @@
  * S7 (consolidation, umbrella #958): THE one schedule UI. This panel
  * hosts the screening-schedule section (ScheduledOptionsManager —
  * kind-specific rows, structured create/edit forms, latest runs,
- * audit trail, live preview) for the three screening callbacks and
+ * live preview) for the three screening callbacks and
  * renders every other schedule in the store (system, queued, NLQ
  * reminders, …) as generic rows below it. Payload construction for the
  * screening kinds lives in exactly one place
@@ -13,10 +13,11 @@
  * control (the full form, cadence included), one Details dialog
  * (scheduleDetail.ts's canonical model), one cadence dialog for the
  * generic rows, one confirmation dialog for destructive actions, and
- * two create actions on the page (the screening section's hero
- * buttons: New Schedule for one schedule, Quick create for one
- * schedule per job with defaults — issue #5895). The page's one
- * Refresh control refetches both surfaces.
+ * creation lives on its own view (issue #7320 S2: `?view=create`,
+ * behind the page's `+ New Schedule` button); the two create actions
+ * are the create view's hero buttons (New Schedule for one schedule,
+ * Quick create for one schedule per job with defaults — issue #5895).
+ * The page's one Refresh control refetches both surfaces.
  *
  * Issue #309: Schedules Panel with tabbed grouping.
  * Issue #273: full schedules management UI — pause/resume, per-job
@@ -168,6 +169,7 @@ import { classifyScheduleKind, countSchedulesByKind } from "../services/schedule
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { createClientLogger } from "./clientLogger";
 import { deepLinkHrefForNavNode } from "./deepLinks";
+import { navigateToTab } from "./router";
 import { resolveScheduleRowColumns } from "../config/scheduleRowModes";
 
 /**
@@ -523,7 +525,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     null,
   );
   const [deleting, setDeleting] = useState(false);
-  // Issue #5878 — bulk pause / resume / run-now: the confirm target
+  // Issue #5878 — bulk pause / resume / trigger: the confirm target
   // (verb + scope), the last summary, and the in-flight flag.
   const [bulkTarget, setBulkTarget] = useState<{
     verb: "pause" | "resume" | "trigger";
@@ -689,11 +691,15 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     if (result !== null) setRefreshSignal((n) => n + 1);
   };
 
-  /** Issue #5878 — the bulk toolbar's labels, per verb and scope. */
+  /** Issue #5878 — the bulk toolbar's labels, per verb and scope.
+   * Issue #7320 S2 — one verb (`Trigger`, the API verb) and noun
+   * labels with the scope noun, never a count: "Pause all schedules",
+   * "Trigger Options schedules now". The count lives in the confirm
+   * body only (a safety check, not a label). */
   const bulkButtonLabel = (verb: "pause" | "resume" | "trigger", scope: ScheduleListFilter) => {
-    if (verb === "pause") return scope === "all" ? "Pause all" : `Pause ${SCHEDULE_LIST_FILTER_LABELS[scope]}`;
-    if (verb === "resume") return scope === "all" ? "Resume all" : `Resume ${SCHEDULE_LIST_FILTER_LABELS[scope]}`;
-    return scope === "all" ? "Run all now" : `Run ${SCHEDULE_LIST_FILTER_LABELS[scope]} now`;
+    if (verb === "pause") return scope === "all" ? "Pause all schedules" : `Pause ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules`;
+    if (verb === "resume") return scope === "all" ? "Resume all schedules" : `Resume ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules`;
+    return scope === "all" ? "Trigger all schedules now" : `Trigger ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules now`;
   };
 
   /** "all schedules" or "Options schedules" — the confirm's scope noun. */
@@ -968,21 +974,57 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
 
   // Issue #4329 S2 (#4331): ONE list. Every durable schedule is a row here —
   // the screening callbacks included. The options manager keeps its form,
-  // latest runs and audit trail, and its Edit flow is reached through the
+  // latest runs, and its Edit flow is reached through the
   // row's Edit control (an edit request), so dropping its embedded list loses
   // nothing. The feed is not in this list: it renders in its own card above
   // the table (issue #6503 step 14).
   const allSchedules = scheduleRows;
 
+  // Issue #7320 S2 — one filter pattern: an option names rows that
+  // exist. An empty kind hides (the agent/workflow rows below already
+  // did this); "All…" always shows; a selected value that stops
+  // existing falls back to "all" (the same fallback the agent and
+  // workflow filters use).
+  const kindCounts = countSchedulesByKind(allSchedules);
+  const effectiveActiveTab: ScheduleGroup =
+    activeTab === "all" || (kindCounts[activeTab] ?? 0) > 0 ? activeTab : "all";
+  // Count by source (issue #5889): one count per configured source
+  // filter, from the whole list (never the kind-filtered list — the
+  // Source buttons are their own dimension, like the kind buttons).
+  // The Cron count is the timing slice's count: every cron-timed row.
+  // Hoisted here (with the status counts) because the effective-filter
+  // fallbacks below need them before the filter chain runs.
+  const sourceCounts: Record<string, number> = { all: allSchedules.length };
+  for (const filter of resolveScheduleSourceFilters()) {
+    if (filter === "all") continue;
+    sourceCounts[filter] =
+      filter === "cron"
+        ? allSchedules.filter((s) => s.type === "cron").length
+        : allSchedules.filter((s) => scheduleSourceKindOf(s) === filter).length;
+  }
+  const statusCounts: Record<ScheduleListStatusFilter, number> = {
+    all: allSchedules.length,
+    active: allSchedules.filter((s) => !s.paused).length,
+    paused: allSchedules.filter((s) => Boolean(s.paused)).length,
+  };
+  const effectiveStatusFilter: ScheduleListStatusFilter =
+    statusFilter === "all" || (statusCounts[statusFilter] ?? 0) > 0
+      ? statusFilter
+      : "all";
+  const effectiveSourceFilter: ScheduleSourceFilter =
+    sourceFilter === "all" || (sourceCounts[sourceFilter] ?? 0) > 0
+      ? sourceFilter
+      : "all";
+
   // Filter by the active kind (issue #4329 S2): "all" is the unfiltered list.
   const filtered = allSchedules.filter(
-    (s) => activeTab === "all" || classifyScheduleKind(s) === activeTab,
+    (s) => effectiveActiveTab === "all" || classifyScheduleKind(s) === effectiveActiveTab,
   );
   // Issue #4389 — the status filter composes with the kind: Options + Paused.
   const statusFiltered = filtered.filter(
     (s) =>
-      statusFilter === "all" ||
-      (statusFilter === "paused" ? Boolean(s.paused) : !s.paused),
+      effectiveStatusFilter === "all" ||
+      (effectiveStatusFilter === "paused" ? Boolean(s.paused) : !s.paused),
   );
   // Issue #5889 — the source filter composes with kind and status. "cron"
   // is a timing slice, not a source: every cron-timed row, whatever its
@@ -991,9 +1033,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   // a selected value that stops existing (a refresh dropped its last
   // row) falls back to all.
   const sourceFiltered = statusFiltered.filter((s) => {
-    if (sourceFilter === "all") return true;
-    if (sourceFilter === "cron") return s.type === "cron";
-    return scheduleSourceKindOf(s) === sourceFilter;
+    if (effectiveSourceFilter === "all") return true;
+    if (effectiveSourceFilter === "cron") return s.type === "cron";
+    return scheduleSourceKindOf(s) === effectiveSourceFilter;
   });
   const agentValues = scheduleSourceAgents(allSchedules);
   const effectiveAgentFilter = agentValues.includes(agentFilter) ? agentFilter : "all";
@@ -1033,30 +1075,18 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   };
   const rows = sortTableRows(workflowFiltered, sort, sortValue);
   const statusFilters = resolveScheduleListStatusFilters();
+  // Issue #7320 S2 — one filter pattern: an empty status hides.
+  const visibleStatusFilters = statusFilters.filter(
+    (id) => id === "all" || (statusCounts[id] ?? 0) > 0,
+  );
 
-  // Count by source (issue #5889): one count per configured source
-  // filter, from the whole list (never the kind-filtered list — the
-  // Source buttons are their own dimension, like the kind buttons).
-  // The Cron count is the timing slice's count: every cron-timed row.
-  const sourceCounts: Record<string, number> = { all: allSchedules.length };
-  for (const filter of resolveScheduleSourceFilters()) {
-    if (filter === "all") continue;
-    sourceCounts[filter] =
-      filter === "cron"
-        ? allSchedules.filter((s) => s.type === "cron").length
-        : allSchedules.filter((s) => scheduleSourceKindOf(s) === filter).length;
-  }
-  const agentCounts: Record<string, number> = {};
-  for (const agent of agentValues) {
-    agentCounts[agent] = allSchedules.filter((s) => s.source?.agent === agent).length;
-  }
-  const workflowCounts: Record<string, number> = {};
-  for (const workflow of workflowValues) {
-    workflowCounts[workflow] = allSchedules.filter((s) => s.source?.workflow === workflow).length;
-  }
+  // `sourceCounts` is computed above (the effective-source fallback
+  // needs it before the filter chain runs).
+  // Issue #7320 S2 — the agent/workflow counts are gone with the counts
+  // in the labels; the values themselves still come from the loaded rows.
 
   // Count by kind (issue #4329 S2): one classifier, every configured filter.
-  const kindCounts = countSchedulesByKind(allSchedules);
+  // `kindCounts` is computed above (the effective-tab fallback needs it).
   const counts: Record<string, number> = {
     all: allSchedules.length,
     ...kindCounts,
@@ -1066,16 +1096,20 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   // the groups it owns, or when rows exist. On "all" with no generic
   // rows the screening section's own empty state is the page's single
   // empty state (issue #2329: no duplicate "nothing here" blocks).
-  const showGenericSection = filtered.length > 0 || activeTab === "system" || activeTab === "queued";
+  const showGenericSection = filtered.length > 0 || effectiveActiveTab === "system" || effectiveActiveTab === "queued";
 
   // The filter buttons are configuration (#4329 S2): the set and the default
   // live in src/config/scheduleListModes.ts, with the owner's order as the
   // built-in default.
+  // Issue #7320 S2 — one filter pattern: the label is the noun, never a
+  // count; an empty kind hides (except "All", which always shows).
   const scheduleFilters = resolveScheduleListFilters();
-  const tabs: { id: ScheduleGroup; label: string }[] = scheduleFilters.map((id) => ({
-    id,
-    label: `${SCHEDULE_LIST_FILTER_LABELS[id]} (${counts[id] ?? 0})`,
-  }));
+  const tabs: { id: ScheduleGroup; label: string }[] = scheduleFilters
+    .filter((id) => id === "all" || (counts[id] ?? 0) > 0)
+    .map((id) => ({
+      id,
+      label: SCHEDULE_LIST_FILTER_LABELS[id],
+    }));
 
   // Issue #4389 — a sortable header is a button that announces its own state
   // (an arrow in the label, `aria-sort` on the cell). Actions is the one column
@@ -1317,7 +1351,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
             size="sm"
             disabled={!!s.paused}
             onClick={() => handleTriggerNow(s)}
-            title={s.paused ? "Resume before triggering" : "Run this job now"}
+            title={s.paused ? "Resume before triggering" : "Trigger this schedule now"}
           >
             Trigger Now
           </Button>
@@ -1438,16 +1472,16 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         )}
       </ConfirmModal>
 
-      {/* Issue #5878 — bulk pause / resume / run-now confirms the scope
+      {/* Issue #5878 — bulk pause / resume / trigger confirms the scope
           and its count before anything runs. Pause and resume are
-          reversible, run-now fires callbacks, so the tone is primary,
+          reversible, trigger fires callbacks, so the tone is primary,
           not danger. */}
       <ConfirmModal
         open={bulkTarget !== null}
         title={
           bulkTarget
             ? bulkTarget.verb === "trigger"
-              ? `Run ${bulkScopeNoun(bulkTarget.scope)} now?`
+              ? `Trigger ${bulkScopeNoun(bulkTarget.scope)} now?`
               : `${bulkTarget.verb === "pause" ? "Pause" : "Resume"} ${bulkScopeNoun(bulkTarget.scope)}?`
             : ""
         }
@@ -1464,7 +1498,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               ? `Pause ${bulkScopeNoun(bulkTarget.scope)} (${bulkScopeCount(bulkTarget.scope)}). Paused schedules stay listed and can be resumed.`
               : bulkTarget.verb === "resume"
                 ? `Resume ${bulkScopeNoun(bulkTarget.scope)} (${bulkScopeCount(bulkTarget.scope)}). Already-active schedules are left alone.`
-                : `Run ${bulkScopeNoun(bulkTarget.scope)} now (${bulkScopeCount(bulkTarget.scope)}). Each schedule runs its callback once; paused schedules refuse until resumed.`}
+                : `Trigger ${bulkScopeNoun(bulkTarget.scope)} now (${bulkScopeCount(bulkTarget.scope)}). Each schedule runs its callback once; paused schedules refuse until resumed.`}
           </p>
         )}
       </ConfirmModal>
@@ -1600,20 +1634,20 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       <Flex justify="between" align="center" gap="3" wrap>
         <PillGroup
           options={tabs.map((t) => ({ id: t.id, label: t.label }))}
-          value={activeTab}
+          value={effectiveActiveTab}
           onChange={(value) => setActiveTab(value as ScheduleGroup)}
           size="sm"
           ariaLabel="Filter schedules by group"
         />
         {/* Issue #4389 — the status dimension beside the kinds; the two compose
             (Options + Paused). The vocabulary is configuration, like the kinds. */}
-        {statusFilters.length > 1 && (
+        {visibleStatusFilters.length > 1 && (
           <PillGroup
-            options={statusFilters.map((id) => ({
+            options={visibleStatusFilters.map((id) => ({
               id,
               label: SCHEDULE_LIST_STATUS_LABELS[id],
             }))}
-            value={statusFilter}
+            value={effectiveStatusFilter}
             onChange={(value) => setStatusFilter(value as ScheduleListStatusFilter)}
             size="sm"
             ariaLabel="Filter schedules by status"
@@ -1625,17 +1659,19 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
             timing slice, not a source: every cron-timed row, whatever
             its source. */}
         <PillGroup
-          options={resolveScheduleSourceFilters().map((id) => ({
-            id,
-            label: `${SCHEDULE_SOURCE_FILTER_LABELS[id]} (${sourceCounts[id] ?? 0})`,
-            ...(id === "cron"
-              ? {
-                  tooltip:
-                    "Rows armed on a cron expression — a timing slice, not a source; each row still carries one source",
-                }
-              : {}),
-          }))}
-          value={sourceFilter}
+          options={resolveScheduleSourceFilters()
+            .filter((id) => id === "all" || (sourceCounts[id] ?? 0) > 0)
+            .map((id) => ({
+              id,
+              label: SCHEDULE_SOURCE_FILTER_LABELS[id],
+              ...(id === "cron"
+                ? {
+                    tooltip:
+                      "Rows armed on a cron expression — a timing slice, not a source; each row still carries one source",
+                  }
+                : {}),
+            }))}
+          value={effectiveSourceFilter}
           onChange={(value) => setSourceFilter(value as ScheduleSourceFilter)}
           size="sm"
           ariaLabel="Filter schedules by source"
@@ -1646,9 +1682,20 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           size="sm"
           onClick={refreshAll}
           loading={refreshing}
-          title="Refresh schedules, latest runs, and the audit trail"
+          title="Refresh schedules and latest runs"
         >
           ↻ Refresh
+        </Button>
+        {/* Issue #7320 S2 — creation lives on its own view; this button
+            navigates there. The create form no longer renders on the list. */}
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          onClick={() => navigateToTab("schedules", "create")}
+          title="Create a new schedule"
+        >
+          <span aria-hidden="true">+</span> New Schedule
         </Button>
       </Flex>
 
@@ -1664,7 +1711,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
                 { id: "all", label: "All agents" },
                 ...agentValues.map((agent) => ({
                   id: agent,
-                  label: `${agent} (${agentCounts[agent] ?? 0})`,
+                  // Issue #7320 S2 — one filter pattern: the label is the
+                  // noun, never a count.
+                  label: agent,
                 })),
               ]}
               value={effectiveAgentFilter}
@@ -1679,7 +1728,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
                 { id: "all", label: "All workflows" },
                 ...workflowValues.map((workflow) => ({
                   id: workflow,
-                  label: `${workflow} (${workflowCounts[workflow] ?? 0})`,
+                  // Issue #7320 S2 — one filter pattern: the label is the
+                  // noun, never a count.
+                  label: workflow,
                 })),
               ]}
               value={effectiveWorkflowFilter}
@@ -1691,10 +1742,13 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         </Flex>
       )}
 
-      {/* Issue #5878 — bulk pause / resume / run-now: the same verbs as
+      {/* Issue #5878 — bulk pause / resume / trigger: the same verbs as
           the per-row buttons, over a scope — all schedules, or the kind
           the filter currently shows. A confirm dialog names the scope
-          and its count before anything runs. */}
+          and its count before anything runs.
+          Issue #7320 S2 — exactly ONE trio, scoped to the current
+          filter (no fixed "all" trio beside a scoped one): when a kind
+          is selected, only that kind's trio shows. */}
       <Flex gap="1" align="center" wrap>
         {(["pause", "resume", "trigger"] as const).map((verb) => (
           <Button
@@ -1703,26 +1757,16 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
             variant="secondary"
             size="sm"
             disabled={bulkBusy}
-            onClick={() => setBulkTarget({ verb, scope: "all" })}
-            title={`${bulkButtonLabel(verb, "all")} — every schedule in the list`}
+            onClick={() => setBulkTarget({ verb, scope: effectiveActiveTab })}
+            title={
+              effectiveActiveTab === "all"
+                ? `${bulkButtonLabel(verb, "all")} — every schedule in the list`
+                : `${bulkButtonLabel(verb, effectiveActiveTab)} — every ${SCHEDULE_LIST_FILTER_LABELS[effectiveActiveTab]} schedule in the list`
+            }
           >
-            {bulkButtonLabel(verb, "all")}
+            {bulkButtonLabel(verb, effectiveActiveTab)}
           </Button>
         ))}
-        {activeTab !== "all" &&
-          (["pause", "resume", "trigger"] as const).map((verb) => (
-            <Button
-              key={verb}
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={bulkBusy}
-              onClick={() => setBulkTarget({ verb, scope: activeTab })}
-              title={`${bulkButtonLabel(verb, activeTab)} — every ${SCHEDULE_LIST_FILTER_LABELS[activeTab]} schedule in the list`}
-            >
-              {bulkButtonLabel(verb, activeTab)}
-            </Button>
-          ))}
         {/* Issue #5893 — one-click empty: the action the issue
             requires, beside the bulk verbs. Platform-admin gated
             (the probe above); a non-admin never sees the button,
@@ -1945,20 +1989,22 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         </Notice>
       )}
 
-      {userLogin && (activeTab === "all" || activeTab === "stocks" || activeTab === "options") && (
+      {userLogin && (effectiveActiveTab === "all" || effectiveActiveTab === "stocks" || effectiveActiveTab === "options") && (
         <ScheduledOptionsManager
           activeEnv={activeEnv}
           userLogin={userLogin}
           onPreviewTrade={onPreviewTrade}
-          groupFilter={activeTab === "all" ? "all" : activeTab}
+          groupFilter={effectiveActiveTab === "all" ? "all" : effectiveActiveTab}
           refreshSignal={refreshSignal}
           // Issue #4331: the one list is the table below; the manager keeps its
-          // form, latest runs and audit trail, and opens that form when a row's
-          // Edit control sends a request.
+          // form and opens that form when a row's Edit control sends a request.
           showSchedulesSection={false}
           // Issue #4332: the options-run columns (symbols, actionable setups) ride
           // the one ledger, so its card is not repeated here.
           showLatestRuns={false}
+          // Issue #7320 S2: creation lives on the create view — the hero
+          // (Trigger / New Schedule / Quick create) is hidden here.
+          showCreateHero={false}
           editRequest={editRequest ?? undefined}
         />
       )}
@@ -2070,7 +2116,6 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               title={
                 <>
                   <span aria-hidden="true">🗂️</span> Schedules
-                  <Badge tone="accent" size="xs">{rows.length} Shown</Badge>
                   <span className="ui-meta">Every durable schedule, one row each</span>
                 </>
               }
@@ -2091,18 +2136,18 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               <p className="ui-meta">
                 {(() => {
                   const parts: string[] = [];
-                  if (activeTab !== "all") parts.push(SCHEDULE_LIST_FILTER_LABELS[activeTab]);
-                  if (sourceFilter !== "all") {
+                  if (effectiveActiveTab !== "all") parts.push(SCHEDULE_LIST_FILTER_LABELS[effectiveActiveTab]);
+                  if (effectiveSourceFilter !== "all") {
                     parts.push(
-                      sourceFilter === "cron" ? "Cron" : SCHEDULE_SOURCE_FILTER_LABELS[sourceFilter],
+                      effectiveSourceFilter === "cron" ? "Cron" : SCHEDULE_SOURCE_FILTER_LABELS[effectiveSourceFilter],
                     );
                   }
                   if (effectiveAgentFilter !== "all") parts.push(`agent ${effectiveAgentFilter}`);
                   if (effectiveWorkflowFilter !== "all") {
                     parts.push(`workflow ${effectiveWorkflowFilter}`);
                   }
-                  if (statusFilter !== "all") {
-                    parts.push(SCHEDULE_LIST_STATUS_LABELS[statusFilter].toLowerCase());
+                  if (effectiveStatusFilter !== "all") {
+                    parts.push(SCHEDULE_LIST_STATUS_LABELS[effectiveStatusFilter].toLowerCase());
                   }
                   return parts.length > 0
                     ? `No ${parts.join(" · ")} schedules.`
