@@ -1185,6 +1185,24 @@ function measure(): Map<string, number> {
  * last recorded 1615/12903 (#7388 slice 1) is stale by 1 row / 6 lines
  * of un-noted drift since, the same class the #6528 note records.)
  * Totals move 1616/12909 -> 1618/12913.
+ * Baseline update (#7465, 2026-12-09): the reorganized tech-stack
+ * inventory (265 technologies, per-tier sections + full matrix + the
+ * Cloudflare-to-FOSS mapping) names the providers its data-provider
+ * adapters and provider-API rows integrate — E*TRADE, Alpaca, Yahoo,
+ * Nasdaq, Public.com, Schwab, Interactive Brokers — and the
+ * complementary-provider row names Finnhub / Polygon / Alpha Vantage
+ * (IROS §10.2 item 5), dispositioned INTEGRATION — naming the
+ * provider is the adapters' job, as in #5404/#5520; neutralizing the
+ * rows would remove the inventory the tech-stack doc exists to record.
+ * The schema lifecycle doc names the Nasdaq-100 screen schedule its
+ * 0002 migration restores — provenance naming of the migration content,
+ * INTEGRATION. 3 new rows (tech-stack polygon 2, tech-stack finnhub 2,
+ * schema-management-lifecycle nasdaq 1) and 6 raises (tech-stack etrade
+ * 3->5, public.com 1->3, alpaca 2->7, yahoo 2->4, schwab 1->2, ibkr
+ * 3->5). (Counted totals before this update are 1619/12917 — the
+ * header's last recorded 1618/12913 (#7388 slice 2) is stale by 1 row /
+ * 4 lines of un-noted drift since, the same class the #6528 note
+ * records.) Totals move 1619/12917 -> 1622/12936.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -3022,13 +3040,26 @@ const BASELINE: Array<[string, string, number]> = [
   // extension exists to record, as in #5404. Counts re-measured on
   // the composed file: etrade 1->3, alpaca 1->2, yahoo 1->2,
   // nasdaq 1->2, public.com unchanged, schwab + ibkr new.
-  ["docs/technology/tech-stack.md", "etrade", 3],
-  ["docs/technology/tech-stack.md", "public.com", 1],
-  ["docs/technology/tech-stack.md", "alpaca", 2],
-  ["docs/technology/tech-stack.md", "yahoo", 2],
+  // #7465 INTEGRATION (reorganized tech-stack, 2026-12-09): the
+  // reorganized inventory names the providers in more places
+  // (per-tier sections + full matrix + Cloudflare-to-FOSS mapping)
+  // and the complementary-provider row names Finnhub / Polygon /
+  // Alpha Vantage (IROS §10.2 item 5). Counts re-measured on the
+  // composed file: etrade 3->5, public.com 1->3, alpaca 2->7,
+  // yahoo 2->4, schwab 1->2, ibkr 3->5; nasdaq unchanged; polygon +
+  // finnhub new. The schema lifecycle doc adds one nasdaq row: the
+  // 0002 migration it documents restores the Nasdaq-100 screen
+  // schedule — provenance naming of the migration content.
+  ["docs/technology/tech-stack.md", "etrade", 5],
+  ["docs/technology/tech-stack.md", "public.com", 3],
+  ["docs/technology/tech-stack.md", "alpaca", 7],
+  ["docs/technology/tech-stack.md", "yahoo", 4],
   ["docs/technology/tech-stack.md", "nasdaq", 2],
-  ["docs/technology/tech-stack.md", "schwab", 1],
-  ["docs/technology/tech-stack.md", "interactive brokers / ibkr", 3],
+  ["docs/technology/tech-stack.md", "schwab", 2],
+  ["docs/technology/tech-stack.md", "interactive brokers / ibkr", 5],
+  ["docs/technology/tech-stack.md", "polygon", 2],
+  ["docs/technology/tech-stack.md", "finnhub", 2],
+  ["docs/architecture/data/schema-management-lifecycle.md", "nasdaq", 1],
   // Baseline (#5765, 2026-11-19) — INTEGRATION, not PLATFORM framing: one code
   // row in the neutral cancel service. The branch routes that provider through
   // its own cancellation engine (bracket/OCO family and leg semantics, which a
