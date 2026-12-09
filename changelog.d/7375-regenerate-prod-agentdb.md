@@ -1,0 +1,4 @@
+### Added
+
+- **One-command D1 regeneration from the One Master DDL (Qunsultant/cfagent#7375):** `scripts/ci/regenerate-d1-from-master.mjs` empties a D1 database and regenerates it from `src/data/migrations/` through the existing pre-deploy path, with built-in verification (identity index on live `job_run_records`, `d1_migrations` complete, seed rows match the master, no `*_legacy` tables, table/index sets equal the master). `--local` runs against a scratch directory only; `--remote` requires `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` and an explicit `--confirm`. No data copy, no migration, no reconciliation.
+- **Seeded the `iros` tenant and `supralab` platform reference rows in `0001_seeds.sql` (Qunsultant/cfagent#7375):** matching what the runtime stamps (`IAAA_TENANT_ID='iros'`, `PLATFORM_ID='supralab'`), so the ledger FKs `tenant_id → tenants(id)` and `platform_id → platforms(id)` resolve after regeneration.
