@@ -14,6 +14,8 @@ import type {
   ETradeWatchlist,
 } from "../types";
 import { apiFetch } from "./apiFetch";
+import { positionsEndpoint } from "./brokerEndpoints";
+import { positionsFromPayload } from "./brokerPortfolio";
 
 export type { ETradeAlert, ETradeAlertDetails, ETradeCancelOrderResult, ETradeRemoteOrder, ETradeTransaction, ETradeTransactionDetails, ETradeWatchlist };
 
@@ -129,16 +131,25 @@ export function fetchWatchlistDetails(env: string, id: string | number): Promise
  * Issue #2116: symbols held in the portfolio, for the tape's holdings set.
  * Option contracts are excluded — their broker symbols are not
  * feed-servable tape symbols. Returns [] when the account is unconnected.
+ *
+ * Issue #7402 (SW-54): the read follows the one broker routing rule
+ * (`positionsEndpoint()` in `brokerEndpoints.ts`) instead of the hardcoded
+ * legacy E*TRADE route, so a tenant whose selected broker is Alpaca never
+ * runs an E*TRADE token check. The payload is read through
+ * `positionsFromPayload` (brokerPortfolio.ts), which unwraps the neutral
+ * `{ broker, environment, result }` wrapper and the legacy direct shape.
+ * Options are excluded on both markers: `optionType` (legacy) and
+ * `securityType === "OPTN"` (neutral) — the neutral shape does not always
+ * carry contract detail, so `optionType` alone would let option contracts
+ * through.
  */
 export async function fetchPositionSymbols(env: string): Promise<string[]> {
-  const data = await getJson<{ positions?: { symbol?: unknown; optionType?: unknown }[] }>(
-    "/api/etrade/positions",
-    env,
-  );
-  const positions = Array.isArray(data?.positions) ? data.positions : [];
+  const data = await getJson<unknown>(positionsEndpoint(), env);
+  const positions = positionsFromPayload(data);
   const symbols: string[] = [];
   for (const p of positions) {
     if (p?.optionType) continue;
+    if (p?.securityType === "OPTN") continue;
     if (typeof p?.symbol === "string" && p.symbol.trim()) symbols.push(p.symbol);
   }
   return parseSymbolList(symbols.join(","));

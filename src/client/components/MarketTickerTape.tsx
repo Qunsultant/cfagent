@@ -39,33 +39,43 @@ export function MarketTickerTape({ onSelectSymbol, onSelectTab, className = "" }
   // decides the source; a source that yields nothing falls back to the
   // default set (never an empty tape). Watchlist/holdings fetches resolve
   // through the same fallback on failure.
+  // Issue #7402 (SW-54): the fallback is labelled, never silent — a failed
+  // fetch names itself in the badge below (kind + coded message).
   // Issue #2482: the environment comes from the single broker module,
   // never from the retired cfagent_env key.
   const env = useBrokerEnvironment();
   const [selection, setSelection] = useState<TapeSetSelection>(() => loadTapeSelection() ?? { kind: "default" });
   const [fetchedSymbols, setFetchedSymbols] = useState<string[]>([]);
+  // Issue #7402 (SW-54): a failed selection fetch is a named failure, never
+  // a silent empty. The coded message from the fetch is kept here and shown
+  // in the badge; the fallback to the default set stands (never an empty
+  // tape), but it is labelled, not silent.
+  const [selectionFetchError, setSelectionFetchError] = useState<string | null>(null);
   const fetchToken = useRef(0);
 
   const fetchForSelection = (sel: TapeSetSelection) => {
     const token = ++fetchToken.current;
+    const fail = (err: unknown) => {
+      if (fetchToken.current !== token) return;
+      setFetchedSymbols([]);
+      setSelectionFetchError(err instanceof Error ? err.message : "Broker data is temporarily unavailable.");
+    };
+    const succeed = (symbols: string[]) => {
+      if (fetchToken.current !== token) return;
+      setFetchedSymbols(symbols);
+      setSelectionFetchError(null);
+    };
     if (sel.kind === "watchlist") {
       fetchWatchlistDetails(env, sel.id)
-        .then((data) => {
-          if (fetchToken.current === token) setFetchedSymbols(data.symbols ?? []);
-        })
-        .catch(() => {
-          if (fetchToken.current === token) setFetchedSymbols([]);
-        });
+        .then((data) => succeed(data.symbols ?? []))
+        .catch(fail);
     } else if (sel.kind === "holdings") {
       fetchPositionSymbols(env)
-        .then((symbols) => {
-          if (fetchToken.current === token) setFetchedSymbols(symbols);
-        })
-        .catch(() => {
-          if (fetchToken.current === token) setFetchedSymbols([]);
-        });
+        .then((symbols) => succeed(symbols))
+        .catch(fail);
     } else {
       setFetchedSymbols([]);
+      setSelectionFetchError(null);
     }
   };
 
@@ -182,9 +192,12 @@ export function MarketTickerTape({ onSelectSymbol, onSelectTab, className = "" }
     >
       {/* Feed Status Indicator (#2689: configuration controls live in
           SettingsMenu now; the bar keeps only the status badge). */}
-      <div className={`ticker-tape-feed-badge ${feedStatus}`} title={`Feed: ${sourceLabel}`}>
+      <div
+        className={`ticker-tape-feed-badge ${feedStatus}`}
+        title={`Feed: ${sourceLabel}${selectionFetchError ? ` · ${selection.kind} failed: ${selectionFetchError}` : ""}`}
+      >
         <span className={`ticker-live-dot ${feedStatus}`} />
-        <span className="ticker-live-text">{liveSourceAvailable ? "LIVE" : transport === "offline" ? "OFFLINE" : "SYNCING"} · {sourceLabel}</span>
+        <span className="ticker-live-text">{liveSourceAvailable ? "LIVE" : transport === "offline" ? "OFFLINE" : "SYNCING"} · {sourceLabel}{selectionFetchError ? ` · ${selection.kind} failed` : ""}</span>
       </div>
 
       {/* Scrolling / Chips Strip */}
