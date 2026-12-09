@@ -13,8 +13,6 @@
  * carrying the HTTP status. Callers map statuses to FIXED
  * caller-facing strings; server error bodies are never rendered.
  */
-import { withCsrfInit } from "./apiFetch";
-
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 const BASE = COMMERCIAL_API_BASE;
 
@@ -51,7 +49,7 @@ export async function getReferralTrial(userId: string): Promise<ReferralTrialVie
   try {
     res = await globalThis.fetch(
       `${BASE}/referral/balance?userId=${encodeURIComponent(userId)}`,
-      withCsrfInit(undefined),
+      undefined,
     );
   } catch {
     throw new ReferralTrialApiError(0);

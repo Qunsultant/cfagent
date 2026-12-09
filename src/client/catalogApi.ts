@@ -5,11 +5,11 @@
  *
  * Shapes mirror src/server/routes/handlers/catalog.ts. Throws on a non-OK
  * response carrying the server's named error code — callers render
- * the error, never a silent stale catalog. Mutations send the CSRF
- * header (apiFetch's csrfHeaders), the server gate's double-submit
- * token.
+ * the error, never a silent stale catalog. Mutations carry no CSRF
+ * header (#7387): Hono's origin-based `csrf` middleware is the one
+ * gate.
  */
-import { apiFetch, csrfHeaders } from "./apiFetch";
+import { apiFetch } from "./apiFetch";
 import type {
   CatalogEntry,
   CatalogEntryInput,
@@ -63,7 +63,7 @@ export async function createCatalogEntry(
 ): Promise<CatalogEntry> {
   const res = await apiFetch("/api/catalog/entries", {
     method: "POST",
-    headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   if (!res.ok) throw new Error(await readError(res));
@@ -83,7 +83,7 @@ export async function setCatalogEntryStatus(
     `/api/catalog/entries/${encodeURIComponent(id)}/status`,
     {
       method: "POST",
-      headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     },
   );
@@ -136,7 +136,7 @@ export async function updateCatalogEntry(
 ): Promise<CatalogEntry> {
   const res = await apiFetch(`/api/catalog/entries/${encodeURIComponent(id)}`, {
     method: "PUT",
-    headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   if (!res.ok) throw new Error(await readError(res));

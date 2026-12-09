@@ -12,7 +12,6 @@
  *
  * READ-ONLY: no order path exists from this panel. Research only.
  */
-
 import type { BrokerEnvironment } from "../brokerEnvironment";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -34,7 +33,7 @@ import {
   type TableColumn,
 } from "../components/ui";
 import { navigateToTab } from "../router";
-import { apiFetch, csrfHeaders } from "../apiFetch";
+import { apiFetch } from "../apiFetch";
 import { defaultTradingMode } from "../../trading";
 import { readTenantProvidersState } from "../tenantProviders";
 import { ScheduledOptionsRunForm } from "./ScheduledOptionsRunForm";
@@ -210,7 +209,7 @@ function ResearchStageControl({
         `/api/research/runs/${encodeURIComponent(runId)}/stages/${encodeURIComponent(stageId)}`,
         {
           method: "POST",
-          headers: { ...hdrs(userLogin), ...csrfHeaders() },
+          headers: { ...hdrs(userLogin) },
           body: JSON.stringify({ op }),
         },
       );
@@ -818,7 +817,7 @@ export function ResearchRunsPanel({
       patch.stageModes = stageModes;
       const res = await apiFetch("/api/research/settings", {
         method: "POST",
-        headers: { ...hdrs(userLogin), ...csrfHeaders() },
+        headers: { ...hdrs(userLogin) },
         body: JSON.stringify(patch),
       });
       // Issue #5975 (UX slice) — a validation refusal is a 400 carrying
@@ -859,7 +858,7 @@ export function ResearchRunsPanel({
       };
       const res = await apiFetch("/api/research/run", {
         method: "POST",
-        headers: { ...hdrs(userLogin), ...csrfHeaders(), "Content-Type": "application/json" },
+        headers: { ...hdrs(userLogin), "Content-Type": "application/json" },
         body: JSON.stringify(selection),
       });
       const data = await readJson<{
@@ -899,7 +898,7 @@ export function ResearchRunsPanel({
     try {
       const res = await apiFetch("/api/research/evaluate", {
         method: "POST",
-        headers: { ...hdrs(userLogin), ...csrfHeaders() },
+        headers: { ...hdrs(userLogin) },
         body: JSON.stringify({ runId }),
       });
       const data = await readJson<{ evaluation?: { aggregates?: Record<string, unknown> } | null }>(res);

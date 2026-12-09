@@ -1,6 +1,6 @@
 import type { Env } from "./types";
 
-import { csrfGateResult } from "./security/csrf";
+import { createIngressApp } from "./api/v2/app";
 import {
   establishApiRequestContext,
   requestExecutionContext,
@@ -120,15 +120,24 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     const staticAsset = await serveStaticAsset(request, path, env);
     if (staticAsset) return staticAsset;
 
-    // Issue #3113 (#945 Q5): CSRF gate for cookie-authenticated
-    // mutations. Runs before routing so a rejected request changes
-    // no state; safe methods, requests without a session cookie,
-    // and exempt paths (login/callback, HMAC webhooks,
-    // token-authenticated /mcp and /a2a, Slack events) pass.
-    const csrf = csrfGateResult(request);
-    if (!csrf.pass) {
-      return Response.json({ error: csrf.error, code: csrf.code }, { status: 403 });
-    }
+    // Issue #7387: ONE CSRF mechanism — Hono's built-in `csrf`
+    // middleware, applied once by the ingress app (the front door,
+    // `createIngressApp` in src/api/v2/app.ts). The ingress app runs
+    // the framework gate, then delegates to `dispatchAfterCsrf` below.
+    // Order preserved: static assets → CSRF → throttle → execution
+    // context → route dispatch, exactly as the retired custom gate did.
+    return ingressApp.fetch(request, env, ctx);
+}
+
+/**
+ * Issue #7387 — the legacy route dispatcher: everything `handleFetch`
+ * did after the retired custom CSRF gate, verbatim and in original
+ * order. Reached only through the ingress app, after the framework
+ * gate passes.
+ */
+async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
 
     // Issue #241: abuse throttling on expensive ingress routes.
     // `null` = allowed, otherwise a 429 Response to return immediately.
@@ -340,6 +349,9 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // is returned directly, exactly as the inline tail did.
     return handleCoreLateRoutes(request, env, url, path, ctx);
 }
+
+// The Worker front door (#7387): one Hono app, one CSRF gate.
+const ingressApp = createIngressApp(dispatchAfterCsrf);
 
 export { PREMIUM_GATEWAY_INSTANCE } from "./server/exports";
 // Slice 8 (#2902): queue/scheduled consumer wiring moved to src/server/routes/queue.ts —

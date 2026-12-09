@@ -41,8 +41,6 @@ import { RESEARCH_CONFIG_DEFAULTS, ResearchConfigService } from "../src/services
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/options/csrf", () => ({ csrfHeaders: () => ({}) }));
-
 const storedConfig = (over: Partial<ResearchConfig> = {}): ResearchConfig => ({
   ...RESEARCH_CONFIG_DEFAULTS,
   ...over,

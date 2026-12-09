@@ -4,14 +4,13 @@
  * Ported verbatim from the old router branch
  * (`src/server/routes/auth.ts`, `handleAuthMeRoutes` — deleted in this
  * slice, clean cutover, no fallback): same session read, same provider
- * block, same CSRF-cookie mint, same `{ authenticated: false }` for
- * anonymous callers. The only change is the seam: the session comes
- * from the adapter-resolved auth context (`req.auth.caller.session`)
- * instead of a second `requireAuth` call, and the response is the
- * contract's `{ status, body, headers }` instead of a `Response`.
+ * block, same `{ authenticated: false }` for anonymous callers. The
+ * only change is the seam: the session comes from the adapter-resolved
+ * auth context (`req.auth.caller.session`) instead of a second
+ * `requireAuth` call, and the response is the contract's
+ * `{ status, body, headers }` instead of a `Response`.
  * No framework import lives here — the handler is framework-free.
  */
-import { ensureCsrfCookie } from "../../security/csrf";
 import { getProviderByIssuer } from "../../security/providers";
 import type { ApiHandler, ApiResponse } from "../handlerContract";
 
@@ -20,10 +19,9 @@ export const handleMe: ApiHandler = async (req): Promise<ApiResponse> => {
   if (!session) {
     return { status: 200, body: { authenticated: false } };
   }
-  // Issue #3113 (#945 Q5): self-heal for pre-slice sessions —
-  // mint a CSRF token cookie on this authenticated GET when the
-  // request carries none, so the next mutation can carry it.
-  const meCsrfCookie = ensureCsrfCookie(req.raw);
+  // Issue #7387: no csrf_token cookie is minted here anymore —
+  // Hono's built-in `csrf` middleware (origin-based) is the one
+  // CSRF mechanism and needs no token.
   // #1274: login-provider display. Derived from the session's own
   // providerIssuer (set at wired login from the binding, never
   // from user input) via the provider registry — so a future
@@ -62,6 +60,5 @@ export const handleMe: ApiHandler = async (req): Promise<ApiResponse> => {
           }
         : {}),
     },
-    ...(meCsrfCookie ? { headers: { "Set-Cookie": meCsrfCookie } } : {}),
   };
 };

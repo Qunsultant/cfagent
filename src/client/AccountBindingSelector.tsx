@@ -20,7 +20,6 @@ import {
 } from "./components/ui";
 import { ACCOUNT_BINDING_SCOPES } from "../config/accountBindings";
 import { fetchBrokerAccounts } from "./accountBindingStore";
-import { withCsrfInit } from "./apiFetch";
 import {
   buildDefaultBrokerAssetAccountRegistry,
   type AccountBinding,
@@ -39,12 +38,12 @@ type BindingFailureBody = {
 
 /**
  * Issue #6225 — surface the coded reason on a failed save/patch.
- * The three failure bodies disagree on field names: the CSRF-gate
- * 403 carries {error, code}, the validated path {ok:false, code,
- * error}, the plain upsert {code, message}. Prefer the human text
- * (message, else error) and append the code when the text does not
- * already carry it, so the code (e.g. csrf_invalid) is visible
- * instead of only the generic fallback.
+ * The three failure bodies disagree on field names: a CSRF 403
+ * carries no JSON body (Hono `csrf` answers plain `Forbidden`),
+ * the validated path {ok:false, code, error}, the plain upsert
+ * {code, message}. Prefer the human text (message, else error) and
+ * append the code when the text does not already carry it, so the
+ * code is visible instead of only the generic fallback.
  */
 function describeBindingFailure(data: BindingFailureBody, fallback: string): string {
   const message =
@@ -148,13 +147,11 @@ export function AccountBindingSelector({
     try {
       const res = await fetch(
         "/api/broker/account-binding",
-        // Issue #6225 — the CSRF gate (#3113) 403s every cookie-authenticated
-        // mutation missing the X-CSRF-Token header before any route work.
-        withCsrfInit({
+        {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ registryPatch: patch }),
-        }),
+        },
       );
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -201,9 +198,7 @@ export function AccountBindingSelector({
       );
       const res = await fetch(
         "/api/broker/account-binding",
-        // Issue #6225 — see applyRegistryPatch: the PUT must carry the
-        // CSRF token or the #3113 gate 403s it as csrf_invalid.
-        withCsrfInit({
+        {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -215,7 +210,7 @@ export function AccountBindingSelector({
             accountName: matched?.accountName,
             ...(validatedAccounts ? { availableAccounts: validatedAccounts } : {}),
           }),
-        }),
+        },
       );
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;

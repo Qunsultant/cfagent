@@ -31,7 +31,6 @@ import {
   type PlatformAdminUser,
 } from "./PlatformAdminPanel";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
-import { csrfHeaders } from "./apiFetch";
 import {
   SECURITY_HUB_TAB,
   SECURITY_HUB_VIEW_LABELS,
@@ -83,7 +82,7 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
     try {
       const res = await globalThis.fetch("/api/iaaa/access-request", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...csrfHeaders() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestedRole: "tenant-admin" }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };

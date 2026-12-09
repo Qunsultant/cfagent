@@ -15,8 +15,6 @@
  * carrying the HTTP status. Callers map statuses to FIXED
  * caller-facing strings; server error bodies are never rendered.
  */
-import { withCsrfInit } from "./apiFetch";
-
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 const BASE = COMMERCIAL_API_BASE;
 
@@ -59,7 +57,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function callJson(path: string, init?: RequestInit): Promise<unknown> {
   let res: Response;
   try {
-    res = await globalThis.fetch(path, withCsrfInit(init));
+    res = await globalThis.fetch(path, init);
   } catch {
     throw new ReferralRulesApiError(0);
   }

@@ -1,7 +1,8 @@
 /**
  * #6151 S3 — client wrappers for the saved-preset routes.
- * Every call goes through apiFetch (the CSRF header for mutations
- * is merged there, and 401/403 keep their codes). A non-2xx
+ * Every call goes through apiFetch (no CSRF header is attached —
+ * Hono's origin-based `csrf` middleware is the one gate — and
+ * 401/403 keep their codes). A non-2xx
  * response is a thrown Error carrying the body code (or the HTTP
  * status), so the settings page can surface the exact failure —
  * including the 409 on a duplicate preset name — and revert its

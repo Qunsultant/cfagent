@@ -42,6 +42,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: 185 usages across 8 route files (`agentsChatRoutes.ts` 9, `commercialRoutes.ts` 6, `iaaaRoutes.ts` 69, `marketDataRoutes.ts` 29, `opsRoutes.ts` 14, `privacyUserRoutes.ts` 4, `schedulesRunsRoutes.ts` 40, `tradingRoutes.ts` 14) — each slice of #7388 retires its files' usages in turn.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice (Phase A end-state, per the #7388 end state).
 
+## 2026-12-08 — #7387 retires the custom CSRF gate onto Hono built-in csrf middleware
+
+- File: `src/security/csrf.ts` → `src/security/csrf.deprecated.ts`
+- Date: 2026-12-08
+- Reason: Issue #7387 (one CSRF mechanism, the framework's). Two CSRF mechanisms existed — the custom #3113 double-submit gate and Hono's built-in `csrf` middleware in the unified v2 app. The custom gate also blocked the Request Quota panel save (raw fetch without the token header, 403 `csrf_invalid`), which blocked #7322 §15.
+- Replacement: Hono's built-in `csrf` middleware (`hono/csrf`, origin-based), applied once at the Worker ingress (`createIngressApp` in `src/api/v2/app.ts`), covering every cookie-authenticated mutation — the v2 app and the main route table alike. No token header, no `csrf_token` cookie.
+- Consumers at deprecation: zero — the gate call in `src/server.ts`, the minting in `src/security/iaaaLogin.ts`, `src/api/handlers/me.ts`, and `src/server/routes/core.ts`, and the client `csrfHeaders` / `withCsrfInit` machinery in `src/client/apiFetch.ts` (+ ~35 call sites) are all removed in this slice. Legacy unit tests only (`tests/iaaa_csrf_3113.test.ts`, kept running against the frozen module per §22).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-05 — #7214 deprecates the ReportAssetAgent class (decides #7153)
 
 - File: `src/agents/report-asset-agent.ts` (class `ReportAssetAgent`; DO binding `REPORT_ASSET_AGENT` stays)

@@ -19,7 +19,6 @@
  * exactly via the run's canonical row); a field the store does not
  * record renders as absent, never invented.
  */
-
 import { useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, Notice, PageSection, Spinner } from "./components/ui";
 import { replayReport, replaySummary, type ReplayResponse } from "./replayReport";
@@ -27,7 +26,7 @@ import {
   resolveStockReportFormatStatus,
   type StockReportFormatStatus,
 } from "../services/stockReportFormatStatus";
-import { csrfHeaders } from "./apiFetch";
+
 
 export interface RunDetailPartial {
   quotedCount: number;
@@ -163,7 +162,7 @@ export function RunDetailView({
     try {
       const res = await fetch("/api/trading/options/regenerate", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json", ...csrfHeaders() },
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ reportId: regenerateRunId }),
       });
       const data = (await res.json().catch(() => null)) as { error?: unknown } | null;

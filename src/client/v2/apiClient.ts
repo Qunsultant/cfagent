@@ -5,7 +5,6 @@
 import createClient from "openapi-fetch";
 import type { z } from "zod";
 import type { paths as GeneratedPlatformPaths } from "../../../generated/openapi/platformV2";
-import { csrfHeaders } from "../apiFetch";
 import type {
   V2ErrorSchema,
   V2GetJobResponseSchema,
@@ -148,7 +147,7 @@ function createRelativeAwareRequestCtor(): typeof globalThis.Request {
 
 const RelativeAwareRequest = createRelativeAwareRequestCtor();
 
-/** Create a typed `openapi-fetch` client spanning ALL platform OpenAPI 3.1 paths with CSRF protection. */
+/** Create a typed `openapi-fetch` client spanning ALL platform OpenAPI 3.1 paths. CSRF protection is the server-side Hono `csrf` middleware (#7387); the client attaches no token header. */
 export function createPlatformApiClient(options: {
   baseUrl?: string;
   fetch?: typeof globalThis.fetch;
@@ -156,12 +155,10 @@ export function createPlatformApiClient(options: {
 } = {}) {
   const customFetch: typeof globalThis.fetch = async (input, init) => {
     const req = (input instanceof Request ? input : new RelativeAwareRequest(input, init)) as TaggedRequest;
-    const method = req.method.toUpperCase();
-    const extraCsrf = method === "GET" || method === "HEAD" ? {} : csrfHeaders();
+    // Issue #7387: no CSRF header is attached here anymore — Hono's
+    // built-in `csrf` middleware (origin-based) is the one mechanism
+    // and needs no token header.
     const mergedHeaders = new Headers(req.headers);
-    for (const [k, v] of Object.entries(extraCsrf)) {
-      if (!mergedHeaders.has(k)) mergedHeaders.set(k, v);
-    }
     const baseFetch = options.fetch ?? globalThis.fetch;
     const relUrl = req[RELATIVE_URL_SYM];
     const response = relUrl

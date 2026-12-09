@@ -1,0 +1,3 @@
+### Changed
+
+- **Retire the custom CSRF gate onto Hono built-in csrf middleware (Qunsultant/cfagent#7387):** one CSRF mechanism, the framework's. Hono's built-in `csrf` middleware (origin-based) is now applied once at the Worker ingress, covering every cookie-authenticated mutation — the v2 app and the main route table alike. The custom #3113 double-submit gate (`src/security/csrf.ts`, now frozen as `src/security/csrf.deprecated.ts` per gitops §22), the `csrf_token` cookie minting, and the client `X-CSRF-Token` machinery are removed. The Request Quota panel save, which the custom gate 403'd, now succeeds with no token header; a cross-origin cookie-authenticated form mutation is still rejected with 403.

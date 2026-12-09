@@ -5,15 +5,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { AccountBindingSelector } from "../src/client/AccountBindingSelector";
 import { buildDefaultBrokerAssetAccountRegistry } from "../src/trading";
 
-// Issue #6225 — the selector's PUTs omit the CSRF token, so the #3113
-// gate 403s every cookie-authenticated binding save with `csrf_invalid`
-// before any route work happens, and the UI shows only the generic
-// text because the 403 body carries {error, code} but no `message`.
+// Issue #7387 — the selector's PUTs carry no CSRF token header anymore:
+// Hono's built-in `csrf` middleware (origin-based) is the one CSRF
+// mechanism and needs no token. A cross-origin 403 now carries no JSON
+// body (plain `Forbidden`), so the UI shows the generic text for it —
+// a legitimate same-origin save never hits that path.
 const UUID_6225 = "913e836a-1d2d-4956-8f28-2ac262a272bd";
-const CSRF_403_BODY = {
-  error: "CSRF token missing or invalid for this cookie-authenticated mutation.",
-  code: "csrf_invalid",
-};
 
 let mountedContainer: HTMLDivElement | null = null;
 
@@ -45,7 +42,7 @@ interface PutCapture {
   init: RequestInit;
 }
 
-function stubSelectorFetch(opts: { putStatus?: number; putBody?: unknown } = {}) {
+function stubSelectorFetch(opts: { putStatus?: number } = {}) {
   const puts: PutCapture[] = [];
   vi.stubGlobal(
     "fetch",
@@ -62,7 +59,9 @@ function stubSelectorFetch(opts: { putStatus?: number; putBody?: unknown } = {})
       if (String(url).includes("/api/broker/account-binding") && init?.method === "PUT") {
         puts.push({ url: String(url), init: init ?? {} });
         if (opts.putStatus && opts.putStatus >= 400) {
-          return Response.json(opts.putBody ?? CSRF_403_BODY, { status: opts.putStatus });
+          // Hono `csrf` answers a cross-origin 403 with plain
+          // `Forbidden` and no JSON body.
+          return new Response("Forbidden", { status: opts.putStatus });
         }
         const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
         if (body.registryPatch) {
@@ -119,8 +118,9 @@ function putHeaders(init: RequestInit): Record<string, string> {
   return (headers as Record<string, string> | undefined) ?? {};
 }
 
-describe("Issue #6225 — selector PUTs must carry the CSRF token", () => {
-  it("6225-C01 handleSave PUT carries the X-CSRF-Token header from the csrf_token cookie", async () => {
+describe("Issue #7387 — selector PUTs carry no CSRF token header", () => {
+  it("6225-C01 handleSave PUT carries no X-CSRF-Token header even when a csrf_token cookie exists", async () => {
+    // A stale csrf_token cookie must not make the client invent a header.
     document.cookie = "csrf_token=csrf-6225-test";
     const puts = stubSelectorFetch();
     const { root, container } = mount(<AccountBindingSelector broker="alpaca" mode="paper" />);
@@ -133,14 +133,14 @@ describe("Issue #6225 — selector PUTs must carry the CSRF token", () => {
 
     expect(container.textContent).toContain(`Bound alpaca`);
     expect(puts).toHaveLength(1);
-    expect(putHeaders(puts[0].init)).toMatchObject({ "X-CSRF-Token": "csrf-6225-test" });
+    expect(putHeaders(puts[0].init)).not.toHaveProperty("X-CSRF-Token");
 
     await act(async () => {
       root.unmount();
     });
   });
 
-  it("6225-C02 applyRegistryPatch PUT carries the X-CSRF-Token header", async () => {
+  it("6225-C02 applyRegistryPatch PUT carries no X-CSRF-Token header", async () => {
     document.cookie = "csrf_token=csrf-6225-test";
     const puts = stubSelectorFetch();
     const { root, container } = mount(<AccountBindingSelector broker="alpaca" mode="paper" />);
@@ -175,16 +175,15 @@ describe("Issue #6225 — selector PUTs must carry the CSRF token", () => {
     await flush();
 
     expect(puts).toHaveLength(1);
-    expect(putHeaders(puts[0].init)).toMatchObject({ "X-CSRF-Token": "csrf-6225-test" });
+    expect(putHeaders(puts[0].init)).not.toHaveProperty("X-CSRF-Token");
 
     await act(async () => {
       root.unmount();
     });
   });
 
-  it("6225-C03 a 403 csrf_invalid failure surfaces the coded reason on save, not only the generic text", async () => {
-    document.cookie = "csrf_token=csrf-6225-test";
-    stubSelectorFetch({ putStatus: 403, putBody: CSRF_403_BODY });
+  it("6225-C03 a 403 Forbidden failure shows the generic text on save (no JSON body to surface)", async () => {
+    stubSelectorFetch({ putStatus: 403 });
     const { root, container } = mount(<AccountBindingSelector broker="alpaca" mode="paper" />);
     await act(async () => {
       root.render(<AccountBindingSelector broker="alpaca" mode="paper" />);
@@ -193,17 +192,15 @@ describe("Issue #6225 — selector PUTs must carry the CSRF token", () => {
 
     await clickBindAccount(container);
 
-    expect(container.textContent).toContain("csrf_invalid");
-    expect(container.textContent).not.toContain("Failed to save account binding.");
+    expect(container.textContent).toContain("Failed to save account binding.");
 
     await act(async () => {
       root.unmount();
     });
   });
 
-  it("6225-C04 a 403 csrf_invalid failure surfaces the coded reason on a registry patch", async () => {
-    document.cookie = "csrf_token=csrf-6225-test";
-    stubSelectorFetch({ putStatus: 403, putBody: CSRF_403_BODY });
+  it("6225-C04 a 403 Forbidden failure shows the generic text on a registry patch", async () => {
+    stubSelectorFetch({ putStatus: 403 });
     const { root, container } = mount(<AccountBindingSelector broker="alpaca" mode="paper" />);
     await act(async () => {
       root.render(<AccountBindingSelector broker="alpaca" mode="paper" />);
@@ -235,8 +232,7 @@ describe("Issue #6225 — selector PUTs must carry the CSRF token", () => {
     await flush();
     await flush();
 
-    expect(container.textContent).toContain("csrf_invalid");
-    expect(container.textContent).not.toContain("Failed to update registry.");
+    expect(container.textContent).toContain("Failed to update registry.");
 
     await act(async () => {
       root.unmount();
@@ -244,8 +240,8 @@ describe("Issue #6225 — selector PUTs must carry the CSRF token", () => {
   });
 
   it("6225-C05 without a csrf_token cookie the PUT still fires without inventing a header", async () => {
-    // withCsrfInit is a no-op when no token exists; the server gate then
-    // rejects fail-closed. The client must not invent or omit the call.
+    // No token exists and none is needed: the origin-based gate needs
+    // no header. The client must not invent one or omit the call.
     const puts = stubSelectorFetch();
     const { root, container } = mount(<AccountBindingSelector broker="alpaca" mode="paper" />);
     await act(async () => {
