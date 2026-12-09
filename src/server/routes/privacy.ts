@@ -14,8 +14,9 @@
 
 import type { Env } from "../../types";
 import { clearSessionCookie } from "../../session";
-import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { wiredMembershipStore } from "../../security/session";
 import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
+import type { KvLike } from "../../security/kvResilience";
 import { requiresStepUpForAction } from "../../security/iaaaGates";
 import { handlePrivacyErasureRoute, handlePrivacyExportRoute, handlePrivacyPreferencesRoute, handlePrivacyStatusRoute } from "../../privacy/privacyRoutes";
 import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "../../privacy/privacyDsar";
@@ -70,14 +71,14 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
     // caller's own subject (derived from the session's
     // internalUserId, never from request input).
     // Production wiring, stated honestly: preferences live in
-    // the SessionStore under privacy:prefs:<subject>; the
-    // erasure session leg deletes that record and the
-    // response clears the caller's session cookie. The
-    // Orchestrator/Research/Screener DO legs and Vectorize
-    // are registered as DEFERRED — no per-subject delete RPC
-    // exists on those stores on current main (verified by
-    // grep: zero deleteUser/erase/purgeUser hits in
-    // src/agents), so the cascade reports them instead of
+    // D1 (`iaaa_privacy_preferences`, #7381) under
+    // privacy:prefs:<subject>; the erasure session leg deletes
+    // that record and the response clears the caller's session
+    // cookie. The Orchestrator/Research/Screener DO legs and
+    // Vectorize are registered as DEFERRED — no per-subject
+    // delete RPC exists on those stores on current main
+    // (verified by grep: zero deleteUser/erase/purgeUser hits
+    // in src/agents), so the cascade reports them instead of
     // claiming erasure it cannot perform. Adding one
     // eraseSubjectData callable per DO is the named
     // follow-up; until then the erasure report's
@@ -94,10 +95,17 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
     ) {
       const session = await requireAuth(request, env).catch(() => null);
       const subject = typeof session?.internalUserId === "string" ? session.internalUserId : "";
-      const kv = sessionStore(env);
+      // Issue #7381 (#7379, #6803): prefs read D1 through the
+      // family kv, never the SessionStore. The kv is built
+      // lazily — on first prefs use, never eagerly — so an
+      // unauthenticated caller still gets the handlers' 401
+      // when AGENT_DB is unbound (auth-first, #7388); an
+      // authenticated caller fails closed (throw) instead.
+      let kv: KvLike | null = null;
+      const getKv = (): KvLike => (kv ??= createD1FamilyKvForEnv(env));
       const prefsKey = `privacy:prefs:${subject}`;
       const loadPrefs = async (): Promise<PrivacyPreferences> => {
-        const raw = subject ? await kv.get(prefsKey).catch(() => null) : null;
+        const raw = subject ? await getKv().get(prefsKey).catch(() => null) : null;
         if (!raw) return { saleSharingOptOut: false, admtOptOut: false };
         try {
           const parsed = JSON.parse(raw) as Partial<PrivacyPreferences>;
@@ -110,7 +118,7 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
         }
       };
       const savePrefs = async (prefs: PrivacyPreferences): Promise<void> => {
-        await kv.put(prefsKey, JSON.stringify(prefs));
+        await getKv().put(prefsKey, JSON.stringify(prefs));
       };
       const secGpcHeader = request.headers.get("Sec-GPC");
       if (path === "/api/privacy/status") {
@@ -207,12 +215,12 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
         {
           name: "session",
           erase: async (s) => {
-            const before = await kv.get(`privacy:prefs:${s}`).catch(() => null);
-            await kv.delete(`privacy:prefs:${s}`);
-            const after = await kv.get(`privacy:prefs:${s}`).catch(() => null);
+            const before = await getKv().get(`privacy:prefs:${s}`).catch(() => null);
+            await getKv().delete(`privacy:prefs:${s}`);
+            const after = await getKv().get(`privacy:prefs:${s}`).catch(() => null);
             return { deleted: before ? 1 : 0, residual: after ? 1 : 0 };
           },
-          count: async (s) => ((await kv.get(`privacy:prefs:${s}`).catch(() => null)) ? 1 : 0),
+          count: async (s) => ((await getKv().get(`privacy:prefs:${s}`).catch(() => null)) ? 1 : 0),
         },
         {
           name: "usage_events",

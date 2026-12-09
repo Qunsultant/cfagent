@@ -179,8 +179,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #7380 (migration 0116) re-seeds it: iaaa_mail_suppressions. The
  *  table is D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. */
+/** #7381 (migration 0117) re-seeds it: iaaa_privacy_preferences. The
+ *  table is D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. */
 export const COMBINED_FIXTURE_SHA256 =
-  "507c6d1376129a583ec571114df581cd628e372fa46ce1b99937749656e0a9f1";
+  "d9308125c3cb8e2ca7a4b27b34eb1c74af5ec958f25cf15696fa0e0c05765fc8";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

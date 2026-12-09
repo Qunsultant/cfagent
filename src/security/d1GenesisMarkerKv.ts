@@ -53,6 +53,11 @@ import {
   createD1MailSuppressionDb,
   createD1MailSuppressionKv,
 } from "../data/d1MailSuppressionAdapter";
+import {
+  PRIVACY_PREFS_KEY_PREFIX,
+  createD1PrivacyPreferencesDb,
+  createD1PrivacyPreferencesKv,
+} from "../data/d1PrivacyPreferencesAdapter";
 import { IAAA_ALIAS_KEY_PREFIX } from "./iaaaMigration";
 import { IAAA_PLATFORM_GENESIS_KEY_PREFIX } from "./iaaaGithubEndToEnd";
 import { IAAA_MEMBERSHIP_KEY_PREFIX } from "./iaaaMembershipStore";
@@ -231,12 +236,14 @@ export function createD1GenesisMarkerKv(
  * D1 membership kv when one is given (#7036), proposals
  * keys go to the D1 proposals kv when one is given (#7143),
  * mail-suppression keys go to the D1 mail-suppression kv
- * when one is given (#7380), and everything else goes to
- * the fallback kv when one is supplied. With no fallback, a
- * non-D1 key reads as absent (get -> null) and writes fail
- * closed (put / delete / putIfAbsent throw) — the post-login
- * flow's kv carries only alias + genesis + membership keys,
- * so an unknown key there is a wiring error, not a DO read.
+ * when one is given (#7380), privacy-prefs keys go to the
+ * D1 privacy-preferences kv when one is given (#7381), and
+ * everything else goes to the fallback kv when one is
+ * supplied. With no fallback, a non-D1 key reads as absent
+ * (get -> null) and writes fail closed (put / delete /
+ * putIfAbsent throw) — the post-login flow's kv carries only
+ * alias + genesis + membership keys, so an unknown key there
+ * is a wiring error, not a DO read.
  */
 export function createD1FamilyKv(
   aliasKv: KvLike,
@@ -245,6 +252,7 @@ export function createD1FamilyKv(
   fallbackKv?: KvLike,
   proposalsKv?: KvLike,
   mailSuppressionKv?: KvLike,
+  privacyPreferencesKv?: KvLike,
 ): KvLike {
   const route = (key: string): KvLike | null => {
     if (isAliasKey(key)) return aliasKv;
@@ -268,11 +276,17 @@ export function createD1FamilyKv(
       // D1 owns it.
       return mailSuppressionKv ?? fallbackKv ?? null;
     }
+    if (key.startsWith(PRIVACY_PREFS_KEY_PREFIX)) {
+      // A privacy-prefs key with no prefs kv falls through
+      // to the fallback (or the fail-closed throw below) — it
+      // must never silently land on the DO when D1 owns it.
+      return privacyPreferencesKv ?? fallbackKv ?? null;
+    }
     return fallbackKv ?? null;
   };
   const noRouteError = (key: string, op: string): Error =>
     new Error(
-      `D1 family kv cannot ${op} non-D1 key ${key}: only ${IAAA_ALIAS_KEY_PREFIX}, ${IAAA_PLATFORM_GENESIS_KEY_PREFIX}, ${IAAA_MEMBERSHIP_KEY_PREFIX}, ${MAIL_SUPPRESSION_KEY_PREFIX} and the proposals key spaces live on D1`,
+      `D1 family kv cannot ${op} non-D1 key ${key}: only ${IAAA_ALIAS_KEY_PREFIX}, ${IAAA_PLATFORM_GENESIS_KEY_PREFIX}, ${IAAA_MEMBERSHIP_KEY_PREFIX}, ${MAIL_SUPPRESSION_KEY_PREFIX}, ${PRIVACY_PREFS_KEY_PREFIX} and the proposals key spaces live on D1`,
     );
   return {
     get: (key) => {
@@ -324,5 +338,6 @@ export function createD1FamilyKvForEnv(env: Env, fallbackKv?: KvLike): KvLike {
     fallbackKv,
     createD1ProposalsKv(createD1ProposalsDb(d1)),
     createD1MailSuppressionKv(createD1MailSuppressionDb(d1)),
+    createD1PrivacyPreferencesKv(createD1PrivacyPreferencesDb(d1)),
   );
 }

@@ -961,6 +961,23 @@ export const iaaaMailSuppressions = sqliteTable(
 );
 
 /**
+ * Issue #7381 (#7379, #6803) — the privacy preferences on D1
+ * (migration 0117). Grain: one row per internal user id. The
+ * columns carry the record the prefs store produces
+ * (sale_sharing_opt_out, admt_opt_out) so the table is
+ * queryable without parsing JSON. Column names match migration
+ * 0117 exactly; the test pins the two together.
+ */
+export const iaaaPrivacyPreferences = sqliteTable(
+  "iaaa_privacy_preferences",
+  {
+    internalUserId: text("internal_user_id").notNull().primaryKey(),
+    saleSharingOptOut: integer("sale_sharing_opt_out").notNull(),
+    admtOptOut: integer("admt_opt_out").notNull(),
+  },
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via

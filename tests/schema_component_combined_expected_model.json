@@ -7803,6 +7803,26 @@
       ],
       "constraints": {}
     },
+    "iaaa_privacy_preferences": {
+      "columns": [
+        {
+          "name": "internal_user_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "sale_sharing_opt_out",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "admt_opt_out",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "iaaa_permission_denials": {
       "columns": [
         {
