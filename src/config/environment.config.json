@@ -501,6 +501,29 @@
         "halfOpenAfterMs": 15000,
         "timeoutMs": 10000
       }
+    },
+    "containerDev": {
+      "workerEntry": "src/containerWorkerEntry.ts",
+      "compatibilityDate": "2026-10-30",
+      "host": "0.0.0.0",
+      "port": 8787,
+      "persistPath": ".wrangler/state",
+      "devVarsTemplatePath": ".dev.vars.example",
+      "healthcheckPath": "/api/v2/health",
+      "scheduledPath": "/__scheduled",
+      "migrateOnStart": true,
+      "localOnlyWithoutToken": true,
+      "cronEnabled": true,
+      "cronStartupDelayMs": 15000,
+      "cronIntervalSeconds": 1800,
+      "cronExpressions": ["0 * * * *", "*/30 * * * *"],
+      "passthroughEnvKeys": [
+        "IAAA_FIELD_ENCRYPTION_KEY",
+        "IAAA_FIELD_ENCRYPTION_KEY_PREVIOUS",
+        "JWT_SECRET",
+        "OTEL_INGEST_TOKEN",
+        "GRAFANA_CLOUD_API_KEY"
+      ]
     }
   },
   "environments": {

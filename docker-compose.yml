@@ -1,0 +1,21 @@
+services:
+  suprahub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: suprahub-miniflare
+    ports:
+      - "${SUPRAHUB_PORT:-8787}:8787"
+    env_file:
+      - path: .dev.vars
+        required: false
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8787
+      - WRANGLER_PERSIST_PATH=/app/.wrangler/state
+    volumes:
+      - suprahub_wrangler_state:/app/.wrangler/state
+    restart: unless-stopped
+
+volumes:
+  suprahub_wrangler_state:
