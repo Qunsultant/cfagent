@@ -29,10 +29,11 @@ import React, { useEffect, useState } from "react";
 import {
   Badge,
   Card,
+  CardHeader,
   EmptyState,
   Grid,
   PageSection,
-  PageShell,
+  PageTemplate,
   Stack,
   Table,
   type TableColumn,
@@ -260,7 +261,7 @@ export function AgentsPanel() {
 
   return (
     <div className="ui-page-frame">
-      <PageShell
+      <PageTemplate
         title="Agents"
         scopeNote="The agent fleet exactly as the G0 registry (src/agents/registry.ts) records it — classes, doors and gates, identity and credential posture, and the honest degraded/absent records. Read-only; the registry is the source of truth."
         loading={loading}
@@ -289,11 +290,18 @@ export function AgentsPanel() {
                 <Stack gap="3">
                   <Card>
                     <Stack gap="1">
-                      <span className="ui-mono">{selected.className}</span>
-                      <span>{selected.role}</span>
-                      <span className="ui-meta-sm">
-                        Recorded status: {selected.status} — {selected.statusReason}
-                      </span>
+                      <CardHeader
+                        title={
+                          <span className="ui-mono">{selected.className}</span>
+                        }
+                        subtitle={selected.role}
+                        meta={
+                          <span className="ui-meta-sm">
+                            Recorded status: {selected.status} —{" "}
+                            {selected.statusReason}
+                          </span>
+                        }
+                      />
                       {selected.notes ? (
                         <span className="ui-meta-sm">{selected.notes}</span>
                       ) : null}
@@ -444,7 +452,7 @@ export function AgentsPanel() {
             </PageSection>
           </>
         ) : null}
-      </PageShell>
+      </PageTemplate>
     </div>
   );
 }

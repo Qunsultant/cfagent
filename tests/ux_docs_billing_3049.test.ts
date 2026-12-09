@@ -22,8 +22,9 @@ const REGISTER = JSON.parse(
 ) as { routes: Record<string, unknown> };
 
 describe("Docs + Billing shell migration (#3049)", () => {
-  it("Docs renders inside a PageShell titled Docs & Reports", () => {
-    expect(DOCS).toContain("<PageShell");
+  it("Docs renders inside a PageTemplate titled Docs & Reports", () => {
+    expect(DOCS).toContain("<PageTemplate");
+    expect(DOCS).not.toContain("<PageShell");
     expect(DOCS).toContain('title="Docs & Reports"');
     expect(DOCS).toContain("Every document set produced by a screener-workflow run");
   });

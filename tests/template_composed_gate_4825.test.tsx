@@ -58,6 +58,10 @@ import { SecurityHubHome } from "../src/client/SecurityHubHome";
 import { DataHubHome } from "../src/client/DataHubHome";
 import { ObservabilityHome } from "../src/client/ObservabilityHome";
 import { SchedulesHome } from "../src/client/SchedulesHome";
+import { PlatformAdminPage, PLATFORM_ADMIN_TABS } from "../src/client/PlatformAdminPage";
+import { AgentsPanel } from "../src/client/AgentsPanel";
+import { EndpointsTab } from "../src/client/chat/tabs/EndpointsTab";
+import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
 import { ORDER_TICKET_TABS } from "../src/client/OrderTicketPanel";
 import { AUTOPILOT_SUB_TABS } from "../src/client/components/AutopilotControlCenter";
 import { OPTIONS_HUB_TAB_ITEMS } from "../src/client/OptionsHub";
@@ -128,6 +132,22 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // ScheduledOptionsManager's sections are Cards, not Tabs), so
   // the canonical URL mounts with exactly one visible panel.
   "schedules": () => <SchedulesHome userLogin="alice" />,
+  // platform-admin mounts standalone, as Chat mounts it: all
+  // props optional; the default ads view renders no nested Tabs
+  // (AdsSection has none — the drawer Tabs live in
+  // PlatformAdminPanel, not this page), so the canonical URL mounts
+  // with exactly one visible panel.
+  "platform-admin": () => <PlatformAdminPage />,
+  // agents mounts standalone, as Chat mounts it: no Tabs of its
+  // own (a registry table), so no visible panel assertion applies.
+  "agents": () => <AgentsPanel />,
+  // endpoints mounts standalone, as Chat mounts it: McpApiExplorer
+  // renders no Tabs, so no visible panel assertion applies.
+  "endpoints": () => <EndpointsTab />,
+  // docs mounts standalone, as Chat mounts it: no Tabs of its own
+  // (a documents table + details modal), so no visible panel
+  // assertion applies.
+  "docs": () => <DocsAndReportsPanel />,
 };
 
 /** Standalone routes whose mount needs a deeper URL than `/?tab=<id>`. */
@@ -166,6 +186,7 @@ const ROUTE_TABS: Record<string, readonly string[]> = {
   "data-hub": DATA_HUB_VIEWS.map((id) => DATA_HUB_VIEW_LABELS[id]),
   "observability": OBSERVABILITY_VIEWS.map((id) => OBSERVABILITY_VIEW_LABELS[id]),
   "schedules": SCHEDULES_HOME_VIEWS.map((id) => SCHEDULES_HOME_VIEW_LABELS[id]),
+  "platform-admin": PLATFORM_ADMIN_TABS.map((t) => t.label),
   // Issue #6147 S4: the Settings page is sub-tabbed (Broker, Data
   // provider, Display, Ticker, Navigation) — its strip renders from
   // navSettingsView. #6938 merged Environment & Connection into the
@@ -284,6 +305,39 @@ function standaloneFetch() {
     // schedules.filter on it and throws. The empty shape keeps the
     // default list view mounting.
     if (url === "/api/schedules") return jsonResponse({ schedules: [] });
+    // agents: AgentsPanel reads `view.agents.find` (and
+    // `view.counts.*`, `view.programme.*`) off the registry payload —
+    // an unshaped {} is truthy, so the panel mounts the empty shape
+    // instead of crashing. The empty shape keeps the default view
+    // mounting with its empty states.
+    if (url === "/api/agents/registry")
+      return jsonResponse({
+        source: "src/agents/registry.ts",
+        counts: {
+          agents: 0,
+          surfaces: 0,
+          doors: 0,
+          workflows: 0,
+          channels: 0,
+          toolFamilies: 0,
+          censusCells: 0,
+          censusExposed: 0,
+        },
+        agents: [],
+        surfaces: [],
+        doors: [],
+        workflows: [],
+        platformCapabilities: [],
+        channels: [],
+        toolFamilies: [],
+        programme: {
+          g12Proof: { status: "", scope: "", catalog: "", store: "" },
+          skillsAssessment: { recommendation: "", adoptionState: "" },
+          traceSpine: [],
+          traceBreaks: [],
+          credentialEnvNames: [],
+        },
+      });
     if (method === "POST" || method === "PUT") return jsonResponse({ success: true });
     return jsonResponse({});
   });
@@ -600,7 +654,7 @@ describe("one-inset gate (#7320)", () => {
       .filter((r) => r.surface === "template")
       .map((r) => r.id)
       .sort();
-    expect(registryIds).toHaveLength(13);
+    expect(registryIds).toHaveLength(17);
     expect(templateRoutes().map((r) => r.id).sort()).toEqual(registryIds);
   });
 

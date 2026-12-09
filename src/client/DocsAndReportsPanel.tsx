@@ -26,7 +26,7 @@ import {
   Flex,
   Notice,
   PageSection,
-  PageShell,
+  PageTemplate,
   Spinner,
   Table,
   type TableColumn,
@@ -357,7 +357,7 @@ export function DocsAndReportsPanel() {
 
   return (
     <div className="ui-page-frame">
-      <PageShell
+      <PageTemplate
         title="Docs & Reports"
         scopeNote="Every document set produced by a screener-workflow run — stock, options, goal and strategy — with the PDF, XLSX and CSV that run generated. Links are shown only when the run recorded that artifact."
       >
@@ -430,7 +430,7 @@ export function DocsAndReportsPanel() {
         </>
       )}
         </PageSection>
-      </PageShell>
+      </PageTemplate>
     </div>
   );
 }

@@ -29,10 +29,9 @@
         "badgeType": "neutral"
       },
       "url": "?tab=agents",
-      "surface": "shell",
-      "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
-      "surfaceFile": "src/client/AgentsPanel.tsx",
-      "surfaceWave": "S-U5"
+      "surface": "template",
+      "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
+      "surfaceFile": "src/client/AgentsPanel.tsx"
     },
     {
       "id": "approvals",
@@ -212,10 +211,9 @@
         "badgeType": "neutral"
       },
       "url": "?tab=docs",
-      "surface": "shell",
-      "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
-      "surfaceFile": "src/client/DocsAndReportsPanel.tsx",
-      "surfaceWave": "S-U5"
+      "surface": "template",
+      "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
+      "surfaceFile": "src/client/DocsAndReportsPanel.tsx"
     },
     {
       "id": "endpoints",
@@ -233,10 +231,9 @@
         "badgeType": "mcp"
       },
       "url": "?tab=endpoints",
-      "surface": "shell",
-      "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
-      "surfaceFile": "src/client/chat/tabs/EndpointsTab.tsx",
-      "surfaceWave": "S-U5"
+      "surface": "template",
+      "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
+      "surfaceFile": "src/client/chat/tabs/EndpointsTab.tsx"
     },
     {
       "id": "goal-screen",
@@ -497,10 +494,9 @@
         "badgeType": "neutral"
       },
       "url": "?tab=platform-admin",
-      "surface": "shell",
-      "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
+      "surface": "template",
+      "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
       "surfaceFile": "src/client/PlatformAdminPage.tsx",
-      "surfaceWave": "S-U5",
       "defaultView": "ads"
     },
     {
