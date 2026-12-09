@@ -1,0 +1,117 @@
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  buildMigrateArgs,
+  buildWranglerDevArgs,
+  loadContainerDevConfig,
+  parseEnvTemplateKeys,
+  getWranglerBin,
+  writeRuntimeEnvFile,
+} from "../scripts/docker-entrypoint.mjs";
+
+const ROOT = path.resolve(__dirname, "..");
+
+describe("single-container Miniflare Docker packaging (#7443)", () => {
+  it("externalizes all containerDev defaults cleanly in environment.config.json", () => {
+    const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {});
+    expect(cfg.workerEntry).toBe("src/containerWorkerEntry.ts");
+    expect(cfg.compatibilityDate).toBe("2026-10-30");
+    expect(cfg.host).toBe("0.0.0.0");
+    expect(cfg.port).toBe(8787);
+    expect(cfg.persistPath).toBe(".wrangler/state");
+    expect(cfg.healthcheckPath).toBe("/api/v2/health");
+    expect(cfg.scheduledPath).toBe("/__scheduled");
+    expect(cfg.migrateOnStart).toBe(true);
+    expect(cfg.cronEnabled).toBe(true);
+    expect(cfg.cronExpressions).toEqual(["0 * * * *", "*/30 * * * *"]);
+    expect(cfg.passthroughEnvKeys).toContain("IAAA_FIELD_ENCRYPTION_KEY");
+  });
+
+  it("applies env overrides cleanly for container runtime configuration", () => {
+    const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {
+      HOST: "127.0.0.1",
+      PORT: "9900",
+      WRANGLER_PERSIST_PATH: "/data/state",
+      SKIP_DB_MIGRATE: "true",
+      CONTAINER_CRON_ENABLED: "0",
+      CONTAINER_CRON_INTERVAL_SECONDS: "60",
+    });
+
+    expect(cfg.host).toBe("127.0.0.1");
+    expect(cfg.port).toBe(9900);
+    expect(cfg.persistPath).toBe("/data/state");
+    expect(cfg.migrateOnStart).toBe(false);
+    expect(cfg.cronEnabled).toBe(false);
+    expect(cfg.cronIntervalSeconds).toBe(60);
+    expect(buildMigrateArgs(cfg)).toEqual([
+      "scripts/ci/predeploy-d1-migrate.mjs",
+      "--local",
+      "--persist-to",
+      "/data/state",
+    ]);
+    expect(buildWranglerDevArgs(cfg, "/tmp/.dev.vars", {})).toEqual([
+      getWranglerBin(),
+      "dev",
+      "src/containerWorkerEntry.ts",
+      "--ip",
+      "127.0.0.1",
+      "--port",
+      "9900",
+      "--persist-to",
+      "/data/state",
+      "--compatibility-date",
+      "2026-10-30",
+      "--test-scheduled",
+      "--show-interactive-dev-session=false",
+      "--local",
+      "--env-file",
+      "/tmp/.dev.vars",
+    ]);
+    expect(buildWranglerDevArgs(cfg, null, { CLOUDFLARE_API_TOKEN: "cf-tok" })).not.toContain("--local");
+  });
+
+  it("extracts allowlisted keys from .dev.vars.example and writes temp env file safely", () => {
+    const keys = parseEnvTemplateKeys(path.join(ROOT, ".dev.vars.example"));
+    expect(keys).toContain("SESSION_SECRET");
+    expect(keys).toContain("APP_BASE_URL");
+
+    const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {});
+    const written = writeRuntimeEnvFile(
+      { ...cfg, devVarsTemplatePath: path.join(ROOT, ".dev.vars.example") },
+      {
+        SESSION_SECRET: "local-dev-secret-value",
+        IAAA_FIELD_ENCRYPTION_KEY: "base64-key-value",
+        UNRELATED_OS_VAR: "ignored",
+      },
+    );
+    expect(written).not.toBeNull();
+    try {
+      const content = readFileSync(written!.filePath, "utf8");
+      expect(content).toContain('SESSION_SECRET="local-dev-secret-value"');
+      expect(content).toContain('IAAA_FIELD_ENCRYPTION_KEY="base64-key-value"');
+      expect(content).not.toContain("UNRELATED_OS_VAR");
+    } finally {
+      if (written) rmSync(written.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ships Dockerfile, .dockerignore, and docker-compose.yml configured for Windows-safe Miniflare persistence", () => {
+    const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
+    const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
+    const compose = readFileSync(path.join(ROOT, "docker-compose.yml"), "utf8");
+
+    expect(dockerfile).toContain("FROM node:24-bookworm-slim");
+    expect(dockerfile).toContain("ca-certificates");
+    expect(dockerfile).toContain("npm run build");
+    expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
+
+    expect(dockerignore).toContain("node_modules");
+    expect(dockerignore).toContain(".wrangler");
+    expect(dockerignore).toContain(".dev.vars");
+
+    expect(compose).toContain("suprahub_wrangler_state:/app/.wrangler/state");
+    expect(compose).toContain("required: false");
+    expect(existsSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"))).toBe(true);
+  });
+});
