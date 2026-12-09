@@ -3365,7 +3365,8 @@ const BASELINE: Array<[string, string, number]> = [
   // Etrade handler names in the exported dispatch-group catalogue.
   // Same provider-route naming, no new brand copy.
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
-  ["src/supra/supravia/routeDispatch.ts", "etrade", 42],
+  ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
+  ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
