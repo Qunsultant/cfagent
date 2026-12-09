@@ -1,17 +1,20 @@
 /**
  * Issue #2098 (as moved by #2100, refined by #2108) — one quotes feed,
- * through apiFetch.
+ * through the typed client (since #7390 slice 2).
  *
  * #2098 pinned the two quotes consumers to the apiFetch import. #2100
  * moved the feed lifecycle into src/client/quotes/quotesService.ts, so
  * the pin moves with it: the service is the only place that touches the
- * quotes feed endpoints, and it binds the REST fallback to apiFetch
- * (rule #71 — a 202 async-job stub must resolve, never reach the UI).
- * The consumers must contain no socket, no poller, and no feed fetch —
- * they render what useMarketQuotes returns. #2108 adds one narrow
- * exception: the tape may call the source-setting endpoint
- * (/api/market/quotes/source) through apiFetch — a setting, never a
- * feed fetch — so the pin forbids the feed URLs, not the endpoint.
+ * quotes feed endpoints, and it binds the REST fallback to the typed
+ * client (#7390 slice 2). Rule #71 — a 202 async-job stub must resolve,
+ * never reach the UI — does not bind here: GET /api/market/quotes
+ * answers 200 only (verified: no 202 path in handleMarketQuotesHttp
+ * or the quotes route handler), so there is no receipt for the typed
+ * client to poll. The consumers must contain no socket, no poller, and
+ * no feed fetch — they render what useMarketQuotes returns. #2108 adds
+ * one narrow exception: the tape may call the source-setting endpoint
+ * (/api/market/quotes/source) — a setting, never a feed fetch — so the
+ * pin forbids the feed URLs, not the endpoint.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -25,11 +28,11 @@ const consumers = [
   "src/client/components/StockSearchBar.tsx",
 ];
 
-describe("single quotes feed through apiFetch (#2098, #2100)", () => {
-  it("the service binds its REST fallback to the apiFetch import", () => {
+describe("single quotes feed through the typed client (#2098, #2100)", () => {
+  it("the service binds its REST fallback to the typed-client import", () => {
     const src = readFileSync(join(here, "..", service), "utf8");
-    expect(src).toContain('import { apiFetch } from "../apiFetch"');
-    expect(src).toContain("apiFetch(`/api/market/quotes?");
+    expect(src).toContain('import { platformApiClient } from "../v2/apiClient"');
+    expect(src).toContain('platformApiClient.GET("/api/market/quotes"');
     expect(src).not.toContain("globalThis.fetch");
     expect(src).not.toContain("window.fetch");
   });

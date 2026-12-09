@@ -15,7 +15,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, Flex, Notice, PageSection, PageShell, PillGroup, SegmentedControl, Spinner, Stack, TextInput } from "./components/ui";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { PendingReviewQueue } from "./PendingReviewQueue";
@@ -165,18 +165,20 @@ export function ReportsPanel() {
     try {
       if (semantic && query?.trim()) {
         // Issue #649: semantic search via Vectorize.
-        const params = new URLSearchParams({ q: query.trim() });
-        const res = await fetch(`/api/reports/semantic-search?${params}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = (await res.json()) as any;
+        const { data, response } = await platformApiClient.GET("/api/reports/semantic-search", {
+          params: { query: { q: query.trim() } },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         // Fetch the full report details for the merged hits.
-        const ids = (data.hits || []).map((h: any) => h.reportId);
+        const ids = (data?.hits || []).map((h) => h.reportId);
         if (ids.length === 0) {
           setReports([]);
         } else {
-          const all = await fetch(`/api/reports?limit=100`).then((r) => r.json()) as any;
-          const byId = new Map((all.reports || []).map((r: any) => [String(r.id), r]));
-          setReports(ids.map((id: string) => byId.get(id)).filter(Boolean));
+          const { data: all } = await platformApiClient.GET("/api/reports", {
+            params: { query: { limit: "100" } },
+          });
+          const byId = new Map((all?.reports || []).map((r) => [String(r.id), r]));
+          setReports(ids.map((id: string) => byId.get(id)).filter((r): r is ReportItem => Boolean(r)));
         }
         return;
       }
@@ -188,10 +190,11 @@ export function ReportsPanel() {
         sourceFilter === "screener" || sourceFilter === "options_scanner" || sourceFilter === "discovery"
           ? sourceFilter
           : "all";
-      const res = await fetch(`/api/runs?kind=${kind}&limit=100`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as any;
-      let rows: ReportItem[] = (data.runs || []).map(runToReportItem);
+      const { data, response } = await platformApiClient.GET("/api/runs", {
+        params: { query: { kind, limit: "100" } },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      let rows: ReportItem[] = (data?.runs || []).map(runToReportItem);
       if (sourceFilter === "iv_collection" || sourceFilter === "research_report" || sourceFilter === "goal_screen") {
         rows = rows.filter((r) => r.source === sourceFilter);
       }

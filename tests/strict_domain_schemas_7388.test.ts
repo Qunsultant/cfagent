@@ -25,6 +25,23 @@
  *      bodies); 16 stay free-form by nature (redirects / HTML /
  *      opaque orchestrator passthrough — see PASSTHROUGH_OPERATIONS),
  *      so slice 1 removes 30 slots: total 343 → 313.
+ *
+ * Slice 2 (feeds, marketDataRoutes) removes 28 more slots: the 29
+ * GenericDomain usages in marketDataRoutes (8 requestBody + 21
+ * response200) minus the 4 that stay free-form by nature (GET
+ * /api/research is a dead route — no handler branch serves it
+ * anywhere in src/server — and the three research report downloads
+ * are binary, not JSON), plus the 3 free-form responses the five
+ * unregistered ROUTE_SCHEMAS names caused (replay response,
+ * presets-list response, presets-create response — their
+ * requestBodies were `never`, absent, not free-form). Total
+ * 313 → 285. The five unregistered names are fixed by pointing at
+ * the registered equivalents (ScreenerPresetsListResponse →
+ * PresetsListResponse, ScreenerPresetCreateRequest →
+ * PresetCreateRequest, ScreenerPresetItemResponse →
+ * PresetCreateResponse, ReportReplayRequest → ReplayRequest,
+ * ReportReplayResponse → ReplayResponse) — reuse, not duplicate
+ * schemas.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -39,6 +56,9 @@ const SLICE_1_FILES = [
   "authPublicRoutes.ts",
   "messagingSocialRoutes.ts",
 ];
+
+/** Slice 2 (feeds): the marketData routes file. */
+const SLICE_2_FILES = ["marketDataRoutes.ts"];
 
 const ALL_BRIDGED_FILES = [
   "agentsChatRoutes.ts",
@@ -72,13 +92,27 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "POST /slack/slash",
   "GET /slack/install",
   "GET /slack/oauth_callback",
+  // Slice 2 (feeds): GET /api/research is a dead route — no handler
+  // branch serves it anywhere in src/server — and the three research
+  // report downloads answer binary (application/pdf, XLSX, text/csv),
+  // not JSON, so no JSON response schema can describe them.
+  "GET /api/research",
+  "GET /api/research/report.pdf",
+  "GET /api/research/report.xlsx",
+  "GET /api/research/report.csv",
 ]);
 
 /** Total GenericDomain* route-schema usages after slice 1 (192 baseline − 7). */
 const TOTAL_USAGES_AFTER_SLICE_1 = 185;
 
+/** Total GenericDomain* route-schema usages after slice 2 (185 − 29). */
+const TOTAL_USAGES_AFTER_SLICE_2 = 156;
+
 /** Total free-form spec slots after slice 1 (343 baseline − 30). */
 const TOTAL_FREE_FORM_AFTER_SLICE_1 = 313;
+
+/** Total free-form spec slots after slice 2 (313 − 28). */
+const TOTAL_FREE_FORM_AFTER_SLICE_2 = 285;
 
 function countGenericUsages(file: string): number {
   const text = readFileSync(join(ROUTES_DIR, file), "utf-8");
@@ -266,6 +300,81 @@ describe("strict domain schemas 7388 — slice 1 pattern + baseline", () => {
     // Every remaining slice-1 free-form slot must be a documented passthrough.
     for (const s of slice1Ops) {
       expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+    }
+  });
+});
+
+describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () => {
+  it("slice-2 file contains zero GenericDomain* references", () => {
+    const offenders: string[] = [];
+    for (const file of SLICE_2_FILES) {
+      const n = countGenericReferences(file);
+      if (n > 0) offenders.push(`${file}: ${n}`);
+    }
+    console.log(`[7388 slice-2] GenericDomain references in slice-2 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("total GenericDomain* usages do not exceed the slice-2 baseline", () => {
+    const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
+    const total = perFile.reduce((sum, [, n]) => sum + n, 0);
+    console.log(`[7388 slice-2] GenericDomain usages total: ${total} (slice-1 target ${TOTAL_USAGES_AFTER_SLICE_1}, slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2})`);
+    for (const [f, n] of perFile) console.log(`[7388 slice-2]   ${f}: ${n}`);
+    expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_2);
+  });
+
+  it("free-form spec slots: slice-2 operations are strict except documented passthroughs", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    const slots = measureFreeFormSlots(specText);
+    const slice2Ops = slots.filter((s) => {
+      const p = s.operation.split(" ").slice(1).join(" ");
+      return (
+        p.startsWith("/api/market-data/") ||
+        p.startsWith("/api/market/") ||
+        p.startsWith("/api/foss/") ||
+        p.startsWith("/api/reports") ||
+        p.startsWith("/api/runs") ||
+        p.startsWith("/api/screener/") ||
+        p.startsWith("/api/research") ||
+        p.startsWith("/api/retrieval/")
+      );
+    });
+    const unexpected = slice2Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
+    console.log(`[7388 slice-2] free-form slots total: ${slots.length} (slice-1 target ${TOTAL_FREE_FORM_AFTER_SLICE_1}, slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2})`);
+    console.log(`[7388 slice-2] free-form slots in slice-2 operations: ${slice2Ops.length} (${slice2Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(`[7388 slice-2] unexpected free-form slice-2 slots: ${unexpected.length}`);
+    expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_2);
+    expect(unexpected).toEqual([]);
+    for (const s of slice2Ops) {
+      expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+    }
+  });
+
+  it("slice-2 routes declare path parameters for every {param} route", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    // The generated spec types a declared path parameter as a
+    // non-never `path` object on the OPERATION's parameters (the
+    // path-level parameters block stays `path?: never` — that is
+    // openapi-typescript's shape when the operations declare their
+    // own). Every {param} path in the slice-2 area must carry a real
+    // declaration on its operation.
+    const paramPaths: Array<[string, string, string[]]> = [
+      ["/api/reports/{id}", "get", ["id: string"]],
+      ["/api/screener/presets/{id}", "delete", ["id: string"]],
+      ["/api/research/runs/{runId}/stages", "get", ["runId: string"]],
+      ["/api/research/runs/{runId}/stages/{stageId}", "post", ["runId: string", "stageId: string"]],
+    ];
+    for (const [p, method, params] of paramPaths) {
+      const idx = specText.indexOf(`"${p}": {`);
+      expect(idx).toBeGreaterThan(-1);
+      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      expect(methodIdx).toBeGreaterThan(-1);
+      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      expect(chunk).toContain("path: {");
+      expect(chunk).not.toContain("path?: never");
+      for (const param of params) {
+        expect(chunk).toContain(param);
+      }
     }
   });
 });

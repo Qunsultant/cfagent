@@ -1,6 +1,6 @@
 import React from "react";
 import { Badge, Button, Card, CardHeader, SmallHeader, Notice, Spinner, Table } from "../../components/ui";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 
 /**
  * Issue #339: Reports-tab research views. Read-only rendering of the
@@ -435,9 +435,10 @@ export function ResearchRunDetail(props: { reportId: string; onBack: () => void 
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch(`/api/reports/${encodeURIComponent(props.reportId)}`);
-        if (!res.ok) throw new Error(`Failed to load report (${res.status})`);
-        const data = await res.json();
+        const { data, response } = await platformApiClient.GET("/api/reports/{id}", {
+          params: { path: { id: props.reportId } },
+        });
+        if (!response.ok) throw new Error(`Failed to load report (${response.status})`);
         if (!cancelled) setState({ phase: "loaded", data });
       } catch (err) {
         if (!cancelled) {

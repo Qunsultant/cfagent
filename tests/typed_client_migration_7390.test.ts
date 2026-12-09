@@ -31,6 +31,52 @@
  * and `SemanticSearchTab` `/api/reports?limit=100` (the spec declares
  * no `limit` query parameter).
  *
+ * Slice 2 (feeds) removes 41 census sites (20 direct + 21 aliased):
+ * the marketData sites re-verified at build time (the three
+ * multi-line ResearchRunsPanel calls at :180/:209/:256 carry their
+ * URL on the next line — the hand-enumeration counts 29 marketData
+ * sites plus `replayReport`, which is outside the census), the
+ * slice-1 areas' remaining callers (saga 2, authPublic 6,
+ * messagingSocial 2), and one extra aliased site
+ * (`ProviderConnectivityDashboard` `/api/etrade/oauth/status` — it
+ * imports `apiFetch as fetch`, so the census counts it as aliased).
+ * The direct/aliased split corrects the Dec 8 hand-count: the two
+ * `ScheduleRunLedgerPanel` runs sites import `apiFetch` directly,
+ * so they are direct, not aliased.
+ * Ceilings after slice 2: 129 / 91 / 21 / 241.
+ *
+ * Verified OUT in slice 2 (named in the PR body, not migrated):
+ * `ResearchRunsPanel` `runNow` POST `/api/research/run` (it can
+ * answer a 202 async-job receipt under the #3309 contract and only
+ * apiFetch polls it through — #5721; the typed client does not
+ * poll, so migrating it would surface "Failed: unknown error" on
+ * a 202; the polling question is for a later slice, not this one);
+ * `TradeHub` POST `/slack/interactions` (form-encoded body; the
+ * route declares no requestBody — the handler reads a form payload,
+ * not JSON; the typed client is a JSON-over-OpenAPI client and
+ * cannot express a body the spec does not declare, and declaring a
+ * JSON body for a form endpoint would misrepresent the contract);
+ * `GoalScreenPanel` POST `/api/saga/journey-decision` (the spec
+ * declares GET only; the handler serves POST only; the route is
+ * legacy-served, not in the v2 app); `TradeHub`
+ * `/api/trading/slack/test` (trading area, routes not strict yet);
+ * the not-in-spec market-data routes (`/api/market-data/providers`,
+ * `/research`, `/quote`, `/fundamentals`, `/bars`, `/snapshot`,
+ * `/compare`, `/api/market-data/alpaca/*`, `/api/screener/latest`)
+ * and their callers (`MarketDataResearchHub`, `StrategyDiscoveryPanel`,
+ * `TradeHub`, `StockHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
+ * URL comes from `connectStatusEndpoint`, dynamic, not a literal
+ * spec path); `ScheduleRunLedgerPanel` `/api/workflow-runs`,
+ * `/api/options/latest`, `/api/autopilot/jobs` (other areas' routes).
+ *
+ * The saga 202 question was checked, not assumed: POST
+ * `/api/saga/start` answers 202 (created/adopted) and `apiFetch`
+ * passes it through unchanged (the 202 body has a statusUrl but no
+ * jobId, so the poller never engages — the caller itself documents
+ * this). The typed client returns the same 202 body as `data`, so
+ * the migration is behavior-identical for that caller. No migrated
+ * caller depends on `apiFetch`'s 202 polling.
+ *
  * Counting rules (deliberately line-based and deterministic):
  * - Direct: occurrences of `apiFetch(` in `src/client/**` (*.ts, *.tsx),
  *   excluding `src/client/apiFetch.ts` itself, import lines, lines
@@ -56,11 +102,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slice 1 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 149;
-const CEILING_ALIASED = 112;
+/** Ceilings after slice 2 (#7390). Lower them deliberately per slice. */
+const CEILING_DIRECT = 129;
+const CEILING_ALIASED = 91;
 const CEILING_WRAPPER = 21;
-const CEILING_TOTAL = 282;
+const CEILING_TOTAL = 241;
 
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -171,5 +217,121 @@ describe("typed-client migration #7390 — untyped call-site ceilings", () => {
     const apiFetch = readFileSync(join(clientDir, "apiFetch.ts"), "utf8");
     expect(apiFetch).toContain("@deprecated");
     expect(apiFetch).toContain("createPlatformApiClient");
+  });
+});
+
+describe("typed-client migration #7390 — slice 2 feeds", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 2: fully-migrated direct callers no longer use apiFetch", () => {
+    for (const file of [
+      "CalibrationDashboard.tsx",
+      join("chat", "tabs", "ResearchIdeasBrowser.tsx"),
+      join("chat", "tabs", "ResearchRunDetail.tsx"),
+      join("chat", "tabs", "ResearchTrackRecord.tsx"),
+      join("quotes", "quotesService.ts"),
+      join("search", "tabs", "NlqSearchTab.tsx"),
+      join("search", "tabs", "SemanticSearchTab.tsx"),
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
+  it("slice 2: fully-migrated aliased callers no longer use fetch", () => {
+    for (const file of [
+      "DocsAndReportsPanel.tsx",
+      "RegeneratePdfButton.tsx",
+      "ReportsPanel.tsx",
+      "ScreenerPresetManager.tsx",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch as fetch");
+      expect(src).not.toMatch(/(?<![\w.])fetch\(/);
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
+  it("slice 2: ResearchRunsPanel 8 of 9 calls go through the typed client (runNow stays on apiFetch: 202 polling)", () => {
+    const src = read(join("options", "ResearchRunsPanel.tsx"));
+    // Exactly one apiFetch( call remains — runNow, below. The other
+    // 8 sites (stages list/control, settings GET/POST, latest,
+    // history, evaluate) are on the typed client.
+    expect(src.match(/apiFetch\(/g)?.length ?? 0).toBe(1);
+    // runNow stays on apiFetch: POST /api/research/run can answer a
+    // 202 async-job receipt ({jobId, statusUrl}) under the #3309
+    // contract, and only apiFetch polls it through to the completed
+    // job (#5721). The typed client does not poll; migrating this
+    // call would surface "Failed: unknown error" on a 202. The
+    // pin's direct ceiling (129) counts this site.
+    expect(src).toContain('apiFetch("/api/research/run"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: BrokerDynamicMenu quotes/source calls go through the typed client (dynamic apiFetch(url) stays)", () => {
+    const src = read("BrokerDynamicMenu.tsx");
+    expect(src).not.toContain('apiFetch("/api/market/quotes/source")');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: Chat market-quotes call goes through the typed client", () => {
+    const src = read("Chat.tsx");
+    expect(src).not.toContain('fetch("/api/market/quotes")');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: GoalScreenPanel saga + runs calls go through the typed client (journey-decision POST stays)", () => {
+    const src = read("GoalScreenPanel.tsx");
+    expect(src).not.toContain('fetch("/api/saga/start"');
+    expect(src).not.toContain('fetch("/api/saga/journey-gates"');
+    expect(src).not.toContain("fetch(`/api/runs?kind=all&limit=100`");
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: MarketDataResearchHub screen call goes through the typed client", () => {
+    const src = read("MarketDataResearchHub.tsx");
+    expect(src).not.toContain("fetch(`/api/market-data/screen?");
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: TradeHub etrade-oauth calls go through the typed client (slack interactions stays: form-encoded, no requestBody declared)", () => {
+    const src = read("TradeHub.tsx");
+    expect(src).not.toContain('fetch("/api/etrade/oauth/status"');
+    expect(src).not.toContain('fetch("/api/etrade/oauth/start"');
+    expect(src).not.toContain('fetch("/api/etrade/oauth/verifier"');
+    expect(src).not.toContain('fetch("/api/etrade/oauth/renew"');
+    expect(src).not.toContain('fetch("/api/etrade/oauth/revoke"');
+    // POST /slack/interactions stays on apiFetch: form-encoded body,
+    // the route declares no requestBody, the typed client cannot
+    // express it. The pin's aliased ceiling (91) counts this site.
+    expect(src).toContain('fetch("/slack/interactions"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: OptionsResearchPanel nlq call goes through the typed client", () => {
+    const src = read(join("options", "OptionsResearchPanel.tsx"));
+    expect(src).not.toContain('fetch("/api/nlq"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: ScheduleRunLedgerPanel runs calls go through the typed client", () => {
+    const src = read("ScheduleRunLedgerPanel.tsx");
+    expect(src).not.toContain('apiFetch("/api/runs?kind=all&limit=100")');
+    expect(src).not.toContain("apiFetch(`/api/runs/details?");
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: replayReport goes through the typed client (outside the census)", () => {
+    const src = read("replayReport.ts");
+    expect(src).not.toContain('fetch("/api/reports/replay"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 2: ProviderConnectivityDashboard etrade-status call goes through the typed client (outside the census)", () => {
+    const src = read("ProviderConnectivityDashboard.tsx");
+    expect(src).not.toContain('fetch("/api/etrade/oauth/status")');
+    expect(src).toContain("platformApiClient");
   });
 });

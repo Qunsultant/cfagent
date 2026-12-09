@@ -34,11 +34,22 @@ export const MarketQuotesQuerySchema = z.object({
   symbols: z.string().optional(),
   symbol: z.string().optional(),
   env: z.string().optional(),
+  // #7388 slice 2: the quotes handler also reads these as a header or
+  // a query param (src/server/routes/trading.ts) — header first, then
+  // query, then env. Both are plain strings here; the handler resolves
+  // invalid values fail-closed to its defaults.
+  httpProviderMode: z.string().optional(),
+  expiryMode: z.string().optional(),
 });
 
 export const MarketQuotesResponseSchema = z.object({
   quotes: z.array(z.record(z.string(), z.unknown())).optional(),
   source: z.string().optional(),
+  // #7388 slice 2: the handler always returns these alongside quotes
+  // (src/services/marketStream.ts handleMarketQuotesHttp).
+  unavailable: z.array(z.string()).optional(),
+  dataUnavailable: z.boolean().optional(),
+  timestamp: z.number().int().optional(),
 }).catchall(z.unknown());
 
 export const ScheduleItemSchema = z.object({
@@ -505,4 +516,400 @@ export const NlqWebhookResponseSchema = z.object({
   rows: z.array(z.unknown()).optional(),
   plan: NlqPlanSchema.optional(),
   emailDelivery: z.string().optional(),
+}).catchall(z.unknown());
+
+// ---------------------------------------------------------------------------
+// #7388 slice 2 — strict per-field schemas for the marketData (feeds)
+// bridged routes. Every schema is derived from the handler it documents
+// (see src/api/v2/routes/marketDataRoutes.ts); fields the handler only
+// sometimes emits are optional. Responses carry `.catchall(z.unknown())`
+// transitionally so undocumented handler fields still render; requests
+// are strict `z.object({...})`.
+//
+// Auth-first rule (slice 1, recorded in #7388): on routes whose handler
+// authenticates first and enforces presence with its own statuses and
+// messages, the route schema documents field names/types but does NOT
+// enforce presence — presence stays with the handler. That is done
+// here with `.partial()` at the ROUTE site (the NLQ slice-1 pattern),
+// never by weakening the schema itself, and each such route carries a
+// comment naming the handler enforcement. Where a handler enforces a
+// VALUE with its own 400 message (quote source, research mode, stage
+// op), the request field is a plain `z.string()` with the valid values
+// in `.describe()` — an enum would pre-empt the handler's message
+// with a ZodError body at the same status. Enums are used only in
+// RESPONSE schemas, where the handler can only ever emit those values.
+// ---------------------------------------------------------------------------
+
+// --- Market-data screen / quotes (handlers: marketDataResearch.ts, trading.ts, marketStream.ts) ---
+
+/** GET /api/market-data/screen query — every param is read as a string. */
+export const MarketScreenQuerySchema = z.object({
+  sector: z.string().optional(),
+  search: z.string().optional(),
+  maxRsi: z.string().optional(),
+  minRsi: z.string().optional(),
+  maxPeRatio: z.string().optional(),
+  gainersOnly: z.string().optional(),
+  losersOnly: z.string().optional(),
+  universe: z.string().optional(),
+  async: z.string().optional(),
+});
+
+/**
+ * POST /api/market/quotes/source body. `source` is a plain string, not
+ * an enum: the handler 400s `{ error: "invalid source" }` for anything
+ * outside the three valid sources (documented in the describe below),
+ * and an enum would pre-empt that message with a ZodError body. The
+ * handler authenticates first (401), so an absent body reaches the
+ * handler, not a route-layer 400.
+ */
+export const QuoteSourceBodySchema = z.object({
+  source: z.string().describe("Quote provider source: auto | alpaca | yahoo.").optional(),
+});
+
+/** GET /api/market/quotes/source response — the handler only ever emits these three values. */
+export const QuoteSourceResponseSchema = z.object({
+  source: z.enum(["auto", "alpaca", "yahoo"]),
+}).catchall(z.unknown());
+
+// --- Reports / runs (handlers: reports.ts, runDetails.ts, auditReportRoute.ts) ---
+
+/** GET /api/reports query. */
+export const ReportsQuerySchema = z.object({
+  q: z.string().optional(),
+  source: z.string().optional(),
+  limit: z.string().optional(),
+});
+
+/** GET /api/reports/list query — the projection is keyed by reportId. */
+export const ReportsListProjectionQuerySchema = z.object({
+  reportId: z.string().optional(),
+});
+
+/**
+ * GET /api/reports/list response. NOTE: this is NOT ReportsListResponse
+ * — that shape ({ count, reports: ReportListItem[], timestamp }) is
+ * what GET /api/reports returns. The /list projection returns only
+ * `{ reports: [...] }` with a different item shape (reportId, runId,
+ * generationId, title, source, summary, version, updatedAtMs); the
+ * route previously declared the wrong shape.
+ */
+export const ReportsListProjectionItemSchema = z.object({
+  reportId: z.string(),
+  runId: z.string(),
+  generationId: z.string().optional(),
+  title: z.string(),
+  source: z.string(),
+  summary: z.string(),
+  version: z.number().optional(),
+  updatedAtMs: z.number().optional(),
+}).catchall(z.unknown());
+
+export const ReportsListProjectionResponseSchema = z.object({
+  reports: z.array(ReportsListProjectionItemSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/reports/seed-canonical response. The route is a RETIRED
+ * 410 Gone tombstone (#6101 step 8): auth/admin gating still runs
+ * first (401 unauthenticated), then 410 `{ error, reason:
+ * "reports-seed-retired-6101" }`. The handler reads no body, so the
+ * route declares no requestBody.
+ */
+export const SeedCanonicalTombstoneResponseSchema = z.object({
+  error: z.string(),
+  reason: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/reports/research/browse query. */
+export const ResearchBrowseQuerySchema = z.object({
+  kind: z.string().optional(),
+  gate: z.string().optional(),
+  q: z.string().optional(),
+});
+
+/** One browse entry (src/services/researchBrowse.ts ResearchBrowseEntry). */
+export const ResearchBrowseEntrySchema = z.object({
+  kind: z.enum(["watchlist", "rejected"]),
+  symbol: z.string(),
+  outlook: z.string(),
+  structure: z.string(),
+  thesis: z.string(),
+  reason: z.string(),
+  gate: z.string(),
+  triggerCondition: z.string(),
+  reportId: z.string(),
+  reportTitle: z.string(),
+  runCreatedAt: z.string(),
+}).catchall(z.unknown());
+
+export const ResearchBrowseResponseSchema = z.object({
+  count: z.number().int(),
+  gates: z.array(z.string()),
+  entries: z.array(ResearchBrowseEntrySchema),
+}).catchall(z.unknown());
+
+/** GET /api/reports/semantic-search query. */
+export const SemanticSearchQuerySchema = z.object({
+  q: z.string().optional(),
+});
+
+/** One hybrid search hit (src/services/reportSemanticIndex.ts HybridHit). */
+export const SemanticSearchHitSchema = z.object({
+  reportId: z.string(),
+  rank: z.number(),
+  via: z.enum(["lexical", "semantic", "both"]),
+}).catchall(z.unknown());
+
+export const SemanticSearchResponseSchema = z.object({
+  hits: z.array(SemanticSearchHitSchema),
+  semantic: z.boolean(),
+  timestamp: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/runs query — kind/limit plus the binding filter params. */
+export const RunsListQuerySchema = z.object({
+  kind: z.string().optional(),
+  limit: z.string().optional(),
+  broker: z.string().optional(),
+  mode: z.string().optional(),
+  accountType: z.string().optional(),
+  accountId: z.string().optional(),
+  bindingScope: z.string().optional(),
+});
+
+export const RunsListResponseSchema = z.object({
+  count: z.number().int(),
+  kind: z.string(),
+  runs: z.array(z.record(z.string(), z.unknown())),
+  storeErrors: z.unknown().optional(),
+  timestamp: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/runs/details query — runId wins over id in the handler. */
+export const RunDetailsQuerySchema = z.object({
+  runId: z.string().optional(),
+  id: z.string().optional(),
+});
+
+/** GET /api/runs/details response — the traceability model (src/services/runDetails.ts RunDetail). */
+export const RunDetailResponseSchema = z.object({
+  detail: z.object({
+    catalogVersion: z.string(),
+    id: z.string(),
+    runId: z.string(),
+    kind: z.string(),
+    source: z.string(),
+    title: z.string(),
+    createdAt: z.string(),
+    status: z.string().nullable(),
+    resultCount: z.number().nullable(),
+    store: z.string(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+// --- Screener presets (handler: screenerPresets.ts) ---
+//
+// The registered ROUTE_SCHEMAS names PresetsListResponse,
+// PresetCreateRequest, PresetCreateResponse and PresetDeleteResponse
+// are reused here (the route file previously referenced the
+// UNREGISTERED names ScreenerPresetsListResponse,
+// ScreenerPresetCreateRequest and ScreenerPresetItemResponse, which
+// silently missed — ROUTE_SCHEMAS is Record<string, z.ZodType> — and
+// left the spec free-form). No new preset schemas are declared.
+
+// --- Research / OODA (handler: screenerResearch.ts) ---
+
+/**
+ * POST /api/research/run body. Both fields optional; `mode` is a plain
+ * string, not an enum: the handler 400s a misspelt mode (or an
+ * unsupported broker/mode pair) with its own message, and an enum
+ * would pre-empt it with a ZodError body.
+ */
+export const ResearchRunBodySchema = z.object({
+  brokerId: z.string().describe("Broker whose venue the run uses; defaults when absent.").optional(),
+  mode: z.string().describe("Run mode (live | paper); defaults when absent.").optional(),
+});
+
+export const ResearchRunResponseSchema = z.object({
+  engineJobId: z.string().optional(),
+  runId: z.string().optional(),
+  trigger: z.string().optional(),
+  stages: z.unknown().optional(),
+  storageMode: z.string().optional(),
+  cutoverMode: z.string().optional(),
+  success: z.boolean().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const ResearchLatestResponseSchema = z.object({
+  latest: z.unknown().nullable().optional(),
+}).catchall(z.unknown());
+
+export const ResearchHistoryResponseSchema = z.object({
+  history: z.array(z.record(z.string(), z.unknown())),
+}).catchall(z.unknown());
+
+/** One pipeline stage row as returned by withRequestedStageOutput. */
+export const ResearchStageRowSchema = z.object({
+  stageId: z.string(),
+  status: z.string().optional(),
+  output: z.unknown().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/research/runs/{runId}/stages query. */
+export const ResearchStagesQuerySchema = z.object({
+  includeOutput: z.string().optional(),
+});
+
+export const ResearchStagesResponseSchema = z.object({
+  stages: z.array(ResearchStageRowSchema),
+  workflowInstanceId: z.string().nullable().optional(),
+  runStartedAt: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/research/runs/{runId}/stages/{stageId} body. `op` is a
+ * plain string, not an enum: the handler defaults an absent op to
+ * "status" and validates the value itself. Valid values:
+ * status | run | rerun | stop | resume | cancel | replay.
+ */
+export const ResearchStageControlBodySchema = z.object({
+  op: z.string().describe("Stage operation: status | run | rerun | stop | resume | cancel | replay. Defaults to status.").optional(),
+});
+
+export const ResearchStageControlResponseSchema = z.object({
+  op: z.string().optional(),
+  runId: z.string().optional(),
+  stageId: z.string().optional(),
+  engineJobId: z.string().optional(),
+  storageMode: z.string().optional(),
+  ephemeralFallback: z.boolean().optional(),
+  ephemeralReason: z.string().optional(),
+  jobState: z.string().optional(),
+  // Verified from ExecuteResearchStageControlResult
+  // (src/workflows/researchScreenEngine.ts): the replay's new run id,
+  // and the stage's own view (its status is what the panel reports).
+  engineRunId: z.string().nullable().optional(),
+  stage: z.object({
+    status: z.string().optional(),
+  }).catchall(z.unknown()).nullable().optional(),
+}).catchall(z.unknown());
+
+/**
+ * The canonical research config (src/services/researchConfig.ts
+ * ResearchConfig). Required fields here match the interface; the
+ * POST /api/research/settings route uses `.partial()` (auth-first
+ * rule — the handler 400s an unknown universe with its own message).
+ * The structured sub-objects (stageModes, rules, stageTimeouts,
+ * stageRetryBuckets) are loose objects: their inner vocabularies are
+ * config detail, not route contract.
+ */
+export const ResearchConfigSchema = z.object({
+  marketCapMin: z.number(),
+  priceCap: z.number().nullable(),
+  universe: z.string(),
+  etfsIncluded: z.boolean(),
+  maxIdeas: z.number().int(),
+  quoteFreshnessSeconds: z.number().int(),
+  maxQuoteAgeSeconds: z.number().int(),
+  maxSpreadPct: z.number(),
+  minOptionVolume: z.number(),
+  minOpenInterest: z.number(),
+  minDte: z.number().int(),
+  nearExpiryMinDte: z.number().int(),
+  nearExpiryMaxDte: z.number().int(),
+  leapsExpiryMinDte: z.number().int(),
+  maxExpiriesPerBand: z.number().int(),
+  calibratedNearMaxDte: z.number().int(),
+  calibratedLeapsMaxDte: z.number().int(),
+  assignmentRiskDte: z.number().int(),
+  ownershipStrategiesAllowed: z.boolean(),
+  pmccEnabled: z.boolean(),
+  autoEmail: z.boolean(),
+  emailTo: z.string(),
+  riskFreeRate: z.number(),
+  dividendYield: z.number(),
+  feePerContract: z.number(),
+  slippagePerContract: z.number(),
+  maxCandidates: z.number().int(),
+  maxChainsPerRun: z.number().int(),
+  oodaMaxIterations: z.number().int(),
+  rulesVersion: z.string(),
+  stageModes: z.looseObject({}),
+  rules: z.looseObject({}),
+  stageTimeouts: z.looseObject({}),
+  stageRetryBuckets: z.looseObject({}),
+  settlementWaitMs: z.number().nullable(),
+}).catchall(z.unknown());
+
+export const ResearchSettingsResponseSchema = z.object({
+  config: ResearchConfigSchema.optional(),
+  universes: z.unknown().optional(),
+  execution: z.unknown().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/research/evaluate body. `runId` is required by the
+ * handler (400 "runId is required"); the route uses `.partial()`
+ * (auth-first rule — the handler authenticates first).
+ */
+export const ResearchEvaluateBodySchema = z.object({
+  runId: z.string(),
+});
+
+export const ResearchEvaluateResponseSchema = z.object({
+  evaluation: z.unknown().optional(),
+}).catchall(z.unknown());
+
+export const ResearchTrackRecordResponseSchema = z.object({
+  trackRecord: z.object({
+    ideas: z.array(z.record(z.string(), z.unknown())).optional(),
+  }).catchall(z.unknown()).optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const ResearchCalibrationResponseSchema = z.object({
+  calibration: z.unknown().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/reports/report.pdf|xlsx|csv query — the download key. */
+export const ReportDownloadQuerySchema = z.object({
+  key: z.string().optional(),
+});
+
+/** Path parameters for the slice-2 {param} routes (slice-1 idiom: named schemas). */
+export const ReportIdParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const PresetIdParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const ResearchRunStagesParamsSchema = z.object({
+  runId: z.string(),
+});
+
+export const ResearchStageControlParamsSchema = z.object({
+  runId: z.string(),
+  stageId: z.string(),
+});
+
+// --- Retrieval (handler: platform.ts, populateMarketGraphRoute.ts) ---
+
+/**
+ * POST /api/retrieval/populate-market-graph response. The handler
+ * reads no body, so the route declares no requestBody; the call is
+ * platform-admin gated (401 unauthenticated, 403 non-admin) before
+ * any population runs.
+ */
+export const PopulateMarketGraphResponseSchema = z.object({
+  ok: z.boolean(),
+  nodes: z.number().int(),
+  edges: z.number().int(),
+  symbols: z.number().int(),
 }).catchall(z.unknown());

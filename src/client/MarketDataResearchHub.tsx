@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { mapScreenErrorFromBody } from "./paidScreenSubmit";
 import { UpgradeOffer } from "./UpgradeOffer";
 import { Badge, Card, CardHeader, SmallHeader, EmptyState, Spinner, Button, Notice, Select, Table, TextInput, PageSection, FieldShell, Stack, Flex, Grid, type BadgeTone } from "./components/ui";
@@ -229,37 +230,40 @@ export function MarketDataResearchHub({ user, onSendPrompt, onTradeSymbol }: Mar
       const minRsi = override?.minRsi !== undefined ? override.minRsi : screenerMinRsi;
       const maxRsi = override?.maxRsi !== undefined ? override.maxRsi : screenerMaxRsi;
 
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      if (sector && sector !== "all") params.set("sector", sector);
-      if (gainers) params.set("gainersOnly", "true");
-      if (losers) params.set("losersOnly", "true");
-      if (minRsi !== undefined) params.set("minRsi", String(minRsi));
-      if (maxRsi !== undefined) params.set("maxRsi", String(maxRsi));
-
-      const resp = await fetch(`/api/market-data/screen?${params.toString()}`);
+      const { data, error, response } = await platformApiClient.GET("/api/market-data/screen", {
+        params: {
+          query: {
+            ...(search ? { search } : {}),
+            ...(sector && sector !== "all" ? { sector } : {}),
+            ...(gainers ? { gainersOnly: "true" } : {}),
+            ...(losers ? { losersOnly: "true" } : {}),
+            ...(minRsi !== undefined ? { minRsi: String(minRsi) } : {}),
+            ...(maxRsi !== undefined ? { maxRsi: String(maxRsi) } : {}),
+          },
+        },
+      });
       // Issue #3239: parse-safe (a non-JSON error body must not become
       // a parser message) and outcome-encoded: a 402 (and any screen
       // error) surfaces with remediation, never the raw server code.
       // Full paid-path wiring for this hub (which auto-fires on mount,
       // so it must never auto-send a paid submission) is a named
       // follow-up in the #3239 PR body.
-      const data = (await resp.json().catch(() => ({}))) as any;
-      if (!resp.ok) {
+      const body = (response.ok ? data : error) as Record<string, unknown>;
+      if (!response.ok) {
         // Issue #3246: a 402 surfaces the upgrade offer (with the
         // run request id when the body carries one) instead of the
         // bare fixed string; every other error keeps the string.
-        if (resp.status === 402) {
+        if (response.status === 402) {
           setScreenerOffer402({
-            runRequestId: typeof data.runRequestId === "string" ? data.runRequestId : undefined,
+            runRequestId: typeof body.runRequestId === "string" ? body.runRequestId : undefined,
           });
         }
         // Issue #4430: the body is mapped whole, so a `message`-only
         // body is read too.
-        throw new Error(mapScreenErrorFromBody(resp.status, data));
+        throw new Error(mapScreenErrorFromBody(response.status, body));
       }
-      setScreenerStocks(data.stocks || data.results || []);
-      if (data.filterSummary) setScreenerSummary(data.filterSummary);
+      setScreenerStocks(data?.stocks || data?.results || []);
+      if (data?.filterSummary) setScreenerSummary(data.filterSummary);
       setScreenerLastScanned(new Date().toLocaleTimeString());
     } catch (cause) {
       setScreenerStocks([]);

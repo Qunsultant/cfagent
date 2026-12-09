@@ -4,6 +4,7 @@ import { Badge, Button, Card, CardHeader, Checkbox, DetailCard, FieldShell, Flex
 import { subscribeToRouteChanges } from "../router";
 import { researchSurfaceForParam, researchParamForMode } from "./researchSurface";
 import { apiFetch as fetch } from "../apiFetch";
+import { platformApiClient } from "../v2/apiClient";
 import type {
   ExpectedIvDirection,
   OptionStrategyType,
@@ -1097,24 +1098,25 @@ export function OptionsResearchPanel({ activeEnv, userLogin, onPreviewTrade, onJ
     setNlqResult(null);
     logChatActivity(activityId, `Request submitted to the options agent: ${prompt}`);
     try {
-      const response = await fetch("/api/nlq", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/nlq", {
         headers: {
-          "Content-Type": "application/json",
           "x-environment": activeEnv,
           "x-nlq-context": "options",
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body: JSON.stringify({
+        body: {
           query: prompt,
           context: "options",
           validateWithLLM: true,
-        }),
+        },
       });
-      const data = await response.json() as NlqResultView;
-      if (!response.ok) throw new Error((data as { error?: string }).error || "Options request failed");
-      setNlqResult(data);
-      logChatActivity(activityId, `Options agent completed: ${prompt}\n${data.summary || `${data.count ?? 0} result(s)`}`);
+      // /api/nlq is an agentsChat route (slice 4): its spec body and
+      // response are still free-form, so the result is cast to the
+      // panel's view type exactly as the old `as NlqResultView` did.
+      const body = (response.ok ? data : error) as unknown as NlqResultView & { error?: string };
+      if (!response.ok) throw new Error(body.error || "Options request failed");
+      setNlqResult(body);
+      logChatActivity(activityId, `Options agent completed: ${prompt}\n${body.summary || `${body.count ?? 0} result(s)`}`);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Options request failed";
       setNlqError(message);

@@ -9,8 +9,10 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ReportsPanel } from "../src/client/ReportsPanel";
 
-vi.mock("../src/client/apiFetch", () => ({ apiFetch: vi.fn() }));
-import { apiFetch } from "../src/client/apiFetch";
+// #7390 slice 2: ReportsPanel calls the typed client now, so the test
+// mocks platformApiClient.GET (the transport) rather than apiFetch.
+vi.mock("../src/client/v2/apiClient", () => ({ platformApiClient: { GET: vi.fn() } }));
+import { platformApiClient } from "../src/client/v2/apiClient";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,11 +35,10 @@ afterEach(async () => {
 
 describe("ReportsPanel PDF-unavailable (#2247)", () => {
   it("renders a failed PDF's catalog error via Notice, not a bare span", async () => {
-    vi.mocked(apiFetch).mockImplementation(async (url: string) => {
-      if (url.includes("/api/runs")) {
+    vi.mocked(platformApiClient.GET).mockImplementation(async (path: string) => {
+      if (path === "/api/runs") {
         return {
-          ok: true,
-          json: async () => ({
+          data: {
             runs: [
               {
                 id: "r1",
@@ -51,10 +52,12 @@ describe("ReportsPanel PDF-unavailable (#2247)", () => {
                 pdfError: "[FAILURE_REPORT_PDF_GENERATION] The PDF report could not be generated. — boom",
               },
             ],
-          }),
+          },
+          error: undefined,
+          response: { ok: true, status: 200 },
         } as any;
       }
-      return { ok: true, json: async () => ({}) } as any;
+      return { data: {}, error: undefined, response: { ok: true, status: 200 } } as any;
     });
     container = document.createElement("div");
     document.body.appendChild(container);

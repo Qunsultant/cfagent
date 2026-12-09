@@ -14,7 +14,7 @@
  * REST polling forever), and all polling pauses while the tab is
  * hidden, matching the shared polling.ts treatment.
  */
-import { apiFetch } from "../apiFetch";
+import { platformApiClient } from "../v2/apiClient";
 import { getPollingConfig } from "../pollingConfig";
 
 export type QuoteTransport = "connecting" | "websocket" | "polling" | "offline";
@@ -87,10 +87,11 @@ function quotesUrl(): string {
 }
 
 async function apiFetchQuotes(symbols: string[]): Promise<{ quotes: ServiceQuote[] }> {
-  const res = await apiFetch(`/api/market/quotes?symbols=${encodeURIComponent(symbols.join(","))}`);
-  if (!res.ok) throw new Error(`Quotes request failed: ${res.status}`);
-  const data = (await res.json()) as { quotes?: unknown };
-  return { quotes: Array.isArray(data?.quotes) ? (data.quotes as ServiceQuote[]) : [] };
+  const { data, response } = await platformApiClient.GET("/api/market/quotes", {
+    params: { query: { symbols: symbols.join(",") } },
+  });
+  if (!response.ok) throw new Error(`Quotes request failed: ${response.status}`);
+  return { quotes: Array.isArray(data?.quotes) ? (data.quotes as unknown as ServiceQuote[]) : [] };
 }
 
 export interface QuotesService {

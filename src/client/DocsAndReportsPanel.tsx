@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import {
   Badge,
   Button,
@@ -185,11 +185,12 @@ export function DocsAndReportsPanel() {
     setDetailsError(null);
     setDetails(null);
     try {
-      const res = await fetch(`/api/runs/details?runId=${encodeURIComponent(row.runId)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { detail?: RunDetail };
-      if (!data.detail) throw new Error("No run details returned");
-      setDetails(data.detail);
+      const { data, response } = await platformApiClient.GET("/api/runs/details", {
+        params: { query: { runId: row.runId } },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!data?.detail) throw new Error("No run details returned");
+      setDetails(data.detail as unknown as RunDetail);
     } catch (err) {
       setDetailsError(err instanceof Error ? err.message : "Failed to load run details");
     } finally {
@@ -201,14 +202,12 @@ export function DocsAndReportsPanel() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/runs?kind=all&limit=100");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as {
-        runs?: unknown[];
-        storeErrors?: Record<string, string>;
-      };
-      setRows(toDocumentRows((data.runs ?? []) as Parameters<typeof toDocumentRows>[0]));
-      setStoreErrors(data.storeErrors ?? {});
+      const { data, response } = await platformApiClient.GET("/api/runs", {
+        params: { query: { kind: "all", limit: "100" } },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setRows(toDocumentRows((data?.runs ?? []) as Parameters<typeof toDocumentRows>[0]));
+      setStoreErrors((data?.storeErrors ?? {}) as Record<string, string>);
       setLoadedAt(new Date().toLocaleTimeString());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load documents");

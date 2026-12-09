@@ -34,6 +34,7 @@ import {
 } from "./components/ui";
 import { listAllRuns, triggerGoal, triggerResearchRun } from "./jobsApi";
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { attachWorkflowRuns, type WorkflowLedgerEntry } from "../services/runLedgerWorkflowRuns";
 import type { WorkflowRun } from "../services/workflowRuns";
 import { RunDetail } from "./WorkflowRunsPanel";
@@ -361,10 +362,11 @@ export function ScheduleRunLedgerPanel({
       }
       let reports: ReportLedgerEntry[] = [];
       try {
-        const res = await apiFetch("/api/runs?kind=all&limit=100");
-        if (res.ok) {
-          const body = (await res.json()) as { runs?: unknown[] };
-          reports = attachReportRuns(runs, body.runs ?? []);
+        const { data, response } = await platformApiClient.GET("/api/runs", {
+          params: { query: { kind: "all", limit: "100" } },
+        });
+        if (response.ok) {
+          reports = attachReportRuns(runs, (data?.runs ?? []) as unknown[]);
         }
       } catch {
         // Additive: a failed reports read must not empty the ledger.
@@ -480,11 +482,12 @@ export function ScheduleRunLedgerPanel({
     setDocsDetailsError(null);
     setDocsDetail(null);
     try {
-      const res = await apiFetch(`/api/runs/details?runId=${encodeURIComponent(runId)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { detail?: DocsRunDetail };
-      if (!data.detail) throw new Error("No run details returned");
-      setDocsDetail(data.detail);
+      const { data, response } = await platformApiClient.GET("/api/runs/details", {
+        params: { query: { runId } },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!data?.detail) throw new Error("No run details returned");
+      setDocsDetail(data.detail as unknown as DocsRunDetail);
     } catch (err) {
       setDocsDetailsError(err instanceof Error ? err.message : "Failed to load run details");
     } finally {

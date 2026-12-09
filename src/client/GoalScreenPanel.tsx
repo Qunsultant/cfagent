@@ -3,6 +3,7 @@ import { routeHref } from "./deepLinks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Button, Checkbox, Notice, PageSection, PageShell, Select, Table, TextInput } from "./components/ui";
 import { getPollingConfig } from "./pollingConfig";
 import { startPolling } from "./polling";
@@ -518,32 +519,31 @@ export function SagaStartSection({ userLogin }: { userLogin?: string }) {
     setFormError("");
     setSubmitting(true);
     try {
-      const res = await fetch("/api/saga/start", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/saga/start", {
         headers: { "x-user-login": userLogin, "content-type": "application/json" },
-        body: JSON.stringify(body),
+        body,
       });
-      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-      if (!res.ok) {
-        setFormError(mapSagaStartError(res.status, typeof data["error"] === "string" ? (data["error"] as string) : null));
+      const result = (response.ok ? data : error) as Record<string, unknown>;
+      if (!response.ok) {
+        setFormError(mapSagaStartError(response.status, typeof result["error"] === "string" ? (result["error"] as string) : null));
         // A flag flip between pre-check and submit surfaces here:
         // re-disable the form with the flag reason.
-        if (res.status === 403) setFlagState("off");
+        if (response.status === 403) setFlagState("off");
         return;
       }
-      // apiFetch intercepts a 202 only when the body has BOTH a
-      // string jobId and a string statusUrl; the saga 202 has a
-      // statusUrl but no jobId, so it passes through unchanged.
+      // The typed client returns the 202 body as `data` unchanged
+      // (the saga 202 has a statusUrl but no jobId, so apiFetch's
+      // 202 poller never engaged on it either).
       // The statusUrl fallback covers a future apiFetch change.
-      const sagaId = typeof data["sagaId"] === "string" ? (data["sagaId"] as string) : (body["sagaId"] as string);
+      const sagaId = typeof result["sagaId"] === "string" ? (result["sagaId"] as string) : (body["sagaId"] as string);
       const statusUrl =
-        typeof data["statusUrl"] === "string" ? (data["statusUrl"] as string) : `/api/saga/${sagaId}/status`;
+        typeof result["statusUrl"] === "string" ? (result["statusUrl"] as string) : `/api/saga/${sagaId}/status`;
       setStarted({
         sagaId,
-        runRequestId: typeof data["runRequestId"] === "string" ? (data["runRequestId"] as string) : (body["runRequestId"] as string),
+        runRequestId: typeof result["runRequestId"] === "string" ? (result["runRequestId"] as string) : (body["runRequestId"] as string),
         statusUrl,
-        disclosure: typeof data["disclosure"] === "string" ? (data["disclosure"] as string) : null,
-        existing: data["existing"] === true,
+        disclosure: typeof result["disclosure"] === "string" ? (result["disclosure"] as string) : null,
+        existing: result["existing"] === true,
       });
       persistSagaTracking({ sagaId, statusUrl });
       setPhase("polling");
@@ -756,10 +756,9 @@ export function GoalScreenPanel({ activeEnv, userLogin }: GoalScreenPanelProps) 
   usePolling(
     async () => {
       try {
-        const res = await fetch("/api/saga/journey-gates");
-        if (!res.ok) return;
-        const data = (await res.json()) as { gates?: PendingJourneyGate[] };
-        if (Array.isArray(data.gates)) setJourneyGates(data.gates);
+        const { data, response } = await platformApiClient.GET("/api/saga/journey-gates");
+        if (!response.ok) return;
+        if (Array.isArray(data?.gates)) setJourneyGates(data.gates as PendingJourneyGate[]);
       } catch {
         // Best-effort: a failed poll leaves the previous list.
       }
@@ -1005,12 +1004,11 @@ export function GoalScreenPanel({ activeEnv, userLogin }: GoalScreenPanelProps) 
   // remains the full history.
   const loadLatestGoalResult = async () => {
     try {
-      const res = await fetch(`/api/runs?kind=all&limit=100`);
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        runs?: Array<{ id?: unknown; reportId?: unknown; source?: unknown }>;
-      };
-      const newest = (data.runs ?? []).find((r) => r.source === "goal_screen");
+      const { data, response } = await platformApiClient.GET("/api/runs", {
+        params: { query: { kind: "all", limit: "100" } },
+      });
+      if (!response.ok) return;
+      const newest = (data?.runs ?? []).find((r) => r.source === "goal_screen");
       if (!newest) return;
       const reportId = newest.reportId ?? newest.id;
       if (typeof reportId !== "string" || !reportId) return;

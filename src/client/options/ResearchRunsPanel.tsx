@@ -34,6 +34,7 @@ import {
 } from "../components/ui";
 import { navigateToTab } from "../router";
 import { apiFetch } from "../apiFetch";
+import { platformApiClient } from "../v2/apiClient";
 import { defaultTradingMode } from "../../trading";
 import { readTenantProvidersState } from "../tenantProviders";
 import { ScheduledOptionsRunForm } from "./ScheduledOptionsRunForm";
@@ -176,16 +177,13 @@ function ResearchStageControl({
   const load = useCallback(async () => {
     if (!runId) return;
     try {
-      const res = await apiFetch(
-        `/api/research/runs/${encodeURIComponent(runId)}/stages`,
-        { headers: hdrs(userLogin) },
+      const data = readTypedBody(
+        await platformApiClient.GET("/api/research/runs/{runId}/stages", {
+          params: { path: { runId } },
+          headers: hdrs(userLogin),
+        }),
       );
-      const data = await readJson<{
-        stages?: ResearchStageRowView[];
-        workflowInstanceId?: string | null;
-        runStartedAt?: string | null;
-      }>(res);
-      const next = Array.isArray(data.stages) ? data.stages : [];
+      const next = Array.isArray(data.stages) ? (data.stages as unknown as ResearchStageRowView[]) : [];
       setRows(next);
       setWorkflowInstanceId(data.workflowInstanceId ?? null);
       setRunStartedAt(data.runStartedAt ?? null);
@@ -205,19 +203,13 @@ function ResearchStageControl({
     setBusy(`${stageId}:${op}`);
     setMsg("");
     try {
-      const res = await apiFetch(
-        `/api/research/runs/${encodeURIComponent(runId)}/stages/${encodeURIComponent(stageId)}`,
-        {
-          method: "POST",
-          headers: { ...hdrs(userLogin) },
-          body: JSON.stringify({ op }),
-        },
+      const data = readTypedBody(
+        await platformApiClient.POST("/api/research/runs/{runId}/stages/{stageId}", {
+          params: { path: { runId, stageId } },
+          headers: hdrs(userLogin),
+          body: { op },
+        }),
       );
-      const data = await readJson<{
-        error?: string;
-        engineRunId?: string | null;
-        stage?: { status?: string };
-      }>(res);
       // Issue #6362 — a replay is a NEW run, so the confirmation names it;
       // otherwise the panel would report "done" with no way to tell the
       // operator that a second execution now exists.
@@ -252,11 +244,12 @@ function ResearchStageControl({
     setOutputBusy(stageId);
     setMsg("");
     try {
-      const res = await apiFetch(
-        `/api/research/runs/${encodeURIComponent(runId)}/stages?includeOutput=${encodeURIComponent(stageId)}`,
-        { headers: hdrs(userLogin) },
+      const data = readTypedBody(
+        await platformApiClient.GET("/api/research/runs/{runId}/stages", {
+          params: { path: { runId }, query: { includeOutput: stageId } },
+          headers: hdrs(userLogin),
+        }),
       );
-      const data = await readJson<{ stages?: ResearchStageRowView[]; error?: string }>(res);
       const row = (data.stages ?? []).find((stage) => stage.stageId === stageId);
       setOutputs((prev) => ({ ...prev, [stageId]: row?.output ?? null }));
     } catch (err) {
@@ -563,6 +556,21 @@ const CONFIG_FIELDS: {
  * rendered the parser's message as the failure reason. A 401 is now stated
  * as a session problem; any other non-JSON body is stated as `HTTP <n>` plus
  * the first line, so the next mis-typed gate is diagnosable from the UI.
+ *
+ * Typed-client twin of the old readJson: the same error mapping, but over
+ * the already-parsed data/error the typed client returns instead of
+ * re-reading the body (openapi-fetch consumes it). A 200 with no parsed
+ * body is stated the same way readJson stated a non-JSON body.
+ */
+
+/**
+ * Response-body reader for the one call that stays on apiFetch
+ * (`runNow`, below): the 202 async-job contract (#3309, #5721)
+ * needs apiFetch's transparent 202 polling, which the typed client
+ * does not do — so this helper, and that one call, stay on the old
+ * transport until the polling question is resolved (see the pin
+ * test's ResearchRunsPanel guard). Every other call in this file
+ * uses readTypedBody below.
  */
 async function readJson<T>(res: Response): Promise<T> {
   const contentType = res.headers.get("content-type") ?? "";
@@ -582,6 +590,30 @@ async function readJson<T>(res: Response): Promise<T> {
     throw new Error(`Expected JSON but got: ${text.slice(0, 160) || "(empty response)"}`);
   }
   return (await res.json()) as T;
+}
+
+function readTypedBody<T>(result: {
+  data?: T;
+  error?: unknown;
+  response: Response;
+}): T {
+  const { data, error, response } = result;
+  if (response.status === 401) {
+    throw new Error("Your session has expired — sign in again, then retry.");
+  }
+  if (!response.ok) {
+    const body = (typeof error === "object" && error !== null ? error : null) as { error?: string } | null;
+    if (body?.error) throw new Error(body.error);
+    if (typeof error === "string" && error.trim()) {
+      const text = error.trim().split("\n")[0];
+      throw new Error(`HTTP ${response.status}: ${text.slice(0, 160)}`);
+    }
+    throw new Error(`HTTP ${response.status}`);
+  }
+  if (data === undefined) {
+    throw new Error("Expected JSON but got: (empty response)");
+  }
+  return data;
 }
 
 function hdrs(userLogin?: string): HeadersInit {
@@ -730,17 +762,13 @@ export function ResearchRunsPanel({
 
   const loadConfig = useCallback(async () => {
     try {
-      const res = await apiFetch("/api/research/settings", { headers: hdrs(userLogin) });
-      if (!res.ok) return;
-      const data = await readJson<{
-        config?: Record<string, unknown>;
-        universes?: string[];
-        execution?: ResearchExecutionView;
-      }>(res);
+      const data = readTypedBody(
+        await platformApiClient.GET("/api/research/settings", { headers: hdrs(userLogin) }),
+      );
       if (Array.isArray(data.universes) && data.universes.length > 0) {
         setUniverses(data.universes);
       }
-      if (data.execution) setExecution(data.execution);
+      if (data.execution) setExecution(data.execution as ResearchExecutionView);
       if (data.config) {
         setConfig(data.config);
         const d: Record<string, string> = {};
@@ -765,10 +793,10 @@ export function ResearchRunsPanel({
 
   const loadLatest = useCallback(async () => {
     try {
-      const res = await apiFetch("/api/research/latest", { headers: hdrs(userLogin) });
-      if (!res.ok) return;
-      const data = await readJson<{ latest?: ReportView | null }>(res);
-      if (data.latest) setReport(data.latest);
+      const data = readTypedBody(
+        await platformApiClient.GET("/api/research/latest", { headers: hdrs(userLogin) }),
+      );
+      if (data.latest) setReport(data.latest as ReportView);
     } catch {
       /* empty */
     }
@@ -776,10 +804,10 @@ export function ResearchRunsPanel({
 
   const loadHistory = useCallback(async () => {
     try {
-      const res = await apiFetch("/api/research/history", { headers: hdrs(userLogin) });
-      if (!res.ok) return;
-      const data = await readJson<{ history?: RunSummaryView[] }>(res);
-      if (Array.isArray(data.history)) setHistory(data.history);
+      const data = readTypedBody(
+        await platformApiClient.GET("/api/research/history", { headers: hdrs(userLogin) }),
+      );
+      if (Array.isArray(data.history)) setHistory(data.history as unknown as RunSummaryView[]);
     } catch {
       /* empty */
     }
@@ -815,27 +843,26 @@ export function ResearchRunsPanel({
         if (Object.keys(kept).length > 0) stageModes[stage] = kept;
       }
       patch.stageModes = stageModes;
-      const res = await apiFetch("/api/research/settings", {
-        method: "POST",
-        headers: { ...hdrs(userLogin) },
-        body: JSON.stringify(patch),
+      const { data, error, response } = await platformApiClient.POST("/api/research/settings", {
+        headers: hdrs(userLogin),
+        body: patch,
       });
       // Issue #5975 (UX slice) — a validation refusal is a 400 carrying
       // `errors`, not a transport failure: read the body first so the
       // validator's own words (stage/axis named) are what the operator sees,
       // and nothing is ever claimed saved. Any other non-ok status still
       // states the HTTP failure, exactly as readJson did.
-      const data = (await res.json().catch(() => null)) as {
+      const body = (response.ok ? data : error) as {
         config?: Record<string, unknown>;
         errors?: string[];
         error?: string;
-      } | null;
-      if (data && Array.isArray(data.errors) && data.errors.length > 0) {
-        setSaveMsg(`Rejected: ${data.errors.join("; ")}`);
+      } | undefined;
+      if (body && Array.isArray(body.errors) && body.errors.length > 0) {
+        setSaveMsg(`Rejected: ${body.errors.join("; ")}`);
         return;
       }
-      if (!res.ok) {
-        throw new Error(data?.error ?? `HTTP ${res.status}`);
+      if (!response.ok) {
+        throw new Error(body?.error ?? `HTTP ${response.status}`);
       }
       setSaveMsg("Saved — the next run embeds this filter snapshot.");
       // One read path: the refreshed response carries the stored config and
@@ -856,6 +883,14 @@ export function ResearchRunsPanel({
         ...(brokerId.trim() ? { brokerId: brokerId.trim() } : {}),
         ...(mode.trim() ? { mode: mode.trim() } : {}),
       };
+      // #5721: this call stays on apiFetch — POST /api/research/run
+      // can answer a 202 async-job receipt ({jobId, statusUrl}) under
+      // the #3309 contract, and only apiFetch polls it through to the
+      // completed job. The typed client does not poll; migrating this
+      // call would surface "Failed: unknown error" on a 202. The
+      // other 8 calls in this file are on the typed client.
+      // Issue #7387: no CSRF header is attached — Hono's built-in csrf
+      // middleware (origin-based) is the one mechanism.
       const res = await apiFetch("/api/research/run", {
         method: "POST",
         headers: { ...hdrs(userLogin), "Content-Type": "application/json" },
@@ -896,15 +931,16 @@ export function ResearchRunsPanel({
   const evaluate = async (runId: string) => {
     setRunMsg("Evaluating against later prices…");
     try {
-      const res = await apiFetch("/api/research/evaluate", {
-        method: "POST",
-        headers: { ...hdrs(userLogin) },
-        body: JSON.stringify({ runId }),
-      });
-      const data = await readJson<{ evaluation?: { aggregates?: Record<string, unknown> } | null }>(res);
+      const data = readTypedBody(
+        await platformApiClient.POST("/api/research/evaluate", {
+          headers: hdrs(userLogin),
+          body: { runId },
+        }),
+      );
+      const evaluation = data.evaluation as { aggregates?: Record<string, unknown> } | undefined;
       setRunMsg(
-        data.evaluation
-          ? `Evaluated (rules pinned, original untouched): ${JSON.stringify(data.evaluation.aggregates)}`
+        evaluation
+          ? `Evaluated (rules pinned, original untouched): ${JSON.stringify(evaluation.aggregates)}`
           : "No evaluation returned."
       );
     } catch (err) {
