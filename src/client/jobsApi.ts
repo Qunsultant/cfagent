@@ -5,8 +5,7 @@
  * through one shared set of wrappers, and the run reads converge
  * onto the one merged ledger read (`listAllRuns`). The `x-environment`
  * / `x-user-login` identity headers the panels carry ride as an
- * optional `headers` argument on the wrappers that need them
- * (withCsrfInit merges the CSRF header alongside).
+ * optional `headers` argument on the wrappers that need them.
  */
 import type { JobRunRecord } from "../services/jobRunRecords";
 import type { OpportunityHuntResult } from "../services/opportunityHunt";
@@ -21,9 +20,8 @@ import type { PendingScheduleApproval } from "../services/agentScheduleCapabilit
 // through the old direct fetch (apiFetch as fetch); routing the
 // converged wrappers through raw fetch dropped it (the 202 receipt
 // came back as the "list" and the panel rendered nothing — caught
-// by the #71 transport test). withCsrfInit is applied twice
-// (here and inside apiFetch) — the merge is idempotent.
-import { apiFetch as fetch, withCsrfInit } from "./apiFetch";
+// by the #71 transport test).
+import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 
 export type { JobRunRecord };
@@ -126,7 +124,7 @@ export type PresetGoalResult =
 export type ApiFailure = Error & { status?: number; data?: unknown };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, withCsrfInit(init));
+  const res = await fetch(path, init);
   const data = (await res.json().catch(() => ({}))) as any;
   if (!res.ok || data.ok === false || data.success === false) {
     const err = new Error(data.error || `HTTP ${res.status}`) as ApiFailure;

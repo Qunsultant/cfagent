@@ -249,8 +249,11 @@ const req = (
   new Request(`https://agent.test${path}`, {
     method: opts.method || "GET",
     headers: {
-      // Q5 slice: cookie-authenticated test requests carry the CSRF token a real client sends.
-      ...(opts.cookie ? { Cookie: `session_id=${opts.cookie}; csrf_token=csrf-test-token`, "X-CSRF-Token": "csrf-test-token" } : {}),
+      // Issue #7387: model a real same-origin browser — Origin +
+      // Sec-Fetch-Site on mutations, no token header (retired).
+      ...(opts.cookie
+        ? { Cookie: `session_id=${opts.cookie}`, Origin: "https://agent.openaimp.com", "Sec-Fetch-Site": "same-origin" }
+        : {}),
       ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(opts.headers || {}),
     },

@@ -10,7 +10,6 @@
  *
  * Issue #159: client API for the ScheduledAgent dashboard.
  */
-import { withCsrfInit } from "./apiFetch";
 import type { ScheduleProvenance } from "../schedule";
 
 export interface ScheduledGoal {
@@ -45,7 +44,7 @@ export interface ScheduleTick {
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await globalThis.fetch(path, withCsrfInit(init));
+  const response = await globalThis.fetch(path, init);
   const data = (await response.json()) as T & { error?: string };
   if (!response.ok) throw new Error(data.error || `Request failed: ${path}`);
   return data;

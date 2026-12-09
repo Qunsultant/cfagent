@@ -35,7 +35,7 @@ import {
 } from "../trading";
 
 export type { AccountBindingScope, TradingType } from "../trading";
-import { withCsrfInit } from "./apiFetch";
+
 
 export interface ActiveBindingQuery {
   broker: string;
@@ -239,7 +239,7 @@ export async function switchAccountBinding(
   try {
     const res = await fetch(
       "/api/broker/account-binding",
-      withCsrfInit({
+      {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -250,7 +250,7 @@ export async function switchAccountBinding(
           scope: "tenant",
           ...(availableAccounts ? { availableAccounts } : {}),
         }),
-      }),
+      },
     );
     const data = (await res.json().catch(() => null)) as {
       error?: unknown;

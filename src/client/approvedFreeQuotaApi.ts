@@ -21,7 +21,6 @@
  * refund-policy module (#2985): a success proves the viewer is a
  * store operator, a 403 proves they are not.
  */
-import { withCsrfInit } from "./apiFetch";
 import { listOperators } from "./refundPolicyApi";
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 
@@ -76,7 +75,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function callJson(path: string, init?: RequestInit): Promise<unknown> {
   let res: Response;
   try {
-    res = await globalThis.fetch(path, withCsrfInit(init));
+    res = await globalThis.fetch(path, init);
   } catch {
     throw new ApprovedFreeQuotaApiError(0);
   }

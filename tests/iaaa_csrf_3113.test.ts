@@ -16,7 +16,7 @@ import {
   CSRF_HEADER_NAME,
   csrfGateResult,
   setCsrfCookie,
-} from "../src/security/csrf";
+} from "../src/security/csrf.deprecated";
 
 function req(
   method: string,

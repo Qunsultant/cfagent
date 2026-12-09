@@ -816,9 +816,18 @@ describe("server route inventory pin (#2902)", () => {
     // (381 → 394). The resolution lives in
     // src/observability/otelJobPipelineObservers.ts, not here; no
     // new route or responsibility is added.
+    // #7387 records a twelfth deliberate growth: +12 lines for the
+    // ingress-app delegation (1 import line swapped to
+    // createIngressApp + a 6-line comment + the ingressApp.fetch
+    // return + the dispatchAfterCsrf extraction with its 5-line
+    // JSDoc, function header, and url/path lines, +3 for the
+    // ingressApp const with its comment and blank line)
+    // (393 → 405). The CSRF gate lives in src/api/v2/app.ts
+    // (createIngressApp), not here; no new route or responsibility
+    // is added. Pin is measured 405 + 15 headroom.
     const src = readFileSync("src/server.ts", "utf8");
     const lines = src.split("\n").length - (src.endsWith("\n") ? 1 : 0);
-    expect(lines).toBeLessThanOrEqual(394);
+    expect(lines).toBeLessThanOrEqual(420);
   });
 });
 

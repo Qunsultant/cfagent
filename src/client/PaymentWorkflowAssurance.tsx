@@ -71,8 +71,6 @@ import { Badge, Button, Card, CardHeader, Checkbox, Notice, PageSection, PageShe
 import { StoreOperatorsPanel } from "./StoreOperatorsPanel";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
-import { withCsrfInit, csrfHeaders } from "./apiFetch";
-
 import { commercialPath } from "../data/commercialUrlCatalog";
 export interface FakeConfig {
   monetizationOn: boolean;
@@ -562,7 +560,7 @@ export function PriceApprovalSection({ userLogin }: { userLogin?: string }) {
     try {
       const res = await globalThis.fetch(commercialPath("prices"), {
         method: "POST",
-        headers: { ...headers, "content-type": "application/json", ...csrfHeaders() },
+        headers: { ...headers, "content-type": "application/json" },
         body: "{}",
       });
       // The probe may run schema-ensure on a FRESH store only (seeding
@@ -586,7 +584,7 @@ export function PriceApprovalSection({ userLogin }: { userLogin?: string }) {
     try {
       const res = await globalThis.fetch(commercialPath("prices"), {
         method: "POST",
-        headers: { "x-user-login": userLogin, "content-type": "application/json", ...csrfHeaders() },
+        headers: { "x-user-login": userLogin, "content-type": "application/json" },
         body: JSON.stringify({ family, approvalStatus: "approved" }),
       });
       const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -706,7 +704,7 @@ export function PriceApprovalSection({ userLogin }: { userLogin?: string }) {
     try {
       const res = await globalThis.fetch(commercialPath("prices"), {
         method: "POST",
-        headers: { "x-user-login": userLogin, "content-type": "application/json", ...csrfHeaders() },
+        headers: { "x-user-login": userLogin, "content-type": "application/json" },
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -934,7 +932,7 @@ export function PaymentWorkflowAssurance({ userLogin }: { userLogin?: string }) 
   });
 
   const liveCall = async (path: string, init?: RequestInit): Promise<unknown> => {
-    const res = await globalThis.fetch(path, withCsrfInit(init));
+    const res = await globalThis.fetch(path, init);
     const data: unknown = await res.json().catch(() => ({}));
     if (!res.ok) {
       const message = data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string"

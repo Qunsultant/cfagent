@@ -14,8 +14,6 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/options/csrf", () => ({ csrfHeaders: () => ({}) }));
-
 const state = vi.hoisted(() => ({
   runResponse: null as Response | null,
   requests: [] as string[],

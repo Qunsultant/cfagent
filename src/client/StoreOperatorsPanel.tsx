@@ -36,8 +36,6 @@ import { Notice } from "./components/ui/Notice";
 import { Spinner } from "./components/ui/Spinner";
 import { Table } from "./components/ui/Table";
 import { TextInput } from "./components/ui/TextInput";
-import { withCsrfInit } from "./apiFetch";
-
 import { commercialPath } from "../data/commercialUrlCatalog";
 import { CardHeader } from "./components/ui";
 const LIST_PATH = commercialPath("operators");
@@ -79,7 +77,7 @@ export interface EffectiveOperatorRow {
 }
 
 async function callJson(path: string, init?: RequestInit): Promise<unknown> {
-  const res = await globalThis.fetch(path, withCsrfInit(init));
+  const res = await globalThis.fetch(path, init);
   const data: unknown = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message =

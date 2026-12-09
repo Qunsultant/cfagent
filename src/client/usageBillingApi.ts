@@ -16,7 +16,6 @@
  */
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
 import { commercialPath } from "../data/commercialUrlCatalog";
-import { withCsrfInit } from "./apiFetch";
 import type { UsageBillingView as ServerUsageBillingView } from "../data/usageBilling";
 
 export type UsageBillingView = ServerUsageBillingView;
@@ -143,7 +142,7 @@ function assertUsageBillingView(value: unknown): UsageBillingView {
 export async function fetchUsageBilling(): Promise<UsageBillingView> {
   let res: Response;
   try {
-    res = await globalThis.fetch(BASE, withCsrfInit({}));
+    res = await globalThis.fetch(BASE, {});
   } catch {
     throw new UsageBillingApiError(0);
   }

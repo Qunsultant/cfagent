@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardHeader, Flex, Notice, PageSection, Spinner, Stack, TextInput, useToast } from "./components/ui";
-import { csrfHeaders } from "./apiFetch";
 import { useBrokerEnvironment } from "./brokerEnvironment";
 
 /**
@@ -122,7 +121,6 @@ export function AlpacaSignInCard({ activeEnv, collapsedWhenConfigured = false }:
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          ...csrfHeaders(),
         },
         body: JSON.stringify({ apiKey, secretKey, environment: effectiveEnv }),
       });
@@ -151,7 +149,6 @@ export function AlpacaSignInCard({ activeEnv, collapsedWhenConfigured = false }:
         method: "POST",
         headers: {
           Accept: "application/json",
-          ...csrfHeaders(),
         },
       });
       const body = await res.json().catch(() => ({}));

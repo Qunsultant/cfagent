@@ -1,7 +1,8 @@
 /**
  * #6151 S4 — client wrappers for the nav admin-config routes.
- * Every call goes through apiFetch (the CSRF header for mutations
- * is merged there, and 401/403 keep their codes). A non-2xx
+ * Every call goes through apiFetch (no CSRF header is attached —
+ * Hono's origin-based `csrf` middleware is the one gate — and
+ * 401/403 keep their codes). A non-2xx
  * response is a thrown Error carrying the body code (or the HTTP
  * status), so the admin panel can surface the exact failure —
  * including the 403 when a tenant admin writes outside their own

@@ -29,10 +29,8 @@
  * semantic tokens only, server state is authoritative, and a field the
  * stores do not record renders as absent/not recorded — never invented.
  */
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { controlJobStage } from "./jobsApi";
-import { withCsrfInit } from "./apiFetch";
 import { Badge, Button, Card, CardHeader, Disclosure, SmallHeader, EmptyState, Grid, Modal, Notice, PageSection, PageShell, PillGroup, Stack, Table, type TableColumn, TextInput } from "./components/ui";
 import type {
   ShardStrategyEvidence,
@@ -1205,7 +1203,7 @@ export function RunDetail({
     try {
       const res = await fetch(
         `/api/jobs/${encodeURIComponent(run.engineJobId!)}/runs/${encodeURIComponent(run.workflowId!)}/replay`,
-        withCsrfInit({ method: "POST" }),
+        { method: "POST" },
       );
       const payload = (await res.json().catch(() => ({}))) as {
         runId?: string;
@@ -1228,7 +1226,7 @@ export function RunDetail({
     try {
       const res = await fetch(
         `/api/jobs/${encodeURIComponent(run.id)}/retry`,
-        withCsrfInit({ method: "POST" }),
+        { method: "POST" },
       );
       const payload = (await res.json().catch(() => ({}))) as {
         success?: boolean;

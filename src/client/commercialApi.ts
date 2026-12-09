@@ -14,9 +14,7 @@
  * the caller, detail server-side only). Server error bodies are never
  * rendered — they can carry internal detail.
  */
-import { withCsrfInit } from "./apiFetch";
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
-
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 const BASE = COMMERCIAL_API_BASE;
 
@@ -63,10 +61,10 @@ export function errorMessageForStatus(status: number): string {
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, withCsrfInit({
+    res = await fetch(`${BASE}${path}`, {
       ...init,
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-    }));
+    });
   } catch {
     throw new CommercialApiError(0);
   }

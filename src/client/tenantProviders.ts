@@ -14,7 +14,6 @@
  * provider/broker the user did not select.
  */
 import { useEffect, useState } from "react";
-import { csrfHeaders } from "./apiFetch";
 import { isBrokerId, type BrokerId } from "../trading";
 import { vocabularyDefaults } from "../config/vocabulary";
 import { brokerOptions } from "./brokerOptions";
@@ -219,7 +218,7 @@ export async function saveTenantProviders(
   try {
     const res = await globalThis.fetch(TENANT_PROVIDERS_ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...csrfHeaders() },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(state),
     });
     if (!res.ok) throw new Error("Failed to save provider selection");
