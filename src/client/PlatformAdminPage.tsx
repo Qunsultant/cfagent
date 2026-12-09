@@ -31,7 +31,7 @@ import { NavIcons } from "./components/NavigationMenu";
  * `legacyPlatformAdminHubRedirect`); this page renders the remaining
  * 7 sections.
  *
- * Built strictly with src/client/components/ui/ primitives (PageShell, Card, Tabs, TabPanel)
+ * Built strictly with src/client/components/ui/ primitives (PageTemplate, Card, Tabs, TabPanel)
  * and token-only styling per docs/architecture/UX/ux-architecture.md §20.
  *
  * Issue #4575 removed the last two duplicate sections: `free-runs` and
@@ -46,7 +46,7 @@ import {
   Card,
   CardHeader,
   PageSection,
-  PageShell,
+  PageTemplate,
   Tabs,
   TabPanel,
   type TabOption,
@@ -187,7 +187,7 @@ export function PlatformAdminPage({
   );
 
   return (
-    <PageShell
+    <PageTemplate
       title={platformAdminTitle(config)}
       scopeNote="Workspace administration, background jobs, external connectivity, and security governance"
     >
@@ -284,6 +284,6 @@ export function PlatformAdminPage({
       </TabPanel>
 
       </>)}
-    </PageShell>
+    </PageTemplate>
   );
 }

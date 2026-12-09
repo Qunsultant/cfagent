@@ -1,19 +1,19 @@
 import React from "react";
 import { McpApiExplorer } from "../../McpApiExplorer";
-import { PageSection, PageShell } from "../../components/ui";
+import { PageSection, PageTemplate } from "../../components/ui";
 
 export interface EndpointsTabProps {
 }
 
 export function EndpointsTab({}: EndpointsTabProps) {
   return (
-    <PageShell
+    <PageTemplate
       title="MCP Explorer"
       scopeNote="Interactive Model Context Protocol (MCP) tool and REST endpoint testing suite"
     >
       <PageSection>
         <McpApiExplorer />
       </PageSection>
-    </PageShell>
+    </PageTemplate>
   );
 }
