@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { AuditTrailSection } from "./scheduledOptionsManager/AuditTrailSection";
+import { PageSection } from "./components/ui";
 
 export interface ScheduleAuditTrailPanelProps {
   activeEnv?: string;
@@ -53,5 +54,13 @@ export function ScheduleAuditTrailPanel({
     void fetchAudit();
   }, [fetchAudit]);
 
-  return <AuditTrailSection auditLogs={auditLogs} loadingAudit={loadingAudit} />;
+  // Issue #7320 S2 — the panel is a page section (it fetches and renders
+  // its own slice, the audit trail); PageSection is the shared section
+  // treatment, and the import keeps the surface composed from ui/
+  // primitives (ADR-0004).
+  return (
+    <PageSection>
+      <AuditTrailSection auditLogs={auditLogs} loadingAudit={loadingAudit} />
+    </PageSection>
+  );
 }

@@ -1,0 +1,86 @@
+# Manual D1 regeneration dispatch — issue #7375.
+#
+# Regenerate prod `agentdb` from the One Master DDL, on demand, through the
+# same pre-deploy path the Deploy workflow uses. Manual trigger ONLY: this
+# workflow never runs on push, pull_request, or a schedule. It runs only when
+# an operator dispatches it from the GitHub UI (Actions tab) on main and types
+# the confirm value.
+#
+# Two modes (input `mode`):
+#   - empty-and-apply-ddl (default): drop all user tables in place, then
+#     re-apply the master DDL through `runPredeployD1Migration`, then verify.
+#     This is the #7375 regeneration procedure
+#     (`scripts/ci/regenerate-d1-from-master.mjs`). It is the one-off fix for
+#     the partial-0109 state (identity index missing on live
+#     `job_run_records`).
+#   - apply-ddl-only: apply pending DDL only, exactly as the Deploy
+#     pre-deploy step does (`scripts/ci/predeploy-d1-migrate.mjs --remote`).
+#     No tables are dropped.
+#
+# Gate: the `confirm` input must be the literal value REGENERATE. The job is
+# skipped otherwise, and the empty-mode step re-checks the input before
+# passing --confirm to the script (the script itself also refuses without
+# --confirm). The Cloudflare credentials are the same secrets the Deploy
+# workflow already uses; no new secret is introduced.
+
+name: Regenerate D1 from the One Master DDL
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Regeneration mode"
+        required: true
+        default: "empty-and-apply-ddl"
+        type: choice
+        options:
+          - empty-and-apply-ddl
+          - apply-ddl-only
+      confirm:
+        description: "Type REGENERATE to confirm this one-off run"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    name: Regenerate D1
+    # Manual dispatch on main only; the confirm input is the explicit gate.
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'REGENERATE'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: d1-regenerate
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Empty and re-apply the master DDL
+        if: inputs.mode == 'empty-and-apply-ddl'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          if [ "${{ inputs.confirm }}" != "REGENERATE" ]; then
+            echo "::error::confirm input must be REGENERATE to run."
+            exit 1
+          fi
+          node scripts/ci/regenerate-d1-from-master.mjs --remote --confirm
+
+      - name: Apply pending DDL only
+        if: inputs.mode == 'apply-ddl-only'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: node scripts/ci/predeploy-d1-migrate.mjs --remote

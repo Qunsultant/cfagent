@@ -6,7 +6,8 @@ strictly separate: **in use now** (verified from `package.json`,
 **decided, landing via slices** (ADR 0034), and **proposed replacements —
 not yet adopted** (the owner's survey, kept verbatim). Nothing proposed is
 presented as in use, and nothing decided is presented as proposed.
-Versions are the verified baseline of 2026-11-18; each slice re-verifies
+Versions are the verified baseline of 2026-11-18; the Hono/API/DB
+stack rows were re-verified on 2026-12-08 (#7396); each slice re-verifies
 the latest at build time.
 
 ## Must-use rule (binding)
@@ -33,7 +34,16 @@ already covers the need.
 | Vite + @vitejs/plugin-react | ^6.0.0 / ^4.3.0 | Frontend build (`vite build`, `vite.config.ts`) |
 | Fluent UI React | ^9.75.1 | Client component library; panels build only from `src/client/components/ui/` primitives with token-only styling |
 | Zod | ^4.1.8 | Validation everywhere (request shapes, schedule payloads, `src/trading/screeningSchemas.ts`) |
-| Drizzle ORM | ^0.45.4 | Data access, D1 standard (ADR 0032); behind CDO ports/adapters |
+| Hono | 4.13.19 | The one web framework — the API layer (`src/api/v2/`, `OpenAPIHono` app); routing + built-in middleware (`cors`, `csrf`, `secure-headers`). Adopted 2026-12-07 (#7347 / #7348) |
+| @hono/zod-openapi | 1.6.4 | The one validation + spec path for routes — `createRoute` validates and generates the OpenAPI 3.1 spec from the same zod schema. Adopted 2026-12-07 (#7347 / #7348) |
+| @hono/zod-validator | 0.9.1 | Installed but NOT YET USED — 0 imports in `src/` (only a comment in `src/api/requestValidation.ts`). Decided for the shared validation helper only; routes validate through `@hono/zod-openapi` |
+| @hono/mcp | 0.4.0 | The MCP door — Streamable HTTP MCP mounting inside Hono over `@modelcontextprotocol/sdk`; same zod input schemas as REST, so the contracts cannot drift. Adopted 2026-12-07 (#7347 / #7348) |
+| @scalar/hono-api-reference | 0.12.26 | The one docs UI — Scalar, live at `/api/docs` and `/api/v2/docs` (`src/api/v2/openApiFactory.ts`) |
+| openapi-fetch | 0.17.0 (+ openapi-typescript ^7.13.0) | The one typed client — `createPlatformApiClient` (`src/client/v2/apiClient.ts`); `npm run gen:openapi` generates the spec types. Adopted 2026-12-07 (#7347 / #7348). Do NOT use `hono/client` (`hc`) — a second typed client |
+| @hono/node-server | 2.1.11 | Portable Node/Docker entrypoint only (`src/runtime/nodeServer.ts`). Never in the Worker path. Adopted 2026-12-07 (#7347 / #7348) |
+| oauth4webapi | 3.8.9 | The OAuth protocol library under our own auth — PKCE (`src/security/oauth2Core.ts`, `src/security/v2/oauthClient.ts`). Protocol, not an auth system. Adopted 2026-12-07 (#7347 / #7348) |
+| jose | 6.2.17 | The one JWT library — v2 HS256 tokens (`src/security/v2/tokenService.ts`) and the Apple client secret (ADR 0034 D4) |
+| Drizzle ORM (+ drizzle-kit) | ^0.45.4 / ^0.31.11 | Data access, D1 standard (ADR 0032); behind CDO ports/adapters; drizzle-kit for SQL migrations |
 | mini-ORM (in-repo) | — | Data access, Durable Object standard (ADR 0032); kept by owner decision |
 | MCP TypeScript SDK | 1.32.2 + server 2.4.0 | MCP layer (`src/mcps/`, 30 command modules) |
 | Agents SDK | 0.32.0 | Agent runtime (Durable Object agents) |
@@ -62,23 +72,23 @@ already covers the need.
 
 ADR 0034 (CBO lane, #5343), D4/D5/D11. Versions are the evaluated
 baseline of 2026-11-18; each slice re-verifies the latest at build
-time and records the pinned version.
+time and records the pinned version. The Hono/API/DB rows below were
+decided on 2026-12-08 (#7396); landing homes for the not-yet-installed
+items are TBD.
 
 | Technology | Version | Decision |
 |---|---|---|
-| Hono | 4.13.19 | The single API layer, used fully — routing + built-in middleware (`cors`, `csrf`, `secure-headers`) + ecosystem (D5). |
-| @hono/zod-openapi | 1.6.4 | **Adopted 2026-12-07 (#7347 / #7348)** for `v2+` OpenAPI 3.1 generation & native Zod v4 request/params/query validation (`OpenAPIHono` + `createRoute`), superseding `chanfana` on new code (`chanfana` stays temporarily on `src/api/honoAdapter.ts` / `huntHonoApp.ts` until Round 2 `#7350`). |
-| @hono/mcp | 0.4.0 | **Adopted 2026-12-07 (#7347 / #7348)** for Streamable HTTP MCP mounting inside Hono over `@modelcontextprotocol/sdk` (`McpServer`). |
-| @hono/node-server | 2.1.11 | **Adopted 2026-12-07 (#7347 / #7348)** for portable Node/Docker execution of the `v2` Hono app (`src/runtime/nodeServer.ts`). |
-| oauth4webapi | 3.8.9 | **Adopted 2026-12-07 (#7347 / #7348)** for OAuth 2.0/OIDC PKCE flows (`panva`, MIT, zero deps; chosen over deprecated `arctic@3.7.0`; legacy OAuth 1.0a broker flow excluded). |
-| openapi-fetch | 0.17.0 | **Adopted 2026-12-07 (#7347 / #7348)** + `openapi-typescript` for OpenAPI-generated typed client SDKs replacing hand-rolled `*Api.ts` fetchers in Round 2–3. |
 | cockatiel | 4.0.0 | **Adopted 2026-12-07 (#7347 / #7348)** for retry / circuit-breaker policies behind resilience ports. |
 | croner | 11.1.0 | **Adopted 2026-12-07 (#7347 / #7348)** for timezone-aware cron parsing / next-run math. |
 | big.js | 7.0.1 | **Adopted 2026-12-07 (#7347 / #7348)** for decimal-exact monetary boundary calculations. |
 | @tanstack/react-table | 9.3.1 | **Adopted 2026-12-07 (#7347 / #7348)** for headless client tables. |
 | chanfana | retired | **Retired 2026-12-07 (#7350)** — removed from `package.json`; `src/api/honoAdapter.ts` (`/api/me`) and `src/api/huntHonoApp.ts` (`/api/opportunity-hunt/*`) migrated onto `@hono/zod-openapi` (`OpenAPIHono` + `openApiFactory.ts`). |
-| jose | 6.2.17 | Token signing/verification & HMAC helpers, behind `src/security/v2/` & token ports (D4). |
-| @hono/zod-validator | 0.9.1 | Request validation with Hono on legacy/auxiliary Zod routes (D4). |
+| drizzle-zod | — (not installed) | **Decided 2026-12-08 (#7396)** for ALL tables — generates the zod schemas from the drizzle tables, the same one-schema rule as the APIs. Table schemas migrate to generated ones per slice where touched, inside #7388. |
+| @hono/otel | — (not installed) | **Decided 2026-12-08 (#7396)**: automatic HTTP server spans on the Hono app, feeding the existing OTLP pipeline. Instrumentation today is custom code with no HTTP spans on the routes. Landing issue TBD. |
+| @hono/cloudflare-workers | — (not installed) | **Decided 2026-12-08 (#7396)**: `upgradeWebSocket` replaces the manual `WebSocketPair` plumbing. The Workers entry itself stays custom. Landing issue TBD. |
+| hono with fiberplane | — (not a dependency) | **Decided 2026-12-08 (#7396)** as a dev-time API inspection/debugging tool, not a package install. Landing TBD — Venus's word is needed on where it lives. |
+| @hono/oidc-auth | — (not installed) | **Decided 2026-12-08 (#7396)**: OIDC provider integration. Landing issue TBD. |
+| @hono/graphql-server | — (not installed) | **Decided 2026-12-08 (#7396)**: GraphQL API surface. Landing issue TBD — no GraphQL API exists yet. |
 
 Rejected (ADR 0034 original + 2026-12-07 amendment): Hono v5 (pre-release, re-evaluate at GA); `@cloudflare/workers-oauth-provider` (OUT — Workers-only and KV-bound, against portability rule); Hono's built-in JWT middleware (minimal JOSE coverage); sidecar gateways (Kong, Envoy, Tyk, APISIX, KrakenD); `chanfana` for new `v2+` routes (superseded by `@hono/zod-openapi`).
 
@@ -89,7 +99,7 @@ issue and slice — adopting one is a build decision, not a doc edit.
 
 Note: the jose row in Tier 1 below is decided — ADR 0034 D4 adopts
 jose 6.2.17 behind the token-verification port; it is listed under
-Decided above and is not a proposal.
+In use now above and is not a proposal.
 
 Tier 1 — highest leverage, lowest risk
 Replace	With (FOSS)	Why here

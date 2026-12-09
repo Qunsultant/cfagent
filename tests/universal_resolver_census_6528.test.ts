@@ -1101,8 +1101,14 @@ const QUESTION_RANGE_LOW = 283;
 const QUESTION_CENTRAL_ESTIMATE = 306;
 const QUESTION_RANGE_HIGH = 318;
 
-/** `scripts/` resolver: the one known CI lint helper (excluded from production). */
+/**
+ * `scripts/` resolvers, excluded from production: the known CI lint helper
+ * plus the #7375 regeneration script's resolvers (location flags and the
+ * regenerate config). Recorded here with the issue, per the pin's convention.
+ */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
+  ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
+  ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
   ["scripts/lint-changed.mjs", "resolveBase"],
 ];
 

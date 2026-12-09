@@ -274,7 +274,7 @@ function getParsed(): ParsedExternalDdl {
     // Issue #7353, #7320 slice 2 — post-0001 migrations enter the
     // catalogue as seed entries under their migration version (see
     // buildExternalD1CatalogueEntries), but ONLY their data (seed-kind)
-    // statements: a DDL migration's CREATE TABLE/INDEX statements are
+    // statements: a DDL migration's table/index statements are
     // schema entries (via allSchemaStatements above), not seeds — listing
     // them here too would double-count them and break the version → codes
     // assembly. Version 3 (0002 restore) contributes its INSERT; version
