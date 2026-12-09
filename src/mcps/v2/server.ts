@@ -19,7 +19,7 @@ import {
 } from "../../services/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
 import type { Env } from "../../types";
-import { supraViaDoorCatalogue } from "../../supra/supravia/index";
+import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 
 export interface V2McpToolMeta {
   name: string;

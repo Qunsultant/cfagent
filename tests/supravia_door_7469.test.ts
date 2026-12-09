@@ -10,7 +10,7 @@ import {
   SUPRAVIA_REGISTRY_ENTRY,
   SupraViaDoorCatalogueSchema,
   supraViaDoorCatalogue,
-} from "../src/supra/supravia/index";
+} from "../src/supra/supravia/doorCatalogue";
 
 describe("supravia door (#7469)", () => {
   it("catalogue parses against the one schema, both surfaces", () => {
@@ -21,14 +21,14 @@ describe("supravia door (#7469)", () => {
     expect(cat.dispatchGroupCount).toBeGreaterThan(40);
   });
   it("registry entry names alias + barrel module", () => {
-    expect(SUPRAVIA_REGISTRY_ENTRY.alias).toBe("../src/supra/supravia/index");
+    expect(SUPRAVIA_REGISTRY_ENTRY.alias).toBe("../src/supra/supravia/doorCatalogue");
     expect(SUPRAVIA_REGISTRY_ENTRY.module).toBe("src/supra/supravia/index.ts");
   });
   it("old agent-folder dispatch files are gone, orchestrator uses alias", () => {
     expect(existsSync("src/agents/orchestrator/routeRequest.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/httpEntry.ts")).toBe(false);
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
-    expect(orch).toContain('from "../src/supra/supravia/index"');
+    expect(orch).toContain('from "../src/supra/supravia/doorCatalogue"');
     expect(orch).not.toContain("orchestrator/routeRequest");
   });
   it("both surfaces registered", () => {
