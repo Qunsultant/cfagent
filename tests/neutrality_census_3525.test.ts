@@ -1515,8 +1515,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/reportDispatch.ts", "etrade", 7],
   ["src/agents/orchestrator/reportDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/researchPublish.ts", "etrade", 5],
-  ["src/agents/orchestrator/routeRequest.ts", "alpaca", 4],
-  ["src/agents/orchestrator/routeRequest.ts", "etrade", 39],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
@@ -3361,6 +3359,13 @@ const BASELINE: Array<[string, string, number]> = [
   // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
   ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
   ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
+  // #7469 INTEGRATION: dispatch moved verbatim from
+  // src/agents/orchestrator/routeRequest.ts (alpaca 4 / etrade 39 rows
+  // removed above) to its SupraVia home; etrade 39->42 from the three
+  // Etrade handler names in the exported dispatch-group catalogue.
+  // Same provider-route naming, no new brand copy.
+  ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
+  ["src/supra/supravia/routeDispatch.ts", "etrade", 42],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

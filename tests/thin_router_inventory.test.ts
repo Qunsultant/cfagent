@@ -3,7 +3,7 @@
  * thin-router inventory.
  *
  * Issue #2942 moved the dispatcher itself out of OrchestratorAgent into
- * src/agents/orchestrator/routeRequest.ts (thin wrapper left on the class);
+ * src/supra/supravia/routeDispatch.ts (#7469 SupraVia home; thin wrapper left on the class);
  * the pinned delegation order, guards, prelude, terminus and full route
  * inventory below are unchanged - only the file the scan reads moved.
  *
@@ -1607,7 +1607,7 @@ function handlerConditions(handler: string): string[] {
 
 describe("thin router inventory (#359-17)", () => {
   it("routeRequest delegates to the route modules in the pinned order, each one guarded", () => {
-    const body = routeRequestBody(src("agents/orchestrator/routeRequest.ts"));
+    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
     const delegations = [...body.matchAll(/const (\w+) = await (handle\w+Routes)\((?:request, url, path, (\w+),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (\w+)[,)])/g)];
     expect(delegations.map((m) => m[2])).toEqual(EXPECTED_DELEGATIONS);
     // Issue #6257 — the binding route keys by the verified login, not the DO
@@ -1623,7 +1623,7 @@ describe("thin router inventory (#359-17)", () => {
   });
 
   it("routeRequest contains NO inline path-matching conditions", () => {
-    const body = routeRequestBody(src("agents/orchestrator/routeRequest.ts"));
+    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
     const inline = [...body.matchAll(/path\.(endsWith|includes|startsWith)\("/g)];
     expect(inline, "no path.endsWith/includes/startsWith conditions may remain inline").toHaveLength(0);
     const inlineEq = [...body.matchAll(/path === "/g)];
@@ -1631,7 +1631,7 @@ describe("thin router inventory (#359-17)", () => {
   });
 
   it("the only logic left inline is the dispatcher prelude and the 404 terminus", () => {
-    const body = routeRequestBody(src("agents/orchestrator/routeRequest.ts"));
+    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
     // Prelude: request-scoped bindings the delegations consume.
     expect(body).toContain("const url = new URL(request.url);");
     expect(body).toContain("const path = url.pathname;");
@@ -1649,7 +1649,7 @@ describe("thin router inventory (#359-17)", () => {
   });
 
   it("the full ordered route inventory across all modules matches the pinned pre-breakup sequence", () => {
-    const body = routeRequestBody(src("agents/orchestrator/routeRequest.ts"));
+    const body = routeRequestBody(src("supra/supravia/routeDispatch.ts"));
     const inventory: string[] = [];
     const tokenRe =
       /handle\w+Routes\((?:request, url, path, (?:sessionId|bindingUserLogin),|execution, universal, (?:\{[\s\S]*?\}|[A-Za-z_$][\w$]*\([^)]*\)), request, url, path, (?:sessionId|bindingUserLogin)[,)])|path\.(endsWith|includes|startsWith)\("([^"]+)"\)|path === "([^"]+)"/g;
