@@ -46,19 +46,16 @@ describe("tape set picker (#2116)", () => {
       if (url.includes("/api/market/quotes/source")) {
         return { ok: true, status: 200, json: async () => ({ source: "auto" }) };
       }
-      if (url.includes("/api/etrade/watchlist/details")) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ watchlistId: 7, name: "Core", symbols: ["NVDA"] }),
-        };
-      }
-      if (url.includes("/api/etrade/watchlists")) {
+      // Issue #7402 (S1): the tape's watchlist set comes from the neutral
+      // list read plus a client-side pick — the legacy detail route is no
+      // longer called, so the mock answers the neutral envelope.
+      if (url.includes("/api/broker/watchlists")) {
         return {
           ok: true,
           status: 200,
           json: async () => ({
-            count: 1,
+            broker: "alpaca",
+            environment: "paper",
             watchlists: [{ watchlistId: 7, name: "Core", symbols: ["NVDA"] }],
           }),
         };

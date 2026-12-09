@@ -7,22 +7,31 @@
  * runs another broker's token check under this tenant's name — the
  * `fetchPositionSymbols` bypass this pin was written against.
  *
- * The pin scans the client tree for the seven routing-rule literals
- * (five reads + two screens). They may appear only where they are
- * defined, documented, or catalogued — never as a fetch in another
- * module. The E*TRADE-only account surfaces (alerts, transactions,
- * watchlists, remote orders) have no neutral equivalent, like
- * diagnostics, and are NOT in this set; a neutral equivalent for them
- * is a follow-up, not a violation.
+ * The pin scans the client tree for the eleven routing-rule literals
+ * (five reads + two screens + four account list reads). They may appear
+ * only where they are defined, documented, or catalogued — never as a
+ * fetch in another module. The account list literals are list-specific
+ * on purpose: the detail/write surfaces (alert details, transaction
+ * details, watchlist create/save/delete) are S2, not S1, and their
+ * literals must not trip this pin — so the list literals carry the
+ * `?count=` qualifier where the detail literal shares the prefix, and
+ * the watchlists literal is the plural list path, not the singular
+ * detail path.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { positionsEndpoint } from "../src/client/brokerEndpoints";
+import {
+  alertsEndpoint,
+  positionsEndpoint,
+  remoteOrdersEndpoint,
+  transactionsEndpoint,
+  watchlistsEndpoint,
+} from "../src/client/brokerEndpoints";
 
 const CLIENT_DIR = "src/client";
 
-/** Routing-rule endpoint literals: the five reads + the two screens. */
+/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads. */
 const ROUTING_ENDPOINTS = [
   "/api/etrade/positions",
   "/api/etrade/status",
@@ -31,6 +40,10 @@ const ROUTING_ENDPOINTS = [
   "/api/etrade/diagnostics",
   "/api/etrade/screen",
   "/api/trading/options/screen",
+  "/api/etrade/alerts?count=",
+  "/api/etrade/transactions?count=",
+  "/api/etrade/watchlists",
+  "/api/etrade/orders/remote?count=",
 ] as const;
 
 /**
@@ -64,10 +77,33 @@ describe("client broker routing (#7402)", () => {
     expect(positionsEndpoint("alpaca")).toBe("/api/broker/positions");
   });
 
+  it("routes the account list reads through the selectors (S1)", () => {
+    expect(alertsEndpoint("etrade")).toBe("/api/etrade/alerts?count=50");
+    expect(alertsEndpoint("alpaca")).toBe("/api/broker/alerts");
+    expect(transactionsEndpoint("etrade")).toBe("/api/etrade/transactions?count=50&sortOrder=DESC");
+    expect(transactionsEndpoint("alpaca")).toBe("/api/broker/activities");
+    expect(watchlistsEndpoint("etrade")).toBe("/api/etrade/watchlists");
+    expect(watchlistsEndpoint("alpaca")).toBe("/api/broker/watchlists");
+    expect(remoteOrdersEndpoint("etrade")).toBe("/api/etrade/orders/remote?count=50");
+    expect(remoteOrdersEndpoint("alpaca")).toBe("/api/broker/orders/history?status=all");
+  });
+
   it("fetchPositionSymbols uses the selector, not the legacy route", () => {
     const accountApi = readFileSync("src/client/accountApi.ts", "utf8");
     expect(accountApi).toContain("positionsEndpoint()");
     expect(accountApi).not.toContain('"/api/etrade/positions"');
+  });
+
+  it("the account list reads use the selectors, not the legacy routes (S1)", () => {
+    const accountApi = readFileSync("src/client/accountApi.ts", "utf8");
+    expect(accountApi).toContain("alertsEndpoint()");
+    expect(accountApi).not.toContain("/api/etrade/alerts?count=");
+    expect(accountApi).toContain("transactionsEndpoint()");
+    expect(accountApi).not.toContain("/api/etrade/transactions?count=");
+    expect(accountApi).toContain("watchlistsEndpoint()");
+    expect(accountApi).not.toContain("/api/etrade/watchlists");
+    expect(accountApi).toContain("remoteOrdersEndpoint()");
+    expect(accountApi).not.toContain("/api/etrade/orders/remote?count=");
   });
 
   it("the tape carries no routing literal", () => {

@@ -17,7 +17,7 @@
  * untrusted input: a malformed body must degrade to "not reported", never throw
  * inside a render, and never substitute a fabricated number.
  */
-import type { BrokerAccount, BrokerPosition } from "../types";
+import type { BrokerAccount, BrokerActivity, BrokerAlert, BrokerPosition, BrokerRemoteOrder, BrokerTransaction, BrokerWatchlist } from "../types";
 import type { BrokerEnvironment } from "./brokerEnvironment";
 
 /** What a portfolio surface needs, with `null` meaning "not reported". */
@@ -117,6 +117,47 @@ export function accountsFromPayload(payload: unknown): BrokerAccount[] {
   const result = payload.result;
   if (Array.isArray(result)) return result as BrokerAccount[];
   return [];
+}
+
+/**
+ * Issue #7402 (S1): the account list reads, from either payload shape.
+ *
+ * The neutral routes wrap the rows in `{ broker, environment, <key> }`
+ * (which broker answered is part of the answer); the legacy routes
+ * answer `{ count, <key> }`. A top-level array is accepted too, so a
+ * caller holding bare rows needs no envelope. A non-array is "none
+ * reported", never a throw inside a render.
+ */
+function rowsFromPayload<T>(payload: unknown, key: string): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (!isRecord(payload)) return [];
+  const rows = payload[key];
+  return Array.isArray(rows) ? (rows as T[]) : [];
+}
+
+/** Alerts from the legacy or the neutral envelope. */
+export function alertsFromPayload(payload: unknown): BrokerAlert[] {
+  return rowsFromPayload<BrokerAlert>(payload, "alerts");
+}
+
+/** Watchlists from the legacy or the neutral envelope. */
+export function watchlistsFromPayload(payload: unknown): BrokerWatchlist[] {
+  return rowsFromPayload<BrokerWatchlist>(payload, "watchlists");
+}
+
+/** Remote (broker-side) orders from the legacy or the neutral envelope. */
+export function remoteOrdersFromPayload(payload: unknown): BrokerRemoteOrder[] {
+  return rowsFromPayload<BrokerRemoteOrder>(payload, "orders");
+}
+
+/** Account-activity rows from the neutral envelope (or a top-level array). */
+export function activitiesFromPayload(payload: unknown): BrokerActivity[] {
+  return rowsFromPayload<BrokerActivity>(payload, "activities");
+}
+
+/** Transactions from the legacy `{ count, transactions }` envelope. */
+export function transactionsFromPayload(payload: unknown): BrokerTransaction[] {
+  return rowsFromPayload<BrokerTransaction>(payload, "transactions");
 }
 
 /**

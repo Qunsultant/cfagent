@@ -26,6 +26,14 @@ export const LEGACY_POSITIONS_ENDPOINT = "/api/etrade/positions";
 export const NEUTRAL_POSITIONS_ENDPOINT = "/api/broker/positions";
 export const LEGACY_ACCOUNTS_ENDPOINT = "/api/etrade/accounts";
 export const NEUTRAL_ACCOUNTS_ENDPOINT = "/api/broker/accounts";
+export const LEGACY_ALERTS_ENDPOINT = "/api/etrade/alerts?count=50";
+export const NEUTRAL_ALERTS_ENDPOINT = "/api/broker/alerts";
+export const LEGACY_TRANSACTIONS_ENDPOINT = "/api/etrade/transactions?count=50&sortOrder=DESC";
+export const NEUTRAL_TRANSACTIONS_ENDPOINT = "/api/broker/activities";
+export const LEGACY_WATCHLISTS_ENDPOINT = "/api/etrade/watchlists";
+export const NEUTRAL_WATCHLISTS_ENDPOINT = "/api/broker/watchlists";
+export const LEGACY_REMOTE_ORDERS_ENDPOINT = "/api/etrade/orders/remote?count=50";
+export const NEUTRAL_REMOTE_ORDERS_ENDPOINT = "/api/broker/orders/history?status=all";
 
 /** The options-screen endpoint for a broker selection (defaults to the live one). */
 export function optionScreenEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
@@ -52,6 +60,23 @@ export function positionsEndpoint(brokerId: string = readTenantProvidersState().
 
 export function accountsEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
   return brokerId === "etrade" ? LEGACY_ACCOUNTS_ENDPOINT : NEUTRAL_ACCOUNTS_ENDPOINT;
+}
+
+/** Issue #7402 (S1): the account list reads follow the same rule. */
+export function alertsEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_ALERTS_ENDPOINT : NEUTRAL_ALERTS_ENDPOINT;
+}
+
+export function transactionsEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_TRANSACTIONS_ENDPOINT : NEUTRAL_TRANSACTIONS_ENDPOINT;
+}
+
+export function watchlistsEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_WATCHLISTS_ENDPOINT : NEUTRAL_WATCHLISTS_ENDPOINT;
+}
+
+export function remoteOrdersEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_REMOTE_ORDERS_ENDPOINT : NEUTRAL_REMOTE_ORDERS_ENDPOINT;
 }
 
 /**

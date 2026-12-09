@@ -1322,7 +1322,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/runbook/screening-system-runbook.md", "yahoo", 1],
   ["docs/operations/runbook/service-identity.md", "etrade", 27],
   ["src/agents/trading-agent.ts", "etrade", 11],
-  ["src/client/AccountPanels.tsx", "etrade", 17],
+  ["src/client/AccountPanels.tsx", "etrade", 15],
   ["src/client/Chat.tsx", "etrade", 9],
   ["src/client/DataProvidersPanel.tsx", "alpaca", 1],
   ["src/client/DataProvidersPanel.tsx", "etrade", 17],
@@ -1671,10 +1671,14 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/ProviderConnectivityDashboard.tsx", "etrade", 20],
   ["src/client/SchedulesPanel.tsx", "etrade", 7],
   ["src/client/TradingApprovalsQueue.tsx", "etrade", 7],
-  ["src/client/accountApi.ts", "etrade", 30],
+  ["src/client/accountApi.ts", "etrade", 25],
   ["src/client/agenticWalletApi.ts", "etrade", 1],
+  // #7402 S1 INTEGRATION: the selector family is the one place that names
+  // the legacy routes — S1 adds the four account-list legs (alerts,
+  // transactions, watchlists, remote orders) as legacy/neutral pairs, so
+  // the etrade line count grows by the eight new selector lines.
   ["src/client/brokerEndpoints.ts", "alpaca", 4],
-  ["src/client/brokerEndpoints.ts", "etrade", 22],
+  ["src/client/brokerEndpoints.ts", "etrade", 30],
   ["src/client/brokerEnvironment.ts", "etrade", 10],
   ["src/client/brokerPortfolio.ts", "alpaca", 1],
   ["src/client/brokerPortfolio.ts", "etrade", 3],
