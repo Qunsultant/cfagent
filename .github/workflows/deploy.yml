@@ -21,8 +21,9 @@ on:
   # deploy. A merge that bypassed the queue would deploy without the
   # post-merge check; the ruleset enforces the queue, so that only happens
   # on an admin override.
-  push:
-    branches: [main]
+  # Auto-deploy paused per owner direction (restore by uncommenting push below):
+  # push:
+  #   branches: [main]
   workflow_dispatch:
     inputs:
       target_env:
@@ -98,7 +99,9 @@ jobs:
           echo "target_env=$TARGET_ENV" >> $GITHUB_OUTPUT
           echo "deploy_sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "deploy_commit_short=${DEPLOY_SHA:0:8}" >> "$GITHUB_OUTPUT"
-          echo "deploy_allowed=true" >> "$GITHUB_OUTPUT"
+          # Deployment paused per owner direction (#7431) — restore deploy_allowed=true to re-enable:
+          # echo "deploy_allowed=true" >> "$GITHUB_OUTPUT"
+          echo "deploy_allowed=false" >> "$GITHUB_OUTPUT"
 
   # ── Step 2: build & deploy using secrets from the GitHub Environment ──
   deploy:
