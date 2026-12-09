@@ -9648,6 +9648,14 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            iss: string;
+                            client_name: string;
+                            response_types: string[];
+                            grant_types: string[];
+                            token_endpoint_auth_method: string;
+                            redirect_uris: string[];
+                            scope: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9916,7 +9924,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    provider: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -9990,7 +10000,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    provider: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -10072,6 +10084,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        token?: string;
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -10084,6 +10098,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            toolCount: number;
+                            tools: string[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10230,6 +10249,18 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            connected: boolean;
+                            verified?: boolean;
+                            /** @enum {string|null} */
+                            method?: "oauth" | "personal" | "deployment" | null;
+                            /** @enum {string|null} */
+                            source?: "user" | "deployment" | null;
+                            tokenHint?: string | null;
+                            mcpUrl?: string;
+                            verifiedAt?: string | null;
+                            toolCount?: number;
+                            tools?: string[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10306,6 +10337,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10438,7 +10472,12 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    code?: string;
+                    state?: string;
+                    error?: string;
+                    error_description?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -10512,7 +10551,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    callback?: string;
+                    mode?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -10526,6 +10568,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            requestToken: string;
+                            requestTokenSecret: string;
+                            authorizeUrl: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10586,7 +10632,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    oauth_verifier?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -10660,7 +10708,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    callback?: string;
+                    mode?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -10674,6 +10725,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            requestToken: string;
+                            requestTokenSecret: string;
+                            authorizeUrl: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10748,6 +10803,22 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            authenticated: boolean;
+                            userLogin?: string;
+                            environment?: string;
+                            storedAt?: string;
+                            expiresAtEt?: string;
+                            expired?: boolean;
+                            renewable?: boolean;
+                            tokenScopes?: {
+                                loginScoped: boolean;
+                                unscoped: boolean;
+                                internalId: boolean;
+                                aliasLogin: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10808,7 +10879,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    env?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -10822,6 +10895,38 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {string} */
+                            status: "healthy" | "upstream_error" | "auth_required";
+                            environment?: string;
+                            isLive?: boolean;
+                            apiUrl?: string;
+                            userLogin?: string;
+                            credentials?: {
+                                apiKeyConfigured: boolean;
+                                apiKeyMasked: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            oauthToken?: {
+                                present: boolean;
+                                storedAt?: string | null;
+                                environment?: string;
+                                validUntilMidnightEt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            upstreamAccounts?: {
+                                count: number;
+                                accounts: {
+                                    [key: string]: unknown;
+                                }[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            upstreamBalance?: unknown;
+                            lastError?: string | null;
+                            timestamp?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10892,6 +10997,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        verifier?: string;
+                        requestToken?: string;
+                        requestTokenSecret?: string;
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -10904,6 +11013,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            environment: string;
+                            storedAt: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10978,6 +11092,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            success: true;
+                            storedAt: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11052,6 +11170,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success: boolean;
+                            deleted: boolean;
+                            message: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25853,6 +25975,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            gates: ({
+                                sagaId: string;
+                                runRequestId: string;
+                                family: string;
+                                /** @enum {string} */
+                                rail?: "stripe" | "x402";
+                                promptedAt: string;
+                                copy: {
+                                    title: string;
+                                    body: string;
+                                    compensationLine: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26052,7 +26192,55 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        sagaId?: string;
+                        runRequestId?: string;
+                        screenerCommand?: {
+                            jobId: string;
+                            userLogin: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        tradeIntent?: {
+                            /** @enum {string} */
+                            kind: "stock" | "options";
+                            symbol: string;
+                            /** @enum {string} */
+                            action: "buy" | "sell";
+                            quantity: number;
+                            orderType?: string;
+                            limitPrice?: number;
+                            stopPrice?: number;
+                            optionLegs?: {
+                                [key: string]: unknown;
+                            }[];
+                            strategyNetDebit?: number;
+                            provider?: string;
+                            riskLimits?: {
+                                maxPlannedLoss: number;
+                                minRewardRisk: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        email?: string;
+                        /** @enum {string} */
+                        family?: "goal";
+                        /** @enum {string} */
+                        rail?: "stripe" | "x402";
+                        /** @enum {string} */
+                        trigger?: "manual" | "scheduled";
+                        scheduleKind?: string;
+                        authorizedAtSubmission?: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Start paid screener-to-trade saga response */
                 200: {
@@ -26061,6 +26249,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            sagaId: string;
+                            runRequestId: string;
+                            workflowId: string;
+                            existing: boolean;
+                            statusUrl: string;
+                            disclosure: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26121,7 +26316,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -26133,6 +26330,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            sagaId: string;
+                            jobs: ({
+                                stage: string;
+                                status: string;
+                                detail: string;
+                                updatedAtMs?: number;
+                                resultJson?: {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            instanceStatus?: string;
+                            instanceError?: string;
+                            outcomeCode?: string;
+                            tradeWorkflowId?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26193,7 +26407,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    date?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26207,6 +26423,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            date: string;
+                            brief: string | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26261,6 +26482,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        text?: string;
+                        date?: string;
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -26273,6 +26497,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            date: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26399,6 +26627,12 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        date?: string;
+                        /** @enum {string} */
+                        channel?: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                        /** @enum {string} */
+                        action?: "approve" | "reject";
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -26411,6 +26645,28 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {boolean} */
+                            approved?: true;
+                            /** @enum {boolean} */
+                            rejected?: true;
+                            date: string;
+                            /** @enum {string} */
+                            channel: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                            publish?: {
+                                channel: string;
+                                /** @enum {string} */
+                                disposition: "autonomous" | "approval";
+                                draftId: string | null;
+                                /** @enum {string} */
+                                outcome: "posted" | "skipped" | "error";
+                                platformPostId?: string;
+                                reason?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26469,7 +26725,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    date?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26483,6 +26741,22 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            date: string;
+                            approvals: ({
+                                date: string;
+                                /** @enum {string} */
+                                channel: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                                draftId: string;
+                                requestedAtMs: number;
+                                text: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "posted" | "failed" | "dry-run-posted";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26543,7 +26817,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    date?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26557,6 +26833,31 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            date: string;
+                            posts: ({
+                                /** @enum {string} */
+                                channel: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                                draftId: string;
+                                date: string;
+                                /** @enum {string} */
+                                status: "draft" | "approved" | "posted" | "failed" | "dry-run-posted";
+                                text: string;
+                                platformPostId: string | null;
+                                submissionEndpoint: string;
+                                postUrl: string | null;
+                                createdAtMs: number;
+                                approval?: {
+                                    approver: string;
+                                    approvedAtMs: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26631,6 +26932,29 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            channels: ({
+                                /** @enum {string} */
+                                channel: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                                tokenEnvVar: string;
+                                accountEnvVar?: string;
+                                /** @enum {string} */
+                                presence: "configured" | "unconfigured";
+                                /** @enum {string} */
+                                accountPresence?: "configured" | "unconfigured";
+                                /** @enum {string} */
+                                validity: "valid" | "invalid" | "unknown";
+                                validated: boolean;
+                                validationEndpoint: string | null;
+                                validationEndpointConfirmed: boolean;
+                                /** @enum {string} */
+                                validationDetail?: "unexpected-status" | "transport-error";
+                                validationStatus?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26855,6 +27179,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            challenge?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26929,6 +27255,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            challenge?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27003,6 +27331,13 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            response_type?: string;
+                            replace_original?: boolean;
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27216,7 +27551,16 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        query?: string;
+                        timestamp?: string;
+                        emailTo?: string;
+                        userId?: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Handle signed NLQ webhook (bare alias) response */
                 200: {
@@ -27225,6 +27569,31 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            summary?: string;
+                            rows?: unknown[];
+                            plan?: {
+                                operation?: string;
+                                domain?: string;
+                                tradingData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                scheduleData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                agenticPaymentsData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            emailDelivery?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27290,7 +27659,16 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        query?: string;
+                        timestamp?: string;
+                        emailTo?: string;
+                        userId?: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Handle signed NLQ webhook response */
                 200: {
@@ -27299,6 +27677,31 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            summary?: string;
+                            rows?: unknown[];
+                            plan?: {
+                                operation?: string;
+                                domain?: string;
+                                tradingData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                scheduleData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                agenticPaymentsData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            emailDelivery?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27364,7 +27767,16 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        query?: string;
+                        timestamp?: string;
+                        emailTo?: string;
+                        userId?: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Handle signed trading NLQ webhook response */
                 200: {
@@ -27373,6 +27785,31 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            summary?: string;
+                            rows?: unknown[];
+                            plan?: {
+                                operation?: string;
+                                domain?: string;
+                                tradingData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                scheduleData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                agenticPaymentsData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            emailDelivery?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };

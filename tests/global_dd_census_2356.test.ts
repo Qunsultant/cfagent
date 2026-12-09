@@ -995,6 +995,10 @@ const STEP5B_PORT_FUNCTIONS = [
   "wiredMembershipStore",
   "wiredAccessRequestStore",
   "listSessionFamilyEntries",
+  // #7380 (#7379, #6803): the D1 identity-alias kv factory — the
+  // alias half of the alias + membership re-point (the membership
+  // half reuses wiredMembershipStore above).
+  "wiredAliasKv",
 ] as const;
 
 function step5bPortSites(): Array<[string, string, number]> {
@@ -1017,6 +1021,11 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // and the three service sites authorize schedules, ledger context, and
   // provider connections. None adds a store implementation or direct KV path.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
+  // #7380: the async-job / scheduled-callback owner resolver
+  // looks the owner login up through the D1 alias kv — same
+  // factory as the admin routes, no new funnel, no bypass.
+  ["src/agents/orchestrator/asyncJobs.ts", "wiredAliasKv", 1],
+  ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
   ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 1],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
@@ -1059,6 +1068,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // listing fallback.
   ["src/security/session.ts", "sessionFamilyPorts", 3],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
+  // #7380: the wiredAliasKv definition site itself (the scanner
+  // counts the definition).
+  ["src/security/session.ts", "wiredAliasKv", 1],
   ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists
   // the user's sessions via the same listSessionFamilyEntries
@@ -1132,11 +1144,37 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/adminTenantQueues.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
+  // #7380 (#7379, #6803): alias + membership resolution off the
+  // SessionStore DO and onto D1 — the payments gates (referral-code
+  // tenant-admin, store-operator add/remove/list, ExecutionContext
+  // observe), the schedule flag gates, the platform-admin routes,
+  // the owner resolver, and the IDP-profile prune read the D1 alias
+  // kv (wiredAliasKv) and the D1 membership store
+  // (wiredMembershipStore). Same factories as the other routes —
+  // no new funnel, no bypass.
+  ["src/server/routes/handlers/agenticPayments.ts", "wiredAliasKv", 5],
+  ["src/server/routes/handlers/agenticPayments.ts", "wiredMembershipStore", 7],
+  ["src/server/routes/handlers/dataProviders.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/dataProviders.ts", "wiredMembershipStore", 1],
   // #7195 (#6803 DO-exit): the delegations handler builds its
   // membership store from the D1 membership store
   // (wiredMembershipStore) instead of the DO membership store —
   // same factory as the other routes, no new funnel, no bypass.
   ["src/server/routes/handlers/delegations.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/dlq.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/dlq.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/orchestratorMigration.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/orchestratorMigration.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/platformAccounts.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/platformChannels.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/platformChannels.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/platformTenants.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/platformTenants.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/platformUsers.ts", "wiredAliasKv", 2],
+  ["src/server/routes/handlers/platformUsers.ts", "wiredMembershipStore", 2],
+  ["src/server/routes/handlers/schedules.ts", "wiredAliasKv", 2],
+  ["src/server/routes/handlers/schedules.ts", "wiredMembershipStore", 3],
+  ["src/server/routes/handlers/serviceUser.ts", "wiredMembershipStore", 1],
   // #6151 S4 (2026-11-23): the nav-admin config read composes
   // listSessionFamilyEntries once (membership listing for the
   // allow-list target picker, same factory as auth.ts's

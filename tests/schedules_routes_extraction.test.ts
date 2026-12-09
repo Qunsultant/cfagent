@@ -247,6 +247,12 @@ async function seedStoredSystemRows(d1: MockD1Database) {
   for (const goal of await store.listByKind("goal")) {
     await store.remove(goal.id);
   }
+  // Issue #7353 — the v3 fixture seeds a paused cron screen row
+  // (36T9yF2WQ); clear migration-seeded screen rows too, so the
+  // ?type=cron filter sees only the SDK-port rows.
+  for (const screen of await store.listByKind("screen")) {
+    await store.remove(screen.id);
+  }
 }
 
 const req = (method: string, path: string, body?: unknown, headers?: Record<string, string>) =>

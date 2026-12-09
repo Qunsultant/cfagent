@@ -122,7 +122,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { sessionStore } from "../../../security/session";
+import { wiredAliasKv } from "../../../security/session";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
@@ -596,7 +596,7 @@ export async function handlePlatformAccountRoutes(
       let internalUserId: string | null = null;
       try {
         internalUserId = await lookupInternalUserIdByLogin(
-          sessionStore(deps.env),
+          wiredAliasKv(deps.env),
           verifiedLogin,
         );
       } catch {

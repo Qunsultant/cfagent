@@ -73,11 +73,10 @@ import {
   type CurrentTenantAuthoritySource,
   type PlatformIdentity,
 } from "../../../services/platformIdentity";
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
 import { resolveActingSession } from "./serviceUser";
-import { sessionStore } from "../../../security/session";
+import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
 import { isLoginShaped } from "../../../security/serviceIdentity";
 import type {
   Membership,
@@ -106,9 +105,9 @@ export interface PlatformUsersRouteDeps {
   commercial?: CommercialStore | null;
   /** Test seam: use these ports instead of the composition-root adapters. */
   subscriptions?: SubscriptionStore | null;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the D1 membership store. */
   membershipStore?: MembershipStore;
-  /** Test seam: use this KV instead of the SessionStore KV for aliases. */
+  /** Test seam: use this KV instead of the D1 alias kv. */
   aliasKv?: KvLike;
   /**
    * Issue #4988 — test seam, same shape as serviceUser.ts: the
@@ -209,7 +208,7 @@ async function buildUserView(
   sessionInternalUserId?: string | null,
 ): Promise<PlatformUserView> {
   const ports = resolvePorts(deps);
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  const kv = deps.aliasKv ?? wiredAliasKv(deps.env);
   const internalUserId =
     sessionInternalUserId ??
     (await lookupInternalUserIdByLogin(kv, login));
@@ -218,7 +217,7 @@ async function buildUserView(
   let membershipSource: "wired" | "unmapped" = "unmapped";
   if (internalUserId !== null) {
     const store =
-      deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+      deps.membershipStore ?? wiredMembershipStore(deps.env);
     rawMemberships = await store.getMembershipsByUser(internalUserId);
     memberships = rawMemberships.map(toMembershipView);
     membershipSource = "wired";
@@ -260,7 +259,7 @@ async function resolveOperatorCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  const kv = deps.aliasKv ?? wiredAliasKv(deps.env);
   // #6238/#6259 — session-authoritative caller identity, the same
   // one-path rule as serviceUser.ts resolveCaller: the verified
   // session's internalUserId is the id the overview / auth routes
@@ -277,7 +276,7 @@ async function resolveOperatorCaller(
     );
   }
   const store =
-    deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+    deps.membershipStore ?? wiredMembershipStore(deps.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,

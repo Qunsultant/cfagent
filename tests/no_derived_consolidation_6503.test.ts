@@ -1834,6 +1834,18 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
     return createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
   }
 
+  // Issue #7353 — the v3 fixture seeds the restored screen row
+  // (36T9yF2WQ) into every fresh DB. These tests count exactly the
+  // declared-task screen rows, so clear migration-seeded screen rows
+  // first (the same reason the counting note scopes to
+  // listByKind("screen") instead of list()).
+  async function clearSeededScreenRows(mockD1: MockD1Database) {
+    const store = d1Store(mockD1);
+    for (const row of await store.listByKind("screen")) {
+      await store.remove(row.id);
+    }
+  }
+
   function observeCtx(mockD1: MockD1Database, userLogin?: string) {
     return {
       agentCtx: { storage: { get: async () => undefined, put: async () => {} } } as never,
@@ -1860,6 +1872,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(a) two reconciles seed exactly ONE stored row for the observe task", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     const first = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     expect(Object.keys(first)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
@@ -1885,6 +1898,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(a) two reconciles seed exactly ONE stored row for the copilot cycle task", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     const first = await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     expect(Object.keys(first)).toEqual([STOCK_COPILOT_TASK_ID]);
@@ -1937,6 +1951,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(b) an operator pause on the seeded observe row survives a second reconcile", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     const paused = await pauseUnifiedSchedule(
@@ -1955,6 +1970,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(b) an operator pause on the seeded copilot row survives a second reconcile", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     const paused = await pauseUnifiedSchedule(
@@ -1973,6 +1989,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(c) a deleted observe task stays deleted across reboot/reconcile (tombstone respected)", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
     const deleted = await deleteUnifiedSchedule(
@@ -1991,6 +2008,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(c) a deleted copilot task stays deleted across reboot/reconcile (tombstone respected)", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true));
     const deleted = await deleteUnifiedSchedule(
@@ -2007,6 +2025,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(d) a flag-off copilot task seeds no row", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     const tasks = await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, false));
     expect(tasks).toEqual({});
@@ -2016,6 +2035,7 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
 
   it("(d) an observe task with no screener context seeds no row", async () => {
     const mockD1 = new MockD1Database();
+    await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
     const tasks = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, undefined));
     expect(tasks).toEqual({});

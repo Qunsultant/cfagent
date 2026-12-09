@@ -30,7 +30,8 @@
 
 import type { Env, SessionData } from "../../types";
 import { requireAuth } from "../auth";
-import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { wiredMembershipStore } from "../../security/session";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
 import { createWiredAuditStore } from "../../security/iaaaAuditStore";
 import { buildAdminOverview } from "../../security/iaaaAdminOverview";
 import {
@@ -116,7 +117,7 @@ export async function defaultIsPlatformAdmin(session: SessionData, env: Env): Pr
     {
       membershipStore: wiredMembershipStore(env),
       auditStore: createWiredAuditStore(env),
-      kv: sessionStore(env),
+      kv: createD1FamilyKvForEnv(env),
       tenantId: resolveIaaaTenant(env),
       nowMs: Date.now(),
     },

@@ -154,9 +154,14 @@ function makeCtx(opts: {
   const seedPaused = (async () => {
     // The D1 store seeds goal rows on schema-ensure; clear them so
     // the paused count is exactly the pausedIds (same as the step-7
-    // fixtures' seedStoredSystemRows).
+    // fixtures' seedStoredSystemRows). Issue #7353 — the v3 fixture
+    // also seeds a paused screen row (36T9yF2WQ); clear
+    // migration-seeded screen rows too.
     for (const goal of await store.listByKind("goal")) {
       await store.remove(goal.id);
+    }
+    for (const screen of await store.listByKind("screen")) {
+      await store.remove(screen.id);
     }
     for (const id of opts.pausedIds ?? []) {
       const record: UnifiedScheduleRecord = {

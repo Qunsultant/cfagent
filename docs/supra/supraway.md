@@ -3,14 +3,14 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-53. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-54. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five proposed ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot; a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered SW-43 by #7266 (2026-12-06).
-**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (PROPOSED — its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-53.
+**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (PROPOSED — its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-54.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -598,6 +598,14 @@ Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent c
 
 **PROPOSED:** the way is defined by ADR 0044; it lands when the DO-independence programme empties the remaining domain logic out of agent code. Added 2026-12-08 by #7378.
 
+### The coded-failure way (SW-54) — PROPOSED
+
+Every failure in the platform is a coded outcome from the one catalog, never a raw string, never a silent log. A failure names its code, its surface, and its remedy. The business message goes to the user, the technical detail goes to the log, and the raw upstream body reaches neither. A failed write that matters refuses by name or queues to SupraQue for retry/DLQ, never logs and continues. A genuine empty is explicit and distinguishable from a failure, and no surface renders another broker's failure under its own name. Every client fetch of a broker read goes through the one routing rule, which serves the tenant's selected broker only. Grounded on main by the outcome catalog, the single resolver, the worker error boundary, and the coded broker translation.
+
+**Intent:** one code, one message, one record for every failure, so the user always knows what failed and what to do, and the platform always knows what happened. **Determinism:** deterministic — the same failure always produces the same code, message, and ledger record. **Dispatch:** as the failing surface's. **Residency:** R2 workflow for the record, with the boundary answering at the edge. **Exec mode:** the catalog resolves before any message is rendered, the boundary is the last resort and never invents a code, alerts fire once per episode, async failures go to the DLQ. **Attendance:** as the failing surface's. **Evidence:** the SupraRec ledger record carrying the code plus the tenant, the user, the selected broker, and the run and trace id, and the pin test proving every emitted code exists in the catalog and every client fetch goes through the one routing rule (`tests/client_broker_routing_7402.test.ts`).
+
+**PROPOSED:** the way is defined by #7402; it lands when this PR merges and the pin is green on main. Added 2026-12-08 by #7402.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -614,7 +622,8 @@ Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent c
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
-| SupraWay | The catalogue itself: One-Way Building way (SW-50, PROPOSED) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51, PROPOSED), the metered way (SW-52, PROPOSED), and the agentic way (SW-53, PROPOSED). |
+| SupraAud | Audit ways: coded-failure way (SW-54, PROPOSED) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50, PROPOSED) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51, PROPOSED), the metered way (SW-52, PROPOSED), the agentic way (SW-53, PROPOSED), and the coded-failure way (SW-54, PROPOSED). |
 
 ## 4. Proposed vs landed
 
@@ -1233,7 +1242,8 @@ that reader's validation, not copied into this document as a second list.
 | Deterministic way (SW-51, PROPOSED) | D1 authoritative for deterministic work; all sync/async on SupraFlo R2; no DO reads, writes, or fallbacks | the D1 run record + `tests/unidirectional_do_boundary.test.ts` |
 | Metered way (SW-52, PROPOSED) | Coverage gate before execution; the D1 usage row + SupraRec audit record; refusal names the missing coverage | the D1 usage-events row + SupraRec audit record |
 | Agentic way (SW-53, PROPOSED) | Thin reasoning turns reusing existing APIs/services/MCPs, hosting none in DOs; only multi-modal, multi-model, multi-turn, multi-agent concerns | the agent call record naming the reused API/service/MCP |
-| Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways | §3 above |
+| Coded-failure way (SW-54, PROPOSED) | Every failure a coded outcome from the one catalog; the business message to the user, the technical detail to the log; a failed write refuses by name or queues to SupraQue; a genuine empty is explicit; no surface renders another broker's failure under its own name | the SupraRec ledger record carrying code, tenant, user, selected broker, run and trace id + `tests/client_broker_routing_7402.test.ts` |
+| Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways; SupraAud audit ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,

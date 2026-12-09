@@ -1,8 +1,8 @@
 {
+  "id": "97263ac5-2c07-4728-8757-582b74361c16",
+  "prevId": "d59dd073-55a1-4a7d-b4fb-1aef08d859bc",
   "version": "6",
   "dialect": "sqlite",
-  "id": "8303f2c4-34c1-45c0-903a-da1b5a6a9aef",
-  "prevId": "d59dd073-55a1-4a7d-b4fb-1aef08d859bc",
   "tables": {
     "account_binding_registries": {
       "name": "account_binding_registries",
@@ -575,15 +575,15 @@
         "fk_agent_async_jobs_parent_job_id": {
           "name": "fk_agent_async_jobs_parent_job_id",
           "tableFrom": "agent_async_jobs",
-          "tableTo": "agent_async_jobs",
           "columnsFrom": [
             "parent_job_id"
           ],
+          "tableTo": "agent_async_jobs",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1044,15 +1044,15 @@
         "agent_bulk_moves_product_id_agent_products_id_fk": {
           "name": "agent_bulk_moves_product_id_agent_products_id_fk",
           "tableFrom": "agent_bulk_moves",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1175,43 +1175,43 @@
         "agent_bundle_entitlements_bundle_purchase_id_agent_bundle_purchases_id_fk": {
           "name": "agent_bundle_entitlements_bundle_purchase_id_agent_bundle_purchases_id_fk",
           "tableFrom": "agent_bundle_entitlements",
-          "tableTo": "agent_bundle_purchases",
           "columnsFrom": [
             "bundle_purchase_id"
           ],
+          "tableTo": "agent_bundle_purchases",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_bundle_entitlements_product_id_agent_products_id_fk": {
           "name": "agent_bundle_entitlements_product_id_agent_products_id_fk",
           "tableFrom": "agent_bundle_entitlements",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_bundle_entitlements_user": {
           "name": "fk_agent_bundle_entitlements_user",
           "tableFrom": "agent_bundle_entitlements",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1362,30 +1362,30 @@
         "agent_bundle_purchases_bundle_id_agent_product_bundles_id_fk": {
           "name": "agent_bundle_purchases_bundle_id_agent_product_bundles_id_fk",
           "tableFrom": "agent_bundle_purchases",
-          "tableTo": "agent_product_bundles",
           "columnsFrom": [
             "bundle_id"
           ],
+          "tableTo": "agent_product_bundles",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_bundle_purchases_user": {
           "name": "fk_agent_bundle_purchases_user",
           "tableFrom": "agent_bundle_purchases",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1877,17 +1877,17 @@
         "fk_agent_chain_audit_chain": {
           "name": "fk_agent_chain_audit_chain",
           "tableFrom": "agent_chain_audit",
-          "tableTo": "agent_chain_identities",
           "columnsFrom": [
             "tenant_id",
             "chain_id"
           ],
+          "tableTo": "agent_chain_identities",
           "columnsTo": [
             "tenant_id",
             "chain_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2043,17 +2043,17 @@
         "fk_agent_chains_chain": {
           "name": "fk_agent_chains_chain",
           "tableFrom": "agent_chains",
-          "tableTo": "agent_chain_identities",
           "columnsFrom": [
             "tenant_id",
             "chain_id"
           ],
+          "tableTo": "agent_chain_identities",
           "columnsTo": [
             "tenant_id",
             "chain_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2196,28 +2196,28 @@
         "agent_code_redemptions_code_id_agent_referral_codes_id_fk": {
           "name": "agent_code_redemptions_code_id_agent_referral_codes_id_fk",
           "tableFrom": "agent_code_redemptions",
-          "tableTo": "agent_referral_codes",
           "columnsFrom": [
             "code_id"
           ],
+          "tableTo": "agent_referral_codes",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_code_redemptions_product_id_agent_products_id_fk": {
           "name": "agent_code_redemptions_product_id_agent_products_id_fk",
           "tableFrom": "agent_code_redemptions",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2486,28 +2486,28 @@
         "agent_credit_claims_product_id_agent_products_id_fk": {
           "name": "agent_credit_claims_product_id_agent_products_id_fk",
           "tableFrom": "agent_credit_claims",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_credit_claims_version_id_product_versions_id_fk": {
           "name": "agent_credit_claims_version_id_product_versions_id_fk",
           "tableFrom": "agent_credit_claims",
-          "tableTo": "product_versions",
           "columnsFrom": [
             "version_id"
           ],
+          "tableTo": "product_versions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2544,15 +2544,15 @@
         "agent_credit_redemptions_credit_run_id_agent_credit_claims_credit_run_id_fk": {
           "name": "agent_credit_redemptions_credit_run_id_agent_credit_claims_credit_run_id_fk",
           "tableFrom": "agent_credit_redemptions",
-          "tableTo": "agent_credit_claims",
           "columnsFrom": [
             "credit_run_id"
           ],
+          "tableTo": "agent_credit_claims",
           "columnsTo": [
             "credit_run_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2734,30 +2734,30 @@
         "agent_data_captures_provider_id_agent_data_providers_id_fk": {
           "name": "agent_data_captures_provider_id_agent_data_providers_id_fk",
           "tableFrom": "agent_data_captures",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "provider_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_data_captures_user": {
           "name": "fk_agent_data_captures_user",
           "tableFrom": "agent_data_captures",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2831,28 +2831,28 @@
         "agent_data_provider_routes_primary_provider_id_agent_data_providers_id_fk": {
           "name": "agent_data_provider_routes_primary_provider_id_agent_data_providers_id_fk",
           "tableFrom": "agent_data_provider_routes",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "primary_provider_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_data_provider_routes_gap_fill_provider_id_agent_data_providers_id_fk": {
           "name": "agent_data_provider_routes_gap_fill_provider_id_agent_data_providers_id_fk",
           "tableFrom": "agent_data_provider_routes",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "gap_fill_provider_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3962,41 +3962,41 @@
         "agent_journal_entries_account_code_agent_journal_accounts_code_fk": {
           "name": "agent_journal_entries_account_code_agent_journal_accounts_code_fk",
           "tableFrom": "agent_journal_entries",
-          "tableTo": "agent_journal_accounts",
           "columnsFrom": [
             "account_code"
           ],
+          "tableTo": "agent_journal_accounts",
           "columnsTo": [
             "code"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_journal_entries_product_id_agent_products_id_fk": {
           "name": "agent_journal_entries_product_id_agent_products_id_fk",
           "tableFrom": "agent_journal_entries",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_journal_entries_version_id_product_versions_id_fk": {
           "name": "agent_journal_entries_version_id_product_versions_id_fk",
           "tableFrom": "agent_journal_entries",
-          "tableTo": "product_versions",
           "columnsFrom": [
             "version_id"
           ],
+          "tableTo": "product_versions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4902,28 +4902,28 @@
         "agent_native_ledger_rows_product_id_agent_products_id_fk": {
           "name": "agent_native_ledger_rows_product_id_agent_products_id_fk",
           "tableFrom": "agent_native_ledger_rows",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_native_ledger_rows_version_id_product_versions_id_fk": {
           "name": "agent_native_ledger_rows_version_id_product_versions_id_fk",
           "tableFrom": "agent_native_ledger_rows",
-          "tableTo": "product_versions",
           "columnsFrom": [
             "version_id"
           ],
+          "tableTo": "product_versions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5966,15 +5966,15 @@
         "agent_proposal_transitions_proposal_id_agent_proposals_id_fk": {
           "name": "agent_proposal_transitions_proposal_id_agent_proposals_id_fk",
           "tableFrom": "agent_proposal_transitions",
-          "tableTo": "agent_proposals",
           "columnsFrom": [
             "proposal_id"
           ],
+          "tableTo": "agent_proposals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6227,15 +6227,15 @@
         "agent_referral_code_rules_product_id_agent_products_id_fk": {
           "name": "agent_referral_code_rules_product_id_agent_products_id_fk",
           "tableFrom": "agent_referral_code_rules",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6416,58 +6416,58 @@
         "agent_referral_codes_rule_id_agent_referral_code_rules_id_fk": {
           "name": "agent_referral_codes_rule_id_agent_referral_code_rules_id_fk",
           "tableFrom": "agent_referral_codes",
-          "tableTo": "agent_referral_code_rules",
           "columnsFrom": [
             "rule_id"
           ],
+          "tableTo": "agent_referral_code_rules",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_referral_codes_product_id_agent_products_id_fk": {
           "name": "agent_referral_codes_product_id_agent_products_id_fk",
           "tableFrom": "agent_referral_codes",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_referral_codes_issuer": {
           "name": "fk_agent_referral_codes_issuer",
           "tableFrom": "agent_referral_codes",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "issuer_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_referral_codes_referrer": {
           "name": "fk_agent_referral_codes_referrer",
           "tableFrom": "agent_referral_codes",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "referrer_user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6585,32 +6585,32 @@
         "fk_agent_referral_earnings_referrer": {
           "name": "fk_agent_referral_earnings_referrer",
           "tableFrom": "agent_referral_earnings",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "referrer_user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_referral_earnings_referred": {
           "name": "fk_agent_referral_earnings_referred",
           "tableFrom": "agent_referral_earnings",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "referred_user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -6701,7 +6701,7 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'Join me on OpenAIMP — sign up with my link and get a {trialDays}-day free trial of the paid tier, plus free runs every month: {link}'"
+          "default": "'Join me on OpenAIMP \u2014 sign up with my link and get a {trialDays}-day free trial of the paid tier, plus free runs every month: {link}'"
         },
         "updated_at_ms": {
           "name": "updated_at_ms",
@@ -7162,30 +7162,30 @@
         "agent_refunds_subscription_id_agent_subscriptions_id_fk": {
           "name": "agent_refunds_subscription_id_agent_subscriptions_id_fk",
           "tableFrom": "agent_refunds",
-          "tableTo": "agent_subscriptions",
           "columnsFrom": [
             "subscription_id"
           ],
+          "tableTo": "agent_subscriptions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_refunds_user": {
           "name": "fk_agent_refunds_user",
           "tableFrom": "agent_refunds",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7318,60 +7318,60 @@
         "mas_report_confirmations_tenant_id_tenants_id_fk": {
           "name": "mas_report_confirmations_tenant_id_tenants_id_fk",
           "tableFrom": "mas_report_confirmations",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_report_confirmations_created_by": {
           "name": "fk_mas_report_confirmations_created_by",
           "tableFrom": "mas_report_confirmations",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "created_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_report_confirmations_decided_by": {
           "name": "fk_mas_report_confirmations_decided_by",
           "tableFrom": "mas_report_confirmations",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "decided_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_report_confirmations_report": {
           "name": "fk_mas_report_confirmations_report",
           "tableFrom": "mas_report_confirmations",
-          "tableTo": "agent_report_identities",
           "columnsFrom": [
             "tenant_id",
             "report_id"
           ],
+          "tableTo": "agent_report_identities",
           "columnsTo": [
             "tenant_id",
             "report_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7571,32 +7571,32 @@
         "fk_agent_reports_user": {
           "name": "fk_agent_reports_user",
           "tableFrom": "agent_reports",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_reports_report": {
           "name": "fk_agent_reports_report",
           "tableFrom": "agent_reports",
-          "tableTo": "agent_report_identities",
           "columnsFrom": [
             "tenant_id",
             "report_id"
           ],
+          "tableTo": "agent_report_identities",
           "columnsTo": [
             "tenant_id",
             "report_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -7773,28 +7773,28 @@
         "agent_runs_pack_drafts_version_id_product_versions_id_fk": {
           "name": "agent_runs_pack_drafts_version_id_product_versions_id_fk",
           "tableFrom": "agent_runs_pack_drafts",
-          "tableTo": "product_versions",
           "columnsFrom": [
             "version_id"
           ],
+          "tableTo": "product_versions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_runs_pack_drafts_product_id_agent_products_id_fk": {
           "name": "agent_runs_pack_drafts_product_id_agent_products_id_fk",
           "tableFrom": "agent_runs_pack_drafts",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8260,15 +8260,15 @@
         "agent_subscription_plans_product_id_agent_products_id_fk": {
           "name": "agent_subscription_plans_product_id_agent_products_id_fk",
           "tableFrom": "agent_subscription_plans",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8434,30 +8434,30 @@
         "agent_subscriptions_plan_id_agent_subscription_plans_id_fk": {
           "name": "agent_subscriptions_plan_id_agent_subscription_plans_id_fk",
           "tableFrom": "agent_subscriptions",
-          "tableTo": "agent_subscription_plans",
           "columnsFrom": [
             "plan_id"
           ],
+          "tableTo": "agent_subscription_plans",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_subscriptions_user": {
           "name": "fk_agent_subscriptions_user",
           "tableFrom": "agent_subscriptions",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9015,32 +9015,32 @@
         "fk_agent_thesis_realizations_chain": {
           "name": "fk_agent_thesis_realizations_chain",
           "tableFrom": "agent_thesis_realizations",
-          "tableTo": "agent_chain_identities",
           "columnsFrom": [
             "tenant_id",
             "chain_id"
           ],
+          "tableTo": "agent_chain_identities",
           "columnsTo": [
             "tenant_id",
             "chain_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_thesis_realizations_report": {
           "name": "fk_agent_thesis_realizations_report",
           "tableFrom": "agent_thesis_realizations",
-          "tableTo": "agent_report_identities",
           "columnsFrom": [
             "tenant_id",
             "report_id"
           ],
+          "tableTo": "agent_report_identities",
           "columnsTo": [
             "tenant_id",
             "report_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -9586,69 +9586,69 @@
         "agent_version_moves_bulk_move_id_agent_bulk_moves_id_fk": {
           "name": "agent_version_moves_bulk_move_id_agent_bulk_moves_id_fk",
           "tableFrom": "agent_version_moves",
-          "tableTo": "agent_bulk_moves",
           "columnsFrom": [
             "bulk_move_id"
           ],
+          "tableTo": "agent_bulk_moves",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_version_moves_product_id_agent_products_id_fk": {
           "name": "agent_version_moves_product_id_agent_products_id_fk",
           "tableFrom": "agent_version_moves",
-          "tableTo": "agent_products",
           "columnsFrom": [
             "product_id"
           ],
+          "tableTo": "agent_products",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_version_moves_from_version_id_product_versions_id_fk": {
           "name": "agent_version_moves_from_version_id_product_versions_id_fk",
           "tableFrom": "agent_version_moves",
-          "tableTo": "product_versions",
           "columnsFrom": [
             "from_version_id"
           ],
+          "tableTo": "product_versions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "agent_version_moves_to_version_id_product_versions_id_fk": {
           "name": "agent_version_moves_to_version_id_product_versions_id_fk",
           "tableFrom": "agent_version_moves",
-          "tableTo": "product_versions",
           "columnsFrom": [
             "to_version_id"
           ],
+          "tableTo": "product_versions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_agent_version_moves_user": {
           "name": "fk_agent_version_moves_user",
           "tableFrom": "agent_version_moves",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -9857,30 +9857,30 @@
         "mas_discovery_runs_tenant_id_tenants_id_fk": {
           "name": "mas_discovery_runs_tenant_id_tenants_id_fk",
           "tableFrom": "mas_discovery_runs",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_discovery_runs_user_login": {
           "name": "fk_mas_discovery_runs_user_login",
           "tableFrom": "mas_discovery_runs",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -10212,15 +10212,15 @@
         "iaaa_audit_events_tenant_id_tenants_id_fk": {
           "name": "iaaa_audit_events_tenant_id_tenants_id_fk",
           "tableFrom": "iaaa_audit_events",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11342,41 +11342,41 @@
         "job_analyzed_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_analyzed_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_analyzed_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_analyzed_datasets_enrich_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_analyzed_datasets_enrich_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_analyzed_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "enrich_job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_analyzed_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_analyzed_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_analyzed_datasets",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "source_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11514,54 +11514,54 @@
         "job_delivery_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_delivery_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_delivery_datasets_generate_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_delivery_datasets_generate_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "generate_job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_delivery_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_delivery_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "source_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_delivery_datasets_input_artifact_id_job_pipeline_artifacts_id_fk": {
           "name": "job_delivery_datasets_input_artifact_id_job_pipeline_artifacts_id_fk",
           "tableFrom": "job_delivery_datasets",
-          "tableTo": "job_pipeline_artifacts",
           "columnsFrom": [
             "input_artifact_id"
           ],
+          "tableTo": "job_pipeline_artifacts",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11685,41 +11685,41 @@
         "job_enriched_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_enriched_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_enriched_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_enriched_datasets_feed_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_enriched_datasets_feed_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_enriched_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "feed_job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_enriched_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_enriched_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_enriched_datasets",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "source_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11843,41 +11843,41 @@
         "job_generated_datasets_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_generated_datasets_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_generated_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_generated_datasets_analyze_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_generated_datasets_analyze_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_generated_datasets",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "analyze_job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_generated_datasets_source_id_agent_data_providers_id_fk": {
           "name": "job_generated_datasets_source_id_agent_data_providers_id_fk",
           "tableFrom": "job_generated_datasets",
-          "tableTo": "agent_data_providers",
           "columnsFrom": [
             "source_id"
           ],
+          "tableTo": "agent_data_providers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11991,15 +11991,15 @@
         "job_pipeline_definition_versions_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_pipeline_definition_versions_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_pipeline_definition_versions",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -12201,43 +12201,43 @@
         "job_pipeline_instances_run_schedule_id_unified_schedules_id_fk": {
           "name": "job_pipeline_instances_run_schedule_id_unified_schedules_id_fk",
           "tableFrom": "job_pipeline_instances",
-          "tableTo": "unified_schedules",
           "columnsFrom": [
             "run_schedule_id"
           ],
+          "tableTo": "unified_schedules",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_pipeline_instances_run_async_job_id_agent_async_jobs_job_id_fk": {
           "name": "job_pipeline_instances_run_async_job_id_agent_async_jobs_job_id_fk",
           "tableFrom": "job_pipeline_instances",
-          "tableTo": "agent_async_jobs",
           "columnsFrom": [
             "run_async_job_id"
           ],
+          "tableTo": "agent_async_jobs",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_job_pipeline_instances_def_version": {
           "name": "fk_job_pipeline_instances_def_version",
           "tableFrom": "job_pipeline_instances",
-          "tableTo": "job_pipeline_definition_versions",
           "columnsFrom": [
             "job_id",
             "run_definition_version"
           ],
+          "tableTo": "job_pipeline_definition_versions",
           "columnsTo": [
             "job_id",
             "version"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -12633,69 +12633,69 @@
         "job_run_records_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_run_records_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_run_records",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_run_records_tenant_id_tenants_id_fk": {
           "name": "job_run_records_tenant_id_tenants_id_fk",
           "tableFrom": "job_run_records",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_run_records_platform_id_platforms_id_fk": {
           "name": "job_run_records_platform_id_platforms_id_fk",
           "tableFrom": "job_run_records",
-          "tableTo": "platforms",
           "columnsFrom": [
             "platform_id"
           ],
+          "tableTo": "platforms",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_run_records_session_id_iaaa_sessions_id_fk": {
           "name": "job_run_records_session_id_iaaa_sessions_id_fk",
           "tableFrom": "job_run_records",
-          "tableTo": "iaaa_sessions",
           "columnsFrom": [
             "session_id"
           ],
+          "tableTo": "iaaa_sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_job_run_records_user": {
           "name": "fk_job_run_records_user",
           "tableFrom": "job_run_records",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_id"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -12881,43 +12881,43 @@
         "job_stage_events_job_id_job_pipeline_definitions_job_id_fk": {
           "name": "job_stage_events_job_id_job_pipeline_definitions_job_id_fk",
           "tableFrom": "job_stage_events",
-          "tableTo": "job_pipeline_definitions",
           "columnsFrom": [
             "job_id"
           ],
+          "tableTo": "job_pipeline_definitions",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "job_stage_events_tenant_id_tenants_id_fk": {
           "name": "job_stage_events_tenant_id_tenants_id_fk",
           "tableFrom": "job_stage_events",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_job_stage_events_def_version": {
           "name": "fk_job_stage_events_def_version",
           "tableFrom": "job_stage_events",
-          "tableTo": "job_pipeline_definition_versions",
           "columnsFrom": [
             "job_id",
             "definition_version"
           ],
+          "tableTo": "job_pipeline_definition_versions",
           "columnsTo": [
             "job_id",
             "version"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -13231,30 +13231,30 @@
         "mas_agent_workspace_files_tenant_id_tenants_id_fk": {
           "name": "mas_agent_workspace_files_tenant_id_tenants_id_fk",
           "tableFrom": "mas_agent_workspace_files",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_agent_workspace_files_user_login": {
           "name": "fk_mas_agent_workspace_files_user_login",
           "tableFrom": "mas_agent_workspace_files",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -13595,43 +13595,43 @@
         "mas_challenger_approvals_challenger_id_mas_challengers_id_fk": {
           "name": "mas_challenger_approvals_challenger_id_mas_challengers_id_fk",
           "tableFrom": "mas_challenger_approvals",
-          "tableTo": "mas_challengers",
           "columnsFrom": [
             "challenger_id"
           ],
+          "tableTo": "mas_challengers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_challenger_approvals_tenant_id_tenants_id_fk": {
           "name": "mas_challenger_approvals_tenant_id_tenants_id_fk",
           "tableFrom": "mas_challenger_approvals",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_challenger_approvals_user_login": {
           "name": "fk_mas_challenger_approvals_user_login",
           "tableFrom": "mas_challenger_approvals",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -13747,43 +13747,43 @@
         "mas_challenger_promotions_challenger_id_mas_challengers_id_fk": {
           "name": "mas_challenger_promotions_challenger_id_mas_challengers_id_fk",
           "tableFrom": "mas_challenger_promotions",
-          "tableTo": "mas_challengers",
           "columnsFrom": [
             "challenger_id"
           ],
+          "tableTo": "mas_challengers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_challenger_promotions_tenant_id_tenants_id_fk": {
           "name": "mas_challenger_promotions_tenant_id_tenants_id_fk",
           "tableFrom": "mas_challenger_promotions",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_challenger_promotions_user_login": {
           "name": "fk_mas_challenger_promotions_user_login",
           "tableFrom": "mas_challenger_promotions",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -13927,43 +13927,43 @@
         "mas_challengers_source_proposal_id_mas_strategy_bank_proposals_id_fk": {
           "name": "mas_challengers_source_proposal_id_mas_strategy_bank_proposals_id_fk",
           "tableFrom": "mas_challengers",
-          "tableTo": "mas_strategy_bank_proposals",
           "columnsFrom": [
             "source_proposal_id"
           ],
+          "tableTo": "mas_strategy_bank_proposals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_challengers_tenant_id_tenants_id_fk": {
           "name": "mas_challengers_tenant_id_tenants_id_fk",
           "tableFrom": "mas_challengers",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_challengers_user_login": {
           "name": "fk_mas_challengers_user_login",
           "tableFrom": "mas_challengers",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -14529,30 +14529,30 @@
         "mas_discovery_setup_runs_tenant_id_tenants_id_fk": {
           "name": "mas_discovery_setup_runs_tenant_id_tenants_id_fk",
           "tableFrom": "mas_discovery_setup_runs",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_discovery_setup_runs_user_login": {
           "name": "fk_mas_discovery_setup_runs_user_login",
           "tableFrom": "mas_discovery_setup_runs",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -14808,28 +14808,28 @@
         "mas_events_platform_id_platforms_id_fk": {
           "name": "mas_events_platform_id_platforms_id_fk",
           "tableFrom": "mas_events",
-          "tableTo": "platforms",
           "columnsFrom": [
             "platform_id"
           ],
+          "tableTo": "platforms",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_events_tenant_id_tenants_id_fk": {
           "name": "mas_events_tenant_id_tenants_id_fk",
           "tableFrom": "mas_events",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -15141,30 +15141,30 @@
         "mas_feed_snapshots_tenant_id_tenants_id_fk": {
           "name": "mas_feed_snapshots_tenant_id_tenants_id_fk",
           "tableFrom": "mas_feed_snapshots",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_feed_snapshots_user_login": {
           "name": "fk_mas_feed_snapshots_user_login",
           "tableFrom": "mas_feed_snapshots",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -15274,30 +15274,30 @@
         "mas_goals_tenant_id_tenants_id_fk": {
           "name": "mas_goals_tenant_id_tenants_id_fk",
           "tableFrom": "mas_goals",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_goals_user_login": {
           "name": "fk_mas_goals_user_login",
           "tableFrom": "mas_goals",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -15431,15 +15431,15 @@
         "mas_index_members_list_id_mas_index_lists_id_fk": {
           "name": "mas_index_members_list_id_mas_index_lists_id_fk",
           "tableFrom": "mas_index_members",
-          "tableTo": "mas_index_lists",
           "columnsFrom": [
             "list_id"
           ],
+          "tableTo": "mas_index_lists",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -15842,15 +15842,15 @@
         "mas_learnings_superseded_by_mas_learnings_id_fk": {
           "name": "mas_learnings_superseded_by_mas_learnings_id_fk",
           "tableFrom": "mas_learnings",
-          "tableTo": "mas_learnings",
           "columnsFrom": [
             "superseded_by"
           ],
+          "tableTo": "mas_learnings",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -16090,30 +16090,30 @@
         "mas_outcome_tracking_tenant_id_tenants_id_fk": {
           "name": "mas_outcome_tracking_tenant_id_tenants_id_fk",
           "tableFrom": "mas_outcome_tracking",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_outcome_tracking_user_login": {
           "name": "fk_mas_outcome_tracking_user_login",
           "tableFrom": "mas_outcome_tracking",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -16237,56 +16237,56 @@
         "mas_outcomes_goal_id_mas_goals_id_fk": {
           "name": "mas_outcomes_goal_id_mas_goals_id_fk",
           "tableFrom": "mas_outcomes",
-          "tableTo": "mas_goals",
           "columnsFrom": [
             "goal_id"
           ],
+          "tableTo": "mas_goals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_outcomes_scenario_id_mas_scenarios_id_fk": {
           "name": "mas_outcomes_scenario_id_mas_scenarios_id_fk",
           "tableFrom": "mas_outcomes",
-          "tableTo": "mas_scenarios",
           "columnsFrom": [
             "scenario_id"
           ],
+          "tableTo": "mas_scenarios",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_outcomes_tenant_id_tenants_id_fk": {
           "name": "mas_outcomes_tenant_id_tenants_id_fk",
           "tableFrom": "mas_outcomes",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_outcomes_user_login": {
           "name": "fk_mas_outcomes_user_login",
           "tableFrom": "mas_outcomes",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -16760,43 +16760,43 @@
         "mas_scenarios_goal_id_mas_goals_id_fk": {
           "name": "mas_scenarios_goal_id_mas_goals_id_fk",
           "tableFrom": "mas_scenarios",
-          "tableTo": "mas_goals",
           "columnsFrom": [
             "goal_id"
           ],
+          "tableTo": "mas_goals",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_scenarios_tenant_id_tenants_id_fk": {
           "name": "mas_scenarios_tenant_id_tenants_id_fk",
           "tableFrom": "mas_scenarios",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_scenarios_user_login": {
           "name": "fk_mas_scenarios_user_login",
           "tableFrom": "mas_scenarios",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -16930,30 +16930,30 @@
         "mas_screener_presets_tenant_id_tenants_id_fk": {
           "name": "mas_screener_presets_tenant_id_tenants_id_fk",
           "tableFrom": "mas_screener_presets",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_screener_presets_user_login": {
           "name": "fk_mas_screener_presets_user_login",
           "tableFrom": "mas_screener_presets",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -17056,30 +17056,30 @@
         "mas_screening_activity_tenant_id_tenants_id_fk": {
           "name": "mas_screening_activity_tenant_id_tenants_id_fk",
           "tableFrom": "mas_screening_activity",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_screening_activity_user_login": {
           "name": "fk_mas_screening_activity_user_login",
           "tableFrom": "mas_screening_activity",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -17222,43 +17222,43 @@
         "mas_strategy_bank_active_challenger_id_mas_challengers_id_fk": {
           "name": "mas_strategy_bank_active_challenger_id_mas_challengers_id_fk",
           "tableFrom": "mas_strategy_bank_active",
-          "tableTo": "mas_challengers",
           "columnsFrom": [
             "challenger_id"
           ],
+          "tableTo": "mas_challengers",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_strategy_bank_active_tenant_id_tenants_id_fk": {
           "name": "mas_strategy_bank_active_tenant_id_tenants_id_fk",
           "tableFrom": "mas_strategy_bank_active",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_strategy_bank_active_user_login": {
           "name": "fk_mas_strategy_bank_active_user_login",
           "tableFrom": "mas_strategy_bank_active",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -17333,30 +17333,30 @@
         "mas_strategy_bank_proposals_tenant_id_tenants_id_fk": {
           "name": "mas_strategy_bank_proposals_tenant_id_tenants_id_fk",
           "tableFrom": "mas_strategy_bank_proposals",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_strategy_bank_proposals_user_login": {
           "name": "fk_mas_strategy_bank_proposals_user_login",
           "tableFrom": "mas_strategy_bank_proposals",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -17485,30 +17485,30 @@
         "mas_strategy_profiles_tenant_id_tenants_id_fk": {
           "name": "mas_strategy_profiles_tenant_id_tenants_id_fk",
           "tableFrom": "mas_strategy_profiles",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_strategy_profiles_user_login": {
           "name": "fk_mas_strategy_profiles_user_login",
           "tableFrom": "mas_strategy_profiles",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -18144,15 +18144,15 @@
         "mas_transactions_tenant_id_tenants_id_fk": {
           "name": "mas_transactions_tenant_id_tenants_id_fk",
           "tableFrom": "mas_transactions",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -18247,30 +18247,30 @@
         "mas_watchlists_tenant_id_tenants_id_fk": {
           "name": "mas_watchlists_tenant_id_tenants_id_fk",
           "tableFrom": "mas_watchlists",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_watchlists_user_login": {
           "name": "fk_mas_watchlists_user_login",
           "tableFrom": "mas_watchlists",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -18400,56 +18400,56 @@
         "mas_opportunity_scans_schedule_id_unified_schedules_id_fk": {
           "name": "mas_opportunity_scans_schedule_id_unified_schedules_id_fk",
           "tableFrom": "mas_opportunity_scans",
-          "tableTo": "unified_schedules",
           "columnsFrom": [
             "schedule_id"
           ],
+          "tableTo": "unified_schedules",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_opportunity_scans_async_job_id_agent_async_jobs_job_id_fk": {
           "name": "mas_opportunity_scans_async_job_id_agent_async_jobs_job_id_fk",
           "tableFrom": "mas_opportunity_scans",
-          "tableTo": "agent_async_jobs",
           "columnsFrom": [
             "async_job_id"
           ],
+          "tableTo": "agent_async_jobs",
           "columnsTo": [
             "job_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "mas_opportunity_scans_tenant_id_tenants_id_fk": {
           "name": "mas_opportunity_scans_tenant_id_tenants_id_fk",
           "tableFrom": "mas_opportunity_scans",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_mas_opportunity_scans_user_login": {
           "name": "fk_mas_opportunity_scans_user_login",
           "tableFrom": "mas_opportunity_scans",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -18699,45 +18699,45 @@
         "pending_schedule_approvals_tenant_id_tenants_id_fk": {
           "name": "pending_schedule_approvals_tenant_id_tenants_id_fk",
           "tableFrom": "pending_schedule_approvals",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_pending_schedule_approvals_requested_by": {
           "name": "fk_pending_schedule_approvals_requested_by",
           "tableFrom": "pending_schedule_approvals",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "requested_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_pending_schedule_approvals_decided_by": {
           "name": "fk_pending_schedule_approvals_decided_by",
           "tableFrom": "pending_schedule_approvals",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "decided_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -18945,15 +18945,15 @@
         "research_evaluations_run_id_research_runs_run_id_fk": {
           "name": "research_evaluations_run_id_research_runs_run_id_fk",
           "tableFrom": "research_evaluations",
-          "tableTo": "research_runs",
           "columnsFrom": [
             "run_id"
           ],
+          "tableTo": "research_runs",
           "columnsTo": [
             "run_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -19048,30 +19048,30 @@
         "research_runs_tenant_id_tenants_id_fk": {
           "name": "research_runs_tenant_id_tenants_id_fk",
           "tableFrom": "research_runs",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_research_runs_user_login": {
           "name": "fk_research_runs_user_login",
           "tableFrom": "research_runs",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -19388,66 +19388,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "schedule_tick_history": {
-      "name": "schedule_tick_history",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goals_evaluated": {
-          "name": "goals_evaluated",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "jobs_created": {
-          "name": "jobs_created",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "jobs_skipped": {
-          "name": "jobs_skipped",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "errors_json": {
-          "name": "errors_json",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "idx_schedule_tick_history_recorded_at": {
-          "name": "idx_schedule_tick_history_recorded_at",
-          "columns": [
-            "\"recorded_at\" desc"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "screen_run_locks": {
       "name": "screen_run_locks",
       "columns": {
@@ -19582,30 +19522,30 @@
         "stock_copilot_activity_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_activity_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_activity",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_stock_copilot_activity_user_login": {
           "name": "fk_stock_copilot_activity_user_login",
           "tableFrom": "stock_copilot_activity",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -19680,45 +19620,45 @@
         "stock_copilot_control_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_control_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_control",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_stock_copilot_control_user_login": {
           "name": "fk_stock_copilot_control_user_login",
           "tableFrom": "stock_copilot_control",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_stock_copilot_control_updated_by": {
           "name": "fk_stock_copilot_control_updated_by",
           "tableFrom": "stock_copilot_control",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "updated_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -19813,30 +19753,30 @@
         "stock_copilot_learnings_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_learnings_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_learnings",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_stock_copilot_learnings_user_login": {
           "name": "fk_stock_copilot_learnings_user_login",
           "tableFrom": "stock_copilot_learnings",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -19994,30 +19934,30 @@
         "stock_copilot_positions_tenant_id_tenants_id_fk": {
           "name": "stock_copilot_positions_tenant_id_tenants_id_fk",
           "tableFrom": "stock_copilot_positions",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_stock_copilot_positions_user_login": {
           "name": "fk_stock_copilot_positions_user_login",
           "tableFrom": "stock_copilot_positions",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -20433,30 +20373,30 @@
         "unified_schedules_tenant_id_tenants_id_fk": {
           "name": "unified_schedules_tenant_id_tenants_id_fk",
           "tableFrom": "unified_schedules",
-          "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
           ],
+          "tableTo": "tenants",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_unified_schedules_owner_login": {
           "name": "fk_unified_schedules_owner_login",
           "tableFrom": "unified_schedules",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "owner_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -20597,17 +20537,17 @@
         "fk_user_request_quota_charges_user": {
           "name": "fk_user_request_quota_charges_user",
           "tableFrom": "user_request_quota_charges",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -20723,32 +20663,32 @@
         "fk_user_request_quota_overrides_user": {
           "name": "fk_user_request_quota_overrides_user",
           "tableFrom": "user_request_quota_overrides",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "user_login"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "fk_user_request_quota_overrides_granted_by": {
           "name": "fk_user_request_quota_overrides_granted_by",
           "tableFrom": "user_request_quota_overrides",
-          "tableTo": "users",
           "columnsFrom": [
             "tenant_id",
             "granted_by"
           ],
+          "tableTo": "users",
           "columnsTo": [
             "tenant_id",
             "user_login"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -20857,9 +20797,9 @@
   "views": {},
   "enums": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
+    "tables": {}
   },
   "internal": {
     "indexes": {
@@ -21195,13 +21135,6 @@
       "idx_mas_opportunity_scans_generated_at": {
         "columns": {
           "\"generated_at\" desc": {
-            "isExpression": true
-          }
-        }
-      },
-      "idx_schedule_tick_history_recorded_at": {
-        "columns": {
-          "\"recorded_at\" desc": {
             "isExpression": true
           }
         }

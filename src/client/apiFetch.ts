@@ -191,6 +191,14 @@ async function fetchBounded(
   }
 }
 
+/**
+ * @deprecated Issue #7390 — superseded by src/client/v2/apiClient.ts
+ * (`createPlatformApiClient`). `apiFetch` is the untyped transport;
+ * new callers must not use it, and existing callers migrate one area
+ * slice at a time. The helpers in this module (`csrfHeaders`,
+ * `withCsrfInit`, `asyncJobErrorCode`, ...) stay until the final #7390
+ * slice relocates them and deletes this module.
+ */
 export async function apiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
