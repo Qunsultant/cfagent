@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -106,12 +106,56 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerfile).toContain("npm run build");
     expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
 
-    expect(dockerignore).toContain("node_modules");
-    expect(dockerignore).toContain(".wrangler");
-    expect(dockerignore).toContain(".dev.vars");
+    expect(dockerignore).toMatch(/^\*$/m);
+    expect(dockerignore).toContain("!src/**");
+    expect(dockerignore).toContain("!scripts/**");
+    expect(dockerignore).toContain("!.dev.vars.example");
+    expect(dockerignore).toContain("!docs/knowledge-corpus-seed-manifest.json");
+    expect(dockerignore).toContain("!evaluations/**");
+    expect(dockerignore).not.toMatch(/^!node_modules/m);
+    expect(dockerignore).not.toMatch(/^!\.wrangler/m);
+    expect(dockerignore).not.toMatch(/^!\.dev\.vars$/m);
 
     expect(compose).toContain("suprahub_wrangler_state:/app/.wrangler/state");
     expect(compose).toContain("required: false");
     expect(existsSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"))).toBe(true);
+  });
+
+  it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
+    const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
+    const allowedPrefixes = ["config/", "generated/", "evaluations/"];
+    const allowedExactFiles = new Set(["docs/knowledge-corpus-seed-manifest.json"]);
+
+    const collectExternal = (dir: string): string[] => {
+      const found: string[] = [];
+      for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+        const rel = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) {
+          found.push(...collectExternal(rel));
+        } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name)) {
+          const text = readFileSync(path.join(ROOT, rel), "utf8");
+          for (const match of text.matchAll(/(?:from\s+|import\()["']((?:\.\.\/)+[^"']+)["']/g)) {
+            const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(rel), match[1]));
+            if (!resolved.startsWith("src/") && !resolved.startsWith("scripts/")) {
+              found.push(resolved);
+            }
+          }
+        }
+      }
+      return found;
+    };
+
+    const externalRefs = [...new Set([...collectExternal("src"), ...collectExternal("scripts")])];
+    for (const ref of externalRefs) {
+      const covered =
+        allowedExactFiles.has(ref) || allowedPrefixes.some((prefix) => ref.startsWith(prefix));
+      expect(covered, `Missing .dockerignore allowlist entry for ${ref}`).toBe(true);
+      if (allowedExactFiles.has(ref)) {
+        expect(dockerignore).toContain(`!${ref}`);
+      } else {
+        const topDir = ref.split("/")[0];
+        expect(dockerignore).toContain(`!${topDir}/**`);
+      }
+    }
   });
 });
