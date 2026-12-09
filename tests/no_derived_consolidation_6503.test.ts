@@ -277,7 +277,19 @@ describe("6503 service verbs work on stored system rows (no derived refusal)", (
     );
     expect(deleted.ok).toBe(true);
     if (deleted.ok) expect(deleted.cancelled).toBe(true);
-    expect(await store.get("nightly-research")).toBeUndefined();
+    // Issue #7420 — delete tombstones a system row (deletedBy
+    // "operator") instead of removing it, and the reconcile never
+    // re-seeds a tombstone: the duty stays gone.
+    const tombstone = await store.get("nightly-research");
+    expect(tombstone?.state).toBe("deleted");
+    expect((tombstone?.definition as Record<string, unknown>).deletedBy).toBe("operator");
+    const reconciled = await reconcileSystemScheduleRecords(
+      { store, alarms: alarmsStub() },
+      NOW,
+      { userLogin: "mars" },
+    );
+    expect(reconciled.seeded).not.toContain("nightly-research");
+    expect((await store.get("nightly-research"))?.state).toBe("deleted");
   });
 
   it("update re-times a stored paused system row without an alarm", async () => {
@@ -936,8 +948,8 @@ describe("6503 start-paused control is honored at creation", () => {
   });
 });
 
-describe("6503 seeding: reconcile creates the six as stored paused rows (nightly-research corrected to active/nightly, #6798 D5)", () => {
-  it("seeds all six paused on a monthly interval with no alarm — except nightly-research, corrected to active/nightly in the same pass (#6798 D5)", async () => {
+describe("6503 seeding: reconcile creates the six as stored paused rows (nightly-research seeded active/nightly from config, #7420)", () => {
+  it("seeds all six paused on a monthly interval with no alarm — except nightly-research, seeded active/nightly from config (#7420)", async () => {
     const store = new InMemoryUnifiedScheduleStore();
     const result = await reconcileSystemScheduleRecords(
       { store, alarms: alarmsStub() },
@@ -945,11 +957,12 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
       { userLogin: "mars" },
     );
     expect(result.seeded).toEqual([...SIX_IDS]);
-    // Issue #6798 (D5) — the nightly-research seed is the one
-    // exception: the generic seed plants paused/monthly, and the
-    // one-time correction resumes it to active/nightly and arms it
-    // in the same pass, so a fresh store's nightly run fires.
-    expect(result.reconciledNightlyResearch).toBe(true);
+    // Issue #7420 — the seed plants the config entry's state and
+    // cadence directly (nightly active/nightly, the other five
+    // paused/monthly), so a fresh store's nightly run fires with no
+    // correction. The #6798 D5 correction only fires for a
+    // pre-existing legacy paused/monthly row (next test).
+    expect(result.reconciledNightlyResearch).toBe(false);
     expect(result.armed).toEqual(["nightly-research"]);
     for (const id of SIX_IDS) {
       const record = await store.get(id);

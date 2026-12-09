@@ -15,9 +15,11 @@ import { resolveValidatedExecutionAccountContext } from "../../services/accountB
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import type { ScheduleStore } from "../../data/unifiedSchedulePorts";
 import { stampScheduleProvenance, systemProvenance } from "../../services/consolidatedScheduling";
+import { getStrategyScanBaseline } from "../../config/systemSchedules";
 import {
   STRATEGY_SCAN_BASELINE_ORIGIN,
   ivHistoryCollectionToRecord,
+  strategyScanBaselineSuppressionId,
   strategyScanBaselineToRecord,
 } from "../../services/unifiedScheduleManagement";
 import { buildSchedulePayload } from "../../trading";
@@ -57,8 +59,15 @@ export const LEGACY_SCHEDULE_MIGRATION_KEY = "screener:legacy-baseline-migration
  * with the other two keys (SupraTik phase 1, item 1) — the
  * maintenance module owns strategy-scan arming; orchestrator.ts
  * re-exports it so existing importers keep working.
+ *
+ * Issue #7420 — derived alias of the config value
+ * (`config/system-schedules.json`, strategy-scan-baseline entry),
+ * kept so existing importers keep compiling. The config is the
+ * source of truth; the "35 * * * *" fallback only covers a config
+ * read failure, and the #7420 pin test asserts the two agree.
  */
-export const STRATEGY_SCAN_CRON = "35 * * * *";
+export const STRATEGY_SCAN_CRON =
+  getStrategyScanBaseline()?.cron ?? "35 * * * *";
 
 /**
  * Ports the schedule-maintenance functions receive from the class.
@@ -735,6 +744,66 @@ export async function ensureStrategyScanSchedule(
   const userLogin = context.userLogin;
   const environment = context.environment || "PROD";
   const existing = await deps.listSchedules().catch(() => [] as Schedule<unknown>[]);
+  // Issue #7420 — config-authoritative enforcement: a baseline
+  // removed from config (absent entry or enabled:false) is gone.
+  // Its live alarms for this user are cancelled and their rows
+  // tombstoned (deletedBy "config"), so the duty stays removed —
+  // and comes back if the entry returns to config (the #4351
+  // reappear rule; the tombstone sits under the old alarm id,
+  // which nothing looks up).
+  const baselineEntry = getStrategyScanBaseline();
+  if (!baselineEntry || !baselineEntry.enabled) {
+    const baselineAlarms = existing.filter((s) => {
+      const item = s as any;
+      return item.callback === "autonomousOptionsAnalysis" && item.payload?.userLogin === userLogin;
+    });
+    for (const alarm of baselineAlarms) {
+      try {
+        await deps.cancelSchedule((alarm as any).id);
+      } catch {
+        // Best-effort: the next maintenance pass retries.
+      }
+    }
+    try {
+      const store = createD1UnifiedSchedulePorts({ d1: deps.env?.AGENT_DB }).unifiedSchedules;
+      for (const alarm of baselineAlarms) {
+        const row = await store.get((alarm as any).id);
+        if (row && row.state !== "deleted") {
+          await store.save({
+            ...row,
+            state: "deleted",
+            alarmId: null,
+            definition: { ...row.definition, deletedBy: "config" },
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      }
+    } catch {
+      // Best-effort: the alarms above are already cancelled; the
+      // next maintenance pass tombstones the rows.
+    }
+    return;
+  }
+  // Issue #7420 — a panel-deleted baseline stays deleted: the
+  // suppression marker (stable id, written by
+  // deleteUnifiedSchedule) blocks re-arming. The check only runs
+  // when a D1 binding exists — a marker can only live in D1, so a
+  // harness without one has nothing to suppress. Fail-closed when
+  // the store IS reachable: an unreadable store means no arm, so a
+  // missed check can never resurrect a job the user deleted.
+  if (deps.env?.AGENT_DB) {
+    try {
+      const marker = await createD1UnifiedSchedulePorts({
+        d1: deps.env.AGENT_DB,
+      }).unifiedSchedules.get(strategyScanBaselineSuppressionId(userLogin));
+      if (marker) return;
+    } catch {
+      structuredLog.warn("scheduleMaintenance.strategy_scan_baseline_suppression_unreadable", {
+        message: "[OrchestratorAgent] Strategy-scan baseline NOT armed: the suppression check could not read the store.",
+      });
+      return;
+    }
+  }
   // Issue #6301 — the blank-broker repair sweep runs first, on every
   // maintenance pass, so a pre-F3 blank baseline is re-stamped (and
   // any other blank-broker schedule is found + audited) instead of
@@ -824,7 +893,10 @@ export async function ensureStrategyScanSchedule(
   }
   const built = buildSchedulePayload(
     "autonomousOptionsAnalysis",
-    { universe: "NASDAQ100" },
+    // Issue #7420 — the universe comes from config
+    // (strategy-scan-baseline entry); NASDAQ100 is the fallback
+    // when the entry carries none.
+    { universe: baselineEntry.universe ?? "NASDAQ100" },
     {
       userLogin,
       environment,

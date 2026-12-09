@@ -186,10 +186,12 @@ describe("4241 stored nightly research record", () => {
       NOW,
     );
     expect(result.seeded).toContain("nightly-research");
-    // Issue #6798 (D5) — the generic seed plants paused/monthly,
-    // and the one-time correction resumes the nightly row to
-    // active/nightly and arms it in the same pass.
-    expect(result.reconciledNightlyResearch).toBe(true);
+    // Issue #7420 — the seed plants the config entry's state and
+    // cadence directly (nightly active/nightly), so a fresh store
+    // arms the nightly run with no correction. The #6798 D5
+    // correction only fires for a pre-existing legacy
+    // paused/monthly row.
+    expect(result.reconciledNightlyResearch).toBe(false);
     expect(result.armed).toContain("nightly-research");
     const record = await store.get("nightly-research");
     expect(record?.id).toBe("nightly-research");
@@ -366,7 +368,19 @@ describe("4241 management works on the stored nightly research record (no derive
     );
     expect(deleted.ok).toBe(true);
     if (deleted.ok) expect(deleted.cancelled).toBe(true);
-    expect(await store.get("nightly-research")).toBeUndefined();
+    // Issue #7420 — delete tombstones a system row (deletedBy
+    // "operator") instead of removing it, and the reconcile never
+    // re-seeds a tombstone: the duty stays gone.
+    const tombstone = await store.get("nightly-research");
+    expect(tombstone?.state).toBe("deleted");
+    expect((tombstone?.definition as Record<string, unknown>).deletedBy).toBe("operator");
+    const reconciled = await reconcileSystemScheduleRecords(
+      { store, alarms: alarmsStub() },
+      NOW,
+      { userLogin: "mars" },
+    );
+    expect(reconciled.seeded).not.toContain("nightly-research");
+    expect((await store.get("nightly-research"))?.state).toBe("deleted");
   });
 
   it("a missing research row 404s every verb, never a derived refusal", async () => {

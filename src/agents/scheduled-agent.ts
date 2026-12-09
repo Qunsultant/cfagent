@@ -1311,6 +1311,7 @@ export class ScheduledAgent extends PortThink {
         armed: reconciled.armed,
         adopted: reconciled.adopted,
         cancelledStaleAlarms: reconciled.cancelledStaleAlarms,
+        cancelledByConfig: reconciled.cancelledByConfig,
         skippedLedgerSweepNoUser: reconciled.skippedLedgerSweepNoUser,
       });
     } catch (error) {

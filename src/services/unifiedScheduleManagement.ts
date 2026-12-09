@@ -46,6 +46,7 @@ import { buildScheduleProvenance, carryScheduleProvenance, generateScheduleId, H
 import type { ScheduleProvenance } from "../schedule";
 import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import { isBuiltinScheduledGoalId } from "../config/builtinScheduledGoals";
+import { getSystemSchedules, getSystemScheduleById } from "../config/systemSchedules";
 import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForId,
@@ -800,6 +801,18 @@ export function screenScheduleToRecord(
  */
 export const STRATEGY_SCAN_BASELINE_ORIGIN = "strategy-scan-baseline";
 
+/**
+ * Issue #7420 — the stable id of a panel-deleted baseline's
+ * suppression marker. The baseline's record id is its SDK alarm
+ * id (the #3123 precedent), so a tombstone under that id cannot
+ * be found by the next arming pass; the marker lives under this
+ * stable per-user id instead, and `ensureStrategyScanSchedule`
+ * checks it before arming.
+ */
+export function strategyScanBaselineSuppressionId(userLogin: string): string {
+  return `strategy-scan-baseline:${userLogin}`;
+}
+
 /** The inputs a paused-by-default screen record needs (no alarm — nothing is armed). */
 export interface PausedScreenScheduleInput {
   callback: string;
@@ -1162,26 +1175,53 @@ export interface SystemScheduleSeedSpec {
   callback: string;
   origin: string;
   payload?: Record<string, unknown>;
+  /** The seed interval from config (floored at the schedule floor by the reconcile). */
+  intervalSeconds: number;
+  /** The state a fresh seed plants, from config. */
+  state: "paused" | "active";
+  /** False removes the duty: no seed, no re-arm, live alarms cancelled. */
+  enabled: boolean;
 }
 
+/**
+ * Issue #7420 — the six stored system duties, from config
+ * (`config/system-schedules.json`, read by
+ * `src/config/systemSchedules.ts`). The seed shape is unchanged:
+ * kind "internal", the config entry's callback + origin, and the
+ * ledger sweep's per-user payload. A duty removed from config
+ * produces no spec here, so the reconcile never seeds it; a duty
+ * with enabled:false is filtered out by the reconcile. The
+ * baseline (kind "screen") is not one of the six — it is armed by
+ * `ensureStrategyScanSchedule`, which reads the same config.
+ */
 export function systemScheduleSeedSpecs(userLogin?: string | null): SystemScheduleSeedSpec[] {
-  return [
-    { id: TOKEN_RENEWAL_RECORD_ID, callback: "autoRenewETradeTokens", origin: TOKEN_RENEWAL_ORIGIN },
-    { id: RETENTION_RECORD_ID, callback: "retention", origin: RETENTION_ORIGIN },
-    { id: NIGHTLY_RESEARCH_RECORD_ID, callback: "runResearchSchedule", origin: NIGHTLY_RESEARCH_ORIGIN },
-    {
-      id: STALE_LEDGER_SWEEP_RECORD_ID,
-      callback: "sweepStaleLedgerTasks",
-      origin: STALE_LEDGER_SWEEP_ORIGIN,
-      ...(userLogin ? { payload: { userLogin } } : {}),
-    },
-    { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID, callback: "sweepStaleAsyncJobs", origin: STALE_ASYNC_JOB_SWEEP_ORIGIN },
-    { id: SCHEDULE_WATCHDOG_RECORD_ID, callback: "watchdogMissedSchedules", origin: SCHEDULE_WATCHDOG_ORIGIN },
-  ];
+  return getSystemSchedules()
+    .filter((entry) => entry.kind === "internal")
+    .map((entry) => ({
+      id: entry.id,
+      callback: entry.callback,
+      origin: entry.origin,
+      ...(entry.id === STALE_LEDGER_SWEEP_RECORD_ID && userLogin
+        ? { payload: { userLogin } }
+        : {}),
+      intervalSeconds: entry.intervalSeconds ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
+      state: entry.state,
+      enabled: entry.enabled,
+    }));
 }
 
-/** Issue #6798 (slice A3, D5) — the nightly-research cadence: NIGHTLY (daily). */
-export const NIGHTLY_RESEARCH_INTERVAL_SECONDS = 86400;
+/**
+ * Issue #6798 (slice A3, D5) — the nightly-research cadence: NIGHTLY (daily).
+ *
+ * Issue #7420 — derived alias of the config value
+ * (`config/system-schedules.json`, nightly-research entry), kept so
+ * existing imports keep compiling. The config is the source of
+ * truth; the 86400 fallback only covers a config read failure, and
+ * the #7420 pin test asserts the two agree.
+ */
+export const NIGHTLY_RESEARCH_INTERVAL_SECONDS =
+  getSystemSchedules().find((entry) => entry.id === NIGHTLY_RESEARCH_RECORD_ID)
+    ?.intervalSeconds ?? 86400;
 
 /**
  * Issue #6798 (slice A3, D5) — one-time reconciliation of the stale
@@ -1208,10 +1248,15 @@ export function reconcileNightlyResearchSchedule(
   if (record.callback !== "runResearchSchedule") return false;
   const definition = record.definition as { intervalSeconds?: unknown } | null | undefined;
   if (definition?.intervalSeconds !== DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS) return false;
+  // Issue #7420 — the corrected cadence comes from config, read
+  // live so a config change applies without a code change.
+  const nightlyInterval =
+    getSystemScheduleById(NIGHTLY_RESEARCH_RECORD_ID)?.intervalSeconds ??
+    NIGHTLY_RESEARCH_INTERVAL_SECONDS;
   record.state = "active";
   record.definition = {
     ...record.definition,
-    intervalSeconds: NIGHTLY_RESEARCH_INTERVAL_SECONDS,
+    intervalSeconds: nightlyInterval,
   };
   record.pausedAt = null;
   return true;
@@ -1231,6 +1276,8 @@ export interface ReconcileSystemSchedulesResult {
   skippedLedgerSweepNoUser: boolean;
   /** Issue #6798 — true when the legacy nightly-research seed was corrected (D5). */
   reconciledNightlyResearch: boolean;
+  /** Issue #7420 — ids whose live alarm was cancelled and whose row was tombstoned because the duty left config (removed entry or enabled:false). */
+  cancelledByConfig: string[];
 }
 
 /**
@@ -1280,6 +1327,10 @@ export async function reconcileSystemScheduleRecords(
     options?.intervalSeconds ?? DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
   );
   const specs = systemScheduleSeedSpecs(options?.userLogin ?? null);
+  // Issue #7420 — only enabled duties reconcile. A disabled entry
+  // is a removed duty: the enforcement pass below cancels its live
+  // alarm and tombstones its row.
+  const activeSpecs = specs.filter((spec) => spec.enabled);
   const result: ReconcileSystemSchedulesResult = {
     seeded: [],
     armed: [],
@@ -1287,6 +1338,7 @@ export async function reconcileSystemScheduleRecords(
     cancelledStaleAlarms: [],
     skippedLedgerSweepNoUser: false,
     reconciledNightlyResearch: false,
+    cancelledByConfig: [],
   };
   const alarms = await deps.alarms.list().catch(() => [] as ScheduleAlarmLike[]);
   const alarmByCallback = new Map<string, ScheduleAlarmLike[]>();
@@ -1299,27 +1351,48 @@ export async function reconcileSystemScheduleRecords(
     const payload = alarm.payload as { userLogin?: unknown } | null | undefined;
     return typeof payload?.userLogin === "string" ? payload.userLogin : null;
   };
-  for (const spec of specs) {
+  // Issue #7420 — a tombstone's cause decides whether the duty
+  // comes back. An operator's panel delete stands: the duty is
+  // never re-seeded while the tombstone stands. A config-removal
+  // tombstone resurrects when the entry returns to config (the
+  // #4351 reappear rule).
+  const tombstoneCause = (
+    record: UnifiedScheduleRecord,
+  ): "operator" | "config" | undefined => {
+    const definition = record.definition as { deletedBy?: unknown } | null | undefined;
+    return definition?.deletedBy === "config" ? "config" : "operator";
+  };
+  for (const spec of activeSpecs) {
     if (spec.id === STALE_LEDGER_SWEEP_RECORD_ID && !spec.payload) {
       result.skippedLedgerSweepNoUser = true;
       continue;
     }
     let existing = await deps.store.get(spec.id);
+    if (existing?.state === "deleted") {
+      if (tombstoneCause(existing) !== "config") continue;
+      existing = undefined;
+    }
     if (!existing) {
+      // Issue #7420 — the seed plants the config entry's state and
+      // cadence directly (nightly active/nightly, the other five
+      // paused/monthly). The floor is NOT applied here: nightly is
+      // the owner-ruled sub-floor exception (#6798 D5), and the
+      // floor's enforcement points are the live-alarm adoption
+      // check and the stale-alarm pass below, not the seed.
       const seeded: UnifiedScheduleRecord = {
         id: spec.id,
         kind: "internal",
-        state: "paused",
+        state: spec.state,
         callback: spec.callback,
         definition: {
           type: "interval",
-          intervalSeconds,
+          intervalSeconds: spec.intervalSeconds,
           callback: spec.callback,
           ...(spec.payload ? { payload: spec.payload } : {}),
         },
         provenance: systemProvenance(spec.origin, new Date(nowIso)),
         alarmId: null,
-        pausedAt: nowIso,
+        pausedAt: spec.state === "paused" ? nowIso : null,
         createdAt: nowIso,
         updatedAt: nowIso,
       };
@@ -1329,11 +1402,11 @@ export async function reconcileSystemScheduleRecords(
     }
     // Issue #6798 (D5) — one-time correction of the legacy
     // nightly-research seed (paused/monthly → active/nightly).
-    // Runs for a freshly seeded row AND a pre-existing row: the
-    // seed branch above plants the generic paused/monthly shape,
-    // and this corrects the nightly row in the same pass instead
-    // of waiting for the next start. Any other shape is untouched
-    // (an operator pause at another interval stays paused).
+    // Only pre-existing rows need it now: the seed branch above
+    // plants the config state/cadence directly (nightly seeds
+    // active/nightly), so a fresh store never carries the stale
+    // shape. Any other shape is untouched (an operator pause at
+    // another interval stays paused).
     if (
       spec.id === NIGHTLY_RESEARCH_RECORD_ID &&
       reconcileNightlyResearchSchedule(existing)
@@ -1382,6 +1455,34 @@ export async function reconcileSystemScheduleRecords(
     await deps.store.save({ ...existing, alarmId: armed.id, updatedAt: nowIso });
     result.armed.push(spec.id);
   }
+  // Issue #7420 — config-authoritative enforcement: a duty that
+  // left config (removed entry or enabled:false) is gone. Its live
+  // alarm is cancelled and its row tombstoned (deletedBy "config"),
+  // so the duty stays removed — and so it comes back if the entry
+  // returns to config (the reappear rule above). An operator's
+  // panel delete is untouched here: that tombstone already stands.
+  const activeIds = new Set(activeSpecs.map((spec) => spec.id));
+  for (const id of SYSTEM_SCHEDULE_RECORD_IDS) {
+    if (activeIds.has(id)) continue;
+    const row = await deps.store.get(id);
+    if (!row || row.state === "deleted") continue;
+    const alarmId = row.alarmId;
+    if (alarmId) {
+      try {
+        await deps.alarms.cancel(alarmId);
+      } catch {
+        // Best-effort: the next onStart retries.
+      }
+    }
+    await deps.store.save({
+      ...row,
+      state: "deleted",
+      alarmId: null,
+      definition: { ...row.definition, deletedBy: "config" },
+      updatedAt: nowIso,
+    });
+    result.cancelledByConfig.push(id);
+  }
   // Cancel stale sub-floor arms for the six callbacks: the
   // pre-consolidation interval arms (6h/15m). An alarm a stored
   // active record claims is a live schedule, never a stale arm.
@@ -1389,7 +1490,7 @@ export async function reconcileSystemScheduleRecords(
   for (const record of await deps.store.list()) {
     if (record.state === "active" && record.alarmId) claimedAlarmIds.add(record.alarmId);
   }
-  for (const spec of specs) {
+  for (const spec of activeSpecs) {
     for (const alarm of alarmByCallback.get(spec.callback) ?? []) {
       if (typeof alarm.intervalSeconds !== "number") continue;
       if (alarm.intervalSeconds >= intervalSeconds) continue;
@@ -2642,9 +2743,12 @@ export async function deleteUnifiedSchedule(
   deps: UnifiedManagementDeps,
   id: string,
 ): Promise<DeleteUnifiedScheduleResult> {
-  // Issue #6503 — the six system duties are stored records now, so
-  // delete removes them like any stored row (no derived refusal);
-  // a deleted system row is re-seeded paused by the next reconcile.
+  // Issue #7420 — a system duty's panel delete sticks: the row is
+  // tombstoned (deletedBy "operator") instead of removed, and the
+  // reconcile never re-seeds a tombstone. The record's alarm was
+  // already cancelled above. A duty removed from config instead
+  // gets a deletedBy "config" tombstone from the reconcile, which
+  // resurrects if the entry returns to config.
   const record = await deps.store.get(id);
   if (record) {
     // Issue #5891 — a goal deletes through the goals surface, and
@@ -2675,6 +2779,57 @@ export async function deleteUnifiedSchedule(
       updatedAt: nowIso,
     });
     return { ok: true, cancelled: true };
+  }
+  // Issue #7420 — a system duty's panel delete writes a tombstone
+  // instead of removing the row, so the reconcile never re-seeds
+  // it. The list hides "deleted" rows (the #4351 precedent), so
+  // the duty disappears from the panel and stays gone.
+  if (record && SYSTEM_SCHEDULE_RECORD_IDS.has(record.id)) {
+    const nowIso = new Date().toISOString();
+    await deps.store.save({
+      ...record,
+      state: "deleted",
+      alarmId: null,
+      definition: { ...record.definition, deletedBy: "operator" },
+      updatedAt: nowIso,
+    });
+    return { ok: true, cancelled: true };
+  }
+  // Issue #7420 — the strategy-scan baseline's record id is its
+  // SDK alarm id (the #3123 precedent), so a tombstone under that
+  // id cannot be found by the next arming pass. Deleting a baseline
+  // row instead writes a suppression marker under a stable id;
+  // ensureStrategyScanSchedule checks it before arming. Re-arming
+  // a panel-deleted baseline is a follow-up affordance (see the
+  // #7420 PR body).
+  if (record) {
+    const provenance = record.provenance as { reason?: unknown } | null | undefined;
+    if (provenance?.reason === STRATEGY_SCAN_BASELINE_ORIGIN) {
+      const payload = record.definition.payload as { userLogin?: unknown } | null | undefined;
+      const userLogin = typeof payload?.userLogin === "string" ? payload.userLogin : null;
+      if (userLogin) {
+        const nowIso = new Date().toISOString();
+        await deps.store.save({
+          id: strategyScanBaselineSuppressionId(userLogin),
+          kind: "internal",
+          state: "deleted",
+          callback: "autonomousOptionsAnalysis",
+          definition: {
+            type: "interval",
+            intervalSeconds: DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS,
+            callback: "autonomousOptionsAnalysis",
+            payload: { userLogin },
+            suppressedBaseline: true,
+            deletedBy: "operator",
+          },
+          provenance: systemProvenance(STRATEGY_SCAN_BASELINE_ORIGIN, new Date(nowIso)),
+          alarmId: null,
+          pausedAt: null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      }
+    }
   }
   let recordRemoved = false;
   if (record) recordRemoved = await deps.store.remove(id);
