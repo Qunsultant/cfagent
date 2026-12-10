@@ -524,41 +524,47 @@ describe("DML catalogue retry census pin (#4930)", () => {
     );
   }
 
-  it("the catalogue holds 72 entries: 62 executed, 10 fragments", () => {
+  it("the catalogue holds 100 entries: 90 executed, 10 fragments", () => {
     // #6699 adds the conditional quota charge (upsert, executed):
     // 67 → 68 entries, 57 → 58 executed.
     // #7252 adds the marketplace seed insert (INSERT OR IGNORE,
     // upsert, executed) on the four marketplace tables:
     // 68 → 72 entries, 58 → 62 executed.
-    expect(DML_CATALOGUE_ENTRIES).toHaveLength(72);
+    // #7505 adds 28 mas_async_jobs ledger statements (executed,
+    // build form): 72 to 100 entries, 62 to 90 executed.
+    expect(DML_CATALOGUE_ENTRIES).toHaveLength(100);
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const fragments = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "fragment",
     );
-    expect(executed).toHaveLength(62);
+    expect(executed).toHaveLength(90);
     expect(fragments).toHaveLength(10);
   });
 
-  it("executed entries split read 26 / upsert 9 / insert 11 / update 10 / delete 6", () => {
+  it("executed entries split read 40 / upsert 9 / insert 13 / update 18 / delete 10", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const byOp = (op: string) =>
       executed.filter((e) => e.operation === op).length;
-    expect(byOp("read")).toBe(26);
+    // #7505: 14 mas_async_jobs reads, read 26 to 40.
+    expect(byOp("read")).toBe(40);
     // #6699: the quota charge is an upsert (INSERT OR IGNORE on the
     // run PK): upsert 4 → 5.
     // #7252: the four marketplace seed inserts are upserts (INSERT
     // OR IGNORE on the id PK): upsert 5 → 9.
     expect(byOp("upsert")).toBe(9);
-    expect(byOp("insert")).toBe(11);
-    expect(byOp("update")).toBe(10);
-    expect(byOp("delete")).toBe(6);
+    // #7505: insert_queued + insert_terminal, insert 11 to 13.
+    expect(byOp("insert")).toBe(13);
+    // #7505: 8 guarded transitions, update 10 to 18.
+    expect(byOp("update")).toBe(18);
+    // #7505: 4 prunes/deletes, delete 6 to 10.
+    expect(byOp("delete")).toBe(10);
   });
 
-  it("45 executed entries are fully retryable; 17 are did-not-run-only", () => {
+  it("59 executed entries are fully retryable; 31 are did-not-run-only", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
@@ -568,8 +574,10 @@ describe("DML catalogue retry census pin (#4930)", () => {
     // (INSERT OR IGNORE on the run PK): 40 → 41.
     // #7252: the four marketplace seed inserts are fully retryable
     // by kind (INSERT OR IGNORE on the id PK): 41 → 45.
-    expect(fully).toHaveLength(45);
-    expect(didNotRunOnly).toHaveLength(17);
+    // #7505: 14 reads fully retryable by kind, 45 to 59; 2 inserts
+    // + 8 unflagged updates did-not-run-only, 17 to 31.
+    expect(fully).toHaveLength(59);
+    expect(didNotRunOnly).toHaveLength(31);
     // The did-not-run-only set is exactly the plain inserts plus the
     // non-idempotent updates (batch transition + counter increments).
     expect(
@@ -587,12 +595,22 @@ describe("DML catalogue retry census pin (#4930)", () => {
         "insert:dml.d1.mas_feed_datasets.insert",
         "insert:dml.d1.mas_index_lists.insert",
         "insert:dml.d1.resource_sql_ops.insert",
+        "insert:dml.d1.mas_async_jobs.insert_queued",
+        "insert:dml.d1.mas_async_jobs.insert_terminal",
         "update:dml.d1.agent_ads.increment_all_impressions",
         "update:dml.d1.agent_ads.increment_counter",
         "update:dml.d1.agent_categories.increment_counter",
         "update:dml.d1.agent_external_ads.increment_counter",
         "update:dml.d1.agent_proposals.transition",
         "update:dml.d1.agent_referrals.increment_counter",
+        "update:dml.d1.mas_async_jobs.claim",
+        "update:dml.d1.mas_async_jobs.complete",
+        "update:dml.d1.mas_async_jobs.fail_queued",
+        "update:dml.d1.mas_async_jobs.fail_running",
+        "update:dml.d1.mas_async_jobs.heartbeat",
+        "update:dml.d1.mas_async_jobs.mark_stuck_alerted",
+        "update:dml.d1.mas_async_jobs.reap_stale_running",
+        "update:dml.d1.mas_async_jobs.set_attempts_json",
       ].sort(),
     );
   });
