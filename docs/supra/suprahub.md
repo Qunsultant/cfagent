@@ -12,7 +12,7 @@ hierarchy §1 and layer matrix §2.1). SupraHub itself is not a capability.
 - **Platform list and naming** from the user (recorded in `~/MEMORY.md`, 2026-12-02).
 - **Repo layout** in §4 read from main the same day (GitHub contents API for `/` and `/src`, `wrangler.jsonc`).
 - **Revision 2026-12-02:** no-dash naming rule applied to every identifier (directories, workers, bindings, routes); cloud-agnostic and technology-agnostic principle added (cloud-native, API-native, MCP-native, AI-native; composition over portable contracts — HTTP API, MCP, events — resolved through SupraReg; Cloudflare service bindings are a same-cloud optimization only, never the contract); `src/supra/` restructured to hold all 29 ownable capability implementations plus the SupraWay pattern catalogue (previously the five substrate capabilities only); new §6 Metrics (capabilities to hubs and hubs to capabilities, both directions), expanded §5 composition entry (thin router over portable contracts, client shell, orchestrator pattern), new §7 Planes (decided 2026-12-02: five planes, observability in the control plane), new §8 Considerations, new §9 World-class platforms (from the 2026-12-02 research report). **Addition 2026-12-02:** new §10 Requirements (13 requirements, REQ-1…REQ-13, synthesized from §9 only) and new §11 SupraWay catalogue (16 ways, SW-1…SW-16 — 11 per requirement area plus 5 per substrate capability, drafted 2026-12-02), with the REQ↔SW mapping in both directions. **SupraWay reclassified in this revision:** it is the pattern catalogue, not an ownable capability — removed from the ownership table, §3A/§3B, and the assigned count. **Ownership decisions ruled 2026-12-02:** SupraSim → InvHub (simulation is part of the investment strategy lifecycle; SecHub's SupraAud keeps the verdict), SupraRec → WisHub (the ledger contract follows the data store, not the engine), SupraBox → InvHub (the sandbox's main use is evaluation in the investment pipeline; SupraBox is sandboxing, not research), SupraWay catalogue stewarded by OrgHub (operating-model design steward, not a capability owner). **29 of 29 ownable capabilities assigned; zero unassigned.** (SupraDoc,
-TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibility, customization, enhancement, and plug-ins — the four terms defined distinctly with their mechanisms, plus the what-else-to-consider list; whether plug-ins are first party only or open to partners is left open (Open questions 3), as is plug-in ownership (Open questions 4). **Revision 2026-12-02:** SupraBox → InvHub (decided; ownership re-derived everywhere — TekHub 8, InvHub 4); observability now includes performance profiling (Pyroscope from Grafana as the example); public route shape decided — one subdomain per hub; five named SupraWays drafted, one per substrate capability (SW-12…SW-16); SupraHub's own Clean Core grading defined (levels A–D, §10). **Addition 2026-12-02:** new §13 Personas — CX/UX/DX classification per hub (a hub can serve more than one persona; ExpHub as the shell serves all three) plus six additional personas (end customers, tenant administrators, auditors and regulators, AI agents, support and customer success, service accounts and integrations). **Addition 2026-12-02:** new §14 Further considerations — a platform of platforms, especially an agentic one (14 considerations; 1 covered, 8 partially covered, 5 open). **Addition 2026-12-02:** new §15 System quality attributes — portability, interoperability, extensibility as first-class (§15.1); the common subsets recorded verbatim (RASUI, FURPS, Agility, RASR, ACID, RAMS, Dependability) with SupraHub landings (§15.2); 36 further attributes grounded one line each (§15.3); source https://en.wikipedia.org/wiki/List_of_system_quality_attributes. **Addition 2026-12-02:** new §15.4 Alignment with ISO/IEC 9126 and the non-functional requirement taxonomy — 6 characteristics + 27 sub-characteristics mapped (15 full, 10 partial, 2 gaps: maturity, attractiveness); 25010 succession noted (9126 replaced by ISO/IEC 25010:2011); NFR execution/evolution split, four common classifications, and the measurement rule mapped; sources https://en.wikipedia.org/wiki/ISO/IEC_9126 and https://en.wikipedia.org/wiki/Non-functional_requirement. **Addition 2026-12-02:** new §16 Self-service — platform engineering and the agentic equivalent (§16.1 maps the discipline to SupraHub: the IDP is SupraHub itself with TekHub as the platform team, SupraReg/SupraExp/SupraVia as the self-service surface, SupraSet/SupraFlo/SupraSec as the machinery, and the named SupraWays as the golden paths; §16.2 defines the agentic equivalent — an agent that discovers in SupraReg, is decided by SupraSec policy, carries a scoped SupraWho context, runs in SupraBox where untrusted, and delivers through SupraPub, with humans approving only the exceptions); source https://en.wikipedia.org/wiki/Platform_engineering. **Addition 2026-12-02:** new §17 Agentic goals and skills — S.M.A.R.T. agentic goals (§17.1, five letters each grounded in SupraHub, validated at registration and judged at completion) and skills used by PortThink agents (§17.2; "PortThink agent" is PROPOSED terminology, flagged for confirmation — the doc does not name PortThinkWorkflow anywhere else; skills are versioned artifacts recorded in SupraRec as provenance, distinct from SupraSyn tools; RSIHub stewards the skill catalogue, grounded in platforms.md §3 and §3A). **Addition 2026-12-02:** seven Mermaid diagrams (GitHub renders Mermaid natively): (1) hub ↔ capability ownership in §3; (2) multi-worker composition in §5 after §5.1; (3) a run's journey in §5 after §5.3; (4) the five planes in §7; (5) how a customer product is composed at the end of §5; (6) agent self-service in §16 after §16.2; (7) the agentic goal loop in §17 after §17.1. **Revision 2026-12-02:** directory change deferred — §4 states explicitly that the target structure is the target for the hub-by-hub migration, not the current state (no directory change now; build the capabilities, remove redundancies/duplications, build one of everything, make it work; platforming decisions later); Open question 2 records the hub-by-hub ruling with "which hub first" still open. **Addition 2026-12-04:** new §2.2 (four platform-wide shared capabilities beyond the five substrate capabilities: SupraPub, SupraPay, SupraVia, SupraSku — consumed through ports), new §3C (capability groups by function), new §4 Principle 6 (module resolution: one barrel per capability, one alias map, one registry in SupraReg, enforced by lint); five proposed SupraWays in supraway.md (Isolate, Consume, Compose, Unify, Reside — unnumbered; SW-19+ numbering is a follow-up decision). Granularity ruled logical (user, 2026-12-04): a platform/capability is one logical unit that may deploy across one or many physical workers; "one Worker per hub" is the physical deployment shape, not a logical constraint.
+TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibility, customization, enhancement, and plug-ins — the four terms defined distinctly with their mechanisms, plus the what-else-to-consider list; whether plug-ins are first party only or open to partners is left open (Open questions 3), as is plug-in ownership (Open questions 4). **Revision 2026-12-02:** SupraBox → InvHub (decided; ownership re-derived everywhere — TekHub 8, InvHub 4); observability now includes performance profiling (Pyroscope from Grafana as the example); public route shape decided — one subdomain per hub; five named SupraWays drafted, one per substrate capability (SW-12…SW-16); SupraHub's own Clean Core grading defined (levels A–D, §10). **Addition 2026-12-02:** new §13 Personas — CX/UX/DX classification per hub (a hub can serve more than one persona; ExpHub as the shell serves all three) plus six additional personas (end customers, tenant administrators, auditors and regulators, AI agents, support and customer success, service accounts and integrations). **Addition 2026-12-02:** new §14 Further considerations — a platform of platforms, especially an agentic one (14 considerations; 1 covered, 8 partially covered, 5 open). **Addition 2026-12-02:** new §15 System quality attributes — portability, interoperability, extensibility as first-class (§15.1); the common subsets recorded verbatim (RASUI, FURPS, Agility, RASR, ACID, RAMS, Dependability) with SupraHub landings (§15.2); 36 further attributes grounded one line each (§15.3); source https://en.wikipedia.org/wiki/List_of_system_quality_attributes. **Addition 2026-12-02:** new §15.4 Alignment with ISO/IEC 9126 and the non-functional requirement taxonomy — 6 characteristics + 27 sub-characteristics mapped (15 full, 10 partial, 2 gaps: maturity, attractiveness); 25010 succession noted (9126 replaced by ISO/IEC 25010:2011); NFR execution/evolution split, four common classifications, and the measurement rule mapped; sources https://en.wikipedia.org/wiki/ISO/IEC_9126 and https://en.wikipedia.org/wiki/Non-functional_requirement. **Addition 2026-12-02:** new §16 Self-service — platform engineering and the agentic equivalent (§16.1 maps the discipline to SupraHub: the IDP is SupraHub itself with TekHub as the platform team, SupraReg/SupraExp/SupraVia as the self-service surface, SupraSet/SupraFlo/SupraSec as the machinery, and the named SupraWays as the golden paths; §16.2 defines the agentic equivalent — an agent that discovers in SupraReg, is decided by SupraSec policy, carries a scoped SupraWho context, runs in SupraBox where untrusted, and delivers through SupraPub, with humans approving only the exceptions); source https://en.wikipedia.org/wiki/Platform_engineering. **Addition 2026-12-02:** new §17 Agentic goals and skills — S.M.A.R.T. agentic goals (§17.1, five letters each grounded in SupraHub, validated at registration and judged at completion) and skills used by PortThink agents (§17.2; "PortThink agent" is PROPOSED terminology, flagged for confirmation — the doc does not name PortThinkWorkflow anywhere else; skills are versioned artifacts recorded in SupraRec as provenance, distinct from SupraSyn tools; RSIHub stewards the skill catalogue, grounded in platforms.md §3 and §3A). **Addition 2026-12-02:** seven Mermaid diagrams (GitHub renders Mermaid natively): (1) hub ↔ capability ownership in §3; (2) multi-worker composition in §5 after §5.1; (3) a run's journey in §5 after §5.3; (4) the five planes in §7; (5) how a customer product is composed at the end of §5; (6) agent self-service in §16 after §16.2; (7) the agentic goal loop in §17 after §17.1. **Revision 2026-12-02:** directory change deferred — §4 states explicitly that the target structure is the target for the hub-by-hub migration, not the current state (no directory change now; build the capabilities, remove redundancies/duplications, build one of everything, make it work; platforming decisions later); Open question 2 records the hub-by-hub ruling with "which hub first" still open. **Addition 2026-12-04:** new §2.2 (four platform-wide shared capabilities beyond the five substrate capabilities: SupraPub, SupraPay, SupraVia, SupraSku — consumed through ports), new §3C (capability groups by function), new §4 Principle 6 (module resolution: one barrel per capability, one alias map, one registry in SupraReg, enforced by lint); five SupraWays in supraway.md (Isolate, Consume, Compose, Unify, Reside — unnumbered; SW-19+ numbering is a follow-up decision). Granularity ruled logical (user, 2026-12-04): a platform/capability is one logical unit that may deploy across one or many physical workers; "one Worker per hub" is the physical deployment shape, not a logical constraint.
 
 ## Naming convention
 
@@ -828,7 +828,7 @@ Source: Zero Trust per NIST SP 800-207 (§9.2); §9.3 item 6; §9.4 principle 3.
 
 ## 11. SupraWay catalogue
 
-**54 named operating patterns (SW-1…SW-54):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, proposed 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266), and one one-way building way (SW-50, added 2026-12-06 by #7266; PROPOSED — its mechanism, the register, is not on main yet), and three off-DO ratification ways (SW-51…SW-53, #7378): the deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53), and one coded-failure way (SW-54, #7402). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot, and a way whose mechanism is not yet on main keeps its PROPOSED marker until it lands. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
+**54 named operating patterns (SW-1…SW-54):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, added 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266), and one one-way building way (SW-50, added 2026-12-06 by #7266; its mechanism, the register, is not on main yet), and three off-DO ratification ways (SW-51…SW-53, #7378): the deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53), and one coded-failure way (SW-54, #7402). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
 
 ### SW-1 — the metadata way
 
@@ -1045,7 +1045,7 @@ Owned by: TekHub.
 ### SW-21 — the failed-load-is-never-an-empty-state way
 
 A failed load shows error + Retry, never an empty-state text. The user can
-tell "nothing ran" from "the load failed". PROPOSED — the error notice +
+tell "nothing ran" from "the load failed". The error notice +
 Refresh exist in `JobsPanel.tsx`; suppressing the empty state on failed load
 does not. Added 2026-12-06 by #7266; the name is a draft for the user to
 correct.
@@ -1114,7 +1114,7 @@ Owned by: ExpHub (SupraExp), TekHub (SupraFlo, SupraWho).
 
 Fully autonomous: the agent runs the loop 24/7, decides within its mandate
 and budget; humans approve only the exceptions — money movement, order
-placement, anything irreversible. PROPOSED — no named, resumable autonomous
+placement, anything irreversible. No named, resumable autonomous
 loop entity on main: no mandate/budget record, no 24/7 loop runner. Added
 2026-12-06 by #7266; the name is a draft for the user to correct.
 
@@ -1128,7 +1128,7 @@ Owned by: TekHub (SupraFlo), GRCHub (SupraPre), ExpHub (SupraExp).
 
 The loop is a named, resumable entity, not a one-shot run: state
 running/paused/resumed, sessions, universe, strategy set in D1. "Resume the
-loop" continues from recorded state, never restarts. PROPOSED — no loop
+loop" continues from recorded state, never restarts. No loop
 entity exists on main. Added 2026-12-06 by #7266; the name is a draft for
 the user to correct.
 
@@ -1142,7 +1142,7 @@ Owned by: WisHub (SupraRec), TekHub (SupraFlo).
 
 Copilot and Autopilot are modes of the SAME loop, not two systems; mode is
 configuration in SupraSet, switchable without changing logic or data.
-PROPOSED — depends on the loop way. Added 2026-12-06 by #7266; the name
+Depends on the loop way. Added 2026-12-06 by #7266; the name
 is a draft for the user to correct.
 
 Implements: REQ-1, REQ-2.
@@ -1156,7 +1156,7 @@ Owned by: TekHub.
 The loop improves over agentic loops: outcomes recorded in SupraRec, judged
 by SupraAud, evaluated by SupraSim; learning feeds back into strategy;
 improvement is measured, not assumed; the loop never rewrites its own
-evaluation criteria. PROPOSED — no mechanism feeds judged outcomes back into
+evaluation criteria. No mechanism feeds judged outcomes back into
 a loop's strategy yet. Added 2026-12-06 by #7266; the name is a draft for
 the user to correct.
 
@@ -1208,7 +1208,7 @@ Owned by: TekHub (SupraFlo), WisHub (SupraRec).
 ### SW-33 — the sync-await way
 
 A manual door can await a workflow run synchronously and return its result,
-as well as fire-and-forget for scheduled doors. PROPOSED — the pattern exists
+as well as fire-and-forget for scheduled doors. The pattern exists
 for discrete jobs; no sync-await exists for JobPipelineWorkflow pipeline
 runs. Added 2026-12-06 by #7266; the name is a draft for the user to
 correct.
@@ -1366,7 +1366,7 @@ Owned by: TekHub.
 A capability is one logical unit — it works as a single logical unit, but may
 be physically deployed across one or many workers. It scales, deploys, and
 fails independently as a unit. Granularity is logical (user, 2026-12-04).
-PROPOSED. Added 2026-12-06 by #7266; the name is a draft for the user to
+Added 2026-12-06 by #7266; the name is a draft for the user to
 correct.
 
 Implements: REQ-1, REQ-10.
@@ -1380,7 +1380,7 @@ Owned by: TekHub.
 Platforms consume each other only through defined ports, never direct
 imports: one barrel per capability, one alias map, one registry. Forbidden:
 deep relative imports, importing another capability's internals, hardcoded
-paths in routes or config. Enforced by lint. PROPOSED. Added 2026-12-06 by
+paths in routes or config. Enforced by lint. Added 2026-12-06 by
 #7266; the name is a draft for the user to correct.
 
 Implements: REQ-5, REQ-9.
@@ -1393,7 +1393,7 @@ Owned by: TekHub.
 
 Workflow-of-workflows on SupraFlo: one engine, one scheduler, one ledger; no
 parallel orchestrators. Generalizes the landed one-workflow way (screener) to
-every job family. PROPOSED. Added 2026-12-06 by #7266; the name is a
+every job family. Added 2026-12-06 by #7266; the name is a
 draft for the user to correct.
 
 Implements: REQ-1, REQ-9.
@@ -1406,7 +1406,7 @@ Owned by: TekHub.
 
 One ledger, one registry, one config via SupraRec / SupraReg / SupraSet: one
 source of truth across all platforms. A second ledger, registry, or config
-path is drift. PROPOSED. Added 2026-12-06 by #7266; the name is a draft
+path is drift. Added 2026-12-06 by #7266; the name is a draft
 for the user to correct.
 
 Implements: REQ-1, REQ-2, REQ-3.
@@ -1419,7 +1419,7 @@ Owned by: WisHub (SupraRec), TekHub (SupraReg, SupraSet).
 
 R2 workflow residency by default: deterministic work, no DOs. Sharpens the
 landed residency ways with the no-DO rule — nothing executes in a DO except
-agent code. PROPOSED. Added 2026-12-06 by #7266; the name is a draft for
+agent code. Added 2026-12-06 by #7266; the name is a draft for
 the user to correct.
 
 Implements: REQ-10, REQ-11.
@@ -1438,7 +1438,7 @@ Combines: SupraExp, SupraSec, SupraReg.Owned by: ExpHub (SupraExp), SecHub (Supr
 
 ### SW-50 — the one-way building way
 
-Skills-based agentic SDLC for building modular, reliable, scalable, secure, and reusable systems with consistency and uniformity — Agentic DevOps, One-Way Building: the one way of building the system, enforced. One canonical implementation per slot, from issue to merged gitops §15, enforced by a failing build: the register (`tests/one_way_register.json`) names the one implementation per slot, the census test fails the build on a duplicate, and the gitops §15 completion report records the entry. PROPOSED — the definition is written (supraway.md §2); the mechanism (the register, S2, and the workflow wiring, S3) is not on main yet. The way lands when S2/S3 land. Added 2026-12-06 by #7266; the name is confirmed by the user.
+Skills-based agentic SDLC for building modular, reliable, scalable, secure, and reusable systems with consistency and uniformity — Agentic DevOps, One-Way Building: the one way of building the system, enforced. One canonical implementation per slot, from issue to merged gitops §15, enforced by a failing build: the register (`tests/one_way_register.json`) names the one implementation per slot, the census test fails the build on a duplicate, and the gitops §15 completion report records the entry. The definition is written (supraway.md §2); the mechanism (the register, S2, and the workflow wiring, S3) is not on main yet. The mechanism lands when S2/S3 land. Added 2026-12-06 by #7266; the name is confirmed by the user.
 
 Implements: REQ-1, REQ-9, REQ-12 (decided by Ceos 2026-12-07).
 
@@ -1448,7 +1448,7 @@ Owned by: OrgHub.
 
 ### SW-51 — the deterministic way
 
-D1 is authoritative for deterministic work; no DO-to-D1 migration or backfill, ever. Deterministic logic runs on Workers; deterministic data lives in D1; all sync and async deterministic work runs on SupraFlo R2 — sync and async are delivery modes over the one dispatch, never separate residencies. A write that cannot land in D1 refuses by name or queues to SupraQue for retry/DLQ; no DO fallback. D1 data is ACID through D1 transactions, batch writes, and versioned conditional writes. PROPOSED. Added 2026-12-08 by #7378; defined by ADR 0044.
+D1 is authoritative for deterministic work; no DO-to-D1 migration or backfill, ever. Deterministic logic runs on Workers; deterministic data lives in D1; all sync and async deterministic work runs on SupraFlo R2 — sync and async are delivery modes over the one dispatch, never separate residencies. A write that cannot land in D1 refuses by name or queues to SupraQue for retry/DLQ; no DO fallback. D1 data is ACID through D1 transactions, batch writes, and versioned conditional writes. Added 2026-12-08 by #7378; defined by ADR 0044.
 
 Implements: REQ-1, REQ-10, REQ-11.
 
@@ -1458,7 +1458,7 @@ Owned by: TekHub.
 
 ### SW-52 — the metered way
 
-Metering is a real gate: pay-per-use and/or subscription coverage is checked in D1 before the work is served, and no payment or subscription means no usage. The D1 usage-events write must succeed before the work is served; a failed meter write refuses the operation or queues for retry/DLQ, never logs and continues, never falls through to a DO-only write. PROPOSED. Added 2026-12-08 by #7378; defined by ADR 0045.
+Metering is a real gate: pay-per-use and/or subscription coverage is checked in D1 before the work is served, and no payment or subscription means no usage. The D1 usage-events write must succeed before the work is served; a failed meter write refuses the operation or queues for retry/DLQ, never logs and continues, never falls through to a DO-only write. Added 2026-12-08 by #7378; defined by ADR 0045.
 
 Implements: REQ-6, REQ-8.
 
@@ -1468,7 +1468,7 @@ Owned by: FinHub (SupraPay, SupraSub), WisHub (SupraRec).
 
 ### SW-53 — the agentic way
 
-Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent concerns, using channels and tools. It owns no API, service, or MCP; those run on Workers and are reused, never hosted in DOs. All business/domain logic and data is non-DO. PROPOSED. Added 2026-12-08 by #7378; defined by ADR 0044.
+Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent concerns, using channels and tools. It owns no API, service, or MCP; those run on Workers and are reused, never hosted in DOs. All business/domain logic and data is non-DO. Added 2026-12-08 by #7378; defined by ADR 0044.
 
 Implements: REQ-9, REQ-10.
 
@@ -1478,7 +1478,7 @@ Owned by: RSIHub (agent), TekHub (SupraFlo, SupraVia).
 
 ### SW-54 — the coded-failure way
 
-Every failure in the platform is a coded outcome from the one catalog, never a raw string, never a silent log. A failure names its code, its surface, and its remedy. The business message goes to the user, the technical detail goes to the log, and the raw upstream body reaches neither. A failed write that matters refuses by name or queues to SupraQue for retry/DLQ, never logs and continues. A genuine empty is explicit and distinguishable from a failure, and no surface renders another broker's failure under its own name. Every client fetch of a broker read goes through the one routing rule, which serves the tenant's selected broker only. PROPOSED. Added 2026-12-08 by #7402; defined by #7402.
+Every failure in the platform is a coded outcome from the one catalog, never a raw string, never a silent log. A failure names its code, its surface, and its remedy. The business message goes to the user, the technical detail goes to the log, and the raw upstream body reaches neither. A failed write that matters refuses by name or queues to SupraQue for retry/DLQ, never logs and continues. A genuine empty is explicit and distinguishable from a failure, and no surface renders another broker's failure under its own name. Every client fetch of a broker read goes through the one routing rule, which serves the tenant's selected broker only. Added 2026-12-08 by #7402; defined by #7402.
 
 Implements: REQ-8, REQ-5, REQ-4.
 
