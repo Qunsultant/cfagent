@@ -10,7 +10,7 @@
  *    `action`, `meta`, and `success`. A failed profile resolution comes
  *    back as `{ error: "..." }` with success:false at HTTP 200, so the
  *    error FIELD — not just the status — decides failure.
- *  - /api/etrade/options/profiles[/:id] is the #28 CRUD surface: list
+ *  - the #28 CRUD surface (profiles, list or by id): list
  *    returns `{ count, profiles }`; create/update return the stored
  *    profile directly; validation and duplicate-name failures are
  *    400 `{ error: "..." }` whose message is surfaced verbatim.
@@ -37,10 +37,10 @@
  * Issue #7402 (S3): the scan-history routes go through the one broker
  * routing rule (`scansEndpoint` / `scanRunEndpoint` /
  * `scanDiffEndpoint`) — the selector decides the path from the tenant's
- * selected broker. The saved
- * strategy profiles stay on their legacy path in this slice: their
- * store is DO SQLite only, with no D1 home yet, so no neutral route
- * exists to point at.
+ * selected broker. The saved strategy profiles join them: the list and
+ * get reads go through `profilesEndpoint` / `profileEndpoint`; the
+ * writes (create/update/delete) stay on the legacy path — the neutral
+ * alias is GET-only, so there is no neutral write route to point at.
  *
  * Type-only imports from the server modules keep the shapes
  * single-sourced (the portfolioRiskApi pattern). All HTTP goes through
@@ -65,7 +65,7 @@ export class ScannerUnavailableError extends Error {
 }
 
 import { apiFetch } from "./apiFetch";
-import { scanDiffEndpoint, scanRunEndpoint, scansEndpoint } from "./brokerEndpoints";
+import { LEGACY_PROFILES_ENDPOINT, profileEndpoint, profilesEndpoint, scanDiffEndpoint, scanRunEndpoint, scansEndpoint } from "./brokerEndpoints";
 import type {
   OpportunityScanResult,
   ScanMode,
@@ -168,13 +168,18 @@ export async function runOpportunityScan(
 
 // Saved strategy profiles (issue #28 CRUD) ------------------------------
 
-const PROFILES_PATH = "/api/etrade/options/profiles";
+/** Issue #7402 (S3): the legacy path serves the writes only — the neutral
+ *  profiles alias is GET-only, so create/update/delete have no neutral
+ *  route to point at. The literal lives in brokerEndpoints.ts (the one
+ *  routing-rule home); this module uses the named const, never a copy.
+ */
+const PROFILES_PATH = LEGACY_PROFILES_ENDPOINT;
 
 export async function listProfiles(
   activeEnv: string,
   userLogin?: string,
 ): Promise<StrategyProfile[]> {
-  const resp = await apiFetch(PROFILES_PATH, { headers: headers(activeEnv, userLogin) });
+  const resp = await apiFetch(profilesEndpoint(), { headers: headers(activeEnv, userLogin) });
   const data = (await resp.json().catch(() => ({}))) as { profiles?: unknown; error?: string };
   if (!resp.ok) throw new Error(data.error || `Failed to list strategy profiles (${resp.status})`);
   return asArray<StrategyProfile>(data.profiles);
@@ -185,7 +190,7 @@ export async function getProfile(
   userLogin: string | undefined,
   id: string,
 ): Promise<StrategyProfile> {
-  const resp = await apiFetch(`${PROFILES_PATH}/${encodeURIComponent(id)}`, {
+  const resp = await apiFetch(profileEndpoint(id), {
     headers: headers(activeEnv, userLogin),
   });
   const data = (await resp.json().catch(() => ({}))) as StrategyProfile & { error?: string };

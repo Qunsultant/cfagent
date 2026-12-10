@@ -24,6 +24,7 @@
  */
 
 import { defaultRegistry } from "./strategies/catalog";
+import type { BrokerId } from "../brokerCatalog";
 import type { ExpectedIvDirection, OptionStrategyType, OptionThesis, StrategyRequest } from "./strategyEngine";
 import type { RiskProfile } from "./recommendationAgent";
 import type { FitGateParams, ScanMode } from "./opportunityScanner";
@@ -57,6 +58,13 @@ export interface StrategyProfile extends StrategyProfileSpec {
   version: number;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Issue #7402 (S3): the broker that owns this row's provenance. Stamped
+   * at write time from the tenant's selected broker; absent on rows that
+   * predate provenance (DO rows and the in-memory double), which read as
+   * the legacy broker.
+   */
+  broker?: BrokerId;
 }
 
 /** The compact provenance stamp carried on scan results (issue #27/#28). */

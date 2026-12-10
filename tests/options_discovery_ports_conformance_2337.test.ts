@@ -80,7 +80,7 @@ import {
   createD1DiscoveryRunDb,
   D1DiscoveryRunStore,
 } from "../src/data/d1DiscoveryRunAdapter";
-import type { StrategyProfileStore } from "../src/data/strategyProfilePorts";
+import type { StrategyProfileStore } from "@supra/res";
 import { SqlStrategyProfileStore } from "../src/data/doSqliteStrategyProfileAdapter";
 import { InMemoryStrategyProfileStore } from "../src/data/inMemoryStrategyProfileAdapter";
 import type {
@@ -984,7 +984,7 @@ describe("#2337 structural pins", () => {
       "src/data/discoverySetupPorts.ts",
       "src/data/discoveryAlertPorts.ts",
       "src/data/ivHistoryPorts.ts",
-      "src/data/strategyProfilePorts.ts",
+      "src/supra/suprares/ports/strategyProfilePorts.ts",
       "src/data/feedSnapshotPorts.ts",
       "src/data/pausedSchedulePorts.deprecated.ts",
     ]) {
@@ -1009,7 +1009,7 @@ describe("#2337 structural pins", () => {
       ["src/trading/options/discoverySetupStore.ts", "../../data/discoverySetupPorts"],
       ["src/trading/options/discoveryAlertStore.ts", "../../data/discoveryAlertPorts"],
       ["src/trading/options/ivHistoryStore.ts", "../../data/ivHistoryPorts"],
-      ["src/trading/options/strategyProfileStore.ts", "../../data/strategyProfilePorts"],
+      ["src/trading/options/strategyProfileStore.ts", "@supra/res"],
       ["src/services/feedSnapshotStore.ts", "../data/feedSnapshotPorts"],
       ["src/services/scheduleManagement.deprecated.ts", "../data/pausedSchedulePorts.deprecated"],
       ["src/enrichment/enrichmentStore.ts", "../data/doSqliteEnrichmentAdapter"],

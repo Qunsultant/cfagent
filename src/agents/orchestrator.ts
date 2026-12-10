@@ -3679,7 +3679,7 @@ export class OrchestratorAgent extends PortThink {
       orm: this.getOrm(),
       audit: (type, payload) => this.audit(type, "orchestrator", payload),
       scanRunStore: (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns,
-      profileStore: createOptionsDiscoveryPorts({ sql: this.ctx.storage.sql, storage: this.ctx.storage }).strategyProfiles,
+      profileStore: (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).strategyProfiles,
       schedulingPort: this.nlqSchedulingPort(),
       // Issue #3122 — NLQ schedule actions in the chat fallback route
       // through the agent schedule capability.

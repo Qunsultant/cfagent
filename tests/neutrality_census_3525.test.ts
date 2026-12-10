@@ -1203,13 +1203,6 @@ function measure(): Map<string, number> {
  * header's last recorded 1618/12913 (#7388 slice 2) is stale by 1 row /
  * 4 lines of un-noted drift since, the same class the #6528 note
  * records.) Totals move 1619/12917 -> 1622/12936.
- * Baseline update (#7146, 2026-12-10): the job-definition seed
- * migration names the feed jobs by their file-based ids, which ARE
- * the provider brands (yahoo/alpaca/etrade-nasdaq100-quotes and
- * their derivatives) — data-bearing identifiers and the FK parents
- * the seed exists to create, dispositioned INTEGRATION.
- * 4 new rows (0007_job_definition_seeds.sql etrade 10, alpaca 10,
- * yahoo 44, nasdaq 26). Totals move 1622/12936 -> 1626/13026.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1703,12 +1696,12 @@ const BASELINE: Array<[string, string, number]> = [
   // details, transaction details, watchlist create/save/delete) as
   // legacy/neutral pairs, so the etrade line count grows by the ten new
   // selector lines (one legacy literal + one broker check per leg).
-  // #7402 S3 INTEGRATION: S3 adds the three stored-options legs (IV
-  // history, discovery runs, scan runs) as legacy/neutral pairs, so
-  // the etrade line count grows by the six new selector lines (one
-  // legacy literal + one broker check per leg).
+  // #7402 S3 INTEGRATION: S3 adds the four stored-options legs (IV
+  // history, discovery runs, scan runs, saved strategy profiles) as
+  // legacy/neutral pairs, so the etrade line count grows by the eight
+  // new selector lines (one legacy literal + one broker check per leg).
   ["src/client/brokerEndpoints.ts", "alpaca", 4],
-  ["src/client/brokerEndpoints.ts", "etrade", 46],
+  ["src/client/brokerEndpoints.ts", "etrade", 48],
   ["src/client/brokerEnvironment.ts", "etrade", 10],
   ["src/client/brokerPortfolio.ts", "alpaca", 1],
   ["src/client/brokerPortfolio.ts", "etrade", 3],
@@ -1832,6 +1825,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/d1CredentialAdapter.ts", "interactive brokers / ibkr", 3],
   ["src/data/d1IvHistoryAdapter.ts", "etrade", 1],
   ["src/data/d1ProviderConfigAdapter.ts", "etrade", 6],
+  // #7402 S3 INTEGRATION: the D1 profile adapter's create defaults an
+  // unstamped row to the legacy broker — the provenance column's
+  // legacy-default discipline, not copy. Moved to the SupraRes
+  // capability home (capability-folder ruling 2026-12-10); same
+  // content, same count.
+  ["src/supra/suprares/adapters/d1StrategyProfileAdapter.ts", "etrade", 1],
   // #7221 INTEGRATION: the D1 trade adapter names the provider whose
   // trades it stores.
   ["src/data/d1TradeAdapter.ts", "etrade", 2],
@@ -1853,7 +1852,10 @@ const BASELINE: Array<[string, string, number]> = [
   // (`etrade:token:<env>:<login>`, `ibkr:token:<login>`) and
   // the broker column default name the brokers whose token
   // sets the table stores.
-  ["src/data/drizzleSchema.ts", "etrade", 8],
+  // #7402 S3 INTEGRATION: the profile broker column carries the
+  // legacy-broker default — the provenance column's
+  // legacy-default discipline, not copy (8 -> 9).
+  ["src/data/drizzleSchema.ts", "etrade", 9],
   ["src/data/drizzleSchema.ts", "interactive brokers / ibkr", 3],
   // #4431 INTEGRATION: the corrected "Absent row = alpaca" comments
   // name the code default DEFAULT_TENANT_PROVIDERS.
@@ -1889,6 +1891,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/quoteSourcePorts.ts", "yahoo", 2],
   ["src/data/scanRunPorts.ts", "alpaca", 2],
   ["src/data/scanRunPorts.ts", "etrade", 5],
+  // #7402 S3 INTEGRATION: the profile broker normalizer names the
+  // broker ids and the legacy default — the provenance values
+  // themselves, not copy. Moved to the SupraRes capability home
+  // (capability-folder ruling 2026-12-10); same content, same counts.
+  ["src/supra/suprares/ports/strategyProfilePorts.ts", "alpaca", 1],
+  ["src/supra/suprares/ports/strategyProfilePorts.ts", "etrade", 1],
   ["src/data/tokenFamilyKvImpl.ts", "etrade", 48],
   ["src/data/tokenPorts.ts", "etrade", 49],
   // #7221 INTEGRATION: the trade port definitions name the provider
@@ -2295,6 +2303,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/discoveryRunPorts.ts", "tastytrade", 1],
   ["src/data/ivHistoryPorts.ts", "tastytrade", 1],
   ["src/data/scanRunPorts.ts", "tastytrade", 1],
+  ["src/supra/suprares/ports/strategyProfilePorts.ts", "tastytrade", 1],
   ["src/services/tenantProviders.ts", "tastytrade", 2],
   ["src/trading/brokerCatalog.ts", "tastytrade", 11],
   ["src/trading/brokerPresentation.ts", "tastytrade", 7],
@@ -3446,16 +3455,10 @@ const BASELINE: Array<[string, string, number]> = [
   // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
   ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
   ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
-  // #7146 INTEGRATION: the job-definition seed migration names the
-  // feed jobs by their file-based ids, which ARE the provider
-  // brands (yahoo/alpaca/etrade-nasdaq100-quotes and their
-  // derivatives) — data-bearing identifiers, and the FK parents
-  // the seed exists to create. Neutralizing them would rename the
-  // jobs and break the seed's purpose.
-  ["src/data/migrations/0007_job_definition_seeds.sql", "etrade", 10],
-  ["src/data/migrations/0007_job_definition_seeds.sql", "alpaca", 10],
-  ["src/data/migrations/0007_job_definition_seeds.sql", "yahoo", 44],
-  ["src/data/migrations/0007_job_definition_seeds.sql", "nasdaq", 26],
+  // #7402 S3 INTEGRATION: migration 0005's broker column carries the
+  // legacy-broker default (`DEFAULT 'etrade'`) — the same
+  // externalized-DDL disposition as #7279; no new provider-brand usage.
+  ["src/data/migrations/0007_strategy_profiles_broker.sql", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

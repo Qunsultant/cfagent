@@ -46,6 +46,11 @@ import { InMemoryScanRunStore, type ScanSqlExecutor } from "../src/trading/optio
 import { parseOptionsStrategyIntent, runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
+import { MockD1Database } from "./mock-d1";
+import {
+  createD1StrategyProfileDb,
+  D1StrategyProfileStore,
+} from "@supra/res";
 import type { OptionStrategyType } from "../src/trading/options/strategyEngine";
 import type { Env, ETradeOptionChain, OptionScreenResult, ScreenedOptionContractItem } from "../src/types";
 
@@ -464,6 +469,20 @@ function memoryHarness(): StoreHarness {
   return { store, setNow: (iso: string) => { nowIso = iso; } };
 }
 
+// Issue #7402 (S3): the D1 home runs the same contract over the
+// node:sqlite stand-in (tests/mock-d1.ts), seeded through the store
+// API exactly as production writes it.
+function d1Harness(): StoreHarness {
+  const mock = new MockD1Database();
+  let seq = 0;
+  let nowIso = "2026-10-16T12:00:00.000Z";
+  const store = new D1StrategyProfileStore(createD1StrategyProfileDb(mock as never), {
+    idFactory: () => `p${++seq}`,
+    now: () => new Date(nowIso),
+  });
+  return { store, setNow: (iso: string) => { nowIso = iso; } };
+}
+
 /** The same contract, run against both stores. */
 async function expectProfileStoreContract(harness: StoreHarness): Promise<void> {
   const { store, setNow } = harness;
@@ -549,6 +568,29 @@ describe("strategy profile stores (issue #28)", () => {
     expect(aliceIncome).toBeDefined();
     expect(JSON.parse(aliceIncome!.spec_json as string)).toEqual({ maxPlannedLoss: 750 });
     expect(aliceIncome!.version).toBe(3);
+  });
+
+  it("D1StrategyProfileStore satisfies the contract", async () => {
+    await expectProfileStoreContract(d1Harness());
+  });
+});
+
+describe("D1 strategy profile store brokers (#7402 S3)", () => {
+  it("stamps the broker at create, filters list/get by it, and defaults unstamped rows to the legacy broker", async () => {
+    const mock = new MockD1Database();
+    const store = new D1StrategyProfileStore(createD1StrategyProfileDb(mock as never));
+    const alpaca = await store.create("alice", "Alpaca", { thesis: "bullish" }, { broker: "alpaca" });
+    expect(alpaca.broker).toBe("alpaca");
+    const legacy = await store.create("alice", "Legacy", { thesis: "bullish" });
+    expect(legacy.broker).toBe("etrade");
+    expect((await store.list("alice", { broker: "alpaca" })).map((p) => p.id)).toEqual([alpaca.id]);
+    expect((await store.list("alice", { broker: "etrade" })).map((p) => p.id)).toEqual([legacy.id]);
+    expect(await store.get("alice", alpaca.id, { broker: "etrade" })).toBeNull();
+    expect((await store.get("alice", alpaca.id, { broker: "alpaca" }))?.id).toBe(alpaca.id);
+    // Update keeps the row's broker — it is provenance, not an edit.
+    const updated = await store.update("alice", alpaca.id, { thesis: "bearish" });
+    expect(updated?.broker).toBe("alpaca");
+    expect(updated?.version).toBe(2);
   });
 });
 

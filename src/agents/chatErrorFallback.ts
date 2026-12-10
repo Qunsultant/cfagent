@@ -14,7 +14,7 @@ import { resolveErrorAspect } from "../aspects/errorCodes";
 import { logAspectEvent } from "../aspects/loggingAspect";
 import type { DatabaseORM } from "../orm";
 import type { ScanRunStore } from "../data/scanRunPorts";
-import type { StrategyProfileStore } from "../data/strategyProfilePorts";
+import type { StrategyProfileStore } from "@supra/res";
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

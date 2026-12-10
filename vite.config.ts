@@ -56,6 +56,7 @@ export default defineConfig({
       { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
       { find: "@supra/tap", replacement: configPath("./src/supra/supratap/feed/index.ts") },
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
+      { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
       { find: "@", replacement: configPath("./src") },
     ],
   },

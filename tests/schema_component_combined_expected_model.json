@@ -10189,6 +10189,36 @@
       ],
       "constraints": {}
     },
+    "mas_strategy_profile_cutover": {
+      "columns": [
+        {
+          "name": "user_login",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "copied_count",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "skipped_count",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "completed_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "mas_strategy_profiles": {
       "columns": [
         {
@@ -10223,6 +10253,11 @@
         },
         {
           "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
           "type": "TEXT",
           "pk": 0
         }
