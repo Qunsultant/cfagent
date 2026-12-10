@@ -1,7 +1,7 @@
 /**
  * Issue #2358 (#1976 step 4a) — the DO-SQLite implementation
  * of the async-job ports: every statement of the legacy family
- * (src/agents/orchestrator/asyncJobs.ts' queue statements,
+ * (src/supra/supraflo/asyncJobs.ts' queue statements,
  * src/services/asyncJobGate.ts' index, the readers in
  * shardJobs / workflowRuns, and the maintenance route's
  * async-job clears), moved into the data layer statement-for-

@@ -135,7 +135,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "NLQ arms through the SupraTik scheduling port with an agent provenance stamp on every payload.",
   },
   {
-    file: "src/agents/orchestrator/asyncJobs.ts",
+    file: "src/supra/supraflo/asyncJobs.ts",
     kind: "sdk-schedule",
     count: 3,
     disposition: "supratik-path",
@@ -453,7 +453,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Polling for an outcome SupraTik already dispatched: the dispatch is the workflow start, the timer only waits.",
   },
   {
-    file: "src/agents/orchestrator/asyncJobs.ts",
+    file: "src/supra/supraflo/asyncJobs.ts",
     kind: "timer",
     count: 2,
     disposition: "declared-consumer",
@@ -818,7 +818,7 @@ export const TRIGGER_TYPE_REGISTER: readonly TriggerTypeEntry[] = [
     status: "declared-consumer",
     evidence: [
       "src/services/marketStream.ts",
-      "src/agents/orchestrator/asyncJobs.ts",
+      "src/supra/supraflo/asyncJobs.ts",
       "src/services/discreteJobDispatch.ts",
     ],
     note: "Execution and polling, not schedule creation: the timer census (29 files) dispositions every in-process timer as a consumer — sleeps, timeout guards, heartbeats, polls, and the one market-stream refresh cycle.",

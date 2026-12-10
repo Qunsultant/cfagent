@@ -12,7 +12,7 @@
  * the record types and the port interfaces ONLY (ADR 0002
  * R1/R2). Adapters: doSqliteAsyncJobAdapter.ts (production),
  * inMemoryAsyncJobAdapter.ts (test double). The legacy modules
- * (src/agents/orchestrator/asyncJobs.ts, src/services/
+ * (src/supra/supraflo/asyncJobs.ts, src/services/
  * asyncJobGate.ts, src/services/shardJobs.ts' chain reader,
  * src/server/routes/handlers/workflowRuns.ts, src/server/routes/handlers/
  * maintenance.ts) serve through these ports; their pure domain
