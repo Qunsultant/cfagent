@@ -1306,7 +1306,7 @@ export async function maybeAlertStuckRunning(
   deps: AsyncJobsDeps,
   row: Record<string, unknown>,
   nowMs: number = Date.now(),
-): boolean {
+): Promise<boolean> {
   void execution;
   void universal;
   if (row.status !== "running" || typeof row.started_at !== "string") return false;
@@ -1648,7 +1648,7 @@ export async function heartbeatAsyncJob(
   deps: AsyncJobsDeps,
   jobId: string,
   nowMs: number = Date.now(),
-): boolean {
+): Promise<boolean> {
   void execution;
   void universal;
   try {
@@ -1944,7 +1944,7 @@ export async function listAsyncJobs(
     deps.sessionKey(),
     Math.max(1, Math.min(100, Math.floor(limit))),
   ) as unknown as Array<Record<string, unknown>>;
-  return rows.map((row) => {
+  return Promise.all(rows.map(async (row) => {
     if (row.status === "running") {
       const updated = await getAsyncJob(execution, universal, deps, String(row.job_id));
       if (updated?.status === "failed") return updated;
@@ -1980,7 +1980,7 @@ export async function listAsyncJobs(
       lastActivityAt: typeof row.last_activity_at === "string" ? row.last_activity_at : undefined,
       errorCode: typeof row.error_code === "string" ? row.error_code : undefined,
     };
-  });
+  }));
 }
 
 /** Issue #1123 S4: plan + submit the lifecycle notifications for one
