@@ -427,8 +427,8 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteAdaptationAuditStore(rec as never).ensureTable());
   cap("DoSqliteAnalyzedDatasetStore", "doSqliteAnalyzedDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
     callEnsure(new DoSqliteAnalyzedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
-  cap("DoSqliteAsyncJobStore", "doSqliteAsyncJobAdapter.ts", "ensureSchema()", (rec) => {
-    // #7505: DO adapter retired in place (D1 ledger); replay frozen statements.
+  cap("DoSqliteAsyncJobStore", "doSqliteAsyncJobAdapter.deprecated.ts", "ensureSchema()", (rec) => {
+    // #7505: DO adapter deprecated by rename (D1 ledger); replay frozen statements.
     rec.exec(doTableSql("mas_async_jobs"));
     rec.exec(doIndexSql("idx_mas_async_jobs_session_created"));
     rec.exec(doIndexSql("idx_mas_async_jobs_status_created"));
@@ -594,7 +594,7 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSessionStoreAdapter.ts",
   "data/doSqliteAdaptationAuditAdapter.ts",
   "data/doSqliteAnalyzedDatasetAdapter.ts",
-  // #7505 data/doSqliteAsyncJobAdapter.ts retired in place, superseded by d1AsyncJobAdapter.ts (D1 ledger).
+  "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteAutopilotStateAdapter.ts",
   "data/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteChallengerAdapter.ts",

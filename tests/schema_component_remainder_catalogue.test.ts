@@ -445,7 +445,7 @@ async function driveAll(): Promise<BaseCapture[]> {
       queries: rec.queries,
     });
   }
-  await cap("AsyncJobEnsure", "data/doSqliteAsyncJobAdapter.ts", "ensureSchema()", (rec) => {
+  await cap("AsyncJobEnsure", "data/doSqliteAsyncJobAdapter.deprecated.ts", "ensureSchema()", (rec) => {
     rec.exec(doTableSql("mas_async_jobs"));
     rec.exec(doIndexSql("idx_mas_async_jobs_session_created"));
     rec.exec(doIndexSql("idx_mas_async_jobs_status_created"));
@@ -514,7 +514,7 @@ const P3_DELEGATED_FILES = [
   "data/d1QuoteSourceAdapter.ts",
   "data/d1ResourceRollupAdapter.ts",
   "data/d1ResourceUsageAdapter.ts",
-  // #7505 data/doSqliteAsyncJobAdapter.ts retired in place, superseded by d1AsyncJobAdapter.ts (D1 ledger).
+  "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteIvHistoryAdapter.ts",
   "data/doSqliteJobPipelineAdapter.ts",

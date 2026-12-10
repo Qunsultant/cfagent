@@ -63,6 +63,8 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
   // 47 after #4623 (+1: the tenant_id probed column); 48 after #6167
   // (+1: the host_version probed column — the claim-time host version).
   ["src/data/d1AsyncJobAdapter.ts", 0],
+  // #7505: DO adapter deprecated by rename (gitops §22), frozen at 48.
+  ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
   ["src/data/doSqliteJobOutcomeAdapter.ts", 13],
   ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
@@ -134,6 +136,7 @@ describe("step-4a family census (#2358)", () => {
     expect(writers.sort()).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
       "src/data/d1AsyncJobAdapter.ts",
+      "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
       "src/data/migrations/0007_async_jobs_d1_ledger_7505.sql",
       "src/data/migrations/0000_initial_schema.sql",
     ]);

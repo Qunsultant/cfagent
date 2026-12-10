@@ -226,6 +226,8 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
   // (mas_async_jobs.host_version, the claim-time host version) —
   // 47 → 48, all of it in the data layer (no site above it).
   ["src/data/d1AsyncJobAdapter.ts", 0],
+  // #7505: DO adapter deprecated by rename (gitops §22), frozen at 48.
+  ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", 48],
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
   ["src/data/asyncJobPorts.ts", 0],
   ["src/data/createAsyncJobPorts.ts", 0],
@@ -634,7 +636,10 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_strategy_gates: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts"] },
   mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts"] },
   mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts"] },
-  mas_async_jobs: { layer: ["src/data/d1AsyncJobAdapter.ts"] },
+  mas_async_jobs: {
+    // #7505: live writer is the D1 adapter; the deprecated DO adapter is frozen.
+    layer: ["src/data/d1AsyncJobAdapter.ts", "src/data/doSqliteAsyncJobAdapter.deprecated.ts"],
+  },
   mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
   mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
   mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
