@@ -16,6 +16,7 @@
  */
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 const BASE = COMMERCIAL_API_BASE;
 
 export class CommercialApiError extends Error {
@@ -259,14 +260,15 @@ export interface FeaturesResponse {
 
 export const getPricing = (): Promise<Pricing> => get<Pricing>("/pricing");
 export const getFeatures = async (): Promise<FeaturesResponse> => {
-  let res: Response;
-  try {
-    res = await fetch("/api/features");
-  } catch {
+  // #7390 slice 3: the literal /api/features call goes through the
+  // typed client; the dynamic call<T> helper below stays (its ~25
+  // functions over dynamic paths are follow-up-sized work, named in
+  // the slice-3 PR body).
+  const result = await platformApiClient.GET("/api/features").catch(() => {
     throw new CommercialApiError(0);
-  }
-  if (!res.ok) throw new CommercialApiError(res.status);
-  return (await res.json()) as FeaturesResponse;
+  });
+  if (!result.response.ok) throw new CommercialApiError(result.response.status);
+  return (result.data ?? {}) as FeaturesResponse;
 };
 export const getAccount = (userId: string): Promise<CommercialAccountView> =>
   get<CommercialAccountView>(`/account?userId=${encodeURIComponent(userId)}`);

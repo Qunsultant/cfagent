@@ -1,4 +1,5 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { routeHref } from "./deepLinks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -10,7 +11,6 @@ import { startPolling } from "./polling";
 import { usePolling } from "./usePolling";
 import { isAutoRefreshEnabled } from "./autoRefresh";
 
-import { commercialPath } from "../data/commercialUrlCatalog";
 /**
  * Goal Screen panel (consolidation C1, issue #1201, epic #1151 R1).
  *
@@ -412,12 +412,18 @@ export function SagaStartSection({ userLogin }: { userLogin?: string }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(commercialPath("pricing"), {
-          headers: { "x-user-login": userLogin },
-        });
+        const { data, response } = await platformApiClient.GET(
+          `${COMMERCIAL_API_BASE}/pricing`,
+          { headers: { "x-user-login": userLogin } },
+        );
         if (cancelled) return;
-        const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-        setFlagState(res.ok && data["monetizationEnabled"] === true ? "on" : res.ok ? "off" : "unknown");
+        setFlagState(
+          response.ok && (data as { monetizationEnabled?: unknown } | undefined)?.monetizationEnabled === true
+            ? "on"
+            : response.ok
+              ? "off"
+              : "unknown",
+        );
       } catch {
         if (!cancelled) setFlagState("unknown");
       }

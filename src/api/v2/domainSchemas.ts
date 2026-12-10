@@ -913,3 +913,523 @@ export const PopulateMarketGraphResponseSchema = z.object({
   edges: z.number().int(),
   symbols: z.number().int(),
 }).catchall(z.unknown());
+
+// ---------------------------------------------------------------------------
+// #7388 slice 3 — strict per-field schemas for the privacyUser +
+// commercial bridged routes. Every schema is derived from the handler
+// it documents (see the route files); fields the handler only
+// sometimes emits are optional. Responses carry
+// `.catchall(z.unknown())` transitionally so undocumented handler
+// fields still render; requests are strict `z.object({...})`.
+// ---------------------------------------------------------------------------
+
+// --- Privacy, user & personal (handlers: src/privacy/privacyRoutes.ts,
+// src/privacy/privacyDsar.ts, src/server/routes/auth.ts,
+// src/server/routes/handlers/memoryReset.ts, src/server/routes/messaging.ts) ---
+
+/** Stored privacy preferences (PrivacyPreferences, privacyDsar.ts). */
+export const PrivacyPreferencesSchema = z.object({
+  saleSharingOptOut: z.boolean(),
+  admtOptOut: z.boolean(),
+});
+
+/**
+ * POST /api/privacy/preferences body. Both fields optional: the
+ * handler accepts only boolean fields and keeps the stored value
+ * for anything absent or non-boolean — it enforces nothing, so no
+ * `.partial()` is needed at the route site.
+ */
+export const PrivacyPreferencesBodySchema = z.object({
+  saleSharingOptOut: z.boolean().optional(),
+  admtOptOut: z.boolean().optional(),
+});
+
+/** The ADMT pre-use notice (AdmtNotice, privacyDsar.ts). */
+export const AdmtNoticeSchema = z.object({
+  version: z.string(),
+  logic: z.string(),
+  consequentialUses: z.array(z.string()),
+  optOutRight: z.string(),
+  optOutRoute: z.string(),
+  effectiveRoute: z.enum(["admt", "static"]),
+}).catchall(z.unknown());
+
+/** GET /api/privacy/status response. */
+export const PrivacyStatusResponseSchema = z.object({
+  subject: z.string(),
+  gpcOptOut: z.boolean(),
+  preferences: PrivacyPreferencesSchema,
+  admtNotice: AdmtNoticeSchema,
+}).catchall(z.unknown());
+
+/** GET/POST /api/privacy/preferences response. */
+export const PrivacyPreferencesResponseSchema = z.object({
+  subject: z.string(),
+  preferences: PrivacyPreferencesSchema,
+}).catchall(z.unknown());
+
+/** One source's coverage in the export payload (ExportSourceCoverage). */
+export const ExportSourceCoverageSchema = z.object({
+  source: z.string(),
+  status: z.enum(["included", "not_wired"]),
+  note: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/privacy/export response (ExportPayload, privacyDsar.ts).
+ * The handler serves GET only — the route file's old POST
+ * declaration was dead (the handler 405s any non-GET method).
+ */
+export const PrivacyExportResponseSchema = z.object({
+  subject: z.string(),
+  generatedAt: z.number(),
+  session: z.unknown(),
+  messages: z.array(z.unknown()),
+  researchRuns: z.array(z.unknown()),
+  screenerRuns: z.array(z.unknown()),
+  preferences: PrivacyPreferencesSchema,
+  coverage: z.array(ExportSourceCoverageSchema).optional(),
+}).catchall(z.unknown());
+
+/** One leg of the erasure cascade report (ErasureLegResult). */
+export const ErasureLegResultSchema = z.object({
+  name: z.string(),
+  status: z.enum(["erased", "failed", "deferred"]),
+  deleted: z.number(),
+  residual: z.number(),
+  deferredReason: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/privacy/erasure response (ErasureReport). */
+export const PrivacyErasureResponseSchema = z.object({
+  subject: z.string(),
+  legs: z.array(ErasureLegResultSchema),
+  complete: z.boolean(),
+  residualTotal: z.number(),
+  deferred: z.array(z.string()),
+  failed: z.array(z.string()),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/user/email-destination body. `email` is required by the
+ * handler (400 on invalid/missing with its own message); the route
+ * uses `.partial()` (auth-first rule — the handler enforces
+ * presence, the schema documents the field).
+ */
+export const EmailDestinationBodySchema = z.object({
+  email: z.string(),
+});
+
+/** GET/POST /api/user/email-destination response. */
+export const EmailDestinationResponseSchema = z.object({
+  email: z.string().nullable(),
+  fallbackConfigured: z.boolean(),
+}).catchall(z.unknown());
+
+/** GET /api/features response — the evaluated flag map (featureFlags.ts). */
+export const FeaturesResponseSchema = z.object({
+  features: z.record(z.string(), z.boolean()),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/qa/investigate body. `operation`, `errorClass` and
+ * `detail` are required by the handler (400 with its own message);
+ * the route uses `.partial()` (auth-first rule).
+ */
+export const QaInvestigateBodySchema = z.object({
+  operation: z.string(),
+  errorClass: z.string(),
+  detail: z.string(),
+  runLink: z.string().optional(),
+});
+
+/** POST /api/qa/investigate response. */
+export const QaInvestigateResponseSchema = z.object({
+  ok: z.boolean(),
+  investigation: z.unknown(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/memory/search body. `query` is required by the handler
+ * (400 "query is required"); the route uses `.partial()`
+ * (auth-first rule). `topK` defaults to 10 server-side.
+ */
+export const MemorySearchBodySchema = z.object({
+  query: z.string(),
+  topK: z.number().optional(),
+  operationFilter: z.string().optional(),
+});
+
+/** POST /api/memory/search response. */
+export const MemorySearchResponseSchema = z.object({
+  ok: z.boolean(),
+  chunks: z.array(z.unknown()),
+  graph: z.array(z.unknown()),
+  graphDegraded: z.boolean(),
+}).catchall(z.unknown());
+
+/** One stored semantic-memory entry (memoryReset.ts MemoryRecord). */
+export const MemoryRecordSchema = z.object({
+  key: z.string(),
+  value: z.string(),
+  updatedAt: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/memory query. `mode` is a plain string, not an enum: the
+ * handler fails an invalid value closed to "capped" with its own
+ * audit. Valid values: capped | uncapped.
+ */
+export const MemoryListQuerySchema = z.object({
+  mode: z.string().describe("Memory read mode: capped | uncapped. Invalid values fail closed to capped.").optional(),
+});
+
+/** GET /api/memory response. */
+export const MemoryListResponseSchema = z.object({
+  count: z.number(),
+  memories: z.array(MemoryRecordSchema),
+}).catchall(z.unknown());
+
+// --- Commercial extra routes (handlers/adsRevenueReferrals.ts,
+// handlers/payments.ts, handlers/productCatalogRoute.ts,
+// handlers/paymentAssuranceLive.ts) ---
+
+/** One marketplace category (CategoryRecord, src/types.ts). */
+export const CategoryRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  description: z.string(),
+  icon: z.string(),
+  isActive: z.boolean(),
+  sortOrder: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/categories response. */
+export const CategoriesListResponseSchema = z.object({
+  count: z.number(),
+  categories: z.array(CategoryRecordSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/categories body. `name` is required by the handler
+ * (400 "Category name is required"); the route uses `.partial()`
+ * (auth-first rule). `id` selects update-over-create.
+ */
+export const CategoryBodySchema = z.object({
+  id: z.string().optional(),
+  name: z.string(),
+  slug: z.string().optional(),
+  description: z.string().optional(),
+  icon: z.string().optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().optional(),
+});
+
+/** POST /api/categories response. */
+export const CategorySaveResponseSchema = z.object({
+  success: z.boolean(),
+  category: CategoryRecordSchema,
+}).catchall(z.unknown());
+
+/** One revenue cut by screener family (RevenueFamilyCut). */
+export const RevenueFamilyCutSchema = z.object({
+  family: z.string(),
+  revenue: z.number(),
+  runs: z.number(),
+}).catchall(z.unknown());
+
+/** One revenue cut by run coverage (RevenueCoverageCut). */
+export const RevenueCoverageCutSchema = z.object({
+  coverage: z.enum(["paid", "subscription_included", "credits", "unknown"]),
+  runs: z.number(),
+  revenue: z.number(),
+  listValue: z.number(),
+}).catchall(z.unknown());
+
+/** GET /api/revenue response (RevenueSummary, src/types.ts). */
+export const RevenueSummaryResponseSchema = z.object({
+  grossRevenue: z.number(),
+  adNetworkRevenue: z.number(),
+  marketplaceRevenue: z.number(),
+  paymentPlatformFees: z.number(),
+  referralPayouts: z.number(),
+  netRevenue: z.number(),
+  totalImpressions: z.number(),
+  totalAdClicks: z.number(),
+  averageRPM: z.number(),
+  subscriptionRevenue: z.number(),
+  subscriptionCount: z.number(),
+  payPerRunRevenue: z.number(),
+  payPerRunByFamily: z.array(RevenueFamilyCutSchema),
+  runRevenueByCoverage: z.array(RevenueCoverageCutSchema),
+  costPerRun: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** One referral link (ReferralRecord, src/types.ts). */
+export const ReferralRecordSchema = z.object({
+  id: z.string(),
+  userLogin: z.string(),
+  title: z.string(),
+  url: z.string(),
+  category: z.string(),
+  rewardText: z.string(),
+  clicks: z.number(),
+  signups: z.number(),
+  createdAt: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/referrals response. */
+export const ReferralsListResponseSchema = z.object({
+  count: z.number(),
+  referrals: z.array(ReferralRecordSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/referrals body. `title` and `url` are required by the
+ * handler (400 "Title and Target URL are required"); the route uses
+ * `.partial()` (auth-first rule).
+ */
+export const ReferralBodySchema = z.object({
+  title: z.string(),
+  url: z.string(),
+  category: z.string().optional(),
+  rewardText: z.string().optional(),
+});
+
+/** POST /api/referrals response. */
+export const ReferralCreateResponseSchema = z.object({
+  success: z.boolean(),
+  referral: ReferralRecordSchema,
+}).catchall(z.unknown());
+
+/** One sponsored ad (AdRecord, src/types.ts). */
+export const AdRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  tagline: z.string(),
+  sponsor: z.string(),
+  badge: z.string(),
+  url: z.string(),
+  ctaText: z.string(),
+  accentColor: z.string(),
+  impressions: z.number(),
+  clicks: z.number(),
+  createdAt: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/ads response. */
+export const AdsListResponseSchema = z.object({
+  count: z.number(),
+  ads: z.array(AdRecordSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/ads body. `title` and `url` are required by the handler
+ * (400 "Title and Target URL are required"); the route uses
+ * `.partial()` (auth-first rule). The other fields carry the
+ * handler's defaults (sponsor "Community Partner", badge
+ * "PROMOTED", ctaText "Claim Deal →", accentColor "#38bdf8").
+ */
+export const AdBodySchema = z.object({
+  title: z.string(),
+  url: z.string(),
+  tagline: z.string().optional(),
+  sponsor: z.string().optional(),
+  badge: z.string().optional(),
+  ctaText: z.string().optional(),
+  accentColor: z.string().optional(),
+});
+
+/** POST /api/ads response. */
+export const AdSaveResponseSchema = z.object({
+  success: z.boolean(),
+  ad: AdRecordSchema,
+}).catchall(z.unknown());
+
+/** One external ad-network placement (ExternalAdRecord, src/types.ts). */
+export const ExternalAdRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  network: z.enum(["direct", "ethicalads", "carbon", "adsense", "google", "amazon"]),
+  placement: z.enum(["header_leaderboard", "in_stream", "footer_deck", "sidebar"]),
+  title: z.string(),
+  tagline: z.string(),
+  ctaText: z.string(),
+  targetUrl: z.string(),
+  bannerImageUrl: z.string().optional(),
+  cpmRate: z.number(),
+  cpcRate: z.number(),
+  impressions: z.number(),
+  clicks: z.number(),
+  earnings: z.number(),
+  isActive: z.boolean(),
+  createdAt: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/external-ads response. */
+export const ExternalAdsListResponseSchema = z.object({
+  count: z.number(),
+  ads: z.array(ExternalAdRecordSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/external-ads body. `title` and `targetUrl` are required
+ * by the handler (400 "Title and targetUrl are required"); the route
+ * uses `.partial()` (auth-first rule). `id` selects update-over-create.
+ */
+export const ExternalAdBodySchema = z.object({
+  id: z.string().optional(),
+  title: z.string(),
+  targetUrl: z.string(),
+  name: z.string().optional(),
+  network: z.enum(["direct", "ethicalads", "carbon", "adsense", "google", "amazon"]).optional(),
+  placement: z.enum(["header_leaderboard", "in_stream", "footer_deck", "sidebar"]).optional(),
+  tagline: z.string().optional(),
+  ctaText: z.string().optional(),
+  bannerImageUrl: z.string().optional(),
+  cpmRate: z.number().optional(),
+  cpcRate: z.number().optional(),
+  isActive: z.boolean().optional(),
+});
+
+/** POST /api/external-ads response. */
+export const ExternalAdSaveResponseSchema = z.object({
+  success: z.boolean(),
+  ad: ExternalAdRecordSchema,
+}).catchall(z.unknown());
+
+/**
+ * POST /api/payments/webhook + /payments/webhook query. The webhook
+ * body is raw and signature-verified (handlers/payments.ts reads
+ * `request.text()`), so the route declares no requestBody — the
+ * query is the only structured input. `provider` is a plain string,
+ * not an enum: the handler 401s an unsupported provider with its
+ * own message.
+ */
+export const PaymentWebhookQuerySchema = z.object({
+  provider: z.string().describe("Webhook provider: stripe | paypal | lemonsqueezy. Defaults to stripe.").optional(),
+});
+
+/**
+ * POST /api/payments/webhook + /payments/webhook response — the
+ * settlement receipt. A verified webhook with no draft id answers
+ * `{received: true}`; a settled draft adds `settled` + `draftId`;
+ * a native screener draft adds `native` + `recorded`; an
+ * unmatched settlement answers `received: false` + `unmatched`.
+ */
+export const PaymentWebhookResponseSchema = z.object({
+  received: z.boolean(),
+  settled: z.boolean().optional(),
+  unmatched: z.boolean().optional(),
+  draftId: z.string().optional(),
+  native: z.boolean().optional(),
+  recorded: z.boolean().optional(),
+  duplicate: z.boolean().optional(),
+  reason: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/payments/webhook response. No GET branch serves the
+ * webhook anywhere (handlers/payments.ts is POST-only); the chain
+ * answers 404 `{error: "Not found"}`. Kept declared with the
+ * honest error shape — deleting the declaration is a later
+ * slice's decision, as with the slice-2 dead GET /api/research.
+ */
+export const PaymentWebhookStatusResponseSchema = z.object({
+  error: z.string(),
+}).catchall(z.unknown());
+
+/** One purchase path on a catalog display row (PurchasePath). */
+export const CatalogPurchasePathSchema = z.object({
+  label: z.string(),
+  route: z.string(),
+  note: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * One catalog display row (CatalogDisplayEntry, productMarketing.ts).
+ * `family`, `tier` and `availability` are plain strings: their
+ * server unions (PriceFamily, ProductTier, ProductAvailability)
+ * are display vocabularies, not route contract.
+ */
+export const CatalogDisplayEntrySchema = z.object({
+  id: z.string(),
+  family: z.string().nullable(),
+  tier: z.string(),
+  canonicalName: z.string(),
+  servingAgent: z.string().nullable(),
+  priceUSD: z.number().nullable(),
+  priceSource: z.string().nullable(),
+  priceLabel: z.string().nullable(),
+  periodDays: z.number().nullable(),
+  availability: z.string(),
+  listed: z.boolean(),
+  unlistedReasons: z.array(z.string()),
+  parityVerdict: z.string().nullable(),
+  parityNotes: z.array(z.string()),
+  purchasePath: CatalogPurchasePathSchema.nullable(),
+  purchasePathReason: z.string().nullable(),
+  realVsSimulated: z.string().nullable(),
+}).catchall(z.unknown());
+
+/** GET /api/products/catalog response. */
+export const ProductCatalogResponseSchema = z.object({
+  products: z.array(CatalogDisplayEntrySchema),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/assurance/payment-workflow/status query. All optional:
+ * the handler 403s a non-live-test `workflowId` with its own
+ * message (auth-first rule — presence stays with the handler).
+ */
+export const PaymentWorkflowStatusQuerySchema = z.object({
+  workflowId: z.string().optional(),
+  sessionId: z.string().optional(),
+  checkoutId: z.string().optional(),
+});
+
+/** GET /api/assurance/payment-workflow/status response. */
+export const PaymentWorkflowStatusResponseSchema = z.object({
+  workflowId: z.string(),
+  instanceStatus: z.unknown(),
+  checkout: z.unknown(),
+}).catchall(z.unknown());
+
+// --- Commercial + platform path parameters (slice-3 {param} routes) ---
+
+/** POST /api/payments/agentic/commercial/subscriptions/{subscriptionId}/move */
+export const SubscriptionMoveParamsSchema = z.object({
+  subscriptionId: z.string(),
+});
+
+/** POST /api/payments/agentic/commercial/accounts/{userId}/segment */
+export const AccountSegmentParamsSchema = z.object({
+  userId: z.string(),
+});
+
+/** Product-scoped commercial routes ({productId} only). */
+export const ProductIdParamsSchema = z.object({
+  productId: z.string(),
+});
+
+/** Product-version routes ({productId} + {versionId}). */
+export const ProductVersionParamsSchema = z.object({
+  productId: z.string(),
+  versionId: z.string(),
+});
+
+/** Product bulk-move detail ({productId} + {bulkMoveId}). */
+export const ProductBulkMoveDetailParamsSchema = z.object({
+  productId: z.string(),
+  bulkMoveId: z.string(),
+});
+
+/** Platform tenant + channel routes ({tenantId} only). */
+export const TenantIdParamsSchema = z.object({
+  tenantId: z.string(),
+});

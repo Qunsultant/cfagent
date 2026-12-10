@@ -30,6 +30,7 @@
  * panels own separate state and cannot share one read).
  */
 import { useEffect, useRef, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -146,10 +147,11 @@ export function ProductHub() {
     setSellingOpenRequest((n) => n + 1);
     if (sellingCatalogFetchedRef.current) return;
     sellingCatalogFetchedRef.current = true;
-    fetch("/api/products/catalog")
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`catalog request failed: ${res.status}`);
-        const body = (await res.json()) as { products: CatalogDisplayEntry[] };
+    platformApiClient
+      .GET("/api/products/catalog")
+      .then(({ data, response }) => {
+        if (!response.ok) throw new Error(`catalog request failed: ${response.status}`);
+        const body = (data ?? { products: [] }) as { products: CatalogDisplayEntry[] };
         if (mountedRef.current) setSellingProducts(body.products);
       })
       .catch(() => {

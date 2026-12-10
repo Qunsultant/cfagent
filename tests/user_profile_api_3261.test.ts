@@ -157,7 +157,10 @@ describe("saveProfile (#3261)", () => {
     expect(result.profile).toEqual(VIEW);
     expect(fetchCalls).toHaveLength(2);
     expect(fetchCalls[1].url).toBe("/api/platform/accounts/profile");
-    expect(fetchCalls[1].init?.method).toBeUndefined();
+    // #7390 slice 3: the refetch goes through the typed client,
+    // which sets method: "GET" explicitly (apiFetch left it
+    // undefined). The refetch itself is unchanged.
+    expect(fetchCalls[1].init?.method).toBe("GET");
   });
 
   it("surfaces a coded 400 with the failing field", async () => {
@@ -184,7 +187,13 @@ describe("saveProfile (#3261)", () => {
     expect(fetchCalls).toHaveLength(1);
   });
 
-  it("polls a 202 async-job receipt and returns the saved view once the job completes (#3309)", async () => {
+  it("a 202 async-job receipt is NOT polled: the Worker-direct path never queues the profile save (#3309, #6855)", async () => {
+    // #7390 slice 3: POST /api/platform/accounts/profile executes
+    // directly in the Worker (200/503, zero DO forwards —
+    // tests/etrade_sync_immediate_flow.test.ts), so the typed
+    // client does not poll a 202: an unexpected 202 surfaces the
+    // generic save fallback and the job-status URL is never
+    // fetched.
     stubFetch([
       Response.json(
         { jobId: "job-3309", status: "queued", statusUrl: "/api/jobs/job-3309" },
@@ -205,15 +214,17 @@ describe("saveProfile (#3261)", () => {
         },
       }),
     ]);
-    const result = await saveProfile({ displayName: "Ada" }, "key-3309");
-    expect(result.duplicate).toBe(false);
-    expect(result.message).toBe(catalogMessage("SUCCESS_PROFILE_UPDATED"));
-    expect(result.profile).toEqual(VIEW);
-    expect(fetchCalls).toHaveLength(2);
-    expect(fetchCalls[1].url).toBe("/api/jobs/job-3309");
+    const err = await saveProfile({ displayName: "Ada" }, "key-3309").catch((e) => e);
+    expect(err).toBeInstanceOf(ProfileApiError);
+    expect(err.status).toBe(202);
+    expect(err.message).toBe("Your profile could not be saved. Try again later.");
+    expect(fetchCalls).toHaveLength(1);
   });
 
-  it("a failed async job surfaces a coded error, never the raw job error text (#3309)", async () => {
+  it("a 202 surfaces the generic fallback and the job is never polled, so no raw job detail can leak (#3309, #6855)", async () => {
+    // The failed-job body is never fetched under the new contract
+    // (#7390 slice 3): the 202 itself is the error, so the raw
+    // "D1 explode" detail can never reach the caller.
     stubFetch([
       Response.json(
         { jobId: "job-3309", status: "queued", statusUrl: "/api/jobs/job-3309" },
@@ -228,10 +239,10 @@ describe("saveProfile (#3261)", () => {
     ]);
     const err = await saveProfile({ displayName: "Ada" }, "key-3309").catch((e) => e);
     expect(err).toBeInstanceOf(ProfileApiError);
-    expect(err.code).toBe("FAILURE_ASYNC_JOB_FAILED");
-    expect(err.status).toBe(500);
-    expect(err.message).toBe(codedMessage("FAILURE_ASYNC_JOB_FAILED"));
+    expect(err.status).toBe(202);
+    expect(err.message).toBe("Your profile could not be saved. Try again later.");
     expect(err.message).not.toContain("D1 explode");
+    expect(fetchCalls).toHaveLength(1);
   });
 
   it("a still-processing 408 surfaces the coded timeout message (#3309)", async () => {

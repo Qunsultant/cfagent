@@ -45,6 +45,48 @@
  * so they are direct, not aliased.
  * Ceilings after slice 2: 129 / 91 / 21 / 241.
  *
+ * Slice 3 (privacy + commercial) removes 32 census sites (22 direct
+ * + 10 aliased): the 13 direct files whose every apiFetch( call
+ * serves a slice-3 route (AccountAdminPanel 5, FreeAccessGrantSection
+ * 3, FreeRunAllowanceSection 2, SubscriptionGrantSection 1,
+ * UnlimitedFreeGrantSection 2, UsageBillingSection 1, ProductsSection
+ * helper 1, AccountVersionMoveSection helper 1, UserAdminPanel helper
+ * 1, channelAdminApi helper 1, tenantAdminApi helper 1, profileApi
+ * helper 1, firstRunApi helpers 2) and the 10 aliased sites (Chat 9:
+ * referrals/ads/categories/external-ads GETs + POSTs and revenue
+ * GET; GoalScreenPanel 1: commercial pricing GET). Main moved one
+ * aliased site out between slice 2 and slice 3 (91 → 90 before the
+ * slice), so the ceilings after slice 3 are 107 / 80 / 21 / 208.
+ * The 202 question was checked, not assumed: slice-3 POSTs execute
+ * directly in the Worker (tests/etrade_sync_immediate_flow.test.ts
+ * pins POST /api/platform/accounts/setup and /profile at 200/503
+ * with zero DO forwards, #6855/#3309), so no slice-3 caller stays
+ * on apiFetch for 202 reasons — unlike slice 2's runNow.
+ *
+ * Verified OUT in slice 3 (named in the PR body, not migrated):
+ * the dynamic-helper global-fetch modules — `commercialApi.ts`
+ * `call<T>` (~25 functions over dynamic `${BASE}${path}` + a
+ * bespoke CommercialApiError contract), the 7 `*Api.ts` global-fetch
+ * helpers (approvedFreeQuotaApi, billingPolicyApi, referralRulesApi,
+ * referralTrialApi, refundFlowApi, refundPolicyApi, priceCatalogueApi),
+ * `StoreOperatorsPanel.tsx` (globalThis.fetch helper + builder
+ * paths), `PaymentWorkflowAssurance.tsx` pricing/prices sites
+ * (builder paths over globalThis.fetch) and its start/event/
+ * check-payment calls (routes not in the v2 spec, served via
+ * `liveCall`); the not-in-spec sub-paths and DELETEs (ads/click,
+ * referrals/click, external-ads/impression, external-ads/click,
+ * banner-config, DELETE /api/referrals?id=, DELETE
+ * /api/categories?id=), the not-in-spec payment routes
+ * (`/api/payments/transactions|gateways|create|confirm|receipts`,
+ * `/api/payments/agentic/wallet`), and `accountApi.ts` (E*TRADE
+ * routes, slice-1 area). The 4 literal global-fetch calls ARE
+ * migrated in slice 3 (outside the census, named in the PR body):
+ * `commercialApi.ts` `getFeatures` (/api/features),
+ * `AuditVaultPage.tsx` /api/memory GET, `ProductCatalogPanel.tsx`
+ * + `ProductHub.tsx` /api/products/catalog, and the
+ * `PaymentWorkflowAssurance.tsx` status call (the one literal
+ * in-spec site in that file).
+ *
  * Verified OUT in slice 2 (named in the PR body, not migrated):
  * `ResearchRunsPanel` `runNow` POST `/api/research/run` (it can
  * answer a 202 async-job receipt under the #3309 contract and only
@@ -103,10 +145,10 @@ const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
 /** Ceilings after slice 2 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 129;
-const CEILING_ALIASED = 91;
+const CEILING_DIRECT = 107;
+const CEILING_ALIASED = 80;
 const CEILING_WRAPPER = 21;
-const CEILING_TOTAL = 241;
+const CEILING_TOTAL = 208;
 
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -332,6 +374,91 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
   it("slice 2: ProviderConnectivityDashboard etrade-status call goes through the typed client (outside the census)", () => {
     const src = read("ProviderConnectivityDashboard.tsx");
     expect(src).not.toContain('fetch("/api/etrade/oauth/status")');
+    expect(src).toContain("platformApiClient");
+  });
+});
+
+describe("typed-client migration #7390 — slice 3 privacy + commercial", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 3: fully-migrated direct callers no longer use apiFetch", () => {
+    for (const file of [
+      "AccountAdminPanel.tsx",
+      "AccountVersionMoveSection.tsx",
+      "FreeAccessGrantSection.tsx",
+      "FreeRunAllowanceSection.tsx",
+      "ProductsSection.tsx",
+      "SubscriptionGrantSection.tsx",
+      "UnlimitedFreeGrantSection.tsx",
+      "UsageBillingSection.tsx",
+      "UserAdminPanel.tsx",
+      "channelAdminApi.ts",
+      "firstRunApi.ts",
+      "profileApi.ts",
+      "tenantAdminApi.ts",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
+  it("slice 3: Chat in-spec commercial calls go through the typed client (sub-paths + DELETEs stay: not in the v2 spec)", () => {
+    const src = read("Chat.tsx");
+    for (const call of [
+      'fetch("/api/referrals")',
+      'fetch("/api/ads")',
+      'fetch("/api/categories")',
+      'fetch("/api/external-ads")',
+      'fetch("/api/revenue")',
+    ]) {
+      expect(src).not.toContain(call);
+    }
+    expect(src).not.toMatch(/fetch\("\/api\/referrals",\s*\{\s*method: "POST"/);
+    expect(src).not.toMatch(/fetch\("\/api\/ads",\s*\{\s*method: "POST"/);
+    expect(src).not.toMatch(/fetch\("\/api\/categories",\s*\{\s*method: "POST"/);
+    expect(src).not.toMatch(/fetch\("\/api\/external-ads",\s*\{\s*method: "POST"/);
+    // Not in the v2 spec: the click/impression sub-paths and the
+    // ?id= DELETEs stay on apiFetch. The pin's aliased ceiling (80)
+    // counts these 7 sites.
+    expect(src).toContain('fetch("/api/ads/banner-config")');
+    expect(src).toContain('fetch("/api/ads/click"');
+    expect(src).toContain('fetch("/api/referrals/click"');
+    expect(src).toContain('fetch("/api/external-ads/impression"');
+    expect(src).toContain('fetch("/api/external-ads/click"');
+    expect(src).toContain("fetch(`/api/referrals?id=");
+    expect(src).toContain("fetch(`/api/categories?id=");
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 3: GoalScreenPanel commercial pricing call goes through the typed client", () => {
+    const src = read("GoalScreenPanel.tsx");
+    expect(src).not.toContain('fetch(commercialPath("pricing")');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 3: literal global-fetch calls go through the typed client (outside the census)", () => {
+    // commercialApi.ts getFeatures (/api/features) — the only literal
+    // in-spec site in that file; the dynamic call<T> helper stays.
+    const commercial = read("commercialApi.ts");
+    expect(commercial).not.toContain('fetch("/api/features")');
+    expect(commercial).toContain("platformApiClient");
+    // AuditVaultPage /api/memory GET (its DELETE stays: not in spec).
+    const audit = read("AuditVaultPage.tsx");
+    expect(audit).not.toContain('fetch("/api/memory")');
+    expect(audit).toContain("platformApiClient");
+    // ProductCatalogPanel + ProductHub /api/products/catalog.
+    for (const file of ["ProductCatalogPanel.tsx", "ProductHub.tsx"]) {
+      const src = read(file);
+      expect(src).not.toContain('fetch("/api/products/catalog")');
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
+  it("slice 3: PaymentWorkflowAssurance status call goes through the typed client (pricing/prices + start/event/check-payment stay)", () => {
+    const src = read("PaymentWorkflowAssurance.tsx");
+    expect(src).not.toContain("liveCall(`/api/assurance/payment-workflow/status");
     expect(src).toContain("platformApiClient");
   });
 });

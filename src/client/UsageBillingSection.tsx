@@ -14,12 +14,12 @@
  * bodies are never rendered. ui primitives only, token-only styling.
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { PageShell } from "./components/ui/PageShell";
 import { Notice } from "./components/ui/Notice";
-import { apiFetch } from "./apiFetch";
-import { commercialPath } from "../data/commercialUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 import {
   fetchUsageBilling,
   UsageBillingApiError,
@@ -78,13 +78,14 @@ function FreeAccessLine({ userLogin }: { userLogin: string }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch(
-          `${commercialPath("freeAccess")}?userId=${encodeURIComponent(userLogin)}`,
+        const { data, response } = await platformApiClient.GET(
+          `${COMMERCIAL_API_BASE}/free-access`,
+          { params: { query: { userId: userLogin } } },
         );
-        if (!res.ok) return;
-        const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-        if (!cancelled && isFreeAccessGrantLineView(data.active)) {
-          setGrant(data.active);
+        if (!response.ok) return;
+        const active = (data as { active?: unknown } | undefined)?.active;
+        if (!cancelled && isFreeAccessGrantLineView(active)) {
+          setGrant(active);
         }
       } catch {
         // A failed read renders nothing — the billing section loads on.

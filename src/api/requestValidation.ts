@@ -159,6 +159,11 @@ export const profileSaveBodySchema = z.object({
   displayName: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
+  // #7388 slice 3: the handler reads syncFromProvider (POST
+  // {syncFromProvider: true} resets user-edited fields to provider
+  // values, #5160) — the schema omitted it, so the generated spec
+  // did not declare the field the handler serves.
+  syncFromProvider: z.boolean().optional(),
 });
 
 /**

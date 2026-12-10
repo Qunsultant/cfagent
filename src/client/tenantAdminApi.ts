@@ -9,16 +9,20 @@
  * read path (fetchMemberships in iaaaAdminApi.ts) and filters by
  * tenant, so no IAAA state is ever written from this surface.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  *
  * Every call opts into a per-request bound (issue #4513): a
  * request that never returns surfaces ApiFetchTimeoutError
  * instead of leaving the panel spinning forever. The bound
- * changes nothing for other apiFetch callers, which do not
- * opt in.
+ * changes nothing for other callers, which do not opt in.
+ * The typed client takes the bound as an AbortSignal; the
+ * wrapper below translates the abort back into
+ * ApiFetchTimeoutError so the panel's isApiFetchTimeoutError
+ * check keeps working.
  */
-import { apiFetch } from "./apiFetch";
-import { platformPath, platformPathParams } from "../data/platformUrlCatalog";
+import { ApiFetchTimeoutError } from "./apiFetch";
+import { PLATFORM_TENANTS_BASE } from "../data/platformUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 
 /**
  * Per-request bound for tenant administration calls (issue
@@ -94,36 +98,60 @@ function isSettings(value: unknown): value is TenantSettingsView {
   );
 }
 
-async function send<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await apiFetch(path, init, undefined, { timeoutMs: TENANT_ADMIN_REQUEST_TIMEOUT_MS });
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
-  return data;
+/** Run a typed-client call under the per-request bound (#4513). */
+async function bounded<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  // An explicit timer, not AbortSignal.timeout: the bound is
+  // pinned by tests/tenant_admin_api_timeout_4513.test.ts under
+  // fake timers, which do not fire AbortSignal.timeout's internal
+  // timer. The abort still rejects the underlying fetch with an
+  // AbortError, translated back into ApiFetchTimeoutError below.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TENANT_ADMIN_REQUEST_TIMEOUT_MS);
+  try {
+    return await fn(controller.signal);
+  } catch (err) {
+    if (controller.signal.aborted) throw new ApiFetchTimeoutError(TENANT_ADMIN_REQUEST_TIMEOUT_MS);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Throw the server's error (or the status) for a failed typed-client call. */
+function throwForFailure(result: { error: unknown; response: Response }): never {
+  const data = result.error as { error?: string } | undefined;
+  throw new Error(data?.error || `Request failed (${result.response.status})`);
 }
 
 export async function fetchTenants(): Promise<TenantListRow[]> {
-  const data = await send<{ tenants?: unknown }>(platformPath("tenants"));
-  if (!Array.isArray(data.tenants)) throw new Error("Unexpected tenant list response.");
+  const { data, error, response } = await bounded((signal) =>
+    platformApiClient.GET(`${PLATFORM_TENANTS_BASE}`, { signal }),
+  );
+  if (!response.ok) throwForFailure({ error, response });
+  if (!Array.isArray(data?.tenants)) throw new Error("Unexpected tenant list response.");
   return data.tenants.filter(
     (row): row is TenantListRow => isSettings(row) && typeof (row as { memberCount?: unknown }).memberCount === "number",
   );
 }
 
 export async function createTenant(tenantId: string): Promise<TenantSettingsView> {
-  const data = await send<{ tenant?: unknown }>(platformPath("tenants"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tenantId }),
-  });
-  if (!isSettings(data.tenant)) throw new Error("Unexpected tenant create response.");
+  const { data, error, response } = await bounded((signal) =>
+    platformApiClient.POST(`${PLATFORM_TENANTS_BASE}`, { signal, body: { tenantId } }),
+  );
+  if (!response.ok) throwForFailure({ error, response });
+  if (!isSettings(data?.tenant)) throw new Error("Unexpected tenant create response.");
   return data.tenant;
 }
 
 export async function fetchTenantDetail(tenantId: string): Promise<TenantDetail> {
-  const data = await send<{ tenant?: unknown }>(
-    platformPathParams("tenantDetail", { tenantId }),
+  const { data, error, response } = await bounded((signal) =>
+    platformApiClient.GET(`${PLATFORM_TENANTS_BASE}/{tenantId}`, {
+      signal,
+      params: { path: { tenantId } },
+    }),
   );
-  if (!isSettings(data.tenant) || !Array.isArray((data.tenant as { members?: unknown }).members)) {
+  if (!response.ok) throwForFailure({ error, response });
+  if (!isSettings(data?.tenant) || !Array.isArray((data.tenant as { members?: unknown }).members)) {
     throw new Error("Unexpected tenant detail response.");
   }
   return data.tenant as TenantDetail;
@@ -145,14 +173,14 @@ export async function updateTenantSettings(
   tenantId: string,
   patch: TenantSettingsPatch,
 ): Promise<TenantSettingsView> {
-  const data = await send<{ tenant?: unknown }>(
-    platformPathParams("tenantSettings", { tenantId }),
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    },
+  const { data, error, response } = await bounded((signal) =>
+    platformApiClient.PATCH(`${PLATFORM_TENANTS_BASE}/{tenantId}/settings`, {
+      signal,
+      params: { path: { tenantId } },
+      body: patch,
+    }),
   );
-  if (!isSettings(data.tenant)) throw new Error("Unexpected tenant settings response.");
+  if (!response.ok) throwForFailure({ error, response });
+  if (!isSettings(data?.tenant)) throw new Error("Unexpected tenant settings response.");
   return data.tenant;
 }
