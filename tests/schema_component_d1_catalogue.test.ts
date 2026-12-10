@@ -40,7 +40,7 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, and recreate_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, 0005_useful_princess_powerful.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
     // Post-0001 migrations, classified the same way the catalogue
     // classifies them: CREATE TABLE/INDEX statements are schema
@@ -48,7 +48,8 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     // (0002 restore, data-only) contributes one seed statement;
     // version 4 (0003 tick history, DDL) contributes two schema
     // statements; version 5 (0004 spine parents, data-only)
-    // contributes two seed statements. (Issue #7353, #7320 slice 2, #7146.)
+    // contributes two seed statements; version 6 (0005 loop settings, DDL)
+    // contributes one schema statement. (Issue #7353, #7320 slice 2, #7146, #7481.)
     const laterStatements = GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
       (m) => m.statements,
     );
@@ -85,11 +86,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3, 4, 5] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4, 5, 6] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2, 3, 4, 5]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -134,7 +135,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       const codes = D1_MIGRATION_CODES[migration.version];
       const assembled = codes

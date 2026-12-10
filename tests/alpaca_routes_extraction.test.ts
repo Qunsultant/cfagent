@@ -153,7 +153,7 @@ describe("alpaca route inventory (extraction #376)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; two delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const moduleSrc = src("server/routes/handlers/alpaca.ts");
     expect(moduleSrc).toContain("export async function handleAlpacaTradingRoutes");
     expect(moduleSrc).toContain("export async function handleAlpacaMarketDataRoutes");
@@ -182,7 +182,7 @@ describe("alpaca route inventory (extraction #376)", () => {
 
   it("the trading delegation sits after the watchlists delegation; the market-data delegation follows it", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const tradingIdx = dispatchSrc.indexOf("handleAlpacaTradingRoutes(execution, universal, ");
     const alpacaIdx = dispatchSrc.indexOf("handleAlpacaMarketDataRoutes(execution, universal, ");
     // Lower bound: the slice-12 watchlists delegation call (delegation-call

@@ -44,6 +44,7 @@ import {
   NIGHTLY_RESEARCH_RECORD_ID,
 } from "../../../services/researchScheduleGuard";
 import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
+import { getScreenerConfig } from "../../../trading";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
@@ -387,6 +388,7 @@ async function latestScreenerRunsFromD1(
     throw new Error("Screener run ledger unavailable: AGENT_DB is not bound");
   }
   const tenantId = resolveIaaaTenant(env as { IAAA_TENANT_ID?: string } | null | undefined);
+  const historyLimit = getScreenerConfig(env).acquisition.historyLimit;
   // Issue #7146 — fetch wider than the 20-run window: parent rows
   // and their child shard rows share the source, so 20 rows may hold
   // fewer than 20 runs. Bodies resolve from R2 where they are
@@ -448,9 +450,9 @@ async function latestScreenerRunsFromD1(
     const run = screenRunFromReportRow(item.row, item.body);
     if (run) runs.push({ run, atMs: item.row.createdAtMs });
   }
-  // Newest first, up to 20 runs (the Stock Hub's window).
+  // Newest first, within the configured Stock Hub history window.
   runs.sort((a, b) => b.atMs - a.atMs);
-  return runs.slice(0, 20).map((entry) => entry.run);
+  return runs.slice(0, historyLimit).map((entry) => entry.run);
 }
 
 /**
@@ -755,6 +757,7 @@ export async function handleScreenerResearchRoutes(
           count: runs.length,
           runs,
           latest: runs[0] ?? null,
+          historyLimit: getScreenerConfig(deps.env).acquisition.historyLimit,
           timestamp: new Date().toISOString(),
         });
       } catch (err: any) {

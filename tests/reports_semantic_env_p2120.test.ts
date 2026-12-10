@@ -107,7 +107,7 @@ const callRoute = (ctx: ReportsRouteDeps) =>
 describe("#2120 slice 0 reports semantic env", () => {
   it("mount passes env through to the reports routes (Red pin)", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const start = dispatchSrc.indexOf("handleReportsRoutes(execution, universal, ");
     expect(start).toBeGreaterThan(-1);
     const end = dispatchSrc.indexOf("if (reportsResponse) return reportsResponse;", start);

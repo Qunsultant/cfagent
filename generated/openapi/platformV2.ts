@@ -18286,7 +18286,7 @@ export interface paths {
                         family: string;
                         priceUSD: number;
                         segment?: string;
-                        effectiveFromMs: number;
+                        effectiveFromMs?: number;
                         effectiveToMs?: number;
                     };
                 };
@@ -18369,7 +18369,7 @@ export interface paths {
                     "application/json": {
                         userId: string;
                         kind: string;
-                        expiresAtMs?: number;
+                        expiresAtMs?: number | null;
                         reason?: string;
                     };
                 };
@@ -18604,7 +18604,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    subscriptionId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -18688,7 +18690,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    userId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -18771,7 +18775,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -18851,7 +18857,9 @@ export interface paths {
                     segment?: string;
                 };
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -18912,7 +18920,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -18931,6 +18941,9 @@ export interface paths {
                     } | {
                         runs: number;
                         priceUSD: number;
+                        segment?: string;
+                        effectiveFromMs?: number;
+                        effectiveToMs?: number;
                     };
                 };
             };
@@ -19005,14 +19018,13 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                    versionId: string;
+                };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, unknown>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Commercial POST versionApprove response */
                 200: {
@@ -19086,14 +19098,13 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                    versionId: string;
+                };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, unknown>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Commercial POST versionDeactivate response */
                 200: {
@@ -19165,7 +19176,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -19253,7 +19266,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -19327,7 +19342,10 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    productId: string;
+                    bulkMoveId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -19856,6 +19874,7 @@ export interface paths {
                         displayName?: string | null;
                         phone?: string | null;
                         email?: string | null;
+                        syncFromProvider?: boolean;
                     };
                 };
             };
@@ -20070,7 +20089,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -20150,7 +20171,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -20235,7 +20258,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -20319,7 +20344,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -20398,7 +20425,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -20458,7 +20487,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -20528,7 +20559,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -20605,7 +20638,9 @@ export interface paths {
                     scheduleId?: string;
                 };
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -20667,7 +20702,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -20739,7 +20776,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    tenantId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -20984,6 +21023,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            categories: ({
+                                id: string;
+                                name: string;
+                                slug: string;
+                                description: string;
+                                icon: string;
+                                isActive: boolean;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21038,7 +21092,13 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        id?: string;
+                        name?: string;
+                        slug?: string;
+                        description?: string;
+                        icon?: string;
+                        isActive?: boolean;
+                        sortOrder?: number;
                     };
                 };
             };
@@ -21050,6 +21110,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success: boolean;
+                            category: {
+                                id: string;
+                                name: string;
+                                slug: string;
+                                description: string;
+                                icon: string;
+                                isActive: boolean;
+                                sortOrder: number;
+                                createdAt: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21122,6 +21197,36 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            grossRevenue: number;
+                            adNetworkRevenue: number;
+                            marketplaceRevenue: number;
+                            paymentPlatformFees: number;
+                            referralPayouts: number;
+                            netRevenue: number;
+                            totalImpressions: number;
+                            totalAdClicks: number;
+                            averageRPM: number;
+                            subscriptionRevenue: number;
+                            subscriptionCount: number;
+                            payPerRunRevenue: number;
+                            payPerRunByFamily: ({
+                                family: string;
+                                revenue: number;
+                                runs: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            runRevenueByCoverage: ({
+                                /** @enum {string} */
+                                coverage: "paid" | "subscription_included" | "credits" | "unknown";
+                                runs: number;
+                                revenue: number;
+                                listValue: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            costPerRun: number | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21196,6 +21301,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            referrals: ({
+                                id: string;
+                                userLogin: string;
+                                title: string;
+                                url: string;
+                                category: string;
+                                rewardText: string;
+                                clicks: number;
+                                signups: number;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21250,7 +21370,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        title?: string;
+                        url?: string;
+                        category?: string;
+                        rewardText?: string;
                     };
                 };
             };
@@ -21262,6 +21385,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success: boolean;
+                            referral: {
+                                id: string;
+                                userLogin: string;
+                                title: string;
+                                url: string;
+                                category: string;
+                                rewardText: string;
+                                clicks: number;
+                                signups: number;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21334,6 +21472,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            ads: ({
+                                id: string;
+                                title: string;
+                                tagline: string;
+                                sponsor: string;
+                                badge: string;
+                                url: string;
+                                ctaText: string;
+                                accentColor: string;
+                                impressions: number;
+                                clicks: number;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21388,7 +21543,13 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        title?: string;
+                        url?: string;
+                        tagline?: string;
+                        sponsor?: string;
+                        badge?: string;
+                        ctaText?: string;
+                        accentColor?: string;
                     };
                 };
             };
@@ -21400,6 +21561,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success: boolean;
+                            ad: {
+                                id: string;
+                                title: string;
+                                tagline: string;
+                                sponsor: string;
+                                badge: string;
+                                url: string;
+                                ctaText: string;
+                                accentColor: string;
+                                impressions: number;
+                                clicks: number;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21472,6 +21650,30 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            ads: ({
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                network: "direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon";
+                                /** @enum {string} */
+                                placement: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
+                                title: string;
+                                tagline: string;
+                                ctaText: string;
+                                targetUrl: string;
+                                bannerImageUrl?: string;
+                                cpmRate: number;
+                                cpcRate: number;
+                                impressions: number;
+                                clicks: number;
+                                earnings: number;
+                                isActive: boolean;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21526,7 +21728,20 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        id?: string;
+                        title?: string;
+                        targetUrl?: string;
+                        name?: string;
+                        /** @enum {string} */
+                        network?: "direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon";
+                        /** @enum {string} */
+                        placement?: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
+                        tagline?: string;
+                        ctaText?: string;
+                        bannerImageUrl?: string;
+                        cpmRate?: number;
+                        cpcRate?: number;
+                        isActive?: boolean;
                     };
                 };
             };
@@ -21538,6 +21753,30 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success: boolean;
+                            ad: {
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                network: "direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon";
+                                /** @enum {string} */
+                                placement: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
+                                title: string;
+                                tagline: string;
+                                ctaText: string;
+                                targetUrl: string;
+                                bannerImageUrl?: string;
+                                cpmRate: number;
+                                cpcRate: number;
+                                impressions: number;
+                                clicks: number;
+                                earnings: number;
+                                isActive: boolean;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21610,6 +21849,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            error: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21656,7 +21897,10 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Webhook provider: stripe | paypal | lemonsqueezy. Defaults to stripe. */
+                    provider?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -21670,6 +21914,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            received: boolean;
+                            settled?: boolean;
+                            unmatched?: boolean;
+                            draftId?: string;
+                            native?: boolean;
+                            recorded?: boolean;
+                            duplicate?: boolean;
+                            reason?: string;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21730,7 +21984,10 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Webhook provider: stripe | paypal | lemonsqueezy. Defaults to stripe. */
+                    provider?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -21744,6 +22001,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            received: boolean;
+                            settled?: boolean;
+                            unmatched?: boolean;
+                            draftId?: string;
+                            native?: boolean;
+                            recorded?: boolean;
+                            duplicate?: boolean;
+                            reason?: string;
+                            error?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21816,6 +22083,34 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            products: ({
+                                id: string;
+                                family: string | null;
+                                tier: string;
+                                canonicalName: string;
+                                servingAgent: string | null;
+                                priceUSD: number | null;
+                                priceSource: string | null;
+                                priceLabel: string | null;
+                                periodDays: number | null;
+                                availability: string;
+                                listed: boolean;
+                                unlistedReasons: string[];
+                                parityVerdict: string | null;
+                                parityNotes: string[];
+                                purchasePath: ({
+                                    label: string;
+                                    route: string;
+                                    note: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                purchasePathReason: string | null;
+                                realVsSimulated: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21876,7 +22171,11 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    workflowId?: string;
+                    sessionId?: string;
+                    checkoutId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -21890,6 +22189,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            workflowId: string;
+                            instanceStatus?: unknown;
+                            checkout?: unknown;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -21957,13 +22260,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Trigger payment assurance live check response */
                 200: {
@@ -28287,6 +28584,10 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            features: {
+                                [key: string]: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28361,6 +28662,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            email: string | null;
+                            fallbackConfigured: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28415,7 +28719,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        email?: string;
                     };
                 };
             };
@@ -28427,6 +28731,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            email: string | null;
+                            fallbackConfigured: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28499,6 +28806,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            subject: string;
+                            gpcOptOut: boolean;
+                            preferences: {
+                                saleSharingOptOut: boolean;
+                                admtOptOut: boolean;
+                            };
+                            admtNotice: {
+                                version: string;
+                                logic: string;
+                                consequentialUses: string[];
+                                optOutRight: string;
+                                optOutRoute: string;
+                                /** @enum {string} */
+                                effectiveRoute: "admt" | "static";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28573,6 +28898,12 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            subject: string;
+                            preferences: {
+                                saleSharingOptOut: boolean;
+                                admtOptOut: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28627,7 +28958,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        saleSharingOptOut?: boolean;
+                        admtOptOut?: boolean;
                     };
                 };
             };
@@ -28639,6 +28971,12 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            subject: string;
+                            preferences: {
+                                saleSharingOptOut: boolean;
+                                admtOptOut: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28691,13 +29029,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Request GDPR/CCPA user data export
-         * @description Request GDPR/CCPA user data export
+         * Export user data (GDPR/CCPA)
+         * @description Export user data (GDPR/CCPA)
          */
-        post: {
+        get: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -28706,13 +29042,32 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Request GDPR/CCPA user data export response */
+                /** @description Export user data (GDPR/CCPA) response */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
+                            subject: string;
+                            generatedAt: number;
+                            session?: unknown;
+                            messages: unknown[];
+                            researchRuns: unknown[];
+                            screenerRuns: unknown[];
+                            preferences: {
+                                saleSharingOptOut: boolean;
+                                admtOptOut: boolean;
+                            };
+                            coverage?: ({
+                                source: string;
+                                /** @enum {string} */
+                                status: "included" | "not_wired";
+                                note: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28752,6 +29107,8 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -28787,6 +29144,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            subject: string;
+                            legs: ({
+                                name: string;
+                                /** @enum {string} */
+                                status: "erased" | "failed" | "deferred";
+                                deleted: number;
+                                residual: number;
+                                deferredReason?: string;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            complete: boolean;
+                            residualTotal: number;
+                            deferred: string[];
+                            failed: string[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28855,7 +29229,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        operation?: string;
+                        errorClass?: string;
+                        detail?: string;
+                        runLink?: string;
                     };
                 };
             };
@@ -28867,6 +29244,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            investigation?: unknown;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -28935,7 +29315,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        query?: string;
+                        topK?: number;
+                        operationFilter?: string;
                     };
                 };
             };
@@ -28947,6 +29329,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            chunks: unknown[];
+                            graph: unknown[];
+                            graphDegraded: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -29005,7 +29392,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Memory read mode: capped | uncapped. Invalid values fail closed to capped. */
+                    mode?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -29019,6 +29409,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count: number;
+                            memories: ({
+                                key: string;
+                                value: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -31106,6 +31505,57 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/via/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraVia door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            capability: "supravia";
+                            alias: "@supra/via";
+                            surfaces: ("api" | "mcp")[];
+                            dispatchGroups: string[];
+                            dispatchGroupCount: number;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

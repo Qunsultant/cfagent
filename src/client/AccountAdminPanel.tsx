@@ -28,20 +28,21 @@
  *
  * Built strictly with src/client/components/ui/ primitives and
  * token-only styling per docs/architecture/UX/ux-architecture.md §20.
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  * Editing tenant/user/account lives here, never on the payment
  * screen: the payment screen shows this identity read-only.
  */
 import { useCallback, useEffect, useState } from "react";
+import { PLATFORM_API_BASE } from "../data/platformUrlCatalog";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button, CardHeader, EmptyState, Notice, PageSection, Select, Spinner, Stack, Table, TextInput } from "./components/ui";
-import { apiFetch } from "./apiFetch";
-import { platformPath } from "../data/platformUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 import { SubscriptionGrantSection } from "./SubscriptionGrantSection";
 import { UnlimitedFreeGrantSection } from "./UnlimitedFreeGrantSection";
 import { FreeAccessGrantSection } from "./FreeAccessGrantSection";
 import { AccountVersionMoveSection } from "./AccountVersionMoveSection";
 
-import { commercialPath } from "../data/commercialUrlCatalog";
+
 export interface AccountIdentityView {
   userLogin: string;
   tenantId: string | null;
@@ -89,10 +90,6 @@ function isAccountView(value: unknown): value is AccountView {
     Array.isArray(view.catalogue) &&
     typeof view.catalogueAvailable === "boolean"
   );
-}
-
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
 }
 
 function fmtMoney(usd: number): string {
@@ -152,10 +149,9 @@ export function AccountAdminPanel() {
     setLoading(true);
     setError("");
     try {
-      const res = await apiFetch(platformPath("accountSelf"));
-      const data = await readJson(res);
-      if (!res.ok) {
-        setError(data.error as string || "Could not load your account.");
+      const { data, error, response } = await platformApiClient.GET(`${PLATFORM_API_BASE}/accounts/self`);
+      if (!response.ok) {
+        setError((error as { error?: string } | undefined)?.error || "Could not load your account.");
         setSelf(null);
         return;
       }
@@ -181,14 +177,13 @@ export function AccountAdminPanel() {
     setSettingUp(true);
     setSetupNote("");
     try {
-      const res = await apiFetch(platformPath("accountSetup"), { method: "POST" });
-      const data = await readJson(res);
-      if (!res.ok) {
-        setSetupNote(data.error as string || "Account setup failed.");
+      const { data, error, response } = await platformApiClient.POST(`${PLATFORM_API_BASE}/accounts/setup`, { body: {} });
+      if (!response.ok) {
+        setSetupNote((error as { error?: string } | undefined)?.error || "Account setup failed.");
         return;
       }
       setSetupNote(
-        data.created === true
+        data?.created === true
           ? "Account set up. Paid runs can now resolve your account; free runs were never blocked."
           : "An account already exists for your signed-in account — nothing was changed.",
       );
@@ -211,13 +206,14 @@ export function AccountAdminPanel() {
     setLookup(null);
     setMutationNote("");
     try {
-      const res = await apiFetch(`${platformPath("accountLookup")}?userId=${encodeURIComponent(target)}`);
-      const data = await readJson(res);
-      if (!res.ok) {
+      const { data, error, response } = await platformApiClient.GET(`${PLATFORM_API_BASE}/accounts/lookup`, {
+        params: { query: { userId: target } },
+      });
+      if (!response.ok) {
         setLookupError(
-          res.status === 403
+          response.status === 403
             ? "Operator access required: only store operators may look up other accounts."
-            : (data.error as string) || "Lookup failed.",
+            : ((error as { error?: string } | undefined)?.error || "Lookup failed."),
         );
         return;
       }
@@ -241,20 +237,17 @@ export function AccountAdminPanel() {
     setMutating(true);
     setMutationNote("");
     try {
-      const res = await apiFetch(commercialPath("account"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { error, response } = await platformApiClient.POST(`${COMMERCIAL_API_BASE}/account`, {
+        body: {
           userId: lookup.identity.userLogin,
           tenantId: lookup.identity.tenantId ?? lookup.identity.userLogin,
           tier,
           creditsUSD: credits === "" ? undefined : Number(credits),
           includedRuns: includedRuns === "" ? undefined : Number(includedRuns),
-        }),
+        },
       });
-      const data = await readJson(res);
-      if (!res.ok) {
-        setMutationNote(data.error as string || "Account update failed.");
+      if (!response.ok) {
+        setMutationNote((error as { error?: string } | undefined)?.error || "Account update failed.");
         return;
       }
       setMutationNote("Account updated.");
@@ -276,14 +269,12 @@ export function AccountAdminPanel() {
     setMutating(true);
     setMutationNote("");
     try {
-      const res = await apiFetch(commercialPath("accountCredits"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: lookup.identity.userLogin, deltaUSD: delta }),
-      });
-      const data = await readJson(res);
-      if (!res.ok) {
-        setMutationNote(data.error as string || "Credit adjustment failed.");
+      const { error, response } = await platformApiClient.POST(
+        `${COMMERCIAL_API_BASE}/account/credits`,
+        { body: { userId: lookup.identity.userLogin, deltaUSD: delta } },
+      );
+      if (!response.ok) {
+        setMutationNote((error as { error?: string } | undefined)?.error || "Credit adjustment failed.");
         return;
       }
       setMutationNote(`Credits adjusted by ${fmtMoney(delta)}.`);

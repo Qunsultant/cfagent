@@ -104,7 +104,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6]);
     for (const table of [
       "research_settings",
       "research_task_store",
@@ -122,7 +122,7 @@ describe("research D1 home (#6892)", () => {
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
       .all()
       .map((row: any) => row.hash);
-    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents)
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents", "0005_useful_princess_powerful"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings)
   });
 
   it("the Drizzle schema maps the generated DDL column for column", () => {
@@ -243,7 +243,7 @@ describe("research D1 home (#6892)", () => {
     const mock = new FakeD1Database(true);
     const db = createD1ResearchStoreDb(mock as any);
     expect(await ensureResearchStoreSchema(db)).toEqual([]);
-    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3, 4, 5]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([1, 2, 3, 4, 5, 6]);
     const ports = createD1ResearchStorePorts(db);
     await ports.ensureSchema();
     await ports.ensureSchema();
@@ -251,7 +251,7 @@ describe("research D1 home (#6892)", () => {
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
       .all()
       .map((row: any) => row.hash);
-    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents)
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents", "0005_useful_princess_powerful"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings)
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

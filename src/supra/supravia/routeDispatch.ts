@@ -1,8 +1,11 @@
 /**
- * Issue #2942 (orchestrator split, under #2764) — the orchestrator's HTTP
- * route dispatch, moved verbatim from OrchestratorAgent.routeRequest
- * (moves only, no behaviour change). The class keeps a thin wrapper so
- * every caller (onRequest, contexts, the queue decision) is untouched.
+ * #7469 (Thin Orchestrator slice 1, #7456) — the HTTP route dispatch,
+ * moved out of the Orchestrator agent folder into its SupraVia
+ * capability home (SW-43 singular responsibility/implementation;
+ * SW-45 consume way, proposed: barrel + @supra/via alias + SupraReg
+ * entry, no deep imports). Behaviour unchanged: dispatch order is
+ * load-bearing, first non-null handler wins. The agent shell supplies
+ * RouteRequestDeps until later slices move those dep estates.
  *
  * The dispatch order below is load-bearing: handlers are tried in this
  * exact sequence and the first non-null response wins, ending in the
@@ -13,22 +16,21 @@
  * the class passes itself (cast — the members are the class's methods,
  * mostly private, which only the class may name; at runtime they are the
  * same functions the inline body called). Nothing here reaches the class
- * itself, so there is no import type { TradingMode } from "../../config/modeSwitch";
-import cycle back to orchestrator.ts.
+ * itself, so there is no import cycle back to orchestrator.ts.
  */
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
 import { doRoutePlatformContext } from "../../security/doRoutePlatformContext";
 import type { UiChatMessage } from "../../actors/actorPorts";
-import type { ResearchAgent } from "../research-agent";
+import type { ResearchAgent } from "../../agents/research-agent";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapter";
-import type { AsyncJobsDeps } from "./asyncJobs";
+import type { AsyncJobsDeps } from "../../agents/orchestrator/asyncJobs";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
-import type { ReportDispatchDeps } from "./reportDispatch";
+import type { ReportDispatchDeps } from "../../agents/orchestrator/reportDispatch";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
 import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
@@ -38,7 +40,7 @@ import { createReportConfirmationAdapter } from "../../data/createReportConfirma
 import {
   createSettingsChangeNotifier,
   type SettingsChangeNotifier,
-} from "../settingsWebhookNotify";
+} from "../../agents/settingsWebhookNotify";
 import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
@@ -86,14 +88,14 @@ import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenanc
 import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUser";
 import { handleDelegationRoutes } from "../../server/routes/handlers/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
-import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "./scheduleCallbacks";
-import { REPORT_CONFIRMATION_TTL_MS } from "./reportConfirmationTtl";
+import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
+import { REPORT_CONFIRMATION_TTL_MS } from "../../agents/orchestrator/reportConfirmationTtl";
 import { handleAdminTenantQueueRoutes } from "../../server/routes/handlers/adminTenantQueues";
 import { handlePlatformTenantRoutes } from "../../server/routes/handlers/platformTenants";
 import { handlePlatformChannelRoutes } from "../../server/routes/handlers/platformChannels";
 import { handleKvWipeRoutes } from "../../server/routes/handlers/kvWipe";
 import { handleDataLifecycleRoutes } from "../../server/routes/handlers/dataLifecycle";
-import { scheduleScreenerFollowups } from "./asyncJobs";
+import { scheduleScreenerFollowups } from "../../agents/orchestrator/asyncJobs";
 
 /** The orchestrator surface the route dispatch needs (see header note). */
 export interface RouteRequestDeps {

@@ -103,7 +103,9 @@ import {
   AGENT_CONFIG_WRITE_UNAVAILABLE,
   getAgentConfigEntry,
   resolveAgentConfig,
+  resolveAgentConfigAsync,
   writeAgentConfigValue,
+  writeAgentConfigValueAsync,
   type AgentConfigIdentity,
 } from "../../../services/agentConfigRegistry";
 import "../../../services/agentScheduleLoopSettings";
@@ -142,6 +144,15 @@ export interface CopilotChannelsRouteDeps {
    *  without it fails closed (500) rather than reporting
    *  success while storing nothing (the #2482 discipline). */
   writeSetting?: (key: string, value: string) => void;
+  /**
+   * Issue #7481 — the async D1-backed reader/writer for entries
+   * whose `storedBackend` is "d1" (the agentic-loop settings).
+   * The closures are login-scoped by the caller (the D1 table is
+   * one row per login). A "d1" entry served without these fails
+   * closed by name — never a silent fall-back to the DO store.
+   */
+  readSettingRawAsync?: (key: string) => Promise<string | null>;
+  writeSettingAsync?: (key: string, value: string) => Promise<void>;
   /** Config writes are audited (optional: read-only hosts omit it). */
   audit?: (
     type: string,
@@ -340,12 +351,37 @@ export async function handleCopilotChannelsRoutes(
     }
     const { identity } = assembled;
     const def = getAgentConfigEntry(entry)!;
+    // Issue #7481 — a D1-backed entry resolves/writes through the
+    // async D1 deps. A D1 WRITE without them fails closed by name
+    // (503) rather than falling back to the DO store; a D1 READ
+    // without them goes through the async resolver, which names
+    // the missing reader in `issues` and fails closed to null —
+    // the read contract (reads never throw; issues surface). All
+    // other entries keep the sync DO-backed path (their move is
+    // separate work, not this issue).
+    const isD1Entry = def.storedBackend === "d1";
+    const hasD1Deps = Boolean(deps.readSettingRawAsync || deps.writeSettingAsync);
+    if (isD1Entry && isConfigWrite && !hasD1Deps) {
+      return Response.json(
+        {
+          error: AGENT_CONFIG_WRITE_UNAVAILABLE,
+          message: `Agent config entry "${entry}" lives in D1, and this host offers no D1 settings writer — failing closed rather than writing a DO store.`,
+        },
+        { status: 503 },
+      );
+    }
 
     if (isConfigRead) {
-      const resolved = resolveAgentConfig(entry, identity, {
-        readSettingRaw: deps.readSettingRaw,
-        env: deps.env,
-      });
+      const resolved = isD1Entry
+        ? await resolveAgentConfigAsync(entry, identity, {
+            readSettingRaw: deps.readSettingRaw,
+            readSettingRawAsync: deps.readSettingRawAsync,
+            env: deps.env,
+          })
+        : resolveAgentConfig(entry, identity, {
+            readSettingRaw: deps.readSettingRaw,
+            env: deps.env,
+          });
       return Response.json({
         entry,
         identity,
@@ -367,20 +403,37 @@ export async function handleCopilotChannelsRoutes(
         { status: 400 },
       );
     }
-    const result = writeAgentConfigValue(
-      {
-        readSettingRaw: deps.readSettingRaw,
-        writeSetting: deps.writeSetting,
-        audit: deps.audit
-          ? (type, payload) => deps.audit?.(type, "orchestrator", payload)
-          : undefined,
-        env: deps.env,
-        actor: executionContext.userLogin,
-      },
-      entry,
-      identity,
-      value,
-    );
+    const result = isD1Entry
+      ? await writeAgentConfigValueAsync(
+          {
+            readSettingRaw: deps.readSettingRaw,
+            readSettingRawAsync: deps.readSettingRawAsync,
+            writeSetting: deps.writeSetting,
+            writeSettingAsync: deps.writeSettingAsync,
+            audit: deps.audit
+              ? (type, payload) => deps.audit?.(type, "orchestrator", payload)
+              : undefined,
+            env: deps.env,
+            actor: executionContext.userLogin,
+          },
+          entry,
+          identity,
+          value,
+        )
+      : writeAgentConfigValue(
+          {
+            readSettingRaw: deps.readSettingRaw,
+            writeSetting: deps.writeSetting,
+            audit: deps.audit
+              ? (type, payload) => deps.audit?.(type, "orchestrator", payload)
+              : undefined,
+            env: deps.env,
+            actor: executionContext.userLogin,
+          },
+          entry,
+          identity,
+          value,
+        );
     if (!result.ok) {
       const status =
         result.error === AGENT_CONFIG_PINNED

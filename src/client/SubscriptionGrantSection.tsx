@@ -19,18 +19,14 @@
  *
  * Built strictly with src/client/components/ui/ primitives and
  * token-only styling per docs/architecture/UX/ux-architecture.md §20.
- * All calls go through src/client/apiFetch.ts (the #71 rule) and
+ * All calls go through the typed platform client (#7390 slice 3) and
  * the shared commercialApi listPlans helper.
  */
 import { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button, CardHeader, Notice, Select, Stack } from "./components/ui";
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { listPlans, type PlanView } from "./commercialApi";
-
-import { commercialPath } from "../data/commercialUrlCatalog";
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
-}
 
 function fmtDate(ms: number): string {
   return new Date(ms).toLocaleString();
@@ -73,18 +69,16 @@ export function SubscriptionGrantSection({
     setNote("");
     setGrantError("");
     try {
-      const res = await apiFetch(commercialPath("subscriptionGrant"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: targetLogin, planId: selectedPlanId }),
-      });
-      const data = await readJson(res);
-      if (!res.ok) {
-        setGrantError((data.error as string) || "Subscription grant failed.");
+      const { data, error, response } = await platformApiClient.POST(
+        `${COMMERCIAL_API_BASE}/subscription/grant`,
+        { body: { userId: targetLogin, planId: selectedPlanId } },
+      );
+      if (!response.ok) {
+        setGrantError(((error as { error?: string } | undefined)?.error || "Subscription grant failed."));
         return;
       }
-      const subscription = data.subscription as { periodEndMs?: number } | undefined;
-      const account = data.account as { includedRuns?: number } | undefined;
+      const subscription = (data as { subscription?: { periodEndMs?: number } } | undefined)?.subscription;
+      const account = (data as { account?: { includedRuns?: number } } | undefined)?.account;
       const plan = plans?.find((p) => p.id === selectedPlanId);
       setNote(
         `Granted ${plan ? plan.name : selectedPlanId} to ${targetLogin}` +

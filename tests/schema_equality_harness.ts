@@ -196,8 +196,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  Merged sha recomputed from the merged fixture file (sha256 of the
  *  file bytes, CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "84fdee3f913a4c3b24c66f944e33d871517f66a6dd50ea9a488021076794e1a2";
-/** All four planes' entries in plane order: D1, DO, ORM, remainder. */
+  "7b11cdeb3e7b46c409b15d5b41a1e87474441caa3420522cfeabccd4c1803279";
+/** #7481 (migration 0005) re-seeds it: agent_schedule_loop_settings.
+ *  The table is D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. Merged sha recomputed from the merged fixture
+ *  file (sha256 of the file bytes, CRLF-normalized). */
+  * All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
   ...DO_CATALOGUE_ENTRIES,

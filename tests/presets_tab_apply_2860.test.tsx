@@ -43,7 +43,7 @@ describe("presets tab Apply (#2860 F3)", () => {
 
   it("the presets tabpanel applies criteria through handlePresetApply, then navigates", () => {
     const src = readFileSync("src/client/StockHub.tsx", "utf8");
-    const start = src.indexOf("screener-tabpanel-presets");
+    const start = src.indexOf('tabId="presets"');
     expect(start).toBeGreaterThan(-1);
     // The presets tabpanel is the last tabpanel after the #3051
     // migration (the `options-assumptions` section that used to follow

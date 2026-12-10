@@ -36,6 +36,8 @@ import { readFileSync } from "node:fs";
 import {
   StockCriteriaPanel,
   defaultStockCriteria,
+  formatStockCriterionLabel,
+  formatStockCriterionValue,
   stockCriteriaToFilter,
   type StockCriteriaState,
 } from "../src/client/StockCriteriaPanel";
@@ -132,6 +134,14 @@ describe("Issue #1496 — stockCriteriaToFilter", () => {
 });
 
 describe("Issue #1496 — StockCriteriaPanel", () => {
+  it("formats known, carried-over, and nested criteria for human-readable summaries", () => {
+    expect(formatStockCriterionLabel("minMarketCap")).toBe("Min market cap");
+    expect(formatStockCriterionLabel("customRsiLimit")).toBe("Custom RSI Limit");
+    expect(formatStockCriterionValue("customBounds", { min: 1, max: 2 })).toBe("Min: 1, Max: 2");
+    expect(formatStockCriterionValue("customValues", [1, 2])).toBe("1, 2");
+    expect(formatStockCriterionValue("customBounds", {})).toBe("Custom criteria");
+  });
+
   it("renders all seven criterion rows, toggled-off inputs disabled", () => {
     const el = renderPanel(defaultStockCriteria);
     for (const label of [
@@ -195,11 +205,9 @@ describe("Issue #1496 — StockCriteriaPanel", () => {
   });
 });
 
-describe("Issue #2886 (S8) — one row of seven; last run's criteria in one row", () => {
-  it("all seven criterion fields sit in one row (D3)", () => {
+describe("responsive criteria layout", () => {
+  it("uses a responsive grid for the seven criterion fields", () => {
     const el = renderPanel(defaultStockCriteria);
-    // Each field's own row is a .ui-flex; all seven share ONE parent
-    // row element — the panel never stacks them vertically.
     const fieldRows = [
       "stock-criteria-minRsi",
       "stock-criteria-maxRsi",
@@ -212,18 +220,15 @@ describe("Issue #2886 (S8) — one row of seven; last run's criteria in one row"
     for (const row of fieldRows) expect(row).not.toBeNull();
     const parents = new Set(fieldRows.map((row) => row!.parentElement));
     expect(parents.size).toBe(1);
-    // The shared parent is itself a no-wrap flex row, not a grid.
     const parent = [...parents][0]!;
-    expect(parent.classList.contains("ui-flex")).toBe(true);
-    expect(parent.classList.contains("wrap")).toBe(false);
+    expect(parent.classList.contains("ui-grid")).toBe(true);
+    expect(parent.classList.contains("autofit-sm")).toBe(true);
   });
 
-  it("last run's criteria sit in one row, not a bullet list", () => {
+  it("summarizes last-run criteria in a responsive card grid", () => {
     const el = renderPanel(defaultStockCriteria, { minRsi: 30, maxRsi: 70 });
     expect(el.querySelector("ul")).toBeNull();
-    // Each cell carries the same "Label: value" text the old list
-    // item showed; all seven cells share ONE parent row element.
-    const cells = [
+    const labels = [
       "Min RSI",
       "Max RSI",
       "Min daily volume",
@@ -231,17 +236,17 @@ describe("Issue #2886 (S8) — one row of seven; last run's criteria in one row"
       "Max P/E",
       "RSI band",
       "Momentum",
-    ].map((label) =>
-      [...el.querySelectorAll("span")].find((s) =>
-        (s.textContent ?? "").startsWith(`${label}:`)
-      )
+    ];
+    const cells = labels.map((label) =>
+      [...el.querySelectorAll(".ui-meta")].find((cell) => cell.textContent === label)
     );
     for (const cell of cells) expect(cell).not.toBeUndefined();
-    const parents = new Set(cells.map((cell) => cell!.parentElement));
+    const cards = cells.map((cell) => cell!.closest(".ui-card"));
+    const parents = new Set(cards.map((card) => card!.parentElement));
     expect(parents.size).toBe(1);
     const parent = [...parents][0]!;
-    expect(parent.classList.contains("ui-flex")).toBe(true);
-    expect(parent.classList.contains("wrap")).toBe(false);
+    expect(parent.classList.contains("ui-grid")).toBe(true);
+    expect(parent.classList.contains("autofit-sm")).toBe(true);
     expect(el.textContent).toContain("30");
     expect(el.textContent).toContain("70");
     expect(el.textContent).toContain("Not set");

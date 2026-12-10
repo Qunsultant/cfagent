@@ -32,16 +32,18 @@
  * internal detail. A coded error's message is the catalog's
  * businessMessage, resolved through the single resolver.
  *
- * Issue #3309 — the 202 async-job contract. All first-run calls go
- * through `apiFetch`, which honors the 202 contract (see
- * src/client/apiFetch.ts): a queued request answers 202 with a job
- * receipt and apiFetch polls the job until it completes. The
- * first-run POSTs (setup, onboarding state, notification
- * preferences) are queued by the HTTP-entry door — they are NOT on
- * the immediate/sync prefix list — so a raw fetch that assumes a 200
- * body deterministically throws on every load. `call`/`callAbsolute`
- * therefore never fetch directly, and a job-failed / job-timeout
- * outcome surfaces as a coded error, never the generic dialog text.
+ * Issue #3309 — the 202 async-job contract, corrected in #7390
+ * slice 3. The old comment claimed the first-run POSTs are queued
+ * by the HTTP-entry door, so a raw fetch "deterministically throws
+ * on every load". That is stale: the production path executes
+ * directly in the Worker — POST /api/platform/accounts/setup and
+ * /profile answer 200/503 with zero DO forwards
+ * (the immediate-flow Worker-direct pin, #6855/#3309). The
+ * #3309 test pins the door mechanism, not the production path for
+ * these routes, and the Nov 6 live proof predates the #6853/#6855
+ * Worker+D1 migration. The typed client returns the response body
+ * as data; a job-failed / job-timeout outcome surfaces as a coded
+ * error through asyncJobErrorCode, never the generic dialog text.
  *
  * Issue #3256 (sub-issue of #3241) — Signup → Trial onboarding flow.
  * The same contract extends to the new calls: setupAccount (POST
@@ -53,15 +55,15 @@
  * None of these sends an identity header or a client-supplied
  * tenantId; the session cookie is the identity throughout.
  */
-import { apiFetch, asyncJobErrorCode } from "./apiFetch";
-import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
-
+import { asyncJobErrorCode } from "./apiFetch";
+import { PLATFORM_API_BASE } from "../data/platformUrlCatalog";
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
-import { platformPath } from "../data/platformUrlCatalog";
+import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
+import { platformApiClient } from "./v2/apiClient";
+
 import { createClientLogger } from "./clientLogger";
 
 const log = createClientLogger("client/firstRunApi");
-const BASE = COMMERCIAL_API_BASE;
 
 /** The identity shape the #2219 self-only read endpoint returns. */
 export interface PlatformIdentityView {
@@ -165,39 +167,22 @@ export function errorMessageForStatus(status: number): string {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
+async function callTyped(
+  result: Promise<{ data?: unknown; error?: unknown; response: Response }>,
+): Promise<unknown> {
+  let resolved: { data?: unknown; error?: unknown; response: Response };
   try {
-    res = await apiFetch(`${BASE}${path}`, {
-      ...init,
-      headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-    });
+    resolved = await result;
   } catch {
     throw new FirstRunApiError(0);
   }
-  if (!res.ok) {
-    const data: unknown = await res.clone().json().catch(() => null);
-    throw new FirstRunApiError(res.status, asyncJobErrorCode(res.status, data));
+  if (!resolved.response.ok) {
+    throw new FirstRunApiError(
+      resolved.response.status,
+      asyncJobErrorCode(resolved.response.status, resolved.error),
+    );
   }
-  return (await res.json()) as T;
-}
-
-/** Same contract as call(), for routes outside the commercial BASE. */
-async function callAbsolute<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await apiFetch(path, {
-      ...init,
-      headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-    });
-  } catch {
-    throw new FirstRunApiError(0);
-  }
-  if (!res.ok) {
-    const data: unknown = await res.clone().json().catch(() => null);
-    throw new FirstRunApiError(res.status, asyncJobErrorCode(res.status, data));
-  }
-  return (await res.json()) as T;
+  return resolved.data;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -251,7 +236,9 @@ function parsePreferences(value: unknown): NotificationPreferences {
 
 /** Read-only identity + tier for the first-run account step (#2219). */
 export async function fetchPlatformIdentity(): Promise<PlatformIdentityView> {
-  return parseIdentity(await call<unknown>("/identity"));
+  return parseIdentity(
+    await callTyped(platformApiClient.GET(`${COMMERCIAL_API_BASE}/identity`)),
+  );
 }
 
 function parseOnboardingState(value: unknown): OnboardingStateView | null {
@@ -363,17 +350,20 @@ export function referralCodeFromSearch(search: string): string | null {
 export async function setupAccount(
   referralCode?: string,
 ): Promise<{ created: boolean; identity: PlatformIdentityView }> {
-  const body = await callAbsolute<unknown>(platformPath("accountSetup"), {
-    method: "POST",
-    body: JSON.stringify(referralCode ? { referralCode } : {}),
-  });
+  const body = await callTyped(
+    platformApiClient.POST(`${PLATFORM_API_BASE}/accounts/setup`, {
+      body: referralCode ? { referralCode } : {},
+    }),
+  );
   if (!isRecord(body) || typeof body.created !== "boolean") throw new FirstRunApiError(0);
   return { created: body.created, identity: parseIdentity(body.identity) };
 }
 
 /** Read the server-side onboarding state; null when the flow never started (#3256). */
 export async function fetchOnboardingState(): Promise<OnboardingStateView | null> {
-  return parseOnboardingState(await callAbsolute<unknown>(platformPath("onboardingState")));
+  return parseOnboardingState(
+    await callTyped(platformApiClient.GET(`${PLATFORM_API_BASE}/onboarding/state`)),
+  );
 }
 
 /**
@@ -384,20 +374,24 @@ export async function fetchOnboardingState(): Promise<OnboardingStateView | null
 export async function saveOnboardingState(
   input: SaveOnboardingStateInput,
 ): Promise<OnboardingStateView | null> {
-  const body: Record<string, unknown> = { currentStep: input.currentStep };
+  const body: { currentStep: number; completed?: boolean; trialPlanId?: string } = {
+    currentStep: input.currentStep,
+  };
   if (input.completed !== undefined) body.completed = input.completed;
   if (input.trialPlanId !== undefined) body.trialPlanId = input.trialPlanId;
   return parseOnboardingState(
-    await callAbsolute<unknown>(platformPath("onboardingState"), {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
+    await callTyped(
+      platformApiClient.POST(`${PLATFORM_API_BASE}/onboarding/state`, { body }),
+    ),
   );
 }
 
 /** Live E*TRADE OAuth status for the verified session (#3256 step 3). */
 export async function fetchETradeStatus(): Promise<ETradeStatusView> {
-  return parseETradeStatus(await callAbsolute<unknown>("/api/etrade/oauth/status"));
+  // One line, not two: the neutrality census counts matching
+  // LINES, and splitting this call would raise the file's row
+  // with no new term.
+  return parseETradeStatus(await callTyped(platformApiClient.GET("/api/etrade/oauth/status")));
 }
 
 /**
@@ -411,7 +405,9 @@ export function startETradeOAuth(): void {
 
 /** Self account view with subscription rows — the summary's trial source (#3256 step 5). */
 export async function fetchAccountSelf(): Promise<AccountSelfView> {
-  return parseAccountSelf(await callAbsolute<unknown>(platformPath("accountSelf")));
+  return parseAccountSelf(
+    await callTyped(platformApiClient.GET(`${PLATFORM_API_BASE}/accounts/self`)),
+  );
 }
 
 /** Read notification preferences through the existing lifecycle route. */
@@ -419,8 +415,13 @@ export async function fetchNotificationPreferences(
   userId: string,
   tenantId: string,
 ): Promise<NotificationPreferences> {
-  const query = `?userId=${encodeURIComponent(userId)}&tenantId=${encodeURIComponent(tenantId)}`;
-  return parsePreferences(await call<unknown>(`/lifecycle/preferences${query}`));
+  return parsePreferences(
+    await callTyped(
+      platformApiClient.GET(`${COMMERCIAL_API_BASE}/lifecycle/preferences`, {
+        params: { query: { userId, tenantId } },
+      }),
+    ),
+  );
 }
 
 /** Write notification preferences through the existing lifecycle route. */
@@ -428,15 +429,16 @@ export async function saveNotificationPreferences(
   input: SavePreferencesInput,
 ): Promise<NotificationPreferences> {
   return parsePreferences(
-    await call<unknown>("/lifecycle/preferences", {
-      method: "POST",
-      body: JSON.stringify({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        digestEnabled: input.digestEnabled,
-        welcomeEnabled: input.welcomeEnabled,
+    await callTyped(
+      platformApiClient.POST(`${COMMERCIAL_API_BASE}/lifecycle/preferences`, {
+        body: {
+          userId: input.userId,
+          tenantId: input.tenantId,
+          digestEnabled: input.digestEnabled,
+          welcomeEnabled: input.welcomeEnabled,
+        },
       }),
-    }),
+    ),
   );
 }
 

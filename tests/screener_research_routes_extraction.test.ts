@@ -198,7 +198,7 @@ describe("screener + research route inventory (extraction #378)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleScreenerResearchRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
@@ -254,11 +254,18 @@ describe("screener + research behavior (extraction #378)", () => {
     // ScreenerAgent DO history (frozen and unread). The owner
     // login is the session id ("s1": no x-user-login header).
     const mock = await seededD1([screenerRow()]);
-    const ctx = baseCtx({ env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT } });
+    const ctx = baseCtx({
+      env: {
+        AGENT_DB: mock,
+        IAAA_TENANT_ID: D1_TENANT,
+        SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
+      },
+    });
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
     expect(body.count).toBe(1);
+    expect(body.historyLimit).toBe(7);
     expect(body.runs).toHaveLength(1);
     expect(body.latest.timestamp).toBe("2026-12-03T00:00:00.000Z");
     expect(body.latest.universe).toBe("nasdaq100");

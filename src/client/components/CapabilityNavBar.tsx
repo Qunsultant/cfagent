@@ -159,7 +159,7 @@ export function CopilotTriggerButton({
       }}
       title={`Open ${BRAND.copilotName} with contextual prompts`}
     >
-      <span style={{ fontSize: "var(--font-size-body)" }}>🤖</span>
+      <span aria-hidden="true">🤖</span>
       <span>{label}</span>
     </Button>
   );

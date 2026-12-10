@@ -42,6 +42,21 @@
  * PresetCreateResponse, ReportReplayRequest → ReplayRequest,
  * ReportReplayResponse → ReplayResponse) — reuse, not duplicate
  * schemas.
+ *
+ * Slice 3 (privacyUserRoutes + commercialRoutes) removes 36 more
+ * slots: the 10 GenericDomain usages (privacyUser 4 + commercial 6)
+ * minus the 3 that stay free-form by nature (the billing webhook's
+ * raw Stripe body and the refund-policy write's raw policy object —
+ * both free-form by design in the shared CBO registry — and the
+ * assurance `run` response, a dead route with no handler branch),
+ * plus the 29 remaining slice-3 free-form slots the strict schemas
+ * cover (privacy 16, commercial extraRoutes 20, catalog
+ * versionApprove / versionDeactivate requestBodies). Total
+ * 285 → 249. Two verified corrections ride with the slice: POST
+ * /api/privacy/export → GET (the handler serves GET only) and the
+ * versionApprove / versionDeactivate requestBodies are dropped
+ * (their handlers read no body); operation count is unchanged at
+ * 413 (GET 193→194, POST 211→210).
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -59,6 +74,9 @@ const SLICE_1_FILES = [
 
 /** Slice 2 (feeds): the marketData routes file. */
 const SLICE_2_FILES = ["marketDataRoutes.ts"];
+
+/** Slice 3 (privacy + commercial): the privacyUser + commercial routes files. */
+const SLICE_3_FILES = ["privacyUserRoutes.ts", "commercialRoutes.ts"];
 
 const ALL_BRIDGED_FILES = [
   "agentsChatRoutes.ts",
@@ -100,6 +118,17 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "GET /api/research/report.pdf",
   "GET /api/research/report.xlsx",
   "GET /api/research/report.csv",
+  // Slice 3 (privacy + commercial): the billing webhook's request
+  // body is raw and signature-verified (z.unknown() by design in the
+  // shared CBO registry); the refund-policy write takes the raw
+  // policy object (z.record(z.string(), unknown) by design in the
+  // same registry); POST /api/assurance/payment-workflow/run is a
+  // dead route — no handler branch serves it anywhere in src/server
+  // — and is kept declared with the passthrough by the slice-2
+  // dead-route precedent.
+  "POST /api/payments/agentic/commercial/billing/webhook",
+  "POST /api/payments/agentic/commercial/refund-policy",
+  "POST /api/assurance/payment-workflow/run",
 ]);
 
 /** Total GenericDomain* route-schema usages after slice 1 (192 baseline − 7). */
@@ -108,11 +137,17 @@ const TOTAL_USAGES_AFTER_SLICE_1 = 185;
 /** Total GenericDomain* route-schema usages after slice 2 (185 − 29). */
 const TOTAL_USAGES_AFTER_SLICE_2 = 156;
 
+/** Total GenericDomain* route-schema usages after slice 3 (156 − 10). */
+const TOTAL_USAGES_AFTER_SLICE_3 = 146;
+
 /** Total free-form spec slots after slice 1 (343 baseline − 30). */
 const TOTAL_FREE_FORM_AFTER_SLICE_1 = 313;
 
 /** Total free-form spec slots after slice 2 (313 − 28). */
 const TOTAL_FREE_FORM_AFTER_SLICE_2 = 285;
+
+/** Total free-form spec slots after slice 3 (285 − 36). */
+const TOTAL_FREE_FORM_AFTER_SLICE_3 = 249;
 
 function countGenericUsages(file: string): number {
   const text = readFileSync(join(ROUTES_DIR, file), "utf-8");
@@ -363,6 +398,104 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
       ["/api/screener/presets/{id}", "delete", ["id: string"]],
       ["/api/research/runs/{runId}/stages", "get", ["runId: string"]],
       ["/api/research/runs/{runId}/stages/{stageId}", "post", ["runId: string", "stageId: string"]],
+    ];
+    for (const [p, method, params] of paramPaths) {
+      const idx = specText.indexOf(`"${p}": {`);
+      expect(idx).toBeGreaterThan(-1);
+      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      expect(methodIdx).toBeGreaterThan(-1);
+      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      expect(chunk).toContain("path: {");
+      expect(chunk).not.toContain("path?: never");
+      for (const param of params) {
+        expect(chunk).toContain(param);
+      }
+    }
+  });
+});
+
+describe("strict domain schemas 7388 — slice 3 privacy + commercial (privacyUserRoutes, commercialRoutes)", () => {
+  it("slice-3 files contain zero GenericDomain* references", () => {
+    const offenders: string[] = [];
+    for (const file of SLICE_3_FILES) {
+      const n = countGenericReferences(file);
+      if (n > 0) offenders.push(`${file}: ${n}`);
+    }
+    console.log(`[7388 slice-3] GenericDomain references in slice-3 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("total GenericDomain* usages do not exceed the slice-3 baseline", () => {
+    const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
+    const total = perFile.reduce((sum, [, n]) => sum + n, 0);
+    console.log(`[7388 slice-3] GenericDomain usages total: ${total} (slice-2 target ${TOTAL_USAGES_AFTER_SLICE_2}, slice-3 target ${TOTAL_USAGES_AFTER_SLICE_3})`);
+    for (const [f, n] of perFile) console.log(`[7388 slice-3]   ${f}: ${n}`);
+    expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_3);
+  });
+
+  it("free-form spec slots: slice-3 operations are strict except documented passthroughs", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    const slots = measureFreeFormSlots(specText);
+    const slice3Ops = slots.filter((s) => {
+      const p = s.operation.split(" ").slice(1).join(" ");
+      return (
+        p === "/api/me" ||
+        p === "/api/features" ||
+        p.startsWith("/api/user/") ||
+        p.startsWith("/api/privacy/") ||
+        p.startsWith("/api/qa/") ||
+        p.startsWith("/api/memory") ||
+        p.startsWith("/api/payments/agentic/commercial/") ||
+        p.startsWith("/api/platform/accounts/") ||
+        p.startsWith("/api/platform/onboarding/") ||
+        p.startsWith("/api/platform-tenants") ||
+        p.startsWith("/api/platform-channels") ||
+        p.startsWith("/api/admin/platform-users/") ||
+        p.startsWith("/api/categories") ||
+        p.startsWith("/api/revenue") ||
+        p.startsWith("/api/referrals") ||
+        p.startsWith("/api/ads") ||
+        p.startsWith("/api/external-ads") ||
+        p === "/api/payments/webhook" ||
+        p === "/payments/webhook" ||
+        p === "/api/products/catalog" ||
+        p.startsWith("/api/assurance/payment-workflow/")
+      );
+    });
+    const unexpected = slice3Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
+    console.log(`[7388 slice-3] free-form slots total: ${slots.length} (slice-2 target ${TOTAL_FREE_FORM_AFTER_SLICE_2}, slice-3 target ${TOTAL_FREE_FORM_AFTER_SLICE_3})`);
+    console.log(`[7388 slice-3] free-form slots in slice-3 operations: ${slice3Ops.length} (${slice3Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(`[7388 slice-3] unexpected free-form slice-3 slots: ${unexpected.length}`);
+    expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_3);
+    expect(unexpected).toEqual([]);
+    for (const s of slice3Ops) {
+      expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+    }
+  });
+
+  it("slice-3 routes declare path parameters for every {param} route", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    // Same openapi-typescript shape as the slice-2 test: a declared
+    // path parameter types as a non-never `path` object on the
+    // operation's parameters. All 15 parameterized slice-3 routes —
+    // 9 commercial catalog routes + 6 platform catalog routes —
+    // derive requestParams from the catalog's own `params`.
+    const paramPaths: Array<[string, string, string[]]> = [
+      ["/api/payments/agentic/commercial/subscriptions/{subscriptionId}/move", "post", ["subscriptionId: string"]],
+      ["/api/payments/agentic/commercial/accounts/{userId}/segment", "post", ["userId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/rank", "post", ["productId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/versions", "get", ["productId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve", "post", ["productId: string", "versionId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate", "post", ["productId: string", "versionId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/bulk-move", "post", ["productId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/bulk-moves", "get", ["productId: string"]],
+      ["/api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}", "get", ["productId: string", "bulkMoveId: string"]],
+      ["/api/platform-tenants/{tenantId}", "get", ["tenantId: string"]],
+      ["/api/platform-tenants/{tenantId}/settings", "patch", ["tenantId: string"]],
+      ["/api/platform-channels/{tenantId}", "get", ["tenantId: string"]],
+      ["/api/platform-channels/{tenantId}/channels", "patch", ["tenantId: string"]],
+      ["/api/platform-channels/{tenantId}/slack-channel", "get", ["tenantId: string"]],
+      ["/api/platform-channels/{tenantId}/webhook-url", "get", ["tenantId: string"]],
     ];
     for (const [p, method, params] of paramPaths) {
       const idx = specText.indexOf(`"${p}": {`);

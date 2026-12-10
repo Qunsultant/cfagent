@@ -49,6 +49,7 @@
  * additionally restricted to PAYMENT_ASSURANCE_LIVE_LOGINS.
  */
 import React, { useEffect, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import {
   CfPayMonetizationGate,
   type CommercialAccount,
@@ -968,7 +969,24 @@ export function PaymentWorkflowAssurance({ userLogin }: { userLogin?: string }) 
     setLiveBusy(true);
     setLiveError(null);
     try {
-      setLiveStatus(await liveCall(`/api/assurance/payment-workflow/status?workflowId=${encodeURIComponent(liveStart.workflowId)}`, { headers: liveHeaders() }));
+      // #7390 slice 3: the status read goes through the typed
+      // client (start/event/check-payment stay on liveCall: those
+      // routes are not in the v2 spec).
+      const { data, error, response } = await platformApiClient.GET(
+        "/api/assurance/payment-workflow/status",
+        {
+          params: { query: { workflowId: liveStart.workflowId } },
+          headers: liveHeaders(),
+        },
+      );
+      if (!response.ok) {
+        const message =
+          typeof (error as { error?: unknown } | undefined)?.error === "string"
+            ? (error as { error: string }).error
+            : `Request failed (${response.status})`;
+        throw new Error(message);
+      }
+      setLiveStatus(data);
     } catch (e) {
       setLiveError(e instanceof Error ? e.message : String(e));
     } finally {

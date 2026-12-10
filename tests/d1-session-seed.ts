@@ -16,11 +16,24 @@
  */
 import {
   createD1SessionDb,
+  createD1SessionDb,
+  D1LoginAliasStore,
   ensureIaaaSessionsSchema,
   sessionToRow,
 } from "../src/data/d1SessionAdapter";
 import { iaaaSessions } from "../src/data/drizzleSchema";
+import { deriveInternalUserId } from "../src/security/identityBinding";
 import type { SessionData } from "../src/types";
+
+export async function seedD1LoginAlias(d1: D1Database, login: string): Promise<void> {
+  const internalUserId = await deriveInternalUserId("test-fixture", login);
+  await new D1LoginAliasStore(createD1SessionDb(d1)).record({
+    aliasKey: `iaaa-alias:login:${login}`,
+    internalUserId,
+    kind: "login",
+    createdAtMs: Date.now(),
+  });
+}
 
 export async function seedD1Session(
   d1: D1Database,
@@ -32,7 +45,6 @@ export async function seedD1Session(
   const full = {
     githubAvatar: "",
     githubName: data.githubLogin,
-    createdAt: Date.now(),
     ...data,
     createdAt:
       typeof data.createdAt === "number" && Number.isFinite(data.createdAt)

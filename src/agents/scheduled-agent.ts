@@ -213,9 +213,12 @@ import {
   type PendingScheduleApproval,
 } from "../services/agentScheduleCapability";
 import {
+  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   type AgentScheduleLoopSettings,
   type AgentScheduleLoopSettingsResolution,
 } from "../services/agentScheduleLoopSettings";
+import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
+import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { reconcileChainSchedulesFromSource } from "../services/privacyReconcileService";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import {
@@ -4794,14 +4797,36 @@ export class ScheduledAgent extends PortThink {
    * alias-resolved principal (the session precondition of
    * evaluateRoutePep cannot be met inside the DO).
    */
+  /**
+   * Issue #7481 (#6861) — per-login settings read from D1
+   * (`agent_schedule_loop_settings`, one row per login). The
+   * OrchestratorAgent RPC this replaced is deprecated in place:
+   * the per-login orchestrator instance's DO `mas_settings` key
+   * `agent_schedule_loop_settings` is never read anymore, and
+   * pre-cutover DO rows do not carry over (NO-COPY — owners
+   * re-enter via the `/api/copilot-channels/config` door). An
+   * unbound AGENT_DB fails closed with the D1-unavailable issue,
+   * never a DO read and never a silent null without an issue.
+   */
   private async getAgentScheduleLoopSettingsForLogin(
     login: string,
   ): Promise<AgentScheduleLoopSettingsResolution> {
     try {
-      const orchestrator = actorGateway.stub<{
-        getAgentScheduleLoopSettings(): Promise<AgentScheduleLoopSettingsResolution>;
-      }>(this.env.ORCHESTRATOR_AGENT, login);
-      return await orchestrator.getAgentScheduleLoopSettings();
+      const adapter = createD1AgentScheduleLoopSettingsAdapter({
+        d1: this.env.AGENT_DB,
+      });
+      const resolution = await resolveAgentConfigAsync(
+        AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+        { className: "ScheduledAgent" },
+        {
+          readSettingRawAsync: () => adapter.getRaw(login),
+          env: this.env,
+        },
+      );
+      return {
+        settings: resolution.value as AgentScheduleLoopSettingsResolution["settings"],
+        issues: resolution.issues,
+      };
     } catch (error) {
       return {
         settings: null,

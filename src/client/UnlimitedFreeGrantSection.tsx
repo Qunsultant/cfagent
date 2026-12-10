@@ -20,13 +20,13 @@
  *
  * Built strictly with src/client/components/ui/ primitives and
  * token-only styling per docs/architecture/UX/ux-architecture.md §20.
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  */
 import { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button, CardHeader, Notice, Stack, TextInput } from "./components/ui";
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
-import { commercialPath } from "../data/commercialUrlCatalog";
 export interface UnlimitedFreeGrantView {
   grantedBy: string;
   reason: string;
@@ -67,10 +67,6 @@ function isAccountRecord(value: unknown): value is CommercialAccountRecordView {
   );
 }
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
-}
-
 function fmtDate(ms: number | null): string {
   if (ms === null || ms === undefined) return "No expiry";
   return new Date(ms).toLocaleString();
@@ -97,20 +93,20 @@ export function UnlimitedFreeGrantSection({ userId }: { userId: string }) {
     setLoading(true);
     setError("");
     try {
-      const res = await apiFetch(
-        `${commercialPath("account")}?userId=${encodeURIComponent(userId)}`,
+      const { data, error, response } = await platformApiClient.GET(
+        `${COMMERCIAL_API_BASE}/account`,
+        { params: { query: { userId } } },
       );
-      const data = await readJson(res);
-      if (!res.ok) {
+      if (!response.ok) {
         setError(
-          res.status === 403
+          response.status === 403
             ? "Operator access required: only store operators may manage grants."
-            : (data.error as string) || "Could not load the account.",
+            : ((error as { error?: string } | undefined)?.error || "Could not load the account."),
         );
         setRecord(null);
         return;
       }
-      if (!isAccountRecord(data.record)) {
+      if (!isAccountRecord(data?.record)) {
         setError("Unexpected account response from the server.");
         setRecord(null);
         return;
@@ -134,21 +130,21 @@ export function UnlimitedFreeGrantSection({ userId }: { userId: string }) {
       setMutating(true);
       setNote("");
       try {
-        const res = await apiFetch(commercialPath("account"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: record.id,
-            tenantId: record.tenantId,
-            tier: record.tier,
-            creditsUSD: record.creditsUSD,
-            includedRuns: record.includedRuns,
-            unlimitedFreeGrant: grant,
-          }),
-        });
-        const data = await readJson(res);
-        if (!res.ok) {
-          setNote(data.error as string || "Grant update failed.");
+        const { error, response } = await platformApiClient.POST(
+          `${COMMERCIAL_API_BASE}/account`,
+          {
+            body: {
+              userId: record.id,
+              tenantId: record.tenantId,
+              tier: record.tier,
+              creditsUSD: record.creditsUSD,
+              includedRuns: record.includedRuns,
+              unlimitedFreeGrant: grant,
+            },
+          },
+        );
+        if (!response.ok) {
+          setNote(((error as { error?: string } | undefined)?.error || "Grant update failed."));
           return;
         }
         setNote(

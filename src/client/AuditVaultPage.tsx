@@ -18,6 +18,7 @@
  * prompt, exactly as it did inline.
  */
 import { useEffect, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import {
   Badge,
   Button,
@@ -114,8 +115,12 @@ export function AuditVaultPage({ isBusy = false, onAsk }: AuditVaultPageProps) {
         fetch("/api/audit?limit=30")
           .then((r) => r.json() as Promise<{ events?: AuditLogEvent[] }>)
           .catch(() => ({ events: [] })),
-        fetch("/api/memory")
-          .then((r) => r.json() as Promise<{ memories?: MemoryItem[] }>)
+        // #7390 slice 3: the /api/memory GET goes through the typed
+        // client (the /api/audit read and the DELETE stay: not in
+        // the v2 spec).
+        platformApiClient
+          .GET("/api/memory")
+          .then(({ data }) => ({ memories: data?.memories ?? [] }))
           .catch(() => ({ memories: [] })),
       ]);
       setAuditEvents(auditResp.events || []);

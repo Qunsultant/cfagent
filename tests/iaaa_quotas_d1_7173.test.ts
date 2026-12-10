@@ -27,9 +27,10 @@
  *    (charged:false) and the usage stays at the limit.
  *  - Overrides: grantOverride → probe lists it, and
  *    listOverrides returns it.
- *  - No-alias login: the charge still lands in the ledger
- *    (the ledger is authoritative) but no counter row is
- *    invented — a login with no alias row gets no counter.
+ *  - A login alias is not itself the tenant-user master row:
+ *    the adapter reconciles that master from the existing stable
+ *    identity before charging, retaining the ledger FK. Without
+ *    either source, the gate fails closed before writing a charge.
  *  - Fail-closed unbound AGENT_DB: chargePremiumQuota with
  *    no AGENT_DB returns QUOTA_UNAVAILABLE (never an
  *    unenforced proceed), and the async gate maps a
@@ -39,7 +40,7 @@
  *    over ten active entries evicts the oldest.
  */
 import { describe, expect, it } from "vitest";
-import { getTableColumns } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import {
   createD1QuotaDb,
   createD1QuotaPort,
@@ -54,8 +55,10 @@ import {
 import {
   iaaaIdentityAliases,
   iaaaUserQuotas,
+  users,
 } from "../src/data/drizzleSchema";
 import { quotaWindowBounds } from "../src/security/userRequestQuota";
+import { deriveInternalUserId } from "../src/security/identityBinding";
 import {
   chargePremiumQuota,
   premiumQuotaGateAsync,
@@ -304,14 +307,14 @@ describe("quotas family on D1 (#7173)", () => {
     expect(listed[0]?.id).toBe(granted.id);
   });
 
-  it("no-alias login: the charge lands in the ledger but no counter row is invented", async () => {
+  it("no alias and no tenant-user master: refuses before writing a charge", async () => {
     const { db, port } = await freshPort();
-    // No alias row recorded for this login.
-    const charged = await port.chargeWindowIfBelowLimit({
-      ...chargeInput("run-1", 10),
-      userLogin: "never-signed-in-7173",
-    });
-    expect(charged).toEqual({ usage: 1, charged: true });
+    await expect(
+      port.chargeWindowIfBelowLimit({
+        ...chargeInput("run-1", 10),
+        userLogin: "never-signed-in-7173",
+      }),
+    ).rejects.toThrow("Quota identity is unavailable for this tenant user.");
     const probe = await port.probe({
       tenantId: TENANT,
       userLogin: "never-signed-in-7173",
@@ -319,12 +322,103 @@ describe("quotas family on D1 (#7173)", () => {
       windowKey: WINDOW_KEY,
       nowMs: T0,
     });
-    expect(probe.usage).toBe(1);
-    // The counter store has no row for an unresolvable
-    // identity — the ledger is authoritative, and no row is
-    // invented for a user the identity store never saw.
-    const store = new D1QuotaStore(db);
-    expect(await store.listUsage({ internalUserId: USER_ID })).toEqual([]);
+    expect(probe.usage).toBe(0);
+  });
+
+  it("retains the ledger FK and reconciles the missing tenant-user master from a verified alias", async () => {
+    const { d1, db, port } = await freshPort();
+    d1.sqlite.exec("PRAGMA foreign_keys = ON");
+    await recordAlias(db);
+    const foreignKeys = await db.all(
+      sql.raw("PRAGMA foreign_key_list(user_request_quota_charges)"),
+    );
+    expect(foreignKeys).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          table: "users",
+          from: "tenant_id",
+          to: "tenant_id",
+        }),
+        expect.objectContaining({
+          table: "users",
+          from: "user_login",
+          to: "user_login",
+        }),
+      ]),
+    );
+
+    const charged = await port.chargeWindowIfBelowLimit(chargeInput("run-strict-fk", 10));
+    expect(charged).toEqual({ usage: 1, charged: true });
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.tenantId, TENANT), eq(users.userLogin, LOGIN)))
+      .limit(1);
+    expect(user?.internalUserId).toBe(USER_ID);
+  });
+
+  it("provisions a tenant-user master from a verified payer identity with the ledger FK enforced", async () => {
+    const { d1, db } = await freshDb();
+    d1.sqlite.exec("PRAGMA foreign_keys = ON");
+    const payer = `0x${"7".repeat(40)}`;
+    const payerLogin = `x402:${payer}`;
+    const internalUserId = await deriveInternalUserId("x402", payer);
+    const port = createD1QuotaPort(d1 as unknown as D1Database, {
+      resolveVerifiedIdentity: async (userLogin) =>
+        userLogin === payerLogin ? internalUserId : null,
+    });
+    await port.ensureSchema();
+
+    await expect(
+      port.chargeWindowIfBelowLimit({
+        ...chargeInput("run-verified-payer", 10),
+        userLogin: payerLogin,
+      }),
+    ).resolves.toEqual({ usage: 1, charged: true });
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.tenantId, TENANT), eq(users.userLogin, payerLogin)))
+      .limit(1);
+    expect(user?.internalUserId).toBe(internalUserId);
+    expect(
+      await db
+        .select()
+        .from(iaaaIdentityAliases)
+        .where(eq(iaaaIdentityAliases.aliasKey, `iaaa-alias:login:${payerLogin}`)),
+    ).toHaveLength(0);
+
+    expect(() =>
+      d1.sqlite
+        .prepare(
+          "INSERT INTO user_request_quota_charges (tenant_id, user_login, window_kind, window_key, kind, run_id, charged_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(TENANT, "orphan-user-7173", WINDOW_KIND, WINDOW_KEY, "screen", "orphan-run", T0),
+    ).toThrow(/FOREIGN KEY constraint failed/);
+  });
+
+  it("uses an existing tenant-user master when no login alias is available", async () => {
+    const { db, port } = await freshPort();
+    const userLogin = "existing-user-7173";
+    await db.insert(users).values({
+      tenantId: TENANT,
+      userLogin,
+      internalUserId: USER_ID,
+      createdAt: new Date(T0).toISOString(),
+    });
+
+    const charged = await port.chargeWindowIfBelowLimit({
+      ...chargeInput("run-existing-user", 10),
+      userLogin,
+    });
+    expect(charged).toEqual({ usage: 1, charged: true });
+    expect(
+      await port.readConsolidatedUsage({
+        internalUserId: USER_ID,
+        window: WINDOW,
+      }),
+    ).toMatchObject({ used: 1 });
   });
 
   it("fail-closed unbound AGENT_DB: chargePremiumQuota returns QUOTA_UNAVAILABLE, never an unenforced proceed", async () => {

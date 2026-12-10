@@ -92,7 +92,8 @@ import {
   AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   type AgentScheduleLoopSettingsResolution,
 } from "../services/agentScheduleLoopSettings";
-import { resolveAgentConfig } from "../services/agentConfigResolver";
+import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
+import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { createOrchestratorAgentScheduleExecutorDeps } from "./orchestrator/agentScheduleExecutor";
 import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
 import {
@@ -147,7 +148,7 @@ import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, g
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
-import { routeRequest, type RouteRequestDeps } from "./orchestrator/routeRequest";
+import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import { marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
@@ -155,7 +156,7 @@ import { readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchH
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
-import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./orchestrator/httpEntry";
+import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
 import { runResearchAndPublish, createScheduledResearchExecute, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishDeps } from "./orchestrator/researchPublish";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
 import {
@@ -1719,22 +1720,50 @@ export class OrchestratorAgent extends PortThink {
       schedulingPort: this.nlqSchedulingPort(),
       alarms,
       runCallback: makeRunScheduleCallback(this.scheduledAgentCallbacks()),
-      resolveAgentScheduleLoopSettings: async () =>
-        (await this.getAgentScheduleLoopSettings()).settings,
+      resolveAgentScheduleLoopSettings: async (login) =>
+        (await this.getAgentScheduleLoopSettings(login)).settings,
     });
   }
 
-  /** Internal per-login settings read used by the shared scheduler DO. */
-  async getAgentScheduleLoopSettings(): Promise<AgentScheduleLoopSettingsResolution> {
-    const resolution = resolveAgentConfig(
-      AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
-      { className: "ScheduledAgent" },
-      { readSettingRaw: (key) => this.readSettingRaw(key), env: this.env },
-    );
-    return {
-      settings: resolution.value as AgentScheduleLoopSettingsResolution["settings"],
-      issues: resolution.issues,
-    };
+  /**
+   * Issue #7481 (#6861) — per-login settings read from D1
+   * (`agent_schedule_loop_settings`, one row per login), not from
+   * this instance's DO `mas_settings`. The DO read is deprecated
+   * in place: the key `agent_schedule_loop_settings` in the
+   * instance's settings is never read anymore, and pre-cutover DO
+   * rows do not carry over (NO-COPY — owners re-enter via the
+   * `/api/copilot-channels/config` door). An unbound AGENT_DB fails
+   * closed with the D1-unavailable issue, never a DO read.
+   */
+  async getAgentScheduleLoopSettings(
+    login: string,
+  ): Promise<AgentScheduleLoopSettingsResolution> {
+    try {
+      const adapter = createD1AgentScheduleLoopSettingsAdapter({
+        d1: this.env.AGENT_DB,
+      });
+      const resolution = await resolveAgentConfigAsync(
+        AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+        { className: "ScheduledAgent" },
+        {
+          readSettingRawAsync: () => adapter.getRaw(login),
+          env: this.env,
+        },
+      );
+      return {
+        settings: resolution.value as AgentScheduleLoopSettingsResolution["settings"],
+        issues: resolution.issues,
+      };
+    } catch (error) {
+      return {
+        settings: null,
+        issues: [
+          `Unable to read owner-managed agentic-loop settings: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        ],
+      };
+    }
   }
 
   // Issue #2496 (Mesh Improvement S1): the in-flight openaimp MCP

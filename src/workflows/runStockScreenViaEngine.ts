@@ -19,7 +19,7 @@
  *      direct runShardedRetired5828 path charged once per universe),
  *      run id `<jobId>:<shardId>`, tenant partition the run owner's
  *      login (runScreen's #2426 default). The charge goes through
- *      the D1 quota port (createD1UserRequestQuotaPort, the quota
+ *      the D1 quota port (createD1QuotaPort, the quota
  *      ledger's one home per #6699) — never the Durable Object
  *      agent. A refusal throws before any start and charges nothing
  *      further. The charge dedupes by run id (alreadyCounted), so a
@@ -90,7 +90,7 @@ import {
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { resolveCanonicalReportBody } from "../services/scheduledReports";
 import { projectedReportHit } from "../services/runLedgerReads";
-import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
+import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
 import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
 import {
@@ -402,7 +402,7 @@ function assembleResults(args: {
  */
 /**
  * Issue #7131 — charge one screen against the run owner's request
- * quota through the D1 ledger (createD1UserRequestQuotaPort, the
+ * quota through the D1 ledger (createD1QuotaPort, the
  * quota ledger's one home per #6699). Same contract as the agent's
  * chargeScreenQuota wrapper (one charge per shard, run id
  * `<jobId>:<shardId>`, tenant partition the run owner's login, the
@@ -432,7 +432,7 @@ async function chargeScreenQuotaFromD1(
     });
   }
   await checkAndChargeUserRequestQuotaAsync({
-    port: createD1UserRequestQuotaPort(d1),
+    port: createD1QuotaPort(d1),
     policy: resolved,
     tenantId: userLogin,
     userLogin,

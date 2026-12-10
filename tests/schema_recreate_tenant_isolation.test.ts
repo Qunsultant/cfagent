@@ -151,11 +151,12 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7381 adds migration 0117 (iaaa_privacy_preferences: 1 table, one step): 634 → 635.
     // #7146 (one fix) adds migration 0004 (spine default parents: 2 seed rows): 635 → 637.
     // #6117 (S3 key atomization) removes 4 D1 index statements (the 2 subsumed UNIQUE indexes + the 2 redundant indexes) and adds 1 remainder ALTER (run_key): 637 → 634.
-    expect(first.summary.totalSteps).toBe(634);
-    expect(first.summary.executed).toBe(634);
+    expect(first.summary.totalSteps).toBe(635);
+    expect(first.summary.executed).toBe(635);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(634);
+    expect(first.executed).toHaveLength(635);
+    // #7481 adds migration 0005 (agent_schedule_loop_settings: 1 table, one step): 634 → 635.
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -290,7 +291,7 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     });
     // The report is truthful: everything before the failing step
     // executed, the failing step is named, everything after it is
-    // skipped — and the three counts sum to the 634 resolved steps.
+    // skipped — and the three counts sum to the 635 resolved steps.
     // (#7353 adds migration 0002: 628 → 629; #7380 adds migration
     // 0116: 629 → 630; #7375 adds 2 seed rows and #7320 slice 2 adds migration 0003: 630 → 634; #7381 adds migration 0117: 634 → 635; #7146 (one fix) adds migration 0004: 635 → 637; #6117 (S3 key atomization) removes 4 D1 index statements and adds 1 remainder ALTER (run_key): 637 → 634. The 813 trail below is
     // the pre-#7195/#6116/#7298 population.)
@@ -329,8 +330,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(634);
-    expect(partial.summary.totalSteps).toBe(634);
+    ).toBe(635);
+    expect(partial.summary.totalSteps).toBe(635);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

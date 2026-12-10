@@ -112,7 +112,7 @@ describe("autopilot route inventory (extraction #368)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleAutopilotRoutes(execution, universal, ");
     // The extracted module is the sole owner of these blocks now.
     expect(orchSrc).not.toContain('if (path.endsWith("/autopilot") && request.method === "GET") {');
@@ -123,7 +123,7 @@ describe("autopilot route inventory (extraction #368)", () => {
 
   it("the autopilot blocks remain a single contiguous handler (no second position this slice)", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const calls = [...dispatchSrc.matchAll(/handleAutopilotRoutes\(execution, universal, /g)];
     expect(calls).toHaveLength(1);
   });

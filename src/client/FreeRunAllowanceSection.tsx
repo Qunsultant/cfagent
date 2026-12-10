@@ -22,14 +22,14 @@
  *
  * Built strictly with src/client/components/ui/ primitives and
  * token-only styling per docs/architecture/UX/ux-architecture.md §20.
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  */
 import { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button, CardHeader, Notice, PageSection, Stack, TextInput } from "./components/ui";
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { FREE_RUN_FAMILIES } from "../data/freeRunCounterPorts";
 
-import { commercialPath } from "../data/commercialUrlCatalog";
 export interface FreeRunAllowanceEntry {
   family: string;
   runs: number | null;
@@ -59,10 +59,6 @@ function isAllowanceList(value: unknown): value is FreeRunAllowanceEntry[] {
   });
 }
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
-}
-
 function allowanceStatus(runs: number | null): string {
   if (runs === null) return "Not set — no free runs for this product.";
   if (runs === 0) return "0 runs per month — free runs disabled for this product.";
@@ -81,24 +77,25 @@ export function FreeRunAllowanceSection() {
     setLoading(true);
     setError("");
     try {
-      const res = await apiFetch(commercialPath("freeRunAllowance"));
-      const data = await readJson(res);
-      if (!res.ok) {
+      const { data, error, response } = await platformApiClient.GET(
+        `${COMMERCIAL_API_BASE}/free-run-allowance`,
+      );
+      if (!response.ok) {
         setError(
-          res.status === 403
+          response.status === 403
             ? "Operator access required: only store operators may manage the free-run allowance."
-            : (data.error as string) || "Could not load the free-run allowances.",
+            : ((error as { error?: string } | undefined)?.error || "Could not load the free-run allowances."),
         );
         setAllowances(null);
         return;
       }
-      if (!isAllowanceList(data.allowances)) {
+      if (!isAllowanceList(data?.allowances)) {
         setError("Unexpected allowance response from the server.");
         setAllowances(null);
         return;
       }
-      setAllowances(data.allowances);
-      setDrafts(Object.fromEntries(data.allowances.map((row) => [row.family, row.runs === null ? "" : String(row.runs)])));
+      setAllowances(data?.allowances ?? null);
+      setDrafts(Object.fromEntries((data?.allowances ?? []).map((row) => [row.family, row.runs === null ? "" : String(row.runs)])));
     } catch {
       setError("Could not load the free-run allowances.");
       setAllowances(null);
@@ -122,14 +119,12 @@ export function FreeRunAllowanceSection() {
       setSaving(family);
       setNote("");
       try {
-        const res = await apiFetch(commercialPath("freeRunAllowance"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ family, runs: parsed }),
-        });
-        const data = await readJson(res);
-        if (!res.ok) {
-          setNote((data.error as string) || "Allowance update failed.");
+        const { error, response } = await platformApiClient.POST(
+          `${COMMERCIAL_API_BASE}/free-run-allowance`,
+          { body: { family, runs: parsed } },
+        );
+        if (!response.ok) {
+          setNote(((error as { error?: string } | undefined)?.error || "Allowance update failed."));
           return;
         }
         setNote(`Free-run allowance for ${labelFor(family)} set to ${parsed} runs per month.`);

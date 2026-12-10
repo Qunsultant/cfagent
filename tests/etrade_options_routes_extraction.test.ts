@@ -91,7 +91,7 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleEtradeOptionsRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
@@ -131,7 +131,7 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
 
   it("the options delegation sits between the broker-activity delegation and the watchlists block", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const optionsIdx = dispatchSrc.indexOf("handleEtradeOptionsRoutes(execution, universal, ");
     // Lower bound: the broker-activity delegation call (slice #359-09), a
     // delegation-call anchor per the #405 rule.

@@ -1,5 +1,5 @@
 /**
- * Issue #992: HTTP entry helpers (chat-activity logging, async HTTP request queueing) — extracted from
+ * #7469 (Thin Orchestrator slice 1): HTTP entry helpers, moved to SupraVia home. Issue #992: (chat-activity logging, async HTTP request queueing) — extracted from
  * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
  * change. The class keeps state/lifecycle ownership and composes
  * these functions through the context builder in orchestrator.ts;

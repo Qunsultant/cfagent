@@ -58,6 +58,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
+import { seedD1LoginAlias } from "./d1-session-seed";
 // #5609 (G-7): the premium routes resolve their price from the
 // catalogue (getApprovedPremiumPrice). This suite binds no D1, so
 // the catalogue resolves from the approved in-memory fixture —
@@ -257,6 +258,8 @@ function paidScanRequest(login: string = LOGIN) {
 }
 
 async function runPaidScan(ctx: PremiumRouteDeps, login: string = LOGIN) {
+  const d1 = (ctx.env as Env).AGENT_DB;
+  if (d1) await seedD1LoginAlias(d1, login);
   const request = paidScanRequest(login);
   const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), PATH, "session-1");
   expect(response).not.toBeNull();

@@ -4054,7 +4054,8 @@ export const masDeliveryClaims = sqliteTable("mas_delivery_claims", {
  * Issue #6699 (migration 0097) — the per-user request quota
  * charge ledger on D1 (#2842 one-pool semantics: screen and
  * goalScreen charges share this one pool). Grain: one row per
- * (tenant, user, window, run) charge.
+ * (tenant, user, window, run) charge. The login is the legacy
+ * ledger key and remains tenant-scoped through the users master.
  */
 export const userRequestQuotaCharges = sqliteTable(
   "user_request_quota_charges",
@@ -4069,7 +4070,6 @@ export const userRequestQuotaCharges = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.userLogin, t.windowKind, t.windowKey, t.runId] }),
-  
     foreignKey({
       name: "fk_user_request_quota_charges_user",
       columns: [t.tenantId, t.userLogin],
@@ -4665,6 +4665,29 @@ export const masSettings = sqliteTable("mas_settings", {
   value: text("value").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/**
+ * Issue #7481 (#6861) — the D1 home for the agentic-loop settings
+ * (`agentScheduleLoopSettings`). One row per owner login holding the
+ * stored four-field JSON (`enabled`, `maxTurns`, `maxDurationMs`,
+ * `maxModelTokens`) exactly as the DO `mas_settings` key
+ * `agent_schedule_loop_settings` held it. A dedicated per-login
+ * table — not `mas_settings`, which has no login column: the DO
+ * store was per-login-instance, so a shared key would collide
+ * across logins. D1 starts empty (NO-COPY): pre-cutover DO rows
+ * are not copied; owners re-enter their settings through the
+ * `/api/copilot-channels/config` door after cutover. There are no
+ * code defaults: absent, malformed, or unreadable settings fail
+ * closed, exactly as the DO home behaved.
+ */
+export const agentScheduleLoopSettings = sqliteTable(
+  "agent_schedule_loop_settings",
+  {
+    login: text("login").primaryKey(),
+    value: text("value").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+);
 
 export const masStrategyBankActive = sqliteTable("mas_strategy_bank_active", {
   id: text("id").primaryKey(),

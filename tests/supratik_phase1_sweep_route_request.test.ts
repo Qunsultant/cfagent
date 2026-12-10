@@ -99,7 +99,7 @@ describe("handleSchedulesRoutes with serveOnlyDelegatedExecutionPaths", () => {
 
 describe("narrowed-branch wiring (source pins)", () => {
   it("the orchestrator's routeRequest sets serveOnlyDelegatedExecutionPaths", () => {
-    expect(src("agents/orchestrator/routeRequest.ts")).toContain(
+    expect(src("supra/supravia/routeDispatch.ts")).toContain(
       "serveOnlyDelegatedExecutionPaths: true,",
     );
   });
@@ -116,7 +116,7 @@ describe("narrowed-branch wiring (source pins)", () => {
       // earlier retirement; the gate reads the same field off deps.
       "deps.serveOnlyDelegatedExecutionPaths",
     );
-    expect(src("agents/orchestrator/routeRequest.ts")).not.toContain(
+    expect(src("supra/supravia/routeDispatch.ts")).not.toContain(
       "isDelegatedScheduleExecutionPath",
     );
   });

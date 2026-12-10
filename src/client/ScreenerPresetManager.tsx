@@ -41,8 +41,9 @@ import { EmptyState } from "./components/ui/EmptyState";
 import { Modal } from "./components/ui/Modal";
 import { Badge } from "./components/ui/Badge";
 import {
+  formatStockCriterionLabel,
+  formatStockCriterionValue,
   stockFilterToCriteria,
-  type StockCriteriaState,
 } from "./StockCriteriaPanel";
 
 export interface ScreenerPreset {
@@ -261,21 +262,18 @@ export function ScreenerPresetManager<C>({
   };
 
   return (
-    <PageSection title="Saved presets">
+    <PageSection
+      title="Saved presets"
+      description="Reuse a proven screen setup. Loading a preset fills the criteria panel; choose Run stock screen when you are ready."
+    >
     <Card>
       {visible.length > 0 && (
         <Flex justify="between" align="center">
           <Badge tone="accent" size="sm">
-            {visible.length} preset{visible.length === 1 ? "" : "s"}
+            {visible.length} saved preset{visible.length === 1 ? "" : "s"}
           </Badge>
         </Flex>
       )}
-      <p style={{ fontSize: "var(--font-size-body)", color: "var(--color-text-muted)", marginBottom: "0.75rem" }}>
-        Save the current criteria to reuse them later. Loading a preset puts
-        its criteria into the panel; the form&apos;s Run button then sends
-        them. Runs never carry a preset id — the run request schema would
-        reject it.
-      </p>
       {error && <Notice tone="danger">{error}</Notice>}
       {notice && <Notice tone="success">{notice}</Notice>}
       {isEmptyFilter && (
@@ -284,9 +282,9 @@ export function ScreenerPresetManager<C>({
         </Notice>
       )}
       {loading ? (
-        <p style={{ color: "var(--color-text-muted)" }}>Loading presets…</p>
+        <p className="ui-meta">Loading presets…</p>
       ) : error ? (
-        <p style={{ color: "var(--color-danger)" }}>Presets could not be loaded.</p>
+        <p className="ui-meta">Presets could not be loaded.</p>
       ) : visible.length === 0 ? (
         <EmptyState
           title="No saved presets yet"
@@ -296,52 +294,54 @@ export function ScreenerPresetManager<C>({
         <Stack gap="2">
           {visible.map((preset) => (
             <Card key={preset.id} padding="sm">
-              <Flex gap="2" align="center" wrap>
-                <strong>{preset.name}</strong>{" "}
-                <span style={{ fontSize: "var(--font-size-body-sm)", color: "var(--color-text-muted)" }}>
-                  ({Object.keys(preset.criteria).length} criteria)
-                </span>
-                {Object.entries(preset.criteria).slice(0, 3).map(([k, v]) => (
-                  <Badge key={k} tone="neutral" size="xs">
-                    {k}: {String(v)}
+              <Stack gap="2">
+                <Flex gap="2" justify="between" align="center" wrap>
+                  <strong>{preset.name}</strong>
+                  <Badge tone="accent" size="sm">
+                    {Object.keys(preset.criteria).length} criteria
                   </Badge>
-                ))}
-                {Object.keys(preset.criteria).length > 3 && (
-                  <Badge tone="neutral" size="xs">
-                    +{Object.keys(preset.criteria).length - 3} more
-                  </Badge>
-                )}
-              </Flex>
-              <Flex gap="2">
-                <Button type="button" variant="primary" size="sm" onClick={() => void handleLoad(preset)}>
-                  Load
-                </Button>{" "}
-                <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmDelete(preset)}>
-                  Delete
-                </Button>
-              </Flex>
+                </Flex>
+                <Flex gap="1" wrap>
+                  {Object.entries(preset.criteria).map(([key, value]) => (
+                    <Badge key={key} tone="neutral" size="xs">
+                      {formatStockCriterionLabel(key)}: {formatStockCriterionValue(key, value)}
+                    </Badge>
+                  ))}
+                </Flex>
+                <Flex gap="2" wrap>
+                  <Button type="button" variant="primary" size="sm" onClick={() => void handleLoad(preset)}>
+                    Load
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmDelete(preset)}>
+                    Delete
+                  </Button>
+                </Flex>
+              </Stack>
             </Card>
           ))}
         </Stack>
       )}
-      <Flex gap="2" align="end">
-        <FieldShell id="preset-manager-name" label="Preset name">
-          <TextInput
-            id="preset-manager-name"
-            value={name}
-            placeholder="e.g. RSI bounce"
-            onChange={(event) => setName(event.target.value)}
-          />
-        </FieldShell>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={name.trim() === "" || saving || isEmptyFilter}
-          onClick={() => void handleSave()}
-        >
-          Save preset
-        </Button>
-      </Flex>
+      <Stack gap="2">
+        <Flex gap="2" align="end" wrap>
+          <FieldShell id="preset-manager-name" label="Preset name">
+            <TextInput
+              id="preset-manager-name"
+              value={name}
+              placeholder="e.g. RSI bounce"
+              onChange={(event) => setName(event.target.value)}
+            />
+          </FieldShell>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={name.trim() === "" || saving || isEmptyFilter}
+            loading={saving}
+            onClick={() => void handleSave()}
+          >
+            Save preset
+          </Button>
+        </Flex>
+      </Stack>
       <Modal
         open={confirmDelete !== null}
         onClose={() => setConfirmDelete(null)}
