@@ -82,7 +82,7 @@ it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
     expect(lookup).toContain("gh api --paginate");
     expect(lookup).toContain("issues?state=all&per_page=100");
     expect(lookup).toContain("contains(");
-    expect(lookup).toContain("$MARKER");
+    expect(lookup).toContain("env.MARKER");
     expect(lookup).not.toContain("|| true");
     expect(deletion).toContain("deletion-watchdog-sha:$SHA");
     expect(deletion).toContain("skipping duplicate filing");
