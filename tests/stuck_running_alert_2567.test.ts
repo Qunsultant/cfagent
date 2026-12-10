@@ -24,7 +24,7 @@ import {
   getAsyncJob,
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { resolveStuckRunAlertThresholdMs } from "../src/config/stuckRunAlert";
 
 /** SqlStorage-shaped executor over node:sqlite (rowsWritten

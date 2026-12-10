@@ -48,7 +48,7 @@ import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { createAsyncJobPorts as createPorts } from "../src/data/createAsyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#4002). */

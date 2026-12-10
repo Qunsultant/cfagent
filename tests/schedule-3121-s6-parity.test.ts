@@ -194,20 +194,22 @@ describe("S6-P04 U-08 corrected", () => {
 });
 
 describe("S6-P05 six surfaces reachable through the consolidated path", () => {
-  it("the home resolves exactly the eight views, ledger aliasing runs", () => {
+  it("the home resolves exactly the nine views, ledger aliasing runs", () => {
     expect([...SCHEDULES_HOME_VIEWS]).toEqual([
       "list",
       // Issue #7320 S2: the create view joins the home, second after list.
       "create",
+      // Issue #7494: the trigger-now view joins the home, third after create.
+      "trigger-now",
       "runs",
       "goals",
       "queue",
       "background-tasks",
       "dead-letter-queue",
-      // Issue #4260: the flags view joins the home (eighth view).
+      // Issue #4260: the flags view joins the home (ninth view).
       "flags",
     ]);
-    for (const view of ["list", "create", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
+    for (const view of ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
       expect(parseSchedulesDeepLink(`?tab=schedules&view=${view}`).view).toBe(
         view,
       );
@@ -328,7 +330,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/agents/scheduled-agent.ts", "schedule"],
     ["src/services/goalFiringClaims.ts", "src/agents/scheduled-agent.ts", "goalFiringClaims"],
-    ["src/agents/orchestrator/asyncJobs.ts", "src/agents/orchestrator.ts", "asyncJobs"],
+    ["src/supra/supraflo/index.ts", "src/agents/orchestrator.ts", "index"],
     ["src/data/doSqliteAsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "doSqliteAsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
     ["src/services/scheduleDedupe.ts", "src/server/routes/handlers/schedules.ts", "scheduleDedupe"],

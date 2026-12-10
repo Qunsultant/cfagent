@@ -33,6 +33,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
+  ActionButton,
   Badge,
   Button,
   Card,
@@ -169,7 +170,6 @@ import { classifyScheduleKind, countSchedulesByKind } from "../services/schedule
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { createClientLogger } from "./clientLogger";
 import { deepLinkHrefForNavNode } from "./deepLinks";
-import { navigateToTab } from "./router";
 import { resolveScheduleRowColumns } from "../config/scheduleRowModes";
 
 /**
@@ -525,10 +525,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     null,
   );
   const [deleting, setDeleting] = useState(false);
-  // Issue #5878 — bulk pause / resume / trigger: the confirm target
-  // (verb + scope), the last summary, and the in-flight flag.
+  // Issue #5878 — bulk pause / resume: the confirm target
+  // (verb + scope), the last summary, and the in-flight flag. Trigger
+  // left this confirm in #7494: the bulk trigger verb navigates to the
+  // trigger-now surface, which confirms there.
   const [bulkTarget, setBulkTarget] = useState<{
-    verb: "pause" | "resume" | "trigger";
+    verb: "pause" | "resume";
     scope: ScheduleListFilter;
   } | null>(null);
   const [bulkResult, setBulkResult] = useState<BulkScheduleResult | null>(null);
@@ -1344,17 +1346,17 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           >
             Details
           </Button>
-          <Button
-            type="button"
+          <ActionButton
+            to="schedules:trigger-now"
+            params={{ schedule: s.id }}
             variant="secondary"
             tone="subtle"
             size="sm"
             disabled={!!s.paused}
-            onClick={() => handleTriggerNow(s)}
             title={s.paused ? "Resume before triggering" : "Trigger this schedule now"}
           >
             Trigger Now
-          </Button>
+          </ActionButton>
           <Button
             type="button"
             variant="secondary"
@@ -1480,9 +1482,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         open={bulkTarget !== null}
         title={
           bulkTarget
-            ? bulkTarget.verb === "trigger"
-              ? `Trigger ${bulkScopeNoun(bulkTarget.scope)} now?`
-              : `${bulkTarget.verb === "pause" ? "Pause" : "Resume"} ${bulkScopeNoun(bulkTarget.scope)}?`
+            ? `${bulkTarget.verb === "pause" ? "Pause" : "Resume"} ${bulkScopeNoun(bulkTarget.scope)}?`
             : ""
         }
         confirmLabel={bulkTarget ? bulkButtonLabel(bulkTarget.verb, bulkTarget.scope) : ""}
@@ -1496,9 +1496,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           <p>
             {bulkTarget.verb === "pause"
               ? `Pause ${bulkScopeNoun(bulkTarget.scope)} (${bulkScopeCount(bulkTarget.scope)}). Paused schedules stay listed and can be resumed.`
-              : bulkTarget.verb === "resume"
-                ? `Resume ${bulkScopeNoun(bulkTarget.scope)} (${bulkScopeCount(bulkTarget.scope)}). Already-active schedules are left alone.`
-                : `Trigger ${bulkScopeNoun(bulkTarget.scope)} now (${bulkScopeCount(bulkTarget.scope)}). Each schedule runs its callback once; paused schedules refuse until resumed.`}
+              : `Resume ${bulkScopeNoun(bulkTarget.scope)} (${bulkScopeCount(bulkTarget.scope)}). Already-active schedules are left alone.`}
           </p>
         )}
       </ConfirmModal>
@@ -1688,15 +1686,14 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         </Button>
         {/* Issue #7320 S2 — creation lives on its own view; this button
             navigates there. The create form no longer renders on the list. */}
-        <Button
-          type="button"
+        <ActionButton
+          to="schedules:create"
           variant="primary"
           size="sm"
-          onClick={() => navigateToTab("schedules", "create")}
           title="Create a new schedule"
         >
           <span aria-hidden="true">+</span> New Schedule
-        </Button>
+        </ActionButton>
       </Flex>
 
       {/* Issue #5889 — the per-agent and per-workflow views: only the
@@ -1744,29 +1741,48 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
 
       {/* Issue #5878 — bulk pause / resume / trigger: the same verbs as
           the per-row buttons, over a scope — all schedules, or the kind
-          the filter currently shows. A confirm dialog names the scope
-          and its count before anything runs.
+          the filter currently shows. Pause and resume confirm in place
+          (a confirm dialog names the scope and its count before anything
+          runs); trigger navigates to the trigger-now surface instead
+          (#7494), which confirms there.
           Issue #7320 S2 — exactly ONE trio, scoped to the current
           filter (no fixed "all" trio beside a scoped one): when a kind
           is selected, only that kind's trio shows. */}
       <Flex gap="1" align="center" wrap>
-        {(["pause", "resume", "trigger"] as const).map((verb) => (
-          <Button
-            key={verb}
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={bulkBusy}
-            onClick={() => setBulkTarget({ verb, scope: effectiveActiveTab })}
-            title={
-              effectiveActiveTab === "all"
-                ? `${bulkButtonLabel(verb, "all")} — every schedule in the list`
-                : `${bulkButtonLabel(verb, effectiveActiveTab)} — every ${SCHEDULE_LIST_FILTER_LABELS[effectiveActiveTab]} schedule in the list`
-            }
-          >
-            {bulkButtonLabel(verb, effectiveActiveTab)}
-          </Button>
-        ))}
+        {(["pause", "resume", "trigger"] as const).map((verb) => {
+          const title =
+            effectiveActiveTab === "all"
+              ? `${bulkButtonLabel(verb, "all")} — every schedule in the list`
+              : `${bulkButtonLabel(verb, effectiveActiveTab)} — every ${SCHEDULE_LIST_FILTER_LABELS[effectiveActiveTab]} schedule in the list`;
+          if (verb === "trigger") {
+            return (
+              <ActionButton
+                key={verb}
+                to="schedules:trigger-now"
+                params={{ scope: effectiveActiveTab }}
+                variant="secondary"
+                size="sm"
+                disabled={bulkBusy}
+                title={title}
+              >
+                {bulkButtonLabel(verb, effectiveActiveTab)}
+              </ActionButton>
+            );
+          }
+          return (
+            <Button
+              key={verb}
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={bulkBusy}
+              onClick={() => setBulkTarget({ verb, scope: effectiveActiveTab })}
+              title={title}
+            >
+              {bulkButtonLabel(verb, effectiveActiveTab)}
+            </Button>
+          );
+        })}
         {/* Issue #5893 — one-click empty: the action the issue
             requires, beside the bulk verbs. Platform-admin gated
             (the probe above); a non-admin never sees the button,

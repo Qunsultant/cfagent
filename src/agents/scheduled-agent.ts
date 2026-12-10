@@ -146,7 +146,9 @@ import {
   scheduleScreenerFollowups,
   submitAsyncJob as submitAsyncJobModule,
   type AsyncJobsDeps,
-} from "./orchestrator/asyncJobs";
+} from "../supra/supraflo/index";
+import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
+import { retentionPassSummary } from "../services/consolidatedCronEntries";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,
@@ -2653,7 +2655,7 @@ export class ScheduledAgent extends PortThink {
     );
   }
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
@@ -2691,7 +2693,7 @@ export class ScheduledAgent extends PortThink {
     );
   }
 
-  // Issue #3784: extracted to ./orchestrator/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
   // a read. Armed from onStart beside the #618 ledger sweep.

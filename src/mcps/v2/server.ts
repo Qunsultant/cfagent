@@ -20,6 +20,7 @@ import {
 import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
+import { supraFloAsyncJobsCatalogue } from "../../supra/supraflo/asyncJobCatalogue";
 
 export interface V2McpToolMeta {
   name: string;
@@ -40,6 +41,12 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:read",
     executionMode: "sync",
     description: "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces).",
+  },
+  {
+    name: "flo_async_jobs_catalogue",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
   },
   {
     name: "v2_whoami",
@@ -116,6 +123,15 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       inputSchema: z.object({}),
     },
     async () => jsonToolResult({ ok: true, ...supraViaDoorCatalogue() }),
+  );
+
+  server.registerTool(
+    "flo_async_jobs_catalogue",
+    {
+      description: "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
+      inputSchema: z.object({}),
+    },
+    async () => jsonToolResult({ ok: true, ...supraFloAsyncJobsCatalogue() }),
   );
 
   server.registerTool(

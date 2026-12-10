@@ -78,6 +78,7 @@ export { SegmentedControl, type SegmentedControlOption, type SegmentedControlPro
 export { PillGroup, type PillOption, type PillGroupProps } from "./PillGroup";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
+export { ActionButton, type ActionButtonProps } from "./ActionButton";
 export { Spinner, type SpinnerProps } from "./Spinner";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Card, type CardProps } from "./Card";

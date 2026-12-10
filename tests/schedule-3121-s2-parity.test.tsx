@@ -25,7 +25,7 @@
  * - S2-P06 ledger helpers: merge (newest-first, legacy normalized),
  *   filter (schedule / run), null linkage renders as "—".
  * - S2-P07 queue gate probe: the 403/Forbidden refusal test.
- * - S2-P08 wiring pins: the home renders the eight views, the queue
+ * - S2-P08 wiring pins: the home renders the nine views, the queue
  *   view probes before mounting, the focus prop exists, the redirect
  *   runs in the shell, the admin deep links land on the home.
  * - S2-P09 ledger panel: a legacy row (no linkage) and a linked row
@@ -33,7 +33,7 @@
  *   as "—" and its trigger as "unknown".
  * - S2-P10 queue view: a 403 overview probe shows the denied state
  *   and never mounts the wipe panel; a passing probe mounts it.
- * - S2-P11 home: the eight tabs render, list is the default, the run
+ * - S2-P11 home: the nine tabs render, list is the default, the run
  *   ledger view loads over the S1 ledger.
  * - S2-P12 schedule deep link: `focusScheduleId` opens the detail
  *   dialog for a listed schedule and reports a missing id.
@@ -104,12 +104,15 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       // Issue #4262 (S1): the ledger kind filter, resolved to the configured
       // default when the URL names none.
       kind: "all",
+      // Issue #7494: the trigger-now scope, null when the URL names none.
+      scope: null,
       unknownView: null,
     });
     expect(parseSchedulesDeepLink("?tab=schedules&view=runs").view).toBe("runs");
     expect(parseSchedulesDeepLink("?tab=schedules&view=ledger").view).toBe("runs");
     expect(parseSchedulesDeepLink("?tab=schedules&view=goals").view).toBe("goals");
     expect(parseSchedulesDeepLink("?tab=schedules&view=queue").view).toBe("queue");
+    expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now").view).toBe("trigger-now");
     expect(parseSchedulesDeepLink("?tab=schedules&view=bogus").view).toBe("list");
   });
 
@@ -119,6 +122,7 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       scheduleId: "sched-1",
       runId: null,
       kind: "all",
+      scope: null,
       unknownView: null,
     });
     expect(parseSchedulesDeepLink("?tab=schedules&run=job-9")).toEqual({
@@ -126,16 +130,22 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       scheduleId: null,
       runId: "job-9",
       kind: "all",
+      scope: null,
       unknownView: null,
     });
     expect(
       parseSchedulesDeepLink("?tab=schedules&view=runs&schedule=sched-1&run=job-9"),
-    ).toEqual({ view: "runs", scheduleId: "sched-1", runId: "job-9", kind: "all", unknownView: null });
+    ).toEqual({ view: "runs", scheduleId: "sched-1", runId: "job-9", kind: "all", scope: null, unknownView: null });
     expect(parseSchedulesDeepLink("?tab=schedules&schedule=  ").scheduleId).toBeNull();
+    // Issue #7494: the trigger-now view carries its schedule + scope.
+    expect(
+      parseSchedulesDeepLink("?tab=schedules&view=trigger-now&schedule=sched-1&scope=options"),
+    ).toEqual({ view: "trigger-now", scheduleId: "sched-1", runId: null, kind: "all", scope: "options", unknownView: null });
+    expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now&scope=bogus").scope).toBeNull();
   });
 
-  it("the view vocabulary is exactly the eight home views", () => {
-    expect([...SCHEDULES_HOME_VIEWS]).toEqual(["list", "create", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]);
+  it("the view vocabulary is exactly the nine home views", () => {
+    expect([...SCHEDULES_HOME_VIEWS]).toEqual(["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]);
     expect(SCHEDULES_HOME_TAB).toBe("schedules");
     expect(isSchedulesHomeView("ledger")).toBe(false);
     expect(normalizeSchedulesHomeView("ledger")).toBe("runs");
@@ -379,11 +389,13 @@ describe("S2-P07 queue gate probe — the 403/Forbidden refusal test (#3121)", (
 });
 
 describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3121)", () => {
-  it("the home renders all eight views through the ui primitives", () => {
+  it("the home renders all nine views through the ui primitives", () => {
     const home = read("src/client/SchedulesHome.tsx");
     expect(home).toContain("<SchedulesPanel");
     // Issue #7320 S2: creation is its own view.
     expect(home).toContain("<ScheduleCreatePanel");
+    // Issue #7494: triggering is its own view.
+    expect(home).toContain("<ScheduleTriggerPanel");
     expect(home).toContain("<ScheduleRunLedgerPanel");
     expect(home).toContain("<ScheduledGoalsPanel embedded />");
     expect(home).toContain("<ScheduleQueueView />");
@@ -418,7 +430,7 @@ describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3
     // catalog — one per home view. #7320 S1: the links live on the
     // sub-menu items' registry `url`s; the override table holds orphans
     // only, so no `schedules:<view>` key remains there.
-    for (const view of ["list", "runs", "goals", "queue", "background-tasks", "dead-letter-queue"]) {
+    for (const view of ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue"]) {
       expect(config.deepLinks[`schedules:${view}`]).toBeUndefined();
     }
     // The platform-admin shortcuts are removed with the sub-menu
@@ -602,8 +614,8 @@ describe("S2-P10 queue view — denied without the probe, mounted with it (#3121
   });
 });
 
-describe("S2-P11 home — eight tabs, list default, ledger view loads (#3121)", () => {
-  it("renders the eight view tabs and the list view by default", async () => {
+describe("S2-P11 home — nine tabs, list default, ledger view loads (#3121)", () => {
+  it("renders the nine view tabs and the list view by default", async () => {
     fetchStub((url) => {
       if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
       return null;
@@ -617,7 +629,7 @@ describe("S2-P11 home — eight tabs, list default, ledger view loads (#3121)", 
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["Schedules", "New schedule", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"]);
+    expect(tabs).toEqual(["Schedules", "New schedule", "Trigger now", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"]);
     expect(container.textContent).toContain("The one scheduling surface");
   });
 

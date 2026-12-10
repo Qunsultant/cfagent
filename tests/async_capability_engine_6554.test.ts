@@ -27,7 +27,7 @@ import {
   getAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import {
   ASYNC_CAPABILITIES,
   asyncCapabilityJobId,
@@ -286,7 +286,7 @@ describe("the async mode's own refusals + concurrency (#6554)", () => {
 describe("the executor's leg dispatch is retired (#6554)", () => {
   it("executeAsyncJob carries no capability if/else chain — dispatch is the engine's runAsyncUnit", () => {
     const text = fs.readFileSync(
-      path.resolve(__dirname, "../src/agents/orchestrator/asyncJobs.ts"),
+      path.resolve(__dirname, "../src/supra/supraflo/asyncJobs.ts"),
       "utf8",
     );
     // The dispatch span: from the deadline creation to the result

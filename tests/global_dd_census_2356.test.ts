@@ -200,7 +200,7 @@ const STEP4B_DATA_LAYER_FILES: Array<[string, number]> = [
 
 /** The step-4a family: zero above-layer sites remain. */
 const STEP4A_SERVICE_FILES = [
-  "src/agents/orchestrator/asyncJobs.ts",
+  "src/supra/supraflo/asyncJobs.ts",
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
@@ -1021,10 +1021,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // and the three service sites authorize schedules, ledger context, and
   // provider connections. None adds a store implementation or direct KV path.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  // #7380: the async-job / scheduled-callback owner resolver
-  // looks the owner login up through the D1 alias kv — same
-  // factory as the admin routes, no new funnel, no bypass.
-  ["src/agents/orchestrator/asyncJobs.ts", "wiredAliasKv", 1],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
   // #7215: the direct-callbacks deps builder checks the service is
   // provisioned through the same membership factory — same factory,
@@ -1204,6 +1200,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // owner's current internal id through the D1 alias kv — same
   // factory as the async-job owner resolver, no new funnel, no bypass.
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
+  // #7380: the async-job / scheduled-callback owner resolver
+  // looks the owner login up through the D1 alias kv — same
+  // factory as the admin routes, no new funnel, no bypass.
+  ["src/supra/supraflo/asyncJobs.ts", "wiredAliasKv", 1],
   // #7215: the SupraTik direct-callbacks module builds its deps
   // through the same membership factory — same factory, no new
   // funnel, no bypass.

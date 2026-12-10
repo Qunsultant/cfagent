@@ -103,7 +103,7 @@ import {
 import {
   submitAsyncJob,
   executeAsyncJob,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 
 const nlqMock = () => executeNaturalLanguageQuery as unknown as ReturnType<typeof vi.fn>;
 

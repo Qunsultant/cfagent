@@ -144,7 +144,7 @@ import {
   resolvePlatformId,
   type AttributionEnvelopeOverride,
 } from "../security/attributionEnvelope";
-import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "./orchestrator/asyncJobs";
+import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
@@ -2495,34 +2495,34 @@ export class OrchestratorAgent extends PortThink {
   }
 
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (submitAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (submitAsyncJob);
   private async submitAsyncJob(
     job: AsyncJobSubmission,
   ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
     return submitAsyncJob(undefined, undefined, this.asyncJobsContext(), job);
   }
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (recoverQueuedAsyncJobs);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (recoverQueuedAsyncJobs);
   private async recoverQueuedAsyncJobs(): Promise<void> {
     return recoverQueuedAsyncJobs(undefined, undefined, this.asyncJobsContext());
   }
 
-  // Issue #3907: extracted to ./orchestrator/asyncJobs.ts (recoverStaleRunningAsyncJobs);
+  // Issue #3907: extracted to ../supra/supraflo/asyncJobs.ts (recoverStaleRunningAsyncJobs);
   private async recoverStaleRunningAsyncJobs(): Promise<{ examined: number; failed: number }> {
     return recoverStaleRunningAsyncJobs(undefined, undefined, this.asyncJobsContext());
   }
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (getAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (getAsyncJob);
   private getAsyncJob(jobId: string): AsyncJobRecord | undefined {
     return getAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
   }
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (listAsyncJobs);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (listAsyncJobs);
   private listAsyncJobs(limit = 50): AsyncJobRecord[] {
     return listAsyncJobs(undefined, undefined, this.asyncJobsContext(), limit);
   }
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
@@ -2536,7 +2536,7 @@ export class OrchestratorAgent extends PortThink {
     await this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule);
   }
 
-  // Issue #3784: extracted to ./orchestrator/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
   // a read. Armed from onStart beside the #618 ledger sweep.
@@ -2575,7 +2575,7 @@ export class OrchestratorAgent extends PortThink {
     return stub.watchdogMissedSchedules();
   }
 
-  // Consolidation C3 (#1277): extracted to ./orchestrator/asyncJobs.ts (retryAsyncJob);
+  // Consolidation C3 (#1277): extracted to ../supra/supraflo/asyncJobs.ts (retryAsyncJob);
   private async retryAsyncJob(jobId: string): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
     return retryAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
   }

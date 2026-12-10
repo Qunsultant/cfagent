@@ -14,19 +14,23 @@
  * six.)
  * (Issue #4260, later: the scheduling-channel flags become the seventh
  * view — the pins below now assert seven.)
+ * (Issue #7494, later: the trigger-now view becomes the ninth home view
+ * and the surface def registers all nine — the pins below now assert
+ * nine for the home/surface vocabulary; the nav sub-menu keeps seven.)
  *
  * Pins:
- * - 4561-P01 the home resolves exactly eight views, Flags last.
- *   (#7320 S2: the create view joins the home, second after list — the
- *   seven browse views below stay the nav/surface vocabulary.)
+ * - 4561-P01 the home resolves exactly nine views, Flags last.
+ *   (#7320 S2: the create view joins the home, second after list;
+ *   #7494: the trigger-now view joins third — the seven browse views
+ *   below stay the nav vocabulary.)
  * - 4561-P02 the Schedules left-nav item carries one sub-menu entry per
  *   view, each with a label, description, and a resolvable icon.
  * - 4561-P03 every Schedules view resolves through the deep-link catalog
  *   to `?tab=schedules&view=<view>` — no view falls back to autopilot.
- * - 4561-P04 the schedules surface lists the seven views and the home
- *   mounts a TabPanel for each (#7320 S2: the surface def is the
- *   registry's seven browse views; the create view is a home tab, not
- *   a registry surface value).
+ * - 4561-P04 the schedules surface lists the nine values and the home
+ *   mounts a TabPanel for each (#7494: the surface def carries all nine
+ *   home views — create and trigger-now are registered alongside the
+ *   seven browse views).
  *   mounts a TabPanel for each.
  * - 4561-P05 background-tasks / scheduled-goals / jobs are gone from the
  *   platform-admin sub-menu, the config items, the deep-link overrides,
@@ -82,17 +86,17 @@ const SEVEN_VIEWS = ["list", "runs", "goals", "queue", "background-tasks", "dead
 const SEVEN_LABELS = ["Schedules", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
 
 // Issue #7320 S2: the create view joins the home, second after list —
-// the eight home views and their tab labels. The nav sub-menu and the
-// registry surface def keep the seven browse views (SEVEN_* above);
-// creation is reached from the list's "+ New Schedule" button, not a
-// nav entry.
-const EIGHT_VIEWS = ["list", "create", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const;
-const EIGHT_LABELS = ["Schedules", "New schedule", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
+// Issue #7494: the trigger-now view joins third — the nine home views
+// and their tab labels. The nav sub-menu keeps the seven browse views
+// (SEVEN_* above); creation and triggering are reached from the list's
+// buttons, not nav entries.
+const NINE_VIEWS = ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const;
+const NINE_LABELS = ["Schedules", "New schedule", "Trigger now", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
 
-describe("4561-P01 the home resolves exactly eight views (#4561)", () => {
-  it("SCHEDULES_HOME_VIEWS lists the eight views, Flags last", () => {
-    expect([...SCHEDULES_HOME_VIEWS]).toEqual([...EIGHT_VIEWS]);
-    expect(EIGHT_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(EIGHT_LABELS);
+describe("4561-P01 the home resolves exactly nine views (#4561)", () => {
+  it("SCHEDULES_HOME_VIEWS lists the nine views, Flags last", () => {
+    expect([...SCHEDULES_HOME_VIEWS]).toEqual([...NINE_VIEWS]);
+    expect(NINE_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(NINE_LABELS);
   });
 });
 
@@ -132,15 +136,15 @@ describe("4561-P03 every Schedules view resolves through the catalog (#4561)", (
   });
 });
 
-describe("4561-P04 the schedules surface lists the seven views (#4561)", () => {
-  it("the surface def carries all seven values and the home mounts a TabPanel for each", () => {
+describe("4561-P04 the schedules surface lists the nine values (#4561)", () => {
+  it("the surface def carries all nine values and the home mounts a TabPanel for each", () => {
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "schedules");
     expect(surface).toBeDefined();
     expect(surface!.page).toBe("schedules");
     expect(surface!.param).toBe("view");
-    expect([...surface!.values]).toEqual([...SEVEN_VIEWS]);
+    expect([...surface!.values]).toEqual([...NINE_VIEWS]);
     const home = read("src/client/SchedulesHome.tsx");
-    for (const view of SEVEN_VIEWS) {
+    for (const view of NINE_VIEWS) {
       expect(home).toContain(`tabId="${view}"`);
       expect(home).toContain(`deepLink.view === "${view}"`);
     }
@@ -251,13 +255,13 @@ describe("4561-P07 the home renders the Background Tasks tab (#4561)", () => {
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(EIGHT_LABELS);
+    expect(tabs).toEqual(NINE_LABELS);
     expect(container.querySelector('[data-testid="async-jobs-panel"]')).toBeTruthy();
     expect(container.textContent).toContain("Background Tasks");
     expect(container.textContent).toContain("Async jobs & execution queue");
   });
 
-  it("the default list view still renders all eight tabs", async () => {
+  it("the default list view still renders all nine tabs", async () => {
     window.history.pushState(null, "", "/?tab=schedules");
     await render(
       <ToastProvider>
@@ -268,6 +272,6 @@ describe("4561-P07 the home renders the Background Tasks tab (#4561)", () => {
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(EIGHT_LABELS);
+    expect(tabs).toEqual(NINE_LABELS);
   });
 });

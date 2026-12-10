@@ -62,7 +62,7 @@ import {
 import {
   recordScreenerRunMainJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { buildGoalScreenCommand } from "../src/services/goalScreenWorkflowSubmission";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";

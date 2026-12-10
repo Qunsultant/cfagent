@@ -71,6 +71,9 @@ const INVENTORY: Record<string, string[]> = {
   "Disclosure.tsx": ["Disclosure"],
   // #5004: the one distributed small-header primitive (h5/h6).
   "SmallHeader.tsx": ["SmallHeader"],
+  // #7494: the deep-link button — a Button that navigates to a
+  // registered action id, rendering a real href.
+  "ActionButton.tsx": ["ActionButton"],
 };
 
 /** Non-primitive files allowed in components/ui (helpers + styles). */

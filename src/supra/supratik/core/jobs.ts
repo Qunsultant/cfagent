@@ -33,7 +33,7 @@ import {
   getAsyncJob,
   sweepStaleAsyncJobs as sweepStaleAsyncJobsModule,
   type AsyncJobsDeps,
-} from "../../../agents/orchestrator/asyncJobs";
+} from "../../supraflo";
 import type { AsyncJobPayload } from "../../../types";
 
 /** Why the R2 discrete-job dispatch for async jobs is not wired yet. */

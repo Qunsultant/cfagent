@@ -36,6 +36,9 @@
       ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
+      ],
+      "@supra/flo": [
+        "./src/supra/supraflo/index.ts"
       ]
     }
   },

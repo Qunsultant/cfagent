@@ -47,7 +47,7 @@ import {
   executeAsyncJob,
   ensureAsyncJobGraphColumns,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

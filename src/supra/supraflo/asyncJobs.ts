@@ -1,6 +1,6 @@
 /**
- * Issue #992: Async jobs (submit / recover / read / execute the mas_async_jobs queue) — extracted from
- * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
+ * Issue #992: Async jobs (submit / recover / read / execute the mas_async_jobs queue) — moved to the SupraFlo home (#7504) from
+ * src/agents/orchestrator/asyncJobs.ts with no behaviour
  * change. The class keeps state/lifecycle ownership and composes
  * these functions through the context builder in orchestrator.ts;
  * each function receives its dependencies explicitly via
@@ -18,7 +18,7 @@
  * rowsWritten verification are the mechanism, pinned as-is).
  */
 
-import { getPipelineDispatcher } from "../pipelineDispatcher";
+import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../orm";
 import { TradingPlatformRegistry } from "../../trading";
@@ -57,7 +57,7 @@ import {
   stampLedgerLinkageIntoResult,
   systemProvenance,
 } from "../../services/consolidatedScheduling";
-import type { NLQSchedulingPort, NLQStockScreenPort } from "../nlq";
+import type { NLQSchedulingPort, NLQStockScreenPort } from "../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "../../security/auditChain";
 import { auditEventPort } from "../../data/createAuditEventPorts";
@@ -75,7 +75,7 @@ import { executePlatformCommand } from "../../services/platformCommandRegistry";
 import "../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
-import { executeNaturalLanguageQuery } from "../nlq";
+import { executeNaturalLanguageQuery } from "../../agents/nlq";
 import { newAsyncJobId } from "../../services/executionTreeIds";
 import {
   NLQ_MODE_SWITCH,
@@ -83,7 +83,7 @@ import {
   nlqConfigErrorEvent,
   resolveNlqMode,
 } from "../../config/nlqModes";
-import { getUserDid } from "../did";
+import { getUserDid } from "../../agents/did";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 import {
   DEFAULT_STALE_RUNNING_REAP_MS,
@@ -94,8 +94,8 @@ import {
   resolveStaleAsyncJobReapPolicy,
 } from "../../config/staleAsyncJobReap";
 import { maybeAlertServeFailure } from "../../observability/alertingList";
-import { postSlackText } from "../resourceGoals";
-import { fetchSlackPost, type SlackDeliveryEnv } from "../social/delivery";
+import { postSlackText } from "../../agents/resourceGoals";
+import { fetchSlackPost, type SlackDeliveryEnv } from "../../agents/social/delivery";
 import { createAsyncJobPorts, type AsyncJobPorts } from "../../data/createAsyncJobPorts";
 import { createInMemoryJobPipelineStores } from "../../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../../data/inMemoryJobRunRecordAdapter";
@@ -151,7 +151,7 @@ import {
   type FollowupReportResult,
   type ScreenerRunOutcome,
 } from "../../services/screenerFollowups";
-import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "../../supra/supraflo/config/pipelinePolicy";
+import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "./config/pipelinePolicy";
 import {
   recordKeylessOptionsServeWith,
   runFollowupDeliver,
@@ -166,7 +166,7 @@ import type { ExecutionContext } from "../../security/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/orchestrator/asyncJobs",
+  component: "supra/supraflo/asyncJobs",
 });
 
 /**

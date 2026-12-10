@@ -19,7 +19,7 @@ import {
   listAsyncJobs,
   submitAsyncJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { buildJobTree } from "../src/client/AsyncJobsPanel";
 
 const LEGACY_COLUMNS = [

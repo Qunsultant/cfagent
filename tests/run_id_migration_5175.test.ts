@@ -55,7 +55,7 @@ describe("5175 slice 3 — run-id migration", () => {
   });
 
   it("P02 async-job ids mint as job:<uuid> through the leaf", () => {
-    const src = read("src/agents/orchestrator/asyncJobs.ts");
+    const src = read("src/supra/supraflo/asyncJobs.ts");
     expect(src).toContain('import { newAsyncJobId } from "../../services/executionTreeIds"');
     const mints = src.match(/const jobId = newAsyncJobId\(\);/g) ?? [];
     expect(mints.length).toBe(2);

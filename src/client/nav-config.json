@@ -2157,6 +2157,8 @@
       "param": "view",
       "values": [
         "list",
+        "create",
+        "trigger-now",
         "runs",
         "goals",
         "queue",
