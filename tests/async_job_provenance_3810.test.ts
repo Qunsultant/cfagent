@@ -27,7 +27,8 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { MockD1Database } from "./mock-sql";
 import type { AsyncJobSubmission } from "../src/types";
 
 function makeSql(db: DatabaseSync) {
@@ -63,7 +64,7 @@ function makeHarness(session = "sess-3810") {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGateIndexes(sql as never);
+      void createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureGateIndexes();
       ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },

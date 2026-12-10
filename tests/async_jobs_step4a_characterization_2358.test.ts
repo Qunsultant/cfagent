@@ -37,9 +37,10 @@ import {
 } from "../src/supra/supraflo/index";
 import {
   ACTIVE_JOB_PAYLOADS_SQL,
-  ensureAsyncJobGateIndexes,
   hasActiveChain,
 } from "../src/services/asyncJobGate";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import { chainRowsFromSql } from "../src/services/shardJobs";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
@@ -142,7 +143,7 @@ function makeHarness(session = "sess-1"): Harness {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGateIndexes(sql as never);
+      void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(sql as never) }).queue.ensureGateIndexes();
       ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
@@ -511,7 +512,7 @@ describe("characterization 4a: gate, chain rows, workflow read, overlay", () => 
   it("the gate scan returns only queued/running payloads and matches chains exactly", () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
-    ensureAsyncJobGateIndexes(h.sql as never);
+    void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(h.sql as never) }).queue.ensureGateIndexes();
     seedJob(h.db, {
       jobId: "g1",
       status: "queued",

@@ -11,9 +11,15 @@ import { describe, expect, it } from "vitest";
 import type { SqlStorage } from "../src/orm";
 import {
   ACTIVE_JOB_PAYLOADS_SQL,
-  ensureAsyncJobGateIndexes,
   hasActiveChain,
 } from "../src/services/asyncJobGate";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { MockD1Database } from "./mock-sql";
+
+/** Gate index via the queue port over a D1 fake on the same sqlite. */
+function ensureGateIndexes(db: DatabaseSync): Promise<void> {
+  return createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db)) }).queue.ensureGateIndexes();
+}
 
 /** Eager SqlStorage adapter over node:sqlite (DDL runs at exec time). */
 function makeSql(db: DatabaseSync): SqlStorage {
@@ -82,17 +88,17 @@ function payloads(db: DatabaseSync, sql: string): string[] {
 }
 
 describe("async job gate (#2280 slice 2)", () => {
-  it("pins the NOT IN trap: the old query scans even with the new index present", () => {
+  it("pins the NOT IN trap: the old query scans even with the new index present", async () => {
     const db = new DatabaseSync(":memory:");
     seed(db);
-    ensureAsyncJobGateIndexes(makeSql(db));
+    await ensureGateIndexes(db);
     expect(plan(db, OLD_SQL)).toContain("SCAN");
   });
 
-  it("turns the gate into bounded seeks on the new index", () => {
+  it("turns the gate into bounded seeks on the new index", async () => {
     const db = new DatabaseSync(":memory:");
     seed(db);
-    ensureAsyncJobGateIndexes(makeSql(db));
+    await ensureGateIndexes(db);
     expect(plan(db, ACTIVE_JOB_PAYLOADS_SQL)).toContain(
       "USING INDEX idx_mas_async_jobs_status_created (status=?)",
     );
@@ -102,20 +108,19 @@ describe("async job gate (#2280 slice 2)", () => {
     expect(names).toEqual(["idx_mas_async_jobs_status_created"]);
   });
 
-  it("is idempotent: a second run adds nothing and throws nothing", () => {
+  it("is idempotent: a second run adds nothing and throws nothing", async () => {
     const db = new DatabaseSync(":memory:");
     seed(db);
-    const sql = makeSql(db);
-    ensureAsyncJobGateIndexes(sql);
-    expect(() => ensureAsyncJobGateIndexes(sql)).not.toThrow();
+    await ensureGateIndexes(db);
+    await expect(ensureGateIndexes(db)).resolves.toBeUndefined();
     const count = (db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'idx_mas_async_jobs_status_created'").get() as { n: number }).n;
     expect(count).toBe(1);
   });
 
-  it("returns exactly the old query's rows on the closed status domain", () => {
+  it("returns exactly the old query's rows on the closed status domain", async () => {
     const db = new DatabaseSync(":memory:");
     seed(db);
-    ensureAsyncJobGateIndexes(makeSql(db));
+    await ensureGateIndexes(db);
     expect(payloads(db, ACTIVE_JOB_PAYLOADS_SQL).sort()).toEqual(payloads(db, OLD_SQL).sort());
   });
 

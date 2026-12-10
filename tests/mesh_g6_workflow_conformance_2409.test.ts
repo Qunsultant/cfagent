@@ -161,7 +161,8 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
 
 /* ------------------------------------------------------------------ */
@@ -1345,7 +1346,7 @@ function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(ASYNC_BASE_DDL);
-      ensureAsyncJobGateIndexes(sql as never);
+      void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(sql as never) }).queue.ensureGateIndexes();
       ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
