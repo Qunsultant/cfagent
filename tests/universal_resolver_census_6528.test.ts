@@ -358,6 +358,16 @@
  * `resolveAgentConfig` stays the in-process path; the async twin
  * exists because the D1 read is async, and no other resolver answers
  * this question. Disposition: CANONICAL — one question, one home.
+ * Issue #7216 (2026-12-09) moves the baseline 650 → 651 with ONE new
+ * row: `resolveRetentionD1` (`src/data/d1RetentionAdapters.ts`,
+ * standalone, CANONICAL) — the single home for a NEW question no
+ * existing resolver answers (which D1 retention bundle an env names:
+ * the messages/memory/settings ports plus the D1 db, null when
+ * AGENT_DB is unbound; the retention pass's D1 legs resolve through
+ * it, mirroring the `auditEventPort` shape). The private days parse
+ * in the same file is `parseJobOutcomeDays`, not a resolver row: it
+ * twins the DO adapter's `resolveDays` parse, same default.
+ * Disposition: CANONICAL — one question, one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -1073,6 +1083,12 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // for a referral code — the S1 attribution questions).
   ["src/data/d1ForeignKeys.ts", "resolveD1ForeignKeysKey", "standalone", 1, "CANONICAL"],
   ["src/data/d1ReferralCodeAdapter.ts", "resolveIssuerTenant", "class-method", 1, "CANONICAL"],
+  // Issue #7216 — the D1 retention bundle resolver.
+  // CANONICAL: answers a NEW question no existing resolver answers
+  // (which D1 retention bundle an env names — messages/memory/settings
+  // ports + D1 db, null when AGENT_DB is unbound; the retention pass's
+  // D1 legs resolve through it, mirroring the `auditEventPort` shape).
+  ["src/data/d1RetentionAdapters.ts", "resolveRetentionD1", "standalone", 1, "CANONICAL"],
 ];
 
 /** [file, name, kind, definition count] — the measured tests-only resolver set. */
@@ -1550,9 +1566,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  resolver): 648 → 649.
     //  #7481 adds ONE new row (`resolveAgentConfigAsync`, the async
     //  path of the ONE agent-config resolver): 649 → 650.
-    //  Implied copies at the seeded total: 650 − 318 = 332 … 650 − 283 = 367.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(332);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(367);
+    //  #7216 adds ONE new row (`resolveRetentionD1`, the D1 retention
+    //  bundle resolver): 650 → 651.
+    //  Implied copies at the seeded total: 651 − 318 = 333 … 651 − 283 = 368.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(333);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(368);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1613,12 +1631,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(650); // #7481 adds ONE new row: 649 → 650.
+    expect(baselineTotal).toBe(651); // #7481 adds ONE new row: 649 → 650; #7216 adds ONE new row: 650 → 651.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(616); // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 rows
+    expect(byKind.get("standalone")).toBe(617); // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 + #7216 rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
