@@ -583,9 +583,13 @@ describe("S7 survivor — the one schedule UI renders the union", () => {
     expect(card.textContent).toContain("Paused");
     const buttons = [...card.querySelectorAll("button")];
     expect(buttons.some((b) => b.textContent?.includes("Resume"))).toBe(true);
-    const trigger = buttons.find((b) => b.textContent?.includes("Trigger Now")) as HTMLButtonElement;
+    // #7494: the row Trigger is a link to the trigger-now surface, not a
+    // button — a paused schedule's link carries aria-disabled, since an
+    // anchor has no disabled property.
+    const actions = [...card.querySelectorAll("button, a")];
+    const trigger = actions.find((b) => b.textContent?.includes("Trigger Now"));
     expect(trigger).toBeTruthy();
-    expect(trigger.disabled).toBe(true);
+    expect(trigger?.getAttribute("aria-disabled")).toBe("true");
     // #2329: one Edit control replaces the two edit entry points; the
     // inline cadence PUT editor is gone (cadence lives in the form).
     expect(buttons.some((b) => b.textContent?.includes("Edit frequency"))).toBe(false);

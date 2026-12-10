@@ -95,17 +95,19 @@ async function click(el: Element | null) {
   await flush(40);
 }
 
-function buttons(): HTMLButtonElement[] {
-  return [...document.querySelectorAll("button")] as HTMLButtonElement[];
+function buttons(): HTMLElement[] {
+  // #7494: page actions are buttons OR links — the create action and the
+  // trigger verb navigate, so they render as anchors with real hrefs.
+  return [...document.querySelectorAll("button, a")] as HTMLElement[];
 }
 
-function buttonIn(scope: ParentNode, text: string): HTMLButtonElement {
+function buttonIn(scope: ParentNode, text: string): HTMLElement {
   const btn = buttons().find((b) => (b.textContent ?? "").includes(text));
   if (!btn) throw new Error(`button "${text}" not found`);
   return btn;
 }
 
-function buttonOrNull(scope: ParentNode, text: string): HTMLButtonElement | null {
+function buttonOrNull(scope: ParentNode, text: string): HTMLElement | null {
   return buttons().find((b) => (b.textContent ?? "").includes(text)) ?? null;
 }
 

@@ -481,7 +481,9 @@ describe("#2329 one create entry point", () => {
     await renderPanel([optionsItem, screenItem]);
     await waitForText("Options Market Screen");
 
-    const creates = [...document.querySelectorAll("button")].filter((b) =>
+    // #7494: the create action is a link to the create view now, not a
+    // button — the pin counts create actions, not button elements.
+    const creates = [...document.querySelectorAll("button, a")].filter((b) =>
       /new schedule/i.test(b.textContent ?? "")
     );
     expect(creates).toHaveLength(1);
