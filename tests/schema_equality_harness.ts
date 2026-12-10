@@ -182,8 +182,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** #7320 S2 (migration 0003) re-seeds it: schedule_tick_history +
  *  1 index. The table is D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. */
+/** #7381 (migration 0117) re-seeds it: iaaa_privacy_preferences. The
+ *  table is D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. Merged sha recomputed from the merged fixture
+ *  file (sha256 of the file bytes, CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "de5403eed6fb1fdcf2e471b49803d0842df641b682700cb7a7377f25160cf284";
+  "a5343115649d4303eff3c73c9395620c38d97ef78764d2881a2b12c9406e5409";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
