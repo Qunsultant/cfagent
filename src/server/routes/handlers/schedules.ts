@@ -116,6 +116,7 @@ import {
   loadIdpProfileConfigAsync,
 } from "../../../security/idpProfileConfig";
 import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
+import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   verifyStoredAuditChainAndAlertCheckpointedD1,
   verifyStoredAuditChainAndAlertCheckpointedD1Async,
@@ -1215,6 +1216,24 @@ export async function auditScheduleControlRefusal(
   }
 }
 
+/**
+ * Issue #7491 (#5606 G-3 pattern, same shape as agenticPayments'
+ * codedOutcomeResponse): the one coded-outcome response shape for
+ * the schedules routes — {code, message, retryable} with the
+ * catalog httpStatus. The message is resolved from the outcome
+ * catalog, never hand-written per call site; unknown codes pass
+ * through unresolved (the resolver never invents a code). Used by
+ * the route catches below for typed failures (BusinessError);
+ * anything else keeps its existing fallback.
+ */
+function codedOutcomeResponse(code: string): Response {
+  const resolved = resolveOutcome(code);
+  return Response.json(
+    { code: resolved.code, message: resolved.businessMessage, retryable: resolved.entry?.retryable ?? false },
+    { status: resolved.entry?.httpStatus ?? 500 },
+  );
+}
+
 export async function handleSchedulesRoutes(
   // #6983: the composed pair leads every handler signature.
   execution: ExecutionContext | undefined,
@@ -1590,6 +1609,8 @@ export async function handleSchedulesRoutes(
           message: summary.message,
         });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to run bulk schedule action" }, { status: 500 });
       }
     };
@@ -1910,6 +1931,8 @@ export async function handleSchedulesRoutes(
         deps.audit("schedule.cancelled", "orchestrator", { scheduleId, success: true, ...cancelAttribution });
         return Response.json({ scheduleId, cancelled: deleted.cancelled });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to cancel schedule" }, { status: 500 });
       }
     }
@@ -2012,6 +2035,8 @@ export async function handleSchedulesRoutes(
         const caller = await resolveScheduleFlagsCaller(request, deps);
         return Response.json({ ...view, canToggle: caller.kind === "admin" });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to read schedule controls" }, { status: 500 });
       }
     }
@@ -2433,6 +2458,8 @@ export async function handleSchedulesRoutes(
           pausedPreserved,
         });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to cancel all schedules" }, { status: 500 });
       }
     }
@@ -2655,6 +2682,8 @@ export async function handleSchedulesRoutes(
         deps.audit("schedule.paused", "orchestrator", { scheduleId, callback: result.record.callback, ...pauseAttribution });
         return Response.json({ success: true, schedule: unifiedRecordToListItem(result.record) });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to pause schedule" }, { status: 500 });
       }
     }
@@ -2702,6 +2731,8 @@ export async function handleSchedulesRoutes(
         if (isBelowFrequencyFloorError(err)) {
           return Response.json({ error: err.message, code: SCHEDULE_BELOW_FREQUENCY_FLOOR }, { status: 400 });
         }
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to resume schedule" }, { status: 500 });
       }
     }
@@ -2801,6 +2832,8 @@ export async function handleSchedulesRoutes(
           message: result.message,
         });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to trigger schedule" }, { status: 500 });
       }
     }
@@ -2894,6 +2927,8 @@ export async function handleSchedulesRoutes(
         if (isBelowFrequencyFloorError(err)) {
           return Response.json({ success: false, error: err.message, code: SCHEDULE_BELOW_FREQUENCY_FLOOR }, { status: 400 });
         }
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to update schedule" }, { status: 500 });
       }
     }
@@ -3585,6 +3620,8 @@ export async function handleSchedulesRoutes(
         // honest 503 {success:false, error} shape (#111), worded as what
         // it is — scheduling was unavailable and no schedule was created
         // — never a success response and never a fabricated id.
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json(
           { success: false, error: `Scheduling unavailable: ${err.message || "Failed to create schedule"}` },
           { status: 503 }
@@ -3611,6 +3648,8 @@ export async function handleSchedulesRoutes(
         await deps.autonomousMarketScreen(built.value);
         return Response.json({ success: true, message: "Autonomous market screen triggered" });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to trigger market screen" }, { status: 500 });
       }
     }
@@ -3626,6 +3665,8 @@ export async function handleSchedulesRoutes(
         await deps.autoRenewETradeTokens({ userLogin, env: environment });
         return Response.json({ success: true, message: "E*TRADE token renewal triggered" });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to trigger token renewal" }, { status: 500 });
       }
     }
@@ -3651,6 +3692,8 @@ export async function handleSchedulesRoutes(
         const result = await service.autonomousOptionsAnalysis(built.value as any);
         return Response.json(result);
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to trigger options analysis" }, { status: 500 });
       }
     }
@@ -4215,6 +4258,8 @@ export async function handleSchedulesRoutes(
           d1Snapshot,
         });
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to run storage retention" }, { status: 500 });
       }
     }
@@ -4247,6 +4292,8 @@ export async function handleSchedulesRoutes(
         const result = await service.collectDailyIvHistory({ ...body, userLogin, environment });
         return Response.json(result);
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to trigger IV collection" }, { status: 500 });
       }
     }
@@ -4303,6 +4350,8 @@ export async function handleSchedulesRoutes(
         const result = await service.autonomousStrategyDiscovery(built.value as any);
         return Response.json(result);
       } catch (err: any) {
+        // #7491 (G-3): a typed failure renders from the catalog, never as raw text.
+        if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
         return Response.json({ error: err.message || "Failed to trigger strategy discovery" }, { status: 500 });
       }
     }

@@ -36,6 +36,7 @@
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import type { Env } from "../../types";
 import type { SchedulesRouteDeps } from "./handlers/schedules";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
 import { unifiedRecordToAgentSdkScheduleItem } from "../../services/agentScheduleCapability";
 import {
@@ -45,13 +46,15 @@ import {
 
 /**
  * A live-alarm operation the Worker handler cannot perform: fail
- * closed with a named error that says which host still owns it.
+ * closed with the catalog-coded error that says which host still
+ * owns it (#7491 — the code, not a raw sentence, so the panels
+ * render the coded message and the #7007 reference no longer
+ * leaks into the UI as free text).
  */
 function workerHostUnavailable(method: string): never {
-  throw new Error(
-    `Schedule ${method} requires the live agent host — the live alarms still live with SupraTik on the Durable Object (#7007). ` +
-      `The Worker handler serves reads from the stored schedules only; arming and cancellation are not available here.`,
-  );
+  throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
+    operation: method,
+  });
 }
 
 /**
@@ -59,22 +62,24 @@ function workerHostUnavailable(method: string): never {
  * `as never`: SchedulesRouteDeps requires agentCtx (29 use
  * sites in the routes, all outside the list/detail reads), and the
  * Worker host has no agent object. The value is typed as
- * AgentContext, and any route that touches it throws the named
- * error below instead of reading DO storage that is not there.
+ * AgentContext, and any route that touches it throws the
+ * catalog-coded error below instead of reading DO storage that is
+ * not there (#7491 — the code, not a raw sentence, so the panels
+ * render the coded message and the #7007 reference no longer
+ * leaks into the UI as free text).
  * Making agentCtx optional would weaken the DO hosts' contract
  * across all 29 sites; that is SupraTik's move, not this slice.
  */
 function createUnavailableAgentCtx(): AgentContext {
-  const unavailable = (): never => {
-    throw new Error(
-      "Durable Object agent storage is not available in the Worker schedules handler — " +
-        "the routes that need it (live alarms, DO-backed stores) cannot run here (#7007).",
-    );
+  const unavailable = (prop: string | symbol): never => {
+    throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
+      operation: `agentCtx.${String(prop)}`,
+    });
   };
   return new Proxy({} as AgentContext, {
-    get: unavailable,
-    set: unavailable,
-    has: unavailable,
+    get: (_target, prop) => unavailable(prop),
+    set: (_target, prop) => unavailable(prop),
+    has: (_target, prop) => unavailable(prop),
   });
 }
 
