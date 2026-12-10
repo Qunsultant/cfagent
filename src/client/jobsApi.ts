@@ -485,7 +485,16 @@ export async function listSchedules(
   const res = await fetch("/api/schedules", { headers });
   const data = (await res.json().catch(() => ({}))) as any;
   if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-  return data.schedules || data || [];
+  // Issue #3837 — the rendered-page gate caught this: in vite dev the
+  // SPA fallback answers /api/schedules with index.html (200), so the
+  // JSON parse fails to {} and the old `data.schedules || data || []`
+  // returned that {} as the "list". SchedulesPanel then crashed on
+  // `schedules.filter` instead of showing its error state. A payload
+  // that is not an array (and carries no schedules array) is a
+  // malformed response: throw, so the caller renders its error state.
+  const list = (data as { schedules?: unknown } | null)?.schedules ?? data;
+  if (!Array.isArray(list)) throw new Error("malformed schedules response");
+  return list as ScheduleListItem[];
 }
 
 /** Pending approvals for schedules owned by this OrchestratorAgent instance. */
