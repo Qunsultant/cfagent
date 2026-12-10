@@ -26,7 +26,7 @@ import type { UiChatMessage } from "../../actors/actorPorts";
 import type { ResearchAgent } from "../../agents/research-agent";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapter";
-import type { AsyncJobsDeps } from "../../agents/orchestrator/asyncJobs";
+import type { AsyncJobsDeps } from "../supraflo/index";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
@@ -95,7 +95,7 @@ import { handlePlatformTenantRoutes } from "../../server/routes/handlers/platfor
 import { handlePlatformChannelRoutes } from "../../server/routes/handlers/platformChannels";
 import { handleKvWipeRoutes } from "../../server/routes/handlers/kvWipe";
 import { handleDataLifecycleRoutes } from "../../server/routes/handlers/dataLifecycle";
-import { scheduleScreenerFollowups } from "../../agents/orchestrator/asyncJobs";
+import { scheduleScreenerFollowups } from "../supraflo/index";
 
 /** The orchestrator surface the route dispatch needs (see header note). */
 export interface RouteRequestDeps {

@@ -401,7 +401,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/mas.ts",
   "src/agents/nlq/execution.ts",
   "src/agents/orchestrator.ts",
-  "src/agents/orchestrator/asyncJobs.ts",
+  "src/supra/supraflo/asyncJobs.ts",
   "src/agents/orchestrator/autopilot.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
   "src/agents/orchestrator/meshMcpClient.ts",

@@ -13,7 +13,7 @@ import { vi } from "vitest";
 import {
   ensureAsyncJobGraphColumns,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 
 export const LEGACY_ASYNC_COLUMNS = [
   "job_id", "session_id", "capability", "display_name", "status",

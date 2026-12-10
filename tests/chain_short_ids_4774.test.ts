@@ -330,7 +330,7 @@ describe("chain short ids (#4774)", () => {
     expect(research).not.toContain("`rsr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`");
     expect(research).toContain("import { newRunId as mintRunId, oodaStepShortId } from \"./executionTreeIds\"");
     expect(research).toContain("const runId = opts.runId ?? newRunId()");
-    const asyncJobs = src("agents/orchestrator/asyncJobs.ts");
+    const asyncJobs = src("supra/supraflo/asyncJobs.ts");
     expect(asyncJobs).toContain("crypto.randomUUID()");
     const orm = src("data/doSqliteOrmAdapters.ts");
     expect(orm).toContain('"mas_transactions", "id"');

@@ -147,7 +147,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 2,
     role: "NLQ scheduling port bindings onto the agent's SDK schedule methods",
   },
-  "src/agents/orchestrator/asyncJobs.ts": {
+  "src/supra/supraflo/asyncJobs.ts": {
     count: 3,
     role: "async-job substrate arming executeAsyncJob (submit, recovery, not-before re-arm) — job execution, not schedule creation",
   },

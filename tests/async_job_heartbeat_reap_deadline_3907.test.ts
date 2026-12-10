@@ -44,7 +44,7 @@ import {
   sweepStaleAsyncJobs,
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { asyncJobsStatusLabel } from "../src/client/AsyncJobsPanel";
 import { dlqHeaderStatus } from "../src/client/DlqPanel";
 

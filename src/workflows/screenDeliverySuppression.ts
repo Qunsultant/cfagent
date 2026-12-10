@@ -7,7 +7,7 @@
  * delivered twice to the same destination — and the claim
  * operation that suppresses the second send. It owns no
  * transport, no job store, and no new delivery bridge: the
- * followup.deliver executor (src/agents/orchestrator/asyncJobs.ts)
+ * followup.deliver executor (src/supra/supraflo/asyncJobs.ts)
  * consults it before sending, after the existing pipeline-policy
  * gates, and the existing delivery port still performs the send.
  *

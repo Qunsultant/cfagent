@@ -187,7 +187,7 @@ describe("S2 fit runner storage threading (module-spy)", () => {
 describe("S3 discoveryService at asyncJobs", () => {
   it("asyncJobs passes blobStorage to createDiscoveryService", () => {
     const line = lineWith(
-      src("agents/orchestrator/asyncJobs.ts"),
+      src("supra/supraflo/asyncJobs.ts"),
       "createDiscoveryService({"
     );
     expect(line).toContain("blobStorage");
