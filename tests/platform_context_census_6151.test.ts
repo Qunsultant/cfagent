@@ -75,6 +75,7 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/server/routes/handlers/brokerReads.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/brokerRisk.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/brokerScreen.ts", "resolveTenantBroker", 1, "INTEGRATION"],
+  ["src/server/routes/handlers/brokerWrites.ts", "resolveTenantBroker", 1, "INTEGRATION"], // #7402: the writes handler reuses the broker-reads composition verbatim (brokerReads.ts has the same call, INTEGRATION) — migration to resolvePlatformContext belongs to #6151 slices 2–3.
   ["src/server/routes/handlers/copilotChannels.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/etradeOptions.ts", "resolveTenantBroker", 3, "INTEGRATION"],
   ["src/server/routes/handlers/etradeOptionsRuns.ts", "resolveTenantBroker", 4, "INTEGRATION"],
