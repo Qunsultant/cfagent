@@ -347,7 +347,7 @@ describe("R01 /trading defaults deliberately left alone (#1733, freedom from #17
   });
   it("the orchestrator passes env into the audit routes (global-env level exists)", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const call = dispatchSrc.slice(dispatchSrc.indexOf("handleAuditRoutes(execution, universal, {"));
     expect(call.slice(0, call.indexOf("});"))).toContain("env:");
   });

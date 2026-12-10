@@ -321,7 +321,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
    * other module below still has a live consumer.
    */
   const LIVE_CONSUMERS: Array<[string, string, string]> = [
-    ["src/server/routes/handlers/schedules.ts", "src/agents/orchestrator/routeRequest.ts", "schedules"],
+    ["src/server/routes/handlers/schedules.ts", "src/supra/supravia/routeDispatch.ts", "schedules"],
     ["src/services/unifiedScheduleManagement.ts", "src/server/routes/handlers/schedules.ts", "unifiedScheduleManagement"],
     ["src/agents/orchestrator/scheduleCallbacks.ts", "src/agents/orchestrator.ts", "scheduleCallbacks"],
     ["src/agents/orchestrator/scheduleCallbackRunRecords.ts", "src/server/routes/handlers/cronDispatchRecord.ts", "scheduleCallbackRunRecords"],

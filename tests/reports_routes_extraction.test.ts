@@ -93,7 +93,7 @@ describe("reports/HITL route inventory (extraction #363)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleReportsRoutes(execution, universal, ");
     // Distinctive comment that headed the first inline block before extraction.
     expect(orchSrc).not.toContain("// Issue #277: list pending report-dispatch confirmations");
