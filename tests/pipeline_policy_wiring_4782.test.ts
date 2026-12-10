@@ -17,6 +17,7 @@
  * The asyncJobs harness is the stateful fake from
  * tests/screener_followup_notifications.test.ts.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import {
   executeAsyncJob,
@@ -131,7 +132,7 @@ function makeCtx(
 ): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env,
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     readSettingRaw: (key: string) => settings[key] ?? null,
     ensureTables: () => storage,
@@ -189,14 +190,14 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     const started = notifyRows(sql, "started");
     expect(started.map((r) => r.channel)).toEqual(["slack", "email"]);
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(started[0].job_id))?.result).toMatchObject({
+    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({
       status: "skipped",
       reason: expect.stringContaining("Pipeline policy disables started notifications on slack"),
     });
     expect(notified).toEqual([]);
     // The email notice on the same event is unaffected.
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[1].job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(started[1].job_id))?.result).toMatchObject({ status: "notified" });
+    expect((await getAsyncJob(undefined, undefined, ctx, String(started[1].job_id)))?.result).toMatchObject({ status: "notified" });
     expect(notified).toHaveLength(1);
     expect(notified[0].channel).toBe("email");
   });
@@ -213,7 +214,7 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     await runMainJob(ctx);
     const started = notifyRows(sql, "started");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(started[0].job_id))?.result).toMatchObject({ status: "skipped" });
+    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({ status: "skipped" });
     expect(notified).toEqual([]);
   });
 
@@ -224,7 +225,7 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     await runMainJob(ctx);
     const started = notifyRows(sql, "started");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(started[0].job_id))?.result).toMatchObject({
+    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({
       status: "notified",
       event: "started",
     });
@@ -240,7 +241,7 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id))?.result).toMatchObject({
+    expect((await getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id)))?.result).toMatchObject({
       status: "skipped",
       reason: expect.stringContaining("Pipeline policy disables completed-run deliveries on slack"),
     });

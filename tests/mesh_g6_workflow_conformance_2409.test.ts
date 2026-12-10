@@ -122,7 +122,7 @@ import {
   proposeStockTradeViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
 import { TradingPlatformRegistry } from "../src/trading";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {
   type ScreenerWorkflowDeps,
@@ -155,7 +155,6 @@ import {
 import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 import {
-  ensureAsyncJobGraphColumns,
   recoverQueuedAsyncJobs,
   retryAsyncJob,
   submitAsyncJob,
@@ -1342,12 +1341,11 @@ interface ScheduledCall {
 /** One OrchestratorAgent incarnation's context over the durable store. */
 function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[]): AsyncJobsDeps {
   return {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(ASYNC_BASE_DDL);
       void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(sql as never) }).queue.ensureGateIndexes();
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "sess-g6",

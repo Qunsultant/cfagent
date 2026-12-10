@@ -72,7 +72,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
 
 vi.mock("../src/agents/nlq", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../src/agents/nlq")>();
@@ -427,7 +427,7 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
     }
   }
 
-  const jobCtx = (sql: FakeJobSql, audit: any, env: any = { AGENT_DB: new MockD1Database() }) =>
+  const jobCtx = (sql: FakeJobSql, audit: any, env: any = { AGENT_DB: asyncJobTestDb(sql) }) =>
     ({
       // #6503 — the rest-mode nlq.execute path builds the
       // agent-schedule capability over the D1 unified store

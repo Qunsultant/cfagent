@@ -45,12 +45,11 @@ import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 import {
   submitAsyncJob,
   executeAsyncJob,
-  ensureAsyncJobGraphColumns,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
@@ -527,11 +526,10 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   return {
-    env,
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql, env?.AGENT_DB) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
-      ensureAsyncJobGraphColumns(storage);
       return storage;
     },
     sessionKey: () => "session-1",

@@ -33,6 +33,8 @@
  * - the queued async-job path carries the acting identity into a
  *   batch-B command exactly as batch A established (#2341).
  */
+import { asyncJobTestDb } from "./mock-sql";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -62,7 +64,6 @@ import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 import {
   submitAsyncJob,
   executeAsyncJob,
-  ensureAsyncJobGraphColumns,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
@@ -645,11 +646,10 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   return {
-    env,
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql, env?.AGENT_DB) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
-      ensureAsyncJobGraphColumns(storage);
       return storage;
     },
     sessionKey: () => "session-1",

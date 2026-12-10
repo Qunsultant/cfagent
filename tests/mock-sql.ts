@@ -3,6 +3,7 @@
  */
 
 import type { SqlStorage } from "../src/orm";
+import { MockD1Database as FullMockD1Database } from "./mock-d1";
 
 export class MockSqlStorage implements SqlStorage {
   private tables = new Map<string, Array<Record<string, any>>>();
@@ -569,20 +570,56 @@ export class MockSqlStorage implements SqlStorage {
 export class MockD1Database {
   constructor(private readonly sql: { exec(query: string, ...params: unknown[]): unknown }) {}
   prepare(query: string) {
-    const sql = this.sql;
+    const sql = this.sql as { exec?: (q: string, ...p: unknown[]) => unknown; prepare?: (q: string) => any };
     return {
       bind(...params: unknown[]) {
+        const execRows = (): unknown[] => {
+          if (typeof sql.exec === "function") {
+            const r = sql.exec(query, ...params);
+            return r && typeof (r as Iterable<unknown>)[Symbol.iterator] === "function"
+              ? Array.from(r as Iterable<unknown>)
+              : [];
+          }
+          const stmt = sql.prepare!(query);
+          return /^\s*(SELECT|PRAGMA)/i.test(query) ? stmt.all(...params) : (stmt.run(...params), []);
+        };
         return {
           async run() {
-            const r = sql.exec(query, ...params) as { rowsWritten?: number };
-            return { meta: { changes: r?.rowsWritten ?? 0 } };
+            if (typeof sql.exec === "function") {
+              const r = sql.exec(query, ...params) as { rowsWritten?: number };
+              return { success: true, meta: { changes: r?.rowsWritten ?? 0 }, results: [] };
+            }
+            const info = sql.prepare!(query).run(...params);
+            return { success: true, meta: { changes: Number(info.changes ?? 0) }, results: [] };
           },
           async all() {
-            const r = sql.exec(query, ...params);
-            return { results: Array.from(r as Iterable<unknown>) };
+            return { success: true, results: execRows() };
+          },
+          async first() {
+            return execRows()[0] ?? null;
+          },
+          async raw() {
+            return execRows().map((row: any) => Object.values(row));
           },
         };
       },
     };
   }
+}
+
+/**
+ * #7505 test binding: mas_async_jobs statements land on the harness's
+ * own sql double (seeded rows / row assertions stay on one store);
+ * every other table (commercial tenant resolution, audit, run
+ * ledger) lands on the fully-migrated mock D1. Production binds the
+ * one AGENT_DB for all of them.
+ */
+export function asyncJobTestDb(sql: { exec(query: string, ...params: unknown[]): unknown }, sharedFull?: FullMockD1Database) {
+  const jobs = new MockD1Database(sql);
+  const full = sharedFull ?? new FullMockD1Database();
+  return {
+    prepare(query: string) {
+      return /mas_async_jobs/.test(query) ? jobs.prepare(query) : full.prepare(query);
+    },
+  };
 }
