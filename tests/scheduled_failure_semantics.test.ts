@@ -199,9 +199,6 @@ describe("Scheduled job failure semantics (#112)", () => {
       // stays off here.
       MONETIZATION_ENABLED: "false",
       APP_ENV: "TEST",
-      // #6503 — the /api/schedules list route reads the D1 unified
-      // store (fail-closed without AGENT_DB: 500).
-      AGENT_DB: new MockD1Database(),
       // #7126 (#6803 Credentials family): broker token writes
       // are encrypted at rest — the env carries the
       // field-encryption key.
@@ -215,6 +212,8 @@ describe("Scheduled job failure semantics (#112)", () => {
       ETRADE_KV: {} as any,
       SESSIONS: {} as any,
       ORCHESTRATOR_AGENT: {} as any,
+      // #6503 — the /api/schedules list route reads the D1 unified
+      // store (fail-closed without AGENT_DB: 500).
       AGENT_DB: d1Mock as any,
       // Issue #261: ScreenerAgent mock — service delegates screening to it.
       SCREENER_AGENT: {
