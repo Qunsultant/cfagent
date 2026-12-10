@@ -29,7 +29,7 @@ import {
   resolveUniversalContext,
   fileBackedEnvValue,
 } from "../src/config/environment";
-import { hostVersionFromEnv } from "../src/agents/orchestrator/asyncJobs";
+import { hostVersionFromEnv } from "../src/supra/supraflo/index";
 import type { Env } from "../src/types";
 
 /** One moved var: wrangler string, file home, resolved file value, env probe. */

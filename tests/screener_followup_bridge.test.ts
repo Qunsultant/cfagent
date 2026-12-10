@@ -15,7 +15,7 @@ import {
   executeAsyncJob,
   recordScreenerRunMainJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 
 describe("screenerOutcomeFromRunResult", () => {
   it("maps a ScreenerRunResult into the canonical outcome", () => {
