@@ -28,7 +28,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
 import { MockD1Database as AsyncJobsMockD1 } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -76,15 +76,17 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 async function makeBridgeStore(sessionId = "owner-login-1") {
   const db = new DatabaseSync(":memory:");
   const sql = makeSql(db);
   sql.exec(BASE_DDL);
-  await createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) }).queue.ensureSchema();
+  ensureAsyncJobTestSchema(sql as never);
   return { db, sql, sessionId };
 }
 
@@ -746,6 +748,8 @@ async function makeChainContext(
     // dispatcher builds a Worker-side control that needs AGENT_DB,
     // which this env does not bind.
     PIPELINE_DISPATCHER_SEAMS: { dispatcher: harness.stub },
+    // #7505: bridge rows live in D1 — bind the bridge store.
+    AGENT_DB: asyncJobTestDb(sql as never),
   } as unknown as Env;
   const audits: Array<{ type: string }> = [];
   const context = {

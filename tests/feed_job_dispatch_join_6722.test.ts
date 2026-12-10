@@ -72,7 +72,7 @@ function bridge(rows: Array<Record<string, unknown>>): FeedJobDispatchReadBridge
   return {
     ports: {
       read: {
-        listRunning: () => rows,
+        listRunning: async () => rows,
       },
     } as never,
     sessionId: SESSION_ID,
@@ -80,15 +80,15 @@ function bridge(rows: Array<Record<string, unknown>>): FeedJobDispatchReadBridge
 }
 
 describe("6722 attachFeedJobDispatch", () => {
-  it("idle pipeline + 45-minute-old running dispatch → state running, stuck, runStartedAt from the row", () => {
-    const joined = attachFeedJobDispatch({}, view(), bridge([dispatchRow()]), NOW_45M);
+  it("idle pipeline + 45-minute-old running dispatch → state running, stuck, runStartedAt from the row", async () => {
+    const joined = await attachFeedJobDispatch({}, view(), bridge([dispatchRow()]), NOW_45M);
     expect(joined.pipeline?.state).toBe("running");
     expect(joined.pipeline?.stuck).toBe(true);
     expect(joined.pipeline?.runStartedAt).toBe(STARTED_AT);
   });
 
-  it("stuck claim beats age: a young row with stuck_alerted_at is stuck", () => {
-    const joined = attachFeedJobDispatch(
+  it("stuck claim beats age: a young row with stuck_alerted_at is stuck", async () => {
+    const joined = await attachFeedJobDispatch(
       {},
       view(),
       bridge([dispatchRow({ stuck_alerted_at: "2026-11-28T12:31:00.000Z" })]),
@@ -98,16 +98,16 @@ describe("6722 attachFeedJobDispatch", () => {
     expect(joined.pipeline?.stuck).toBe(true);
   });
 
-  it("young row without a claim is running but not stuck", () => {
-    const joined = attachFeedJobDispatch({}, view(), bridge([dispatchRow()]), NOW_5M);
+  it("young row without a claim is running but not stuck", async () => {
+    const joined = await attachFeedJobDispatch({}, view(), bridge([dispatchRow()]), NOW_5M);
     expect(joined.pipeline?.state).toBe("running");
     expect(joined.pipeline?.stuck).toBe(false);
     expect(joined.pipeline?.runStartedAt).toBe(STARTED_AT);
   });
 
-  it("keeps the door's runStartedAt when present", () => {
+  it("keeps the door's runStartedAt when present", async () => {
     const doorStartedAt = "2026-11-28T11:58:00.000Z";
-    const joined = attachFeedJobDispatch(
+    const joined = await attachFeedJobDispatch(
       {},
       view({ pipeline: {
         state: "idle",
@@ -124,8 +124,8 @@ describe("6722 attachFeedJobDispatch", () => {
     expect(joined.pipeline?.runStartedAt).toBe(doorStartedAt);
   });
 
-  it("already-running pipeline keeps its state and gains the flag", () => {
-    const joined = attachFeedJobDispatch(
+  it("already-running pipeline keeps its state and gains the flag", async () => {
+    const joined = await attachFeedJobDispatch(
       {},
       view({ pipeline: {
         state: "running",
@@ -143,8 +143,8 @@ describe("6722 attachFeedJobDispatch", () => {
     expect(joined.pipeline?.stuck).toBe(true);
   });
 
-  it("terminal pipeline state is the pipeline's own verdict — no override, no flag", () => {
-    const joined = attachFeedJobDispatch(
+  it("terminal pipeline state is the pipeline's own verdict — no override, no flag", async () => {
+    const joined = await attachFeedJobDispatch(
       {},
       view({ pipeline: {
         state: "completed",
@@ -162,7 +162,7 @@ describe("6722 attachFeedJobDispatch", () => {
     expect(joined.pipeline?.stuck).toBe(undefined);
   });
 
-  it("matches the MCP run_feed_job shape too", () => {
+  it("matches the MCP run_feed_job shape too", async () => {
     const row = dispatchRow({
       capability: "mcp.tool",
       payload_json: JSON.stringify({
@@ -170,12 +170,12 @@ describe("6722 attachFeedJobDispatch", () => {
         arguments: { source: JOB_ID },
       }),
     });
-    const joined = attachFeedJobDispatch({}, view(), bridge([row]), NOW_45M);
+    const joined = await attachFeedJobDispatch({}, view(), bridge([row]), NOW_45M);
     expect(joined.pipeline?.state).toBe("running");
     expect(joined.pipeline?.stuck).toBe(true);
   });
 
-  it("no matching row → view unchanged", () => {
+  it("no matching row → view unchanged", async () => {
     const other = dispatchRow({
       payload_json: JSON.stringify({
         method: "POST",
@@ -183,33 +183,33 @@ describe("6722 attachFeedJobDispatch", () => {
       }),
     });
     const input = view();
-    expect(attachFeedJobDispatch({}, input, bridge([other]), NOW_45M)).toEqual(input);
+    expect(await attachFeedJobDispatch({}, input, bridge([other]), NOW_45M)).toEqual(input);
   });
 
-  it("non-dispatch row → view unchanged", () => {
+  it("non-dispatch row → view unchanged", async () => {
     const row = dispatchRow({
       capability: "http.request",
       payload_json: JSON.stringify({ method: "GET", pathAndQuery: "/data-providers/yahoo" }),
     });
     const input = view();
-    expect(attachFeedJobDispatch({}, input, bridge([row]), NOW_45M)).toEqual(input);
+    expect(await attachFeedJobDispatch({}, input, bridge([row]), NOW_45M)).toEqual(input);
   });
 
-  it("no bridge → view unchanged", () => {
+  it("no bridge → view unchanged", async () => {
     const input = view();
-    expect(attachFeedJobDispatch({}, input, undefined, NOW_45M)).toEqual(input);
+    expect(await attachFeedJobDispatch({}, input, undefined, NOW_45M)).toEqual(input);
   });
 
-  it("pipeline null → view unchanged (catalog fallback has no pipeline to correct)", () => {
+  it("pipeline null → view unchanged (catalog fallback has no pipeline to correct)", async () => {
     const input = view({ pipeline: null });
-    expect(attachFeedJobDispatch({}, input, bridge([dispatchRow()]), NOW_45M)).toEqual(input);
+    expect(await attachFeedJobDispatch({}, input, bridge([dispatchRow()]), NOW_45M)).toEqual(input);
   });
 
-  it("join failure → view unchanged (the panel never fails because the join did)", () => {
+  it("join failure → view unchanged (the panel never fails because the join did)", async () => {
     const failing: FeedJobDispatchReadBridge = {
       ports: {
         read: {
-          listRunning: () => {
+          listRunning: async () => {
             throw new Error("store down");
           },
         },
@@ -217,12 +217,12 @@ describe("6722 attachFeedJobDispatch", () => {
       sessionId: SESSION_ID,
     };
     const input = view();
-    expect(attachFeedJobDispatch({}, input, failing, NOW_45M)).toEqual(input);
+    expect(await attachFeedJobDispatch({}, input, failing, NOW_45M)).toEqual(input);
   });
 });
 
 describe("6722 feedJobDispatchBridgeFromContext", () => {
-  it("builds a bridge from the context's SQL handle and session id", () => {
+  it("builds a bridge from the context's SQL handle and session id", async () => {
     const context = {
       env: {},
       storage: { sql: {} },
@@ -233,7 +233,7 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
     expect(typeof result?.ports.read.listRunning).toBe("function");
   });
 
-  it("no SQL handle or session id → undefined (reads unjoined)", () => {
+  it("no SQL handle or session id → undefined (reads unjoined)", async () => {
     expect(
       feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as McpToolContext),
     ).toBe(undefined);

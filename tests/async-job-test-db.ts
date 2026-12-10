@@ -11,6 +11,7 @@
  */
 import { MockD1Database as FullMockD1Database } from "./mock-d1";
 import { MockD1Database } from "./mock-sql";
+import { buildExternalD1CatalogueEntries } from "../src/data/externalDdl";
 
 export function asyncJobTestDb(sql: { exec(query: string, ...params: unknown[]): unknown }, sharedFull?: FullMockD1Database) {
   const jobs = new MockD1Database(sql);
@@ -20,4 +21,33 @@ export function asyncJobTestDb(sql: { exec(query: string, ...params: unknown[]):
       return /mas_async_jobs/.test(query) ? jobs.prepare(query) : full.prepare(query);
     },
   };
+}
+
+
+/**
+ * Pre-deployment schema provisioning for harness stores (#7331:
+ * runtime ensure is a no-op; migration 0007 owns the D1 schema).
+ * Applies the catalogue creation (full current shape), then each
+ * catalogue column-add against a legacy table, then the indexes —
+ * exactly what predeploy + recreate do to a real store.
+ */
+export function ensureAsyncJobTestSchema(sql: {
+  exec(query: string, ...params: unknown[]): unknown;
+}): void {
+  const entries = buildExternalD1CatalogueEntries().filter(
+    (e) => e.table === "mas_async_jobs",
+  );
+  const ordered = [
+    ...entries.filter((e) => e.code.endsWith(".create_table")),
+    ...entries.filter((e) => e.code.includes(".alter_table_add_column_")),
+    ...entries.filter((e) => e.code.includes("create_index") || e.code.includes("create_unique_index")),
+  ];
+  for (const entry of ordered) {
+    try {
+      sql.exec(entry.statement);
+    } catch {
+      // Column already present on a current-shape table: the
+      // pre-deployment migration is likewise a no-op there.
+    }
+  }
 }

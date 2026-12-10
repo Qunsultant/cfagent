@@ -637,8 +637,8 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts"] },
   mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts"] },
   mas_async_jobs: {
-    // #7505: live writer is the D1 adapter; the deprecated DO adapter is frozen.
-    layer: ["src/data/d1AsyncJobAdapter.ts", "src/data/doSqliteAsyncJobAdapter.deprecated.ts"],
+    // #7505: live statements are DML catalogue entries; the deprecated DO adapter is frozen.
+    layer: ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
   mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
   mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },

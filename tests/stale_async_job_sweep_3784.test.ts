@@ -14,11 +14,9 @@
  * ages, an injected notifyStuckRun spy standing in for the Slack
  * delivery the class wires in production.
  */
-import { asyncJobTestDb } from "./async-job-test-db";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
-import { MockD1Database } from "./mock-sql";
 
 import {
   sweepStaleAsyncJobs,
@@ -48,8 +46,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -104,7 +104,7 @@ async function seedRow(
   db: DatabaseSync,
   row: { jobId: string; startedAt: string | null; status?: string; capability?: string; stuckAlertedAt?: string | null },
 ): Promise<void> {
-  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, stuck_alerted_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, '{}', ?, ?, ?, ?)",
   ).run(
@@ -251,7 +251,7 @@ describe("listRunning query plan (#3784)", () => {
   it("seeks on an index, never scans the table", async () => {
     const db = new DatabaseSync(":memory:");
     db.exec(BASE_DDL);
-    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
+    ensureAsyncJobTestSchema(makeSql(db) as never);
     // The sweep's statement, with its bind values inlined for the plan.
     const planned = plan(
       db,
@@ -265,7 +265,7 @@ describe("listRunning query plan (#3784)", () => {
     const db = new DatabaseSync(":memory:");
     const sql = makeSql(db);
     sql.exec(BASE_DDL);
-    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+    ensureAsyncJobTestSchema(sql as never);
     await seedRow(db, { jobId: "run-old", startedAt: isoAgo(50 * MIN) });
     await seedRow(db, { jobId: "run-new", startedAt: isoAgo(10 * MIN) });
     await seedRow(db, { jobId: "done-old", startedAt: isoAgo(50 * MIN), status: "completed" });

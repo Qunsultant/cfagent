@@ -594,7 +594,7 @@ describe("orchestrator jobs: cross-login visibility (#2840 Q2)", () => {
     // Browser session A and browser session B resolve to the SAME
     // per-login instance key, so both list the same row.
     expect((await ports.read.listRows(sessionKey, 10)).map((r) => r.job_id)).toEqual(["job-1"]);
-    expect(await ports.read.getRow("job-1", sessionKey)?.job_id).toBe("job-1");
+    expect((await ports.read.getRow("job-1", sessionKey))?.job_id).toBe("job-1");
     // A different login's instance sees nothing.
     expect(await ports.read.listRows("orchestrator-instance-for-other", 10)).toEqual([]);
     expect(await ports.read.getRow("job-1", "orchestrator-instance-for-other")).toBeUndefined();

@@ -740,6 +740,11 @@ export function planShardAdvance(input: {
  * The row->ShardRow projection (shard-key + result parsing,
  * corrupt-tolerant) stays here: it is planner domain logic.
  */
+function attemptsRecordedIn(v: unknown): number {
+  if (typeof v !== "string" || !v) return 0;
+  try { const p = JSON.parse(v); return Array.isArray(p) ? p.length : 0; } catch { return 0; }
+}
+
 export async function chainRowsFromSql(
   env: { AGENT_DB?: unknown },
   chainId: string,
@@ -791,7 +796,9 @@ export async function chainRowsFromSql(
           ? row.parent_job_id
           : undefined,
       ...(retryOf ? { retryOf } : {}),
-      attempts: attemptsByJob.get(String(row.job_id)) ?? 0,
+      attempts:
+        attemptsByJob.get(String(row.job_id)) ??
+        attemptsRecordedIn(row.attempts_json),
     });
   }
   return out;

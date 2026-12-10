@@ -385,7 +385,7 @@ describe("delivery blocking audit (#2178 S2)", () => {
     // A fresh env object (the port is memoized per env object).
     (ctx as unknown as { env: Record<string, unknown> }).env = {
       ...(ctx as unknown as { env: Record<string, unknown> }).env,
-      AGENT_DB: throwingD1("audit store unavailable"),
+      AGENT_DB: asyncJobTestDb(sql, throwingD1("audit store unavailable") as never),
     };
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(delivery!.job_id) });
     // The port still ran (the recipient may already have the

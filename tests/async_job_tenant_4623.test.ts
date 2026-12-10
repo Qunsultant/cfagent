@@ -26,7 +26,7 @@ import {
 } from "../src/supra/supraflo/index";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import type { AsyncJobSubmission } from "../src/types";
 
 function makeSql(db: DatabaseSync) {
@@ -48,8 +48,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 function makeHarness(options: { env?: Record<string, unknown>; session?: string } = {}) {
@@ -105,10 +107,16 @@ function tenantOf(db: DatabaseSync, jobId: string): string | null {
 }
 
 describe("the queue has a tenant column (#4623)", () => {
-  it("adds tenant_id to a legacy table through the probed migration", async () => {
-    const { db, ctx } = makeHarness();
-    ctx.ensureTables();
-    await createAsyncJobPorts(ctx.env).queue.ensureSchema();
+  it("adds tenant_id to a legacy table through the pre-deployment migration", async () => {
+    const { db, sql } = makeHarness();
+    sql.exec(`CREATE TABLE mas_async_jobs (
+      job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
+      display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
+      result_json TEXT, response_status INTEGER, error TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT
+    )`);
+    expect(columns(db)).not.toContain("tenant_id");
+    ensureAsyncJobTestSchema(sql as never);
     expect(columns(db)).toContain("tenant_id");
   });
 

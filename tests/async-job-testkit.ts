@@ -35,7 +35,7 @@ export class FakeAsyncSql {
     if (/^PRAGMA table_info/i.test(q)) {
       return done(this.columns.map((name) => ({ name })));
     }
-    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
+    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD (?:COLUMN )?[`"]?(\w+)/i);
     if (alter) {
       if (!this.columns.includes(alter[1])) this.columns.push(alter[1]);
       return done([]);

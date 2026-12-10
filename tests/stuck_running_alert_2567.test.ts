@@ -16,9 +16,7 @@
  * notifyStuckRun spy standing in for the Slack delivery the class
  * wires in production.
  */
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 
@@ -50,8 +48,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -104,7 +104,7 @@ async function seedRunning(
   db: DatabaseSync,
   row: { jobId: string; startedAt: string; status?: string; capability?: string },
 ): Promise<void> {
-  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, '{}', ?, ?, ?)",
   ).run(

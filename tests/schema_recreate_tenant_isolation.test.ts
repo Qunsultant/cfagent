@@ -152,11 +152,12 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7146 (one fix) adds migration 0004 (spine default parents: 2 seed rows): 635 → 637.
     // #7481 adds migration 0005 (agent_schedule_loop_settings: 1 table, one step): 637 → 638.
     // #6117 (S3 key atomization) removes 4 D1 index statements (the 2 subsumed UNIQUE indexes + the 2 redundant indexes) and adds 1 remainder ALTER (run_key): 638 → 635.
-    expect(first.summary.totalSteps).toBe(635);
-    expect(first.summary.executed).toBe(635);
+    // #7505 adds migration 0007 (14 mas_async_jobs column-adds): 635 → 649.
+    expect(first.summary.totalSteps).toBe(649);
+    expect(first.summary.executed).toBe(649);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(635);
+    expect(first.executed).toHaveLength(649);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -330,8 +331,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(635);
-    expect(partial.summary.totalSteps).toBe(635);
+    ).toBe(649);
+    expect(partial.summary.totalSteps).toBe(649);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

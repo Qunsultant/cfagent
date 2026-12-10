@@ -714,7 +714,8 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     // into the remainder catalogue (src/data/schemaComponent/
     // remainderCatalogue.ts) — asserted at their new home. The adapter
     // still executes them, through remainderAlterSql.
-    const src = readFileSync("src/data/doSqliteAsyncJobAdapter.ts", "utf8");
+    // #7505: columns land via migration 0007; the DO adapter is deprecated.
+    const src = readFileSync("src/data/migrations/0007_async_jobs_d1_ledger_7505.sql", "utf8");
     const alters = [
       "parent_job_id",
       "job_kind",
@@ -729,14 +730,14 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
       .map((column) => remainderAlterSql("mas_async_jobs", column))
       .join("\n");
     for (const column of ["parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id"]) {
-      expect(src).toContain(`remainderAlterSql("mas_async_jobs", "${column}")`);
+      expect(src).toContain(`ADD \`${column}\``);
       expect(alters).toContain(`ADD COLUMN ${column}`);
     }
     // #3810: the adapter additionally gains the three provenance columns
     // (trigger, triggered_by, schedule_id) — the row shape changes by
     // design; workflow_id is still never added.
     for (const column of ["trigger", "triggered_by", "schedule_id"]) {
-      expect(src).toContain(`remainderAlterSql("mas_async_jobs", "${column}")`);
+      expect(src).toContain(`ADD \`${column}\``);
       expect(alters).toContain(`ADD COLUMN ${column}`);
     }
     expect(alters).not.toMatch(/ADD COLUMN workflow_id/);

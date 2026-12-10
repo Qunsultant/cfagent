@@ -231,10 +231,34 @@ function getParsed(): ParsedExternalDdl {
     ...laterSchemaSql.flatMap((sql) => splitSqlBreakpoints(sql)),
   ].map(ensureIfNotExists);
 
+  // Later DDL migrations add columns by ALTER (0007 mas_async_jobs):
+  // the catalogue's create_table statement is the table's full
+  // current shape, so fold each added column into the creation.
+  // The ALTER entries themselves stay in the catalogue (recreate
+  // selects them against a pre-migration store); a fresh creation
+  // already carries the columns, so selection skips them there.
+  const alterColumnsByTable = new Map<string, string[]>();
+  for (const stmt of allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind !== "alter_table" || !info.targetTable) continue;
+    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+)$/i);
+    if (!m) continue;
+    const list = alterColumnsByTable.get(info.targetTable) ?? [];
+    list.push(m[1].trim());
+    alterColumnsByTable.set(info.targetTable, list);
+  }
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
-      tables.set(info.name, stmt);
+      const added = (alterColumnsByTable.get(info.name) ?? []).filter(
+        (def) => !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(stmt),
+      );
+      tables.set(
+        info.name,
+        added.length
+          ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
+          : stmt,
+      );
     } else if (info.kind === "create_index" && info.name) {
       indexes.set(info.name, stmt);
       if (info.targetTable) {

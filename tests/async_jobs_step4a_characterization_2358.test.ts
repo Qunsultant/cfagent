@@ -40,7 +40,7 @@ import {
 } from "../src/services/asyncJobGate";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database as MockD1OverSql } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { chainRowsFromSql } from "../src/services/shardJobs";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
@@ -121,8 +121,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 interface Harness {
@@ -185,7 +187,7 @@ async function seedJob(
 ): Promise<void> {
   // Seeds write graph columns, so the graph migration must have
   // run — exactly as production ensureTables runs it on every call.
-  await createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(makeSql(db) as never) }).queue.ensureSchema();
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, result_json, created_at, updated_at, started_at, stage, chain_id) VALUES (?, ?, ?, 'seeded', ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -412,7 +414,7 @@ describe("characterization 4a: reads and the reap-inside-a-read", () => {
     const h = makeHarness();
     h.sql.exec(BASE_DDL);
     await seedJob(h.db, { jobId: "corrupt", status: "completed", result: "{not json" });
-    expect(() => (await getAsyncJob(undefined, undefined, h.ctx, "corrupt"))).toThrow(/invalid JSON/);
+    await expect(getAsyncJob(undefined, undefined, h.ctx, "corrupt")).rejects.toThrow(/invalid JSON/);
   });
 
   it("recover re-arms queued jobs only, honouring not_before delays", async () => {

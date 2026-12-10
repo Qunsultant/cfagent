@@ -563,11 +563,13 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
     // into the remainder catalogue (src/data/schemaComponent/
     // remainderCatalogue.ts) — asserted at their new home. The adapter
     // still executes them, through remainderAlterSql.
-    const adapter = read("src/data/doSqliteAsyncJobAdapter.ts");
+    // #7505: columns land via migration 0007; statements are catalogue entries.
+    const migration = read("src/data/migrations/0007_async_jobs_d1_ledger_7505.sql");
     for (const col of ["parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id"]) {
-      expect(adapter).toContain(`remainderAlterSql("mas_async_jobs", "${col}")`);
+      expect(migration).toContain(`ADD \`${col}\``);
       expect(remainderAlterSql("mas_async_jobs", col)).toContain(`ADD COLUMN ${col}`);
     }
+    const adapter = read("src/data/schemaComponent/dmlEntries.ts");
     expect(adapter).toContain("ORDER BY created_at ASC LIMIT 100");
     const jobs = read("src/supra/supraflo/asyncJobs.ts");
     expect(jobs).toContain("30 * 24 * 60 * 60 * 1000");
@@ -618,10 +620,10 @@ describe("S0-P24 ledger gap (B-L-01/02/03): S1 closes B-L-01 on job_run_records;
   it("pins mas_async_jobs as carrying no workflow column (#3810 adds trigger/schedule provenance columns)", () => {
     // #4282 P3: the provenance ALTERs moved from the adapter into the
     // remainder catalogue — asserted at their new home (see S0-P21).
-    const adapter = read("src/data/doSqliteAsyncJobAdapter.ts");
-    // #3810: the adapter gains the three provenance columns (probed migration).
+    const adapter = read("src/data/migrations/0007_async_jobs_d1_ledger_7505.sql");
+    // #3810: the three provenance columns land via migration 0007 (#7505).
     for (const col of ["trigger", "triggered_by", "schedule_id"]) {
-      expect(adapter).toContain(`remainderAlterSql("mas_async_jobs", "${col}")`);
+      expect(adapter).toContain(`ADD \`${col}\``);
       expect(remainderAlterSql("mas_async_jobs", col)).toContain(`ADD COLUMN ${col}`);
       expect(remainderAlterSql("mas_async_jobs", col)).not.toContain("workflow_id");
     }

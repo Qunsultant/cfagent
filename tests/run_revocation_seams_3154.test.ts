@@ -146,6 +146,7 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
   it("revoked owner: denies, audits, runs nothing, preserves the schedule", async () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     let removed = 0;
+    const sql = new FakeSql();
     const ctx = {
       env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
       waitUntilStable: async () => true,
@@ -204,7 +205,7 @@ describe("async-job execution seam (#3154)", () => {
     const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
     const routeRequest = vi.fn(async () => new Response("{}", { status: 200 }));
     const ctx = {
-      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
+      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
       agentCtx: { storage: { sql: storage } },
       ensureTables: () => storage,
       sessionKey: () => "owner",

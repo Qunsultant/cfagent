@@ -44,7 +44,7 @@
  * controlled ages. The test DDL carries host_version (the
  * production ensureSchema adds it via remainder-alter).
  */
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-sql";
@@ -76,8 +76,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT, host_version TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -130,7 +132,7 @@ async function seedRow(
     hostVersion?: string | null;
   },
 ): Promise<void> {
-  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at, host_version) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -361,7 +363,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
   it("the claim stamps the deploy SHA on the row (the resolver's value reaches the port)", async () => {
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_A });
     h.ctx.ensureTables();
-    const ports = createPorts({ AGENT_DB: new MockD1Database(h.sql as never) });
+    const ports = createAsyncJobPorts({ AGENT_DB: new MockD1Database(h.sql as never) });
     const now = new Date().toISOString();
     await ports.queue.insertQueued({
       jobId: "job-claim-stamp-sha",

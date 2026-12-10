@@ -23,6 +23,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-sql";
+import { ensureAsyncJobTestSchema } from "./async-job-test-db";
 
 import {
   createAsyncJobPorts,
@@ -71,7 +72,11 @@ async function queued(p: AsyncJobPorts, jobId: string, sessionId = "s1", nowIso 
 }
 
 const ADAPTERS: Array<[string, () => AsyncJobPorts]> = [
-  ["D1", () => createAsyncJobPorts({ AGENT_DB: new MockD1Database(new SqliteTestStorage() as never) })],
+  ["D1", () => {
+    const storage = new SqliteTestStorage();
+    ensureAsyncJobTestSchema(storage as never);
+    return createAsyncJobPorts({ AGENT_DB: new MockD1Database(storage as never) });
+  }],
   ["in-memory", () => createInMemoryAsyncJobPorts()],
 ];
 

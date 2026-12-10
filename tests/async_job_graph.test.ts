@@ -11,9 +11,7 @@
  * fake projects SELECT column lists faithfully, so a missing column in
  * a query fails the test like it would fail in production.
  */
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -45,7 +43,7 @@ class FakeAsyncSql {
       const cols = this.columns.map((name) => ({ name }));
       return Object.assign(cols, { rowsWritten: 0 });
     }
-    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
+    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD (?:COLUMN )?[`"]?(\w+)/i);
     if (alter) {
       if (!this.columns.includes(alter[1])) this.columns.push(alter[1]);
       return done();
@@ -129,11 +127,11 @@ describe("ensureAsyncJobGraphColumns", () => {
     const sql = new FakeAsyncSql();
     sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
     expect(sql.columns).not.toContain("parent_job_id");
-    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+    ensureAsyncJobTestSchema(sql as never);
     expect(sql.columns).toContain("parent_job_id");
     expect(sql.columns).toContain("job_kind");
     expect(sql.columns).toContain("channel");
-    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+    ensureAsyncJobTestSchema(sql as never);
     expect(sql.columns.filter((c) => c === "parent_job_id")).toHaveLength(1);
   });
 });

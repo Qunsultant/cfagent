@@ -28,7 +28,7 @@ import {
 } from "../src/supra/supraflo/index";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import type { AsyncJobSubmission } from "../src/types";
 
 function makeSql(db: DatabaseSync) {
@@ -50,8 +50,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 function makeHarness(session = "sess-3810") {
@@ -193,14 +195,19 @@ describe("async-job provenance stamping (#3810)", () => {
     expect(record!.triggeredBy).toBe("spr9s");
   });
 
-  it("adds the provenance columns to a legacy table via the probed migration", async () => {
+  it("adds the provenance columns to a legacy table via the pre-deployment migration", async () => {
     const { db, sql } = makeHarness();
-    sql.exec(BASE_DDL);
+    sql.exec(`CREATE TABLE mas_async_jobs (
+      job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
+      display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
+      result_json TEXT, response_status INTEGER, error TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT
+    )`);
     const before = (db.prepare("PRAGMA table_info(mas_async_jobs)").all() as Array<{ name: string }>).map(
       (c) => c.name,
     );
     expect(before).not.toContain("trigger");
-    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+    ensureAsyncJobTestSchema(sql as never);
     const after = (db.prepare("PRAGMA table_info(mas_async_jobs)").all() as Array<{ name: string }>).map(
       (c) => c.name,
     );
@@ -208,7 +215,7 @@ describe("async-job provenance stamping (#3810)", () => {
     expect(after).toContain("triggered_by");
     expect(after).toContain("schedule_id");
     // Idempotent: a second ensure is a no-op, not an error.
-    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+    ensureAsyncJobTestSchema(sql as never);
   });
 });
 describe("chain-level bulk retry (#4416)", () => {
@@ -301,7 +308,7 @@ describe("orphan attribution (#4418)", () => {
 
   it("preserves the pre-reap last activity and names the host the platform reports", async () => {
     const { db, ctx } = makeHarness();
-    (ctx as unknown as { env: Record<string, unknown> }).env = { CF_VERSION_METADATA: { id: "ver-1" } };
+    (ctx as unknown as { env: Record<string, unknown> }).env = { ...(ctx as unknown as { env: Record<string, unknown> }).env, CF_VERSION_METADATA: { id: "ver-1" } };
     const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob({}));
     const stamp = "2020-01-01T00:00:00.000Z";
     runningStale(db, submitted.jobId, stamp);

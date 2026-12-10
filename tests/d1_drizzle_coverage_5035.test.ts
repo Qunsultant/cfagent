@@ -104,9 +104,15 @@ describe("#5035 D1 Drizzle coverage and table map", () => {
       const table = drizzleByTable.get(entry.table!);
       expect(table, `Drizzle mapping for ${entry.table}`).toBeDefined();
       const mappedColumns = getTableConfig(table as never).columns.map((column) => column.name);
-      expect(mappedColumns, `columns for ${entry.table}`).toEqual(
-        getCreateTableColumns(entry.statement),
-      );
+      // Later DDL migrations add columns by ALTER (0007 mas_async_jobs):
+      // the table's full shape is creation + catalogue column-adds.
+      const addedColumns = D1_CATALOGUE_ENTRIES.filter(
+        (e) => e.table === entry.table && e.code.includes(".alter_table_add_column_"),
+      ).map((e) => e.code.split(".alter_table_add_column_")[1]);
+      expect(mappedColumns, `columns for ${entry.table}`).toEqual([
+        ...getCreateTableColumns(entry.statement),
+        ...addedColumns.filter((c) => !getCreateTableColumns(entry.statement).includes(c)),
+      ]);
     }
   });
 

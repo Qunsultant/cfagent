@@ -1,23 +1,22 @@
 /**
  * Issue #7505 (slice 2b) — D1 implementation of async-job ports.
- * mas_async_jobs in D1 is the only home; statements carried verbatim
- * from the retired DO adapter. Claim remains single guarded UPDATE,
- * verified by changes count, never transaction-wrapped.
+ * mas_async_jobs in D1 is the only home. Statements live in the
+ * DML catalogue (dml.d1.mas_async_jobs.*, #4384) and execute only
+ * through the catalogue executor; this adapter keeps the port
+ * mapping and the guarded-transition verification. Claim remains
+ * a single guarded UPDATE verified by changes count, never
+ * transaction-wrapped. Schema DDL is pre-deployment only
+ * (migration 0007, #7331): ensure is a no-op here.
  */
-import {
-  ACTIVE_JOB_PAYLOADS_SQL, LIST_RUNNING_SQL,
-  type AsyncJobAttempt, type AsyncJobChainRow, type AsyncJobD1Database,
-  type AsyncJobListRow, type AsyncJobMaintenancePort, type AsyncJobQueuePort,
-  type AsyncJobReadPort, type AsyncJobRunningRow, type AsyncJobStoredRow,
-  type AsyncJobWorkflowRow, type InsertQueuedJobInput, type InsertTerminalJobInput,
+import type {
+  AsyncJobAttempt, AsyncJobChainRow, AsyncJobD1Database,
+  AsyncJobListRow, AsyncJobMaintenancePort, AsyncJobQueuePort,
+  AsyncJobReadPort, AsyncJobRunningRow, AsyncJobStoredRow,
+  AsyncJobWorkflowRow, InsertQueuedJobInput, InsertTerminalJobInput,
 } from "./asyncJobPorts";
-import { externalIndexSql, externalTableSql, findLegacyAlterSql } from "./externalDdl";
-
-/** Additive columns probed+added on legacy tables (#1123/#1277/#2567/#3810/#3811/#4417/#4623/#6167; D1 migration 0007 owns them in production). */
-const ADDITIVE_COLUMNS = ["tenant_id", "parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id", "stuck_alerted_at", "trigger", "attempts_json", "triggered_by", "schedule_id", "last_activity_at", "error_code", "host_version"] as const;
-
-/** Schema-ensure once per D1 binding (ports are composed per request). */
-const schemaReadyByDb = new WeakMap<object, Promise<void>>();
+import { createDrizzleD1Db } from "./d1QueryLogger";
+import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
+import { executeDmlSql } from "./schemaComponent/dmlExecutor";
 
 function attemptsRecordedIn(v: unknown): number {
   if (typeof v !== "string" || !v) return 0;
@@ -25,170 +24,118 @@ function attemptsRecordedIn(v: unknown): number {
 }
 
 export class D1AsyncJobStore implements AsyncJobQueuePort, AsyncJobReadPort, AsyncJobMaintenancePort {
-  constructor(private readonly db: AsyncJobD1Database) {}
-  private async run(sql: string, ...params: unknown[]): Promise<number> {
-    const r = await this.db.prepare(sql).bind(...params).run();
-    return r.meta?.changes ?? 0;
+  private readonly db: ReturnType<typeof createDrizzleD1Db>;
+  constructor(rawDb: AsyncJobD1Database) {
+    this.db = createDrizzleD1Db(rawDb as never);
   }
-  private async all<T>(sql: string, ...params: unknown[]): Promise<T[]> {
-    const r = await this.db.prepare(sql).bind(...params).all<T>();
-    return r.results ?? [];
+  private async run(action: string, params: Record<string, unknown>): Promise<number> {
+    const r = (await executeDmlSql(
+      DML_CATALOGUE, this.db, `dml.d1.mas_async_jobs.${action}`, params,
+    )) as { meta?: { changes?: number } };
+    return r?.meta?.changes ?? 0;
   }
-  async ensureSchema(): Promise<void> {
-    await this.run(externalTableSql("mas_async_jobs"));
-    // Probed upgrade: a legacy table keeps its base columns under
-    // CREATE IF NOT EXISTS, so add each missing additive column.
-    const cols = await this.all<{ name?: unknown }>("PRAGMA table_info(mas_async_jobs)");
-    const names = new Set(cols.map((c) => String(c?.name ?? "")));
-    for (const col of ADDITIVE_COLUMNS) {
-      if (names.has(col)) continue;
-      try {
-        await this.run(findLegacyAlterSql("mas_async_jobs", col));
-      } catch {
-        // Best-effort additive ensure: migration 0007 owns the
-        // production schema; a duplicate-column race is a no-op.
-      }
-    }
-    await this.run(externalIndexSql("idx_mas_async_jobs_session_created"));
-    await this.ensureGateIndexes();
+  private async all<T>(action: string, params: Record<string, unknown>): Promise<T[]> {
+    return (await executeDmlSql(
+      DML_CATALOGUE, this.db, `dml.d1.mas_async_jobs.${action}`, params,
+    )) as T[];
   }
-  private async ready(): Promise<void> {
-    let pending = schemaReadyByDb.get(this.db as object);
-    if (!pending) {
-      pending = this.ensureSchema();
-      schemaReadyByDb.set(this.db as object, pending);
-    }
-    await pending;
-  }
-  async ensureGateIndexes(): Promise<void> {
-    await this.run(externalIndexSql("idx_mas_async_jobs_status_created"));
-  }
+  /** Pre-deployment DDL only (#7331): migration 0007 owns the schema. */
+  async ensureSchema(): Promise<void> {}
+  async ensureGateIndexes(): Promise<void> {}
   async pruneTerminalBefore(sessionId: string, cutoffIso: string): Promise<void> {
-    await this.ready();
-    await this.run("DELETE FROM mas_async_jobs WHERE session_id = ? AND status IN ('completed', 'failed') AND created_at < ?", sessionId, cutoffIso);
+    await this.run("prune_terminal_before", { sessionId, cutoffIso });
   }
   async pruneTerminalToCap(sessionId: string, keep: number): Promise<void> {
-    await this.ready();
-    const cap = Math.max(0, Math.floor(keep));
-    await this.run(`DELETE FROM mas_async_jobs WHERE job_id IN (SELECT job_id FROM mas_async_jobs WHERE session_id = ? AND status IN ('completed', 'failed') ORDER BY created_at DESC LIMIT -1 OFFSET ${cap})`, sessionId);
+    await this.run("prune_terminal_to_cap", {
+      sessionId, cap: Math.max(0, Math.floor(keep)),
+    });
   }
   async insertQueued(input: InsertQueuedJobInput): Promise<void> {
-    await this.ready();
-    await this.run("INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, parent_job_id, job_kind, channel, not_before, stage, chain_id, trigger, triggered_by, schedule_id, tenant_id) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      input.jobId, input.sessionId, input.capability, input.displayName, input.payloadJson, input.nowIso, input.nowIso,
-      input.parentJobId ?? null, input.jobKind ?? "main", input.channel ?? null, input.notBefore ?? null, input.stage ?? null,
-      input.chainId ?? null, input.trigger ?? null, input.triggeredBy ?? null, input.scheduleId ?? null, input.tenantId ?? null);
+    await this.run("insert_queued", { ...input });
   }
   async failQueued(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number> {
-    await this.ready();
-    return this.run("UPDATE mas_async_jobs SET status = 'failed', error = ?, error_code = ?, last_activity_at = ?, updated_at = ?, completed_at = ? WHERE job_id = ? AND status = 'queued'", error, errorCode ?? null, nowIso, nowIso, nowIso, jobId);
+    return this.run("fail_queued", { jobId, error, nowIso, errorCode: errorCode ?? null });
   }
   async insertTerminal(input: InsertTerminalJobInput): Promise<void> {
-    await this.ready();
-    await this.run("INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, result_json, error, created_at, updated_at, completed_at, job_kind, stage, chain_id, trigger, triggered_by, schedule_id, last_activity_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      input.jobId, input.sessionId, input.capability, input.displayName, input.status, input.payloadJson, input.resultJson, input.error,
-      input.nowIso, input.nowIso, input.nowIso, input.jobKind ?? "main", input.stage ?? null, input.chainId ?? null,
-      input.trigger ?? null, input.triggeredBy ?? null, input.scheduleId ?? null, input.nowIso);
+    await this.run("insert_terminal", { ...input });
   }
   async claim(jobId: string, sessionId: string, nowIso: string, hostVersion?: string | null): Promise<boolean> {
-    await this.ready();
-    const n = await this.run("UPDATE mas_async_jobs SET status = 'running', started_at = ?, last_activity_at = ?, updated_at = ?, host_version = ? WHERE job_id = ? AND session_id = ? AND status = 'queued'", nowIso, nowIso, nowIso, hostVersion ?? null, jobId, sessionId);
+    const n = await this.run("claim", { jobId, sessionId, nowIso, hostVersion: hostVersion ?? null });
     return n === 1;
   }
   async complete(jobId: string, resultJson: string, responseStatus: number | null, nowIso: string): Promise<number> {
-    await this.ready();
-    return this.run("UPDATE mas_async_jobs SET status = 'completed', result_json = ?, response_status = ?, last_activity_at = ?, updated_at = ?, completed_at = ? WHERE job_id = ? AND status = 'running'", resultJson, responseStatus, nowIso, nowIso, nowIso, jobId);
+    return this.run("complete", { jobId, resultJson, responseStatus, nowIso });
   }
   async failRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number> {
-    await this.ready();
-    return this.run("UPDATE mas_async_jobs SET status = 'failed', error = ?, error_code = ?, last_activity_at = ?, updated_at = ?, completed_at = ? WHERE job_id = ? AND status = 'running'", error, errorCode ?? null, nowIso, nowIso, nowIso, jobId);
+    return this.run("fail_running", { jobId, error, nowIso, errorCode: errorCode ?? null });
   }
   async reapStaleRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number> {
-    await this.ready();
-    return this.run("UPDATE mas_async_jobs SET status = 'failed', error = ?, error_code = ?, updated_at = ?, completed_at = ? WHERE job_id = ? AND status = 'running'", error, errorCode ?? null, nowIso, nowIso, jobId);
+    return this.run("reap_stale_running", { jobId, error, nowIso, errorCode: errorCode ?? null });
   }
   async appendAttempt(jobId: string, attempt: AsyncJobAttempt): Promise<void> {
-    await this.ready();
-    const rows = await this.all<{ attempts_json?: string | null }>("SELECT attempts_json FROM mas_async_jobs WHERE job_id = ?", jobId);
+    const rows = await this.all<{ attempts_json?: string | null }>("attempts_json_for_job", { jobId });
     if (!rows.length) return;
     let list: unknown[] = [];
     try { const p = JSON.parse(rows[0].attempts_json ?? "[]"); if (Array.isArray(p)) list = p; } catch { list = []; }
     list.push(attempt);
-    await this.run("UPDATE mas_async_jobs SET attempts_json = ? WHERE job_id = ?", JSON.stringify(list), jobId);
+    await this.run("set_attempts_json", { jobId, attemptsJson: JSON.stringify(list) });
   }
   async chainAttemptCounts(chainId: string, sessionId: string): Promise<Map<string, number>> {
-    await this.ready();
     const counts = new Map<string, number>();
     let rows: Array<{ job_id?: unknown; attempts_json?: unknown }>;
-    try { rows = await this.all("SELECT job_id, attempts_json FROM mas_async_jobs WHERE chain_id = ? AND session_id = ?", chainId, sessionId); }
+    try { rows = await this.all("chain_attempt_rows", { chainId, sessionId }); }
     catch { return counts; }
     for (const row of rows) { const id = String(row.job_id ?? ""); if (id) counts.set(id, attemptsRecordedIn(row.attempts_json)); }
     return counts;
   }
   async markStuckAlerted(jobId: string, nowIso: string): Promise<number> {
-    await this.ready();
-    return this.run("UPDATE mas_async_jobs SET stuck_alerted_at = ? WHERE job_id = ? AND status = 'running' AND stuck_alerted_at IS NULL", nowIso, jobId);
+    return this.run("mark_stuck_alerted", { jobId, nowIso });
   }
   async heartbeat(jobId: string, nowIso: string): Promise<number> {
-    await this.ready();
-    return this.run("UPDATE mas_async_jobs SET last_activity_at = ? WHERE job_id = ? AND status = 'running'", nowIso, jobId);
+    return this.run("heartbeat", { jobId, nowIso });
   }
   async getRow(jobId: string, sessionId: string): Promise<AsyncJobStoredRow | undefined> {
-    await this.ready();
-    const rows = await this.all<AsyncJobStoredRow>("SELECT job_id, session_id, capability, display_name, status, result_json, response_status, error, created_at, updated_at, started_at, completed_at, parent_job_id, job_kind, channel, not_before, stage, chain_id, stuck_alerted_at, trigger, triggered_by, schedule_id, tenant_id, last_activity_at, error_code, host_version FROM mas_async_jobs WHERE job_id = ? AND session_id = ?", jobId, sessionId);
+    const rows = await this.all<AsyncJobStoredRow>("get_row", { jobId, sessionId });
     return rows[0];
   }
   async listRows(sessionId: string, limit: number): Promise<AsyncJobListRow[]> {
-    await this.ready();
-    return this.all("SELECT job_id, session_id, capability, display_name, status, result_json, error, created_at, updated_at, started_at, completed_at, parent_job_id, job_kind, channel, not_before, stage, chain_id, stuck_alerted_at, trigger, triggered_by, schedule_id, tenant_id, last_activity_at, error_code, host_version FROM mas_async_jobs WHERE session_id = ? ORDER BY created_at DESC LIMIT ?", sessionId, limit);
+    return this.all("list_rows", { sessionId, limit });
   }
   async listQueued(sessionId: string): Promise<Array<{ job_id: string; not_before: string | null }>> {
-    await this.ready();
-    return this.all("SELECT job_id, not_before FROM mas_async_jobs WHERE session_id = ? AND status = 'queued' ORDER BY created_at ASC LIMIT 100", sessionId);
+    return this.all("list_queued", { sessionId });
   }
   async getExecutionState(jobId: string, sessionId: string): Promise<{ status: string; not_before: string | null } | undefined> {
-    await this.ready();
-    return (await this.all<{ status: string; not_before: string | null }>("SELECT status, not_before FROM mas_async_jobs WHERE job_id = ? AND session_id = ?", jobId, sessionId))[0];
+    return (await this.all<{ status: string; not_before: string | null }>("get_execution_state", { jobId, sessionId }))[0];
   }
   async getClaimed(jobId: string, sessionId: string): Promise<{ capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null } | undefined> {
-    await this.ready();
-    return (await this.all<{ capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null }>("SELECT capability, payload_json, stage, chain_id, tenant_id FROM mas_async_jobs WHERE job_id = ? AND session_id = ?", jobId, sessionId))[0];
+    return (await this.all<{ capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null }>("get_claimed", { jobId, sessionId }))[0];
   }
   async getRetrySource(jobId: string, sessionId: string) {
-    await this.ready();
-    return (await this.all<{ job_id: string; capability: string; display_name: string; status: string; payload_json: string; parent_job_id: string | null; job_kind: string | null; channel: string | null; stage: string | null; chain_id: string | null; trigger: string | null; triggered_by: string | null; schedule_id: string | null }>("SELECT job_id, capability, display_name, status, payload_json, parent_job_id, job_kind, channel, stage, chain_id, trigger, triggered_by, schedule_id FROM mas_async_jobs WHERE job_id = ? AND session_id = ?", jobId, sessionId))[0];
+    return (await this.all<{ job_id: string; capability: string; display_name: string; status: string; payload_json: string; parent_job_id: string | null; job_kind: string | null; channel: string | null; stage: string | null; chain_id: string | null; trigger: string | null; triggered_by: string | null; schedule_id: string | null }>("get_retry_source", { jobId, sessionId }))[0];
   }
   async listSessionPayloads(sessionId: string): Promise<Array<{ job_id: string; status: string; payload_json: string; capability: string }>> {
-    await this.ready();
-    return this.all("SELECT job_id, status, payload_json, capability FROM mas_async_jobs WHERE session_id = ?", sessionId);
+    return this.all("list_session_payloads", { sessionId });
   }
   async chainRows(chainId: string, sessionId: string): Promise<AsyncJobChainRow[]> {
-    await this.ready();
-    return this.all("SELECT job_id, stage, status, payload_json, result_json, error, created_at, parent_job_id FROM mas_async_jobs WHERE chain_id = ? AND session_id = ? ORDER BY created_at ASC", chainId, sessionId);
+    return this.all("chain_rows", { chainId, sessionId });
   }
   async workflowRunRows(sessionId: string, limit: number): Promise<AsyncJobWorkflowRow[]> {
-    await this.ready();
-    return this.all("SELECT * FROM mas_async_jobs WHERE session_id = ? ORDER BY created_at DESC LIMIT ?", sessionId, limit);
+    return this.all("workflow_run_rows", { sessionId, limit });
   }
   async listRunning(sessionId: string, limit: number): Promise<AsyncJobRunningRow[]> {
-    await this.ready();
-    return this.all(LIST_RUNNING_SQL, sessionId, limit);
+    return this.all("list_running", { sessionId, limit });
   }
   async activeJobPayloads(): Promise<Array<{ payload_json: string }>> {
-    await this.ready();
-    return this.all(ACTIVE_JOB_PAYLOADS_SQL);
+    return this.all("active_job_payloads", {});
   }
   async countByStatus(sessionId: string): Promise<Array<{ status: string; n: number }>> {
-    await this.ready();
-    return this.all("SELECT status, COUNT(*) AS n FROM mas_async_jobs WHERE session_id = ? GROUP BY status", sessionId);
+    return this.all("count_by_status", { sessionId });
   }
   async deleteByStatuses(sessionId: string, statuses: string[]): Promise<void> {
-    await this.ready();
-    const ph = statuses.map(() => "?").join(", ");
-    await this.run(`DELETE FROM mas_async_jobs WHERE session_id = ? AND status IN (${ph})`, sessionId, ...statuses);
+    if (statuses.length === 0) return;
+    await this.run("delete_by_statuses", { sessionId, statuses });
   }
   async deleteAllNonRunning(sessionId: string): Promise<void> {
-    await this.ready();
-    await this.run("DELETE FROM mas_async_jobs WHERE session_id = ? AND status <> 'running'", sessionId);
+    await this.run("delete_all_non_running", { sessionId });
   }
 }
