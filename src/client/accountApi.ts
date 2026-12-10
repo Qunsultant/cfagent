@@ -16,8 +16,8 @@ import type {
   ETradeWatchlist,
 } from "../types";
 import { apiFetch } from "./apiFetch";
-import { alertsEndpoint, positionsEndpoint, remoteOrdersEndpoint, transactionsEndpoint, watchlistsEndpoint } from "./brokerEndpoints";
-import { activitiesFromPayload, alertsFromPayload, positionsFromPayload, remoteOrdersFromPayload, transactionsFromPayload, watchlistsFromPayload } from "./brokerPortfolio";
+import { alertsEndpoint, alertDetailsEndpoint, createWatchlistEndpoint, deleteWatchlistEndpoint, positionsEndpoint, remoteOrdersEndpoint, saveWatchlistEndpoint, transactionsEndpoint, transactionDetailsEndpoint, watchlistsEndpoint } from "./brokerEndpoints";
+import { activitiesFromPayload, alertDetailsFromPayload, alertsFromPayload, positionsFromPayload, remoteOrdersFromPayload, transactionDetailsFromPayload, transactionsFromPayload, watchlistsFromPayload } from "./brokerPortfolio";
 
 export type { ETradeAlert, ETradeAlertDetails, ETradeCancelOrderResult, ETradeRemoteOrder, ETradeTransaction, ETradeTransactionDetails, ETradeWatchlist };
 
@@ -105,13 +105,24 @@ export async function fetchAlerts(env: string): Promise<{ count: number; alerts:
   return { count: alerts.length, alerts: alerts.map((a) => ({ ...a, createTime: normalizeEpochMs(a.createTime) })) };
 }
 
+/**
+ * Issue #7402 (S2): the alert detail + delete follow the one broker
+ * routing rule (`alertDetailsEndpoint()` in `brokerEndpoints.ts`). The
+ * payload is read through `alertDetailsFromPayload`
+ * (brokerPortfolio.ts), which unwraps the neutral
+ * `{ broker, environment, alert }` envelope and the legacy direct
+ * shape. A 200 without a readable detail is a failure, never a
+ * fabricated detail.
+ */
 export async function fetchAlertDetails(env: string, id: string | number): Promise<ETradeAlertDetails> {
-  const details = await getJson<ETradeAlertDetails>(`/api/etrade/alerts/${encodeURIComponent(String(id))}`, env);
+  const data = await getJson<unknown>(alertDetailsEndpoint(id), env);
+  const details = alertDetailsFromPayload(data);
+  if (!details) throw new Error(ACCOUNT_PANEL_FALLBACK_MESSAGE);
   return { ...details, createTime: normalizeEpochMs(details.createTime) };
 }
 
 export function deleteAlert(env: string, id: string | number): Promise<{ success: boolean }> {
-  return sendJson(`/api/etrade/alerts/${encodeURIComponent(String(id))}`, env, "DELETE");
+  return sendJson(alertDetailsEndpoint(id), env, "DELETE");
 }
 
 // Transactions ----------------------------------------------------------------
@@ -164,8 +175,19 @@ export async function fetchTransactions(env: string): Promise<{ count: number; t
   return { count: transactions.length, transactions };
 }
 
-export function fetchTransactionDetails(env: string, id: string): Promise<ETradeTransactionDetails> {
-  return getJson(`/api/etrade/transactions/${encodeURIComponent(id)}`, env);
+/**
+ * Issue #7402 (S2): the transaction detail follows the one broker
+ * routing rule (`transactionDetailsEndpoint()` in `brokerEndpoints.ts`).
+ * The payload is read through `transactionDetailsFromPayload`
+ * (brokerPortfolio.ts), which unwraps the neutral
+ * `{ broker, environment, transaction }` envelope and the legacy direct
+ * shape.
+ */
+export async function fetchTransactionDetails(env: string, id: string): Promise<ETradeTransactionDetails> {
+  const data = await getJson<unknown>(transactionDetailsEndpoint(id), env);
+  const details = transactionDetailsFromPayload(data);
+  if (!details) throw new Error(ACCOUNT_PANEL_FALLBACK_MESSAGE);
+  return details;
 }
 
 // Watchlists ------------------------------------------------------------------
@@ -218,16 +240,36 @@ export async function fetchPositionSymbols(env: string): Promise<string[]> {
   return parseSymbolList(symbols.join(","));
 }
 
-export function createWatchlist(env: string, name: string, symbols: string[]): Promise<unknown> {
-  return sendJson("/api/etrade/watchlist/create", env, "POST", { name, symbols });
+/**
+ * Issue #7402 (S2): the watchlist writes follow the one broker routing
+ * rule (`createWatchlistEndpoint()`, `saveWatchlistEndpoint()`,
+ * `deleteWatchlistEndpoint()` in `brokerEndpoints.ts`). The neutral
+ * create/save answer `{ broker, environment, watchlist }` and the
+ * neutral delete answers `{ broker, environment, success }`; the
+ * legacy legs answer the result directly (create/save) or
+ * `{ success, deletedId }` (delete). The delete's `success` sits
+ * top-level in both shapes, so it needs no unwrap; the create/save
+ * result is unwrapped to the row when the envelope carries it.
+ */
+export async function createWatchlist(env: string, name: string, symbols: string[]): Promise<unknown> {
+  const data = await sendJson<unknown>(createWatchlistEndpoint(), env, "POST", { name, symbols });
+  return watchlistFromWrite(data);
 }
 
-export function saveScreenAsWatchlist(env: string, name: string, symbols: string[]): Promise<unknown> {
-  return sendJson("/api/etrade/watchlist/save-screen", env, "POST", { name, symbols });
+export async function saveScreenAsWatchlist(env: string, name: string, symbols: string[]): Promise<unknown> {
+  const data = await sendJson<unknown>(saveWatchlistEndpoint(name), env, "POST", { name, symbols });
+  return watchlistFromWrite(data);
 }
 
 export function deleteWatchlist(env: string, id: string | number): Promise<{ success: boolean }> {
-  return sendJson(`/api/etrade/watchlist/delete?id=${encodeURIComponent(String(id))}`, env, "DELETE");
+  return sendJson(deleteWatchlistEndpoint(id), env, "DELETE");
+}
+
+function watchlistFromWrite(data: unknown): unknown {
+  if (data && typeof data === "object" && "watchlist" in (data as Record<string, unknown>)) {
+    return (data as Record<string, unknown>).watchlist;
+  }
+  return data;
 }
 
 // Remote (broker-side) orders ---------------------------------------------------

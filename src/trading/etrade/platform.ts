@@ -7,7 +7,7 @@
  * - Human-in-the-Loop (HITL) Execution Safety with W3C Agent DID Attestations.
  */
 
-import type { Env, ETradeQuote, ETradeAccount, ETradePosition, ETradePositionLot, ETradeOrderDraft, ETradeOrderExecutionResult, ETradeBrokerStatus, StockScreenerFilter, StockScreenResult, ETradeOptionChain, ETradeOptionExpireDate, BrokerCancelOrderResult, BrokerReplaceOrderResult, ReplaceOrderParams, BrokerActivity, BrokerAlert, BrokerRemoteOrder, BrokerWatchlist } from "../../types";
+import type { Env, ETradeQuote, ETradeAccount, ETradePosition, ETradePositionLot, ETradeOrderDraft, ETradeOrderExecutionResult, ETradeBrokerStatus, StockScreenerFilter, StockScreenResult, ETradeOptionChain, ETradeOptionExpireDate, BrokerCancelOrderResult, BrokerReplaceOrderResult, ReplaceOrderParams, BrokerActivity, BrokerAlert, BrokerAlertDetails, BrokerRemoteOrder, BrokerTransactionDetails, BrokerWatchlist, BrokerWatchlistItem } from "../../types";
 import type { DatabaseORM } from "../../orm";
 import type { ExpectedTradeTerms, ITradingPlatform, OrderPreviewParams } from "../interfaces";
 import { etradeOrderKind, validateTradingOrderLegs } from "./optionOrders";
@@ -566,6 +566,108 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       return [];
     }
     return alerts;
+  }
+
+  /**
+   * Issue #7402 (S2): alert detail + delete, straight from the client —
+   * a null detail keeps the client's lastError, so the route can tell an
+   * upstream failure (502, named) from a genuine not-found (404).
+   */
+  async getAlertDetails(id: string | number): Promise<BrokerAlertDetails | null> {
+    return this.client.fetchAlertDetails(id);
+  }
+
+  async deleteAlert(id: string | number): Promise<{ success: boolean; message?: string }> {
+    return this.client.deleteAlert(id);
+  }
+
+  /**
+   * Issue #7402 (S2): transaction detail from the client. The detail
+   * endpoint needs an account key, resolved the same way the service
+   * resolves it (first account on file); a missing key or a null
+   * detail keeps the client's lastError for the route's 502/404 split.
+   */
+  async getTransactionDetails(id: string): Promise<BrokerTransactionDetails | null> {
+    const accounts = await this.getAccounts();
+    const key = accounts[0]?.accountKey || "";
+    return this.client.fetchTransactionDetails(key, id);
+  }
+
+  /**
+   * Issue #7402 (S2): watchlist writes, with the same durable-store
+   * behavior as the service's watchlist methods (the service delegates
+   * to these now, so there is one implementation): the remote call is
+   * attempted first and the row is persisted locally either way, so a
+   * list created while the remote call fails is still the tenant's own
+   * list rather than a lost write.
+   */
+  async createWatchlist(params: { name: string; symbols: string[] }): Promise<BrokerWatchlist> {
+    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+    const cleanName = params.name.trim();
+    const remoteRes = await this.client.createWatchlist({ name: cleanName, symbols: cleanSymbols });
+    const source = remoteRes.success ? ("etrade_api" as const) : ("local_durable_sqlite" as const);
+    const watchlistId = remoteRes.success && remoteRes.watchlistId ? remoteRes.watchlistId : `wl_${crypto.randomUUID().slice(0, 10)}`;
+    if (this.orm) {
+      this.orm.saveWatchlist({
+        id: String(watchlistId),
+        name: cleanName,
+        userLogin: this.userLogin,
+        symbols: cleanSymbols,
+        source,
+      });
+    }
+    return { watchlistId, name: cleanName, symbols: cleanSymbols, source };
+  }
+
+  /**
+   * Issue #7402 (S2): save by name, creating or merging (the legacy
+   * save-screen semantic): an existing local list keeps its symbols and
+   * gains the new ones; a failed remote create for an existing list
+   * adds the items upstream instead. The audit event stays with the
+   * service, which delegates the merge itself here.
+   */
+  async saveWatchlist(params: { name: string; symbols: string[]; items?: BrokerWatchlistItem[] }): Promise<BrokerWatchlist> {
+    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+    const cleanName = params.name.trim();
+    if (cleanSymbols.length === 0) {
+      throw new Error("Cannot save empty watchlist: no valid symbols provided.");
+    }
+    const existing = this.orm ? this.orm.getWatchlistByName(cleanName, this.userLogin) : null;
+    let watchlistId = existing?.id;
+    let source: "etrade_api" | "local_durable_sqlite" = "local_durable_sqlite";
+    const remoteRes = await this.client.createWatchlist({ name: cleanName, symbols: cleanSymbols });
+    if (remoteRes.success && remoteRes.watchlistId) {
+      watchlistId = String(remoteRes.watchlistId);
+      source = "etrade_api";
+    } else if (existing) {
+      await this.client.addWatchlistItems({ watchlistId: existing.id, symbols: cleanSymbols }).catch(() => {});
+    }
+    const mergedSymbols = existing
+      ? Array.from(new Set([...(JSON.parse(existing.symbolsJson || "[]") as string[]), ...cleanSymbols]))
+      : cleanSymbols;
+    const savedId = watchlistId || `wl_${crypto.randomUUID().slice(0, 10)}`;
+    const savedRecord = this.orm
+      ? this.orm.saveWatchlist({
+          id: savedId,
+          name: cleanName,
+          userLogin: this.userLogin,
+          symbols: mergedSymbols,
+          items: params.items,
+          source,
+        })
+      : { id: savedId };
+    return {
+      watchlistId: savedRecord.id,
+      name: cleanName,
+      symbols: mergedSymbols,
+      ...(params.items ? { items: params.items } : {}),
+      source,
+    };
+  }
+
+  async deleteWatchlist(id: string | number): Promise<{ success: boolean }> {
+    await this.client.deleteWatchlist(id).catch(() => {});
+    return { success: this.orm ? this.orm.deleteWatchlist(String(id)) : true };
   }
 
   async previewOrder(params: OrderPreviewParams): Promise<ETradeOrderDraft> {

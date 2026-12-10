@@ -7,31 +7,34 @@
  * runs another broker's token check under this tenant's name — the
  * `fetchPositionSymbols` bypass this pin was written against.
  *
- * The pin scans the client tree for the eleven routing-rule literals
- * (five reads + two screens + four account list reads). They may appear
- * only where they are defined, documented, or catalogued — never as a
- * fetch in another module. The account list literals are list-specific
- * on purpose: the detail/write surfaces (alert details, transaction
- * details, watchlist create/save/delete) are S2, not S1, and their
- * literals must not trip this pin — so the list literals carry the
- * `?count=` qualifier where the detail literal shares the prefix, and
- * the watchlists literal is the plural list path, not the singular
- * detail path.
+ * The pin scans the client tree for the sixteen routing-rule literals
+ * (five reads + two screens + four account list reads + five account
+ * detail/write literals). They may appear only where they are defined,
+ * documented, or catalogued — never as a fetch in another module. The
+ * account detail/write literals are the legacy legs of the S2 selector
+ * pairs: the detail literals carry the trailing slash where the list
+ * literal shares the prefix, and the watchlist write literals are the
+ * singular legacy paths, distinct from the plural list literal.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
+  alertDetailsEndpoint,
   alertsEndpoint,
+  createWatchlistEndpoint,
+  deleteWatchlistEndpoint,
   positionsEndpoint,
   remoteOrdersEndpoint,
+  saveWatchlistEndpoint,
   transactionsEndpoint,
+  transactionDetailsEndpoint,
   watchlistsEndpoint,
 } from "../src/client/brokerEndpoints";
 
 const CLIENT_DIR = "src/client";
 
-/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads. */
+/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads + the five account detail/write literals. */
 const ROUTING_ENDPOINTS = [
   "/api/etrade/positions",
   "/api/etrade/status",
@@ -44,6 +47,11 @@ const ROUTING_ENDPOINTS = [
   "/api/etrade/transactions?count=",
   "/api/etrade/watchlists",
   "/api/etrade/orders/remote?count=",
+  "/api/etrade/alerts/",
+  "/api/etrade/transactions/",
+  "/api/etrade/watchlist/create",
+  "/api/etrade/watchlist/save-screen",
+  "/api/etrade/watchlist/delete",
 ] as const;
 
 /**
@@ -88,6 +96,19 @@ describe("client broker routing (#7402)", () => {
     expect(remoteOrdersEndpoint("alpaca")).toBe("/api/broker/orders/history?status=all");
   });
 
+  it("routes the account detail + write calls through the selectors (S2)", () => {
+    expect(alertDetailsEndpoint(7, "etrade")).toBe("/api/etrade/alerts/7");
+    expect(alertDetailsEndpoint(7, "alpaca")).toBe("/api/broker/alerts/7");
+    expect(transactionDetailsEndpoint("t1", "etrade")).toBe("/api/etrade/transactions/t1");
+    expect(transactionDetailsEndpoint("t1", "alpaca")).toBe("/api/broker/transactions/t1");
+    expect(createWatchlistEndpoint("etrade")).toBe("/api/etrade/watchlist/create");
+    expect(createWatchlistEndpoint("alpaca")).toBe("/api/broker/watchlists");
+    expect(saveWatchlistEndpoint("Core", "etrade")).toBe("/api/etrade/watchlist/save-screen");
+    expect(saveWatchlistEndpoint("Core", "alpaca")).toBe("/api/broker/watchlists/Core");
+    expect(deleteWatchlistEndpoint("w1", "etrade")).toBe("/api/etrade/watchlist/delete?id=w1");
+    expect(deleteWatchlistEndpoint("w1", "alpaca")).toBe("/api/broker/watchlists/w1");
+  });
+
   it("fetchPositionSymbols uses the selector, not the legacy route", () => {
     const accountApi = readFileSync("src/client/accountApi.ts", "utf8");
     expect(accountApi).toContain("positionsEndpoint()");
@@ -104,6 +125,20 @@ describe("client broker routing (#7402)", () => {
     expect(accountApi).not.toContain("/api/etrade/watchlists");
     expect(accountApi).toContain("remoteOrdersEndpoint()");
     expect(accountApi).not.toContain("/api/etrade/orders/remote?count=");
+  });
+
+  it("the account detail + write calls use the selectors, not the legacy routes (S2)", () => {
+    const accountApi = readFileSync("src/client/accountApi.ts", "utf8");
+    expect(accountApi).toContain("alertDetailsEndpoint(");
+    expect(accountApi).not.toContain("/api/etrade/alerts/");
+    expect(accountApi).toContain("transactionDetailsEndpoint(");
+    expect(accountApi).not.toContain("/api/etrade/transactions/");
+    expect(accountApi).toContain("createWatchlistEndpoint()");
+    expect(accountApi).not.toContain("/api/etrade/watchlist/create");
+    expect(accountApi).toContain("saveWatchlistEndpoint(");
+    expect(accountApi).not.toContain("/api/etrade/watchlist/save-screen");
+    expect(accountApi).toContain("deleteWatchlistEndpoint(");
+    expect(accountApi).not.toContain("/api/etrade/watchlist/delete");
   });
 
   it("the tape carries no routing literal", () => {

@@ -1689,14 +1689,18 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/ProviderConnectivityDashboard.tsx", "etrade", 20],
   ["src/client/SchedulesPanel.tsx", "etrade", 7],
   ["src/client/TradingApprovalsQueue.tsx", "etrade", 7],
-  ["src/client/accountApi.ts", "etrade", 25],
+  ["src/client/accountApi.ts", "etrade", 19],
   ["src/client/agenticWalletApi.ts", "etrade", 1],
   // #7402 S1 INTEGRATION: the selector family is the one place that names
   // the legacy routes — S1 adds the four account-list legs (alerts,
   // transactions, watchlists, remote orders) as legacy/neutral pairs, so
   // the etrade line count grows by the eight new selector lines.
+  // #7402 S2 INTEGRATION: S2 adds the five detail/write legs (alert
+  // details, transaction details, watchlist create/save/delete) as
+  // legacy/neutral pairs, so the etrade line count grows by the ten new
+  // selector lines (one legacy literal + one broker check per leg).
   ["src/client/brokerEndpoints.ts", "alpaca", 4],
-  ["src/client/brokerEndpoints.ts", "etrade", 30],
+  ["src/client/brokerEndpoints.ts", "etrade", 40],
   ["src/client/brokerEnvironment.ts", "etrade", 10],
   ["src/client/brokerPortfolio.ts", "alpaca", 1],
   ["src/client/brokerPortfolio.ts", "etrade", 3],
@@ -2017,7 +2021,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/enrichPipelineJobs.ts", "alpaca", 2],
   ["src/services/enrichPipelineJobs.ts", "nasdaq", 1],
   ["src/services/enrichPipelineJobs.ts", "yahoo", 2],
-  ["src/services/etrade.ts", "etrade", 123],
+  // #7402 S2: the watchlist methods delegate to the platform, so the
+  // file sheds the six duplicated implementation lines — but the
+  // delegation narrows the platform row's wider source union back onto
+  // this service's two sources, which names the remote source on the
+  // two narrowing lines (INTEGRATION: the service naming its own
+  // source vocabulary).
+  ["src/services/etrade.ts", "etrade", 119],
   ["src/services/etrade/types.ts", "etrade", 16],
   ["src/services/etradeAuthPreflight.ts", "etrade", 37],
   ["src/services/etradeExecutionGate.ts", "etrade", 21],
@@ -2148,7 +2158,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/alpaca/occSymbol.ts", "alpaca", 8],
   ["src/trading/alpaca/optionsData.ts", "alpaca", 27],
   ["src/trading/alpaca/optionsData.ts", "etrade", 5],
-  ["src/trading/alpaca/platform.ts", "alpaca", 113],
+  // #7402 S2 INTEGRATION: the new watchlist-write methods throw the
+  // adapter's own credential error, naming the broker whose credentials
+  // are missing — the same wording the list read already uses.
+  ["src/trading/alpaca/platform.ts", "alpaca", 114],
   ["src/trading/alpaca/platform.ts", "etrade", 8],
   // #3515 S3 batch 4 INTEGRATION: the console migration adds the
   // module-logger component line ("trading/alpaca/signIn") plus two
@@ -2199,7 +2212,11 @@ const BASELINE: Array<[string, string, number]> = [
   // module-logger component line ("trading/etrade/platform") plus two
   // `etradePlatform.*` structured-log event names (baseline 94 was
   // already stale-high vs main's 92; net +3). etrade 94->95.
-  ["src/trading/etrade/platform.ts", "etrade", 95],
+  // #7402 S2 INTEGRATION: the new watchlist-write methods name the
+  // platform's own watchlist-source vocabulary (`etrade_api` vs the
+  // local durable store) — the adapter naming its own source, as the
+  // service's watchlist methods already did.
+  ["src/trading/etrade/platform.ts", "etrade", 98],
   ["src/trading/etrade/quoteConfig.ts", "etrade", 2],
   // #3515 S3 batch 4 INTEGRATION: the console migration adds the
   // module-logger component line ("trading/etrade/quoteTrace") and
