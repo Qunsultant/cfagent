@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import { TEST_TIMEOUTS } from "./config/timeouts";
 
 const configPath = (relativePath: string) =>
   fileURLToPath(new URL(relativePath, import.meta.url));
@@ -50,14 +51,17 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)tradeExecutionPreview$/, replacement: configPath("./src/client/tradeExecutionPreview.ts") },
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
-      { find: "@", replacement: configPath("./src") },
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
+      { find: "@", replacement: configPath("./src") },
     ],
   },
   // @ts-expect-error vitest configuration options
   test: {
-    testTimeout: 25000,
-    hookTimeout: 25000,
+    // Issue #7446 — the global default + hook budget come from the timeouts
+    // catalogue (config/timeouts.ts), never a literal: the operator changes
+    // them with TEST_TIMEOUT_DEFAULT_MS / TEST_TIMEOUT_HOOK_MS, no code edit.
+    testTimeout: TEST_TIMEOUTS.defaultMs,
+    hookTimeout: TEST_TIMEOUTS.hookMs,
     exclude: ["**/node_modules/**", "**/.git/**", "**/.worktrees/**", "dist/**"],
     // #411: hermetic suite — block outbound fetch in tests by default;
     // suites stub the exact responses they need.

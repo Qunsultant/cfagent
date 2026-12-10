@@ -1185,6 +1185,24 @@ function measure(): Map<string, number> {
  * last recorded 1615/12903 (#7388 slice 1) is stale by 1 row / 6 lines
  * of un-noted drift since, the same class the #6528 note records.)
  * Totals move 1616/12909 -> 1618/12913.
+ * Baseline update (#7465, 2026-12-09): the reorganized tech-stack
+ * inventory (265 technologies, per-tier sections + full matrix + the
+ * Cloudflare-to-FOSS mapping) names the providers its data-provider
+ * adapters and provider-API rows integrate — E*TRADE, Alpaca, Yahoo,
+ * Nasdaq, Public.com, Schwab, Interactive Brokers — and the
+ * complementary-provider row names Finnhub / Polygon / Alpha Vantage
+ * (IROS §10.2 item 5), dispositioned INTEGRATION — naming the
+ * provider is the adapters' job, as in #5404/#5520; neutralizing the
+ * rows would remove the inventory the tech-stack doc exists to record.
+ * The schema lifecycle doc names the Nasdaq-100 screen schedule its
+ * 0002 migration restores — provenance naming of the migration content,
+ * INTEGRATION. 3 new rows (tech-stack polygon 2, tech-stack finnhub 2,
+ * schema-management-lifecycle nasdaq 1) and 6 raises (tech-stack etrade
+ * 3->5, public.com 1->3, alpaca 2->7, yahoo 2->4, schwab 1->2, ibkr
+ * 3->5). (Counted totals before this update are 1619/12917 — the
+ * header's last recorded 1618/12913 (#7388 slice 2) is stale by 1 row /
+ * 4 lines of un-noted drift since, the same class the #6528 note
+ * records.) Totals move 1619/12917 -> 1622/12936.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -1322,7 +1340,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/runbook/screening-system-runbook.md", "yahoo", 1],
   ["docs/operations/runbook/service-identity.md", "etrade", 27],
   ["src/agents/trading-agent.ts", "etrade", 11],
-  ["src/client/AccountPanels.tsx", "etrade", 17],
+  ["src/client/AccountPanels.tsx", "etrade", 15],
   ["src/client/Chat.tsx", "etrade", 9],
   ["src/client/DataProvidersPanel.tsx", "alpaca", 1],
   ["src/client/DataProvidersPanel.tsx", "etrade", 17],
@@ -1669,10 +1687,18 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/ProviderConnectivityDashboard.tsx", "etrade", 20],
   ["src/client/SchedulesPanel.tsx", "etrade", 7],
   ["src/client/TradingApprovalsQueue.tsx", "etrade", 7],
-  ["src/client/accountApi.ts", "etrade", 30],
+  ["src/client/accountApi.ts", "etrade", 19],
   ["src/client/agenticWalletApi.ts", "etrade", 1],
+  // #7402 S1 INTEGRATION: the selector family is the one place that names
+  // the legacy routes — S1 adds the four account-list legs (alerts,
+  // transactions, watchlists, remote orders) as legacy/neutral pairs, so
+  // the etrade line count grows by the eight new selector lines.
+  // #7402 S2 INTEGRATION: S2 adds the five detail/write legs (alert
+  // details, transaction details, watchlist create/save/delete) as
+  // legacy/neutral pairs, so the etrade line count grows by the ten new
+  // selector lines (one legacy literal + one broker check per leg).
   ["src/client/brokerEndpoints.ts", "alpaca", 4],
-  ["src/client/brokerEndpoints.ts", "etrade", 22],
+  ["src/client/brokerEndpoints.ts", "etrade", 40],
   ["src/client/brokerEnvironment.ts", "etrade", 10],
   ["src/client/brokerPortfolio.ts", "alpaca", 1],
   ["src/client/brokerPortfolio.ts", "etrade", 3],
@@ -1993,7 +2019,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/enrichPipelineJobs.ts", "alpaca", 2],
   ["src/services/enrichPipelineJobs.ts", "nasdaq", 1],
   ["src/services/enrichPipelineJobs.ts", "yahoo", 2],
-  ["src/services/etrade.ts", "etrade", 123],
+  // #7402 S2: the watchlist methods delegate to the platform, so the
+  // file sheds the six duplicated implementation lines — but the
+  // delegation narrows the platform row's wider source union back onto
+  // this service's two sources, which names the remote source on the
+  // two narrowing lines (INTEGRATION: the service naming its own
+  // source vocabulary).
+  ["src/services/etrade.ts", "etrade", 119],
   ["src/services/etrade/types.ts", "etrade", 16],
   ["src/services/etradeAuthPreflight.ts", "etrade", 37],
   ["src/services/etradeExecutionGate.ts", "etrade", 21],
@@ -2124,7 +2156,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/alpaca/occSymbol.ts", "alpaca", 8],
   ["src/trading/alpaca/optionsData.ts", "alpaca", 27],
   ["src/trading/alpaca/optionsData.ts", "etrade", 5],
-  ["src/trading/alpaca/platform.ts", "alpaca", 113],
+  // #7402 S2 INTEGRATION: the new watchlist-write methods throw the
+  // adapter's own credential error, naming the broker whose credentials
+  // are missing — the same wording the list read already uses.
+  ["src/trading/alpaca/platform.ts", "alpaca", 114],
   ["src/trading/alpaca/platform.ts", "etrade", 8],
   // #3515 S3 batch 4 INTEGRATION: the console migration adds the
   // module-logger component line ("trading/alpaca/signIn") plus two
@@ -2175,7 +2210,11 @@ const BASELINE: Array<[string, string, number]> = [
   // module-logger component line ("trading/etrade/platform") plus two
   // `etradePlatform.*` structured-log event names (baseline 94 was
   // already stale-high vs main's 92; net +3). etrade 94->95.
-  ["src/trading/etrade/platform.ts", "etrade", 95],
+  // #7402 S2 INTEGRATION: the new watchlist-write methods name the
+  // platform's own watchlist-source vocabulary (`etrade_api` vs the
+  // local durable store) — the adapter naming its own source, as the
+  // service's watchlist methods already did.
+  ["src/trading/etrade/platform.ts", "etrade", 98],
   ["src/trading/etrade/quoteConfig.ts", "etrade", 2],
   // #3515 S3 batch 4 INTEGRATION: the console migration adds the
   // module-logger component line ("trading/etrade/quoteTrace") and
@@ -2687,7 +2726,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/shardJobs.ts", "nasdaq", 10],
   ["src/trading/etrade/platform.ts", "nasdaq", 1],
   ["src/trading/etrade/quoteTrace.ts", "nasdaq", 2],
-  ["src/trading/indexMembership.ts", "nasdaq", 7],
+  // #7358: the INDEX_MIN_MEMBERS floor table adds one
+  // `nasdaq100` key — an index identifier in a data table, not
+  // provider-brand copy. 7 -> 8.
+  ["src/trading/indexMembership.ts", "nasdaq", 8],
   ["src/trading/liveScreener.ts", "nasdaq", 1],
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],
@@ -3016,13 +3058,26 @@ const BASELINE: Array<[string, string, number]> = [
   // extension exists to record, as in #5404. Counts re-measured on
   // the composed file: etrade 1->3, alpaca 1->2, yahoo 1->2,
   // nasdaq 1->2, public.com unchanged, schwab + ibkr new.
-  ["docs/technology/tech-stack.md", "etrade", 3],
-  ["docs/technology/tech-stack.md", "public.com", 1],
-  ["docs/technology/tech-stack.md", "alpaca", 2],
-  ["docs/technology/tech-stack.md", "yahoo", 2],
+  // #7465 INTEGRATION (reorganized tech-stack, 2026-12-09): the
+  // reorganized inventory names the providers in more places
+  // (per-tier sections + full matrix + Cloudflare-to-FOSS mapping)
+  // and the complementary-provider row names Finnhub / Polygon /
+  // Alpha Vantage (IROS §10.2 item 5). Counts re-measured on the
+  // composed file: etrade 3->5, public.com 1->3, alpaca 2->7,
+  // yahoo 2->4, schwab 1->2, ibkr 3->5; nasdaq unchanged; polygon +
+  // finnhub new. The schema lifecycle doc adds one nasdaq row: the
+  // 0002 migration it documents restores the Nasdaq-100 screen
+  // schedule — provenance naming of the migration content.
+  ["docs/technology/tech-stack.md", "etrade", 5],
+  ["docs/technology/tech-stack.md", "public.com", 3],
+  ["docs/technology/tech-stack.md", "alpaca", 7],
+  ["docs/technology/tech-stack.md", "yahoo", 4],
   ["docs/technology/tech-stack.md", "nasdaq", 2],
-  ["docs/technology/tech-stack.md", "schwab", 1],
-  ["docs/technology/tech-stack.md", "interactive brokers / ibkr", 3],
+  ["docs/technology/tech-stack.md", "schwab", 2],
+  ["docs/technology/tech-stack.md", "interactive brokers / ibkr", 5],
+  ["docs/technology/tech-stack.md", "polygon", 2],
+  ["docs/technology/tech-stack.md", "finnhub", 2],
+  ["docs/architecture/data/schema-management-lifecycle.md", "nasdaq", 1],
   // Baseline (#5765, 2026-11-19) — INTEGRATION, not PLATFORM framing: one code
   // row in the neutral cancel service. The branch routes that provider through
   // its own cancellation engine (bracket/OCO family and leg semantics, which a
@@ -3359,11 +3414,8 @@ const BASELINE: Array<[string, string, number]> = [
   // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
   ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
   ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
-  // #7469 INTEGRATION: dispatch moved verbatim from
-  // src/agents/orchestrator/routeRequest.ts (alpaca 4 / etrade 39 rows
-  // removed above) to its SupraVia home; etrade 39->42 from the three
-  // Etrade handler names in the exported dispatch-group catalogue.
-  // Same provider-route naming, no new brand copy.
+  // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
+  // etrade rows split routeDispatch 39 + doorCatalogue 3.
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
   ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
   ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
