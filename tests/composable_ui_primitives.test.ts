@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
-import { SegmentedControl, PillGroup, Badge, Button, Spinner, EmptyState, Card, Notice, Tabs, TabPanel, TextInput, Select, FileInput, Modal, Table, Skeleton, Checkbox, PageShell, PageSection, PageTemplate, ContextStrip, KpiRibbon, SummaryCard, CardHeader, WorkCard, DetailCard, WorkspaceGrid, ActionBar, QueueFeed, ToastProvider, useToast, Menu, Popover, Drawer, SkipLink, Stack, Flex, Grid, Disclosure, SmallHeader } from "../src/client/components/ui";
+import { SegmentedControl, PillGroup, Badge, Button, Spinner, EmptyState, Card, Notice, Tabs, TabPanel, TextInput, Select, FileInput, Modal, Table, Skeleton, Checkbox, PageShell, PageSection, PageTemplate, ContextStrip, KpiRibbon, SummaryCard, CardHeader, WorkCard, DetailCard, WorkspaceGrid, ActionBar, QueueFeed, ToastProvider, useToast, Menu, Popover, Drawer, SkipLink, Stack, Flex, Grid, Disclosure, SmallHeader, ActionButton } from "../src/client/components/ui";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -208,6 +208,20 @@ describe("Button Component (#492)", () => {
     const element = React.createElement(Button, { loading: true }, "Saving");
     expect(element.props.type).toBeUndefined(); // default applied at render: "button"
     expect(element.props.loading).toBe(true);
+  });
+});
+
+describe("ActionButton Component (#7494)", () => {
+  it("carries the generated action id and extra params, never a hand-written URL", () => {
+    const element = React.createElement(
+      ActionButton,
+      { to: "schedules:trigger-now", params: { schedule: "sched-1" } },
+      "Trigger Now",
+    );
+    expect(element.props.to).toBe("schedules:trigger-now");
+    expect(element.props.params).toEqual({ schedule: "sched-1" });
+    expect(element.props.href).toBeUndefined(); // the href is built from the catalog at render
+    expect(element.props.onClick).toBeUndefined(); // navigation is owned by the primitive, not the caller
   });
 });
 

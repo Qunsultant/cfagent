@@ -6,15 +6,18 @@
  * Trigger all schedules now over the whole list (issue #7320 slice 2:
  * one verb `Trigger`, noun labels with the scope noun, never a count),
  * plus the same three verbs over the kind the filter currently
- * shows; every bulk action confirms (naming the scope and its count)
- * before it runs, posts one `{ scope }` call, and shows the per-row
- * summary — counts plus each refused row with its reason — without
- * stopping on a refusal.
+ * shows. Pause/resume confirm (naming the scope and its count) before
+ * they run, post one `{ scope }` call, and show the per-row summary —
+ * counts plus each refused row with its reason — without stopping on
+ * a refusal. Trigger (#7494) is different by design: the bulk verb
+ * navigates to the trigger-now surface, where the selection is
+ * confirmed and each schedule fires through its own trigger call.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { SchedulesPanel } from "../src/client/SchedulesPanel";
+import { SchedulesHome } from "../src/client/SchedulesHome";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -82,6 +85,22 @@ function installFetch(schedules: any[]) {
     if (bulk && method === "POST") {
       return { ok: true, status: 200, json: async () => bulkSummary(bulk[1], body?.scope) };
     }
+    // Issue #7494: the trigger-now surface fires each schedule through
+    // its own trigger call — no bulk `{ scope }` call for trigger.
+    const single = url.match(/^\/api\/schedules\/([^/]+)\/trigger$/);
+    if (single && method === "POST") {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          scheduleId: single[1],
+          callback: "autonomousOptionsAnalysis",
+          code: "schedule.triggered",
+          message: `Triggered ${single[1]}.`,
+        }),
+      };
+    }
     return { ok: true, status: 200, json: async () => ({ success: true }) };
   });
 }
@@ -113,15 +132,22 @@ async function click(el: Element | null) {
   await flush(40);
 }
 
-function buttonIn(scope: ParentNode, text: string): HTMLButtonElement {
-  const btn = [...scope.querySelectorAll("button")].find((b) => (b.textContent ?? "").includes(text));
+// #7494: bulk actions are buttons OR links — the trigger verb navigates
+// to the trigger-now surface, so it renders as an anchor with a real
+// href. The pin is that the verb is present, not which element it is.
+function buttonIn(scope: ParentNode, text: string): HTMLElement {
+  const btn = [...scope.querySelectorAll("button, a")].find((b) =>
+    (b.textContent ?? "").includes(text),
+  );
   if (!btn) throw new Error(`button "${text}" not found`);
-  return btn as HTMLButtonElement;
+  return btn as HTMLElement;
 }
 
-function buttonOrNull(scope: ParentNode, text: string): HTMLButtonElement | null {
+function buttonOrNull(scope: ParentNode, text: string): HTMLElement | null {
   return (
-    ([...scope.querySelectorAll("button")].find((b) => (b.textContent ?? "").includes(text)) as HTMLButtonElement | undefined) ?? null
+    ([...scope.querySelectorAll("button, a")].find((b) =>
+      (b.textContent ?? "").includes(text),
+    ) as HTMLElement | undefined) ?? null
   );
 }
 
@@ -134,6 +160,23 @@ async function renderPanel(schedules: any[]) {
     root!.render(
       <ToastProvider>
         <SchedulesPanel activeEnv="TEST" />
+      </ToastProvider>,
+    );
+  });
+  await flush(60);
+  await waitForText("Options Market Screen");
+}
+
+async function renderHome(schedules: any[]) {
+  installFetch(schedules);
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  window.history.pushState({}, "", "/?tab=schedules&view=list");
+  await act(async () => {
+    root!.render(
+      <ToastProvider>
+        <SchedulesHome />
       </ToastProvider>,
     );
   });
@@ -204,16 +247,38 @@ describe("bulk schedule toolbar (#5878)", () => {
   });
 
   it("runs all now over the whole list through the trigger route", async () => {
-    await renderPanel([optionsItem, screenItem]);
+    // Issue #7494: the bulk trigger no longer confirms in the panel —
+    // it navigates to the trigger-now surface, where the selection is
+    // confirmed and each schedule fires through its own trigger call.
+    await renderHome([optionsItem, screenItem]);
     await click(buttonIn(document, "Trigger all schedules now"));
+    expect(window.location.search).toContain("view=trigger-now");
+    expect(window.location.search).toContain("scope=all");
+    await waitForText("Select all visible");
+    await waitForText("Options Market Screen");
+    const selectAll = [...document.querySelectorAll("label")].find((l) =>
+      (l.textContent ?? "").includes("Select all visible"),
+    );
+    expect(selectAll).toBeTruthy();
+    await click(selectAll ?? null);
+    // Exact match: the "Trigger now" tab also contains "Trigger".
+    const fire = [...document.querySelectorAll("button")].find(
+      (b) => (b.textContent ?? "").trim() === "Trigger",
+    );
+    expect(fire).toBeTruthy();
+    await click(fire ?? null);
     const dialog = document.querySelector(".sched-confirm-modal") as HTMLElement;
-    expect(dialog.textContent).toContain("Trigger all schedules now?");
-    await click(buttonIn(dialog, "Trigger all schedules now"));
-    // Issue #7320 — the Notice title is the service's sentence,
-    // rendered verbatim (not the old client-composed "Triggered 1 schedule").
-    await waitForText("Triggered 1 of 2 schedules · 1 refused.");
-    const triggerCalls = recorded.filter((r) => r.url === "/api/schedules/trigger" && r.method === "POST");
-    expect(triggerCalls).toHaveLength(1);
-    expect(triggerCalls[0].body).toEqual({ scope: "all" });
+    expect(dialog.textContent).toContain("Trigger schedules now?");
+    expect(dialog.textContent).toContain("Trigger 2 selected schedules");
+    await click(buttonIn(dialog, "Trigger"));
+    await waitForText("Triggered opt-1.");
+    await waitForText("Triggered screen-1.");
+    const triggerCalls = recorded.filter(
+      (r) => /\/api\/schedules\/[^/]+\/trigger$/.test(r.url) && r.method === "POST",
+    );
+    expect(triggerCalls.map((r) => r.url).sort()).toEqual([
+      "/api/schedules/opt-1/trigger",
+      "/api/schedules/screen-1/trigger",
+    ]);
   });
 });
