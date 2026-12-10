@@ -31,8 +31,10 @@ import {
   resolveSelectedRun,
   SCREEN_RUN_STATUS_LABELS,
 } from "../src/client/StockHub";
+import { DEFAULT_SCREENER_CONFIG } from "../src/trading/screenerConfig";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+const HISTORY_LIMIT = DEFAULT_SCREENER_CONFIG.acquisition.historyLimit;
 
 // Fixtures -----------------------------------------------------------------
 // Shaped like the ScreenerRunResult objects GET /api/screener/latest
@@ -125,7 +127,12 @@ function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("/api/screener/latest")) {
-      return Response.json({ count: FIXTURE_RUNS.length, runs: FIXTURE_RUNS, latest: RUN_LATEST });
+      return Response.json({
+        count: FIXTURE_RUNS.length,
+        runs: FIXTURE_RUNS,
+        latest: RUN_LATEST,
+        historyLimit: HISTORY_LIMIT,
+      });
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }) as typeof fetch;
@@ -327,17 +334,22 @@ function stubRuns(runs: unknown[]) {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("/api/screener/latest")) {
-      return Response.json({ count: runs.length, runs, latest: runs[0] ?? null });
+      return Response.json({
+        count: runs.length,
+        runs,
+        latest: runs[0] ?? null,
+        historyLimit: HISTORY_LIMIT,
+      });
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }) as typeof fetch;
 }
 
 function panelEl(): HTMLElement {
-  // The autonomous panel is now a primitive Card (S-U2 #3051) headed
-  // "🤖 Autonomous Screen" — no .screener-feed-callout class remains.
+  // The autonomous panel is a primitive Card (S-U2 #3051); headings
+  // use sentence case — no .screener-feed-callout class remains.
   const el = Array.from(container.querySelectorAll<HTMLElement>(".ui-card")).find((c) =>
-    (c.textContent || "").includes("Autonomous Screen"),
+    (c.textContent || "").toLowerCase().includes("autonomous screen"),
   );
   if (!el) throw new Error("autonomous panel not rendered");
   return el as HTMLElement;

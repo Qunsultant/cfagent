@@ -446,6 +446,7 @@ export function StockHub({
   // Issue #212: latest screener runs (retained history; each run carries
   // its own trigger — manual runs are not scheduled runs).
   const [autoRuns, setAutoRuns] = useState<ScreenRun[]>([]);
+  const [autoHistoryLimit, setAutoHistoryLimit] = useState<number | null>(null);
   const [autoLoading, setAutoLoading] = useState(true);
   // Issue #7131: a failed load is an error state, never an empty state.
   const [autoError, setAutoError] = useState<string | null>(null);
@@ -495,8 +496,15 @@ export function StockHub({
         setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
         return;
       }
-      const data = (await res.json()) as { runs?: unknown };
+      const data = (await res.json()) as { runs?: unknown; historyLimit?: unknown };
       if (Array.isArray(data.runs)) setAutoRuns(data.runs as ScreenRun[]);
+      setAutoHistoryLimit(
+        typeof data.historyLimit === "number" &&
+          Number.isInteger(data.historyLimit) &&
+          data.historyLimit > 0
+          ? data.historyLimit
+          : null,
+      );
       setAutoError(null);
     } catch (err) {
       setAutoError(
@@ -1099,7 +1107,7 @@ export function StockHub({
           <Card>
             <CardHeader
               title="Autonomous screen"
-              subtitle="Retained run history, newest first. Each run is labeled with its trigger; this panel refreshes every 60 seconds."
+              subtitle={`${autoHistoryLimit === null ? "" : `Retained history shows up to ${autoHistoryLimit} runs. `}Newest first. Each run is labeled with its trigger; this panel refreshes every 60 seconds.`}
             />
             {autoLoading ? (
               <Stack role="status" aria-label="Loading latest autonomous run" gap="2">
@@ -1140,33 +1148,33 @@ export function StockHub({
                     const oppCount = run.opportunities?.length ?? 0;
                     return (
                       <Card key={run.timestamp} padding="sm">
-                        <Flex justify="between" align="center" gap="2" wrap>
-                          <Stack gap="1">
-                            <strong>
-                              {new Date(run.timestamp).toLocaleString()} ·{" "}
-                              {(run.universe || "nasdaq100").toUpperCase()}
-                            </strong>
-                            <span className="ui-meta">
-                              {run.sector && run.sector !== "ALL" ? `${run.sector} sector · ` : ""}
-                              {run.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}
-                              {run.totalScanned ?? 0} scanned · {run.matchedCount ?? 0} matched · {oppCount} standout
-                            </span>
-                          </Stack>
-                          <Flex align="center" gap="2">
-                            <Badge tone={status === "success" ? "success" : status === "partial" ? "warning" : "danger"}>
-                              {SCREEN_RUN_STATUS_LABELS[status]}
-                            </Badge>
-                            <Button
-                              type="button"
-                              variant={isSelected ? "primary" : "secondary"}
-                              size="sm"
-                              aria-pressed={isSelected}
-                              onClick={() => setSelectedAutoTs(run.timestamp)}
-                            >
-                              {isSelected ? "Viewing" : "View"}
-                            </Button>
+                        <Button
+                          type="button"
+                          variant={isSelected ? "primary" : "secondary"}
+                          size="sm"
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedAutoTs(run.timestamp)}
+                        >
+                          <Flex justify="between" align="center" gap="2" wrap>
+                            <Stack gap="1">
+                              <strong>
+                                {new Date(run.timestamp).toLocaleString()} ·{" "}
+                                {(run.universe || "nasdaq100").toUpperCase()}
+                              </strong>
+                              <span className="ui-meta">
+                                {run.sector && run.sector !== "ALL" ? `${run.sector} sector · ` : ""}
+                                {run.trigger === "manual" ? "Manual" : "Scheduled"} ·{" "}
+                                {run.totalScanned ?? 0} scanned · {run.matchedCount ?? 0} matched · {oppCount} standout
+                              </span>
+                            </Stack>
+                            <Flex align="center" gap="2">
+                              <Badge tone={status === "success" ? "success" : status === "partial" ? "warning" : "danger"}>
+                                {SCREEN_RUN_STATUS_LABELS[status]}
+                              </Badge>
+                              <span>{isSelected ? "Viewing" : "View"}</span>
+                            </Flex>
                           </Flex>
-                        </Flex>
+                        </Button>
                       </Card>
                     );
                   })}
@@ -1276,7 +1284,7 @@ export function StockHub({
           retain
         >
           <PageSection
-            title="Build a stock screen"
+          title="Run a new screen"
             description="Choose a universe, refine the criteria, then run it once or schedule it."
           >
           <Stack gap="4">

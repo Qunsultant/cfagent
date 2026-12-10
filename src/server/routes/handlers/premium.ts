@@ -474,6 +474,10 @@ export async function handlePremiumRoutes(
         const quota = await chargePremiumQuota({
           env: deps.env,
           userLogin,
+          verifiedPayer:
+            userLogin === payerScopeId(receipt.payer)
+              ? { payer: receipt.payer, verified: true }
+              : undefined,
           kind: PREMIUM_QUOTA_KINDS.optionsScan,
           runId: crypto.randomUUID(),
         });
@@ -624,6 +628,10 @@ export async function handlePremiumRoutes(
         const quota = await chargePremiumQuota({
           env: deps.env,
           userLogin,
+          verifiedPayer:
+            userLogin === payerScopeId(receipt.payer)
+              ? { payer: receipt.payer, verified: true }
+              : undefined,
           kind: PREMIUM_QUOTA_KINDS.marketResearch,
           runId: crypto.randomUUID(),
         });
