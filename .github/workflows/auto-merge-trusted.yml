@@ -108,9 +108,10 @@ permissions:
   contents: read
 
 concurrency:
-  # One run per subject; an idempotent enrollment must not cancel an in-flight
-  # one. A watchdog sweep is one subject of its own.
-  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch || github.event.check_run.head_branch || github.event.check_suite.head_branch || 'sweep' }}
+  # Serialize every mutation of the repository merge queue. Per-PR groups let
+  # an enrollment race a watchdog sweep, while merge-queue mutations are shared
+  # by definition. Never cancel an in-flight queue operation.
+  group: auto-merge-queue
   cancel-in-progress: false
 
 env:

@@ -38,6 +38,12 @@ permissions:
   issues: write
   security-events: read
 
+concurrency:
+  # Alert issue filing is a shared resource; CodeQL completion, schedule, and
+  # manual sweeps serialize instead of creating duplicate issues.
+  group: secops-findings-watch
+  cancel-in-progress: false
+
 jobs:
   watch:
     runs-on: ubuntu-24.04
@@ -50,9 +56,10 @@ jobs:
             const repo = context.repo.repo;
             const MAX_FILE_PER_RUN = 25;
 
-            const { data: openIssues } = await github.rest.issues.listForRepo({
-              owner, repo, state: "open", labels: "self-heal", per_page: 100,
-            });
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              { owner, repo, state: "open", labels: "self-heal", per_page: 100 },
+            );
             const filedMarkers = new Map(); // marker -> issue number
             for (const i of openIssues) {
               const m = (i.body || "").match(/<!-- secops-alert:([a-z-]+):(\d+) -->/);
@@ -101,9 +108,10 @@ jobs:
             // ---- Source 1: code scanning (primary; token-readable) ----
             let codeAlerts = [];
             try {
-              const { data } = await github.rest.codeScanning.listAlertsForRepo({
-                owner, repo, state: "open", per_page: 100,
-              });
+              const data = await github.paginate(
+                github.rest.codeScanning.listAlertsForRepo,
+                { owner, repo, state: "open", per_page: 100 },
+              );
               codeAlerts = data;
               console.log(`code-scanning: ${data.length} open alert(s)`);
               const sevRank = { critical: 0, high: 1, error: 1, medium: 2, warning: 2, low: 3, note: 4 };
@@ -114,12 +122,12 @@ jobs:
             }
 
             // ---- Sources 2/3: attempted; token limits logged honestly ----
-            for (const [source, fn] of [
-              ["secret-scanning", () => github.rest.secretScanning.listAlertsForRepo({ owner, repo, state: "open", per_page: 100 })],
-              ["dependabot", () => github.rest.dependabot.listAlertsForRepo({ owner, repo, state: "open", per_page: 100 })],
+            for (const [source, method] of [
+              ["secret-scanning", github.rest.secretScanning.listAlertsForRepo],
+              ["dependabot", github.rest.dependabot.listAlertsForRepo],
             ]) {
               try {
-                const { data } = await fn();
+                const data = await github.paginate(method, { owner, repo, state: "open", per_page: 100 });
                 console.log(`${source}: ${data.length} open alert(s)`);
                 for (const a of data) {
                   await fileAlert(source, {

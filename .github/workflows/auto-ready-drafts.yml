@@ -75,9 +75,9 @@ permissions:
   pull-requests: write
 
 concurrency:
-  # Per head branch: a main-branch completion must not supersede and cancel a
-  # PR's pending evaluation (#4495). A sweep is one subject of its own.
-  group: auto-ready-${{ github.event.workflow_run.head_branch || 'sweep' }}
+  # Serialize all draft-ready mutations. A per-head group allowed a scheduled
+  # sweep to race a gate-completion evaluation for the same PR (#6578).
+  group: auto-ready-drafts
   cancel-in-progress: false
 
 env:

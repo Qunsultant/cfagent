@@ -20,6 +20,12 @@ on:
 
 permissions: {}
 
+concurrency:
+  # Issue filing is the shared resource: schedules and manual sweeps serialize
+  # rather than filing the same failed run concurrently.
+  group: ci-failure-self-heal
+  cancel-in-progress: false
+
 jobs:
   watch:
     runs-on: ubuntu-24.04
@@ -46,18 +52,20 @@ jobs:
             });
             const defaultBranch = repo.default_branch;
 
-            const { data: { workflow_runs: runs } } =
-              await github.rest.actions.listWorkflowRunsForRepo({
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              {
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 per_page: 50,
                 status: "completed",
-              });
+              },
+            );
 
             const cutoff = new Date(Date.now() - WINDOW_MIN * 60 * 1000);
             const failed = runs.filter(
               (r) =>
-                new Date(r.created_at) > cutoff &&
+                new Date(r.updated_at || r.run_started_at || r.created_at) > cutoff &&
                 (r.conclusion === "failure" || r.conclusion === "timed_out") &&
                 r.name !== SELF &&
                 r.head_branch === defaultBranch
@@ -68,31 +76,45 @@ jobs:
               return;
             }
 
-            const { data: openIssues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: "open",
-              labels: "self-heal",
-              per_page: 100,
-            });
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                labels: "self-heal",
+                per_page: 100,
+              },
+            );
 
             for (const run of failed) {
               const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${run.id}`;
-              const alreadyFiled = openIssues.some((i) => (i.body || "").includes(runUrl));
+              const runAttempt = run.run_attempt || 1;
+              const alreadyFiled = openIssues.some((i) => {
+                const body = i.body || "";
+                if (!body.includes(runUrl)) return false;
+                const attemptMatch = body.match(/\*\*Run attempt:\*\*\s*(\d+)/);
+                const filedAttempt = attemptMatch ? Number(attemptMatch[1]) : 1;
+                return filedAttempt === runAttempt;
+              });
               if (alreadyFiled) {
-                console.log(`Already filed for run ${run.id} (${run.name})`);
+                console.log(`Already filed for run ${run.id}, attempt ${runAttempt} (${run.name})`);
                 continue;
               }
 
               // Collect the failed steps so the fixer doesn't have to dig.
               let failedSteps = "";
               try {
-                const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  run_id: run.id,
-                  per_page: 30,
-                });
+                const jobs = await github.paginate(
+                  github.rest.actions.listJobsForWorkflowRun,
+                  {
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    run_id: run.id,
+                    filter: "latest",
+                    per_page: 100,
+                  },
+                );
                 const bad = [];
                 for (const job of jobs || []) {
                   for (const step of job.steps || []) {
@@ -115,6 +137,7 @@ jobs:
                 `**Commit:** ${run.head_sha}`,
                 `**Branch:** ${run.head_branch}`,
                 `**Run:** ${runUrl}`,
+                `**Run attempt:** ${runAttempt}`,
                 `**Conclusion:** ${run.conclusion}`,
                 failedSteps,
                 "This issue was auto-filed by the Workflow Failure Watch, which sweeps",
