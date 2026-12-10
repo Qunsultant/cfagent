@@ -17,6 +17,7 @@
  */
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
+import drizzlePlugin from "eslint-plugin-drizzle";
 
 /** Defect-class rules only. A rule belongs here if a finding is a bug. */
 const DEFECT_RULES = {
@@ -45,6 +46,22 @@ const DEFECT_RULES = {
 const SCRIPT_ONLY_RULES = {
   // Core no-redeclare fires on a TS overload set; tsc owns redeclaration.
   "no-redeclare": "error",
+};
+
+/**
+ * Issue #7146 — drizzle: an unguarded `.delete()` / `.update()` on a
+ * Drizzle table is a defect (a missing `.where()` wipes or rewrites
+ * the whole table), so the plugin's two rules are defect-class and
+ * belong in the ratchet. They are scoped to the D1 adapters
+ * (src/data/d1*.ts) — the Drizzle query-builder sites — because the
+ * plugin cannot tell a Drizzle `.delete()` from an in-memory
+ * `Map.delete()` / `Set.delete()`, and the engine's live-unit
+ * bookkeeping (`src/services/jobPipelineEngine.ts`) deletes from
+ * Maps, not tables.
+ */
+const DRIZZLE_RULES = {
+  "drizzle/enforce-delete-with-where": "error",
+  "drizzle/enforce-update-with-where": "error",
 };
 
 /**
@@ -166,13 +183,19 @@ export default [
       },
     },
     linterOptions: { reportUnusedDisableDirectives: "off" },
-    plugins: { "@typescript-eslint": tsPlugin },
+    plugins: { "@typescript-eslint": tsPlugin, drizzle: drizzlePlugin },
     rules: {
       ...DEFECT_RULES,
       // Declared so the file-local disable directives stay valid; the rule
       // itself is intentionally off until the pay-down slice decides on it.
       "@typescript-eslint/no-unused-vars": "off",
     },
+  },
+  {
+    // Issue #7146 — the drizzle rules, scoped to the D1 adapters.
+    files: ["src/data/d1*.ts"],
+    plugins: { drizzle: drizzlePlugin },
+    rules: { ...DRIZZLE_RULES },
   },
   {
     files: ["scripts/**/*.mjs", "scripts/**/*.js"],

@@ -66,6 +66,7 @@ Illustrative change: add a nullable `archived_at` column to `job_run_records`. E
 - Examples:`0000_initial_schema.sql`, `0001_seeds.sql`, `0002_restore_stock_market_screen.sql`, and illustratively `0003_add_job_run_archived_at.sql`.
 - One place today? Partly. One file per change, yes - but the files mix purposes: only `0000` is a schema change; `0001` and `0002` carry data, not DDL.
 - Action: schema migration files carry DDL only. Seed and restore data moves out of the schema journal to the canonical seed mechanism, so the journal records schema changes and nothing else, and check mode rejects data statements in capture files.
+- Ruling #7146 (owner-directed, 2026-12-10): the SQL seed migrations ARE the canonical seed mechanism — the seed data lives in the journal as versioned seed migrations (0001, 0004, 0006), applied by the migration runner, generated from the file-based sources by the one generator (`scripts/ci/generate-job-definition-seeds.mjs` for the job definitions). The Step 5 move-out action above is superseded for seed data: a wiped DB rebuilds from the files through the seed migrations, and no application code seeds. The generator, not a hand edit, is the only writer of a seed migration file.
 ### 6. SQL versions - `src/data/migrations/meta/_journal.json` plus snapshots
 
 - Place: the journal holds the ordered entries; git holds the files themselves; one generated snapshot per version in `meta/` holds the full schema state after that version, which is what the next generation diffs against.

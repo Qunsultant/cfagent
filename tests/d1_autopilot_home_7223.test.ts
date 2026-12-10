@@ -181,7 +181,7 @@ function schemaColumns(table: unknown): string[] {
 
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);

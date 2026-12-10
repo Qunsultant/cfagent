@@ -272,6 +272,42 @@ export interface JobDefinition {
   updatedAt: string;
 }
 
+/**
+ * Issue #7146 — the run-scoped inputs a dispatch supplies for one run.
+ *
+ * A stable, pre-seeded definition carries only the job's structure
+ * (its stage tree, the spec's stage params, the spec's execution
+ * mode, its schedule). The values that differ per run — the shard
+ * keys, the run's execution mode, the run's step params — ride the
+ * dispatch as run inputs and are applied at execution time, never
+ * baked into a per-run definition. The FKs then depend only on the
+ * seeded stable definition, never on a dispatch-time save.
+ *
+ * Precedence, stated once: a run input wins over the node's own
+ * value, which wins over the job-level resolved config. Absent, the
+ * stored definition governs exactly as before, so jobs dispatched
+ * without run inputs behave identically.
+ */
+export interface JobRunInputs {
+  /** The run's shard keys (processing.shards). Empty means the run names no shards. */
+  shards?: string[];
+  /** The run's execution-mode overrides (merged over the definition's mode). */
+  executionMode?: Partial<JobExecutionMode>;
+  /**
+   * The run's step params, merged into EVERY step's params (over
+   * the definition's step params). The command-level params:
+   * user, trigger, provider, filters, symbols, the shard table.
+   */
+  params?: Record<string, unknown>;
+  /**
+   * The run's per-kind step params, merged into the steps of the
+   * node whose kind matches the key (over the definition's step
+   * params and the common params). A store node's key is its
+   * `storeOf` (the producing stage's kind), not "store".
+   */
+  stageParams?: Record<string, Record<string, unknown>>;
+}
+
 /** Live management state of a job (the run-record store holds only terminal history). */
 export type JobRunState =
   | "idle"

@@ -54,6 +54,10 @@ import {
   screenCommandFromArtifact,
   type ScreenerCollationTailDeps,
 } from "./screenerCollation";
+import {
+  buildScreenerRunInputs,
+  screenerDefinitionJobId,
+} from "../services/screenerPipelineJobs";
 
 export interface JobPipelineWorkflowPayload {
   jobId: string;
@@ -253,11 +257,24 @@ export async function runJobPipelineWorkflowFlow(
   // only for a plain run of such a job (stage operations and
   // replays keep the generic behavior, exactly as the retired
   // host only ever ran plain runs).
+  // Issue #7146 — the command is read for every plain run, not
+  // only when the tail is present: a screen run's engine job is
+  // the seeded stable definition and its inputs ride the run, so
+  // the flow needs the command to resolve both. A non-screen job
+  // has no command artifact and reads null, exactly as before.
   const screenTail = opts?.screenTail;
   const screenCommand =
-    operation === "run" && screenTail
+    operation === "run"
       ? await screenCommandFromArtifact(deps.stores, payload.jobId)
       : null;
+  // Issue #7146 — the engine job id for this dispatch: a screen
+  // run's is its stable definition id (`screener` /
+  // `goalScreen`); any other job's is the payload job id. The
+  // dispatch, the eviction replay, and the settled outcome below
+  // all address the same job.
+  const engineJobId = screenCommand
+    ? screenerDefinitionJobId(screenCommand)
+    : payload.jobId;
   if (screenCommand && screenTail) {
     // Announce: the parent row exists from the start, so
     // jobs/history shows progress while the run executes.
@@ -320,25 +337,36 @@ export async function runJobPipelineWorkflowFlow(
           ...(workflowInstanceId ? { workflowInstanceId } : {}),
         });
       default:
-        return control.runJob(payload.jobId, {
-          // Issue #4767 — the workflow payload's trigger, all five
-          // modes, fail-closed through normalize (absent ⇒ "manual").
-          trigger: normalizeJobRunTrigger(payload.trigger),
-          ...(payload.scopePath ? { scopePath: payload.scopePath } : {}),
-          // Issue #4171 — the firing schedule's id joins the
-          // terminal record to its schedule, as on the host.
-          ...(payload.scheduleId ? { scheduleId: payload.scheduleId } : {}),
-          // Issue #4357/#6836 — the join key: a screen run's
-          // engine job id IS its bridge id, so the terminal
-          // record carries it and links to the dispatching
-          // bridge row (the retired host passed it explicitly).
-          ...(screenCommand ? { asyncJobId: payload.jobId } : {}),
-          ...(workflowInstanceId ? { workflowInstanceId } : {}),
-          // Issue #6584 — the carrier the start seam resolved, normalized
-          // through the carrier's own rule: a malformed payload records
-          // nulls rather than a half-parsed fact, and never fails the run.
-          provenance: normalizeRunProvenance(payload.provenance),
-        });
+        // Issue #7146 — a screen run executes the seeded stable
+        // definition (`screener` / `goalScreen`), not a per-run
+        // job: the payload job id is the run identity (the chain
+        // id / idempotency key) and stays the async-job join key,
+        // while the run's shards, mode and step params ride the
+        // run inputs. A non-screen job has no command and runs
+        // under its own (stable) job id, exactly as before.
+        return control.runJob(engineJobId,
+          {
+            // Issue #4767 — the workflow payload's trigger, all five
+            // modes, fail-closed through normalize (absent ⇒ "manual").
+            trigger: normalizeJobRunTrigger(payload.trigger),
+            ...(payload.scopePath ? { scopePath: payload.scopePath } : {}),
+            // Issue #4171 — the firing schedule's id joins the
+            // terminal record to its schedule, as on the host.
+            ...(payload.scheduleId ? { scheduleId: payload.scheduleId } : {}),
+            // Issue #4357/#6836 — the join key: a screen run's
+            // engine job id IS its bridge id, so the terminal
+            // record carries it and links to the dispatching
+            // bridge row (the retired host passed it explicitly).
+            ...(screenCommand ? { asyncJobId: payload.jobId } : {}),
+            ...(workflowInstanceId ? { workflowInstanceId } : {}),
+            // Issue #6584 — the carrier the start seam resolved, normalized
+            // through the carrier's own rule: a malformed payload records
+            // nulls rather than a half-parsed fact, and never fails the run.
+            provenance: normalizeRunProvenance(payload.provenance),
+            // Issue #7146 — the screen run's inputs.
+            ...(screenCommand ? { runInputs: buildScreenerRunInputs(screenCommand) } : {}),
+          },
+        );
     }
   };
   let dispatch;
@@ -366,7 +394,10 @@ export async function runJobPipelineWorkflowFlow(
       replayableCodes.has(error.code)
     ) {
       try {
-        dispatch = await control.replayJob(payload.jobId, {
+        // Issue #7146 — the replay re-enters the job the dispatch
+        // addressed: the stable definition for a screen run, the
+        // payload job id otherwise.
+        dispatch = await control.replayJob(engineJobId, {
           workflowInstanceId,
           ...(payload.scopePath ? { scopePath: payload.scopePath } : {}),
         });
@@ -384,11 +415,14 @@ export async function runJobPipelineWorkflowFlow(
   const outcome: JobRunOutcome = dispatch.completion
     ? await dispatch.completion
     : {
-        jobId: payload.jobId,
+        // Issue #7146 — the settled outcome carries the engine job
+        // id the dispatch addressed (the stable definition for a
+        // screen run), not the payload's run identity.
+        jobId: dispatch.jobId,
         runId: dispatch.runId,
         state: dispatch.state,
         artifactKeys:
-          (await control.getJob(payload.jobId)).instance?.checkpoint
+          (await control.getJob(dispatch.jobId)).instance?.checkpoint
             ?.artifactKeys ?? [],
       };
   if (screenCommand && screenTail) {

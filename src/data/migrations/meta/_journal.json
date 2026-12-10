@@ -43,6 +43,13 @@
       "when": 1796863521766,
       "tag": "0005_useful_princess_powerful",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796882938128,
+      "tag": "0006_job_definition_seeds",
+      "breakpoints": true
     }
   ]
 }

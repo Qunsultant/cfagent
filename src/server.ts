@@ -59,6 +59,7 @@ import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } 
 import { handleAuthMeRoutes, handleAuthIaaaRoutes } from "./server/routes/auth";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
+import { handleLedgerGraphqlRoutes } from "./server/routes/ledgerGraphql";
 import { handleTradingScheduleRoutes, handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleMessagingSagaRoutes, handleMessagingSocialRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
 import { handleScheduleWebhookRoutes } from "./server/routes/scheduleWebhook";
@@ -179,6 +180,10 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     // /api/privacy/status, /api/privacy/preferences, /api/privacy/export, /api/privacy/erasure.
     const privacyResponse = await handlePrivacyRoutes(request, env, url, path);
     if (privacyResponse) return privacyResponse;
+    // Issue #7146 — the read-only GraphQL surface over the run
+    // ledger and the job definitions (POST /api/ledger/graphql).
+    const ledgerGraphqlResponse = await handleLedgerGraphqlRoutes(request, env, url, path);
+    if (ledgerGraphqlResponse) return ledgerGraphqlResponse;
     // Slice 6 (#2902): saga/NLQ/QA/memory moved to src/server/routes/messaging.ts —
     // /api/saga/*, /nlq/webhook + /api/trading/nlq/webhook + /api/nlq/webhook,
     // /api/qa/investigate, /api/memory/search.

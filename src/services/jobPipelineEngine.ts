@@ -82,6 +82,7 @@ import type {
   JobExecutionMode,
   JobInstanceRecord,
   JobNodeConfig,
+  JobRunInputs,
   JobStepConfig,
   JobPipelineStores,
   JobRunProvenance,
@@ -944,6 +945,26 @@ interface RunContext {
   /** The run's kind (#4767): threaded into the step contexts alongside the trigger. */
   kind: JobRunKind;
   rootConfig: JobDefinition["config"];
+  /**
+   * Issue #7146 — the dispatch's run-scoped inputs, when it
+   * supplied any. A run input wins over the node's own value,
+   * which wins over the job-level resolved config; absent, the
+   * stored definition governs exactly as before. The shard keys
+   * and execution mode override the resolved config; the step
+   * params merge into each step's params at execution time.
+   */
+  runShards?: string[];
+  runExecutionMode?: Partial<JobExecutionMode>;
+  runParams?: Record<string, unknown>;
+  runStageParams?: Record<string, Record<string, unknown>>;
+  /**
+   * Issue #7146 — the run's chain identity: the instance's
+   * runAsyncJobId when the dispatch supplied one, else the
+   * jobId. Threaded into the step contexts as `chainId` so a
+   * step that needs the run identity reads it, never `jobId`
+   * (which is the seeded stable definition for a screen run).
+   */
+  chainId: string;
   scopePath: string;
   /**
    * The run bound the stage deadlines clamp to (#4775 S1,
@@ -1569,7 +1590,7 @@ export class JobPipelineControl {
    */
   async runJob(
     jobId: string,
-    opts?: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null },
+    opts?: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; runInputs?: JobRunInputs },
   ): Promise<JobDispatchResult> {
     const definition = await this.requireDefinition(jobId);
     return this.dispatchResolved(definition, opts ?? {});
@@ -1617,6 +1638,9 @@ export class JobPipelineControl {
     const stepCtx: JobStepContext = {
       jobId,
       runId,
+      // Issue #7146 — the async unit's chain id is its async
+      // job id when one was submitted, else the job id.
+      chainId: request.asyncJobId ?? jobId,
       nodePath: "",
       kind: "async",
       stepIndex: 0,
@@ -1818,13 +1842,21 @@ export class JobPipelineControl {
    */
   private async dispatchResolved(
     definition: JobDefinition,
-    opts: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; input?: unknown; stageOnly?: boolean },
+    opts: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; input?: unknown; stageOnly?: boolean; runInputs?: JobRunInputs },
   ): Promise<JobDispatchResult> {
     const jobId = definition.jobId;
     let runId: string;
     let completion: Promise<JobRunOutcome>;
+    // Issue #7146 — the run's execution mode, when the dispatch
+    // supplied one, governs the run (delivery included); the
+    // definition's mode is the default. Validated as the effective
+    // mode, so a run input cannot name an unsupported mode.
+    const effectiveMode = resolveExecutionMode({
+      ...definition.config.executionMode,
+      ...(opts.runInputs?.executionMode ?? {}),
+    });
     if (definition.config.instanceScope === "run") {
-      assertExecutionModeSupported(definition.config.executionMode);
+      assertExecutionModeSupported(effectiveMode);
       this.assertScopeNotRetired(definition, opts.scopePath ?? "");
       ({ runId, completion } = await this.dispatchPerRun(definition, opts));
     } else {
@@ -1839,7 +1871,7 @@ export class JobPipelineControl {
           `Job "${jobId}" is ${instance.state} (run ${instance.currentRunId ?? "unknown"}); resume or cancel it before dispatching a new run.`,
         );
       }
-      assertExecutionModeSupported(definition.config.executionMode);
+      assertExecutionModeSupported(effectiveMode);
       this.assertScopeNotRetired(definition, opts.scopePath ?? "");
       runId = this.newRunId();
       // Issue #3992 — the guard above is check-then-write across
@@ -1886,10 +1918,15 @@ export class JobPipelineControl {
         // input and executes that stage alone (see replayStage).
         input: opts.input,
         stageOnly: opts.stageOnly,
+        // Issue #7146 — the run's inputs ride into the execution.
+        runInputs: opts.runInputs,
       });
     }
     this.inflight.set(runId, completion);
-    if (definition.config.executionMode.delivery === "sync") {
+    // Issue #7146 — the run's delivery governs the sync/async
+    // decision (the effective mode, computed above); the
+    // definition's delivery is the default.
+    if (effectiveMode.delivery === "sync") {
       const outcome = await completion;
       return { jobId, runId, state: outcome.state };
     }
@@ -1921,7 +1958,7 @@ export class JobPipelineControl {
    */
   private async dispatchPerRun(
     definition: JobDefinition,
-    opts: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; input?: unknown; stageOnly?: boolean },
+    opts: { trigger?: JobRunTrigger; kind?: JobRunKind; originRunId?: string | null; scopePath?: string; scheduleId?: string; asyncJobId?: string; workflowInstanceId?: string; provenance?: JobRunProvenance | null; input?: unknown; stageOnly?: boolean; runInputs?: JobRunInputs },
   ): Promise<{ runId: string; completion: Promise<JobRunOutcome> }> {
     const jobId = definition.jobId;
     const runId = this.newRunId();
@@ -1947,6 +1984,9 @@ export class JobPipelineControl {
           workflowInstanceId: opts.workflowInstanceId,
           resuming: true,
           runInstanceKey: runKey,
+          // Issue #7146 — the same submission re-supplies its run
+          // inputs, so the re-entered run keeps them.
+          runInputs: opts.runInputs,
         });
         return { runId: live.currentRunId, completion: resumed };
       }
@@ -1974,6 +2014,8 @@ export class JobPipelineControl {
       // way: the named stage's recorded input, that stage alone.
       input: opts.input,
       stageOnly: opts.stageOnly,
+      // Issue #7146 — the run's inputs ride into the execution.
+      runInputs: opts.runInputs,
     });
     return { runId, completion };
   }
@@ -4036,6 +4078,15 @@ export class JobPipelineControl {
        * stage checkpoint binds to the job's management row.
        */
       runKey?: string | null;
+      /**
+       * Issue #7146 — the dispatch's run-scoped inputs, when it
+       * supplied any. Applied to the run context here, the single
+       * point where the stored config becomes the run's config:
+       * the shard keys and execution mode override the resolved
+       * config, and the step params merge into each step's
+       * params at execution time.
+       */
+      runInputs?: JobRunInputs;
     },
   ): Promise<RunContext> {
     const checkpoints = createJobPipelineStageCheckpointStore(
@@ -4066,6 +4117,18 @@ export class JobPipelineControl {
       trigger: opts.trigger,
       kind: opts.kind,
       rootConfig: definition.config,
+      // Issue #7146 — the run's inputs ride the context; the
+      // effective-mode, shard, and step-param readers consult
+      // them first (run wins over node wins over resolved config).
+      runShards: opts.runInputs?.shards,
+      runExecutionMode: opts.runInputs?.executionMode,
+      runParams: opts.runInputs?.params,
+      runStageParams: opts.runInputs?.stageParams,
+      // Issue #7146 — the chain id rides the context: the
+      // instance's runAsyncJobId when the dispatch supplied
+      // one, else the jobId (a dispatch with no chain id is
+      // its own run identity).
+      chainId: opts.instance.runAsyncJobId ?? definition.jobId,
       scopePath: opts.scopePath,
       runDeadlineMs: opts.runDeadlineMs,
       resuming: opts.resuming,
@@ -4119,6 +4182,12 @@ export class JobPipelineControl {
        */
       input?: unknown;
       stageOnly?: boolean;
+      /**
+       * Issue #7146 — the dispatch's run-scoped inputs (shards,
+       * execution mode, step params), when it supplied any.
+       * Applied to the run context in buildContext.
+       */
+      runInputs?: JobRunInputs;
     },
   ): Promise<JobRunOutcome> {
     const { publisher } = this.deps;
@@ -4236,6 +4305,8 @@ export class JobPipelineControl {
       // Issue #6555 — the stage checkpoint binds to this run's
       // own instance row in run-per-row mode.
       runKey: opts.runInstanceKey,
+      // Issue #7146 — the run's inputs ride into the context.
+      runInputs: opts.runInputs,
     });
     if (!opts.resuming) await this.persistLedger(ctx);
     // Issue #6678 — the execution budget the legs compose
@@ -4920,12 +4991,44 @@ export class JobPipelineControl {
   }
 
   private effectiveMode(ctx: RunContext, node: JobNodeConfig): JobExecutionMode {
+    // Issue #7146 — precedence: the run's mode wins over the
+    // node's, which wins over the job-level resolved mode.
     const mode = resolveExecutionMode({
       ...ctx.rootConfig.executionMode,
       ...(node.executionMode ?? {}),
+      ...(ctx.runExecutionMode ?? {}),
     });
     assertExecutionModeSupported(mode);
     return mode;
+  }
+
+  /**
+   * Issue #7146 — the step's effective params: the definition's
+   * step params are the base (the spec's stage params); the run's
+   * common params merge over them; the run's per-kind params merge
+   * over those. A store node's per-kind key is its `storeOf` (the
+   * producing stage's kind), not "store" — the same rule the
+   * screener builder uses for the store nodes' family job ids.
+   * Absent any run params, the definition's params pass through
+   * unchanged, so jobs dispatched without run inputs behave
+   * exactly as before.
+   */
+  private effectiveStepParams(
+    ctx: RunContext,
+    node: JobNodeConfig,
+    stepConfig: JobStepConfig,
+  ): Record<string, unknown> {
+    const base = stepConfig.params ?? {};
+    const runParams = ctx.runParams ?? {};
+    const kindKey =
+      node.kind === "store" && typeof base.storeOf === "string"
+        ? base.storeOf
+        : node.kind;
+    const stageParams = ctx.runStageParams?.[kindKey] ?? {};
+    if (Object.keys(runParams).length === 0 && Object.keys(stageParams).length === 0) {
+      return base;
+    }
+    return { ...base, ...runParams, ...stageParams };
   }
 
   /**
@@ -4950,9 +5053,11 @@ export class JobPipelineControl {
     ctx.currentGranularity =
       node.processing?.checkpointEverySteps ?? ctx.rootConfig.processing.checkpointEverySteps;
     try {
+      // Issue #7146 — precedence: the run's shard keys win over
+      // the node's, which win over the job-level resolved shards.
       const shardKeys: Array<string | null> =
         mode.shape === "sharded"
-          ? (node.processing?.shards ?? ctx.rootConfig.processing.shards)
+          ? (ctx.runShards ?? node.processing?.shards ?? ctx.rootConfig.processing.shards)
           : [null];
       if (mode.shape === "sharded" && shardKeys.length === 0) {
         throw new JobPipelineError(
@@ -6049,6 +6154,10 @@ export class JobPipelineControl {
             const stepCtx: JobStepContext = {
               jobId: ctx.jobId,
               runId: ctx.runId,
+              // Issue #7146 — the run's chain id rides the step
+              // context; a step that needs the run identity
+              // reads this, never `jobId`.
+              chainId: ctx.chainId,
               nodePath: path,
               kind: node.kind,
               stepIndex,
@@ -6056,7 +6165,7 @@ export class JobPipelineControl {
               itemIndex,
               items: eff.mode.pacing === "batch" ? eff.items : [],
               shardKey: eff.shardKey,
-              params: stepConfig.params ?? {},
+              params: this.effectiveStepParams(ctx, node, stepConfig),
               input: stepInput,
               // Issue #6558 — the unit's deadline signal, when the unit
               // runs under a deadline; a step observing it stops when

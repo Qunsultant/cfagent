@@ -438,14 +438,14 @@ async function deliverScreenerOutcome(
   try {
     await sink(prior.payload, userLogin, {
       ...(goalScreen ? { goalScreen } : {}),
-      deliveryId: `workflow:${ctx.jobId}`,
+      deliveryId: `workflow:${ctx.chainId}`,
       ...(params.delivery && typeof params.delivery === "object"
         ? { delivery: params.delivery as StockScreenDelivery }
         : {}),
       ...(params.stageChain && typeof params.stageChain === "object"
         ? { stageChain: params.stageChain as StageChainConfig }
         : {}),
-      chainId: ctx.jobId,
+      chainId: ctx.chainId,
       ...(typeof prior.reportId === "string" && prior.reportId
         ? { canonicalReportId: prior.reportId }
         : {}),
@@ -459,7 +459,7 @@ async function deliverScreenerOutcome(
   }
   return {
     output: { ...prior, delivered, ...(deliverError ? { deliverError } : {}) },
-    descriptor: `deliver ${ctx.jobId}: screener outcome ${delivered ? "delivered" : "not delivered"} via orchestrator sink`,
+    descriptor: `deliver ${ctx.chainId}: screener outcome ${delivered ? "delivered" : "not delivered"} via orchestrator sink`,
     // Issue #6833 — the delivery outcome rides the stage
     // record (#6763): one delivery attempted, delivered or not.
     counts: { requested: 1, received: delivered ? 1 : 0, failed: delivered ? 0 : 1 },

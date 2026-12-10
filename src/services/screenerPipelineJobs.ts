@@ -32,7 +32,7 @@ import type { TradingMode } from "../config/modeSwitch";
 import { screenerOutcomeFromRunResult } from "../services/screenerFollowups";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import type { AsyncJobChannel, Env, ScreenedStockItem, StageChainConfig, StockScreenResult } from "../types";
-import type { JobPipelineStores, JobNodeConfig } from "../data/jobPipelinePorts";
+import type { JobPipelineStores, JobNodeConfig, JobRunInputs } from "../data/jobPipelinePorts";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import type { JobPipelineControl } from "./jobPipelineEngine";
 import {
@@ -706,6 +706,7 @@ async function runGoalStockLegOnGenericNodes(args: {
   const base = {
     jobId: ctx.jobId,
     runId: ctx.runId,
+    chainId: ctx.chainId,
     nodePath: ctx.nodePath,
     stepIndex: 0,
     item: null,
@@ -855,6 +856,9 @@ async function runGoalOptionsLegOnEngineNodes(args: {
   const base = {
     jobId,
     runId: legRunId,
+    // Issue #7146 — the options leg runs inside the goal screen
+    // run, so its chain id is the parent's chain id.
+    chainId: ctx.chainId,
     stepIndex: 0,
     item: null,
     itemIndex: null,
@@ -960,7 +964,7 @@ export async function runGoalScreenComposition(args: {
     )
     .filter((s): s is string => typeof s === "string" && s.length > 0);
   const command = {
-    jobId: ctx.jobId,
+    jobId: ctx.chainId,
     goalScreen: { ...goalScreen, ...(symbols.length > 0 ? { symbols } : {}) },
     ...(goalScreen.provider ? { provider: goalScreen.provider } : {}),
   } as WorkflowJobCommand;
@@ -992,6 +996,7 @@ export async function runGoalScreenComposition(args: {
   const base = {
     jobId: ctx.jobId,
     runId: ctx.runId,
+    chainId: ctx.chainId,
     nodePath: ctx.nodePath,
     stepIndex: 0,
     item: null,
@@ -1629,7 +1634,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
       ...(typeof params.deliverSkipReason === "string"
         ? { deliverSkipReason: params.deliverSkipReason }
         : {}),
-      deliveryId: `workflow:${ctx.jobId}`,
+      deliveryId: `workflow:${ctx.chainId}`,
       ...(goalScreen ? { goalScreen } : {}),
       ...(params.delivery && typeof params.delivery === "object"
         ? { delivery: params.delivery as StockScreenDelivery }
@@ -1637,7 +1642,7 @@ export function registerScreenerSteps(registry: JobStepRegistry, deps: ScreenerS
       ...(params.stageChain && typeof params.stageChain === "object"
         ? { stageChain: params.stageChain as StageChainConfig }
         : {}),
-      chainId: ctx.jobId,
+      chainId: ctx.chainId,
       deliverOutcome: deps.deliverOutcome,
     });
     return { output };
@@ -1857,21 +1862,22 @@ function screenerFeedNodeUniverse(command: WorkflowJobCommand): string | undefin
 }
 
 /**
- * The raw J1 definition for one screen run: the nine generic
- * nodes as a NESTED chain — feed is the root, every later stage
- * the single child of the stage before it (the chain idiom: a
- * stage's input is its parent stage's output). jobId =
- * command.jobId; processing.shards = the command's shard ids on
- * every node (units = shards on every node); a goal command
- * builds the "goalScreen" spec — the goal leg's own definition
- * (#5873), same six kinds, the analyze node the goal dispatch.
+ * Issue #7146 — the run-scoped inputs for one screen command.
+ *
+ * The values that differ per run — the shard keys, the run's
+ * execution mode, the run's step params — computed from the
+ * command, without building a definition. The dispatch passes
+ * these as the engine run's inputs, so a stable pre-seeded
+ * definition (the `screener` / `goalScreen` spec) can serve
+ * every run: the FKs depend on the seeded definition, never on
+ * a dispatch-time per-run definition save.
+ *
+ * `stageParams` are the per-kind family job ids (feed / enrich /
+ * analyze / generate). A store node's key is its `storeOf` (the
+ * producing stage's kind), not "store" — the engine resolves it
+ * the same way the definition builder does below.
  */
-export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown {
-  if (!command.jobId || !command.jobId.trim()) {
-    throw new Error(
-      "buildScreenerJobDefinition requires a non-empty command.jobId — refusing to invent a job id.",
-    );
-  }
+export function buildScreenerRunInputs(command: WorkflowJobCommand): JobRunInputs {
   const shardIds = (command.shards ?? []).map((shard) => shard.shardId);
   // Issue #6073 — the goal stock leg resolves its symbols at build
   // time (explicit → the ONE shared externalized default → named
@@ -1957,11 +1963,6 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
     symbols,
     shards: shardTable,
   };
-  // Issue #4365 — the stage list comes from the externalized definition
-  // spec, not from a literal in this builder. The typed constants below
-  // are its projection (a parity pin holds them equal). Issue #5873 —
-  // a goal command builds the "goalScreen" spec (analyze node
-  // screener.goal); a market command builds the "screener" spec.
   // Issue #5884 — the generic steps are job-driven: the definition's
   // nodes carry their family job id (computed per command above);
   // the market feed node also carries the run's single universe
@@ -1972,7 +1973,6 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
   // and the analyze node carries the leg's whole kit (the four
   // family ids + the market spec's analyze/generate stage params,
   // read at build time — single home, no duplicated literal).
-  const spec = jobDefinitionSpec(command.goalScreen ? "goalScreen" : "screener");
   const familyIds = screenerFamilyJobIds(command);
   const feedUniverse = command.goalScreen
     ? goalSymbols && "universe" in goalSymbols
@@ -2012,6 +2012,67 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
     },
     generate: { generateJobId: familyIds.generateJobId },
   };
+  // Issue #4363 — the execution mode is a run parameter: the caller's
+  // choice when one was made, else the family default from configuration
+  // (never a second hard-coded literal). `shape` follows the shard count
+  // unless the caller chose one.
+  const requestedMode = command.executionMode;
+  const executionMode = {
+    concurrency: requestedMode?.concurrency ?? screenerDefaultExecutionMode().concurrency,
+    pacing: requestedMode?.pacing ?? screenerDefaultExecutionMode().pacing,
+    delivery: requestedMode?.delivery ?? screenerDefaultExecutionMode().delivery,
+    shape: requestedMode?.shape ?? (shardIds.length > 1 ? "sharded" : "monolith"),
+  };
+  return {
+    shards: shardIds,
+    executionMode,
+    params,
+    stageParams: jobIdParams,
+  };
+}
+
+/**
+ * Issue #7146 — the stable definition job id for one screen
+ * command: the catalog spec id the command's stages come from.
+ * A market command runs the `screener` spec; a goal command runs
+ * the `goalScreen` spec. The dispatch runs the engine job under
+ * this id (the seeded definition) and the command's job id stays
+ * the run identity (the chain id / idempotency key).
+ */
+export function screenerDefinitionJobId(command: WorkflowJobCommand): string {
+  return command.goalScreen ? "goalScreen" : "screener";
+}
+
+/**
+ * The raw J1 definition for one screen run: the nine generic
+ * nodes as a NESTED chain — feed is the root, every later stage
+ * the single child of the stage before it (the chain idiom: a
+ * stage's input is its parent stage's output). jobId =
+ * command.jobId; processing.shards = the command's shard ids on
+ * every node (units = shards on every node); a goal command
+ * builds the "goalScreen" spec — the goal leg's own definition
+ * (#5873), same six kinds, the analyze node the goal dispatch.
+ */
+export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown {
+  if (!command.jobId || !command.jobId.trim()) {
+    throw new Error(
+      "buildScreenerJobDefinition requires a non-empty command.jobId — refusing to invent a job id.",
+    );
+  }
+  // Issue #7146 — the run inputs are the single home for the
+  // run-specific values (shards, mode, step params); the
+  // definition assembles them onto the spec's stage tree.
+  const runInputs = buildScreenerRunInputs(command);
+  const shardIds = runInputs.shards ?? [];
+  const params = runInputs.params ?? {};
+  const jobIdParams = runInputs.stageParams ?? {};
+  // Issue #4365 — the stage list comes from the externalized definition
+  // spec, not from a literal in this builder. The typed constants below
+  // are its projection (a parity pin holds them equal). Issue #5873 —
+  // a goal command builds the "goalScreen" spec (analyze node
+  // screener.goal); a market command builds the "screener" spec.
+  const spec = jobDefinitionSpec(command.goalScreen ? "goalScreen" : "screener");
+  const familyIds = screenerFamilyJobIds(command);
   let node: JobNodeConfig | undefined;
   for (let i = spec.stages.length - 1; i >= 0; i--) {
     const stageSpec = spec.stages[i];
@@ -2056,17 +2117,7 @@ export function buildScreenerJobDefinition(command: WorkflowJobCommand): unknown
     node = next;
   }
   const root = node!;
-  // Issue #4363 — the execution mode is a run parameter: the caller's
-  // choice when one was made, else the family default from configuration
-  // (never a second hard-coded literal). `shape` follows the shard count
-  // unless the caller chose one.
-  const requestedMode = command.executionMode;
-  root.executionMode = {
-    concurrency: requestedMode?.concurrency ?? screenerDefaultExecutionMode().concurrency,
-    pacing: requestedMode?.pacing ?? screenerDefaultExecutionMode().pacing,
-    delivery: requestedMode?.delivery ?? screenerDefaultExecutionMode().delivery,
-    shape: requestedMode?.shape ?? (shardIds.length > 1 ? "sharded" : "monolith"),
-  };
+  root.executionMode = runInputs.executionMode ?? {};
   return {
     jobId: command.jobId,
     name: `${command.goalScreen ? "Goal screen" : "Screener"} — ${command.jobId}`,
@@ -2093,6 +2144,42 @@ export async function ensureScreenerJob(
   }
   await control.defineJob(raw);
   return command.jobId;
+}
+
+/**
+ * Issue #7146 — the generic host's setup: define the STABLE
+ * screener definition (the seeded spec id, `screener` /
+ * `goalScreen`) from the command, so a run through the generic
+ * host finds the definition the flow dispatches under. This is
+ * the generic host's fixture setup — the host is the test /
+ * in-memory path (no production caller), and its documented
+ * contract is that it defines the job before running the flow.
+ * It is NOT the seed: in production the definition comes from
+ * the SQL seed migration, and the production dispatch path
+ * (`prepareScreenDispatch` → the workflow flow) never calls
+ * this. Returns the stable definition id.
+ */
+export async function ensureStableScreenerJob(
+  control: JobPipelineControl,
+  stores: JobPipelineStores,
+  command: WorkflowJobCommand,
+): Promise<string> {
+  const stableId = screenerDefinitionJobId(command);
+  const raw = buildScreenerJobDefinition(command) as {
+    jobId: string;
+    name: string;
+    root: unknown;
+  };
+  const definition = { ...raw, jobId: stableId };
+  const existing = await stores.definitions.getDefinition(stableId);
+  if (
+    existing &&
+    JSON.stringify(existing.rawConfig) === JSON.stringify(definition)
+  ) {
+    return stableId;
+  }
+  await control.defineJob(definition as never);
+  return stableId;
 }
 
 /**

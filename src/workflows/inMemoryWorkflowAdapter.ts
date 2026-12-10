@@ -226,7 +226,7 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     registry: ReturnType<typeof createBuiltinStepRegistry>,
   ): void {
     const feedHandler = async (ctx: JobStepContext) => {
-      const command = this.commandFor(ctx.jobId);
+      const command = this.commandFor(ctx.chainId);
       const table = (ctx.params.shards ?? []) as {
         shardId: string;
         universe?: string;
@@ -297,10 +297,10 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     const analysisHandler = async (ctx: JobStepContext) => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
       if (isDupOutput(prior)) return { output: prior };
-      const command = this.commandFor(ctx.jobId);
+      const command = this.commandFor(ctx.chainId);
       if (!command) {
         throw new Error(
-          `InMemoryWorkflowAdapter: no command for job "${ctx.jobId}" — refusing an uncommanded analysis.`,
+          `InMemoryWorkflowAdapter: no command for job "${ctx.chainId}" — refusing an uncommanded analysis.`,
         );
       }
       // #5873: market-only — the goal branch moved to the canned
@@ -368,10 +368,10 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     const goalHandler = async (ctx: JobStepContext) => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
       if (isDupOutput(prior)) return { output: prior };
-      const command = this.commandFor(ctx.jobId);
+      const command = this.commandFor(ctx.chainId);
       if (!command) {
         throw new Error(
-          `InMemoryWorkflowAdapter: no command for job "${ctx.jobId}" — refusing an uncommanded goal dispatch.`,
+          `InMemoryWorkflowAdapter: no command for job "${ctx.chainId}" — refusing an uncommanded goal dispatch.`,
         );
       }
       // #5873: the goal branch moved out of the canned analysis
@@ -464,10 +464,10 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
     ): Promise<Record<string, unknown>> => {
       const prior = priorFor<Record<string, unknown>>(ctx.input, ctx.shardKey);
       if (isDupOutput(prior)) return prior;
-      const command = this.commandFor(ctx.jobId);
+      const command = this.commandFor(ctx.chainId);
       if (!command) {
         throw new Error(
-          `InMemoryWorkflowAdapter: no command for job "${ctx.jobId}" — refusing an uncommanded store.`,
+          `InMemoryWorkflowAdapter: no command for job "${ctx.chainId}" — refusing an uncommanded store.`,
         );
       }
       // The store input is the analysis output; the payload is
@@ -574,10 +574,10 @@ export class InMemoryWorkflowAdapter implements WorkflowPort {
           },
         };
       }
-      const command = this.commandFor(ctx.jobId);
+      const command = this.commandFor(ctx.chainId);
       if (!command) {
         throw new Error(
-          `InMemoryWorkflowAdapter: no command for job "${ctx.jobId}" — refusing an uncommanded deliver.`,
+          `InMemoryWorkflowAdapter: no command for job "${ctx.chainId}" — refusing an uncommanded deliver.`,
         );
       }
       const payload = (prior.payload ?? {}) as Record<string, unknown>;

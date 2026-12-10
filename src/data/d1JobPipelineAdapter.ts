@@ -20,6 +20,11 @@ import {
   jobPipelineInstances,
 } from "./drizzleSchema";
 import {
+  jobPipelineDefinitionInsertSchema,
+  jobPipelineDefinitionVersionInsertSchema,
+  jobPipelineInstanceInsertSchema,
+} from "./drizzleSchemas";
+import {
   jobPipelineArtifactId,
   jobPipelineRunInstanceId,
   parseJobPipelineInstanceId,
@@ -149,6 +154,18 @@ export class D1JobPipelineStores implements JobPipelineStores {
         version: definition.version,
         updatedAt: definition.updatedAt,
       };
+      // Issue #7146 — the row validates against the
+      // schema-derived Zod type before the insert, so a shape
+      // violation fails here with a named error instead of
+      // surfacing as a bare SQLite constraint failure.
+      jobPipelineDefinitionInsertSchema.parse(row);
+      jobPipelineDefinitionVersionInsertSchema.parse({
+        id: `${definition.jobId}:${definition.version}`,
+        jobId: definition.jobId,
+        version: definition.version,
+        definitionJson: row.definitionJson,
+        updatedAt: definition.updatedAt,
+      });
       await this.db
         .insert(jobPipelineDefinitions)
         .values(row)
@@ -225,6 +242,9 @@ export class D1JobPipelineStores implements JobPipelineStores {
     saveInstance: async (record: JobInstanceRecord): Promise<void> => {
       await this.ensure();
       const row = instanceToRow(record);
+      // Issue #7146 — the row validates against the
+      // schema-derived Zod type before the insert.
+      jobPipelineInstanceInsertSchema.parse(row);
       await this.db
         .insert(jobPipelineInstances)
         .values(row)
@@ -264,6 +284,9 @@ export class D1JobPipelineStores implements JobPipelineStores {
     claimInstance: async (record: JobInstanceRecord): Promise<boolean> => {
       await this.ensure();
       const row = instanceToRow(record);
+      // Issue #7146 — the row validates against the
+      // schema-derived Zod type before the claim write.
+      jobPipelineInstanceInsertSchema.parse(row);
       // One conditional UPDATE is the claim: it lands only while
       // no live run holds the row. D1 serializes writers, so two
       // concurrent claims cannot both land.
