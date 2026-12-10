@@ -12,6 +12,7 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const SRC = path.resolve(__dirname, "../src");
 const TRADING_DIR = path.join(SRC, "trading");
@@ -82,7 +83,7 @@ describe("trading boundary (issue #290)", () => {
 
   // The index pulls the whole trading tree; allow a generous load budget so
   // this stays green on loaded CI runners instead of flaking on timeout.
-  it("the boundary index re-exports the capabilities external code used", { timeout: 120_000 }, async () => {
+  it("the boundary index re-exports the capabilities external code used", { timeout: TEST_TIMEOUTS.tradingBoundaryReExportsMs }, async () => {
     // Spot-check representative surface: if a binding below is missing from
     // the index, the import-path rewrite that used it was wrong.
     const index = (await import("../src/trading/index")) as Record<string, unknown>;
@@ -117,7 +118,7 @@ describe("trading boundary (issue #290)", () => {
     }
   });
 
-  it("MAX_SCAN_SYMBOLS is pinned to the options binding, not the screener one", { timeout: 120_000 }, async () => {
+  it("MAX_SCAN_SYMBOLS is pinned to the options binding, not the screener one", { timeout: TEST_TIMEOUTS.tradingBoundaryMaxScanSymbolsMs }, async () => {
     const index = (await import("../src/trading/index")) as Record<string, unknown>;
     const optionsMod = (await import("../src/trading/options/opportunityScanner")) as Record<
       string,

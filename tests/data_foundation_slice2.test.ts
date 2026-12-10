@@ -63,6 +63,7 @@ import {
   handleJobHistoryRoute,
   handleReconcileJobsRoute,
 } from "../src/data/shardJobRoute";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */
 class MockD1Database {
@@ -780,7 +781,7 @@ describe("port purity (#1676, R1/R9)", () => {
 });
 
 describe("executor capture via runChain (#1676)", () => {
-  it("onLegOutcome receives completed + submitted legs, never skipped/unimplemented", { timeout: 120_000 }, async () => {
+  it("onLegOutcome receives completed + submitted legs, never skipped/unimplemented", { timeout: TEST_TIMEOUTS.dataFoundationOnLegOutcomeMs }, async () => {
     const { compileGoal } = await import("../src/orchestrate");
     const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
@@ -831,7 +832,7 @@ describe("executor capture via runChain (#1676)", () => {
     expect(jobs.some((j) => j.jobKey.startsWith("chain-exec:") && j.status === "completed")).toBe(true);
   });
 
-  it("a throwing callback never fails the run; a failed leg is reported, later legs are not", { timeout: 120_000 }, async () => {
+  it("a throwing callback never fails the run; a failed leg is reported, later legs are not", { timeout: TEST_TIMEOUTS.dataFoundationThrowingCallbackMs }, async () => {
     const { compileGoal } = await import("../src/orchestrate");
     const { runChain } = await import("../src/mcps/openaimp/goalChainCommands");
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {

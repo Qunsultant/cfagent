@@ -13,6 +13,7 @@ import {
   releaseScreenRunLock,
 } from "../src/services/screenRunLock";
 import { createFakeLockSql } from "./screener_run_lock.test";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 describe("atomic lock semantics (#1993)", () => {
   it("a stale-takeover race has exactly one winner", () => {
@@ -103,14 +104,14 @@ describe("sharded submission gate behavior (#1993)", () => {
     expect(submit).not.toHaveBeenCalled();
     expect((result as any).skipped).toBe(true);
     expect((result as any).skippedReason).toBe("already-running");
-  }, 60_000);
+  }, TEST_TIMEOUTS.screenRunLockRefusesSubmissionMs);
 
   it("submits when no run holds the lock", async () => {
     const { service, submit } = await gatedService(false);
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(submit).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(true);
-  }, 60_000);
+  }, TEST_TIMEOUTS.screenRunLockSubmitsMs);
 });
 
 describe("wiring (#1993)", () => {

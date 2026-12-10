@@ -41,6 +41,7 @@ import { tenantSettingsBodySchema } from "../src/api/requestValidation";
 import { externalTableSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { resetSharedOutboundLimiters } from "../src/security/outboundRateLimiter";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -188,7 +189,7 @@ describe("AI SDK stepMs mechanism through generateTextModelTurn (#5423)", () => 
     expect((err as Error).name).toBe("TimeoutError");
     expect((err as Error).message).toContain("Step timeout of 50ms exceeded");
     expect(Date.now() - start).toBeLessThan(5000);
-  }, 10000);
+  }, TEST_TIMEOUTS.turnStepExceedsStepMs);
 
   it("the timer is per-step: a fast first step does not consume the second step's budget", async () => {
     let calls = 0;
@@ -224,7 +225,7 @@ describe("AI SDK stepMs mechanism through generateTextModelTurn (#5423)", () => 
     // Step 1 took ~80ms; step 2's own 100ms budget fired: total must
     // exceed 150ms. A TOTAL timeout would have fired at 100ms.
     expect(Date.now() - start).toBeGreaterThanOrEqual(150);
-  }, 10000);
+  }, TEST_TIMEOUTS.turnStepPerStepTimerMs);
 
   it("the step-count cap still binds alongside the timeout", async () => {
     let calls = 0;
@@ -250,7 +251,7 @@ describe("AI SDK stepMs mechanism through generateTextModelTurn (#5423)", () => 
     });
     expect(calls).toBe(2);
     expect(result.text).toBeDefined();
-  }, 10000);
+  }, TEST_TIMEOUTS.turnStepCountCapMs);
 
   it("an unconfigured timeout refuses before any model call", async () => {
     const model = new MockLanguageModelV4({

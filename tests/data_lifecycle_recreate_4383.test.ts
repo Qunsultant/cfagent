@@ -58,6 +58,7 @@ import {
 } from "../src/data/schemaComponent/recreateRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const PATH = "/api/data-lifecycle/recreate";
 const OP = "op";
@@ -707,7 +708,7 @@ describe("recreate, tenant scope (#4383)", () => {
     }
     // The second run's D1 leg selects zero steps, so no extra batch runs.
     expect(world.d1.batchCalls).toBeGreaterThanOrEqual(1);
-  });
+  }, TEST_TIMEOUTS.d1RecreateSecondRunMs);
 
   it("a failed D1 batch yields a truthful partial report and a safe re-run", async () => {
     const world = await makeWorld();
@@ -748,7 +749,7 @@ describe("recreate, tenant scope (#4383)", () => {
     expect(retry.body.d1.report.outcome).toBe("succeeded");
     expect(retry.body.d1.verification.ok).toBe(true);
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
-  }, 120_000);
+  }, TEST_TIMEOUTS.d1RecreateRetryMs);
 
   it("a failed seed can be re-selected by passing its code (failedCodes)", async () => {
     const world = await makeWorld();
@@ -815,5 +816,5 @@ describe("recreate, platform scope (#4383)", () => {
     }
     const lastKey = "data-lifecycle:recreate:last:platform:platform";
     expect(world.sessions.get(lastKey)).toBeDefined();
-  }, 60000);
+  }, TEST_TIMEOUTS.d1RecreatePlatformScopeMs);
 });

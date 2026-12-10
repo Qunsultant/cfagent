@@ -39,6 +39,7 @@ import {
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain } from "../src/types";
 import worker from "../src/server";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /**
  * Issue #925 ([#913 S7]) — options flow: no generated universe in PROD.
@@ -251,7 +252,7 @@ describe("Issue #925 — /api/options/flows envelopes carry the explicit unavail
         body.provenance.counts.generated +
         body.provenance.counts.static
     ).toBe(0);
-  }, 30000);
+  }, TEST_TIMEOUTS.optionsFlow925LiveMs);
 
   it("GET /summary with all sources failing returns zero totals + dataUnavailable", async () => {
     delete process.env[ENV_KEY];
@@ -262,5 +263,5 @@ describe("Issue #925 — /api/options/flows envelopes carry the explicit unavail
     expect(body.summary.totalTrades).toBe(0);
     expect(body.summary.totalPremium).toBe(0);
     expect(body.dataUnavailable).toBe(true);
-  }, 30000);
+  }, TEST_TIMEOUTS.optionsFlow925SummaryMs);
 });

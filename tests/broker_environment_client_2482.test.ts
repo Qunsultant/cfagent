@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /**
  * Issue #2482 — the client-side single environment source.
@@ -43,7 +44,7 @@ describe("broker environment client module (#2482)", () => {
   // in CI shard 4/4 (run #11564) and locally on the PR-head tree.
   // Same slow-first-import pattern as trading-boundary.test.ts,
   // which also uses 120s. Assertions unchanged.
-  it("clears both stale keys on import and defaults to paper (#3857)", { timeout: 120_000 }, async () => {
+  it("clears both stale keys on import and defaults to paper (#3857)", { timeout: TEST_TIMEOUTS.brokerEnvironmentClientStaleKeysMs }, async () => {
     window.localStorage.setItem("cfagent_env", "TEST");
     window.localStorage.setItem("etrade_active_env", "PROD");
     const mod = await importModule();
