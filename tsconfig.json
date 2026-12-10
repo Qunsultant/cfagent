@@ -32,6 +32,9 @@
       ],
       "@supra/tap": [
         "./src/supra/supratap/feed/index.ts"
+      ],
+      "@supra/flo": [
+        "./src/supra/supraflo/index.ts"
       ]
     }
   },

@@ -34,7 +34,7 @@ import {
   sweepStaleAsyncJobs,
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import {
   bridgeRunComplete,
