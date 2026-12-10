@@ -33,7 +33,8 @@ describe("Sync follows the selection (#3368)", () => {
 describe("no surface calls an E*TRADE route by habit (#3368)", () => {
   it("the autopilot feed reads the neutral draft ledger", () => {
     const source = readFileSync("src/client/components/AutopilotControlCenter.tsx", "utf8");
-    expect(source).toContain('fetch("/api/broker/orders")');
+    // #7390 slice 5: the orders read goes through the typed client.
+    expect(source).toContain('platformApiClient.GET("/api/broker/orders")');
     expect(source).not.toContain("/api/etrade/");
   });
 

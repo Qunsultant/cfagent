@@ -1,6 +1,12 @@
 import type { BrokerEnvironment } from "../brokerEnvironment";
 import React, { useState, useEffect } from "react";
-import { apiFetch as fetch } from "../apiFetch";
+import { platformApiClient } from "../v2/apiClient";
+import type { GeneratedPlatformPaths } from "../v2/apiClient";
+
+/** The generated body type for POST /api/trading/options/config. */
+type OptionsConfigWriteBody = NonNullable<
+  GeneratedPlatformPaths["/api/trading/options/config"]["post"]["requestBody"]
+>["content"]["application/json"];
 import { CardHeader, Modal, TextInput, Select, Notice, Button, Flex, Stack, Card } from "../components/ui";
 import type { EtapiConfig, AiModelDefinition } from "../../config/etapiConfig";
 
@@ -82,16 +88,15 @@ export function EtapiConfigModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/trading/options/config", {
+      const { data, response } = await platformApiClient.GET("/api/trading/options/config", {
         headers: {
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
       });
-      if (!res.ok) throw new Error("Failed to load options configuration");
-      const data = (await res.json()) as { config?: EtapiConfig };
+      if (!response.ok) throw new Error("Failed to load options configuration");
       if (data?.config) {
-        populateFields(data.config);
+        populateFields(data.config as unknown as EtapiConfig);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error loading config");
@@ -269,21 +274,21 @@ export function EtapiConfigModal({
         },
       };
 
-      const res = await fetch("/api/trading/options/config", {
-        method: "POST",
+      const { data, response } = await platformApiClient.POST("/api/trading/options/config", {
         headers: {
-          "Content-Type": "application/json",
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body: JSON.stringify({ overrides }),
+        // `overrides` is a Partial<EtapiConfig> (an interface, so no
+        // implicit index signature); the cast types it against the
+        // generated spec body.
+        body: { overrides } as unknown as OptionsConfigWriteBody,
       });
 
-      if (!res.ok) throw new Error("Failed to apply configuration overrides");
-      const data = (await res.json()) as { config?: EtapiConfig };
+      if (!response.ok) throw new Error("Failed to apply configuration overrides");
       setSuccessMsg("✓ Runtime parameters applied live across all screeners and discovery engines!");
       if (data?.config && onConfigChanged) {
-        onConfigChanged(data.config);
+        onConfigChanged(data.config as unknown as EtapiConfig);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error applying overrides");
@@ -297,21 +302,18 @@ export function EtapiConfigModal({
     setError(null);
     setSuccessMsg(null);
     try {
-      const res = await fetch("/api/trading/options/config", {
-        method: "POST",
+      const { data, response } = await platformApiClient.POST("/api/trading/options/config", {
         headers: {
-          "Content-Type": "application/json",
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body: JSON.stringify({ reset: true }),
+        body: { reset: true },
       });
 
-      if (!res.ok) throw new Error("Failed to reset defaults");
-      const data = (await res.json()) as { config?: EtapiConfig };
+      if (!response.ok) throw new Error("Failed to reset defaults");
       if (data?.config) {
-        populateFields(data.config);
-        if (onConfigChanged) onConfigChanged(data.config);
+        populateFields(data.config as unknown as EtapiConfig);
+        if (onConfigChanged) onConfigChanged(data.config as unknown as EtapiConfig);
       }
       setSuccessMsg("✓ Reset to environment baseline defaults (from environment.config.json).");
     } catch (e) {

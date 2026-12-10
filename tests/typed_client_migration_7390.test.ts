@@ -63,6 +63,68 @@
  * with zero DO forwards, #6855/#3309), so no slice-3 caller stays
  * on apiFetch for 202 reasons — unlike slice 2's runNow.
  *
+ * Slice 5 (ops + trading) removes 23 census sites (5 direct + 17
+ * aliased + 1 wrapper): direct — otelConfigApi 2 (config GET+POST),
+ * otelArchiveApi 1 (archive list GET), otelSloApi 1 (SLO GET),
+ * voiceDeskClient 1 (voice turn POST); aliased — Chat 2 (schema
+ * tables GET + schema query POST), TradeHub 7 (email inbound POST,
+ * slack test POST, broker orders GET, order preview POST ×2, order
+ * execute POST, broker connect GET), TradingApprovalsQueue 2 (broker
+ * orders GET, order execute POST), EtapiConfigModal 3 (options
+ * config GET + POST ×2), StrategyDiscoveryPanel 1 (options config
+ * GET), ResearchReportActions 2 (slack test POST, voice turn POST);
+ * wrapper — jobsApi listAllRuns (ledger runs GET). Ceilings after
+ * slice 5: 102 / 65 / 20 / 187. The aliased ceiling drops by 15, not
+ * 17: ResearchReportActions' 2 sites call the local postJson helper,
+ * not bare fetch(, so the aliased counter never counted them. The 202
+ * question was checked, not assumed: no slice-5 POST answers 202 (the
+ * API-key mint answers 201 and the typed client returns undeclared
+ * 2xx bodies as `data`, the saga-202 precedent), so no slice-5 caller
+ * stays on apiFetch for 202 reasons.
+ *
+ * Slice 5 also migrates 11 literal global-fetch call sites (outside
+ * the census, named in the PR body): AuditVaultPage schema query
+ * POST, BrokerPanel order cancel POST, ScannerPanel options catalog
+ * GET ×2, accountBindingStore broker accounts GET,
+ * AutopilotControlCenter broker orders GET, platformContextStore
+ * nav-availability GET, AlpacaSignInCard broker connect GET + POST
+ * and disconnect POST. Three helper-wrapped in-spec call groups
+ * migrate through their own typed calls while their helpers stay
+ * for out-of-spec legs: apiKeysApi fetchApiKeys/mintApiKey (the
+ * DELETE revoke stays on the helper — its path is not declared),
+ * adminQueueApi previewKvWipe/confirmKvWipe (clear-table/schedules
+ * calls stay), accountApi cancelRemoteOrder (the dynamic
+ * endpoint-builder calls stay).
+ *
+ * Verified OUT in slice 5 (named in the PR body, not migrated):
+ * the dynamic-URL callers — accountApi endpoint-builder calls
+ * (positions/watchlists/create/save/delete/alerts/transactions/
+ * remoteOrders; the URL depends on the selected broker at runtime),
+ * portfolioRiskApi fetchPortfolioRisk (the neutral leg's URL is
+ * built per broker and its sub-paths are not declared),
+ * BrokerDynamicMenu apiFetch(url) (URL from connectStatusEndpoint),
+ * serverDiscovery fetchServerCatalog/fetchServerDiscovery (the
+ * injected fetchImpl is a fetch-shaped test seam; the typed client
+ * does not quack like fetch, so it cannot be the default), the
+ * PublicTokenCard token endpoints; OptionsResearchPanel run()
+ * (dynamic ternary over best-trade/compare/recommend — 2 of 3 legs
+ * not in spec); the not-in-spec routes and their callers
+ * (/api/broker/account-binding, /api/broker/orders/cancel-all,
+ * /api/broker/orders/history, /api/broker/alerts,
+ * /api/broker/activities, /api/broker/transactions/*,
+ * /api/trading/reports/*, /api/trading/options/regenerate|
+ * llm-ideas|best-trade|compare|comparison|strategies|screen|
+ * unified, /api/trading/setup-catalog,
+ * /api/options/strategy-reviews/decide, /api/options/flows/live|
+ * news|insider|congress, /api/options/latest,
+ * /api/maintenance/clear-table, /api/maintenance/events-export,
+ * /api/broker/etrade/environment, /api/environment/switch,
+ * /api/trading/settings/*, /api/audit, /api/memory,
+ * /api/trading/voice/ws, /slack/interactions (form-encoded),
+ * /api/market-data/alpaca/account); the otel archive-object URL
+ * builder (a link, not a call); the api-keys DELETE revoke and the
+ * otel config DELETE (paths not declared).
+ *
  * Verified OUT in slice 3 (named in the PR body, not migrated):
  * the dynamic-helper global-fetch modules — `commercialApi.ts`
  * `call<T>` (~25 functions over dynamic `${BASE}${path}` + a
@@ -144,11 +206,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slice 2 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 107;
-const CEILING_ALIASED = 80;
-const CEILING_WRAPPER = 21;
-const CEILING_TOTAL = 208;
+/** Ceilings after slice 5 (#7390). Lower them deliberately per slice. */
+const CEILING_DIRECT = 102;
+const CEILING_ALIASED = 65;
+const CEILING_WRAPPER = 20;
+const CEILING_TOTAL = 187;
 
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -460,5 +522,124 @@ describe("typed-client migration #7390 — slice 3 privacy + commercial", () => 
     const src = read("PaymentWorkflowAssurance.tsx");
     expect(src).not.toContain("liveCall(`/api/assurance/payment-workflow/status");
     expect(src).toContain("platformApiClient");
+  });
+});
+
+describe("typed-client migration #7390 — slice 5 ops + trading", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 5: fully-migrated direct callers no longer use apiFetch (otelConfig DELETE stays: not in spec)", () => {
+    for (const file of [
+      "otelArchiveApi.ts",
+      "otelSloApi.ts",
+      "voiceDeskClient.ts",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+    // otelConfigApi: GET + POST go through the typed client; the
+    // DELETE stays on apiFetch (its path is not declared — only
+    // GET+POST /api/otel/v1/config are in the spec). Exactly one
+    // apiFetch( call remains.
+    const config = read("otelConfigApi.ts");
+    expect(config).not.toContain('apiFetch("/api/otel/v1/config")');
+    expect(config).not.toContain('apiFetch("/api/otel/v1/config",');
+    expect(config.match(/apiFetch\(/g)?.length ?? 0).toBe(1);
+    expect(config).toContain('method: "DELETE"');
+    expect(config).toContain("platformApiClient");
+  });
+
+  it("slice 5: jobsApi listAllRuns goes through the typed client (wrapper ceiling 21 -> 20)", () => {
+    const src = read("jobsApi.ts");
+    expect(src).not.toMatch(/api<[^;]*\/api\/ledger\/runs/);
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: Chat schema calls go through the typed client (click/impression + DELETEs stay: not in spec)", () => {
+    const src = read("Chat.tsx");
+    expect(src).not.toContain('fetch("/api/schema/tables")');
+    expect(src).not.toContain('fetch("/api/schema/query"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: TradeHub broker + omni calls go through the typed client (slack interactions stays: form-encoded)", () => {
+    const src = read("TradeHub.tsx");
+    for (const call of [
+      'fetch("/api/trading/email/inbound"',
+      'fetch("/api/trading/slack/test"',
+      'fetch("/api/broker/orders")',
+      'fetch("/api/broker/order/preview"',
+      'fetch("/api/broker/order/execute"',
+      'fetch(`/api/broker/connect/alpaca?environment=',
+    ]) {
+      expect(src).not.toContain(call);
+    }
+    expect(src).toContain('fetch("/slack/interactions"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: TradingApprovalsQueue broker calls go through the typed client", () => {
+    const src = read("TradingApprovalsQueue.tsx");
+    expect(src).not.toContain('fetch("/api/broker/orders")');
+    expect(src).not.toContain('fetch("/api/broker/order/execute"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: EtapiConfigModal + StrategyDiscoveryPanel config calls go through the typed client", () => {
+    const modal = read(join("options", "EtapiConfigModal.tsx"));
+    expect(modal).not.toContain('fetch("/api/trading/options/config"');
+    expect(modal).toContain("platformApiClient");
+    const panel = read(join("options", "StrategyDiscoveryPanel.tsx"));
+    expect(panel).not.toContain('fetch("/api/trading/options/config"');
+    expect(panel).toContain("platformApiClient");
+  });
+
+  it("slice 5: ResearchReportActions omni calls go through the typed client (reports/email + reports/webhook stay: not in spec)", () => {
+    const src = read("ResearchReportActions.tsx");
+    expect(src).not.toContain('postJson("/api/trading/slack/test"');
+    expect(src).not.toContain('postJson("/api/trading/voice/turn"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: literal global-fetch calls go through the typed client (outside the census)", () => {
+    const audit = read("AuditVaultPage.tsx");
+    expect(audit).not.toContain('fetch("/api/schema/query"');
+    expect(audit).toContain("platformApiClient");
+    const brokerPanel = read("BrokerPanel.tsx");
+    expect(brokerPanel).not.toContain('fetch("/api/broker/order/cancel"');
+    expect(brokerPanel).toContain("platformApiClient");
+    const scanner = read("ScannerPanel.tsx");
+    expect(scanner).not.toContain('fetch("/api/trading/options/catalog")');
+    expect(scanner).toContain("platformApiClient");
+    const binding = read("accountBindingStore.ts");
+    expect(binding).not.toContain('fetch("/api/broker/accounts")');
+    expect(binding).toContain("platformApiClient");
+    const autopilot = read("components/AutopilotControlCenter.tsx");
+    expect(autopilot).not.toContain('fetch("/api/broker/orders")');
+    expect(autopilot).toContain("platformApiClient");
+    const platformCtx = read("platformContextStore.ts");
+    expect(platformCtx).not.toContain('fetch("/api/platform/nav-availability")');
+    expect(platformCtx).toContain("platformApiClient");
+    const alpacaCard = read("AlpacaSignInCard.tsx");
+    expect(alpacaCard).not.toContain('fetch("/api/broker/connect/alpaca"');
+    expect(alpacaCard).not.toContain('fetch("/api/broker/disconnect/alpaca"');
+    expect(alpacaCard).toContain("platformApiClient");
+  });
+
+  it("slice 5: helper-wrapped in-spec calls go through the typed client (helpers stay for out-of-spec legs)", () => {
+    const apiKeys = read("apiKeysApi.ts");
+    // fetchApiKeys GET + mintApiKey POST no longer go through the
+    // send() helper; revokeApiKey DELETE stays on it (path not declared).
+    expect(apiKeys).not.toMatch(/send<[^;]*"\/api\/api-keys"/);
+    expect(apiKeys).toContain('`/api/api-keys/${encodeURIComponent(id)}`');
+    expect(apiKeys).toContain("platformApiClient");
+    const adminQueue = read("adminQueueApi.ts");
+    expect(adminQueue).not.toContain('postJson("/api/maintenance/kv-wipe"');
+    expect(adminQueue).toContain("platformApiClient");
+    const account = read("accountApi.ts");
+    expect(account).not.toContain('sendJson("/api/broker/order/cancel"');
+    expect(account).toContain("platformApiClient");
   });
 });

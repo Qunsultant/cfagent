@@ -461,12 +461,15 @@ export async function listAllRuns(
   jobId?: string,
   limit = 50,
 ): Promise<{ runs: JobRunRecord[]; partial: boolean }> {
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (jobId) params.set("jobId", jobId);
-  const data = await api<{ runs: JobRunRecord[]; partial?: boolean }>(
-    `/api/ledger/runs?${params}`,
+  // #7390 slice 5: the merged ledger read is synchronous (Worker
+  // + D1, 200 only) — no 202 receipt to poll — so it goes through
+  // the typed client via apiTyped, the same throw contract as api.
+  const data = await apiTyped(
+    platformApiClient.GET("/api/ledger/runs", {
+      params: { query: { jobId, limit: String(limit) } },
+    }),
   );
-  return { runs: data.runs || [], partial: data.partial === true };
+  return { runs: (data.runs as unknown as JobRunRecord[]) || [], partial: data.partial === true };
 }
 
 /* =================================================================

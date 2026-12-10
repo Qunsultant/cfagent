@@ -31,7 +31,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Modal, Notice, QueueFeed, Spinner } from "./components/ui";
 import { formatCountdown } from "./PendingReviewQueue";
 import { currentBrokerLabel } from "./tenantProviders";
@@ -123,13 +123,12 @@ export function TradingApprovalsQueue() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/broker/orders");
-      const data = (await res.json().catch(() => null)) as { trades?: unknown } | null;
-      if (!res.ok) {
+      const { data, response } = await platformApiClient.GET("/api/broker/orders");
+      if (!response.ok) {
         setError("Failed to load pending approvals.");
         return;
       }
-      setTrades(Array.isArray(data?.trades) ? (data.trades as TradeProposal[]) : []);
+      setTrades(Array.isArray(data?.trades) ? (data.trades as unknown as TradeProposal[]) : []);
     } catch {
       setError("Failed to load pending approvals.");
     } finally {
@@ -154,13 +153,11 @@ export function TradingApprovalsQueue() {
     setError(null);
     setNotice(null);
     try {
-      const res = await fetch("/api/broker/order/execute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ orderId: confirm.trade.id, decision: confirm.decision }),
+      const { error, response } = await platformApiClient.POST("/api/broker/order/execute", {
+        body: { orderId: confirm.trade.id, decision: confirm.decision },
       });
-      const data = (await res.json().catch(() => null)) as { error?: unknown } | null;
-      if (!res.ok) {
+      const data = error as { error?: unknown } | null;
+      if (!response.ok) {
         // Refresh first: fetchOrders clears the error slot, so the
         // refusal message must be set after the refresh lands.
         const message =

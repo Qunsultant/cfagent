@@ -17,6 +17,7 @@
  * logins and delivery addresses stay server-side.
  */
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import {
   buildScheduleSubmission,
   validateScheduleCriteriaClient,
@@ -451,12 +452,28 @@ function parseKvWipeRows(data: unknown): KvWipeRowResult[] {
 }
 
 export async function previewKvWipe(rows: SelectiveKvRow[]): Promise<KvWipeRowResult[]> {
-  const data = await postJson("/api/maintenance/kv-wipe", { rows });
+  // #7390 slice 5: the typed client; `postJson` stays for the
+  // out-of-spec legs (clear-table, schedules, events-export).
+  const { data, error, response } = await platformApiClient.POST("/api/maintenance/kv-wipe", {
+    body: { rows },
+  });
+  if (!response.ok) {
+    const message =
+      isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
+    throw new Error(message);
+  }
   return parseKvWipeRows(data);
 }
 
 export async function confirmKvWipe(rows: SelectiveKvRow[]): Promise<KvWipeRowResult[]> {
-  const data = await postJson("/api/maintenance/kv-wipe", { rows, confirm: true });
+  const { data, error, response } = await platformApiClient.POST("/api/maintenance/kv-wipe", {
+    body: { rows, confirm: true },
+  });
+  if (!response.ok) {
+    const message =
+      isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
+    throw new Error(message);
+  }
   return parseKvWipeRows(data);
 }
 
