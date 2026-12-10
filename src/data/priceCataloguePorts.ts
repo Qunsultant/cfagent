@@ -205,6 +205,20 @@ export interface PriceEntry {
 }
 
 /**
+ * Issue #6117 (S3 key atomization) — a catalogue version's display id,
+ * derived at read time from the composite key (productId, segment,
+ * version). Computed, never stored: the `cat-<family>-<segment>-v<version>`
+ * encoded id is gone, and no caller addresses a version by a single stored
+ * id. The value is opaque audit/attribution text (payment records, offer
+ * responses); nothing parses it or looks a version up by it.
+ */
+export function priceVersionId(
+  entry: Pick<PriceEntry, "productId" | "segment" | "version">,
+): string {
+  return `${entry.productId}:${entry.segment}:${entry.version}`;
+}
+
+/**
  * The price catalogue store surface. `getPrice`/`getEntry`
  * return the EFFECTIVE version for the segment (default
  * "default"), whether or not it is approved — null when no
