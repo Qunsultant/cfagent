@@ -178,6 +178,75 @@ async function recordDrizzleTag(
   );
 }
 
+async function hasCompositePrimaryKey(
+  db: MigrationDb,
+  table: string,
+  expectedColumns: string[],
+): Promise<boolean> {
+  const rows = await db.all<{ name: string; pk: number }>(
+    sql.raw(`PRAGMA table_info(${table})`),
+  );
+  const actualColumns = rows
+    .filter((row) => row.pk > 0)
+    .sort((a, b) => a.pk - b.pk)
+    .map((row) => row.name);
+  return (
+    actualColumns.length === expectedColumns.length &&
+    actualColumns.every((column, index) => column === expectedColumns[index])
+  );
+}
+
+async function hasForeignKey(
+  db: MigrationDb,
+  table: string,
+  referencedTable: string,
+  expectedColumns: Array<{ from: string; to: string }>,
+): Promise<boolean> {
+  const rows = await db.all<{
+    id: number;
+    seq: number;
+    table: string;
+    from: string;
+    to: string;
+  }>(sql.raw(`PRAGMA foreign_key_list(${table})`));
+  const matchingRows = rows
+    .filter((row) => row.table === referencedTable)
+    .sort((a, b) => a.seq - b.seq);
+  return (
+    matchingRows.length === expectedColumns.length &&
+    matchingRows.every(
+      (row, index) =>
+        row.from === expectedColumns[index].from &&
+        row.to === expectedColumns[index].to,
+    )
+  );
+}
+
+async function hasKeyAtomizationSchema(db: MigrationDb): Promise<boolean> {
+  const primaryKeys = await Promise.all([
+    hasCompositePrimaryKey(db, "job_pipeline_artifacts", ["run_id", "artifact_key"]),
+    hasCompositePrimaryKey(db, "job_pipeline_definition_versions", ["job_id", "version"]),
+    hasCompositePrimaryKey(db, "agent_price_catalogue", ["product_id", "segment", "version"]),
+    hasCompositePrimaryKey(db, "mas_delivery_claims", ["run_id", "destination"]),
+    hasCompositePrimaryKey(db, "job_pipeline_instances", ["job_id", "run_key"]),
+  ]);
+  if (primaryKeys.some((isPresent) => !isPresent)) return false;
+  const foreignKeys = await Promise.all([
+    hasForeignKey(db, "job_pipeline_instances", "job_pipeline_definition_versions", [
+      { from: "job_id", to: "job_id" },
+      { from: "run_definition_version", to: "version" },
+    ]),
+    hasForeignKey(db, "job_stage_events", "job_pipeline_definition_versions", [
+      { from: "job_id", to: "job_id" },
+      { from: "definition_version", to: "version" },
+    ]),
+    hasForeignKey(db, "job_delivery_datasets", "job_generated_datasets", [
+      { from: "input_artifact_id", to: "id" },
+    ]),
+  ]);
+  return foreignKeys.every(Boolean);
+}
+
 async function hasLegacyCutoverState(db: MigrationDb): Promise<boolean> {
   try {
     const rows = await db.all<LegacyMaxVersionRow>(
@@ -200,6 +269,12 @@ async function applyDrizzleMigration(
   if (applied.has(migration.tag)) {
     return false;
   }
+  if (migration.tag === "0006_key_atomization_6117") {
+    if (await hasKeyAtomizationSchema(db)) {
+      await recordDrizzleTag(db, migration.tag, nowMs);
+      return true;
+    }
+  }
   // Pre-cutover v115 DBs already contain seeded live data: mark 0001_seeds
   // recorded without overwriting existing rows while still applying
   // 0000_initial_schema idempotently (IF NOT EXISTS) so new 3NF tables/indexes land.
@@ -209,6 +284,18 @@ async function applyDrizzleMigration(
   }
   const statements = migration.statements.map(makeIdempotentDdlStatement);
   const client = batchClientFor(db);
+  if (migration.tag === "0006_key_atomization_6117") {
+    if (!client) {
+      throw new Error(
+        "Migration 0006_key_atomization_6117 requires an atomic D1 batch client.",
+      );
+    }
+    if (statements.length + 1 > MIGRATION_BATCH_CHUNK_SIZE) {
+      throw new Error(
+        `Migration 0006_key_atomization_6117 exceeds the atomic batch limit of ${MIGRATION_BATCH_CHUNK_SIZE} statements.`,
+      );
+    }
+  }
   try {
     if (!client) {
       for (const stmt of statements) {

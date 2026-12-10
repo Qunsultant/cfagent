@@ -9,7 +9,7 @@
  *
  * Modes:
  *   - `--local`: inspects and reconciles local Wrangler D1 state and runs
- *     `wrangler d1 migrations apply --local`.
+ *     reconciles and applies the same schema-aware migration plan used remotely.
  *   - `--remote`: deploys an ephemeral pre-deploy migrator Worker
  *     (`scripts/ci/d1-migrator-worker.mjs`) bound directly to `env.AGENT_DB`,
  *     authenticates with a per-run 256-bit bearer secret (`MIGRATE_TOKEN`),
@@ -43,6 +43,7 @@ const WRANGLER_BIN = path.join(path.dirname(require.resolve("wrangler/package.js
 const DEFAULT_CONFIG_PATH = "scripts/ci/predeploy-d1.config.json";
 const DEFAULT_WRANGLER_PATH = "wrangler.jsonc";
 const MIGRATION_FILE_RE = /^[0-9]{4}_[a-z0-9_.-]+\.sql$/i;
+const KEY_ATOMIZATION_MIGRATION = "0006_key_atomization_6117.sql";
 const D1_MIGRATIONS_CREATE_SQL =
   "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)";
 
@@ -347,6 +348,41 @@ export function planPreCutoverReconciliation({
 }
 
 const BASELINE_MIGRATION_FILES = new Set(["0000_initial_schema.sql", "0001_seeds.sql"]);
+const LEGACY_KEY_COLUMNS = new Map([
+  ["job_pipeline_artifacts", ["id", "run_id", "artifact_key"]],
+  ["job_pipeline_definition_versions", ["id", "job_id", "version"]],
+  ["agent_price_catalogue", ["id", "product_id", "segment", "version"]],
+  ["mas_delivery_claims", ["key"]],
+  ["job_pipeline_instances", ["job_id"]],
+]);
+
+function isLegacyKeyAtomizationSchema(tableSet, colsMap) {
+  let legacyTables = 0;
+  for (const [table, legacyColumns] of LEGACY_KEY_COLUMNS) {
+    const columns = colsMap.get(table) ?? new Set();
+    const legacyMarker =
+      table === "job_pipeline_instances"
+        ? tableSet.has(table) && columns.has("job_id") && !columns.has("run_key")
+        : columns.has(table === "mas_delivery_claims" ? "key" : "id");
+    const hasLegacySignature =
+      tableSet.has(table) &&
+      legacyColumns.every((column) => columns.has(column)) &&
+      !(table === "job_pipeline_instances" && columns.has("run_key"));
+    if (hasLegacySignature) legacyTables += 1;
+    else if (legacyMarker) {
+      throw new Error(
+        `Cannot safely plan ${KEY_ATOMIZATION_MIGRATION}: ${table} has a partial legacy key schema.`,
+      );
+    }
+  }
+  if (legacyTables === 0) return false;
+  if (legacyTables !== LEGACY_KEY_COLUMNS.size) {
+    throw new Error(
+      `Cannot safely plan ${KEY_ATOMIZATION_MIGRATION}: only ${legacyTables} of ${LEGACY_KEY_COLUMNS.size} legacy key tables are present.`,
+    );
+  }
+  return true;
+}
 
 /**
  * Compute all SQL statements required to bring either a fresh, already-managed,
@@ -380,6 +416,19 @@ export function planMigrationStatements({
     tableSet.has("unified_schedules");
 
   const readSql = (fileName) => readFileSync(path.join(migrationsDir, fileName), "utf8");
+  const applyLegacyKeyAtomization = isLegacyKeyAtomizationSchema(tableSet, colsMap);
+  const appendMigration = (statements, fileName) => {
+    if (fileName === KEY_ATOMIZATION_MIGRATION && !applyLegacyKeyAtomization) {
+      statements.push(
+        `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
+      );
+      return;
+    }
+    statements.push(...splitSqlBreakpoints(readSql(fileName)));
+    statements.push(
+      `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
+    );
+  };
 
   if (!hasD1Migrations && hasAppTables) {
     const baselineFiles = migrationFiles.filter((f) => BASELINE_MIGRATION_FILES.has(f));
@@ -393,10 +442,7 @@ export function planMigrationStatements({
     });
     for (const fileName of migrationFiles) {
       if (BASELINE_MIGRATION_FILES.has(fileName)) continue;
-      statements.push(...splitSqlBreakpoints(readSql(fileName)));
-      statements.push(
-        `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
-      );
+      appendMigration(statements, fileName);
     }
     return { mode: "pre-cutover", statements };
   }
@@ -408,10 +454,7 @@ export function planMigrationStatements({
 
   const statements = [D1_MIGRATIONS_CREATE_SQL];
   for (const fileName of unapplied) {
-    statements.push(...splitSqlBreakpoints(readSql(fileName)));
-    statements.push(
-      `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
-    );
+    appendMigration(statements, fileName);
   }
   return { mode: hasD1Migrations ? "managed-incremental" : "fresh", statements };
 }
@@ -442,10 +485,6 @@ export function execD1Json(binding, locationFlags, sqlText) {
     throw new Error(`Unexpected wrangler --json output:\n${stdout}`);
   }
   return JSON.parse(stdout.slice(start));
-}
-
-function applyWranglerMigrations(binding, locationFlags) {
-  runWrangler(["d1", "migrations", "apply", binding, ...locationFlags], { input: "y\n" });
 }
 
 export function chunkStatements(statements, size = 25, maxChars = Infinity) {
@@ -669,24 +708,6 @@ function runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, mi
     "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'",
   );
   const existingTables = new Set((tablesResult[0]?.results ?? []).map((r) => String(r.name)));
-
-  const hasD1Migrations = existingTables.has("d1_migrations");
-  const hasAppTables =
-    existingTables.has("_migrations") ||
-    existingTables.has("iaaa_sessions") ||
-    existingTables.has("unified_schedules");
-
-  if (hasD1Migrations || !hasAppTables) {
-    console.log(
-      hasD1Migrations
-        ? "[predeploy-d1-migrate] d1_migrations ledger present — applying pending Drizzle migrations via Wrangler."
-        : "[predeploy-d1-migrate] Fresh database detected — applying initial Drizzle migrations via Wrangler.",
-    );
-    applyWranglerMigrations(binding, locationFlags);
-    return;
-  }
-
-  console.log("[predeploy-d1-migrate] Pre-cutover D1 state detected; planning idempotent 3NF column & index reconciliation...");
   const colResult = execD1Json(
     binding,
     locationFlags,
@@ -700,6 +721,10 @@ function runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, mi
     existingColumnsByTable.get(tbl).add(col);
   }
 
+  const appliedD1Migrations = existingTables.has("d1_migrations")
+    ? (execD1Json(binding, locationFlags, "SELECT name FROM d1_migrations")[0]?.results ?? [])
+        .map((row) => String(row.name))
+    : [];
   let preCutoverVersion = 0;
   if (existingTables.has("_migrations")) {
     const verResult = execD1Json(binding, locationFlags, "SELECT MAX(version) AS max_ver FROM _migrations");
@@ -707,30 +732,34 @@ function runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, mi
     if (typeof rawVer === "number") preCutoverVersion = rawVer;
   }
 
-  const initialSchemaSql = readFileSync(path.join(migrationsDir, "0000_initial_schema.sql"), "utf8");
-  const seedsSql = migrationFiles.includes("0001_seeds.sql")
-    ? readFileSync(path.join(migrationsDir, "0001_seeds.sql"), "utf8")
-    : "";
-  const baselineFiles = migrationFiles.filter((f) => BASELINE_MIGRATION_FILES.has(f));
-  const statements = planPreCutoverReconciliation({
+  const { mode, statements } = planMigrationStatements({
     existingTables,
     existingColumnsByTable,
-    initialSchemaSql,
-    seedsSql,
     preCutoverVersion,
-    migrationFiles: baselineFiles,
+    appliedD1Migrations,
+    migrationsDir,
+    migrationFiles,
   });
-
+  if (statements.length === 0) {
+    console.log(`[predeploy-d1-migrate] Local D1 state=${mode}; schema is already up to date.`);
+    return;
+  }
   const chunks = chunkStatements(statements, config.cliChunkSize, config.cliMaxChunkChars);
-  console.log(`[predeploy-d1-migrate] Executing ${statements.length} reconciliation statements in ${chunks.length} chunk(s)...`);
+  console.log(`[predeploy-d1-migrate] Local D1 state=${mode}; executing ${statements.length} schema-aware statements in ${chunks.length} chunk(s)...`);
   for (let i = 0; i < chunks.length; i += 1) {
     const chunkSql = chunks[i].map((s) => `${s};`).join("\n");
     runWrangler(["d1", "execute", binding, ...locationFlags, "--yes", "--command", chunkSql]);
   }
 
-  console.log("[predeploy-d1-migrate] Verifying with `wrangler d1 migrations apply`...");
-  applyWranglerMigrations(binding, locationFlags);
-  console.log("[predeploy-d1-migrate] Pre-deployment D1 migration complete.");
+  const finalMarkers = new Set(
+    (execD1Json(binding, locationFlags, "SELECT name FROM d1_migrations")[0]?.results ?? [])
+      .map((row) => String(row.name)),
+  );
+  const missing = migrationFiles.filter((fileName) => !finalMarkers.has(fileName));
+  if (missing.length > 0) {
+    throw new Error(`Local d1_migrations missing expected entries: ${missing.join(", ")}`);
+  }
+  console.log(`[predeploy-d1-migrate] Verified ${finalMarkers.size} local D1 migration markers.`);
 }
 
 export async function runPredeployD1Migration(argv = process.argv.slice(2)) {

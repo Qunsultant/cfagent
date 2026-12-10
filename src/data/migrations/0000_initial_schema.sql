@@ -865,7 +865,6 @@ CREATE TABLE `mas_policy_verdicts` (
 --> statement-breakpoint
 CREATE INDEX `idx_mas_policy_verdicts_created` ON `mas_policy_verdicts` ("created_at" desc);--> statement-breakpoint
 CREATE TABLE `agent_price_catalogue` (
-	`id` text PRIMARY KEY NOT NULL,
 	`family` text NOT NULL,
 	`price_usd` real NOT NULL,
 	`updated_at_ms` integer NOT NULL,
@@ -876,10 +875,10 @@ CREATE TABLE `agent_price_catalogue` (
 	`segment` text DEFAULT 'default' NOT NULL,
 	`version` integer NOT NULL,
 	`effective_from_ms` integer NOT NULL,
-	`effective_to_ms` integer
+	`effective_to_ms` integer,
+	PRIMARY KEY(`product_id`, `segment`, `version`)
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `agent_price_catalogue_product_segment_version_idx` ON `agent_price_catalogue` (`product_id`,`segment`,`version`);--> statement-breakpoint
 CREATE TABLE `agent_product_bundles` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -1758,7 +1757,7 @@ CREATE TABLE `job_delivery_datasets` (
 	FOREIGN KEY (`job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`generate_job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`source_id`) REFERENCES `agent_data_providers`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`input_artifact_id`) REFERENCES `job_pipeline_artifacts`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`input_artifact_id`) REFERENCES `job_generated_datasets`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE INDEX `idx_job_delivery_datasets_job` ON `job_delivery_datasets` (`job_id`,"created_at" desc,"id" desc);--> statement-breakpoint
@@ -1809,24 +1808,21 @@ CREATE INDEX `idx_job_generated_datasets_job_id` ON `job_generated_datasets` (`j
 CREATE INDEX `idx_job_generated_datasets_analyze_job_id` ON `job_generated_datasets` (`analyze_job_id`);--> statement-breakpoint
 CREATE INDEX `idx_job_generated_datasets_source_id` ON `job_generated_datasets` (`source_id`);--> statement-breakpoint
 CREATE TABLE `job_pipeline_artifacts` (
-	`id` text PRIMARY KEY NOT NULL,
 	`run_id` text NOT NULL,
 	`artifact_key` text NOT NULL,
-	`value_json` text NOT NULL
+	`value_json` text NOT NULL,
+	PRIMARY KEY(`run_id`, `artifact_key`)
 );
 --> statement-breakpoint
-CREATE INDEX `idx_job_pipeline_artifacts_run` ON `job_pipeline_artifacts` (`run_id`,`artifact_key`);--> statement-breakpoint
 CREATE TABLE `job_pipeline_definition_versions` (
-	`id` text PRIMARY KEY NOT NULL,
 	`job_id` text NOT NULL,
 	`version` integer NOT NULL,
 	`definition_json` text NOT NULL,
 	`updated_at` text NOT NULL,
+	PRIMARY KEY(`job_id`, `version`),
 	FOREIGN KEY (`job_id`) REFERENCES `job_pipeline_definitions`(`job_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `ux_job_pipeline_definition_versions_job_version` ON `job_pipeline_definition_versions` (`job_id`,`version`);--> statement-breakpoint
-CREATE INDEX `idx_job_pipeline_definition_versions_job_id` ON `job_pipeline_definition_versions` (`job_id`);--> statement-breakpoint
 CREATE TABLE `job_pipeline_definitions` (
 	`job_id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -1836,7 +1832,8 @@ CREATE TABLE `job_pipeline_definitions` (
 );
 --> statement-breakpoint
 CREATE TABLE `job_pipeline_instances` (
-	`job_id` text PRIMARY KEY NOT NULL,
+	`job_id` text NOT NULL,
+	`run_key` text DEFAULT '' NOT NULL,
 	`state` text NOT NULL,
 	`desired_state` text NOT NULL,
 	`current_run_id` text,
@@ -1854,6 +1851,7 @@ CREATE TABLE `job_pipeline_instances` (
 	`stage_desired_json` text,
 	`last_error` text,
 	`updated_at` text NOT NULL,
+	PRIMARY KEY(`job_id`, `run_key`),
 	FOREIGN KEY (`run_schedule_id`) REFERENCES `unified_schedules`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`run_async_job_id`) REFERENCES `agent_async_jobs`(`job_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`job_id`,`run_definition_version`) REFERENCES `job_pipeline_definition_versions`(`job_id`,`version`) ON UPDATE no action ON DELETE no action
@@ -2162,8 +2160,10 @@ CREATE TABLE `mas_data_providers` (
 --> statement-breakpoint
 CREATE INDEX `idx_mas_data_providers_precedence` ON `mas_data_providers` (`precedence`);--> statement-breakpoint
 CREATE TABLE `mas_delivery_claims` (
-	`key` text PRIMARY KEY NOT NULL,
-	`claimed_at` text NOT NULL
+	`run_id` text NOT NULL,
+	`destination` text NOT NULL,
+	`claimed_at` text NOT NULL,
+	PRIMARY KEY(`run_id`, `destination`)
 );
 --> statement-breakpoint
 CREATE TABLE `mas_discovery_alerts` (

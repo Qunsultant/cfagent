@@ -204,7 +204,7 @@ describe("proposals family on D1 (#7143)", () => {
       "recordJson",
       "tenantId",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(externalTableSql("iaaa_grant_proposals")).toContain("iaaa_grant_proposals");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);

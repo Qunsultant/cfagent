@@ -195,7 +195,7 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it("seeds every family at the decided default (10) with INSERT OR IGNORE, plus the default settings row", () => {
@@ -406,7 +406,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(7);
   });
 });
 

@@ -3,12 +3,13 @@
  * first-wins suppression ledger workflow-resident delivery
  * claims through instead of the Orchestrator DO claims door.
  * Same table shape and semantics as the DO store
- * (mas_delivery_claims: key + claimed_at); the claim is one
- * INSERT OR IGNORE, so first-wins holds under concurrency.
+ * (mas_delivery_claims: run_id + destination + claimed_at,
+ * #6117); the claim is one INSERT OR IGNORE, so first-wins
+ * holds under concurrency.
  * A run executes in one residency, so the claim home follows
  * the run's residency without splitting one run's suppression.
  */
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masDeliveryClaims } from "./drizzleSchema";
@@ -39,29 +40,41 @@ export class D1DeliveryClaims {
   }
 
   /** First-wins claim: true when this call inserted the row. */
-  async claim(key: string, claimedAtIso: string): Promise<boolean> {
+  async claim(runId: string, destination: string, claimedAtIso: string): Promise<boolean> {
     await this.ensure();
     const result = await this.db
       .insert(masDeliveryClaims)
-      .values({ key, claimedAt: claimedAtIso })
+      .values({ runId, destination, claimedAt: claimedAtIso })
       .onConflictDoNothing()
       .run();
     return Number((result as { meta?: { changes?: number } })?.meta?.changes ?? 0) > 0;
   }
 
-  async has(key: string): Promise<boolean> {
+  async has(runId: string, destination: string): Promise<boolean> {
     await this.ensure();
     const rows = await this.db
-      .select({ key: masDeliveryClaims.key })
+      .select({ runId: masDeliveryClaims.runId })
       .from(masDeliveryClaims)
-      .where(eq(masDeliveryClaims.key, key))
+      .where(
+        and(
+          eq(masDeliveryClaims.runId, runId),
+          eq(masDeliveryClaims.destination, destination),
+        ),
+      )
       .limit(1);
     return rows.length > 0;
   }
 
-  async release(key: string): Promise<void> {
+  async release(runId: string, destination: string): Promise<void> {
     await this.ensure();
-    await this.db.delete(masDeliveryClaims).where(eq(masDeliveryClaims.key, key));
+    await this.db
+      .delete(masDeliveryClaims)
+      .where(
+        and(
+          eq(masDeliveryClaims.runId, runId),
+          eq(masDeliveryClaims.destination, destination),
+        ),
+      );
   }
 }
 

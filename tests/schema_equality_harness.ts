@@ -186,12 +186,21 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  table is D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. Merged sha recomputed from the merged fixture
  *  file (sha256 of the file bytes, CRLF-normalized). */
+/** #6117 (S3 key atomization) re-seeds it: the five encoded keys
+ *  become composite PKs (agent_price_catalogue, job_pipeline_artifacts,
+ *  job_pipeline_definition_versions, job_pipeline_instances,
+ *  mas_delivery_claims) across the D1/DO/remainder planes, and the two
+ *  indexes the new PKs subsume are dropped
+ *  (agent_price_catalogue_product_segment_version_idx,
+ *  idx_job_pipeline_artifacts_run). Re-seeded via computeCombinedUnion.
+ *  Merged sha recomputed from the merged fixture file (sha256 of the
+ *  file bytes, CRLF-normalized). */
 /** #7481 (migration 0005) re-seeds it: agent_schedule_loop_settings.
  *  The table is D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. Merged sha recomputed from the merged fixture
  *  file (sha256 of the file bytes, CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "ca82c22d0c2764fa6a23688228411da5fccd0b131197a4987a5ddfe8b1ff564a";
+  "7b11cdeb3e7b46c409b15d5b41a1e87474441caa3420522cfeabccd4c1803279";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

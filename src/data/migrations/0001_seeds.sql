@@ -6,7 +6,7 @@ INSERT OR IGNORE INTO agent_free_run_allowances (family, runs, updated_at_ms) VA
   ('options', 10, 0),
   ('strategy', 10, 0);
 --> statement-breakpoint
-INSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) SELECT job_id || ':' || version, job_id, version, definition_json, updated_at FROM job_pipeline_definitions;
+INSERT OR IGNORE INTO job_pipeline_definition_versions (job_id, version, definition_json, updated_at) SELECT job_id, version, definition_json, updated_at FROM job_pipeline_definitions;
 --> statement-breakpoint
 UPDATE agent_subscription_plans SET approval_status = 'approved' WHERE approval_status = 'proposed';
 --> statement-breakpoint

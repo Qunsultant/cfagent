@@ -46,7 +46,7 @@ class FakeSql {
     "parent_job_id", "job_kind", "channel",
   ];
   rows: Array<Record<string, unknown>> = [];
-  claims: Array<{ key: string; claimed_at: unknown }> = [];
+  claims: Array<{ run_id: string; destination: string; claimed_at: unknown }> = [];
 
   exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
@@ -54,16 +54,19 @@ class FakeSql {
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^CREATE TABLE IF NOT EXISTS mas_delivery_claims/i.test(q)) return wrap([]);
     if (/^SELECT/i.test(q) && /FROM mas_delivery_claims/i.test(q)) {
-      const found = this.claims.find((c) => c.key === args[0]);
-      return wrap(found ? [{ key: found.key }] : []);
+      const found = this.claims.find((c) => c.run_id === args[0] && c.destination === args[1]);
+      return wrap(found ? [{ run_id: found.run_id }] : []);
     }
     if (/^INSERT OR IGNORE INTO mas_delivery_claims/i.test(q)) {
-      const key = args[0] as string;
-      if (!this.claims.some((c) => c.key === key)) this.claims.push({ key, claimed_at: args[1] });
+      const runId = args[0] as string;
+      const destination = args[1] as string;
+      if (!this.claims.some((c) => c.run_id === runId && c.destination === destination)) {
+        this.claims.push({ run_id: runId, destination, claimed_at: args[2] });
+      }
       return wrap([]);
     }
     if (/^DELETE FROM mas_delivery_claims/i.test(q)) {
-      this.claims = this.claims.filter((c) => c.key !== args[0]);
+      this.claims = this.claims.filter((c) => !(c.run_id === args[0] && c.destination === args[1]));
       return wrap([]);
     }
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);

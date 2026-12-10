@@ -164,15 +164,16 @@ export function assertApproverId(approverId: unknown): string {
 // the segment rules are the single definitions in productPorts.
 import {
   assertSegment,
-  catalogueVersionId,
   DEFAULT_SEGMENT,
   perRunProductId,
   resolveEffectiveVersion,
 } from "./productPorts";
 
 export interface PriceEntry {
-  /** Version id, e.g. `cat-stock-default-v1` (migration 0058). */
-  id: string;
+  /** Issue #6117 (S3 key atomization) — a catalogue version is
+   * identified by its composite key (productId, segment,
+   * version); the encoded `cat-<family>-<segment>-v<version>`
+   * id is gone, so there is no single `id` field. */
   family: CataloguePriceFamily;
   priceUSD: number;
   updatedAtMs: number;
@@ -201,6 +202,20 @@ export interface PriceEntry {
   effectiveFromMs: number;
   /** Issue #3289 — the instant this version stops being chargeable (epoch ms); null = open-ended. */
   effectiveToMs: number | null;
+}
+
+/**
+ * Issue #6117 (S3 key atomization) — a catalogue version's display id,
+ * derived at read time from the composite key (productId, segment,
+ * version). Computed, never stored: the `cat-<family>-<segment>-v<version>`
+ * encoded id is gone, and no caller addresses a version by a single stored
+ * id. The value is opaque audit/attribution text (payment records, offer
+ * responses); nothing parses it or looks a version up by it.
+ */
+export function priceVersionId(
+  entry: Pick<PriceEntry, "productId" | "segment" | "version">,
+): string {
+  return `${entry.productId}:${entry.segment}:${entry.version}`;
 }
 
 /**
