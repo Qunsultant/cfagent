@@ -1,8 +1,7 @@
 /**
- * @deprecated Issue #7402 (S3) — retired. The strategy-profile port
- * moved to its SupraRes capability home
- * (src/supra/suprares/ports/strategyProfilePorts.ts); that port is
- * the successor — import from the `@supra/res` barrel instead. This
+ * @deprecated Issue #7402 (S3) — retired. Superseded by
+ * src/supra/suprares/ports/strategyProfilePorts.ts (the SupraRes
+ * capability home); import from the `@supra/res` barrel instead. This
  * file is frozen: no new features, no new consumers (gitops §22).
  * Deletion needs zero consumers plus an owner decision plus a gate
  * amendment, and is never part of a program slice. Recorded in
