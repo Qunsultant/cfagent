@@ -25,7 +25,11 @@ describe("IV history is declared per broker (#3292)", () => {
   it("the panel still refuses by name before issuing a request for a broker without the capability", () => {
     const source = readFileSync("src/client/IvHistoryPanel.tsx", "utf8");
     const guard = source.indexOf("ivHistoryRefusal()");
-    const fetchAt = source.indexOf('fetch("/api/etrade/options/iv-history"');
+    // #7402 S3: the request goes through the one routing rule
+    // (ivHistoryEndpoint()) — the selected broker's own route for
+    // E*TRADE tenants, the neutral route otherwise — so the pin follows
+    // the selector, not the legacy literal.
+    const fetchAt = source.indexOf("fetch(ivHistoryEndpoint()");
     expect(guard).toBeGreaterThan(-1);
     expect(fetchAt).toBeGreaterThan(-1);
     expect(guard).toBeLessThan(fetchAt);

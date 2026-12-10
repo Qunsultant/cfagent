@@ -16,11 +16,11 @@
  *    400 `{ error: "..." }` whose message is surfaced verbatim.
  *
  * Slice 5 adds the scan-history client for the #27 read API:
- *  - GET /api/etrade/options/scans?limit=&offset= returns
+ *  - GET /api/broker/options/scans?limit=&offset= returns
  *    `{ count, scans }` (ScanRunSummary rows, newest first);
- *  - GET /api/etrade/options/scans/:id returns the StoredScanRun
+ *  - GET /api/broker/options/scans/:id returns the StoredScanRun
  *    directly (summary fields + the full stored result);
- *  - GET /api/etrade/options/scans/diff?from=&to= returns
+ *  - GET /api/broker/options/scans/diff?from=&to= returns
  *    `{ from: { id, generatedAt }, to: { id, generatedAt }, diff }`.
  *    The diff route is declared before the by-id route server-side
  *    precisely so "diff" is never read as a run id. Failures are
@@ -34,6 +34,14 @@
  *    profileRef, so history rows label the profile without a fetch
  *    per row.
  *
+ * Issue #7402 (S3): the scan-history routes go through the one broker
+ * routing rule (`scansEndpoint` / `scanRunEndpoint` /
+ * `scanDiffEndpoint`) — the selector decides the path from the tenant's
+ * selected broker. The saved
+ * strategy profiles stay on their legacy path in this slice: their
+ * store is DO SQLite only, with no D1 home yet, so no neutral route
+ * exists to point at.
+ *
  * Type-only imports from the server modules keep the shapes
  * single-sourced (the portfolioRiskApi pattern). All HTTP goes through
  * apiFetch, which transparently polls the worker's 202 async-job stub
@@ -42,8 +50,9 @@
 
 /**
  * Issue #3295: a coded refusal for a scanner surface with no neutral backend
- * yet. Thrown BEFORE any request, so another broker never reaches
- * `/api/etrade/options/*` and never sees E*TRADE profiles or scan history.
+ * yet. Thrown BEFORE any request, so a broker without the capability never
+ * reaches the legacy profiles path and never sees another broker's
+ * scan history.
  */
 export class ScannerUnavailableError extends Error {
   readonly code = "provider_unsupported";
@@ -56,6 +65,7 @@ export class ScannerUnavailableError extends Error {
 }
 
 import { apiFetch } from "./apiFetch";
+import { scanDiffEndpoint, scanRunEndpoint, scansEndpoint } from "./brokerEndpoints";
 import type {
   OpportunityScanResult,
   ScanMode,
@@ -231,7 +241,12 @@ export async function deleteProfile(
 
 // Scan history (issue #27 read API) --------------------------------------
 
-const SCANS_PATH = "/api/etrade/options/scans";
+/** Issue #7402 (S3): the scan-history route comes from the selector, never
+ *  a hardcoded path — the selector decides the route from the tenant's
+ *  selected broker. */
+function scansPath(): string {
+  return scansEndpoint();
+}
 
 /** A stored scan run ready for display: the summary fields plus the
  *  full result, coerced through the same shape guard as a live scan
@@ -254,7 +269,7 @@ export async function listScanRuns(
   limit?: number,
 ): Promise<ScanRunSummary[]> {
   const query = limit !== undefined ? `?limit=${encodeURIComponent(String(limit))}` : "";
-  const resp = await apiFetch(`${SCANS_PATH}${query}`, { headers: headers(activeEnv, userLogin) });
+  const resp = await apiFetch(`${scansPath()}${query}`, { headers: headers(activeEnv, userLogin) });
   const data = (await resp.json().catch(() => ({}))) as { scans?: unknown; error?: string };
   if (!resp.ok) throw new Error(data.error || `Failed to list scan runs (${resp.status})`);
   return asArray<ScanRunSummary>(data.scans);
@@ -267,7 +282,7 @@ export async function getScanRun(
   userLogin: string | undefined,
   id: string,
 ): Promise<ScanRunDetail> {
-  const resp = await apiFetch(`${SCANS_PATH}/${encodeURIComponent(id)}`, {
+  const resp = await apiFetch(scanRunEndpoint(id), {
     headers: headers(activeEnv, userLogin),
   });
   const data = (await resp.json().catch(() => ({}))) as StoredScanRun & { error?: string };
@@ -288,8 +303,7 @@ export async function getScanRunDiff(
   fromId: string,
   toId: string,
 ): Promise<ScanRunDiffResult> {
-  const params = new URLSearchParams({ from: fromId, to: toId });
-  const resp = await apiFetch(`${SCANS_PATH}/diff?${params.toString()}`, {
+  const resp = await apiFetch(scanDiffEndpoint(fromId, toId), {
     headers: headers(activeEnv, userLogin),
   });
   const data = (await resp.json().catch(() => ({}))) as Partial<ScanRunDiffResult> & { error?: string };
