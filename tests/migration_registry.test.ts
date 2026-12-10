@@ -115,7 +115,9 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // running (its seeds are skipped), but 0002 runs.
     // Issue #7320 slice 2 — version 4 (0003 tick history) runs too;
     // its DDL creates schedule_tick_history.
-    expect(preFirst).toEqual([1, 2, 3, 4]);
+    // Issue #7146 — version 5 (0004 spine parents) runs too;
+    // its INSERTs seed the default parents.
+    expect(preFirst).toEqual([1, 2, 3, 4, 5]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

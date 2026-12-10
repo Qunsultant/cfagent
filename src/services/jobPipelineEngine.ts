@@ -1651,7 +1651,22 @@ export class JobPipelineControl {
       workflowId: runId,
       ...(error !== undefined ? { error } : {}),
     });
-    await this.deps.runRecorder.recordRun(record);
+    // Issue #7146 (one fix) — the terminal record is best-effort by
+    // contract, the same rule the stage rows (#6028) and the settle
+    // observer (#3530 slice B) follow: a store failure never fails,
+    // retries or duplicates the settled unit; it is logged, never
+    // swallowed. Before this fix an FK-constrained write (an
+    // async.<capability> job id carries no definition row — #6554 F1
+    // deliberately defines none) threw here and errored the unit.
+    try {
+      await this.deps.runRecorder.recordRun(record);
+    } catch (error) {
+      structuredLog.warn("jobPipeline.run_record_write_failed", {
+        jobId,
+        runId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     const observer = this.deps.runSettledObserver;
     if (observer) {
       try {
@@ -3921,7 +3936,23 @@ export class JobPipelineControl {
       ...(descriptor !== undefined ? { descriptor } : {}),
       ...(artifactRefs !== undefined ? { artifactRefs } : {}),
     });
-    await this.deps.runRecorder.recordRun(record);
+    // Issue #7146 (one fix) — the terminal record is best-effort by
+    // contract, the same rule the stage rows (#6028) and the settle
+    // observer (#3530 slice B) follow: a store failure never fails,
+    // retries or duplicates the settled run; it is logged, never
+    // swallowed. Before this fix an FK-constrained write (a ledger
+    // row naming a spine parent that does not exist) threw here,
+    // the catch re-entered recordTerminal, and the second throw
+    // errored the workflow — the Dec 5 live-verification failure.
+    try {
+      await this.deps.runRecorder.recordRun(record);
+    } catch (error) {
+      structuredLog.warn("jobPipeline.run_record_write_failed", {
+        jobId: instance.jobId,
+        runId: instance.currentRunId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     // Issue #6028 — the stage rows ride the engine's one terminal-
     // recording point, so every trigger class (manual, scheduled,
     // resume, retry, cancel) is covered by construction.

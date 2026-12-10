@@ -154,6 +154,17 @@ export interface CanonicalReportRow {
    */
   userLogin: string | null;
   /**
+   * Issue #7146 (one fix) — the owning login's IAAA internal id,
+   * resolved by the writer through the alias lookup (never
+   * invented: a login with no alias leaves this absent). The D1
+   * adapter upserts the users row for (tenantId, userLogin) with
+   * this id before the report insert, because agent_reports'
+   * fk_agent_reports_user requires the parent row. Absent on rows
+   * read back from D1 (it is not a column) and on refresh writes
+   * that re-write an existing row (whose parent already exists).
+   */
+  ownerInternalUserId?: string | null;
+  /**
    * Issue #4116 (migration 0060) — the R2 pointer for pointer
    * rows (the DO row's body_r2_key). Null when the body is
    * inline. The D1-only read resolves it from R2, read-only.

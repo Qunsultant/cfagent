@@ -29,6 +29,13 @@
       "when": 1796742458942,
       "tag": "0003_schedule_tick_history",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796858180410,
+      "tag": "0004_spine_default_parents",
+      "breakpoints": true
     }
   ]
 }
