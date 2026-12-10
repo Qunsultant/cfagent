@@ -7,7 +7,7 @@
  * executor) so no broker is involved; the hook planning function under
  * test is the REAL one.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../src/services/feedSnapshotJob", async (importOriginal) => {

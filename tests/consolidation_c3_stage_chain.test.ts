@@ -33,7 +33,7 @@
  * Feed and store as independently schedulable stage jobs are the C4
  * remainder of #1236 (recorded on #1277) and are NOT pinned here.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import {
   buildSchedulePayload,

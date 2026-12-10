@@ -25,7 +25,8 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database, asyncJobTestDb } from "./mock-sql";
+import { MockD1Database } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import type { AsyncJobSubmission } from "../src/types";
 
 function makeSql(db: DatabaseSync) {

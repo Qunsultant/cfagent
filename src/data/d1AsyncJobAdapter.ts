@@ -11,6 +11,7 @@ import {
   type AsyncJobReadPort, type AsyncJobRunningRow, type AsyncJobStoredRow,
   type AsyncJobWorkflowRow, type InsertQueuedJobInput, type InsertTerminalJobInput,
 } from "./asyncJobPorts";
+import { externalIndexSql, externalTableSql, findLegacyAlterSql } from "./externalDdl";
 
 /** Additive columns probed+added on legacy tables (#1123/#1277/#2567/#3810/#3811/#4417/#4623/#6167; D1 migration 0007 owns them in production). */
 const ADDITIVE_COLUMNS = ["tenant_id", "parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id", "stuck_alerted_at", "trigger", "attempts_json", "triggered_by", "schedule_id", "last_activity_at", "error_code", "host_version"] as const;
@@ -34,7 +35,7 @@ export class D1AsyncJobStore implements AsyncJobQueuePort, AsyncJobReadPort, Asy
     return r.results ?? [];
   }
   async ensureSchema(): Promise<void> {
-    await this.run("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL, display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL, result_json TEXT, response_status INTEGER, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT, tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT, stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT, triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT)");
+    await this.run(externalTableSql("mas_async_jobs"));
     // Probed upgrade: a legacy table keeps its base columns under
     // CREATE IF NOT EXISTS, so add each missing additive column.
     const cols = await this.all<{ name?: unknown }>("PRAGMA table_info(mas_async_jobs)");
@@ -42,13 +43,13 @@ export class D1AsyncJobStore implements AsyncJobQueuePort, AsyncJobReadPort, Asy
     for (const col of ADDITIVE_COLUMNS) {
       if (names.has(col)) continue;
       try {
-        await this.run(`ALTER TABLE mas_async_jobs ADD COLUMN ${col} TEXT`);
+        await this.run(findLegacyAlterSql("mas_async_jobs", col));
       } catch {
         // Best-effort additive ensure: migration 0007 owns the
         // production schema; a duplicate-column race is a no-op.
       }
     }
-    await this.run("CREATE INDEX IF NOT EXISTS idx_mas_async_jobs_session_created ON mas_async_jobs (session_id, created_at DESC)");
+    await this.run(externalIndexSql("idx_mas_async_jobs_session_created"));
     await this.ensureGateIndexes();
   }
   private async ready(): Promise<void> {
@@ -60,7 +61,7 @@ export class D1AsyncJobStore implements AsyncJobQueuePort, AsyncJobReadPort, Asy
     await pending;
   }
   async ensureGateIndexes(): Promise<void> {
-    await this.run("CREATE INDEX IF NOT EXISTS idx_mas_async_jobs_status_created ON mas_async_jobs (status, created_at)");
+    await this.run(externalIndexSql("idx_mas_async_jobs_status_created"));
   }
   async pruneTerminalBefore(sessionId: string, cutoffIso: string): Promise<void> {
     await this.ready();

@@ -10,7 +10,7 @@
  * and the audit spy are the same in every consumer.
  */
 import { vi } from "vitest";
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import type { AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 export const LEGACY_ASYNC_COLUMNS = [

@@ -40,16 +40,16 @@
  * controlled ages. The test DDL carries host_version (the
  * production ensureSchema adds it via remainder-alter).
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-sql";
 
 import {
-  createAsyncJobPorts,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts as createPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#4002). */
 function makeSql(db: DatabaseSync) {
@@ -91,7 +91,7 @@ function makeHarness(): Harness {
   const audits: Harness["audits"] = [];
   const ctx = {
     // The host version at REAP time (what CF_VERSION_METADATA reports now).
-    env: { CF_VERSION_METADATA: { id: "v-1" }, AGENT_DB: new MockD1Database(sql as never) },
+    env: { CF_VERSION_METADATA: { id: "v-1" }, AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);

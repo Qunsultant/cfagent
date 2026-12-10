@@ -179,7 +179,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     const mock = new MockD1Database({ empty: true });
     const db = createD1UnifiedScheduleDb(mock as never);
     expect(await migrateD1Database(db as unknown as MigrationDb)).toEqual([
-      1, 2, 3, 4, 5, 6, 7,
+      1, 2, 3, 4, 5, 6, 7, 8,
     ]);
     const adapter = new D1UnifiedScheduleAdapter(db);
     const record = await adapter.get("36T9yF2WQ");

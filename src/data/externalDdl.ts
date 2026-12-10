@@ -444,6 +444,18 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
         kind: "schema",
         form: "literal",
       });
+    } else if (info.kind === "alter_table" && info.targetTable) {
+      const col = stmt.match(/ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
+      if (col) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_add_column_${col}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
     } else if (info.kind === "create_index" && info.name && info.targetTable) {
       const action = info.unique ? "create_unique_index" : "create_index";
       entries.push({

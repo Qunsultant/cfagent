@@ -39,7 +39,8 @@ import {
   hasActiveChain,
 } from "../src/services/asyncJobGate";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database as MockD1OverSql, asyncJobTestDb } from "./mock-sql";
+import { MockD1Database as MockD1OverSql } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { chainRowsFromSql } from "../src/services/shardJobs";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
 import { createChainLegExecutor } from "../src/agentic/chainExecutor";
@@ -184,7 +185,7 @@ async function seedJob(
 ): Promise<void> {
   // Seeds write graph columns, so the graph migration must have
   // run — exactly as production ensureTables runs it on every call.
-  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
+  await createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, result_json, created_at, updated_at, started_at, stage, chain_id) VALUES (?, ?, ?, 'seeded', ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(

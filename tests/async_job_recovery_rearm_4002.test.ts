@@ -34,7 +34,8 @@
  * controlled ages.
  */
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { asyncJobTestDb, MockD1Database } from "./mock-sql";
+import { MockD1Database } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 

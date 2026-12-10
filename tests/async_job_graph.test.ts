@@ -12,7 +12,8 @@
  * a query fails the test like it would fail in production.
  */
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { asyncJobTestDb, MockD1Database } from "./mock-sql";
+import { MockD1Database } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
