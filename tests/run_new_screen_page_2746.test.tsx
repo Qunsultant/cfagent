@@ -114,7 +114,7 @@ describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => 
     expect(newScreenPanel).not.toBeNull();
     const form = newScreenPanel?.querySelector("form");
     expect(form).not.toBeNull();
-    expect(newScreenPanel?.textContent).toContain("Build a stock screen");
+    expect(newScreenPanel?.textContent).toContain("Run a new screen");
   });
 
   it("renders stocks panel with launch card pointing to new-screen when initialTab is stocks", async () => {

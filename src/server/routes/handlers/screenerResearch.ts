@@ -44,7 +44,7 @@ import {
   NIGHTLY_RESEARCH_RECORD_ID,
 } from "../../../services/researchScheduleGuard";
 import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
-import { getScreenerConfig } from "../../../trading/screenerConfig";
+import { getScreenerConfig } from "../../../trading";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
