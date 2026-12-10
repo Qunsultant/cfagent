@@ -27,7 +27,6 @@
  */
 
 import type { SqlStorage } from "../orm";
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 
 /**
  * Non-terminal job payloads, read by the already-running gate.
@@ -51,7 +50,7 @@ export { ACTIVE_JOB_PAYLOADS_SQL } from "../data/asyncJobPorts";
  * as a delegation shim for the existing call sites and pins.
  */
 export function ensureAsyncJobGateIndexes(sql: SqlStorage): void {
-  createAsyncJobPorts(sql as never).queue.ensureGateIndexes();
+  void sql; // #7505 D1 migration owns index.
 }
 
 /**

@@ -28,15 +28,15 @@ export class InMemoryAsyncJobStore
 {
   private rows = new Map<string, AsyncJobStoredRow>();
 
-  ensureSchema(): void {
+  async ensureSchema(): Promise<void> {
     // In-memory: nothing to ensure.
   }
 
-  ensureGateIndexes(): void {
+  async ensureGateIndexes(): Promise<void> {
     // In-memory: nothing to ensure.
   }
 
-  pruneTerminalBefore(sessionId: string, cutoffIso: string): void {
+  async pruneTerminalBefore(sessionId: string, cutoffIso: string): Promise<void> {
     for (const [id, row] of this.rows) {
       if (
         row.session_id === sessionId &&
@@ -48,7 +48,7 @@ export class InMemoryAsyncJobStore
     }
   }
 
-  pruneTerminalToCap(sessionId: string, keep: number): void {
+  async pruneTerminalToCap(sessionId: string, keep: number): Promise<void> {
     const cap = Math.max(0, Math.floor(keep));
     const terminal = [...this.rows.values()]
       .filter(
@@ -62,7 +62,7 @@ export class InMemoryAsyncJobStore
     }
   }
 
-  insertQueued(input: InsertQueuedJobInput): void {
+  async insertQueued(input: InsertQueuedJobInput): Promise<void> {
     if (this.rows.has(input.jobId)) {
       throw new Error(`UNIQUE constraint failed: mas_async_jobs.job_id`);
     }
@@ -97,7 +97,7 @@ export class InMemoryAsyncJobStore
     });
   }
 
-  failQueued(jobId: string, error: string, nowIso: string, errorCode?: string | null): number {
+  async failQueued(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number> {
     const row = this.rows.get(jobId);
     if (!row || row.status !== "queued") return 0;
     row.status = "failed";
@@ -109,7 +109,7 @@ export class InMemoryAsyncJobStore
     return 1;
   }
 
-  insertTerminal(input: InsertTerminalJobInput): void {
+  async insertTerminal(input: InsertTerminalJobInput): Promise<void> {
     if (this.rows.has(input.jobId)) {
       throw new Error(`UNIQUE constraint failed: mas_async_jobs.job_id`);
     }
@@ -144,7 +144,7 @@ export class InMemoryAsyncJobStore
     });
   }
 
-  claim(jobId: string, sessionId: string, nowIso: string, hostVersion?: string | null): boolean {
+  async claim(jobId: string, sessionId: string, nowIso: string, hostVersion?: string | null): Promise<boolean> {
     const row = this.rows.get(jobId);
     if (!row || row.session_id !== sessionId || row.status !== "queued") return false;
     row.status = "running";
@@ -157,7 +157,7 @@ export class InMemoryAsyncJobStore
     return true;
   }
 
-  complete(jobId: string, resultJson: string, responseStatus: number | null, nowIso: string): number {
+  async complete(jobId: string, resultJson: string, responseStatus: number | null, nowIso: string): Promise<number> {
     const row = this.rows.get(jobId);
     if (!row || row.status !== "running") return 0;
     row.status = "completed";
@@ -169,7 +169,7 @@ export class InMemoryAsyncJobStore
     return 1;
   }
 
-  failRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): number {
+  async failRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number> {
     const row = this.rows.get(jobId);
     if (!row || row.status !== "running") return 0;
     row.status = "failed";
@@ -181,7 +181,7 @@ export class InMemoryAsyncJobStore
     return 1;
   }
 
-  reapStaleRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): number {
+  async reapStaleRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number> {
     // Issue #4418: preserve the pre-reap last activity (the evidence), while
     // failRunning records the reap instant on updated_at/completed_at.
     const row = this.rows.get(jobId);
@@ -192,7 +192,7 @@ export class InMemoryAsyncJobStore
     return written;
   }
 
-  appendAttempt(jobId: string, attempt: { attempt: number; error: string; at: string }): void {
+  async appendAttempt(jobId: string, attempt: { attempt: number; error: string; at: string }): Promise<void> {
     const row = this.rows.get(jobId) as (Record<string, unknown> & { attempts_json?: string | null }) | undefined;
     if (!row) return;
     let list: unknown[] = [];
@@ -206,27 +206,27 @@ export class InMemoryAsyncJobStore
     row.attempts_json = JSON.stringify(list);
   }
 
-  markStuckAlerted(jobId: string, nowIso: string): number {
+  async markStuckAlerted(jobId: string, nowIso: string): Promise<number> {
     const row = this.rows.get(jobId);
     if (!row || row.status !== "running" || row.stuck_alerted_at !== null) return 0;
     row.stuck_alerted_at = nowIso;
     return 1;
   }
 
-  heartbeat(jobId: string, nowIso: string): number {
+  async heartbeat(jobId: string, nowIso: string): Promise<number> {
     const row = this.rows.get(jobId);
     if (!row || row.status !== "running") return 0;
     row.last_activity_at = nowIso;
     return 1;
   }
 
-  getRow(jobId: string, sessionId: string): AsyncJobStoredRow | undefined {
+  async getRow(jobId: string, sessionId: string): Promise<AsyncJobStoredRow | undefined> {
     const row = this.rows.get(jobId);
     if (!row || row.session_id !== sessionId) return undefined;
     return clone(row);
   }
 
-  listRows(sessionId: string, limit: number): AsyncJobListRow[] {
+  async listRows(sessionId: string, limit: number): Promise<AsyncJobListRow[]> {
     return [...this.rows.values()]
       .filter((r) => r.session_id === sessionId)
       .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
@@ -237,7 +237,7 @@ export class InMemoryAsyncJobStore
       });
   }
 
-  listQueued(sessionId: string): Array<{ job_id: string; not_before: string | null }> {
+  async listQueued(sessionId: string): Promise<Array<{ job_id: string; not_before: string | null }>> {
     return [...this.rows.values()]
       .filter((r) => r.session_id === sessionId && r.status === "queued")
       .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0))
@@ -245,13 +245,13 @@ export class InMemoryAsyncJobStore
       .map((r) => ({ job_id: r.job_id, not_before: r.not_before }));
   }
 
-  getExecutionState(jobId: string, sessionId: string): { status: string; not_before: string | null } | undefined {
+  async getExecutionState(jobId: string, sessionId: string): Promise<{ status: string; not_before: string | null } | undefined> {
     const row = this.rows.get(jobId);
     if (!row || row.session_id !== sessionId) return undefined;
     return { status: row.status, not_before: row.not_before };
   }
 
-  getClaimed(jobId: string, sessionId: string): { capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null } | undefined {
+  async getClaimed(jobId: string, sessionId: string): Promise<{ capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null } | undefined> {
     const row = this.rows.get(jobId);
     if (!row || row.session_id !== sessionId) return undefined;
     return {
@@ -263,7 +263,7 @@ export class InMemoryAsyncJobStore
     };
   }
 
-  getRetrySource(jobId: string, sessionId: string) {
+  async getRetrySource(jobId: string, sessionId: string) {
     const row = this.rows.get(jobId);
     if (!row || row.session_id !== sessionId) return undefined;
     return {
@@ -280,12 +280,12 @@ export class InMemoryAsyncJobStore
     };
   }
 
-  listSessionPayloads(sessionId: string): Array<{
+  async listSessionPayloads(sessionId: string): Promise<Array<{
     job_id: string;
     status: string;
     payload_json: string;
     capability: string;
-  }> {
+  }>> {
     return [...this.rows.values()]
       .filter((r) => r.session_id === sessionId)
       .map((r) => ({
@@ -297,7 +297,7 @@ export class InMemoryAsyncJobStore
   }
 
   /** Issue #4423 — the recorded attempt count per chain row. */
-  chainAttemptCounts(chainId: string, sessionId: string): Map<string, number> {
+  async chainAttemptCounts(chainId: string, sessionId: string): Promise<Map<string, number>> {
     const counts = new Map<string, number>();
     for (const row of this.rows.values()) {
       if (row.chain_id !== chainId || row.session_id !== sessionId) continue;
@@ -316,7 +316,7 @@ export class InMemoryAsyncJobStore
     return counts;
   }
 
-  chainRows(chainId: string, sessionId: string): AsyncJobChainRow[] {
+  async chainRows(chainId: string, sessionId: string): Promise<AsyncJobChainRow[]> {
     return [...this.rows.values()]
       .filter((r) => r.chain_id === chainId && r.session_id === sessionId)
       .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0))
@@ -333,7 +333,7 @@ export class InMemoryAsyncJobStore
       }));
   }
 
-  workflowRunRows(sessionId: string, limit: number): AsyncJobWorkflowRow[] {
+  async workflowRunRows(sessionId: string, limit: number): Promise<AsyncJobWorkflowRow[]> {
     return [...this.rows.values()]
       .filter((r) => r.session_id === sessionId)
       .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
@@ -341,7 +341,7 @@ export class InMemoryAsyncJobStore
       .map((r) => clone(r));
   }
 
-  listRunning(sessionId: string, limit: number): AsyncJobRunningRow[] {
+  async listRunning(sessionId: string, limit: number): Promise<AsyncJobRunningRow[]> {
     return [...this.rows.values()]
       .filter((r) => r.session_id === sessionId && r.status === "running")
       .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0))
@@ -360,13 +360,13 @@ export class InMemoryAsyncJobStore
       }));
   }
 
-  activeJobPayloads(): Array<{ payload_json: string }> {
+  async activeJobPayloads(): Promise<Array<{ payload_json: string }>> {
     return [...this.rows.values()]
       .filter((r) => r.status === "queued" || r.status === "running")
       .map((r) => ({ payload_json: r.payload_json as string }));
   }
 
-  countByStatus(sessionId: string): Array<{ status: string; n: number }> {
+  async countByStatus(sessionId: string): Promise<Array<{ status: string; n: number }>> {
     const counts = new Map<string, number>();
     for (const row of this.rows.values()) {
       if (row.session_id !== sessionId) continue;
@@ -375,7 +375,7 @@ export class InMemoryAsyncJobStore
     return [...counts.entries()].map(([status, n]) => ({ status, n }));
   }
 
-  deleteByStatuses(sessionId: string, statuses: string[]): void {
+  async deleteByStatuses(sessionId: string, statuses: string[]): Promise<void> {
     for (const [id, row] of this.rows) {
       if (row.session_id === sessionId && statuses.includes(row.status)) {
         this.rows.delete(id);
@@ -383,7 +383,7 @@ export class InMemoryAsyncJobStore
     }
   }
 
-  deleteAllNonRunning(sessionId: string): void {
+  async deleteAllNonRunning(sessionId: string): Promise<void> {
     for (const [id, row] of this.rows) {
       if (row.session_id === sessionId && row.status !== "running") {
         this.rows.delete(id);

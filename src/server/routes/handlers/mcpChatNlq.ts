@@ -100,8 +100,8 @@ export interface McpChatNlqRouteDeps {
   submitAsyncJob(
     job: AsyncJobSubmission
   ): Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
-  getAsyncJob(jobId: string): AsyncJobRecord | undefined;
-  listAsyncJobs(): AsyncJobRecord[];
+  getAsyncJob(jobId: string): Promise<AsyncJobRecord | undefined>;
+  listAsyncJobs(): Promise<AsyncJobRecord[]>;
   extractMessageText(message: unknown): string;
   /** Issue #686: the Think session's async message read. */
   getMessages(): Promise<any[]>;
