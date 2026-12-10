@@ -394,8 +394,6 @@ import { projectRunLegs } from "../data/createShardJobPorts";
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { resolveAgentConfig } from "../services/agentConfigResolver";
-import { AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY } from "../services/agentScheduleLoopSettings";
 import {
   runResearchAndPublish as runResearchAndPublishModule,
   type ResearchPublishDeps,
