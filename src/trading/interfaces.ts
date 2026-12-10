@@ -19,7 +19,10 @@ import type {
   BrokerAccount,
   BrokerActivity,
   BrokerAlert,
+  BrokerAlertDetails,
+  BrokerTransactionDetails,
   BrokerWatchlist,
+  BrokerWatchlistItem,
   BrokerRemoteOrder,
   BrokerStatus,
   BrokerOptionChain,
@@ -251,6 +254,25 @@ export interface ITradingPlatform {
    * "no alerts".
    */
   getAlerts?(): Promise<BrokerAlert[]>;
+  /**
+   * Issue #7402 (S2): account detail + write equivalents. Optional for the
+   * same reason as every other capability: a broker without the operation
+   * omits it and the neutral route refuses by name (catalog gate first,
+   * then the not-implemented 501), instead of serving an empty detail or
+   * a write that did nothing.
+   *
+   * Detail reads return null for a genuine not-found; an upstream failure
+   * throws, so the route can tell the two apart. The save is addressed by
+   * the list's name and creates or merges (the legacy save-screen
+   * semantic): a broker whose API cannot merge defines its honest
+   * behavior in its own implementation.
+   */
+  getAlertDetails?(id: string | number): Promise<BrokerAlertDetails | null>;
+  deleteAlert?(id: string | number): Promise<{ success: boolean; message?: string }>;
+  getTransactionDetails?(id: string): Promise<BrokerTransactionDetails | null>;
+  createWatchlist?(params: { name: string; symbols: string[] }): Promise<BrokerWatchlist>;
+  saveWatchlist?(params: { name: string; symbols: string[]; items?: BrokerWatchlistItem[] }): Promise<BrokerWatchlist>;
+  deleteWatchlist?(id: string | number): Promise<{ success: boolean }>;
   /** Issue #4672 (matrix gap 18): exercise an open long option contract. */
   exerciseOption?(symbolOrContractId: string): Promise<BrokerExerciseOptionResult>;
 }

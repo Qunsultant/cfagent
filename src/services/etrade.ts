@@ -1037,7 +1037,11 @@ export class ETradeService {
   }
 
   /**
-   * Create a new watchlist across E*TRADE API and local SQLite
+   * Create a new watchlist across the remote API and local SQLite.
+   *
+   * Issue #7402 (S2): one implementation — the platform owns the
+   * create (remote attempt + durable persist) and this method adapts
+   * its row onto the service's historical return shape.
    */
   async createWatchlist(params: { name: string; symbols: string[] }): Promise<{
     success: boolean;
@@ -1046,37 +1050,24 @@ export class ETradeService {
     symbols: string[];
     source: "etrade_api" | "local_durable_sqlite";
   }> {
-    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
-    const cleanName = params.name.trim();
-
-    // 1. Try remote E*TRADE API
-    const remoteRes = await this.client.createWatchlist({ name: cleanName, symbols: cleanSymbols });
-
-    const source = remoteRes.success ? ("etrade_api" as const) : ("local_durable_sqlite" as const);
-    const watchlistId = remoteRes.success && remoteRes.watchlistId ? remoteRes.watchlistId : `wl_${crypto.randomUUID().slice(0, 10)}`;
-
-    // 2. Persist in durable SQLite
-    if (this.orm) {
-      this.orm.saveWatchlist({
-        id: String(watchlistId),
-        name: cleanName,
-        userLogin: this.userLogin,
-        symbols: cleanSymbols,
-        source,
-      });
-    }
-
+    const watchlist = await this.platform.createWatchlist(params);
     return {
       success: true,
-      watchlistId,
-      name: cleanName,
-      symbols: cleanSymbols,
-      source,
+      watchlistId: watchlist.watchlistId,
+      name: watchlist.name,
+      symbols: watchlist.symbols,
+      // This service only ever produces the two sources above; the
+      // platform row's wider union is narrowed here, never widened.
+      source: watchlist.source === "etrade_api" ? "etrade_api" : "local_durable_sqlite",
     };
   }
 
   /**
-   * Save screened stocks or options directly into an E*TRADE or local watchlist
+   * Save screened stocks or options directly into a remote or local watchlist.
+   *
+   * Issue #7402 (S2): the merge itself lives on the platform (see
+   * `saveWatchlist`); this method keeps the audit event and adapts the
+   * row onto the service's historical return shape.
    */
   async saveScanAsWatchlist(
     name: string,
@@ -1085,42 +1076,8 @@ export class ETradeService {
   ): Promise<SaveWatchlistResult> {
     const cleanSymbols = Array.from(new Set(symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
     const cleanName = name.trim();
-
-    if (cleanSymbols.length === 0) {
-      throw new Error("Cannot save empty watchlist: no valid symbols provided.");
-    }
-
-    // Check if watchlist with this name already exists in local SQLite
-    const existing = this.orm ? this.orm.getWatchlistByName(cleanName, this.userLogin) : null;
-
-    let watchlistId = existing?.id;
-    let source: "etrade_api" | "local_durable_sqlite" = "local_durable_sqlite";
-
-    // Attempt upstream creation or update
-    const remoteRes = await this.client.createWatchlist({ name: cleanName, symbols: cleanSymbols });
-    if (remoteRes.success && remoteRes.watchlistId) {
-      watchlistId = String(remoteRes.watchlistId);
-      source = "etrade_api";
-    } else if (existing) {
-      // Add items upstream if existing
-      await this.client.addWatchlistItems({ watchlistId: existing.id, symbols: cleanSymbols }).catch(() => {});
-    }
-
-    const mergedSymbols = existing
-      ? Array.from(new Set([...JSON.parse(existing.symbolsJson || "[]"), ...cleanSymbols]))
-      : cleanSymbols;
-
-    const savedId = watchlistId || `wl_${crypto.randomUUID().slice(0, 10)}`;
-    const savedRecord = this.orm
-      ? this.orm.saveWatchlist({
-          id: savedId,
-          name: cleanName,
-          userLogin: this.userLogin,
-          symbols: mergedSymbols,
-          items: screenItems,
-          source,
-        })
-      : { id: savedId };
+    const watchlist = await this.platform.saveWatchlist({ name: cleanName, symbols: cleanSymbols, items: screenItems });
+    const source = watchlist.source === "etrade_api" ? "etrade_api" : "local_durable_sqlite";
 
     // Record audit event. #6102: the row writes to D1 now; a null
     // port (AGENT_DB unbound) skips. saveScanAsWatchlist is async,
@@ -1136,10 +1093,10 @@ export class ETradeService {
           type: "WATCHLIST_SAVED",
           agent: "orchestrator",
           payload: {
-            watchlistId: savedRecord.id,
+            watchlistId: watchlist.watchlistId,
             name: cleanName,
-            symbolCount: mergedSymbols.length,
-            symbols: mergedSymbols,
+            symbolCount: watchlist.symbols.length,
+            symbols: watchlist.symbols,
             source,
           },
           createdAt: new Date().toISOString(),
@@ -1149,10 +1106,10 @@ export class ETradeService {
 
     return {
       success: true,
-      watchlistId: savedRecord.id,
+      watchlistId: watchlist.watchlistId,
       name: cleanName,
-      symbolCount: mergedSymbols.length,
-      symbols: mergedSymbols,
+      symbolCount: watchlist.symbols.length,
+      symbols: watchlist.symbols,
       source,
       message: `Successfully saved ${cleanSymbols.length} screened symbols into watchlist "${cleanName}" (${source === "etrade_api" ? "E*TRADE Live Watchlist" : "Local Durable SQLite"}).`,
       timestamp: new Date().toISOString(),
@@ -1160,11 +1117,14 @@ export class ETradeService {
   }
 
   /**
-   * Delete watchlist by id
+   * Delete watchlist by id.
+   *
+   * Issue #7402 (S2): the platform owns the delete (remote attempt +
+   * durable removal); this method keeps the historical boolean shape.
    */
   async deleteWatchlist(watchlistId: string | number): Promise<boolean> {
-    await this.client.deleteWatchlist(watchlistId).catch(() => {});
-    return this.orm ? this.orm.deleteWatchlist(String(watchlistId)) : true;
+    const { success } = await this.platform.deleteWatchlist(watchlistId);
+    return success;
   }
 
   getLastError(): string | undefined {

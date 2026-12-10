@@ -55,7 +55,12 @@ const WATCHLISTS_FAILED_CODE = "BROKER_WATCHLISTS_FAILED";
 const ALERTS_FAILED_CODE = "BROKER_ALERTS_FAILED";
 const FEATURE_DISABLED_CODE = "FEATURE_DISABLED";
 
-function unsupportedResponse(broker: string, capability: string): Response {
+/**
+ * Issue #7402 (S2): the coded 501s are shared with the write seam
+ * (`brokerWrites.ts`) — one refusal vocabulary for reads and writes,
+ * naming the selected broker in both.
+ */
+export function unsupportedResponse(broker: string, capability: string): Response {
   return Response.json(
     {
       code: UNSUPPORTED_CODE,
@@ -74,7 +79,7 @@ function unsupportedResponse(broker: string, capability: string): Response {
  * unsupported" is a contract decision — and the panel, the operator, and
  * the issue tracker must be able to tell them apart.
  */
-function notImplementedResponse(broker: string, capability: string): Response {
+export function notImplementedResponse(broker: string, capability: string): Response {
   return Response.json(
     {
       code: NOT_IMPLEMENTED_CODE,
@@ -97,7 +102,7 @@ function notImplementedResponse(broker: string, capability: string): Response {
  * adapter, so appending another produced the `..` visible in every panel
  * message. One helper, used by all five reads.
  */
-function sentence(reason: string): string {
+export function sentence(reason: string): string {
   return reason.replace(/\.+$/, "");
 }
 

@@ -3206,6 +3206,97 @@ export class AlpacaMarketDataProvider implements IMarketDataProvider {
   }
 
   /**
+   * Issue #7402 (S2): watchlist writes (POST /v2/watchlists, PUT
+   * /v2/watchlists/{id}, DELETE /v2/watchlists/{id}). Same result
+   * shape as the list read: a body that is not a watchlist row is a
+   * failure, never an empty success. Delete answers 204 with no body,
+   * so `res.ok` alone is the success signal there.
+   */
+  async createWatchlist(
+    name: string,
+    symbols: string[],
+  ): Promise<{ success: boolean; watchlist?: any; message?: string; httpStatus?: number }> {
+    if (!this.isConfigured()) {
+      return {
+        success: false,
+        message: "The trading credentials are not configured; the watchlist cannot be created.",
+      };
+    }
+    try {
+      const res = await this.throttledFetch(`${this.getTradingUrl()}/v2/watchlists`, {
+        method: "POST",
+        headers: { ...this.getHeaders(), "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ name, symbols }),
+      });
+      const data = (await res.json().catch(() => ({}))) as any;
+      if (res.ok && typeof data?.id === "string" && data.id) {
+        return { success: true, watchlist: data };
+      }
+      return {
+        success: false,
+        httpStatus: res.status,
+        message: data?.message || "Failed to create watchlist",
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || "Network error" };
+    }
+  }
+
+  async updateWatchlist(
+    id: string,
+    symbols: string[],
+  ): Promise<{ success: boolean; watchlist?: any; message?: string; httpStatus?: number }> {
+    if (!this.isConfigured()) {
+      return {
+        success: false,
+        message: "The trading credentials are not configured; the watchlist cannot be updated.",
+      };
+    }
+    try {
+      const res = await this.throttledFetch(`${this.getTradingUrl()}/v2/watchlists/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        headers: { ...this.getHeaders(), "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ symbols }),
+      });
+      const data = (await res.json().catch(() => ({}))) as any;
+      if (res.ok && typeof data?.id === "string" && data.id) {
+        return { success: true, watchlist: data };
+      }
+      return {
+        success: false,
+        httpStatus: res.status,
+        message: data?.message || "Failed to update watchlist",
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || "Network error" };
+    }
+  }
+
+  async deleteWatchlist(id: string): Promise<{ success: boolean; message?: string; httpStatus?: number }> {
+    if (!this.isConfigured()) {
+      return {
+        success: false,
+        message: "The trading credentials are not configured; the watchlist cannot be deleted.",
+      };
+    }
+    try {
+      const res = await this.throttledFetch(`${this.getTradingUrl()}/v2/watchlists/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: this.getHeaders(),
+      });
+      if (res.ok) return { success: true };
+      const data = (await res.json().catch(() => ({}))) as any;
+      return {
+        success: false,
+        httpStatus: res.status,
+        message: data?.message || "Failed to delete watchlist",
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || "Network error" };
+    }
+  }
+
+  /**
    * Real provider Trading v2: Get ONE order (#3883).
    *
    * A cancel decides from the broker's own record: the status says whether

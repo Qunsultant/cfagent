@@ -18,6 +18,7 @@ import {
 } from "./handlers/alpaca";
 import { handleBrokerOptionsRoutes } from "./handlers/brokerOptions";
 import { handleBrokerReadsRoutes } from "./handlers/brokerReads";
+import { handleBrokerWritesRoutes } from "./handlers/brokerWrites";
 import { handleBrokerRiskRoutes } from "./handlers/brokerRisk";
 import { handleBrokerConnectRoutes } from "./handlers/brokerConnect";
 
@@ -31,6 +32,7 @@ const TRADING_BROKER_PREFIXES = [
   "/api/broker/orders",
   "/api/broker/alerts",
   "/api/broker/activities",
+  "/api/broker/transactions",
   "/api/broker/watchlists",
   "/api/broker/portfolio-risk",
   "/api/broker/connect/",
@@ -103,6 +105,12 @@ export async function handleTradingBrokerWorkerRoutes(
       handleBrokerOptionsRoutes(undefined, undefined, { env, getOrm: () => undefined, readSettingRaw }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       handleBrokerReadsRoutes(undefined, undefined, {
+        env,
+        getOrm: () => undefined,
+        readSettingRaw,
+      }, normalizedRequest, subUrl, subPath, userLogin),
+    () =>
+      handleBrokerWritesRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,

@@ -17,7 +17,7 @@
  * untrusted input: a malformed body must degrade to "not reported", never throw
  * inside a render, and never substitute a fabricated number.
  */
-import type { BrokerAccount, BrokerActivity, BrokerAlert, BrokerPosition, BrokerRemoteOrder, BrokerTransaction, BrokerWatchlist } from "../types";
+import type { BrokerAccount, BrokerActivity, BrokerAlert, BrokerAlertDetails, BrokerPosition, BrokerRemoteOrder, BrokerTransaction, BrokerTransactionDetails, BrokerWatchlist } from "../types";
 import type { BrokerEnvironment } from "./brokerEnvironment";
 
 /** What a portfolio surface needs, with `null` meaning "not reported". */
@@ -158,6 +158,30 @@ export function activitiesFromPayload(payload: unknown): BrokerActivity[] {
 /** Transactions from the legacy `{ count, transactions }` envelope. */
 export function transactionsFromPayload(payload: unknown): BrokerTransaction[] {
   return rowsFromPayload<BrokerTransaction>(payload, "transactions");
+}
+
+/**
+ * Issue #7402 (S2): a single detail, from either payload shape. The
+ * neutral routes wrap the detail in `{ broker, environment, <key> }`;
+ * the legacy routes answer the detail directly. Anything else is "not
+ * reported", never a fabricated detail.
+ */
+function detailFromPayload<T>(payload: unknown, key: string): T | null {
+  if (!isRecord(payload)) return null;
+  const detail = payload[key];
+  return isRecord(detail) ? (detail as T) : (payload as T);
+}
+
+/** Alert detail from the legacy direct shape or the neutral envelope. */
+export function alertDetailsFromPayload(payload: unknown): BrokerAlertDetails | null {
+  const detail = detailFromPayload<BrokerAlertDetails>(payload, "alert");
+  return detail && typeof detail.id !== "undefined" && typeof detail.subject === "string" ? detail : null;
+}
+
+/** Transaction detail from the legacy direct shape or the neutral envelope. */
+export function transactionDetailsFromPayload(payload: unknown): BrokerTransactionDetails | null {
+  const detail = detailFromPayload<BrokerTransactionDetails>(payload, "transaction");
+  return detail && typeof detail.transactionId === "string" && typeof detail.description === "string" ? detail : null;
 }
 
 /**

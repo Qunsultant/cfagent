@@ -34,6 +34,16 @@ export const LEGACY_WATCHLISTS_ENDPOINT = "/api/etrade/watchlists";
 export const NEUTRAL_WATCHLISTS_ENDPOINT = "/api/broker/watchlists";
 export const LEGACY_REMOTE_ORDERS_ENDPOINT = "/api/etrade/orders/remote?count=50";
 export const NEUTRAL_REMOTE_ORDERS_ENDPOINT = "/api/broker/orders/history?status=all";
+/** Issue #7402 (S2): the account detail + write legs. The detail and delete share one URL per leg; the save is addressed by the list's name. */
+export const LEGACY_ALERT_DETAILS_ENDPOINT = "/api/etrade/alerts";
+export const NEUTRAL_ALERT_DETAILS_ENDPOINT = "/api/broker/alerts";
+export const LEGACY_TRANSACTION_DETAILS_ENDPOINT = "/api/etrade/transactions";
+export const LEGACY_CREATE_WATCHLIST_ENDPOINT = "/api/etrade/watchlist/create";
+export const NEUTRAL_CREATE_WATCHLIST_ENDPOINT = "/api/broker/watchlists";
+export const LEGACY_SAVE_WATCHLIST_ENDPOINT = "/api/etrade/watchlist/save-screen";
+export const NEUTRAL_SAVE_WATCHLIST_ENDPOINT = "/api/broker/watchlists";
+export const LEGACY_DELETE_WATCHLIST_ENDPOINT = "/api/etrade/watchlist/delete?id=";
+export const NEUTRAL_DELETE_WATCHLIST_ENDPOINT = "/api/broker/watchlists";
 
 /** The options-screen endpoint for a broker selection (defaults to the live one). */
 export function optionScreenEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
@@ -77,6 +87,34 @@ export function watchlistsEndpoint(brokerId: string = readTenantProvidersState()
 
 export function remoteOrdersEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
   return brokerId === "etrade" ? LEGACY_REMOTE_ORDERS_ENDPOINT : NEUTRAL_REMOTE_ORDERS_ENDPOINT;
+}
+
+/** Issue #7402 (S2): the account detail + write endpoints follow the same rule. */
+export function alertDetailsEndpoint(id: string | number, brokerId: string = readTenantProvidersState().brokerId): string {
+  const encoded = encodeURIComponent(String(id));
+  return brokerId === "etrade" ? `${LEGACY_ALERT_DETAILS_ENDPOINT}/${encoded}` : `${NEUTRAL_ALERT_DETAILS_ENDPOINT}/${encoded}`;
+}
+
+export function transactionDetailsEndpoint(id: string | number, brokerId: string = readTenantProvidersState().brokerId): string {
+  const encoded = encodeURIComponent(String(id));
+  // The neutral leg is built inline (not a bare const): there is no
+  // neutral transaction LIST route — the list is /broker/activities —
+  // so a bare "/api/broker/transactions" literal would be an unmounted
+  // path the zero-API-in-DO boundary gate probes and fails on.
+  return brokerId === "etrade" ? `${LEGACY_TRANSACTION_DETAILS_ENDPOINT}/${encoded}` : `/api/broker/transactions/${encoded}`;
+}
+
+export function createWatchlistEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_CREATE_WATCHLIST_ENDPOINT : NEUTRAL_CREATE_WATCHLIST_ENDPOINT;
+}
+
+export function saveWatchlistEndpoint(name: string, brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_SAVE_WATCHLIST_ENDPOINT : `${NEUTRAL_SAVE_WATCHLIST_ENDPOINT}/${encodeURIComponent(name)}`;
+}
+
+export function deleteWatchlistEndpoint(id: string | number, brokerId: string = readTenantProvidersState().brokerId): string {
+  const encoded = encodeURIComponent(String(id));
+  return brokerId === "etrade" ? `${LEGACY_DELETE_WATCHLIST_ENDPOINT}${encoded}` : `${NEUTRAL_DELETE_WATCHLIST_ENDPOINT}/${encoded}`;
 }
 
 /**

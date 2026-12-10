@@ -4,7 +4,7 @@
  * Implements ITradingPlatform for Alpaca Trading API v2
  */
 
-import type { Env, BrokerQuote, BrokerAccount, BrokerPosition, BrokerPositionLot, BrokerOrderDraft, BrokerOrderExecutionResult, BrokerStatus, BrokerOptionChain, BrokerOptionContract, BrokerOptionExpireDate, StockScreenerFilter, StockScreenResult, BrokerRemoteOrder, BrokerActivity, BrokerWatchlist, BrokerCancelOrderResult, BrokerReplaceOrderResult, ReplaceOrderParams, OrderPriceSource } from "../../types";
+import type { Env, BrokerQuote, BrokerAccount, BrokerPosition, BrokerPositionLot, BrokerOrderDraft, BrokerOrderExecutionResult, BrokerStatus, BrokerOptionChain, BrokerOptionContract, BrokerOptionExpireDate, StockScreenerFilter, StockScreenResult, BrokerRemoteOrder, BrokerActivity, BrokerTransactionDetails, BrokerWatchlist, BrokerWatchlistItem, BrokerCancelOrderResult, BrokerReplaceOrderResult, ReplaceOrderParams, OrderPriceSource } from "../../types";
 import type { DatabaseORM } from "../../orm";
 import type { ITradingPlatform, OrderPreviewParams, PlaceOrderParams } from "../interfaces";
 import { BROKER_CATALOG, type TradingType } from "../brokerCatalog";
@@ -27,6 +27,7 @@ import {
   type AlpacaOptionsConfig,
 } from "./optionsData";
 import { AlpacaMarketDataProvider } from "../../services/marketDataResearch";
+import { transactionDetailsFromActivity } from "../activityDetail";
 // Issue #4657: the registry's validator is the single statement of which order
 // types exist per broker and what each one requires.
 import { validateAdvancedOrder, validateReplaceOrder } from "../advancedOrders";
@@ -663,6 +664,76 @@ export class AlpacaTradingPlatform implements ITradingPlatform {
       throw new Error(mapAlpacaFailureToBusiness(res.httpStatus, "account"));
     }
     return res.watchlists.map(mapAlpacaWatchlist);
+  }
+
+  /**
+   * Issue #7402 (S2): transaction detail. The API has no single-activity
+   * endpoint — the list rows ARE the detail — so the detail is the
+   * matching list row, mapped the same way the client maps its rows. A
+   * missing id is null (a genuine not-found), never a synthesised row.
+   * Note the list read is page-bounded, so an activity outside the
+   * window reads as not found rather than as a failed read.
+   */
+  async getTransactionDetails(id: string): Promise<BrokerTransactionDetails | null> {
+    const activities = await this.getAccountActivity();
+    const found = activities.find((activity) => activity.activityId === id);
+    return found ? transactionDetailsFromActivity(found) : null;
+  }
+
+  /**
+   * Issue #7402 (S2): watchlist writes over the v2 watchlists
+   * endpoints. Create posts a new list; save is addressed by name and
+   * creates or merges (the legacy save-screen semantic) — an existing
+   * list keeps its symbols and gains the new ones via PUT. Per-item
+   * screen metadata has no counterpart on this API, so it is not
+   * carried: the list itself is what is saved.
+   */
+  async createWatchlist(params: { name: string; symbols: string[] }): Promise<BrokerWatchlist> {
+    await this.ready();
+    if (!this.alpacaData.isConfigured()) {
+      throw new Error("Alpaca credentials are not configured; watchlists are unavailable.");
+    }
+    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+    const cleanName = params.name.trim();
+    const res = await this.alpacaData.createWatchlist(cleanName, cleanSymbols);
+    if (!res.success || !res.watchlist) {
+      throw new Error(mapAlpacaFailureToBusiness(res.httpStatus, "account"));
+    }
+    return mapAlpacaWatchlist(res.watchlist);
+  }
+
+  async saveWatchlist(params: { name: string; symbols: string[]; items?: BrokerWatchlistItem[] }): Promise<BrokerWatchlist> {
+    void params.items;
+    await this.ready();
+    if (!this.alpacaData.isConfigured()) {
+      throw new Error("Alpaca credentials are not configured; watchlists are unavailable.");
+    }
+    const cleanSymbols = Array.from(new Set(params.symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+    const cleanName = params.name.trim();
+    if (cleanSymbols.length === 0) {
+      throw new Error("Cannot save empty watchlist: no valid symbols provided.");
+    }
+    const lists = await this.getWatchlists();
+    const existing = lists.find((list) => list.name.toLowerCase() === cleanName.toLowerCase());
+    if (!existing) return this.createWatchlist({ name: cleanName, symbols: cleanSymbols });
+    const merged = Array.from(new Set([...existing.symbols, ...cleanSymbols]));
+    const res = await this.alpacaData.updateWatchlist(String(existing.watchlistId), merged);
+    if (!res.success || !res.watchlist) {
+      throw new Error(mapAlpacaFailureToBusiness(res.httpStatus, "account"));
+    }
+    return mapAlpacaWatchlist(res.watchlist);
+  }
+
+  async deleteWatchlist(id: string | number): Promise<{ success: boolean }> {
+    await this.ready();
+    if (!this.alpacaData.isConfigured()) {
+      throw new Error("Alpaca credentials are not configured; watchlists are unavailable.");
+    }
+    const res = await this.alpacaData.deleteWatchlist(String(id));
+    if (!res.success) {
+      throw new Error(mapAlpacaFailureToBusiness(res.httpStatus, "account"));
+    }
+    return { success: true };
   }
 
   async derivePositionLots(positionId: string | number): Promise<DerivedLots> {

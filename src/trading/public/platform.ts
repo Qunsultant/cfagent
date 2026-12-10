@@ -46,6 +46,7 @@ import type {
   BrokerQuote,
   BrokerRemoteOrder,
   BrokerStatus,
+  BrokerTransactionDetails,
   BrokerOptionChain,
   BrokerOptionExpireDate,
 } from "../../types";
@@ -75,6 +76,7 @@ import { decodeOrderPriceSource, encodeOrderPriceSource } from "../quotePolicies
 import { computeBracketExits } from "../bracketPercent";
 import { publicActivityPageSize } from "../../config/publicData";
 import { NeutralMarketScreener } from "../neutralMarketScreener";
+import { transactionDetailsFromActivity } from "../activityDetail";
 import { platformQuoteSource } from "../stockQuoteSource";
 import type { StockScreenerFilter, StockScreenResult } from "../../types";
 
@@ -360,6 +362,19 @@ export class PublicTradingPlatform implements ITradingPlatform {
     });
     const activities = parsePublicActivity(this.trading.parseResult(text));
     return activityType ? activities.filter((a) => a.activityType === activityType) : activities;
+  }
+
+  /**
+   * Issue #7402 (S2): transaction detail. The verified tool surface
+   * has no single-activity tool — the history rows ARE the detail —
+   * so the detail is the matching history row, mapped the same way
+   * the client maps its rows. A missing id is null (a genuine
+   * not-found), never a synthesised row.
+   */
+  async getTransactionDetails(id: string): Promise<BrokerTransactionDetails | null> {
+    const activities = await this.getAccountActivity();
+    const found = activities.find((activity) => activity.activityId === id);
+    return found ? transactionDetailsFromActivity(found) : null;
   }
 
   /**
