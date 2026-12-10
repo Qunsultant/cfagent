@@ -75,9 +75,9 @@ permissions:
   pull-requests: write
 
 concurrency:
-  # Serialize all draft-ready mutations. A per-head group allowed a scheduled
-  # sweep to race a gate-completion evaluation for the same PR (#6578).
-  group: auto-ready-drafts
+  # Keep events scoped per head; a global group can replace a pending PR run.
+  # Sweeps recheck draft state before flipping; concurrent flips are no-ops.
+  group: auto-ready-${{ github.event.workflow_run.head_branch || 'sweep' }}
   cancel-in-progress: false
 
 env:
