@@ -109,7 +109,6 @@ import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import { DoSqliteJobOutcomeStore } from "../src/data/doSqliteJobOutcomeAdapter";
 import {
   JOB_PIPELINE_ARTIFACTS_DDL,
-  JOB_PIPELINE_ARTIFACTS_INDEX_DDL,
   JOB_PIPELINE_DEFINITIONS_DDL,
   JOB_PIPELINE_INSTANCES_DDL,
   JOB_PIPELINE_SCHEMA_MIGRATION,
@@ -239,7 +238,8 @@ const DO_STATEMENT_SHA256: Record<string, string> = {
   "schema.index.job_delivery_datasets.create_index_idx_job_delivery_datasets_job": "c8770b9eb47a6a0824de0e0a4bb8547f10ab347773d1db935101bf9f5c38773f",
   "schema.index.job_enriched_datasets.create_index_idx_job_enriched_datasets_job": "bc0ea9f7304d15727441c7b1327d32b5d80d676f6e72fd307aa12ab243c91d1f",
   "schema.index.job_generated_datasets.create_index_idx_job_generated_datasets_job": "45532de396aa9134aa2a70fd69e9a02973c307ef1f6e3a3d1b24a3efc465ca34",
-  "schema.index.job_pipeline_artifacts.create_index_idx_job_pipeline_artifacts_run": "03b7783865e06fc3f7ea9c15b171e94d81f5dad8bd3a4f173fe16fd5cb06d166",
+  // #6117 (S3 key atomization) — the idx_job_pipeline_artifacts_run
+  // entry is gone: the composite PK (run_id, artifact_key) subsumes it.
   "schema.index.job_run_records.create_index_job_run_records_job_idx": "15e1b0c2660b27c6ec80676c369b4c9e53f76ee33d98342d6921118e74b5af47",
   "schema.index.job_stage_events.create_index_idx_job_stage_events_run": "4cc73fb84a740562077dec630b5614619ae0826f55a8790b6efbf94343fc7a13",
   "schema.index.mas_adaptation_audit.create_index_idx_adaptation_audit_subject": "64f90b29c7fa125891a0a9f5e07b1f49f988739c987dbd69666bcc63502603df",
@@ -762,9 +762,6 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     expect(JOB_PIPELINE_ARTIFACTS_DDL).toBe(
       doTableSql("job_pipeline_artifacts"),
     );
-    expect(JOB_PIPELINE_ARTIFACTS_INDEX_DDL).toBe(
-      doIndexSql("idx_job_pipeline_artifacts_run"),
-    );
     expect(MAS_SETTINGS_DDL).toBe(doTableSql("mas_settings"));
     expect(ANALYZED_DATASET_SCHEMA_MIGRATION.up).toEqual([
       ANALYZED_DATASETS_DDL,
@@ -785,12 +782,12 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
     expect(SCREEN_RUN_LOCK_SCHEMA_MIGRATION.up).toEqual([
       doTableSql("screen_run_locks"),
     ]);
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(4);
+    // #6117 (S3 key atomization) — the v1 migration `up` is now 3
+    // statements: the idx_job_pipeline_artifacts_run index is gone,
+    // subsumed by the composite PK (run_id, artifact_key).
+    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(3);
     expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[2]).toBe(
       JOB_PIPELINE_ARTIFACTS_DDL,
-    );
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[3]).toBe(
-      JOB_PIPELINE_ARTIFACTS_INDEX_DDL,
     );
     expect(
       createHash("sha256")

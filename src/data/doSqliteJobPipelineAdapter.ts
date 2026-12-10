@@ -28,7 +28,7 @@ import type { SqlStorage } from "../orm";
 import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue";
 import { Repository } from "./ormRepositoryCore";
 import type {
   jobPipelineArtifacts,
@@ -114,8 +114,6 @@ export const JOB_PIPELINE_INSTANCES_DDL = doTableSql("job_pipeline_instances");
 
 export const JOB_PIPELINE_ARTIFACTS_DDL = doTableSql("job_pipeline_artifacts");
 
-export const JOB_PIPELINE_ARTIFACTS_INDEX_DDL = doIndexSql("idx_job_pipeline_artifacts_run");
-
 /**
  * The pipeline store's first framework migration: v1 is the
  * tables exactly as migration 0046 declares them — IF NOT
@@ -142,7 +140,6 @@ export const JOB_PIPELINE_SCHEMA_MIGRATION: DoSchemaMigration = {
     remainderFrozenTableSql("job_pipeline_definitions"),
     remainderFrozenTableSql("job_pipeline_instances"),
     JOB_PIPELINE_ARTIFACTS_DDL,
-    JOB_PIPELINE_ARTIFACTS_INDEX_DDL,
   ],
   down: [
     externalDropTableSql(JOB_PIPELINE_ARTIFACTS_TABLE),
@@ -322,7 +319,9 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
       this.sql.exec(JOB_PIPELINE_DEFINITIONS_DDL);
       this.sql.exec(JOB_PIPELINE_INSTANCES_DDL);
       this.sql.exec(JOB_PIPELINE_ARTIFACTS_DDL);
-      this.sql.exec(JOB_PIPELINE_ARTIFACTS_INDEX_DDL);
+      // #6117 (S3 key atomization) — idx_job_pipeline_artifacts_run
+      // is gone: the composite PK (run_id, artifact_key) serves the
+      // lookup it indexed, so no index statement is executed here.
       this.sql.exec(JOB_PIPELINE_DEFINITION_VERSIONS_DDL);
       this.sql.exec(JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL);
     }
