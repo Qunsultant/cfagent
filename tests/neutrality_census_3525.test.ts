@@ -1203,6 +1203,13 @@ function measure(): Map<string, number> {
  * header's last recorded 1618/12913 (#7388 slice 2) is stale by 1 row /
  * 4 lines of un-noted drift since, the same class the #6528 note
  * records.) Totals move 1619/12917 -> 1622/12936.
+ * Baseline update (#7146, 2026-12-10): the job-definition seed
+ * migration names the feed jobs by their file-based ids, which ARE
+ * the provider brands (yahoo/alpaca/etrade-nasdaq100-quotes and
+ * their derivatives) — data-bearing identifiers and the FK parents
+ * the seed exists to create, dispositioned INTEGRATION.
+ * 4 new rows (0007_job_definition_seeds.sql etrade 10, alpaca 10,
+ * yahoo 44, nasdaq 26). Totals move 1622/12936 -> 1626/13026.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -3431,6 +3438,16 @@ const BASELINE: Array<[string, string, number]> = [
   // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
   ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
   ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
+  // #7146 INTEGRATION: the job-definition seed migration names the
+  // feed jobs by their file-based ids, which ARE the provider
+  // brands (yahoo/alpaca/etrade-nasdaq100-quotes and their
+  // derivatives) — data-bearing identifiers, and the FK parents
+  // the seed exists to create. Neutralizing them would rename the
+  // jobs and break the seed's purpose.
+  ["src/data/migrations/0007_job_definition_seeds.sql", "etrade", 10],
+  ["src/data/migrations/0007_job_definition_seeds.sql", "alpaca", 10],
+  ["src/data/migrations/0007_job_definition_seeds.sql", "yahoo", 44],
+  ["src/data/migrations/0007_job_definition_seeds.sql", "nasdaq", 26],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
