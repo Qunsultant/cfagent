@@ -31,6 +31,7 @@
  *   same budget-day, and never twice for the same tier-day).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 vi.mock("agents", () => ({
   routeAgentRequest: async () => null,
@@ -140,12 +141,12 @@ function sessionRecord(overrides: Record<string, unknown> = {}): string {
 const NOW = 700_000_000; // ~8.1 days after epoch: past the 7d absolute window for ancient sessions, inside it for fresh ones.
 
 describe("session cap config (#2840 Q1)", () => {
-  it("defaults to 10 concurrent sessions per user", () => {
+  it("defaults to 10 concurrent sessions per user", async () => {
     expect(DEFAULT_MAX_CONCURRENT_SESSIONS_PER_USER).toBe(10);
     expect(resolveSessionCap(undefined)).toBe(10);
   });
 
-  it("falls back to the default for invalid caps (never 0, never unlimited)", () => {
+  it("falls back to the default for invalid caps (never 0, never unlimited)", async () => {
     expect(resolveSessionCap(0)).toBe(10);
     expect(resolveSessionCap(-3)).toBe(10);
     expect(resolveSessionCap(2.5)).toBe(10);
@@ -154,7 +155,7 @@ describe("session cap config (#2840 Q1)", () => {
     expect(resolveSessionCap(3)).toBe(3);
   });
 
-  it("evicts oldest-out: at the cap, exactly the oldest goes", () => {
+  it("evicts oldest-out: at the cap, exactly the oldest goes", async () => {
     const sessions = [300, 100, 200].map((created, i) => ({
       sessionId: `s${i}`,
       createdMs: created,
@@ -166,7 +167,7 @@ describe("session cap config (#2840 Q1)", () => {
     expect(kept.map((s) => s.sessionId).sort()).toEqual(["s0", "s2"]);
   });
 
-  it("evicts down to cap-1 when already over the cap", () => {
+  it("evicts down to cap-1 when already over the cap", async () => {
     const sessions = [100, 200, 300, 400].map((created, i) => ({
       sessionId: `s${i}`,
       createdMs: created,
@@ -178,7 +179,7 @@ describe("session cap config (#2840 Q1)", () => {
     expect(kept.map((s) => s.sessionId)).toEqual(["s2", "s3"]);
   });
 
-  it("evicts nothing below the cap", () => {
+  it("evicts nothing below the cap", async () => {
     const sessions = [100, 200].map((created, i) => ({
       sessionId: `s${i}`,
       createdMs: created,
@@ -192,7 +193,7 @@ describe("session cap config (#2840 Q1)", () => {
 
 describe("session cap counting (#2840 Q1)", () => {
   const uuid = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
-  it("counts only the user's own ACTIVE sessions", () => {
+  it("counts only the user's own ACTIVE sessions", async () => {
     const fresh = { createdAt: 699_000_000, firstCreatedAt: 699_000_000, lastActivityMs: 699_500_000 };
     const entries = [
       { key: uuid(1), value: sessionRecord(fresh) },
@@ -392,7 +393,7 @@ describe("wired login enforces the cap (#2840 Q1 integration)", () => {
 });
 
 describe("screens: cross-login dedup + already-in-flight (#2840 Q2)", () => {
-  it("a second browser session for the same user is refused with the SAME run id + status", () => {
+  it("a second browser session for the same user is refused with the SAME run id + status", async () => {
     const lock = createInMemoryScreenRunLockPort();
     const first = lock.acquire("octocat", "nasdaq100", 1_000_000);
     expect(first.acquired).toBe(true);
@@ -419,13 +420,13 @@ describe("screens: cross-login dedup + already-in-flight (#2840 Q2)", () => {
     );
   });
 
-  it("a different user is unaffected by another user's in-flight screen", () => {
+  it("a different user is unaffected by another user's in-flight screen", async () => {
     const lock = createInMemoryScreenRunLockPort();
     expect(lock.acquire("octocat", "nasdaq100", 1_000_000).acquired).toBe(true);
     expect(lock.acquire("other-user", "nasdaq100", 1_000_000).acquired).toBe(true);
   });
 
-  it("the probe reports no run id once the row is stale", () => {
+  it("the probe reports no run id once the row is stale", async () => {
     const probe = screenInFlightFromProbe({ running: false, startedAt: 1_000_000 }, "octocat", "nasdaq100");
     expect(probe).toEqual({ running: false, startedAt: 1_000_000, runId: null, status: "idle" });
   });
@@ -529,7 +530,7 @@ describe("scheduled goals: cross-login in-flight guard (#2840 Q2)", () => {
     expect(runs.some((r) => r.outcome === "skipped" && (r.detail ?? "").includes("already in flight"))).toBe(true);
   });
 
-  it("a stale firing marker is taken over, never wedging the goal", () => {
+  it("a stale firing marker is taken over, never wedging the goal", async () => {
     const marker = { runId: goalFiringRunId("g", 1000), startedMs: 1000, triggeredBy: "manual" as const, status: "running" as const };
     expect(isGoalFiringStale(marker, 1000 + GOAL_FIRING_STALE_MS)).toBe(false);
     expect(isGoalFiringStale(marker, 1000 + GOAL_FIRING_STALE_MS + 1)).toBe(true);
@@ -579,11 +580,11 @@ describe("scheduled goals: cross-login in-flight guard (#2840 Q2)", () => {
 });
 
 describe("orchestrator jobs: cross-login visibility (#2840 Q2)", () => {
-  it("two browser sessions for the same login see the same jobs; another login does not", () => {
+  it("two browser sessions for the same login see the same jobs; another login does not", async () => {
     const ports = createInMemoryAsyncJobPorts();
-    ports.queue.ensureSchema();
+    await ports.queue.ensureSchema();
     const sessionKey = "orchestrator-instance-for-octocat";
-    ports.queue.insertQueued({
+    await ports.queue.insertQueued({
       jobId: "job-1",
       sessionId: sessionKey,
       capability: "test.cap",
@@ -593,11 +594,11 @@ describe("orchestrator jobs: cross-login visibility (#2840 Q2)", () => {
     });
     // Browser session A and browser session B resolve to the SAME
     // per-login instance key, so both list the same row.
-    expect(ports.read.listRows(sessionKey, 10).map((r) => r.job_id)).toEqual(["job-1"]);
-    expect(ports.read.getRow("job-1", sessionKey)?.job_id).toBe("job-1");
+    expect((await ports.read.listRows(sessionKey, 10)).map((r) => r.job_id)).toEqual(["job-1"]);
+    expect(await ports.read.getRow("job-1", sessionKey)?.job_id).toBe("job-1");
     // A different login's instance sees nothing.
-    expect(ports.read.listRows("orchestrator-instance-for-other", 10)).toEqual([]);
-    expect(ports.read.getRow("job-1", "orchestrator-instance-for-other")).toBeUndefined();
+    expect(await ports.read.listRows("orchestrator-instance-for-other", 10)).toEqual([]);
+    expect(await ports.read.getRow("job-1", "orchestrator-instance-for-other")).toBeUndefined();
   });
 });
 
@@ -626,7 +627,7 @@ describe("workflows: same-job start adopts the existing instance (#2840 Q2)", ()
 });
 
 describe("quota tiers (#2840 Q3)", () => {
-  it("classifies watch (70%), escalate (90%), and critical (100%) per budget", () => {
+  it("classifies watch (70%), escalate (90%), and critical (100%) per budget", async () => {
     expect(evaluateCapTiers({ rowsRead: 3_499_999, rowsWritten: 0, ops: 0 }).rowsRead.tier).toBe("none");
     expect(evaluateCapTiers({ rowsRead: 3_500_000, rowsWritten: 0, ops: 0 }).rowsRead.tier).toBe("watch");
     expect(evaluateCapTiers({ rowsRead: 4_499_999, rowsWritten: 0, ops: 0 }).rowsRead.tier).toBe("watch");
@@ -639,7 +640,7 @@ describe("quota tiers (#2840 Q3)", () => {
     expect(evaluateCapTiers({ rowsRead: 0, rowsWritten: 0, ops: 90_000 }).doRequests.tier).toBe("escalate");
   });
 
-  it("tier alert keys are distinct per budget + tier + day, so a 90% alert is never swallowed by the 70% alert", () => {
+  it("tier alert keys are distinct per budget + tier + day, so a 90% alert is never swallowed by the 70% alert", async () => {
     expect(tierAlertKey("rowsRead", "watch", "2026-11-03")).toBe("rowsRead");
     expect(tierAlertKey("rowsRead", "escalate", "2026-11-03")).toBe("rowsRead:90");
     expect(tierAlertKey("rowsRead", "critical", "2026-11-03")).toBe("rowsRead:100");

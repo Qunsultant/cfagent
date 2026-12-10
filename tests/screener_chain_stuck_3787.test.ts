@@ -27,6 +27,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
+import { MockD1Database as AsyncJobsMockD1 } from "./mock-sql";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -105,7 +106,7 @@ function makeSweepCtx(
   alerts: StuckRunAlertInfo[],
 ): AsyncJobsDeps {
   return {
-    env: {},
+    env: { AGENT_DB: new AsyncJobsMockD1(sql as never) } as never,
     agentCtx: { storage: { sql } },
     ensureTables: () => sql,
     sessionKey: () => sessionId,
@@ -127,8 +128,8 @@ function makeSweepCtx(
 describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () => {
   it("start inserts + claims a running row; complete settles it completed", async () => {
     const { db, sql, sessionId } = makeBridgeStore();
-    const ports = createAsyncJobPorts(sql as never);
-    const started = bridgeRunStart(ports, {
+    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    const started = await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       sessionId,
       capability: "screener.run",
@@ -142,7 +143,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
     expect(row?.status).toBe("running");
     expect(typeof row?.started_at).toBe("string");
 
-    const written = bridgeRunComplete(
+    const written = await bridgeRunComplete(
       ports,
       "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       JSON.stringify({ status: "completed", matchedCount: 2 }),
@@ -155,8 +156,8 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("fail settles a running row failed with the named error", async () => {
     const { db, sql, sessionId } = makeBridgeStore();
-    const ports = createAsyncJobPorts(sql as never);
-    bridgeRunStart(ports, {
+    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    await bridgeRunStart(ports, {
       jobId: "chain:pipe:yahoo-nasdaq100-quotes:run-1",
       sessionId,
       capability: "pipeline.chain",
@@ -165,7 +166,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
       trigger: "manual",
       nowIso: new Date().toISOString(),
     });
-    const written = bridgeRunFail(
+    const written = await bridgeRunFail(
       ports,
       "chain:pipe:yahoo-nasdaq100-quotes:run-1",
       "ENRICH_INPUT_MISSING: enrich job \"yahoo-nasdaq100-quotes-enrich\" run x failed (No usable persisted dataset)",
@@ -178,7 +179,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("a second start for the same job id is a no-op (never two rows, never re-claimed)", async () => {
     const { db, sql, sessionId } = makeBridgeStore();
-    const ports = createAsyncJobPorts(sql as never);
+    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     const input = {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       sessionId,
@@ -188,8 +189,8 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
       trigger: "manual",
       nowIso: new Date().toISOString(),
     };
-    expect(bridgeRunStart(ports, input)).toBe(true);
-    expect(bridgeRunStart(ports, input)).toBe(false);
+    expect(await bridgeRunStart(ports, input)).toBe(true);
+    expect(await bridgeRunStart(ports, input)).toBe(false);
     expect(
       db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs").get() as { n: number },
     ).toEqual({ n: 1 });
@@ -198,9 +199,9 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("start stamps parentJobId when provided; null by default (#4357)", async () => {
     const { db, sql, sessionId } = makeBridgeStore();
-    const ports = createAsyncJobPorts(sql as never);
+    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     const wrapperId = "dfbe7230-d6e5-4d2e-956f-225caafef1b1";
-    const linked = bridgeRunStart(ports, {
+    const linked = await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-13T10:22:40.000Z:abcd1234",
       sessionId,
       capability: "screener.run",
@@ -214,7 +215,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
     expect(
       bridgeRow(db, "screener:chat:NASDAQ100:2026-11-13T10:22:40.000Z:abcd1234")?.parent_job_id,
     ).toBe(wrapperId);
-    const unlinked = bridgeRunStart(ports, {
+    const unlinked = await bridgeRunStart(ports, {
       jobId: "chain:pipe:yahoo-nasdaq100-quotes:run-1",
       sessionId,
       capability: "pipeline.chain",
@@ -229,15 +230,15 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 
   it("complete/fail on an unknown id write nothing (guarded transitions)", async () => {
     const { sql } = makeBridgeStore();
-    const ports = createAsyncJobPorts(sql as never);
-    expect(bridgeRunComplete(ports, "no-such-job", "{}")).toBe(0);
-    expect(bridgeRunFail(ports, "no-such-job", "boom")).toBe(0);
+    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    expect(await bridgeRunComplete(ports, "no-such-job", "{}")).toBe(0);
+    expect(await bridgeRunFail(ports, "no-such-job", "boom")).toBe(0);
   });
 
   it("the bridge payload carries no `chain` key (the already-running gate must not match it)", async () => {
     const { db, sql, sessionId } = makeBridgeStore();
-    const ports = createAsyncJobPorts(sql as never);
-    bridgeRunStart(ports, {
+    const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
+    await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
       sessionId,
       capability: "screener.run",

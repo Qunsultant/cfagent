@@ -75,7 +75,6 @@ import {
   ANALYZED_DATASET_SCHEMA_MIGRATION,
   DoSqliteAnalyzedDatasetStore,
 } from "../src/data/doSqliteAnalyzedDatasetAdapter";
-import { DoSqliteAsyncJobStore } from "../src/data/doSqliteAsyncJobAdapter";
 import { DoSqliteAutopilotStateStore } from "../src/data/doSqliteAutopilotStateAdapter";
 import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
 import { DoSqliteChallengerStore } from "../src/data/doSqliteChallengerAdapter";
@@ -428,8 +427,16 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteAdaptationAuditStore(rec as never).ensureTable());
   cap("DoSqliteAnalyzedDatasetStore", "doSqliteAnalyzedDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
     callEnsure(new DoSqliteAnalyzedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
-  cap("DoSqliteAsyncJobStore", "doSqliteAsyncJobAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteAsyncJobStore(rec as never).ensureSchema());
+  cap("DoSqliteAsyncJobStore", "doSqliteAsyncJobAdapter.ts", "ensureSchema()", (rec) => {
+    // #7505: DO adapter deleted (D1 ledger); replay frozen statements.
+    rec.exec(doTableSql("mas_async_jobs"));
+    rec.exec(doIndexSql("idx_mas_async_jobs_session_created"));
+    rec.exec(doIndexSql("idx_mas_async_jobs_status_created"));
+    rec.exec("PRAGMA table_info(mas_async_jobs)");
+    for (const c of ["parent_job_id","job_kind","channel","not_before","stage","chain_id","stuck_alerted_at","trigger","triggered_by","tenant_id","schedule_id","last_activity_at","error_code","host_version"]) rec.exec(remainderAlterSql("mas_async_jobs", c));
+    rec.exec(doIndexSql("idx_mas_async_jobs_parent"));
+    rec.exec(doIndexSql("idx_mas_async_jobs_chain"));
+  });
   cap("DoSqliteAutopilotStateStore", "doSqliteAutopilotStateAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqliteAutopilotStateStore(rec as never).ensureSchema());
   cap("DoSqliteCanonicalReportStore", "doSqliteCanonicalReportStoreAdapter.ts", "ensureSchema()", (rec) =>
@@ -587,7 +594,7 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSessionStoreAdapter.ts",
   "data/doSqliteAdaptationAuditAdapter.ts",
   "data/doSqliteAnalyzedDatasetAdapter.ts",
-  "data/doSqliteAsyncJobAdapter.ts",
+  // #7505 data/doSqliteAsyncJobAdapter.ts deleted (D1 ledger).
   "data/doSqliteAutopilotStateAdapter.ts",
   "data/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteChallengerAdapter.ts",

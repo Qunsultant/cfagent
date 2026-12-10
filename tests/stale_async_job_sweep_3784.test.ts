@@ -16,6 +16,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 import {
   ensureAsyncJobGraphColumns,
@@ -73,7 +74,7 @@ function makeHarness(options: {
   const audits: Harness["audits"] = [];
   const withNotify = options.withNotify !== false;
   const ctx = {
-    env: options.env ?? {},
+    env: { ...(options.env ?? {}), AGENT_DB: new MockD1Database(sql as never) } as never,
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
