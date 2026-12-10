@@ -693,15 +693,21 @@ describe("dispatch switch (#4192)", () => {
     expect(JSON.parse(parentRow?.resultJson ?? "{}").shards).toHaveLength(2);
 
     // The collation is written as an artifact on the run.
-    const view = await h.control.getJob("screen-cutover-4192");
+    // Issue #7146 — the engine job is the stable definition
+    // (`screener`); the chain id rides as the run's asyncJobId.
+    const view = await h.control.getJob("screener");
     const runId = view.instance?.currentRunId;
     expect(runId).toBeTruthy();
     const artifact = await h.stores.artifacts.getArtifact(runId!, "screener/collation");
     expect(artifact).toEqual(c);
 
-    // The run is on the platform run-record machinery.
-    expect(h.runStore.listByJob("screen-cutover-4192")).toHaveLength(1);
-    expect(h.runStore.listByJob("screen-cutover-4192")[0]?.outcome).toBe("success");
+    // The run is on the platform run-record machinery, under
+    // the stable definition id with the chain id as its
+    // asyncJobId (Issue #7146).
+    const records = h.runStore.listByJob("screener");
+    expect(records).toHaveLength(1);
+    expect(records[0]?.outcome).toBe("success");
+    expect(records[0]?.asyncJobId).toBe("screen-cutover-4192");
   });
 
   it("dispatches a single-shard NASDAQ100 market screen through the monolith generic chain (#6738)", async () => {
@@ -755,7 +761,12 @@ describe("dispatch switch (#4192)", () => {
     ]);
     expect(h.canonicalStored).toHaveLength(1);
     expect(h.delivered).toHaveLength(1);
-    expect(h.runStore.listByJob("screen-nasdaq100-6738")[0]?.outcome).toBe("success");
+    // Issue #7146 — the run record is under the stable
+    // definition id, with the chain id as its asyncJobId.
+    const nasdaqRecords = h.runStore.listByJob("screener");
+    expect(nasdaqRecords).toHaveLength(1);
+    expect(nasdaqRecords[0]?.outcome).toBe("success");
+    expect(nasdaqRecords[0]?.asyncJobId).toBe("screen-nasdaq100-6738");
   });
 
   it("a store refusal is recorded on the collation, never a failed run", async () => {
@@ -992,7 +1003,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
     // The dispatch defines the job on THIS control's stores
     // (the D1 residency in production). A second control over
     // DIFFERENT stores (the host residency) must not see it.
-    const { buildScreenerJobDefinition, ensureScreenerJob } = await import(
+    const { buildScreenerJobDefinition, ensureStableScreenerJob } = await import(
       "../src/services/screenerPipelineJobs"
     );
     const { vocabularyStageNodePath } = await import("../src/services/jobPipelineEngine");
@@ -1011,16 +1022,18 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
       }),
       now: () => new Date(T0),
     });
-    await ensureScreenerJob(h.control, h.stores, marketCommand());
+    // Issue #7146 — the stable definition is the seeded spec
+    // id (`screener`), so the addressing check runs against it.
+    await ensureStableScreenerJob(h.control, h.stores, marketCommand());
     // The engine's refusal carries the code on the error, not
     // in the message ("No job defined with id ...").
-    await expect(hostControl.getJob("screen-cutover-4192")).rejects.toMatchObject({
+    await expect(hostControl.getJob("screener")).rejects.toMatchObject({
       code: "job_not_found",
     });
     // The D1-backed control (same stores as the dispatch) sees
     // the definition and resolves the vocabulary stage to its node.
-    const view = await h.control.getJob("screen-cutover-4192");
-    expect(view.definition.jobId).toBe("screen-cutover-4192");
+    const view = await h.control.getJob("screener");
+    expect(view.definition.jobId).toBe("screener");
     expect(vocabularyStageNodePath(view.definition, "feed")).toBe("");
     expect(vocabularyStageNodePath(view.definition, "deliver")).toBe("0/0/0/0/0/0/0/0");
     expect(buildScreenerJobDefinition).toBeDefined();
@@ -1116,7 +1129,7 @@ describe("ND head — adapter gate before dispatch, Q4 (#4192)", () => {
 });
 
 import { composeScreenerCollation, projectScreenerAnnounce } from "../src/workflows/screenerCollation";
-import { buildScreenerJobDefinition, ensureScreenerJob } from "../src/services/screenerPipelineJobs";
+import { buildScreenerJobDefinition, ensureScreenerJob, ensureStableScreenerJob } from "../src/services/screenerPipelineJobs";
 import { vocabularyStageNodePath } from "../src/services/jobPipelineEngine";
 import type { JobRunOutcome } from "../src/services/jobPipelineEngine";
 
@@ -1176,8 +1189,11 @@ async function seedComposedRun(
   const jobId = opts.jobId ?? "screen-cutover-4192";
   const runId = opts.runId ?? "run-seeded-4192";
   const command = opts.command ?? marketCommand({ jobId });
-  await ensureScreenerJob(h.control, h.stores, command);
-  const definition = await h.stores.definitions.getDefinition(jobId);
+  // Issue #7146 — the collation reads the STABLE definition and
+  // its instance, so the seed defines the stable job (the chain
+  // id stays the command's run identity).
+  const stableId = await ensureStableScreenerJob(h.control, h.stores, command);
+  const definition = await h.stores.definitions.getDefinition(stableId);
   if (!definition) throw new Error("definition missing after ensure");
   // Persist the deliver outputs as the deliver node's composed
   // stage-output, exactly as the engine writes it: a per-unit
@@ -1208,7 +1224,7 @@ async function seedComposedRun(
     })),
   );
   await h.stores.instances.saveInstance({
-    jobId,
+    jobId: stableId,
     state: "failed",
     desiredState: "none",
     currentRunId: runId,

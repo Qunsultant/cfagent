@@ -95,12 +95,15 @@ describe("traceparent threading (#2860 Factor 14)", () => {
     // screen_run_lock_1993.test.ts).
     // #4192: the cutover retired toAgentRequest with the child
     // flow — the traceparent now threads in two hops inside
-    // the engine's job builder: the definition carries the
+    // the engine's job builder: the run inputs carry the
     // command's traceparent into the step params, and the
     // analyze step's request builder carries the params'
-    // traceparent onto the agent request.
+    // traceparent onto the agent request. #7146: the run inputs
+    // are the single home for the run-specific values, so the
+    // spread lives in buildScreenerRunInputs (which
+    // buildScreenerJobDefinition assembles onto the definition).
     const src = readFileSync("src/services/screenerPipelineJobs.ts", "utf8");
-    const definition = src.slice(src.indexOf("export function buildScreenerJobDefinition"));
+    const definition = src.slice(src.indexOf("export function buildScreenerRunInputs"));
     expect(definition).toContain(
       "...(command.traceparent ? { traceparent: command.traceparent } : {})",
     );
