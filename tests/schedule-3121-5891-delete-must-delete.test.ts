@@ -11,12 +11,10 @@
  * removal the path could not do.
  *
  * This file pins the honest contract (service + route + client):
- * the six system duties are stored rows now (#6503), so Delete
- * removes them like any stored row and they stay gone until the
- * onStart reconcile re-seeds them; every kind the delete path
- * refuses is refused with a named error (the pause/resume/trigger
- * precedent), the client treats a `cancelled: false` answer as a
- * failure, and deletable rows still delete. The panel half
+ * The six system duties are stored rows now (#6503), so Delete
+ * tombstones them and the reconcile never re-seeds them. Every stored
+ * schedule kind is logically deletable; the client treats a
+ * `cancelled: false` answer as a failure. The panel half
  * (disabled Delete + modal copy) lives in
  * schedule-3121-5891-delete-must-delete.test.tsx.
  */
@@ -140,7 +138,7 @@ class MockD1Database {
   }
 }
 
-/** The six stored system rows Delete removes (#6503). */
+/** The six stored system rows Delete tombstones (#6503, #7420). */
 const STORED_SYSTEM_IDS = [
   "token-renewal",
   "retention",
@@ -219,14 +217,19 @@ function record(overrides: Partial<UnifiedScheduleRecord> = {}): UnifiedSchedule
   };
 }
 
-describe("5891 delete removes the six stored system records and they stay gone", () => {
-  it.each(STORED_SYSTEM_IDS)("delete of %s removes the stored row", async (id) => {
+describe("5891 delete removes system duties and panel-deleted tombstones stay gone", () => {
+  it.each(STORED_SYSTEM_IDS)("delete of %s tombstones the stored row", async (id) => {
     const store = new InMemoryUnifiedScheduleStore();
     const { port } = alarmsPort();
     await store.save(storedSystemRecord(id));
     const deleted = await deleteUnifiedSchedule({ store, alarms: port }, id);
     expect(deleted).toEqual({ ok: true, cancelled: true });
-    expect(await store.get(id)).toBeUndefined();
+    const tombstone = await store.get(id);
+    expect(tombstone?.state).toBe("deleted");
+    expect(tombstone?.alarmId).toBeNull();
+    expect(tombstone?.definition).toEqual(
+      expect.objectContaining({ deletedBy: "operator" }),
+    );
   });
 
   it("delete of a missing system id is a 404 naming the id, never a derived refusal", async () => {
@@ -243,35 +246,25 @@ describe("5891 delete removes the six stored system records and they stay gone",
   });
 });
 
-describe("5891 delete refuses goal and non-managed kinds with a named error", () => {
-  it("a goal record refuses through the goals surface", async () => {
+describe("5891 delete accepts every stored schedule kind", () => {
+  it("a goal record is logically deleted from the unified schedule store", async () => {
     const store = new InMemoryUnifiedScheduleStore();
     const { port } = alarmsPort();
     store.save(record({ id: "goal-1", kind: "goal", callback: "runScheduledGoal", alarmId: null }));
     const deleted = await deleteUnifiedSchedule({ store, alarms: port }, "goal-1");
-    expect(deleted.ok).toBe(false);
-    if (!deleted.ok) {
-      expect(deleted.status).toBe(400);
-      expect(deleted.error).toContain("Goal schedules");
-      expect(deleted.error).toContain("/api/schedule/goals/");
-    }
-    expect(await store.get("goal-1")).toBeDefined();
+    expect(deleted).toEqual({ ok: true, cancelled: true });
+    expect(await store.get("goal-1")).toBeUndefined();
   });
 
   it.each(["worker-duty", "followup", "ticker-push"] as const)(
-    "a %s record refuses naming its kind (and stays stored)",
+    "a %s record is removed",
     async (kind) => {
       const store = new InMemoryUnifiedScheduleStore();
       const { port } = alarmsPort();
       store.save(record({ id: `row-${kind}`, kind, alarmId: null }));
       const deleted = await deleteUnifiedSchedule({ store, alarms: port }, `row-${kind}`);
-      expect(deleted.ok).toBe(false);
-      if (!deleted.ok) {
-        expect(deleted.status).toBe(400);
-        expect(deleted.error).toContain(kind);
-        expect(deleted.error).toContain("cannot be deleted");
-      }
-      expect(await store.get(`row-${kind}`)).toBeDefined();
+      expect(deleted).toEqual({ ok: true, cancelled: true });
+      expect(await store.get(`row-${kind}`)).toBeUndefined();
     },
   );
 });
@@ -413,7 +406,7 @@ describe("5891 DELETE route deletes honestly and audits truthfully", () => {
     await store.save(storedSystemRecord(id));
   }
 
-  it.each(STORED_SYSTEM_IDS)("DELETE %s removes the stored row: 200 cancelled:true, audited as success", async (id) => {
+  it.each(STORED_SYSTEM_IDS)("DELETE %s tombstones the stored row: 200 cancelled:true, audited as success", async (id) => {
     await seedStoredSystemRow(id);
     const res = await call("DELETE", `/api/schedules/${id}`, undefined, ADMIN_LOGIN);
     expect(res?.status).toBe(200);
@@ -425,7 +418,12 @@ describe("5891 DELETE route deletes honestly and audits truthfully", () => {
       expect.objectContaining({ scheduleId: id, success: true }),
     );
     const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
-    expect(await store.get(id)).toBeUndefined();
+    const tombstone = await store.get(id);
+    expect(tombstone?.state).toBe("deleted");
+    expect(tombstone?.alarmId ?? null).toBeNull();
+    expect(tombstone?.definition).toEqual(
+      expect.objectContaining({ deletedBy: "operator" }),
+    );
   });
 
   it("DELETE of an unknown id is a 404, audited as a failed cancellation", async () => {
