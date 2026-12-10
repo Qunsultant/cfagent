@@ -28,7 +28,7 @@ import {
   RunFeedJobCommand,
   GetFeedJobScheduleCommand,
   SetFeedJobScheduleCommand,
-} from "../src/mcps/openaimp/feedJobCommands";
+} from "@supra/tap/commands";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {
@@ -37,7 +37,7 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryJobOutcomeStore } from "../src/data/inMemoryJobOutcomeAdapter";
 import {
@@ -45,18 +45,18 @@ import {
   buildFeedStatus,
   FEED_JOB_CODES,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   createFeedRunSettledObserver,
   buildFeedJobOutcomeInput,
   FEED_JOB_OUTCOME_ORIGIN,
-} from "../src/services/feedJobOutcomes";
+} from "@supra/tap";
 import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";

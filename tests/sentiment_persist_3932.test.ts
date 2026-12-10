@@ -70,7 +70,7 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
@@ -82,7 +82,7 @@ import {
   SENTIMENT_CLASSIFY_BATCH_SIZE,
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   buildEnrichJobRegistry,
   ENRICH_SENTIMENT_ELEMENTS,
@@ -96,7 +96,7 @@ import {
   ensureFeedPipelineJobs,
   FEED_PULL_STEP,
   resolveFeedJob,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
 import {
   buildAllChainPipelineJobDefinitions,
@@ -125,7 +125,7 @@ import { runDataProviderConformance } from "../src/trading/dataProviders/conform
 import type {
   FeedDatasetStoreInput,
   FeedSentimentRow,
-} from "../src/data/feedDatasetPorts";
+} from "@supra/tap";
 import type {
   DataNewsArticle,
   DataProvider,

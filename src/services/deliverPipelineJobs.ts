@@ -57,7 +57,7 @@ import type {
 import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
-} from "./feedPipelineJobs";
+} from "@supra/tap";
 import { GENERATE_PIPELINE_CATALOG } from "./generatePipelineJobs";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type {

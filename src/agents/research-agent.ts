@@ -32,7 +32,7 @@ import { getTenantAccountBinding } from "../services/accountBindings";
 import { isBrokerId, isTradingType } from "../trading";
 import { resolveResearchJobConfig } from "../config/researchJobConfig";
 import { createResearchStorePorts } from "../data/createResearchStorePorts";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
 import type { ResearchStorePorts } from "../data/researchStorePorts";

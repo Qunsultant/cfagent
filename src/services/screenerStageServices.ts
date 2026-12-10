@@ -66,7 +66,7 @@ import {
   withPersistedBarsFirst,
 } from "../trading";
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
@@ -77,7 +77,7 @@ import {
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
   type PersistedSentimentRead,
-} from "./feedJobs";
+} from "@supra/tap";
 import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedger";
 import { applyPortfolioContextToOpportunities } from "./portfolioContextRanking";
 import { generateStockReportArtifacts } from "./stockReportArtifacts";

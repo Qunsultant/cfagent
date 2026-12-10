@@ -36,7 +36,7 @@ import {
 } from "../data/d1JobRunRecordAdapter";
 import { declaredTaskIntervalSeconds, filterUndeclaredTasks } from "../services/unifiedScheduleManagement";
 import { isDue } from "../schedule";
-import { loadFeedJobConfigSnapshotOrDefaults } from "./feedJobConfig";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { Env } from "../types";

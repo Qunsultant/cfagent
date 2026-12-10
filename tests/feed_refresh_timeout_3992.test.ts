@@ -37,7 +37,7 @@
  * clock past refreshMs fires the bound deterministically.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
   buildFeedJobRegistry,
@@ -49,8 +49,8 @@ import {
   YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
-} from "../src/services/feedJobs";
-import { FEED_JOB_TIMEOUTS } from "../src/supra/supraflo/config/feedJobTimeouts";
+} from "@supra/tap";
+import { FEED_JOB_TIMEOUTS } from "@supra/tap";
 import type {
   DataNewsArticle,
   DataProvider,

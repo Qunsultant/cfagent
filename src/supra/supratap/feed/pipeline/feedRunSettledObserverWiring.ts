@@ -9,15 +9,15 @@
  * over the D1 run-ledger adapter — the Orchestrator door was
  * transport only.
  */
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
-import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../security/attributionEnvelope";
-import type { Env } from "../types";
+import { createFeedDatasetAdapter } from "../ports/createFeedDatasetPorts";
+import { createJobRunRecordAdapter } from "../../../../data/createJobRunRecordPorts";
+import { resolveIaaaTenant } from "../../../../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "../../../../security/attributionEnvelope";
+import type { Env } from "../../../../types";
 import { createFeedRunSettledObserver } from "./feedJobOutcomes";
 import { buildFeedJobRegistry, buildFeedStatus } from "./feedJobs";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/feedRunSettledObserverWiring",

@@ -48,12 +48,12 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   buildFeedJobRegistry,
   runFeedJob,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   createFeedStepRegistry,
   FEED_PULL_STEP,
-} from "../src/services/feedPipelineJobs";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+} from "@supra/tap";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";

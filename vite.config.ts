@@ -52,6 +52,9 @@ export default defineConfig({
       { find: /^(\.\/|\.\.\/.*\/)SchedulesHome$/, replacement: configPath("./src/client/SchedulesHome.tsx") },
       { find: /^(\.\/|\.\.\/.*\/)schedulesHome$/, replacement: configPath("./src/client/schedulesHome.ts") },
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
+      { find: "@supra/tap/commands", replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts") },
+      { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
+      { find: "@supra/tap", replacement: configPath("./src/supra/supratap/feed/index.ts") },
       { find: "@", replacement: configPath("./src") },
     ],
   },
@@ -71,6 +74,9 @@ export default defineConfig({
     // load. The stub only provides the base class; tests never instantiate one.
     alias: {
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
+      "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
+      "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
+      "@supra/tap": configPath("./src/supra/supratap/feed/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are
       // still ThinkWorkflow by ADR 0004 W13.

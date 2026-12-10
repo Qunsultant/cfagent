@@ -40,7 +40,7 @@ import {
   FEED_JOB_TIMEOUT_KNOBS,
   FEED_JOB_TIMEOUTS,
   resolveFeedJobTimeoutMs,
-} from "../../supra/supraflo/config/feedJobTimeouts";
+} from "@supra/tap";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 

@@ -17,7 +17,7 @@
  * and the door refuses before dispatch when none is supplied.
  */
 import { z } from "zod";
-import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
+import type { IMcpToolCommand, McpToolContext } from "../../../../patterns/interfaces";
 import {
   configureFeedJobScheduleViaDoor,
   getFeedJobStatusViaDoor,
@@ -27,8 +27,8 @@ import {
   runFeedJobViaDoor,
   type FeedJobDispatchReadBridge,
   type FeedJobManagementAction,
-} from "../../agents/orchestrator/meshDoors";
-import { createRunBridgePorts } from "../../agents/orchestrator/runBridge";
+} from "../../../../agents/orchestrator/meshDoors";
+import { createRunBridgePorts } from "../../../../agents/orchestrator/runBridge";
 
 const SOURCE_PROPERTY = {
   type: "string",

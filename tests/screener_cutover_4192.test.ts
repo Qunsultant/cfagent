@@ -22,7 +22,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
@@ -36,12 +36,12 @@ import {
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
-import { buildFeedJobRegistry, type FeedJobDefinition } from "../src/services/feedJobs";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
 import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import { ensureFeedPipelineJobs } from "../src/services/feedPipelineJobs";
+import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";

@@ -16,8 +16,8 @@ import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
 } from "../src/agents/orchestrator/meshDoors";
-import { feedJobDispatchBridgeFromContext } from "../src/mcps/openaimp/feedJobCommands";
-import type { FeedJobSurfaceView } from "../src/services/feedPipelineJobs";
+import { feedJobDispatchBridgeFromContext } from "@supra/tap/commands";
+import type { FeedJobSurfaceView } from "@supra/tap";
 import type { McpToolContext } from "../src/patterns/interfaces";
 
 const JOB_ID = "yahoo-nasdaq100-technicals";

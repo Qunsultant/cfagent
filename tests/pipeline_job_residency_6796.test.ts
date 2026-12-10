@@ -16,7 +16,7 @@ import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
 } from "../src/services/pipelineJobResidency";
-import { resolveFeedJobResidency } from "../src/supra/supraflo/config/feedJobResidency";
+import { resolveFeedJobResidency } from "@supra/tap";
 
 describe("pipeline-job residency selector (#6796)", () => {
   it("exposes the PIPELINE_JOB_RESIDENCY env name", () => {

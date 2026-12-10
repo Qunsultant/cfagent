@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCatalogFeedJobSurfaceViews } from "../src/server/routes/handlers/dataProviders";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
-import { FEED_PIPELINE_CATALOG } from "../src/services/feedPipelineJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 
 /**
  * Issue #6046 — an unbound/empty pipeline door must not render "no feed

@@ -46,7 +46,7 @@ import {
 import {
   buildAllFeedPipelineJobDefinitions,
   resolveFeedJob,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   INDEX_REFRESH_INDICES,
   indicesForRefreshOperation,

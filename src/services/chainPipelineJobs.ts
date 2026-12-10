@@ -50,8 +50,8 @@ import type {
   JobStatusView,
 } from "./jobPipelineEngine";
 import { withSchedulePreserved } from "./jobPipelineEngine";
-import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP } from "./feedPipelineJobs";
-import { buildAllFeedPipelineJobDefinitions } from "./feedPipelineJobs";
+import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP } from "@supra/tap";
+import { buildAllFeedPipelineJobDefinitions } from "@supra/tap";
 import { buildAllEnrichPipelineJobDefinitions } from "./enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "./analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "./generatePipelineJobs";

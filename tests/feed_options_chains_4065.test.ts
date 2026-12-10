@@ -49,13 +49,13 @@ import {
   ETRADE_OPTIONS_CHAINS_JOB_ID,
   PUBLIC_OPTIONS_CHAINS_JOB_ID,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
-import { feedDatasetRowCount } from "../src/data/feedDatasetPorts";
+} from "@supra/tap";
+import { feedDatasetRowCount } from "@supra/tap";
 import {
   createDatasetOptionChainSource,
   readPersistedOptionsChains,
-} from "../src/services/feedOptionsChainSource";
-import { createCaptureWiredFeedProvider } from "../src/services/feedProviderWiring";
+} from "@supra/tap";
+import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
 import { feedStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { feedStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
@@ -66,12 +66,12 @@ import {
   D1ProviderCaptureAdapter,
 } from "../src/data/d1ProviderCaptureAdapter";
 import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
-import { createFeedDatasetAdapter } from "../src/data/createFeedDatasetPorts";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { createFeedDatasetAdapter } from "@supra/tap";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
-import { createFeedStepRegistry, ensureFeedPipelineJobs, resolveFeedJob } from "../src/services/feedPipelineJobs";
+import { createFeedStepRegistry, ensureFeedPipelineJobs, resolveFeedJob } from "@supra/tap";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

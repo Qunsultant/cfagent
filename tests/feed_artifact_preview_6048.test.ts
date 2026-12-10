@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { previewFeedArtifact } from "../src/server/routes/handlers/dataProviders";
-import type { FeedDatasetArtifact } from "../src/data/feedDatasetPorts";
+import type { FeedDatasetArtifact } from "@supra/tap";
 
 function artifact(over: Partial<FeedDatasetArtifact>): FeedDatasetArtifact {
   return {

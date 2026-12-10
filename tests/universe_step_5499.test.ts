@@ -15,7 +15,7 @@ import {
   FEED_UNIVERSE_STEP,
   createFeedStepRegistry,
   resolveUniverseIndex,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import type { JobStepContext } from "../src/services/jobPipelineSteps";
 
 const SYMBOLS = [{ symbol: "AAA" }, { symbol: "BBB" }];

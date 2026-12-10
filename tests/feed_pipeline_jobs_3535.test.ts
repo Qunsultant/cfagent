@@ -28,7 +28,7 @@
 import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
@@ -41,7 +41,7 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   buildFeedJobRegistry,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   FEED_PIPELINE_CATALOG,
   buildAllFeedPipelineJobDefinitions,
@@ -49,7 +49,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   resolveFeedJob,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

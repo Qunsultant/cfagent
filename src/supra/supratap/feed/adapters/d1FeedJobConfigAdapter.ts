@@ -14,13 +14,13 @@
  * deploy-time migration application, like every other migration.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { createDrizzleD1Db } from "./d1QueryLogger";
+import { createDrizzleD1Db } from "../../../../data/d1QueryLogger";
 import { eq } from "drizzle-orm";
-import { agentFeedJobConfig } from "./drizzleSchema";
+import { agentFeedJobConfig } from "../../../../data/drizzleSchema";
 import type {
   FeedJobConfigRow,
   FeedJobConfigStore,
-} from "./feedJobConfigPorts";
+} from "../ports/feedJobConfigPorts";
 
 /** Drizzle D1 database object carrying the feed-job config schema. */
 export type FeedJobConfigDb = DrizzleD1Database<{

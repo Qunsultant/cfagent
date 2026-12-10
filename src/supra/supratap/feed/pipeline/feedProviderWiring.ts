@@ -32,13 +32,13 @@
  * to serve the dataset (never broker-for-broker, #5515), and a new
  * pair is a data-only change.
  */
-import type { Env } from "../types";
-import type { SqlStorage } from "../orm";
-import type { CircuitBreaker } from "../breakers/breakerPorts";
+import type { Env } from "../../../../types";
+import type { SqlStorage } from "../../../../orm";
+import type { CircuitBreaker } from "../../../../breakers/breakerPorts";
 import type {
   CaptureBlobStorage,
   ProviderCaptureStore,
-} from "../data/providerCapturePorts";
+} from "../../../../data/providerCapturePorts";
 import {
   createAlpacaDataProvider,
   createETradeDataProviderFromEnv,
@@ -46,12 +46,12 @@ import {
   createYahooDataProvider,
   type DataProvider,
   type DataProviderId,
-} from "../trading";
-import { resolveProviderDataset } from "../config/vocabulary";
+} from "../../../../trading";
+import { resolveProviderDataset } from "../../../../config/vocabulary";
 import {
   AlpacaMarketDataProvider,
   YahooFinanceProvider,
-} from "./marketDataResearch";
+} from "../../../../services/marketDataResearch";
 import type { FeedJobDefinition } from "./feedJobs";
 
 export interface FeedProviderWiringDeps {

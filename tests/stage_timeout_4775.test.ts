@@ -49,7 +49,7 @@ import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDef
 import type { JobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
@@ -60,8 +60,8 @@ import {
   type JobPipelineDeps,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
-import { createFeedStepRegistry } from "../src/services/feedPipelineJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { createFeedStepRegistry } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 

@@ -131,7 +131,7 @@ import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import {
   resolveFeedJob,
   type FeedJobSurfaceView,
-} from "../../services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   resolveEnrichJob,
   type EnrichJobSurfaceView,
@@ -162,7 +162,7 @@ import {
   isFeedDispatchShape,
   parseRowPayload,
   resolveFeedDispatchJobId,
-} from "../../services/feedDispatchShape";
+} from "@supra/tap";
 import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
 
 // ---------------------------------------------------------------------------

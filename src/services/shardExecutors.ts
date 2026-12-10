@@ -433,8 +433,8 @@ async function feedYahoo(
   // above, exactly as before. The read never fails the shard: any
   // failure here falls back to live.
   try {
-    const { createFeedDatasetAdapter } = await import("../data/createFeedDatasetPorts");
-    const feedJobs = await import("./feedJobs");
+    const { createFeedDatasetAdapter } = await import("@supra/tap");
+    const feedJobs = await import("@supra/tap");
     const { withPersistedBarsFirst } = await import("../trading");
     const datasetStore = createFeedDatasetAdapter(
       deps.env as { AGENT_DB?: unknown },

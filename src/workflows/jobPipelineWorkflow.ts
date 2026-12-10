@@ -60,7 +60,7 @@ import {
   buildWorkflowDeliverService,
   screenerStepDepsForWorkflow,
 } from "../services/screenerPipelineJobs";
-import { buildFeedJobRegistry } from "../services/feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
@@ -72,13 +72,13 @@ import { buildDeliverJobRegistry, createDeliverChannelSenders } from "../service
 import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
 import { recordPipelineGenerateReportFromEnv } from "../agents/orchestrator/reportDispatch";
 import type { AsyncDeliverySuppressor } from "../workflows/screenDeliverySuppression";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
-import { createCaptureWiredFeedProvider } from "../services/feedProviderWiring";
-import { feedRunSettledObserverForEnv } from "../services/feedRunSettledObserverWiring";
-import { resolveFeedJobTimeouts } from "../supra/supraflo/config/feedJobTimeouts";
-import type { FeedStepDeps } from "../services/feedPipelineJobs";
+import { createCaptureWiredFeedProvider } from "@supra/tap";
+import { feedRunSettledObserverForEnv } from "@supra/tap";
+import { resolveFeedJobTimeouts } from "@supra/tap";
+import type { FeedStepDeps } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
@@ -99,9 +99,9 @@ import {
   createHoldingsCsvFetcher,
   fetchWikipediaIndexHtml,
 } from "../services/indexListJob";
-import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
-import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
-import { feedFirstPipelineStores } from "../services/feedPipelineJobs";
+import type { ResolvedFeedJobConfig } from "@supra/tap";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
+import { feedFirstPipelineStores } from "@supra/tap";
 import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import type { JobEventSender } from "../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";

@@ -549,7 +549,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/discoveryReportPublish.ts",
   "src/services/etrade.ts",
   "src/services/etradeAuthPreflight.ts",
-  "src/services/feedJobs.ts",
+  "src/supra/supratap/feed/pipeline/feedJobs.ts",
   "src/services/fitDiscoveryRunner.ts",
   "src/services/goalScreenReports.ts",
   "src/services/goalScreenWorkflowSubmission.ts",

@@ -404,7 +404,7 @@ describe("ruled family ids (#5430)", () => {
     const scanned: string[] = [
       ...sourceFiles(join(here, "..", "src", "workflows")),
       join(here, "..", "src", "services", "chainPipelineJobs.ts"),
-      join(here, "..", "src", "services", "feedPipelineJobs.ts"),
+      join(here, "..", "src", "supra", "supratap", "feed", "catalog", "feedPipelineJobs.ts"),
       ...[
         "chain_short_ids_4774.test.ts",
         "workflow_catalog_3071.test.ts",

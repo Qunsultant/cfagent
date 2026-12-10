@@ -23,6 +23,15 @@
     "paths": {
       "@supra/via": [
         "./src/supra/supravia/index.ts"
+      ],
+      "@supra/tap/commands": [
+        "./src/supra/supratap/feed/commands/feedJobCommands.ts"
+      ],
+      "@supra/tap/registry": [
+        "./src/supra/supratap/feed/registry.ts"
+      ],
+      "@supra/tap": [
+        "./src/supra/supratap/feed/index.ts"
       ]
     }
   },

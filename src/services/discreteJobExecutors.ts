@@ -66,7 +66,7 @@ import {
   fetchWikipediaIndexHtml,
   type IndexListJobResult,
 } from "./indexListJob";
-import { loadFeedJobConfigSnapshotOrDefaults } from "./feedJobConfig";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
@@ -243,8 +243,8 @@ export async function executeOpportunityHuntJob(
  * @deprecated #6799 — the index-list refresh no longer runs as a
  * discrete job: it is the feed job's `feed.universe` step (group
  * universe jobs) + the hydration step. Superseded by
- * src/services/feedJobs.ts (`resolveUniverseListWithHydration`) and
- * the `feed.universe` step in src/services/feedPipelineJobs.ts. This wrapper stays callable
+ * src/supra/supratap/feed/pipeline/feedJobs.ts (`resolveUniverseListWithHydration`) and
+ * the `feed.universe` step in src/supra/supratap/feed/catalog/feedPipelineJobs.ts. This wrapper stays callable
  * so existing tests keep proving it, but it is deregistered below
  * and no live path dispatches it. See
  * docs/architecture/transition/deprecations.md.

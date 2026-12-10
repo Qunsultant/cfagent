@@ -33,7 +33,7 @@
 import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -51,7 +51,7 @@ import {
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   buildEnrichJobRegistry,
   ENRICH_FUNDAMENTALS_ELEMENTS,
@@ -68,7 +68,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   FEED_PULL_STEP,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   buildAllChainPipelineJobDefinitions,
   CHAIN_PIPELINE_CATALOG,
@@ -76,7 +76,7 @@ import {
 import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
 import type {
   FeedDatasetStoreInput,
-} from "../src/data/feedDatasetPorts";
+} from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

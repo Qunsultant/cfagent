@@ -201,7 +201,16 @@ export const RESEARCH_CONFIG_SCHEMA: ConfigSchemaField[] = [
     key: "universe",
     label: "Universe",
     type: "select",
-    options: researchUniverseIds(),
+    // #7412 — lazy: researchUniverseIds() lives in the `../trading` barrel,
+    // which cycles back through this module (feed barrel → feedJobCommands →
+    // meshDoors → enrichPipelineJobs → optionsChainPipelineJobs →
+    // strategyScreenPorts → recommendationKernel → researchConfig). Calling it
+    // at module scope throws whenever this module evaluates before the trading
+    // barrel has defined it; deferring to first read keeps the schema identical
+    // (the `jobDefinitionParamRegistry` defers the same call the same way).
+    get options() {
+      return researchUniverseIds();
+    },
     default: RESEARCH_CONFIG_DEFAULTS.universe,
     hint: "Screening universe — resolved from the listings directory by market-cap rank.",
   },

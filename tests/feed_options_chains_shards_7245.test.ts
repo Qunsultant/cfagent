@@ -23,7 +23,7 @@
 import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
@@ -39,7 +39,7 @@ import {
   FEED_JOB_DEFAULTS,
   feedJobKnobKey,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   FEED_COLLATE_STEP,
   FEED_PULL_STEP,
@@ -49,15 +49,15 @@ import {
   ensureFeedPipelineJobs,
   mergeFeedOptionsChainRows,
   optionsChainsShardKeys,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   feedJobOptionsChainsShardsKey,
   resolveFeedJobConfig,
-} from "../src/services/feedJobConfig";
+} from "@supra/tap";
 import type {
   FeedDatasetArtifact,
   FeedOptionsChainRow,
-} from "../src/data/feedDatasetPorts";
+} from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

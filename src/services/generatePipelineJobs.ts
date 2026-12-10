@@ -52,7 +52,7 @@ import {
 import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
-} from "./feedPipelineJobs";
+} from "@supra/tap";
 import { ANALYZE_PIPELINE_CATALOG } from "./analyzePipelineJobs";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type {

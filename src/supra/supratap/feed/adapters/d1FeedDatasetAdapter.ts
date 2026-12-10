@@ -20,18 +20,18 @@
  */
 import { eq } from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { createDrizzleD1Db } from "./d1QueryLogger";
-import type { DataProviderId } from "../trading";
+import { createDrizzleD1Db } from "../../../../data/d1QueryLogger";
+import type { DataProviderId } from "../../../../trading";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
   FeedDatasetStoreInput,
   FeedDatasetStoreOptions,
-} from "./feedDatasetPorts";
-import { feedDatasetRowCount } from "./feedDatasetPorts";
-import { masFeedDatasets } from "./drizzleSchema";
-import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
-import { executeDml } from "./schemaComponent/dmlExecutor";
+} from "../ports/feedDatasetPorts";
+import { feedDatasetRowCount } from "../ports/feedDatasetPorts";
+import { masFeedDatasets } from "../../../../data/drizzleSchema";
+import { DML_CATALOGUE } from "../../../../data/schemaComponent/dmlCatalogue";
+import { executeDml } from "../../../../data/schemaComponent/dmlExecutor";
 
 /** Drizzle D1 database object carrying the feed-dataset schema. */
 export type FeedDatasetD1Db = DrizzleD1Database<{

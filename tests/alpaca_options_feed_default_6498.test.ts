@@ -19,7 +19,7 @@ import {
   fetchAlpacaOptionContracts,
   fetchAlpacaOptionSnapshots,
 } from "../src/trading/alpaca/optionsData";
-import { FEED_JOB_TIMEOUTS } from "../src/supra/supraflo/config/feedJobTimeouts";
+import { FEED_JOB_TIMEOUTS } from "@supra/tap";
 import type { Env } from "../src/types";
 
 afterEach(() => {

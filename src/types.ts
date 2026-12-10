@@ -706,7 +706,7 @@ export interface Env {
   // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
   // preferred default) | "host" (R1) | "in-memory" (R3),
   // case-insensitive with padded values accepted. Resolution
-  // lives in src/supra/supraflo/config/feedJobResidency.ts; an undeclared
+  // lives in src/supra/supratap/feed/config/feedJobResidency.ts; an undeclared
   // value refuses by name. No production value is set here:
   // unset resolves to workflow.
   FEED_JOB_RESIDENCY?: string;

@@ -25,7 +25,7 @@
  * every chain the same way (#3931). There is no provider
  * special case here.
  */
-import { buildFeedJobRegistry } from "./feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import { pipeId } from "./executionTreeIds";
 import type { IndexId } from "../trading";
 import { buildEnrichJobRegistry } from "./enrichJobs";

@@ -28,11 +28,11 @@ import {
   jobRunRecorderFromStore,
   type JobScheduleHost,
 } from "../src/services/jobPipelineEngine";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,

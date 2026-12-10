@@ -8,7 +8,7 @@
  *   4. Task-ledger reconciliation re-export (`reconcileResearchTaskWithRunRecord`).
  */
 import type { DataProviderId, IndexId } from "../trading";
-import type { FeedDatasetArtifact, FeedDatasetStore } from "../data/feedDatasetPorts";
+import type { FeedDatasetArtifact, FeedDatasetStore } from "@supra/tap";
 import type { ResearchEvaluation } from "../services/researchPipeline";
 import { buildTrackRecord, type TrackRecord } from "../services/researchTrackRecord";
 import { runIdBody } from "../services/executionTreeIds";

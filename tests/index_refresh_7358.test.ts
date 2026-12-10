@@ -36,14 +36,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   InMemoryFeedJobConfigStore,
   parseFeedJobConfigRow,
-} from "../src/data/feedJobConfigPorts";
-import { resolveFeedJobConfig, resolveFeedJobConfigFromStore } from "../src/services/feedJobConfig";
+} from "@supra/tap";
+import { resolveFeedJobConfig, resolveFeedJobConfigFromStore } from "@supra/tap";
 import { INDEX_MIN_MEMBERS } from "../src/trading/indexMembership";
 import {
   produceIndexListSnapshot,
@@ -58,12 +58,12 @@ import {
   runFeedJob,
   runFeedFundamentalsJob,
   FEED_JOB_CODES,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

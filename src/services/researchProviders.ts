@@ -57,8 +57,8 @@ import {
   createDatasetOptionChainSource,
   readPersistedOptionsChains,
   type PersistedOptionsChainsRead,
-} from "./feedOptionsChainSource";
-import type { FeedDatasetStore, FeedOptionsChainRow } from "../data/feedDatasetPorts";
+} from "@supra/tap";
+import type { FeedDatasetStore, FeedOptionsChainRow } from "@supra/tap";
 import { RESEARCH_CONFIG_DEFAULTS, type ResearchConfig } from "./researchConfig";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

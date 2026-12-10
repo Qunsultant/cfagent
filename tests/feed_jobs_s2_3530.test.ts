@@ -44,7 +44,7 @@
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { IndexListStore } from "../src/data/indexListPorts";
 import {
@@ -53,7 +53,7 @@ import {
   readFeedQuotes,
   runFeedJob,
   FEED_JOB_CODES,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import type { DataProvider } from "../src/trading/dataProviders/contract";
 import {
   createAlpacaDataProvider,
@@ -79,14 +79,14 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { FeedJobDefinition } from "../src/services/feedJobs";
+import type { FeedJobDefinition } from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
-} from "../src/services/feedPipelineJobs";
-import { createCaptureWiredFeedProvider } from "../src/services/feedProviderWiring";
+} from "@supra/tap";
+import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {

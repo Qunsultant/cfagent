@@ -29,7 +29,7 @@ import type { DataProviderCapability } from "../trading";
 import { assertExecutionModeSupported, resolveExecutionMode } from "../supra/supraflo/config/jobPipelineConfig";
 import type { JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
 import { dataProviderDeclaredCapabilities } from "./optionsProviderContext";
-import { normalizeSymbolsInput } from "./feedJobs";
+import { normalizeSymbolsInput } from "@supra/tap";
 import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../supra/supraflo/config/pipelinePolicy";
 import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
 

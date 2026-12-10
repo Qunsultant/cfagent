@@ -41,14 +41,14 @@ import {
   buildFeedJobRegistry,
   FEED_JOB_CODES,
   resolveRunUniverse,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   createFeedStepRegistry,
   FEED_PULL_STEP,
   type FeedStepDeps,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
   createIndexMembershipService,

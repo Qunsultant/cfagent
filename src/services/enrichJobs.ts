@@ -59,7 +59,7 @@ import {
   type FeedDatasetArtifact,
   type FeedDatasetStore,
   type FeedSentimentRow,
-} from "../data/feedDatasetPorts";
+} from "@supra/tap";
 import type {
   JobRunKind,
   JobRunTrigger,
@@ -73,7 +73,7 @@ import {
   type EnrichedDatasetStore,
   type EnrichedElementGap,
 } from "../data/enrichedDatasetPorts";
-import { buildFeedJobRegistry } from "./feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

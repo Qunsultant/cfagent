@@ -30,7 +30,7 @@ describe("#5036 cross-plane table ownership", () => {
   it("D-4: names D1 as the owning plane for mas_feed_datasets and mas_index_lists", () => {
     expect(CROSS_PLANE_TABLE_OWNERS.mas_feed_datasets.owningPlane).toBe("d1");
     expect(CROSS_PLANE_TABLE_OWNERS.mas_index_lists.owningPlane).toBe("d1");
-    const feedPorts = read("src/data/feedDatasetPorts.ts");
+    const feedPorts = read("src/supra/supratap/feed/ports/feedDatasetPorts.ts");
     expect(feedPorts).toContain("Residency: D1");
     expect(feedPorts).toContain("d1FeedDatasetAdapter.ts");
     const indexPorts = read("src/data/indexListPorts.ts");

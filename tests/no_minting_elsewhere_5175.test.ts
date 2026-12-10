@@ -530,7 +530,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // KNOWN UNMIGRATED — the stage jobs mint their own run id when the
     // caller supplies none (`opts.runId ?? <legacy>`). A follow-up
     // migration owns them (the leaf's `newRunId` is the ruled minter).
-    // - src/services/feedJobs.ts:946, 1240, 1531, 1872, 2309 —
+    // - src/supra/supratap/feed/pipeline/feedJobs.ts:946, 1240, 1531, 1872, 2309 —
     //   `feed-${crypto.randomUUID()}`
     // - src/services/analyzeJobs.ts:689 — `analyze-run-${uuid}`
     // - src/services/deliverJobs.ts:692 — `deliver-run-${uuid}`

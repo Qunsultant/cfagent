@@ -31,7 +31,7 @@ import type { DataProviderId, IndexId } from "../trading";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
-} from "../data/feedDatasetPorts";
+} from "@supra/tap";
 import type { EnrichedDatasetStore } from "../data/enrichedDatasetPorts";
 import {
   buildEnrichJobRegistry,
@@ -50,7 +50,7 @@ import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,
   type FeedStepDeps,
-} from "./feedPipelineJobs";
+} from "@supra/tap";
 import {
   registerAnalyzeStep,
   registerScreenerAnalyzeStep,

@@ -43,14 +43,14 @@
  * different kind with its own provenance.
  */
 import { describe, expect, it } from "vitest";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import {
   createFeedStepRegistry,
   FEED_PULL_STEP,
   type FeedStepDeps,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { DataProvider, DataResult } from "../src/trading";
 import type { NasdaqStockListing } from "../src/services/nasdaqListings";

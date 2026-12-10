@@ -24,8 +24,8 @@
  * once and writes through — the slice-1 pin, through the new path.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
-import type { FeedStepDeps } from "../src/services/feedPipelineJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
+import type { FeedStepDeps } from "@supra/tap";
 import {
   createScreenerFeedDepsFactories,
 } from "../src/services/screenerPipelineJobs";

@@ -46,7 +46,7 @@ import {
   isFeedDispatchShape,
   parseRowPayload,
   resolveFeedDispatchJobId,
-} from "../../services/feedDispatchShape";
+} from "@supra/tap";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "../../security/attributionEnvelope";
