@@ -56,7 +56,7 @@ import {
   type JobRunOutcome,
   type JobStageView,
 } from "../services/jobPipelineEngine";
-import { SCREENER_NODE_KINDS } from "../services/screenerPipelineJobs";
+import { SCREENER_NODE_KINDS, screenerDefinitionJobId } from "../services/screenerPipelineJobs";
 import { screenerDefaultExecutionMode } from "../supra/supraflo/config/screenerExecutionMode";
 import type { ResolvedRunContext } from "../services/scheduledReports";
 import {
@@ -1194,7 +1194,12 @@ export async function composeScreenerCollation(
   outcome: JobRunOutcome,
 ): Promise<WorkflowCollation> {
   const nowMs = deps.nowMs();
-  const view = await deps.control.getJob(command.jobId);
+  // Issue #7146 — the collation reads the STABLE definition (the
+  // seeded `screener` / `goalScreen` spec) for the node paths and
+  // shapes, and the stable job's instance for the run's start
+  // time. The command's job id is the run identity (the chain
+  // id), not an engine job — it has no definition.
+  const view = await deps.control.getJob(screenerDefinitionJobId(command));
   const paths = screenerNodePaths(view.definition);
   const startedAtMs = view.instance?.runStartedAt
     ? Date.parse(view.instance.runStartedAt)

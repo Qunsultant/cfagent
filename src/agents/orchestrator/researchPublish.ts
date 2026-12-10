@@ -119,9 +119,13 @@ async function runSupraDocResearchGenerate(
     writer: { env: deps.env },
   });
   const step = registry.resolve(GENERATE_APPLY_STEP);
+  const jobId = `research:${report.runId}`;
   const { output } = await step({
-    jobId: `research:${report.runId}`,
+    jobId,
     runId: report.runId,
+    // Issue #7146 — the direct generate step's chain id is its
+    // own job id (a research run is its own chain).
+    chainId: jobId,
     nodePath: "",
     kind: "generate",
     stepIndex: 0,
