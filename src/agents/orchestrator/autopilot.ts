@@ -41,10 +41,16 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /**
- * Ports the autopilot functions receive from the class. The state key
- * remains the class's static (AUTOPILOT_STATE_KEY); it is passed by
- * value so the stored key string is unchanged.
+ * Ports the autopilot functions receive from the class.
+ *
+ * Issue #7215 — the state key is one exported constant now
+ * (`AUTOPILOT_STATE_KEY`): the module functions take it by value
+ * so the stored key string is unchanged, and any host that runs
+ * the verdict function (OrchestratorAgent, ScheduledAgent's
+ * monthly evaluation) names the same key instead of carrying its
+ * own copy of the literal.
  */
+export const AUTOPILOT_STATE_KEY = "autopilot_state_v1";
 export interface AutopilotDeps {
   env: Env;
   ensureTables: () => AgentContext["storage"]["sql"];

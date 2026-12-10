@@ -56,6 +56,10 @@ export default defineConfig({
       { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
       { find: "@supra/tap", replacement: configPath("./src/supra/supratap/feed/index.ts") },
       { find: "@", replacement: configPath("./src") },
+      // Issue #7215 (decision 12): SupraTik is addressed by its
+      // stable name, never by path — the barrel is the only
+      // importable entry.
+      { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
     ],
   },
   // @ts-expect-error vitest configuration options

@@ -451,6 +451,11 @@ describe("Scheduled job failure semantics (#112)", () => {
       const scheduledAgent: any = Object.create(ScheduledAgent.prototype);
       scheduledAgent.ctx = ctx;
       scheduledAgent.env = env;
+      // Issue #7215: the market-screen callback runs direct on the
+      // ScheduledAgent host, so its market_alert broadcast fires
+      // from this instance (deps.self), not the orchestrator.
+      scheduledAgent.broadcast = vi.fn();
+      (agent as any).__scheduledAgent = scheduledAgent;
       env.SCHEDULED_AGENT = {
         idFromName: () => "default",
         get: () => scheduledAgent,
@@ -559,7 +564,7 @@ describe("Scheduled job failure semantics (#112)", () => {
         accountId: "ET-123",
       });
 
-      const sent = broadcasts(agent);
+      const sent = broadcasts((agent as any).__scheduledAgent);
       expect(sent.length).toBe(1);
       expect(sent[0].type).toBe("market_alert");
       expect(sent[0].title).toBe("Autonomous Screener Failed");
@@ -672,7 +677,7 @@ describe("Scheduled job failure semantics (#112)", () => {
         accountId: "ET-123",
       });
 
-      const sent = broadcasts(agent);
+      const sent = broadcasts((agent as any).__scheduledAgent);
       expect(sent.length).toBe(1);
       expect(sent[0].type).toBe("market_alert");
       expect(sent[0].title).toBe("Autonomous Screener Alert");

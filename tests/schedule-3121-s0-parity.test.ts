@@ -422,7 +422,11 @@ describe("S0-P11 isDue gates (B-T3-02): 23h guard, timezone mode, never throws, 
 describe("S0-P12 budget gate (B-T3-03): one check per firing, named bucket", () => {
   it("names the budget check and its explicit bucket in onCron", () => {
     const agent = read("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("budgetCheck({");
+    // Issue #7215 — the check runs through the SupraTik budget port
+    // now (budgetCheckPort().check), not the PaymentsAgent stub's
+    // budgetCheck method; the named bucket and the refusal wording
+    // are unchanged.
+    expect(agent).toContain("budgetCheckPort().check({");
     expect(agent).toContain("agentId: AGENTIC_SPEND_AGENT_ID");
     expect(agent).toContain("budget check rejected");
   });

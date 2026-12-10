@@ -145,11 +145,12 @@ describe("retention pruning rides the sweep callback (#635)", () => {
 describe("stale async-job sweep wiring (#3784)", () => {
   it("defines the sweepStaleAsyncJobs scheduled callback delegating to asyncJobs", () => {
     // The callback moved to ScheduledAgent (item 2); the local sweep
-    // calls the asyncJobs module fn under its aliased import name
-    // (item 5 fan-out), and the orchestrator's sweep rides the RPC.
+    // calls the SupraTik direct host fn (core/jobs.ts) with the
+    // asyncJobs context — Issue #7215 moved the local leg direct,
+    // and the orchestrator's sweep rides the deprecated RPC.
     expect(scheduler).toContain("async sweepStaleAsyncJobs(");
     const cb = schedulerRegion("async sweepStaleAsyncJobs(");
-    expect(cb).toContain("sweepStaleAsyncJobsModule(undefined, undefined, this.asyncJobsContext())");
+    expect(cb).toContain("sweepStaleAsyncJobsOnHost(this.asyncJobsContext())");
   });
 
   it("runs monthly as a stored schedule, not a 15-minute interval arm", () => {

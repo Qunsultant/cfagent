@@ -690,7 +690,11 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
     }
-    expect(agent).toContain("postGoalScheduleAuditEvent");
+    // Issue #7215: the poster is the direct D1 write now
+    // (postScheduleAuditEventDirect in core/audit.ts) — the old
+    // stub-fetch poster (postGoalScheduleAuditEvent) no longer
+    // wires through this file.
+    expect(agent).toContain("postScheduleAuditEventDirect");
     expect(agent).toContain("private async auditGoalLifecycle");
     const service = source("src/services/goalScheduleService.ts");
     for (const event of [
