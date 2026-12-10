@@ -77,7 +77,10 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { SCHEDULE_WATCHDOG_FIRST_SEEN_KEY } from "../src/services/scheduleWatchdog";
+import {
+  createFirstSeenStoreD1,
+  createWatchdogMarkerDb,
+} from "../src/supra/supratik/core/goals";
 import { retireSystemScheduleAlarms } from "../src/services/unifiedScheduleManagement";
 
 /** Minimal exec-only SqlStorage over in-memory SQLite (cf. item-2 file). */
@@ -269,13 +272,16 @@ describe("SupraTik phase 1 item 3 — onStart reconcile + watchdog on ScheduledA
     vi.useFakeTimers();
     vi.setSystemTime(new Date(NOW_ISO));
     try {
-      const { agent, store, forwarded, d1 } = makeScheduledHarness({
+      const { agent, forwarded, d1 } = makeScheduledHarness({
         alarms: [
           { id: "sched-1", callback: "autonomousMarketScreen", type: "cron", cron: "0 6 * * *" },
         ],
         context: { userLogin: "octocat", environment: "PROD" },
       });
-      store.set(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, {
+      // Issue #7424 — the first-seen map lives in D1 now: seed it
+      // through the FirstSeenStore port, not the DO storage double
+      // (which the watchdog no longer reads).
+      await createFirstSeenStoreD1(createWatchdogMarkerDb(d1 as never)).save({
         "sched-1": new Date(Date.parse(NOW_ISO) - 2 * 24 * 60 * 60 * 1000).toISOString(),
       });
 

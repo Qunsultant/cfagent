@@ -40,15 +40,15 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, and recreate_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_same_exodus.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
     // Post-0001 migrations, classified the same way the catalogue
     // classifies them: CREATE TABLE/INDEX statements are schema
     // entries, every other statement is a seed entry. Version 3
     // (0002 restore, data-only) contributes one seed statement;
     // version 4 (0003 tick history, DDL) contributes two schema
-    // statements; version 5 (0004 spine parents, data-only)
-    // contributes two seed statements. (Issue #7353, #7320 slice 2, #7146.)
+    // statements; version 5 (0004 same exodus, DDL, #7424)
+    // contributes two schema statements. (Issue #7353, #7320 slice 2, #7424.)
     const laterStatements = GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
       (m) => m.statements,
     );
@@ -61,13 +61,10 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     // catalogue as seed entries under its migration version.
     const restoreStatements =
       DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
-    const spineParentsStatements =
-      DRIZZLE_MIGRATIONS.find((m) => m.version === 5)?.statements ?? [];
     const expectedSeedCount =
       splitSqlBreakpoints(SEEDS_SQL).length +
       splitSqlBreakpoints(RECREATE_SEEDS_SQL).length +
-      restoreStatements.length +
-      spineParentsStatements.length;
+      restoreStatements.length;
     const expectedTotal = expectedSchemaCount + expectedSeedCount;
 
     expect(D1_CATALOGUE_ENTRIES.length).toBe(expectedTotal);
@@ -106,7 +103,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(allCodes).toEqual(runtimeCodes);
   });
 
-  it("seed entries match 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0004_spine_default_parents.sql, and recreate_seeds.sql statements", () => {
+  it("seed entries match 0001_seeds.sql, 0002_restore_stock_market_screen.sql, and recreate_seeds.sql statements", () => {
     const catalogue = buildD1Catalogue();
     const seedStatements = catalogue
       .byKind("seed")
@@ -114,14 +111,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
       .sort();
     const restoreStatements =
       DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
-    const spineParentsStatements =
-      DRIZZLE_MIGRATIONS.find((m) => m.version === 5)?.statements ?? [];
     expect(seedStatements).toEqual(
       [
         ...splitSqlBreakpoints(SEEDS_SQL),
         ...splitSqlBreakpoints(RECREATE_SEEDS_SQL),
         ...restoreStatements,
-        ...spineParentsStatements,
       ]
         .map((s) => s.trim().replace(/;+$/, ""))
         .sort(),

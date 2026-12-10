@@ -225,7 +225,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     // #7320 S2 adds migration 0003 (tick history) after the restore,
     // so the pre-cutover run applies [3, 4]; the row itself still
     // comes from 0002 alone.
-    // #7146 (one fix) adds migration 0004 (spine parents) after that,
+    // #7424 adds migration 0004 (watchdog markers) after the restore,
     // so the pre-cutover run applies [3, 4, 5].
     expect(await migrateD1Database(db)).toEqual([3, 4, 5]);
     const row = readScheduleRow(db, "36T9yF2WQ");

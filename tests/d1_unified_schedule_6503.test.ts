@@ -289,7 +289,7 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     const rows = mock.sqlite
       .prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations")
       .all() as Array<{ n: number }>;
-    expect(rows[0].n).toBe(5); // Issue #7353 — the fixture is fully migrated, so version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
+    expect(rows[0].n).toBe(5); // Issue #7353 — the fixture is fully migrated, so version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 5 (0004 same exodus) is recorded too.
   });
 
   it("ensureUnifiedScheduleSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {

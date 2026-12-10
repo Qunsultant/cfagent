@@ -61,7 +61,6 @@ import { HEARTBEAT_ALARM_CALLBACK } from "../config/heartbeatWatchdog";
 import {
   findMissedGoalFiring,
   missedFiringDetail,
-  SCHEDULE_WATCHDOG_FIRST_SEEN_KEY,
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
 } from "../services/scheduleWatchdog";
 import {
@@ -393,10 +392,18 @@ import {
 import { projectRunLegs } from "../data/createShardJobPorts";
 import {
   claimGoalFiring,
-  goalFiringKey,
   releaseGoalFiring,
   type GoalFiringMarker,
 } from "../services/goalFiringClaims";
+// Issue #7424 — the watchdog marker stores live in D1 now (the DO
+// keys SCHEDULE_WATCHDOG_FIRST_SEEN_KEY / goalFiring:<goalId> are
+// orphaned dead data). Imported directly until PR #7419's barrel
+// lands; this import moves to @supra/tik on that rebase.
+import {
+  createFirstSeenStoreD1,
+  createGoalFiringMarkerStoreD1,
+  createWatchdogMarkerDb,
+} from "../supra/supratik/core/goals";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -1000,16 +1007,15 @@ export class ScheduledAgent extends PortThink {
     // First-seen attribution (same rule as the durable-schedule
     // sweep): a goal first observed after its expected tick is never
     // flagged for that tick. Stamped once per id, pruned to live goals.
+    // Issue #7424 — the map lives in D1 behind the FirstSeenStore
+    // port now (createFirstSeenStoreD1); the DO key is orphaned dead
+    // data, never read again.
     let firstSeen: Record<string, string> = {};
     try {
-      const stored = await this.ctx.storage.get<Record<string, string>>(
-        SCHEDULE_WATCHDOG_FIRST_SEEN_KEY,
+      const firstSeenStore = createFirstSeenStoreD1(
+        createWatchdogMarkerDb(this.env.AGENT_DB),
       );
-      if (stored && typeof stored === "object") {
-        for (const [k, v] of Object.entries(stored)) {
-          if (typeof v === "string" && v) firstSeen[k] = v;
-        }
-      }
+      firstSeen = await firstSeenStore.load();
       let changed = false;
       for (const goal of goals) {
         if (!(goal.id in firstSeen)) {
@@ -1023,7 +1029,7 @@ export class ScheduledAgent extends PortThink {
           changed = true;
         }
       }
-      if (changed) await this.ctx.storage.put(SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, firstSeen);
+      if (changed) await firstSeenStore.save(firstSeen);
     } catch {
       // A first-seen failure fails closed to "unseen": no finding can
       // be attributed, but the sweep still runs and heartbeats.
@@ -1561,6 +1567,13 @@ export class ScheduledAgent extends PortThink {
       env: this.env,
       sql: this.ctx.storage.sql,
       storage: this.ctx.storage,
+      // Issue #7424 — the first-seen map lives in D1 now; the sweep
+      // prefers this store and only falls back to `storage` (the
+      // deprecated DO-backed path, superseded by
+      // `src/supra/supratik/core/goals.ts`) when it is absent.
+      firstSeenStore: createFirstSeenStoreD1(
+        createWatchdogMarkerDb(this.env.AGENT_DB),
+      ),
       listSchedules: () => this.listSchedules(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       ...(ownerLogin ? { userLogin: ownerLogin } : {}),
@@ -3275,13 +3288,20 @@ export class ScheduledAgent extends PortThink {
       // the branch); only a crashed isolate leaves a marker,
       // which goes stale after GOAL_FIRING_STALE_MS.
       let firingClaim: { claimed: true; runId: string } | null = null;
+      // Issue #7424 — the goal-firing marker store lives in D1 now
+      // (createGoalFiringMarkerStoreD1); the DO key
+      // goalFiring:<goalId> is orphaned dead data. Built once per
+      // goal here and reused by the release in the finally below.
+      const goalFiringMarkers = createGoalFiringMarkerStoreD1(
+        createWatchdogMarkerDb(this.env.AGENT_DB),
+      );
       try {
         const claim = await claimGoalFiring(this.goalFiringClaims, {
           goalId: goal.id,
           triggeredBy,
           nowMs: Date.now(),
-          readMarker: () => this.ctx.storage.get(goalFiringKey(goal.id)),
-          writeMarker: (marker) => this.ctx.storage.put(goalFiringKey(goal.id), marker),
+          readMarker: () => goalFiringMarkers.readMarker(goal.id),
+          writeMarker: (marker) => goalFiringMarkers.writeMarker(goal.id, marker),
         });
         if (!claim.claimed) {
           tick.errors.push(`${goal.id}: already in flight (run ${claim.runId}, status running)`);
@@ -3896,7 +3916,7 @@ export class ScheduledAgent extends PortThink {
           await releaseGoalFiring(this.goalFiringClaims, {
             goalId: goal.id,
             runId: firingClaim.runId,
-            writeMarker: (marker) => this.ctx.storage.put(goalFiringKey(goal.id), marker),
+            writeMarker: (marker) => goalFiringMarkers.writeMarker(goal.id, marker),
           });
         }
       }

@@ -39,12 +39,12 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "0003_schedule_tick_history.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
-  // Issue #7146 (one fix) — version 5 (0004_spine_default_parents.sql)
-  // is part of the pre-deployed baseline too: the fixture carries
-  // the default spine parents (tenant `primary`, platform `cfagent`)
-  // and the version-5 tag, exactly like production after deploy.
-  const spineParentsSql = readFileSync(
-    path.join(MIGRATIONS_DIR, "0004_spine_default_parents.sql"),
+  // Issue #7424 — version 5 (0004_same_exodus.sql) creates the
+  // watchdog marker tables (schedule_watchdog_first_seen,
+  // goal_firing_markers). The fixture carries them, exactly like
+  // production after deploy.
+  const watchdogMarkersSql = readFileSync(
+    path.join(MIGRATIONS_DIR, "0004_same_exodus.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
@@ -57,11 +57,11 @@ function getCachedInitSql(): string {
     `${seedsSql};\n` +
     `${restoreSql};\n` +
     `${tickHistorySql};\n` +
-    `${spineParentsSql};\n` +
+    `${watchdogMarkersSql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_same_exodus.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_same_exodus', 1);\n`;
   return cachedInitSql;
 }
 

@@ -395,8 +395,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
   });
 
   // Issue #7353 — version 3 (0002 restore) is recorded too.
-  // Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
-  // Issue #7146 — version 5 (0004 spine parents) is recorded too.
+  // Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 5 (0004 same exodus) is recorded too.
   it("applyMigrations records all five versions in __drizzle_migrations", async () => {
     const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);

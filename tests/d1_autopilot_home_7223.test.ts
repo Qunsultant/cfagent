@@ -463,7 +463,7 @@ describe("autopilot D1 home (#7223)", () => {
     const markers = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all();
-    expect(markers).toHaveLength(5); // Issue #7353 — the fixture is fully migrated, so version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too.
+    expect(markers).toHaveLength(5); // Issue #7353 — the fixture is fully migrated, so version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 5 (0004 same exodus) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

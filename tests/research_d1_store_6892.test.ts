@@ -122,7 +122,7 @@ describe("research D1 home (#6892)", () => {
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
       .all()
       .map((row: any) => row.hash);
-    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents)
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_same_exodus"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7424 — version 5 (0004 watchdog markers)
   });
 
   it("the Drizzle schema maps the generated DDL column for column", () => {
@@ -251,7 +251,7 @@ describe("research D1 home (#6892)", () => {
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY hash")
       .all()
       .map((row: any) => row.hash);
-    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_spine_default_parents"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents)
+    expect(tags).toEqual(["0000_initial_schema", "0001_seeds", "0002_restore_stock_market_screen", "0003_schedule_tick_history", "0004_same_exodus"]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7424 — version 5 (0004 watchdog markers)
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

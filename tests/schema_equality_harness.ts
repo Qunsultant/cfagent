@@ -184,10 +184,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  computeCombinedUnion. */
 /** #7381 (migration 0117) re-seeds it: iaaa_privacy_preferences. The
  *  table is D1-only (no new overlap). Re-seeded via
- *  computeCombinedUnion. Merged sha recomputed from the merged fixture
- *  file (sha256 of the file bytes, CRLF-normalized). */
+ *  computeCombinedUnion. */
+/** #7424 (migration 0004) re-seeds it: schedule_watchdog_first_seen +
+ *  goal_firing_markers. Both tables are D1-only (no new overlap).
+ *  Re-seeded via computeCombinedUnion. Merged sha recomputed from the
+ *  merged fixture file (sha256 of the file bytes, CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "a5343115649d4303eff3c73c9395620c38d97ef78764d2881a2b12c9406e5409";
+  "33617ea8c4097e16aafef3e02cadfff532d4aa2f8d10e08cd44da0762260220a";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

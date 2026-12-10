@@ -11705,6 +11705,51 @@
       ],
       "constraints": {}
     },
+    "goal_firing_markers": {
+      "columns": [
+        {
+          "name": "goal_id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "started_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "triggered_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "schedule_watchdog_first_seen": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "first_seen_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
     "mas_feed_datasets": {
       "columns": [
         {
