@@ -199,8 +199,12 @@ async function migratedMock(flagOn: boolean) {
 }
 
 async function seedIdentity(db: Awaited<ReturnType<typeof migratedMock>>["db"]) {
-  await db.insert(platforms).values({ id: "cfagent", displayName: "cfagent", createdAt: ISO });
-  await db.insert(tenants).values({ id: "primary", kind: "personal", displayName: "Primary", createdAt: ISO });
+  // Issue #7146 (one fix) — migration 0003 already seeds the default
+  // parents (platforms `cfagent`, tenants `primary`), so the identity
+  // seed is idempotent: the rows exist either way, and the users row
+  // is the only fresh insert.
+  await db.insert(platforms).values({ id: "cfagent", displayName: "cfagent", createdAt: ISO }).onConflictDoNothing();
+  await db.insert(tenants).values({ id: "primary", kind: "personal", displayName: "Primary", createdAt: ISO }).onConflictDoNothing();
   await db.insert(users).values({
     tenantId: "primary",
     userLogin: "alice",

@@ -97,6 +97,8 @@ import type {
 } from "../data/auditReportPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { lookupInternalUserIdByLogin } from "../security/iaaaMigration";
+import { wiredAliasKv } from "../security/session";
 import { d1JobRunRecordId } from "./jobRunRecordReads";
 import type { JobRunRecord } from "./jobRunRecords";
 import {
@@ -1294,6 +1296,29 @@ async function storeReportAtGenerationD1(
       generationId,
       Date.parse(rec.createdAt),
     );
+    // Issue #7146 (one fix) — the report insert's users FK parent:
+    // resolve the owner's IAAA internal id through the alias lookup
+    // so the adapter can upsert the users row first in the same
+    // batch. A missing alias or a lookup failure preserves
+    // pre-existing behavior (no internal id; the insert proceeds
+    // as before) and never fails the store.
+    let ownerInternalUserId: string | null = null;
+    try {
+      ownerInternalUserId = env
+        ? await lookupInternalUserIdByLogin(wiredAliasKv(env as Env), owner)
+        : null;
+    } catch (err) {
+      // Issue #876: never silent — a lookup failure is logged with its
+      // reason and the insert proceeds as before (no internal id),
+      // so a broken alias lookup degrades to pre-existing behavior
+      // instead of failing the store.
+      structuredLog.warn("storeReportAtGenerationD1.owner_alias_lookup_failed", {
+        message: `[scheduledReports] owner alias lookup failed for run ${typeof input?.runId === "string" ? input.runId : "?"}: ${err instanceof Error ? err.message : String(err)}`,
+        runId: typeof input?.runId === "string" ? input.runId : "?",
+        error: err instanceof Error ? err.message : String(err),
+      });
+      ownerInternalUserId = null;
+    }
     await adapter.recordReport({
       tenantId,
       workspaceId: tenantId,
@@ -1312,6 +1337,7 @@ async function storeReportAtGenerationD1(
       provenanceSourceVersion: "1",
       linkedJobRunId,
       userLogin: owner,
+      ownerInternalUserId,
       bodyR2Key,
     });
     fireFanoutIndexLegs(

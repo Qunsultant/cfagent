@@ -16,7 +16,7 @@
 import { and, asc, desc, eq, like, or } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
-import { agentChainAudit, agentChainIdentities, agentReportIdentities, agentReports } from "./drizzleSchema";
+import { agentChainAudit, agentChainIdentities, agentReportIdentities, agentReports, users } from "./drizzleSchema";
 import type {
   AuditEventKind,
   AuditEventRow,
@@ -28,7 +28,7 @@ import type {
 export type D1AuditReportDb = ReturnType<typeof createD1AuditReportDb>;
 
 export function createD1AuditReportDb(d1: unknown, env?: ForeignKeysEnv) {
-  return createDrizzleD1Db(d1 as never, { schema: { agentChainAudit, agentReports, agentChainIdentities, agentReportIdentities } }, { env });
+  return createDrizzleD1Db(d1 as never, { schema: { agentChainAudit, agentReports, agentChainIdentities, agentReportIdentities, users } }, { env });
 }
 
 /** Create audit + report tables if absent (idempotent; safe to call per request). */
@@ -197,39 +197,62 @@ export class D1AuditReportAdapter implements AuditReportStore {
     // the FK parent of (tenant_id, report_id), so a report row
     // without its identity row would violate. onConflictDoNothing
     // keeps the FIRST creation time.
-    await this.db.batch([
-      this.db
-        .insert(agentReportIdentities)
-        .values({
-          tenantId: row.tenantId,
-          reportId: row.reportId,
-          createdAt: new Date(row.createdAtMs).toISOString(),
-        })
-        .onConflictDoNothing(),
-      this.db
-        .insert(agentReports)
-        .values({
-          tenantId: row.tenantId,
-          workspaceId: row.workspaceId,
-          reportId: row.reportId,
-          runId: row.runId,
-          generationId: row.generationId,
-          title: row.title,
-          source: row.source,
-          summary: row.summary,
-          body: row.body,
-          createdAtMs: row.createdAtMs,
-          updatedAtMs: row.updatedAtMs,
-          version: row.version,
-          provenanceWriter: row.provenanceWriter,
-          provenanceSourceDo: row.provenanceSourceDo,
-          provenanceSourceVersion: row.provenanceSourceVersion,
-          linkedJobRunId: row.linkedJobRunId ?? null,
-          userLogin: row.userLogin ?? null,
-          bodyR2Key: row.bodyR2Key ?? null,
-        })
-        .onConflictDoNothing(),
-    ]);
+    const identityInsert = this.db
+      .insert(agentReportIdentities)
+      .values({
+        tenantId: row.tenantId,
+        reportId: row.reportId,
+        createdAt: new Date(row.createdAtMs).toISOString(),
+      })
+      .onConflictDoNothing();
+    const reportInsert = this.db
+      .insert(agentReports)
+      .values({
+        tenantId: row.tenantId,
+        workspaceId: row.workspaceId,
+        reportId: row.reportId,
+        runId: row.runId,
+        generationId: row.generationId,
+        title: row.title,
+        source: row.source,
+        summary: row.summary,
+        body: row.body,
+        createdAtMs: row.createdAtMs,
+        updatedAtMs: row.updatedAtMs,
+        version: row.version,
+        provenanceWriter: row.provenanceWriter,
+        provenanceSourceDo: row.provenanceSourceDo,
+        provenanceSourceVersion: row.provenanceSourceVersion,
+        linkedJobRunId: row.linkedJobRunId ?? null,
+        userLogin: row.userLogin ?? null,
+        bodyR2Key: row.bodyR2Key ?? null,
+      })
+      .onConflictDoNothing();
+    // Issue #7146 (one fix) — the users row is the other FK parent
+    // (fk_agent_reports_user on (tenant_id, user_login)): when the
+    // writer resolved the owner's IAAA internal id, the users row
+    // is upserted first in the same batch. onConflictDoNothing
+    // never overwrites an existing users row; a row without a
+    // resolved internal id skips the upsert (pre-existing
+    // behavior — refresh writes re-write a row whose parent
+    // already exists).
+    if (row.userLogin && row.ownerInternalUserId) {
+      await this.db.batch([
+        this.db
+          .insert(users)
+          .values({
+            tenantId: row.tenantId,
+            userLogin: row.userLogin,
+            internalUserId: row.ownerInternalUserId,
+            createdAt: new Date(row.createdAtMs).toISOString(),
+          })
+          .onConflictDoNothing(),
+        identityInsert,
+        reportInsert,
+      ]);
+      return;
+    }
+    await this.db.batch([identityInsert, reportInsert]);
   }
 
   async latestReport(

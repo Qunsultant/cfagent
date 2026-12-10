@@ -64,7 +64,7 @@ class MockD1Database {
 
 describe("migration 0053 — commercial product bundles (#2781)", () => {
   it("defines the commercial product bundle tables in externalized DDL", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5]);
     expect(INITIAL_SCHEMA_SQL).toContain("agent_product_bundles");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_purchases");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_entitlements");

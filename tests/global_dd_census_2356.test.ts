@@ -1197,6 +1197,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/services/agentScheduleCapability.ts", "wiredMembershipStore", 1],
   ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
   ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
+  // #7146 (one fix): the canonical-report writer resolves the report
+  // owner's current internal id through the D1 alias kv — same
+  // factory as the async-job owner resolver, no new funnel, no bypass.
+  ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {

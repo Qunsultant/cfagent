@@ -38,6 +38,16 @@ import { join } from "node:path";
  *      submitStockScreenViaEngine) with a coverage-only gate
  *      (uncovered skips, never charged unattended); the dead
  *      `screener:last_runs` DO write is gone.
+ *   7. One fix (Dec 9, failures 1–3 are one defect class): the
+ *      D1 referential spine's default parents are seeded
+ *      (migration 0004: tenant `primary`, platform `cfagent`);
+ *      the engine's terminal record is best-effort by contract
+ *      (a store failure is logged, never fails the settled run);
+ *      the canonical report insert upserts the owning user's row
+ *      first (internal id resolved through the IAAA alias
+ *      lookup, never invented); and the async-unit path defines
+ *      no job (the one-stage-job-per-capability shape stays
+ *      withdrawn, #6554 F1).
  *
  * A failure here names the invariant that regressed; fix the code,
  * never weaken the pin.
@@ -256,5 +266,83 @@ describe("stockscr #7146 pins", () => {
     const kinds = read("src/services/scheduleKinds.ts");
     expect(kinds).toContain('kind: "stocks"');
     expect(kinds).toContain('"marketscreen"');
+  });
+
+  it("one fix — migration 0004 seeds the spine parents the ledger attribution stamps", () => {
+    expect(existsSync(join(ROOT, "src/data/migrations/0004_spine_default_parents.sql"))).toBe(
+      true,
+    );
+    const migration = read("src/data/migrations/0004_spine_default_parents.sql");
+    expect(migration).toContain("INSERT OR IGNORE INTO tenants");
+    expect(migration).toContain("'primary'");
+    expect(migration).toContain("INSERT OR IGNORE INTO platforms");
+    expect(migration).toContain("'cfagent'");
+    // The journal carries the new migration and the index maps it,
+    // so the runner applies it to existing databases (appending to
+    // 0001_seeds.sql would not re-apply — per-tag application).
+    const journal = JSON.parse(read("src/data/migrations/meta/_journal.json")) as {
+      entries: Array<{ tag: string }>;
+    };
+    expect(journal.entries.map((e) => e.tag)).toContain("0004_spine_default_parents");
+    expect(read("src/data/migrations/index.ts")).toContain("0004_spine_default_parents");
+  });
+
+  it("one fix — the engine terminal record is best-effort by contract, never fatal", () => {
+    const engine = read("src/services/jobPipelineEngine.ts");
+    // Both ledger-write call sites guard the record call and log
+    // the failure with the run's ids (the #6028 stage-row contract).
+    expect(engine).toContain("jobPipeline.run_record_write_failed");
+    const terminalBlock = blockBetween(
+      engine,
+      "private async recordTerminal(",
+      "private async buildContext(",
+    );
+    expect(terminalBlock).toContain("try {");
+    expect(terminalBlock).toContain("await this.deps.runRecorder.recordRun(record);");
+    expect(terminalBlock).toContain("jobPipeline.run_record_write_failed");
+    const asyncBlock = blockBetween(
+      engine,
+      "async runAsyncUnit(",
+      "async replayRun(",
+    );
+    expect(asyncBlock).toContain("try {");
+    expect(asyncBlock).toContain("await this.deps.runRecorder.recordRun(record);");
+    expect(asyncBlock).toContain("jobPipeline.run_record_write_failed");
+    // The async-unit path defines no job: the one-stage-job-per-
+    // capability shape stays withdrawn (#6554 F1).
+    expect(stripComments(asyncBlock)).not.toContain("defineJob");
+  });
+
+  it("one fix — the canonical report insert upserts the owning users row first", () => {
+    const adapter = read("src/data/d1AuditReportAdapter.ts");
+    expect(adapter).toContain("insert(users)");
+    expect(adapter).toContain("ownerInternalUserId");
+    // The users row precedes the identity + report rows in the
+    // batch that carries it (the FK parent lands before the child):
+    // the users-first branch lists them in that order.
+    const reportBlock = blockBetween(
+      adapter,
+      "async recordReport(",
+      "async latestReport(",
+    );
+    const usersBranch = blockBetween(
+      reportBlock,
+      "if (row.userLogin && row.ownerInternalUserId)",
+      "await this.db.batch([identityInsert, reportInsert])",
+    );
+    const usersAt = usersBranch.indexOf("insert(users)");
+    const identityAt = usersBranch.indexOf("identityInsert");
+    const reportsAt = usersBranch.indexOf("reportInsert");
+    expect(usersAt).toBeGreaterThanOrEqual(0);
+    expect(identityAt).toBeGreaterThanOrEqual(0);
+    expect(reportsAt).toBeGreaterThanOrEqual(0);
+    expect(usersAt).toBeLessThan(identityAt);
+    expect(usersAt).toBeLessThan(reportsAt);
+    // The writer resolves the internal id through the IAAA alias
+    // lookup (never invented) and passes it on the fresh write.
+    const service = read("src/services/scheduledReports.ts");
+    expect(service).toContain("lookupInternalUserIdByLogin");
+    expect(service).toContain("ownerInternalUserId");
+    expect(read("src/data/auditReportPorts.ts")).toContain("ownerInternalUserId");
   });
 });
