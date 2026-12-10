@@ -40,6 +40,7 @@ import {
   classifyNewsSentiment,
   marketDataResearchBarsToDailyBars,
   scrubFailureMessage,
+  StaleIndexMembershipError,
   type DataProvider,
   type DataProviderCapability,
   type DataProviderId,
@@ -74,6 +75,11 @@ import {
   normalizeJobRunTrigger,
 } from "../data/jobRunRecordPorts";
 import { executeIndexListRefreshJob } from "./indexListJob";
+import {
+  artifactToMembership,
+  defaultMaxAgeDaysFor,
+  requireFreshStored,
+} from "./indexListConsumer";
 import {
   resolveFeedJobTimeouts,
   FeedJobTimeoutError,
@@ -790,7 +796,21 @@ export interface FeedJobDeps {
   indexRefresh?: {
     store: IndexListStore;
     service: IndexListFetchService;
+    /**
+     * #7358 — the per-index minimum member counts (the feed-job
+     * config's floors, resolved by the host). A refresh through
+     * hydration passes them on; absent ⇒ no floor for that
+     * index, exactly as before.
+     */
+    minMembersByIndex?: Record<string, number>;
   } | null;
+  /**
+   * #7358 — the resolved freshness budgets (env > D1 row > file
+   * default), when the caller resolved the config — the same
+   * pattern as feedJobTimeouts. Omitted ⇒ the #1852
+   * source-family defaults, exactly as before.
+   */
+  feedJobMaxAgeDays?: { wikipedia: number; holdings: number };
   /**
    * #3932 — the Worker env the sentiment job classifies
    * through (the #132 classifier needs the AI binding via the
@@ -922,29 +942,6 @@ export function normalizeSymbolsInput(
 }
 
 /**
- * #3976 — resolve a run's universe list, hydrating a cold store
- * through the wired index refresh when the first read finds no
- * usable list. Shared by both runners (quotes + fundamentals).
- *
- * Outcomes:
- * - a usable list on the first read ⇒ returned as-is; the
- *   refresh is never invoked;
- * - no usable list and NO refresh wired ⇒ { list } stands
- *   (missing/empty) and the caller records the bare
- *   FEED_UNIVERSE_MISSING, exactly as before #3976;
- * - refresh wired and it throws ⇒ { refreshError } — the caller
- *   records FEED_UNIVERSE_REFRESH_FAILED naming the failure;
- * - refresh returns but the re-read still finds no usable list
- *   ⇒ { refreshError } — FEED_UNIVERSE_REFRESH_FAILED (the
- *   refresh completed but produced no usable list);
- * - #3992 PR-2: the refresh never settles within its named
- *   bound ⇒ { refreshTimedOut: true } — the caller records
- *   FEED_REFRESH_TIMEOUT, distinctly from a refresh that
- *   failed. The race abandons the refresh (it is not aborted
- *   and may still land its snapshot in the background) but the
- *   run settles and records exactly once.
- */
-/**
  * #6799 — the one timeout resolution for every feed runner: the
  * resolved config's timeouts when the caller resolved them (env >
  * D1 row > file default), else the env knobs + file defaults.
@@ -954,6 +951,78 @@ function timeoutsFor(deps: FeedJobDeps): FeedJobTimeouts {
     deps.feedJobTimeouts ??
     resolveFeedJobTimeouts((deps.env ?? {}) as Record<string, unknown>)
   );
+}
+
+/**
+ * #3976 — resolve a run's universe list, hydrating a cold store
+ * through the wired index refresh when the first read finds no
+ * usable list. Shared by both runners (quotes + fundamentals).
+ * #7358 — a STALE list is a missing list: the stored list's
+ * freshness is checked against the consumer's budget (the #1852
+ * requireFreshStored guard, resolved env > D1 row > file
+ * default through the caller's maxAgeDays) and a stale list
+ * refreshes inline exactly like a missing one. A stale list is
+ * NEVER scanned silently: when the refresh is unwired, fails,
+ * or times out, the caller records the named failure instead.
+ *
+ * Outcomes:
+ * - a fresh usable list on the first read ⇒ returned as-is; the
+ *   refresh is never invoked;
+ * - a stale usable list ⇒ the refresh runs inline; a fresh
+ *   re-read is returned, else { refreshError } /
+ *   { refreshTimedOut } — the caller records the named failure;
+ * - a stale usable list and NO refresh wired ⇒ { refreshError }
+ *   naming the staleness — the caller records
+ *   FEED_UNIVERSE_REFRESH_FAILED, never a silent scan;
+ * - no usable list and NO refresh wired ⇒ { list } stands
+ *   (missing/empty) and the caller records the bare
+ *   FEED_UNIVERSE_MISSING, exactly as before #3976;
+ * - refresh wired and it throws ⇒ { refreshError } — the caller
+ *   records FEED_UNIVERSE_REFRESH_FAILED naming the failure;
+ * - refresh returns but the re-read still finds no usable (or
+ *   no fresh) list ⇒ { refreshError } —
+ *   FEED_UNIVERSE_REFRESH_FAILED (the refresh completed but
+ *   produced no usable list);
+ * - #3992 PR-2: the refresh never settles within its named
+ *   bound ⇒ { refreshTimedOut: true } — the caller records
+ *   FEED_REFRESH_TIMEOUT, distinctly from a refresh that
+ *   failed. The race abandons the refresh (it is not aborted
+ *   and may still land its snapshot in the background) but the
+ *   run settles and records exactly once.
+ */
+/**
+ * #7358 — the freshness budget for a stored list: the caller's
+ * resolved maxAgeDays when it resolved the config (env > D1 row
+ * > file default), else the #1852 source-family defaults.
+ */
+function maxAgeDaysFor(
+  deps: FeedJobDeps,
+  list: NonNullable<StoredIndexList>,
+): number {
+  const resolved = deps.feedJobMaxAgeDays;
+  if (resolved) {
+    return list.derivedFromHoldings ? resolved.holdings : resolved.wikipedia;
+  }
+  return defaultMaxAgeDaysFor(artifactToMembership(list));
+}
+
+/**
+ * #7358 — is this stored list fresh under the consumer's guard?
+ * The #1852 requireFreshStored guard is the one freshness
+ * predicate: a StaleIndexMembershipError means stale, anything
+ * else rethrows.
+ */
+function isFreshStoredList(
+  deps: FeedJobDeps,
+  list: NonNullable<StoredIndexList>,
+): boolean {
+  try {
+    requireFreshStored(artifactToMembership(list), maxAgeDaysFor(deps, list));
+    return true;
+  } catch (err) {
+    if (err instanceof StaleIndexMembershipError) return false;
+    throw err;
+  }
 }
 
 async function resolveUniverseListWithHydration(
@@ -969,14 +1038,29 @@ async function resolveUniverseListWithHydration(
   // bound is resolved once per hydration, never per leg.
   const timeouts = timeoutsFor(deps);
   const list = await deps.universeStore.latest(universeIndex);
-  if (list && symbolsOfList(list).length > 0) return { list };
-  if (!deps.indexRefresh) return { list };
+  const usable = !!list && symbolsOfList(list).length > 0;
+  const refresh = deps.indexRefresh ?? null;
+  // #7358 — a fresh usable list returns as-is; a stale one
+  // refreshes inline exactly like a missing one, and a stale
+  // list with no refresh wired fails named, never silently.
+  if (usable && isFreshStoredList(deps, list)) return { list };
+  if (!refresh) {
+    return usable
+      ? {
+          list,
+          refreshError: `the stored ${universeIndex} index list is stale (snapshot ${list.snapshotDate}) and no index refresh is wired for this host — refusing to scan a stale universe`,
+        }
+      : { list };
+  }
   try {
     await withFeedDeadline(
       executeIndexListRefreshJob({
-        store: deps.indexRefresh.store,
-        service: deps.indexRefresh.service,
+        store: refresh.store,
+        service: refresh.service,
         indices: [universeIndex],
+        ...(refresh.minMembersByIndex
+          ? { minMembersByIndex: refresh.minMembersByIndex }
+          : {}),
       }),
       timeouts.refreshMs,
       FEED_JOB_CODES.refreshTimeout,
@@ -993,7 +1077,11 @@ async function resolveUniverseListWithHydration(
     };
   }
   const refreshed = await deps.universeStore.latest(universeIndex);
-  if (refreshed && symbolsOfList(refreshed).length > 0) {
+  if (
+    refreshed &&
+    symbolsOfList(refreshed).length > 0 &&
+    isFreshStoredList(deps, refreshed)
+  ) {
     return { list: refreshed };
   }
   return {
@@ -1249,29 +1337,34 @@ export async function runFeedJob(
       sourceLabel: list?.sourceLabel ?? null,
       size: symbols.length,
     };
+    // #7358 — a refresh failure is named even when a stale
+    // usable list exists: scanning it would silently use a
+    // stale universe. The refresh outcome is checked BEFORE
+    // the missing-list gate, which only fires when no refresh
+    // was attempted or needed.
+    if (refreshTimedOut) {
+      return record({
+        status: "failed",
+        quotes: [],
+        requested: 0,
+        missingSymbols: [],
+        codedError: FEED_JOB_CODES.refreshTimeout,
+        errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
+        universe,
+      });
+    }
+    if (refreshError !== undefined) {
+      return record({
+        status: "failed",
+        quotes: [],
+        requested: 0,
+        missingSymbols: [],
+        codedError: FEED_JOB_CODES.universeRefreshFailed,
+        errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
+        universe,
+      });
+    }
     if (!list || symbols.length === 0) {
-      if (refreshTimedOut) {
-        return record({
-          status: "failed",
-          quotes: [],
-          requested: 0,
-          missingSymbols: [],
-          codedError: FEED_JOB_CODES.refreshTimeout,
-          errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
-          universe,
-        });
-      }
-      if (refreshError !== undefined) {
-        return record({
-          status: "failed",
-          quotes: [],
-          requested: 0,
-          missingSymbols: [],
-          codedError: FEED_JOB_CODES.universeRefreshFailed,
-          errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
-          universe,
-        });
-      }
       return record({
         status: "failed",
         quotes: [],
@@ -1561,31 +1654,36 @@ export async function runFeedFundamentalsJob(
     sourceLabel: list?.sourceLabel ?? null,
     size: symbols.length,
   };
+  // #7358 — a refresh failure is named even when a stale
+  // usable list exists: scanning it would silently use a
+  // stale universe. The refresh outcome is checked BEFORE
+  // the missing-list gate, which only fires when no refresh
+  // was attempted or needed.
+  if (refreshTimedOut) {
+    return record({
+      status: "failed",
+      rows: [],
+      requested: 0,
+      missingSymbols: [],
+      allSymbols: symbols,
+      codedError: FEED_JOB_CODES.refreshTimeout,
+      errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
+      universe,
+    });
+  }
+  if (refreshError !== undefined) {
+    return record({
+      status: "failed",
+      rows: [],
+      requested: 0,
+      missingSymbols: [],
+      allSymbols: symbols,
+      codedError: FEED_JOB_CODES.universeRefreshFailed,
+      errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
+      universe,
+    });
+  }
   if (!list || symbols.length === 0) {
-    if (refreshTimedOut) {
-      return record({
-        status: "failed",
-        rows: [],
-        requested: 0,
-        missingSymbols: [],
-        allSymbols: symbols,
-        codedError: FEED_JOB_CODES.refreshTimeout,
-        errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
-        universe,
-      });
-    }
-    if (refreshError !== undefined) {
-      return record({
-        status: "failed",
-        rows: [],
-        requested: 0,
-        missingSymbols: [],
-        allSymbols: symbols,
-        codedError: FEED_JOB_CODES.universeRefreshFailed,
-        errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
-        universe,
-      });
-    }
     return record({
       status: "failed",
       rows: [],
@@ -1857,31 +1955,36 @@ export async function runFeedTechnicalsJob(
     sourceLabel: list?.sourceLabel ?? null,
     size: symbols.length,
   };
+  // #7358 — a refresh failure is named even when a stale
+  // usable list exists: scanning it would silently use a
+  // stale universe. The refresh outcome is checked BEFORE
+  // the missing-list gate, which only fires when no refresh
+  // was attempted or needed.
+  if (refreshTimedOut) {
+    return record({
+      status: "failed",
+      rows: [],
+      requested: 0,
+      missingSymbols: [],
+      allSymbols: symbols,
+      codedError: FEED_JOB_CODES.refreshTimeout,
+      errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
+      universe,
+    });
+  }
+  if (refreshError !== undefined) {
+    return record({
+      status: "failed",
+      rows: [],
+      requested: 0,
+      missingSymbols: [],
+      allSymbols: symbols,
+      codedError: FEED_JOB_CODES.universeRefreshFailed,
+      errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
+      universe,
+    });
+  }
   if (!list || symbols.length === 0) {
-    if (refreshTimedOut) {
-      return record({
-        status: "failed",
-        rows: [],
-        requested: 0,
-        missingSymbols: [],
-        allSymbols: symbols,
-        codedError: FEED_JOB_CODES.refreshTimeout,
-        errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
-        universe,
-      });
-    }
-    if (refreshError !== undefined) {
-      return record({
-        status: "failed",
-        rows: [],
-        requested: 0,
-        missingSymbols: [],
-        allSymbols: symbols,
-        codedError: FEED_JOB_CODES.universeRefreshFailed,
-        errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
-        universe,
-      });
-    }
     return record({
       status: "failed",
       rows: [],
@@ -2202,31 +2305,36 @@ export async function runFeedSentimentJob(
     sourceLabel: list?.sourceLabel ?? null,
     size: symbols.length,
   };
+  // #7358 — a refresh failure is named even when a stale
+  // usable list exists: scanning it would silently use a
+  // stale universe. The refresh outcome is checked BEFORE
+  // the missing-list gate, which only fires when no refresh
+  // was attempted or needed.
+  if (refreshTimedOut) {
+    return record({
+      status: "failed",
+      rows: [],
+      requested: 0,
+      missingSymbols: [],
+      allSymbols: symbols,
+      codedError: FEED_JOB_CODES.refreshTimeout,
+      errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
+      universe,
+    });
+  }
+  if (refreshError !== undefined) {
+    return record({
+      status: "failed",
+      rows: [],
+      requested: 0,
+      missingSymbols: [],
+      allSymbols: symbols,
+      codedError: FEED_JOB_CODES.universeRefreshFailed,
+      errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
+      universe,
+    });
+  }
   if (!list || symbols.length === 0) {
-    if (refreshTimedOut) {
-      return record({
-        status: "failed",
-        rows: [],
-        requested: 0,
-        missingSymbols: [],
-        allSymbols: symbols,
-        codedError: FEED_JOB_CODES.refreshTimeout,
-        errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
-        universe,
-      });
-    }
-    if (refreshError !== undefined) {
-      return record({
-        status: "failed",
-        rows: [],
-        requested: 0,
-        missingSymbols: [],
-        allSymbols: symbols,
-        codedError: FEED_JOB_CODES.universeRefreshFailed,
-        errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
-        universe,
-      });
-    }
     return record({
       status: "failed",
       rows: [],
@@ -2653,29 +2761,34 @@ export async function runFeedOptionsChainsJob(
       sourceLabel: list?.sourceLabel ?? null,
       size: symbols.length,
     };
+    // #7358 — a refresh failure is named even when a stale
+    // usable list exists: scanning it would silently use a
+    // stale universe. The refresh outcome is checked BEFORE
+    // the missing-list gate, which only fires when no refresh
+    // was attempted or needed.
+    if (refreshTimedOut) {
+      return record({
+        status: "failed",
+        rows: [],
+        requested: 0,
+        missingSymbols: [],
+        codedError: FEED_JOB_CODES.refreshTimeout,
+        errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
+        universe,
+      });
+    }
+    if (refreshError !== undefined) {
+      return record({
+        status: "failed",
+        rows: [],
+        requested: 0,
+        missingSymbols: [],
+        codedError: FEED_JOB_CODES.universeRefreshFailed,
+        errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
+        universe,
+      });
+    }
     if (!list || symbols.length === 0) {
-      if (refreshTimedOut) {
-        return record({
-          status: "failed",
-          rows: [],
-          requested: 0,
-          missingSymbols: [],
-          codedError: FEED_JOB_CODES.refreshTimeout,
-          errorMessage: `Index-list refresh for the ${universeLabel} universe did not settle within ${timeouts.refreshMs}ms (FEED_REFRESH_TIMEOUT). The feed job has no universe to pull.`,
-          universe,
-        });
-      }
-      if (refreshError !== undefined) {
-        return record({
-          status: "failed",
-          rows: [],
-          requested: 0,
-          missingSymbols: [],
-          codedError: FEED_JOB_CODES.universeRefreshFailed,
-          errorMessage: `Index-list refresh for the ${universeLabel} universe failed: ${refreshError}. The feed job has no universe to pull.`,
-          universe,
-        });
-      }
       return record({
         status: "failed",
         rows: [],

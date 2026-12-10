@@ -2711,7 +2711,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/shardJobs.ts", "nasdaq", 10],
   ["src/trading/etrade/platform.ts", "nasdaq", 1],
   ["src/trading/etrade/quoteTrace.ts", "nasdaq", 2],
-  ["src/trading/indexMembership.ts", "nasdaq", 7],
+  // #7358: the INDEX_MIN_MEMBERS floor table adds one
+  // `nasdaq100` key — an index identifier in a data table, not
+  // provider-brand copy. 7 -> 8.
+  ["src/trading/indexMembership.ts", "nasdaq", 8],
   ["src/trading/liveScreener.ts", "nasdaq", 1],
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],

@@ -89,9 +89,14 @@ function quote(symbol: string, price = 100): MarketDataResearchQuote {
 
 async function universeStore() {
   const store = new InMemoryIndexListStore();
+  // #7358 — the seeded list must be fresh in real time: the
+  // hydration refuses a stale list, so a hardcoded November
+  // date would trigger a refresh here. Today is what a live
+  // stored list carries; the T0-relative nowIso below orders
+  // rows only.
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -172,7 +177,11 @@ async function makeHarness(feedExecutionDeadlineMs?: number): Promise<{
       service: {
         getMembers: async (index) => ({
           index,
-          snapshotDate: "2026-11-06",
+          // #7358 — a refresh that stores a stale-dated list
+          // fails named, so the "refresh succeeds" fake stamps
+          // today (what a live fetch does), never a hardcoded
+          // date.
+          snapshotDate: new Date().toISOString().slice(0, 10),
           symbols: SYMBOLS.map((symbol) => ({ symbol })),
           source: "wikipedia",
           sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -284,7 +293,11 @@ describe("feed execution deadline (#3992 PR-4)", () => {
         service: {
           getMembers: async (index) => ({
             index,
-            snapshotDate: "2026-11-06",
+            // #7358 — a refresh that stores a stale-dated list
+            // fails named, so the "refresh succeeds" fake stamps
+            // today (what a live fetch does), never a hardcoded
+            // date.
+            snapshotDate: new Date().toISOString().slice(0, 10),
             symbols: SYMBOLS.map((symbol) => ({ symbol })),
             source: "wikipedia",
             sourceLabel: "Wikipedia (Nasdaq-100 table)",

@@ -80,7 +80,10 @@ function membersPayload(symbols: string[] = MEMBERS): MembersResult {
     // The runners only ever request the run's own universe
     // index; the fake answers for whichever index is asked.
     index: "nasdaq100" as MembersResult["index"],
-    snapshotDate: "2026-11-09",
+    // #7358 — a refresh that stores a stale-dated list fails
+    // named, so the "refresh succeeds" fake stamps today
+    // (what a live fetch does), never a hardcoded date.
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia component table",

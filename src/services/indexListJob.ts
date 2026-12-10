@@ -231,6 +231,13 @@ export async function executeIndexListRefreshJob(args: {
   service: IndexListFetchService;
   indices: IndexId[];
   nowIso?: string;
+  /**
+   * #7358 — the per-index minimum member counts (the feed-job
+   * config's floors, D1 row > file default). Absent ⇒ no floor
+   * for that index, exactly as before; a floor refusal lands in
+   * `failures` (and throws when every index failed), never stored.
+   */
+  minMembersByIndex?: Record<string, number>;
 }): Promise<IndexListJobResult> {
   if (!Array.isArray(args.indices) || args.indices.length === 0) {
     throw new Error("index-list refresh job requires at least one index.");
@@ -245,6 +252,7 @@ export async function executeIndexListRefreshJob(args: {
           service: args.service,
           index,
           nowIso: args.nowIso,
+          minMembers: args.minMembersByIndex?.[index] ?? 0,
         }),
       );
     } catch (err) {
@@ -277,6 +285,8 @@ export function createIndexListRefreshExecutor(args: {
   store: IndexListStore;
   service: IndexListFetchService;
   nowIso?: string;
+  /** #7358 — the per-index minimum member counts (see executeIndexListRefreshJob). */
+  minMembersByIndex?: Record<string, number>;
 }): (operation: IndexRefreshOperation) => Promise<IndexListJobResult> {
   return (operation) =>
     executeIndexListRefreshJob({
@@ -284,5 +294,8 @@ export function createIndexListRefreshExecutor(args: {
       service: args.service,
       indices: indicesForRefreshOperation(operation),
       nowIso: args.nowIso,
+      ...(args.minMembersByIndex
+        ? { minMembersByIndex: args.minMembersByIndex }
+        : {}),
     });
 }

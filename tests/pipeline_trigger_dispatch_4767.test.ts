@@ -323,7 +323,7 @@ describe("feed pull step trigger (#4767)", () => {
     const universeStore = new InMemoryIndexListStore();
     await universeStore.store({
       index: "nasdaq100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: ["AAPL", "MSFT", "NVDA"].map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -383,7 +383,7 @@ describe("feed pull step trigger (#4767)", () => {
     const universeStore = new InMemoryIndexListStore();
     await universeStore.store({
       index: "nasdaq100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: ["AAPL"].map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "Wikipedia (Nasdaq-100 table)",

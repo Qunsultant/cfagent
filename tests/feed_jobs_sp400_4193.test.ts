@@ -77,7 +77,7 @@ async function sp400UniverseStore(
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "sp400",
-    snapshotDate: "2026-11-08",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (S&P MidCap 400 table)",

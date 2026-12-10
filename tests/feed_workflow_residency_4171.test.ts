@@ -88,7 +88,7 @@ async function universeStore() {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -148,7 +148,7 @@ async function makeParityHarness(invocation: "sync" | "workflow-shard"): Promise
       service: {
         getMembers: async () => ({
           index: "nasdaq100",
-          snapshotDate: "2026-11-06",
+          snapshotDate: new Date().toISOString().slice(0, 10),
           symbols: SYMBOLS.map((symbol) => ({ symbol })),
           source: "wikipedia",
           sourceLabel: "Wikipedia (Nasdaq-100 table)",

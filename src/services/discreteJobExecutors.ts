@@ -66,6 +66,7 @@ import {
   fetchWikipediaIndexHtml,
   type IndexListJobResult,
 } from "./indexListJob";
+import { loadFeedJobConfigSnapshotOrDefaults } from "./feedJobConfig";
 import {
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
@@ -282,6 +283,17 @@ export async function executeIndexRefreshJob(
   const result: IndexListJobResult = await createIndexListRefreshExecutor({
     store: new D1IndexListStore(createD1IndexListDb(db as D1Database)),
     service,
+    // #7358 — the per-index minimum member counts (resolved
+    // config: env > D1 row > file default; a transport failure
+    // reading the rows degrades to file defaults, never to no
+    // floor). A partial parse lands in `failures`, never stored.
+    minMembersByIndex: (
+      await loadFeedJobConfigSnapshotOrDefaults(env, (err) =>
+        structuredLog.warn("discreteJob.index_refresh_config_load_failed", {
+          message: `[discrete-job] feed-job config could not be read — running this refresh on file-default minima: ${err instanceof Error ? err.message : String(err)}`,
+        }),
+      )
+    ).minMembersByIndex(),
   })(operation);
   for (const f of result.failures) {
     structuredLog.error("discreteJob.index_refresh_failure", {

@@ -107,7 +107,7 @@ async function makeHarness() {
   const universeStore = new InMemoryIndexListStore();
   await universeStore.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: [{ symbol: "AAPL" }, { symbol: "MSFT" }],
     source: "manual",
     sourceLabel: "Test seed",
@@ -115,7 +115,7 @@ async function makeHarness() {
   });
   await universeStore.store({
     index: "sp100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: [{ symbol: "AAPL" }, { symbol: "MSFT" }],
     source: "manual",
     sourceLabel: "Test seed",

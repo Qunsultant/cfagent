@@ -100,7 +100,7 @@ async function seedUniverse(
 ): Promise<void> {
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-09",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia component table",

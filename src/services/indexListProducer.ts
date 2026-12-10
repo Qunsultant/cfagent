@@ -11,6 +11,13 @@
  *   date. (#1852's adapters already refuse empty tables/files;
  *   this is the second, producer-side guard for adapters that
  *   do not.)
+ * - #7358 — a result below the index's configured minimum member
+ *   count is refused the same way: a partial parse (a 25-row
+ *   partial snapshot) is a broken fetch wearing a snapshot
+ *   date, and storing it would freeze the universe short. The
+ *   floor rides `minMembers` (the feed-job config's per-index
+ *   floor, D1 row > file default); absent/zero ⇒ no floor,
+ *   exactly as before.
  * - The descriptor carries counts, NOT bytes: symbols live in
  *   the store, never in a job result.
  */
@@ -40,11 +47,24 @@ export async function produceIndexListSnapshot(args: {
   service: IndexListFetchService;
   index: IndexId;
   nowIso?: string;
+  /**
+   * #7358 — the floor for this index (the feed-job config's
+   * per-index minimum). Absent/zero ⇒ no floor, exactly as
+   * before; a result below a positive floor is refused, never
+   * stored.
+   */
+  minMembers?: number;
 }): Promise<IndexListDescriptor> {
   const membership = await args.service.getMembers(args.index);
   if (!membership.symbols || membership.symbols.length === 0) {
     throw new Error(
       `Index list for ${args.index} not stored: zero-member result — refusing an empty list`,
+    );
+  }
+  const floor = args.minMembers ?? 0;
+  if (floor > 0 && membership.symbols.length < floor) {
+    throw new Error(
+      `Index list for ${args.index} not stored: ${membership.symbols.length}-member result is below the configured minimum of ${floor} — refusing a partial snapshot`,
     );
   }
   const stored = await args.store.store({

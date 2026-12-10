@@ -24,6 +24,7 @@ import {
   feedJobCadenceKey,
   feedJobHoldingsEtfKey,
   feedJobIndexSourceKey,
+  feedJobMinMembersKey,
   feedJobStaleKey,
   feedJobWikipediaLayoutKey,
   parseFeedJobConfigRow,
@@ -35,6 +36,7 @@ import {
 import {
   DEFAULT_MAX_AGE_DAYS,
   HOLDINGS_ETF_BY_INDEX,
+  INDEX_MIN_MEMBERS,
   WIKIPEDIA_LAYOUTS,
   type WikipediaLayout,
 } from "../trading";
@@ -93,6 +95,17 @@ export interface ResolvedFeedJobConfig {
   staleSource(jobId: string): FeedJobConfigSource;
   /** Where the job's options-chains shard count came from. */
   optionsChainsShardsSource(jobId: string): FeedJobConfigSource;
+  /**
+   * #7358 — the per-index minimum member count: a snapshot below
+   * it is refused, never stored. D1 row > the INDEX_MIN_MEMBERS
+   * file default; an index with no floor (unknown to the table)
+   * reads 0 (no guard — today's behavior).
+   */
+  minMembers(index: string): number;
+  /** The resolved minima for every known refresh index. */
+  minMembersByIndex(): Record<string, number>;
+  /** Where the index's minimum came from. */
+  minMembersSource(index: string): FeedJobConfigSource;
   /**
    * The knobs record for `buildFeedJobRegistry`: the caller's env strings
    * plus D1 rows translated to knob names, filling only gaps the env does
@@ -217,6 +230,7 @@ export function resolveFeedJobConfig(
   const cadenceByJob = new Map<string, number>();
   const staleByJob = new Map<string, number>();
   const shardsByJob = new Map<string, number>();
+  const minMembersRows = new Map<string, number>();
   for (const [key, value] of byKey) {
     if (key.startsWith("feedJob:holdings:etf:") && typeof value === "string") {
       holdingsEtfByIndex[key.slice("feedJob:holdings:etf:".length)] = value;
@@ -243,6 +257,11 @@ export function resolveFeedJobConfig(
     } else if (key.startsWith("feedJob:") && key.endsWith(":optionsChainsShards")) {
       shardsByJob.set(
         key.slice("feedJob:".length, -":optionsChainsShards".length),
+        value as number,
+      );
+    } else if (key.startsWith("feedJob:minMembers:")) {
+      minMembersRows.set(
+        key.slice("feedJob:minMembers:".length),
         value as number,
       );
     }
@@ -313,6 +332,30 @@ export function resolveFeedJobConfig(
         feedJobKnobKey(jobId, "OPTIONS_CHAINS_SHARDS"),
       );
     },
+    minMembers(index: string): number {
+      return (
+        minMembersRows.get(index) ??
+        (INDEX_MIN_MEMBERS as Record<string, number>)[index] ??
+        0
+      );
+    },
+    minMembersByIndex(): Record<string, number> {
+      const out: Record<string, number> = {};
+      for (const index of [
+        ...INDEX_REFRESH_INDICES.wikipedia,
+        ...INDEX_REFRESH_INDICES.holdings,
+        ...INDEX_REFRESH_INDICES.listings,
+      ]) {
+        out[index] = snapshot.minMembers(index);
+      }
+      for (const [index, value] of minMembersRows) {
+        if (!(index in out)) out[index] = value;
+      }
+      return out;
+    },
+    minMembersSource(index: string): FeedJobConfigSource {
+      return minMembersRows.has(index) ? "d1" : "file";
+    },
     mergedKnobs(envStrings: EnvStrings): EnvStrings {
       const merged: EnvStrings = { ...envStrings };
       for (const [jobId, minutes] of cadenceByJob) {
@@ -376,6 +419,9 @@ export function resolveFeedJobConfig(
       }
       for (const [index, family] of Object.entries(indexSourceByIndex)) {
         put(`feedJob:indexSource:${index}`, family);
+      }
+      for (const [index, floor] of Object.entries(snapshot.minMembersByIndex())) {
+        put(feedJobMinMembersKey(index), floor);
       }
       return view;
     },

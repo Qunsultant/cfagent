@@ -660,7 +660,40 @@ export async function ensureFeedPipelineJobs(
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
-    const effective = withSchedulePreserved(raw, existing);
+    let effective = withSchedulePreserved(raw, existing);
+    // #7358 — the refresh trigger is self-healing: a stored
+    // universe-job definition whose schedule is disabled is
+    // re-enabled here, keeping the stored interval (an
+    // operator's re-timing is theirs). No operator path
+    // disables a definition's schedule — a pause lives in the
+    // unified_schedules row (the tick's declaration filter)
+    // or the instance's desiredState — so a disabled stored
+    // schedule can only be a stale code artifact, and the
+    // ensure must repair it rather than preserve it forever
+    // (withSchedulePreserved alone would keep the trigger dead
+    // and nothing would ever surface it). Scoped to the
+    // universe jobs: every other feed job keeps the preserve
+    // rule, and the retired universe job below keeps its disable.
+    const catalogEntry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+    if (catalogEntry?.dataset === "universe") {
+      const rawSchedule = (
+        raw as { root?: { schedule?: { enabled?: boolean } } }
+      ).root?.schedule;
+      const effectiveRoot = (effective as { root?: Record<string, unknown> })
+        .root;
+      const effectiveSchedule = effectiveRoot?.schedule as
+        | { enabled?: boolean }
+        | undefined;
+      if (rawSchedule?.enabled === true && effectiveSchedule?.enabled === false) {
+        effective = {
+          ...(effective as Record<string, unknown>),
+          root: {
+            ...(effectiveRoot ?? {}),
+            schedule: { ...effectiveSchedule, enabled: true },
+          },
+        };
+      }
+    }
     if (
       existing &&
       JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
@@ -732,6 +765,14 @@ export interface FeedStepDeps {
   indexRefresh?: {
     store: IndexListStore;
     service: IndexListFetchService;
+    /**
+     * #7358 — the per-index minimum member counts (the feed-job
+     * config's floors, resolved by the host). A refresh through
+     * the universe step or the shard-partition hydration passes
+     * them on; absent ⇒ no floor for that index, exactly as
+     * before.
+     */
+    minMembersByIndex?: Record<string, number>;
   } | null;
   /**
    * The job's currently configured shard keys (its definition's
@@ -759,6 +800,14 @@ export interface FeedStepDeps {
    * deps so every feed leg shares it.
    */
   feedJobTimeouts?: FeedJobTimeouts;
+  /**
+   * #7358 — the resolved freshness budgets, when the caller
+   * resolved the config (env > D1 row > file default). Omitted
+   * ⇒ the #1852 source-family defaults, exactly as before.
+   * Rides into the runner deps so the hydration's staleness
+   * check reads the same budget the consumer does.
+   */
+  feedJobMaxAgeDays?: { wikipedia: number; holdings: number };
 }
 
 /** The coded refusal every unwired feed step fails its run with. */
@@ -1106,6 +1155,12 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
               store: deps.indexRefresh.store,
               service: deps.indexRefresh.service,
               indices: [effectiveUniverse!],
+              // #7358 — the per-index floors ride the refresh
+              // here too: a partial parse fails named before
+              // the shard partition is computed from it.
+              ...(deps.indexRefresh.minMembersByIndex
+                ? { minMembersByIndex: deps.indexRefresh.minMembersByIndex }
+                : {}),
             }),
             // #6799 — the resolved timeouts when the caller
             // resolved the config, else env knobs + file defaults.
@@ -1241,6 +1296,12 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       // when the caller resolved the config.
       ...(deps.feedJobTimeouts
         ? { feedJobTimeouts: deps.feedJobTimeouts }
+        : {}),
+      // #7358 — the resolved freshness budgets ride with the
+      // runner deps the same way, so the hydration's staleness
+      // check reads the configured budget.
+      ...(deps.feedJobMaxAgeDays
+        ? { feedJobMaxAgeDays: deps.feedJobMaxAgeDays }
         : {}),
     };
     const result: FeedRunResult =
@@ -1571,6 +1632,11 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       store: deps.indexRefresh.store,
       service: deps.indexRefresh.service,
       indices,
+      // #7358 — the per-index floors ride the refresh: a partial
+      // parse lands in `failures`, never stored.
+      ...(deps.indexRefresh.minMembersByIndex
+        ? { minMembersByIndex: deps.indexRefresh.minMembersByIndex }
+        : {}),
     });
     // executeIndexListRefreshJob throws when every index failed,
     // so reaching here means at least one stored list was refreshed
