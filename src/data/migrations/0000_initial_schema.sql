@@ -1658,6 +1658,12 @@ CREATE TABLE `iaaa_policy_proposals` (
 );
 --> statement-breakpoint
 CREATE INDEX `iaaa_policy_proposals_status_idx` ON `iaaa_policy_proposals` (`status`);--> statement-breakpoint
+CREATE TABLE `iaaa_privacy_preferences` (
+	`internal_user_id` text PRIMARY KEY NOT NULL,
+	`sale_sharing_opt_out` integer NOT NULL,
+	`admt_opt_out` integer NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `iaaa_service_tokens` (
 	`id` text PRIMARY KEY NOT NULL,
 	`token_hash` text NOT NULL,

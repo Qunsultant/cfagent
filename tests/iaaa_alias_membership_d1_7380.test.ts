@@ -203,10 +203,12 @@ describe("alias + membership resolution on D1 (#7380)", () => {
     expect(marker).not.toBeNull();
     expect(JSON.parse(marker as string).grantedTo).toBe(CALLER_ID);
     // A key space with no D1 home reads as absent and writes fail closed.
-    await expect(kv.get("privacy:prefs:someone")).resolves.toBeNull();
-    await expect(
-      kv.put("privacy:prefs:someone", "{}"),
-    ).rejects.toThrow(/cannot write non-D1 key/);
+    // (privacy:prefs: has a D1 home since #7381 — pinned there — so the
+    // example here is a key space that still has none.)
+    await expect(kv.get("legacy:unknown:key")).resolves.toBeNull();
+    await expect(kv.put("legacy:unknown:key", "{}")).rejects.toThrow(
+      /cannot write non-D1 key/,
+    );
   });
 
   it("post-login kv composition: injected alias kv + D1 genesis kv, no DO", async () => {
