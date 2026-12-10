@@ -86,7 +86,13 @@ describe("5865-P04 the backfill is idempotent and seeds from the pointer", () =>
     expect(JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL).toContain(
       "FROM job_pipeline_definitions",
     );
-    expect(JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL).toContain("job_id || ':' || version");
+    // Issue #6117 (S3 key atomization) — the backfill seeds the
+    // atomic key columns (job_id, version); the old encoded-id
+    // construction (`job_id || ':' || version`) is gone.
+    expect(JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL).toContain(
+      "SELECT job_id, version",
+    );
+    expect(JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL).not.toContain("|| ':' ||");
   });
 });
 
@@ -96,7 +102,11 @@ describe("5865-P05 the D1 consolidated schema creates the table", () => {
     const tableSql = externalTableSql("job_pipeline_definition_versions");
     expect(initialSql).toContain(tableSql);
     expect(tableSql).toMatch(/CREATE TABLE(?:\s+IF NOT EXISTS)? `?job_pipeline_definition_versions`?/i);
-    expect(tableSql).toMatch(/`?id`?\s+text PRIMARY KEY NOT NULL/i);
+    // Issue #6117 (S3 key atomization) — the table is keyed by
+    // the composite (job_id, version); the old single-column
+    // `id TEXT PRIMARY KEY` is gone, and no `id` column remains.
+    expect(tableSql).toMatch(/PRIMARY KEY\s*\(\s*`?job_id`?\s*,\s*`?version`?\s*\)/i);
+    expect(tableSql).not.toMatch(/^\s*`?id`?\s+text/m);
     expect(tableSql).toMatch(/`?definition_json`?\s+text NOT NULL/i);
   });
 });

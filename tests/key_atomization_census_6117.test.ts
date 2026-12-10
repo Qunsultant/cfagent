@@ -18,6 +18,7 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   agentPriceCatalogue,
   jobDeliveryDatasets,
+  jobGeneratedDatasets,
   jobPipelineArtifacts,
   jobPipelineDefinitionVersions,
   jobPipelineInstances,
@@ -79,17 +80,22 @@ describe("S3 key atomization census pin (#6117)", () => {
     );
     expect(ddl).not.toContain("job_pipeline_artifacts");
     // The Drizzle mapping agrees: the column references the
-    // generated dataset table.
+    // generated dataset table. In drizzle-orm the FK's columns
+    // live behind the reference() thunk, not on the FK itself.
     const config = getTableConfig(jobDeliveryDatasets) as unknown as {
       foreignKeys: Array<{
-        columns: Array<{ name: string }>;
-        foreignColumns: Array<{ name: string; table: { [key: symbol]: string } }>;
+        reference: () => {
+          columns: Array<{ name: string }>;
+          foreignColumns: Array<{ name: string }>;
+          foreignTable: unknown;
+        };
       }>;
     };
-    const fk = config.foreignKeys.find((f) =>
-      f.columns.some((c) => c.name === "input_artifact_id"),
-    );
+    const fk = config.foreignKeys
+      .map((f) => f.reference())
+      .find((r) => r.columns.some((c) => c.name === "input_artifact_id"));
     expect(fk).toBeDefined();
     expect(fk!.foreignColumns.map((c) => c.name)).toEqual(["id"]);
+    expect(fk!.foreignTable).toBe(jobGeneratedDatasets);
   });
 });

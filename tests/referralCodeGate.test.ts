@@ -79,7 +79,7 @@ describe("native gate: code-runs coverage (#3307 slice 2)", () => {
       priceUSD: 0.1,
       paidVia: "code_runs",
       productId: "prod-per-run-goal",
-      versionId: "cat-goal-default-v1",
+      versionId: "prod-per-run-goal:default:1",
     });
     expect(await codeRunsBalance.getBalance("u1")).toBe(2);
     expect(acct.creditsUSD).toBe(0);
