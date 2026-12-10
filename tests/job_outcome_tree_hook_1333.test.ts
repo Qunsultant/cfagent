@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { recordScreenerRunMainJob } from "../src/agents/orchestrator/asyncJobs";
+import { recordScreenerRunMainJob } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
 import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";

@@ -566,7 +566,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
   it("P19 bare-UUID run / job / chain ids are exactly 29", () => {
     // Line-based (no backtick — template lines belong to P01-P18).
     // DECIDED EXEMPTION — the 2.5 job-chain correlation UUIDs (6):
-    // - src/agents/orchestrator/asyncJobs.ts:472 (`httpChainId`),
+    // - src/supra/supraflo/asyncJobs.ts:472 (`httpChainId`),
     //   1642 (`chainId` fallback)
     // - src/server/routes/handlers/schedules.ts:2334 (`chainId`)
     // - src/services/scheduledTasks.ts:1399, 3209 (`chainId`)

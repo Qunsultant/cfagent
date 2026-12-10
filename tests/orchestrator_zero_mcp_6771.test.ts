@@ -23,7 +23,7 @@ describe("DO MCP removal (#6771)", () => {
 
   it("removes /mcp route handling and src/mcps/ imports from mcpChatNlq.ts and asyncJobs.ts", () => {
     const mcpChatNlq = readFileSync("src/server/routes/handlers/mcpChatNlq.ts", "utf8");
-    const asyncJobs = readFileSync("src/agents/orchestrator/asyncJobs.ts", "utf8");
+    const asyncJobs = readFileSync("src/supra/supraflo/asyncJobs.ts", "utf8");
     expect(mcpChatNlq).not.toContain("handleOpenaimpMcpHttpRequest");
     expect(mcpChatNlq).not.toMatch(/from\s+["'][^"']*mcps\//);
     expect(asyncJobs).not.toMatch(/from\s+["'][^"']*mcps\//);
