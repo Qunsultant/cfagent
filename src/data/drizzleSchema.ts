@@ -4773,19 +4773,6 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
   ],
 );
 
-/**
- * Issue #7402 (S3): one marker row per user, written when the lazy
- * DO→D1 profile cutover has run — so it never runs twice for the
- * same user. See src/supra/suprares/core/strategyProfileCutover.ts.
- */
-export const masStrategyProfileCutover = sqliteTable("mas_strategy_profile_cutover", {
-  userLogin: text("user_login").primaryKey(),
-  broker: text("broker").notNull(),
-  copiedCount: integer("copied_count").notNull().default(0),
-  skippedCount: integer("skipped_count").notNull().default(0),
-  completedAt: text("completed_at").notNull(),
-});
-
 export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
   id: text("id").primaryKey(),
   symbol: text("symbol").notNull(),

@@ -55,22 +55,14 @@
  * "Cannot read properties of undefined (reading 'exec')".
  * The D1 store needs no DO sql handle at all.
  *
- * STRATEGY PROFILES (cutover executed, #7402 S3, migration
- * 0005): the same env-aware build selects the D1 adapter for
- * strategyProfiles whenever AGENT_DB is bound, same rule, no
- * rollback flag. Unlike the three cutovers above, the D1 table
- * does NOT start empty: live DO profiles carry over through a
- * lazy per-user copy on first legacy read
- * (src/supra/suprares/core/strategyProfileCutover.ts), because a user's saved
- * strategies are their own data and silently dropping them
- * would be data loss. ADR 0044 tension, named plainly: ADR
- * 0044 says no DO-to-D1 migration/backfill ever — this copy
- * is an owner-directed cutover exception to ADR 0044 (the
- * owner ruled "fix this as part of this work" for S3), recorded
- * in the PR body, not a standing pattern; the DO rows are left
- * in place, never deleted. The D1 table also gains the `broker`
- * provenance column (migration 0005) so rows serve only their
- * broker's tenant.
+ * STRATEGY PROFILES (#7402 S3, migration 0007): the same
+ * env-aware build selects the D1 adapter for strategyProfiles
+ * whenever AGENT_DB is bound, same rule, no rollback flag. The
+ * D1 table starts EMPTY, same discipline as the three cutovers
+ * above: no data migration, ever (ADR 0044) — live DO profiles
+ * do not carry over; new profiles write straight to D1. The
+ * D1 table gains the `broker` provenance column (migration
+ * 0007) so rows serve only their broker's tenant.
  *
  * This module imports the transaction aspect (node:async_hooks)
  * through the adapters — it is SERVER-ONLY. Client-reachable

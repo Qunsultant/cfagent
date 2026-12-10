@@ -11,9 +11,10 @@
  * (`GET /api/broker/options/profiles[/:id]`, served by
  * `handleBrokerOptionsStoredReads`) reads from this adapter instead.
  * The D1 table `mas_strategy_profiles` has existed since the initial
- * schema; migration 0005 adds the `broker` provenance column (the
+ * schema; migration 0007 adds the `broker` provenance column (the
  * table was never written through D1 before, so the NOT NULL DEFAULT
- * is safe) and the `mas_strategy_profile_cutover` marker table.
+ * is safe). No data migration: the D1 table starts empty — live DO
+ * profiles do not carry over (ADR 0044).
  *
  * The adapter follows the discovery/scan D1 adapters
  * (`d1DiscoveryRunAdapter.ts`, `d1ScanRunAdapter.ts`): Drizzle over
@@ -30,10 +31,7 @@ import type { StrategyProfile, StrategyProfileSpec } from "../../../trading";
 import {
   createDrizzleD1Db,
 } from "../../../data/d1QueryLogger";
-import {
-  masStrategyProfileCutover,
-  masStrategyProfiles,
-} from "../../../data/drizzleSchema";
+import { masStrategyProfiles } from "../../../data/drizzleSchema";
 import type {
   StrategyProfileStore,
   StrategyProfileStoreOptions,
@@ -48,7 +46,6 @@ import {
 
 export type D1StrategyProfileDb = DrizzleD1Database<{
   strategyProfiles: typeof masStrategyProfiles;
-  strategyProfileCutover: typeof masStrategyProfileCutover;
 }>;
 
 export function createD1StrategyProfileDb(
@@ -57,7 +54,6 @@ export function createD1StrategyProfileDb(
   return createDrizzleD1Db(d1, {
     schema: {
       strategyProfiles: masStrategyProfiles,
-      strategyProfileCutover: masStrategyProfileCutover,
     },
   });
 }
@@ -252,34 +248,4 @@ export class D1StrategyProfileStore implements StrategyProfileStore {
     return true;
   }
 
-  /**
-   * Issue #7402 (S3) — the cutover seam: copy one live DO profile into
-   * D1 with its original id/version/stamps, stamped with the owner's
-   * current selected broker. INSERT OR IGNORE by id: an already-copied
-   * row (or a concurrent copy) is a no-op. Returns true when a row was
-   * inserted.
-   */
-  async insertCopy(profile: StrategyProfile, broker: BrokerId): Promise<boolean> {
-    const result = await this.db
-      .insert(masStrategyProfiles)
-      .values({
-        id: profile.id,
-        userLogin: profile.userLogin,
-        name: profile.name,
-        version: profile.version,
-        specJson: JSON.stringify(profileSpecOf(profile)),
-        broker,
-        createdAt: profile.createdAt,
-        updatedAt: profile.updatedAt,
-      })
-      .onConflictDoNothing()
-      .returning({ id: masStrategyProfiles.id });
-    return result.length > 0;
-  }
-}
-
-function profileSpecOf(profile: StrategyProfile): StrategyProfileSpec {
-  const { id: _id, userLogin: _userLogin, name: _name, version: _version, broker: _broker, createdAt: _createdAt, updatedAt: _updatedAt, ...spec } =
-    profile;
-  return spec;
 }

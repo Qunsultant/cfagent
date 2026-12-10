@@ -297,12 +297,10 @@ export interface BrokerOptionsStoredReads {
  * this slice): observations are recorded per broker from that broker's
  * chain, so no platform `getIvHistory` method is needed — the store is the
  * source. The saved strategy profiles read from their D1 home
- * (mas_strategy_profiles + the broker provenance column, migration 0005)
- * through the SupraRes door (src/supra/suprares/doors/); live DO
- * profiles carry over through the lazy per-user cutover
- * (src/supra/suprares/core/strategyProfileCutover.ts) — an
- * owner-directed cutover exception to ADR 0044, recorded in the PR
- * body — not by a proxy hop.
+ * (mas_strategy_profiles + the broker provenance column, migration 0007)
+ * through the SupraRes door (src/supra/suprares/doors/). No data
+ * migration: the D1 table starts empty — live DO profiles do not
+ * carry over (ADR 0044) — not by a proxy hop, not at all.
  *
  * Envelopes match the neutral family: `{ broker, environment, <key> }`,
  * with the stored row spread after the envelope keys on the by-id reads.

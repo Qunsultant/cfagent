@@ -152,12 +152,12 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7146 (one fix) adds migration 0004 (spine default parents: 2 seed rows): 635 → 637.
     // #7481 adds migration 0005 (agent_schedule_loop_settings: 1 table, one step): 637 → 638.
     // #6117 (S3 key atomization) removes 4 D1 index statements (the 2 subsumed UNIQUE indexes + the 2 redundant indexes) and adds 1 remainder ALTER (run_key): 638 → 635.
-    // #7402 S3 adds migration 0007 (mas_strategy_profile_cutover table, one step; the broker ALTER is a schema catalogue entry, one more step): 635 → 637.
-    expect(first.summary.totalSteps).toBe(637);
-    expect(first.summary.executed).toBe(637);
+    // #7402 S3 adds migration 0007 (broker ALTER entry, one step; no new table): 635 → 636.
+    expect(first.summary.totalSteps).toBe(636);
+    expect(first.summary.executed).toBe(636);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(637);
+    expect(first.executed).toHaveLength(636);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -331,8 +331,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(637);
-    expect(partial.summary.totalSteps).toBe(637);
+    ).toBe(636);
+    expect(partial.summary.totalSteps).toBe(636);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in
