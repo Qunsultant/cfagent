@@ -137,7 +137,11 @@ describe("#3992 PR-5 — residency code invariants", () => {
     expect(host).toContain("await dispatchFeedJob(execution, universal, deps, dispatchJobId");
     expect(host).toContain("resolveFeedJobResidency");
     const dispatcher = read("src/agents/pipelineDispatcher.ts");
-    expect(dispatcher).toContain("runPipelineJob: (jobId, opts) => runPipelineJob(undefined, undefined, ctx, jobId, opts)");
+    // #7422 pin update (§7): the dispatcher verbs are wrapped so
+    // each awaits the feed-job config snapshot first — the switch
+    // engages on MCP/REST paths. The verb is still exposed as
+    // runPipelineJob and still delegates with (undefined, undefined, ctx).
+    expect(dispatcher).toContain("runPipelineJob: withFeedJobConfig(runPipelineJob)");
     const workflow = read("src/workflows/jobPipelineWorkflow.ts");
     expect(workflow).toContain("runSettledObserver: feedRunSettledObserverForEnv(env)");
   });

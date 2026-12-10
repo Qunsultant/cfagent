@@ -68,6 +68,7 @@ import {
 import type { Env } from "../src/types";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { loadFeedJobConfigSnapshotOrDefaults } from "../src/services/feedJobConfig";
 import { MockD1Database } from "./mock-d1";
 
 /** The node:sqlite DO-storage double (tests/job_pipeline_3534 idiom). */
@@ -229,8 +230,17 @@ describe("pipeline host wiring (#3543)", () => {
         starts.push({ jobId, opts: { ...opts } });
         // The workflow residency executes the dispatch: run the
         // real flow over the workflow deps, as the binding would.
+        // #7422 — the deps are built the way JobPipelineWorkflow.run
+        // builds them (resolved config + the switch flag for a
+        // non-screen run): the host ensure seeds the file-first
+        // definitions into memory, never D1, so D1-built deps
+        // would refuse job_not_found before any provider is reached.
+        const feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(ctx.env);
         void runJobPipelineWorkflowFlow(
-          createJobPipelineWorkflowDeps(ctx.env),
+          createJobPipelineWorkflowDeps(ctx.env, {
+            feedJobConfig,
+            applyDefinitionsSwitch: true,
+          }),
           { do: async (_name, configOrFn, maybeFn) => (typeof configOrFn === "function" ? configOrFn() : maybeFn({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn })) },
           { jobId, ...opts },
           { workflowInstanceId: "wf-firing-1" },

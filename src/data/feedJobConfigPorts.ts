@@ -23,6 +23,10 @@
  *   #7358 — a snapshot below the floor is refused, never stored)
  * - misc: `feedJob:userAgent`, `feedJob:indexLists:keepPerIndex`,
  *   `feedJob:indexLists:etfExcludeSymbols` (JSON array)
+ * - definitions source (#7422): `feedJob:useStoredDefinitions` (JSON
+ *   boolean) — whether feed runs read/write the stored D1
+ *   definitions registry; false (the file default) runs from the
+ *   file catalogue only.
  *
  * Validation is fail-closed by name (the #4312 idiom): an unknown key, a
  * mistyped value, or an out-of-range number throws naming the key — never
@@ -69,6 +73,8 @@ export const FEED_JOB_CONFIG_KEYS = {
   userAgent: "feedJob:userAgent",
   keepPerIndex: "feedJob:indexLists:keepPerIndex",
   etfExcludeSymbols: "feedJob:indexLists:etfExcludeSymbols",
+  /** #7422 — the definitions switch: stored D1 registry or file only. */
+  useStoredDefinitions: "feedJob:useStoredDefinitions",
 } as const;
 
 /** Per-index key builders. */
@@ -262,6 +268,12 @@ export function assertFeedJobConfigValue(key: string, value: unknown): unknown {
   }
   if (parts.length === 3 && parts[1] === "minMembers") {
     return assertPositiveInteger(key, value);
+  }
+  if (key === FEED_JOB_CONFIG_KEYS.useStoredDefinitions) {
+    if (typeof value !== "boolean") {
+      fail(key, "the value must be a JSON boolean");
+    }
+    return value as boolean;
   }
   fail(key, "unknown feed-job config key — no reader owns it");
 }

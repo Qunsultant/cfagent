@@ -88,6 +88,7 @@ import type {
   JobRunState,
   JobScheduleConfig,
 } from "../data/jobPipelinePorts";
+import type { ResolvedFeedJobConfig } from "./feedJobConfig";
 import type {
   JobRunKind,
   JobRunRecord,
@@ -637,6 +638,26 @@ export interface JobPipelineDeps {
   sleep?: (ms: number) => Promise<void>;
   /** The stage-runner invocation this host drives (the contract's driver kind). Defaults to "sync". */
   invocation?: StageRunnerInvocation;
+  /**
+   * #7422 — the resolved feed-job config, when the caller resolved
+   * it (one read path: env > D1 row > file default). The workflow
+   * flow seeds the file-first definitions from it when the switch
+   * is OFF; absent ⇒ the flow seeds nothing, exactly as before.
+   * The engine never reads it: it is composition metadata, not
+   * execution input.
+   */
+  feedJobConfig?: ResolvedFeedJobConfig;
+  /**
+   * #7422 — true exactly when `stores.definitions` is the
+   * file-first composition (the switch OFF, applied by the caller
+   * that built these deps): the definitions of every family come
+   * from their file catalogues, and the workflow flow must seed
+   * them from files before dispatch. Absent/false ⇒ the flow
+   * seeds nothing and the definitions store is D1, exactly as
+   * before. The engine never reads it: it is composition
+   * metadata, not execution input.
+   */
+  definitionsFromFile?: boolean;
   /**
    * Optional whole-execution bound for FEED jobs only (#3992
    * PR-4): executeRun races a feed job's execution tree against
@@ -1453,7 +1474,21 @@ export class JobPipelineControl {
     };
     await this.deps.stores.definitions.saveDefinition(definition);
     if (!existing) {
-      await this.deps.stores.instances.saveInstance(this.freshInstance(resolved.jobId));
+      // #7422 — mint the instance only when the instances store
+      // has no row for the job. A fresh control (notably the
+      // file-first ensure, which re-defines every feed job from
+      // the catalogue on each call) must never reset a live
+      // instance to idle: the row is the run's state, and the
+      // definition being new to THIS store says nothing about
+      // whether a run is live on the shared instances store.
+      const instance = await this.deps.stores.instances.getInstance(
+        resolved.jobId,
+      );
+      if (!instance) {
+        await this.deps.stores.instances.saveInstance(
+          this.freshInstance(resolved.jobId),
+        );
+      }
     }
     return definition;
   }
