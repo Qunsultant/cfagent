@@ -34,7 +34,7 @@ import {
 } from "../../../agents/orchestrator/autopilot";
 import { readTenantBrokerSelection } from "../../../services/providerConnections";
 import { resolveValidatedExecutionAccountContext } from "../../../services/accountBindings";
-import { tradingTypeFor } from "../../../trading/brokerCatalog";
+import { tradingTypeFor } from "../../../trading";
 
 export type { AutopilotMonthlyEvaluationResult };
 

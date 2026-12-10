@@ -300,10 +300,7 @@ export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "./
 export { STRATEGY_SCAN_CRON } from "./orchestrator/scheduleMaintenance";
 
 type ETradeEnvironment = TradingMode;
-/**
- * Issue #624: research task heartbeat interval while a run is in flight (2 minutes).
- * Issue #7215 — exported so ScheduledAgent's direct research run
- * names the same interval instead of carrying its own copy. */
+/** Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
 export const RESEARCH_TASK_HEARTBEAT_MS = 120_000;
 
 export class OrchestratorAgent extends PortThink {
@@ -701,9 +698,6 @@ export class OrchestratorAgent extends PortThink {
     const p = (payload ?? {}) as Record<string, unknown>;
     switch (callback) {
       case "runResearchSchedule": {
-        // Issue #7215 — the switch case runs the module function
-        // directly (same deps the private method built inline);
-        // the private method below is dead and deprecated.
         return {
           outcome: await executeResearchScheduleRun(
             undefined,
@@ -918,16 +912,6 @@ export class OrchestratorAgent extends PortThink {
    * the durable branch carries only `state`
    * (`completed` = success; its report id is not in the outcome, so
    * the descriptor falls back to "research run published").
-   */
-  /**
-   * @deprecated #7215 — dead: `executeScheduleCallback`'s
-   * `runResearchSchedule` case and ScheduledAgent's
-   * `runResearchSchedule` both run the module function
-   * `executeResearchScheduleRun` (./orchestrator/researchScheduleRun.ts)
-   * directly now. Superseded by
-   * src/agents/orchestrator/researchScheduleRun.ts. Kept in place
-   * (never deleted) so an alarm armed against it keeps resolving;
-   * no caller remains.
    */
   private async executeResearchScheduleRun(payload: {
     userLogin?: string;
@@ -2696,10 +2680,6 @@ export class OrchestratorAgent extends PortThink {
   // a page reload. Policy decisions are recorded with a server-side signature.
   // ---------------------------------------------------------------------------
 
-  // Issue #7215 — the autopilot state key is the one exported
-  // constant in ./orchestrator/autopilot.ts (AUTOPILOT_STATE_KEY),
-  // shared with ScheduledAgent's direct monthly evaluation.
-
   // Issue #992: extracted to ./orchestrator/autopilot.ts (marketDateKey);
   private marketDateKey(now: Date = new Date()): string {
     return marketDateKey(now);
@@ -2720,8 +2700,6 @@ export class OrchestratorAgent extends PortThink {
     return writeAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, patch);
   }
 
-  // Issue #277 — the report-dispatch HITL key is the one exported
-  // constant in ./orchestrator/reportDispatch.ts (REPORT_DISPATCH_HITL_KEY).
   /** Pending report confirmations expire unconfirmed after this long. */
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);

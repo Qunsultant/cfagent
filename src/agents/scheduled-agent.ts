@@ -48,6 +48,10 @@ import {
   type GoalScheduleService,
 } from "../services/goalScheduleService";
 import {
+  claimGoalFiring,
+  releaseGoalFiring,
+} from "../services/goalFiringClaims";
+import {
   buildJobRunRecord,
   type JobRunRecord,
 } from "../services/jobRunRecords";
@@ -421,7 +425,6 @@ import { RESEARCH_TASK_HEARTBEAT_MS } from "./orchestrator";
 // through its ONE importable entry (`@supra/tik`, the barrel),
 // never through the capability's internal files.
 import {
-  claimGoalFiring,
   autoRenewETradeTokens as autoRenewETradeTokensModule,
   autonomousGoalScreen as autonomousGoalScreenModule,
   autonomousMarketScreen as autonomousMarketScreenModule,
@@ -438,7 +441,6 @@ import {
   executeResearchScheduleRun,
   isAsyncJobLocal,
   postScheduleAuditEventDirect,
-  releaseGoalFiring,
   researchAgentForLogin,
   runAutopilotMonthlyEvaluationDirect,
   runRetentionDirect,
