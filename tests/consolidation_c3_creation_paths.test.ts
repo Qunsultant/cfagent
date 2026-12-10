@@ -96,9 +96,9 @@ const ARMING_PATTERN = /\.(schedule|scheduleEvery)\s*\(/;
 const ARMING_SITES: Record<string, { count: number; role: string }> = {
   "src/agents/orchestrator.ts": {
     count: 6,
-    role: "context binding arrows for the remaining class-owned modules + the #6503 onStart reconcile's makeScheduleAlarmsPort binding arrows (schedule/scheduleEvery bound into the reconcile context; actual arming happens in the alarms port, not inline). #6503 retired the three inline sweep arms as arms — the stale-ledger sweep (#618, 6h), the stale-async-job sweep (#3784, 15m) and the schedule-watchdog sweep (#3788, 15m) are stored schedules now, seeded/reconciled on start by reconcileSystemScheduleRecords (all-monthly per #6489); the six dispatcher arrows moved to orchestrator/routeRequest.ts by #2942 (12 = 6 + 6: the move's 11 plus the #3784 arm)",
+    role: "context binding arrows for the remaining class-owned modules + the #6503 onStart reconcile's makeScheduleAlarmsPort binding arrows (schedule/scheduleEvery bound into the reconcile context; actual arming happens in the alarms port, not inline). #6503 retired the three inline sweep arms as arms — the stale-ledger sweep (#618, 6h), the stale-async-job sweep (#3784, 15m) and the schedule-watchdog sweep (#3788, 15m) are stored schedules now, seeded/reconciled on start by reconcileSystemScheduleRecords (all-monthly per #6489); the six dispatcher arrows moved to supra/supravia/routeDispatch.ts by #2942 (12 = 6 + 6: the move's 11 plus the #3784 arm)",
   },
-  "src/agents/orchestrator/routeRequest.ts": {
+  "src/supra/supravia/routeDispatch.ts": {
     count: 7,
     role: "dispatcher context binding arrows moved verbatim from orchestrator.ts by #2942 (etrade-broker, etrade-broker-activity, migration, schedules — schedule/scheduleEvery bound into the delegation contexts; actual arming happens in the route modules, not inline) + the #3089 broker-order route context binding arrow (same pass-through pattern as the E*TRADE route context; no inline arming)",
   },

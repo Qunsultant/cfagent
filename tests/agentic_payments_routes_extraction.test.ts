@@ -103,7 +103,7 @@ describe("agentic payments route inventory (extraction #380)", () => {
     // The extracted module is the sole owner of this block now.
     expect(moduleSrc).toContain("// Cloudflare Agentic Payments (x402 & MPP)");
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(orchSrc).not.toContain('path.endsWith("/payments/agentic/wallet")');
     expect(orchSrc).not.toContain('path.endsWith("/payments/agentic/auto-approve-limit")');
     expect(orchSrc).not.toContain("new ETradeAgenticPaymentService");
@@ -115,7 +115,7 @@ describe("agentic payments route inventory (extraction #380)", () => {
 
   it("the delegation sits between the payments handler and the premium handler", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const myIdx = dispatchSrc.indexOf("handleAgenticPaymentsRoutes(execution, universal, ");
     const paymentsIdx = dispatchSrc.indexOf("handlePaymentsRoutes(execution, universal, ");
     const premiumIdx = dispatchSrc.indexOf("handlePremiumRoutes(execution, universal, ");

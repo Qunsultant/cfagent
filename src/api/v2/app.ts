@@ -26,6 +26,7 @@ import { registerV2IdentityRoutes } from "./routes/identityRoutes";
 import { registerV2JobRoutes } from "./routes/jobsRoutes";
 import { registerV2OAuthRoutes } from "./routes/oauthRoutes";
 import { registerV2SystemRoutes } from "./routes/systemRoutes";
+import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
 import { V2ErrorSchema } from "./schemas";
 
 export function createV2App(): OpenAPIHono<V2HonoEnv> {
@@ -60,6 +61,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
 
   // Register domain route modules onto the ONE OpenAPIHono app.
   registerV2SystemRoutes(app);
+  registerV2SupraViaRoutes(app);
   registerV2IdentityRoutes(app);
   registerV2OAuthRoutes(app);
   registerV2JobRoutes(app);

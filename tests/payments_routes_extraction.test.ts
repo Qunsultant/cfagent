@@ -88,7 +88,7 @@ describe("payments route inventory (extraction #370)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handlePaymentsRoutes(execution, universal, ");
     // Distinctive comment that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Multi-Gateway Payments & DID Management API");
@@ -116,7 +116,7 @@ describe("payments route inventory (extraction #370)", () => {
 
   it("the delegation sits between the referrals+ads handler and the agentic-payments delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const myIdx = dispatchSrc.indexOf("handlePaymentsRoutes(execution, universal, ");
     const referralsIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(execution, universal, ");
     expect(referralsIdx).toBeGreaterThan(-1);

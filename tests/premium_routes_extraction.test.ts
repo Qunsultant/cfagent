@@ -78,7 +78,7 @@ describe("premium route inventory (extraction #371)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handlePremiumRoutes(execution, universal, ");
     // No leftover inline conditions for these paths (GET|POST on all three).
     for (const cond of [
@@ -100,7 +100,7 @@ describe("premium route inventory (extraction #371)", () => {
 
   it("the delegation sits between the agentic-payments delegation and the E*TRADE block", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const myIdx = dispatchSrc.indexOf("handlePremiumRoutes(execution, universal, ");
     // Lower bound: the agentic-payments DELEGATION CALL (landmark swap by
     // slice #359-17, which extracted the then-inline agentic block into

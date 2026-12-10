@@ -74,7 +74,7 @@ describe("memory/reset route inventory (extraction #369)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleMemoryResetRoutes(execution, universal, ");
     // Distinctive comments that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Persistent Memory facts endpoint");
@@ -97,7 +97,7 @@ describe("memory/reset route inventory (extraction #369)", () => {
 
   it("the delegation sits between the autopilot and referrals+ads handlers (delegation-call landmarks, #405)", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const myIdx = dispatchSrc.indexOf("handleMemoryResetRoutes(execution, universal, ");
     const autopilotIdx = dispatchSrc.indexOf("handleAutopilotRoutes(execution, universal, ");
     const referralsIdx = dispatchSrc.indexOf("handleReferralsAdsRoutes(execution, universal, ");

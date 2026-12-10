@@ -1533,8 +1533,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/reportDispatch.ts", "etrade", 7],
   ["src/agents/orchestrator/reportDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/researchPublish.ts", "etrade", 5],
-  ["src/agents/orchestrator/routeRequest.ts", "alpaca", 4],
-  ["src/agents/orchestrator/routeRequest.ts", "etrade", 39],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
@@ -3398,6 +3396,11 @@ const BASELINE: Array<[string, string, number]> = [
   // Same #7279 disposition (INTEGRATION, externalized DDL asset) —
   // no new provider-brand usage.
   ["src/data/migrations/meta/0005_snapshot.json", "etrade", 4],
+  // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
+  // etrade rows split routeDispatch 39 + doorCatalogue 3.
+  ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
+  ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
+  ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
