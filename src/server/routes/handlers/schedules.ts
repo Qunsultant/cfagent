@@ -98,13 +98,27 @@ import {
 import { runStorageRetention } from "../../../security/storageRetention";
 import { createAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
+// #7216: the D1 retention bundle (messages/memory/settings ports,
+// job-outcomes prune, report-body keys, D1 snapshot) — the
+// retention pass's D1 legs.
+import {
+  d1SnapshotTables,
+  dumpD1SnapshotTables,
+  listReportBodyKeysD1,
+  pruneJobOutcomesD1,
+  resolveRetentionD1,
+} from "../../../data/d1RetentionAdapters";
 import { pruneAuditChainForTenant } from "../../../data/auditPolicyPorts";
 import { createProfileAdapter } from "../../../data/createProfilePorts";
 import { createOrmPorts } from "../../../data/createOrmPorts";
-import { loadIdpProfileConfig } from "../../../security/idpProfileConfig";
+import {
+  loadIdpProfileConfig,
+  loadIdpProfileConfigAsync,
+} from "../../../security/idpProfileConfig";
 import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
 import {
   verifyStoredAuditChainAndAlertCheckpointedD1,
+  verifyStoredAuditChainAndAlertCheckpointedD1Async,
   type CheckpointedTamperAlertResult,
 } from "../../../services/auditChainVerification";
 import { settingReadFromSql, settingWriteFromSql } from "../../../services/screeningFlags";
@@ -3704,19 +3718,37 @@ export async function handleSchedulesRoutes(
         const auditEventsPort = await auditEventPort(
           deps.env as unknown as { AGENT_DB?: unknown },
         );
+        // #7216: the D1 retention bundle (null when AGENT_DB is
+        // unbound — the D1 legs below skip and report skipped).
+        const retentionD1 = resolveRetentionD1(
+          deps.env as unknown as { AGENT_DB?: unknown },
+        );
         let auditChainVerification: TamperAlertResult | CheckpointedTamperAlertResult;
         try {
           if (!auditEventsPort) {
             throw new Error("audit chain verification: no audit event port (AGENT_DB unbound)");
           }
-          const auditSql = deps.agentCtx?.storage?.sql;
-          auditChainVerification = auditSql
-            ? await verifyStoredAuditChainAndAlertCheckpointedD1(
+          // #7216: the checkpoint record lives in D1 mas_settings
+          // when AGENT_DB is bound (async twin); the DO-sql
+          // checkpoint path is the pre-cutover shape, kept while
+          // the audit route's own checkpoint read still rides DO.
+          if (retentionD1) {
+            auditChainVerification =
+              await verifyStoredAuditChainAndAlertCheckpointedD1Async(
                 auditEventsPort,
-                settingReadFromSql(auditSql),
-                settingWriteFromSql(auditSql),
-              )
-            : await verifyStoredAuditChainAndAlertD1(auditEventsPort);
+                (key) => retentionD1.settings.get(key),
+                (key, value) => retentionD1.settings.set(key, value),
+              );
+          } else {
+            const auditSql = deps.agentCtx?.storage?.sql;
+            auditChainVerification = auditSql
+              ? await verifyStoredAuditChainAndAlertCheckpointedD1(
+                  auditEventsPort,
+                  settingReadFromSql(auditSql),
+                  settingWriteFromSql(auditSql),
+                )
+              : await verifyStoredAuditChainAndAlertD1(auditEventsPort);
+          }
         } catch (err) {
           structuredLog.error("schedules.retention_tamper_alert_write_failed", {
             message: "[retention] tamper alert write failed; retention aborted:",
@@ -3763,6 +3795,11 @@ export async function handleSchedulesRoutes(
                 await auditEventsPort.create(record);
               },
               auditEvents: auditEventsPort,
+              // #7216: the D1 messages/memory legs prune the D1
+              // home; the DO legs still prune the DO home until the
+              // writers move (follow-up sub-issues under #7216).
+              messagesD1: retentionD1?.messages ?? null,
+              memoryD1: retentionD1?.memory ?? null,
             });
         // #5043 (G-4): run the D1 audit-chain prune in the same nightly
         // retention pass when DO chain verification succeeded. Fails closed
@@ -3826,6 +3863,34 @@ export async function handleSchedulesRoutes(
             error: jobOutcomes.error,
           });
         }
+        // #7216: the D1 mas_job_outcomes prune — same age + cap
+        // contract, through the D1 port. Best-effort, as the DO leg:
+        // an unbound AGENT_DB skips it (d1Skipped), a failure is
+        // recorded, neither fails the retention pass. The DO leg
+        // above still prunes the DO home until the writers move
+        // (follow-up sub-issue under #7216).
+        let d1JobOutcomes = {
+          deletedByAge: 0,
+          deletedByCap: 0,
+          error: null as string | null,
+          skipped: false,
+        };
+        try {
+          if (!retentionD1) {
+            d1JobOutcomes.skipped = true;
+          } else {
+            const pruned = await pruneJobOutcomesD1(retentionD1.db, {
+              retentionDays: deps.env.MAS_JOB_OUTCOMES_RETENTION_DAYS,
+            });
+            d1JobOutcomes = { ...pruned, error: null, skipped: false };
+          }
+        } catch (err) {
+          d1JobOutcomes.error = err instanceof Error ? err.message : String(err);
+          structuredLog.warn("schedules.retention_d1_job_outcomes_prune_failed", {
+            message: "[retention] D1 job outcomes prune failed:",
+            error: d1JobOutcomes.error,
+          });
+        }
         // #6102: the leg rows write to D1 now, through the resolved
         // port above. Best-effort as before: a missing port or a
         // failed write is swallowed — the response fields below are
@@ -3867,8 +3932,14 @@ export async function handleSchedulesRoutes(
           if (!profileStore) {
             idpProfilePrune.skipped = "AGENT_DB is not bound";
           } else {
-            const settings = createOrmPorts(deps.agentCtx.storage.sql).settings;
-            const config = loadIdpProfileConfig(settings);
+            // #7216: the prune config reads from D1 mas_settings
+            // when AGENT_DB is bound (async loader); the DO
+            // SettingsPort read below is the pre-cutover shape,
+            // kept while the worker-side sign-in path still has no
+            // such port. The profile store itself is already D1.
+            const config = retentionD1
+              ? await loadIdpProfileConfigAsync((key) => retentionD1.settings.get(key))
+              : loadIdpProfileConfig(createOrmPorts(deps.agentCtx.storage.sql).settings);
             if (config.retentionDays <= 0) {
               idpProfilePrune.skipped = "retentionDays is 0 (retain while the identity exists)";
             } else {
@@ -3947,9 +4018,18 @@ export async function handleSchedulesRoutes(
               referencedKeys = rows
                 .map((r) => r.body_r2_key)
                 .filter((k): k is string => typeof k === "string");
+              // #7216: live reports live in D1 agent_reports, so
+              // the D1 set must be consulted or live reports read
+              // as orphaned. The union is the fail-closed superset:
+              // the DO set is frozen history, the D1 set is live.
+              if (retentionD1) {
+                const d1Keys = await listReportBodyKeysD1(retentionD1.db);
+                referencedKeys = [...new Set([...referencedKeys, ...d1Keys])];
+              }
             } catch (err) {
               // Fail closed: without the referenced set, every object
               // would read as orphaned — so plan nothing at all.
+              referencedKeys = null;
               orphanSweep.error = `referenced-keys read failed: ${err instanceof Error ? err.message : String(err)}`;
             }
             if (referencedKeys !== null) {
@@ -4051,6 +4131,69 @@ export async function handleSchedulesRoutes(
             error: snapshot.error,
           });
         }
+        // #7216 leg 2 (D1) — R2 snapshot export of the D1 tables,
+        // alongside the DO export above. The table list comes from
+        // the drizzle schema (the single source of truth, #7279),
+        // not a sqlite_master enumeration. Best-effort as before:
+        // an unbound AGENT_DB skips it, a failure is recorded,
+        // neither fails the retention pass. Row shape differs from
+        // the DO leg (drizzle-mapped camelCase, not raw snake_case).
+        const d1Snapshot = {
+          tables: 0,
+          rows: 0,
+          truncatedTables: [] as string[],
+          key: null as string | null,
+          error: null as string | null,
+          skipped: null as string | null,
+        };
+        try {
+          if (!resolveSnapshotEnabled(deps.env?.RETENTION_SNAPSHOT_ENABLED)) {
+            d1Snapshot.skipped = "disabled by RETENTION_SNAPSHOT_ENABLED=false";
+          } else if (!retentionD1) {
+            d1Snapshot.skipped = "AGENT_DB is not bound";
+          } else {
+            const store = createBlobStore(deps.env);
+            if (!store) {
+              d1Snapshot.skipped = "REPORTS_BUCKET is not bound";
+            } else {
+              const tables = await dumpD1SnapshotTables(
+                retentionD1.db,
+                d1SnapshotTables(),
+                SNAPSHOT_ROW_LIMIT + 1,
+              );
+              const manifest = await buildSnapshotManifest({
+                instance: "d1",
+                exportedAt: Date.now(),
+                tables,
+                rowLimit: SNAPSHOT_ROW_LIMIT,
+              });
+              const key = snapshotObjectKey("d1", manifest.exportedAt);
+              await store.put(key, JSON.stringify(manifest), {
+                contentType: "application/json",
+              });
+              d1Snapshot.tables = manifest.tables.length;
+              d1Snapshot.rows = manifest.tables.reduce((sum, t) => sum + t.rowCount, 0);
+              d1Snapshot.truncatedTables = manifest.tables
+                .filter((t) => t.truncated)
+                .map((t) => t.table);
+              d1Snapshot.key = key;
+              await auditEvent("RETENTION_SNAPSHOT", {
+                tables: d1Snapshot.tables,
+                rows: d1Snapshot.rows,
+                truncatedTables: d1Snapshot.truncatedTables,
+                key,
+                manifestSha256: manifest.manifestSha256,
+                note: "Nightly R2 snapshot export (#1766, #7216 D1 leg): portable per-table dump of the D1 tables; truncated tables are flagged, never silently partial.",
+              });
+            }
+          }
+        } catch (err) {
+          d1Snapshot.error = err instanceof Error ? err.message : String(err);
+          structuredLog.warn("schedules.retention_d1_snapshot_export_failed", {
+            message: "[retention] D1 snapshot export failed:",
+            error: d1Snapshot.error,
+          });
+        }
         return Response.json({
           success: true,
           ...result,
@@ -4061,9 +4204,15 @@ export async function handleSchedulesRoutes(
           jobOutcomesByAge: jobOutcomes.deletedByAge,
           jobOutcomesByCap: jobOutcomes.deletedByCap,
           jobOutcomesError: jobOutcomes.error,
+          d1JobOutcomesPruned: d1JobOutcomes.deletedByAge + d1JobOutcomes.deletedByCap,
+          d1JobOutcomesByAge: d1JobOutcomes.deletedByAge,
+          d1JobOutcomesByCap: d1JobOutcomes.deletedByCap,
+          d1JobOutcomesError: d1JobOutcomes.error,
+          d1JobOutcomesSkipped: d1JobOutcomes.skipped,
           idpProfilePrune,
           orphanSweep,
           snapshot,
+          d1Snapshot,
         });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to run storage retention" }, { status: 500 });

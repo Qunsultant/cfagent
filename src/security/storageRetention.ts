@@ -327,6 +327,28 @@ export interface StorageRetentionOptions {
    * resolved port it binds the writer to.
    */
   auditEvents?: AsyncEventLogPort | null;
+  /**
+   * #7216: the D1 mas_messages prune surface (AsyncRetentionMessagesPort
+   * — idsCreatedBefore + delete). Null/absent skips ONLY the D1
+   * messages prune (reported as d1MessagesSkipped); the DO leg
+   * below still runs until the mas_messages writers move to D1
+   * (follow-up sub-issues under #7216). Same shape as auditEvents.
+   */
+  messagesD1?: {
+    idsCreatedBefore(cutoffIso: string, limit: number): Promise<string[]>;
+    delete(id: string): Promise<void | boolean>;
+  } | null;
+  /**
+   * #7216: the D1 mas_memory prune surface (AsyncRetentionMemoryPort
+   * — keysUpdatedBefore + delete). Null/absent skips ONLY the D1
+   * memory prune (reported as d1MemorySkipped); the DO leg below
+   * still runs until the mas_memory writers move to D1. Same shape
+   * as auditEvents.
+   */
+  memoryD1?: {
+    keysUpdatedBefore(cutoffIso: string, limit: number): Promise<string[]>;
+    delete(key: string): Promise<void | boolean>;
+  } | null;
 }
 
 export interface StorageRetentionResult {
@@ -350,6 +372,14 @@ export interface StorageRetentionResult {
   eventsCapped: boolean;
   /** Issue #786: true when the events prune was disabled (window <= 0, or the whole pass was). */
   eventsSkipped: boolean;
+  /** #7216: D1 mas_messages rows deleted this run (0 when the D1 leg skipped). */
+  d1MessagesPruned: number;
+  /** #7216: true when the D1 messages prune ran without a D1 port. */
+  d1MessagesSkipped: boolean;
+  /** #7216: D1 mas_memory rows deleted this run (0 when the D1 leg skipped). */
+  d1MemoryPruned: number;
+  /** #7216: true when the D1 memory prune ran without a D1 port. */
+  d1MemorySkipped: boolean;
   /** Issue #786: mas_memory rows deleted this run. */
   memoryPruned: number;
   /** Issue #786: ISO cutoff used for mas_memory, or null when its prune was disabled. */
@@ -498,6 +528,10 @@ export async function runStorageRetention(
       eventsWindowDays,
       eventsCapped: false,
       eventsSkipped: true,
+      d1MessagesPruned: 0,
+      d1MessagesSkipped: true,
+      d1MemoryPruned: 0,
+      d1MemorySkipped: true,
       memoryPruned: 0,
       memoryCutoffIso: null,
       memoryWindowDays,
@@ -526,6 +560,27 @@ export async function runStorageRetention(
     batchSize,
     maxPerRun
   );
+
+  // #7216: the D1 mas_messages prune — same loop, same
+  // oldest-first/batched/capped contract, through the async twin
+  // port. Absent port skips ONLY this leg (reported as
+  // d1MessagesSkipped); the DO leg above still runs until the
+  // mas_messages writers move to D1 (follow-up sub-issues under
+  // #7216) — the same dual-leg shape #6102 established for events.
+  let d1MessagesPruned = 0;
+  let d1MessagesSkipped = false;
+  if (options.messagesD1) {
+    const d1 = await pruneAgedRowsAsync(
+      (cutoff, limit) => options.messagesD1!.idsCreatedBefore(cutoff, limit),
+      (id) => options.messagesD1!.delete(id).then(() => undefined),
+      cutoffIso,
+      batchSize,
+      maxPerRun,
+    );
+    d1MessagesPruned = d1.pruned;
+  } else {
+    d1MessagesSkipped = true;
+  }
 
   // Issue #786: mas_events — prune BEFORE writing this run's audit row
   // below (the row is fresh and would survive anyway; ordering keeps the
@@ -576,6 +631,9 @@ export async function runStorageRetention(
   let memoryCapped = false;
   let memorySkipped = false;
   let memoryCutoffIso: string | null = null;
+  // #7216: the D1 mas_memory prune (same contract as the DO leg).
+  let d1MemoryPruned = 0;
+  let d1MemorySkipped = false;
   if (memoryWindowDays > 0) {
     memoryCutoffIso = new Date(nowMs - memoryWindowDays * 86_400_000).toISOString();
     const r = pruneAgedRows(
@@ -587,8 +645,21 @@ export async function runStorageRetention(
     );
     memoryPruned = r.pruned;
     memoryCapped = r.capped;
+    if (options.memoryD1) {
+      const d1 = await pruneAgedRowsAsync(
+        (cutoff, limit) => options.memoryD1!.keysUpdatedBefore(cutoff, limit),
+        (key) => options.memoryD1!.delete(key).then(() => undefined),
+        memoryCutoffIso,
+        batchSize,
+        maxPerRun,
+      );
+      d1MemoryPruned = d1.pruned;
+    } else {
+      d1MemorySkipped = true;
+    }
   } else {
     memorySkipped = true;
+    d1MemorySkipped = true;
   }
 
   // #6102: the summary row writes to D1 through the injected writer.
@@ -619,6 +690,11 @@ export async function runStorageRetention(
       // #6102: the live/D1 vs drain/DO split of the events prune.
       d1EventsPruned,
       d1EventsSkipped,
+      // #7216: the D1 vs DO split of the messages + memory prunes.
+      d1MessagesPruned,
+      d1MessagesSkipped,
+      d1MemoryPruned,
+      d1MemorySkipped,
       memoryPruned,
       memoryCutoffIso,
       memoryWindowDays,
@@ -635,7 +711,8 @@ export async function runStorageRetention(
     message:
       `[storage-retention] mas_messages pruned ${pruned} (window ${windowDays}d, cutoff ${cutoffIso}); ` +
       `mas_events pruned ${eventsPruned} (window ${eventsWindowDays}d, cutoff ${eventsCutoffIso ?? "disabled"}); ` +
-      `mas_memory pruned ${memoryPruned} (window ${memoryWindowDays}d, cutoff ${memoryCutoffIso ?? "disabled"})`,
+      `mas_memory pruned ${memoryPruned} (window ${memoryWindowDays}d, cutoff ${memoryCutoffIso ?? "disabled"}); ` +
+      `D1 mas_messages pruned ${d1MessagesPruned}, D1 mas_memory pruned ${d1MemoryPruned}`,
     pruned,
     windowDays,
     cutoffIso,
@@ -645,6 +722,8 @@ export async function runStorageRetention(
     memoryPruned,
     memoryWindowDays,
     memoryCutoffIso,
+    d1MessagesPruned,
+    d1MemoryPruned,
   });
 
   // Issue #278: persist the scheduled run's summary as a durable report
@@ -688,6 +767,10 @@ export async function runStorageRetention(
     eventsWindowDays,
     eventsCapped,
     eventsSkipped,
+    d1MessagesPruned,
+    d1MessagesSkipped,
+    d1MemoryPruned,
+    d1MemorySkipped,
     memoryPruned,
     memoryCutoffIso,
     memoryWindowDays,

@@ -105,3 +105,50 @@ export function loadIdpProfileConfig(settings: SettingsPort | null): IdpProfileC
   }
   return { storeAll, excludedAttributes, retentionDays };
 }
+
+/**
+ * #7216: async twin of loadIdpProfileConfig — the same
+ * defaults-then-overrides load, but the runtime overrides come
+ * from D1 mas_settings through an async setting reader (the
+ * retention pass's D1 settings port). Same fail-closed validation
+ * per key, same defaults.
+ */
+export async function loadIdpProfileConfigAsync(
+  readSetting: (key: string) => Promise<string | null>,
+): Promise<IdpProfileConfig> {
+  const base = DEFAULT_IDP_PROFILE_CONFIG;
+  let storeAll = base.storeAll;
+  let excludedAttributes = [...base.excludedAttributes];
+  let retentionDays = base.retentionDays;
+  try {
+    const rawSet = await readSetting(IDP_PROFILE_ATTRIBUTE_SET_KEY);
+    if (rawSet !== null) {
+      const parsed: unknown = JSON.parse(rawSet);
+      const checked = validateIdpProfileConfig({
+        storeAll:
+          typeof (parsed as Record<string, unknown>)?.storeAll === "boolean"
+            ? (parsed as Record<string, unknown>).storeAll
+            : base.storeAll,
+        excludedAttributes:
+          (parsed as Record<string, unknown>)?.excludedAttributes ?? base.excludedAttributes,
+        retentionDays: base.retentionDays,
+      });
+      if (checked.ok) {
+        storeAll = checked.value.storeAll;
+        excludedAttributes = checked.value.excludedAttributes;
+      }
+    }
+  } catch {
+    // Unparsable attribute set: keep the default (fail closed).
+  }
+  try {
+    const rawDays = await readSetting(IDP_PROFILE_RETENTION_DAYS_KEY);
+    if (rawDays !== null) {
+      const days = Number(rawDays);
+      if (Number.isInteger(days) && days >= 0) retentionDays = days;
+    }
+  } catch {
+    // Invalid retention: keep the default (fail closed).
+  }
+  return { storeAll, excludedAttributes, retentionDays };
+}
