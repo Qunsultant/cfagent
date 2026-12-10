@@ -13,6 +13,7 @@ import {
 import { AsyncJobResultViewer } from "./AsyncJobResultViewer";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
+import { platformApiClient } from "./v2/apiClient";
 
 
 /** Badge tone for a job status (sheet rules, token-only). */
@@ -104,10 +105,15 @@ export function AsyncJobsPanel({ embedded = false }: AsyncJobsPanelProps = {}) {
 
   const refresh = useCallback(async () => {
     try {
-      const response = await globalThis.fetch("/api/jobs?limit=30");
-      const data = await response.json() as { jobs?: AsyncJob[]; error?: string };
-      if (!response.ok) throw new Error(data.error || "Could not load async jobs.");
-      setJobs(data.jobs || []);
+      const { data, error, response } = await platformApiClient.GET("/api/jobs", {
+        params: { query: { limit: "30" } },
+      });
+      if (!response.ok) {
+        throw new Error(
+          (error as { error?: string } | undefined)?.error || "Could not load async jobs.",
+        );
+      }
+      setJobs((data?.jobs ?? []) as unknown as AsyncJob[]);
       setError("");
       setLastRefreshedAt(Date.now());
     } catch (cause) {

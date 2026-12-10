@@ -52,6 +52,12 @@ export const MarketQuotesResponseSchema = z.object({
   timestamp: z.number().int().optional(),
 }).catchall(z.unknown());
 
+/**
+ * Superseded by the slice-6 per-route schemas below (#7388 slice 6):
+ * the list shape never matched the handler (`name` / `status` are not
+ * list-item fields). Kept exported for compat; no route file
+ * references it.
+ */
 export const ScheduleItemSchema = z.object({
   id: z.string(),
   name: z.string().optional(),
@@ -60,10 +66,13 @@ export const ScheduleItemSchema = z.object({
   status: z.string().optional(),
 }).catchall(z.unknown());
 
-export const SchedulesListResponseSchema = z.object({
-  schedules: z.array(ScheduleItemSchema).optional(),
-}).catchall(z.unknown());
-
+/**
+ * Superseded by the slice-6 per-route bodies below (#7388 slice 6):
+ * create / cancel / update carry different bodies (see
+ * ScheduleCreateBodySchema, ScheduleCancelBodySchema,
+ * ScheduleUpdateBodySchema). Kept exported for compat; no route
+ * file references it.
+ */
 export const ScheduleMutationBodySchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
@@ -72,23 +81,13 @@ export const ScheduleMutationBodySchema = z.object({
   payload: z.record(z.string(), z.unknown()).optional(),
 }).catchall(z.unknown());
 
-export const AsyncJobSummarySchema = z.object({
-  jobId: z.string(),
-  status: z.string(),
-  capability: z.string().optional(),
-  displayName: z.string().optional(),
-  statusUrl: z.string().optional(),
-}).catchall(z.unknown());
-
-export const AsyncJobsListResponseSchema = z.object({
-  jobs: z.array(AsyncJobSummarySchema),
-  status: z.string().optional(),
-});
-
-export const ChainStatusResponseSchema = z.object({
-  chainId: z.string().optional(),
-  jobs: z.array(z.record(z.string(), z.unknown())).optional(),
-}).catchall(z.unknown());
+// SchedulesListResponseSchema, AsyncJobSummarySchema,
+// AsyncJobsListResponseSchema and ChainStatusResponseSchema live in
+// the #7388 slice-6 section at the end of this file, defined against
+// the handlers they document (the previous shapes did not match the
+// handlers: the list carries count/creatableCallbacks/timestamp, the
+// chain status carries projected/chain/schedule, the jobs list carries
+// projected D1 rows).
 
 export const IaaaAccessRequestsResponseSchema = z.object({
   requests: z.array(z.record(z.string(), z.unknown())).optional(),
@@ -2103,3 +2102,1083 @@ export const MeshRegistryResponseSchema = z.object({
     credentialEnvNames: z.array(z.string()),
   }),
 }).catchall(z.unknown());
+
+// ---------------------------------------------------------------------------
+// #7388 slice 6 — strict per-field schemas for the schedules, jobs & runs
+// bridged routes (src/api/v2/routes/schedulesRunsRoutes.ts). Every schema
+// is derived from the handler it documents (see the route file); fields
+// the handler only sometimes emits are optional. Responses carry
+// `.catchall(z.unknown())` transitionally so undocumented handler fields
+// still render; requests are strict `z.object({...})`, applied
+// `.partial()` at the route site for auth-first routes (schemas document
+// field names/types, handlers enforce presence with their own statuses).
+//
+// Handler homes:
+// - /api/schedule/* — src/server/routes/trading.ts
+//   handleTradingScheduleRoutes (session-gated 401 before any body read;
+//   goal CRUD through the D1 goal service, ticks + runs through D1).
+// - /api/schedules* — src/server/routes/handlers/schedules.ts
+//   handleSchedulesRoutes via the Worker + D1 copilot router
+//   (src/server/routes/copilotSchedulesWorkerApi.ts, zero DO forwarding
+//   per its header; live-alarm arming fails closed from the factory).
+// - /api/jobs*, /api/chains/*, /api/traces, /api/retention/purge —
+//   src/server/routes/privacy.ts handlePrivacyChainsRoutes (D1
+//   projection reads; the jobs reconcile leg dispatches to the
+//   ORCHESTRATOR_AGENT DO stub — flagged for Venus's ruling, §15).
+// - /api/workflow-runs — src/server/routes/handlers/workflowRuns.ts
+//   handleWorkflowRunsRoutes (D1 ledgers only, #6101/#6103).
+// ---------------------------------------------------------------------------
+
+/** Creation provenance, stamped by the creating route (src/schedule.ts). */
+export const ScheduleProvenanceSchema = z.object({
+  origin: z.enum(["user", "system", "agent"]),
+  createdBy: z.string().nullable(),
+  agentId: z.string().optional(),
+  reason: z.string().optional(),
+  createdAt: z.string(),
+}).catchall(z.unknown());
+
+/** One scheduled goal (src/schedule.ts ScheduledGoal). */
+export const ScheduleGoalSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  cron: z.string(),
+  operation: z.string(),
+  budgetCents: z.number(),
+  enabled: z.boolean(),
+  executionMode: z.enum(["deterministic", "agentic-loop"]).optional(),
+  lastRun: z.string().optional(),
+  timeZone: z.string().optional(),
+  subDailyOptIn: z.boolean().optional(),
+  provenance: ScheduleProvenanceSchema.optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/goals response: `{ok, goals}` from the D1 goal service. */
+export const ScheduleGoalsListResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  goals: z.array(ScheduleGoalSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedule/goals body (AddGoalInput,
+ * src/services/goalScheduleService.ts). The handler 400s a missing body
+ * and the service validates every field; provenance/actor are
+ * server-stamped from the session, never caller-supplied.
+ */
+export const ScheduleGoalCreateBodySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  cron: z.string(),
+  operation: z.string(),
+  budgetCents: z.number(),
+  enabled: z.boolean().optional(),
+  executionMode: z.enum(["deterministic", "agentic-loop"]).optional(),
+  timeZone: z.string().optional(),
+  subDailyOptIn: z.boolean().optional(),
+});
+
+/** POST /api/schedule/goals response: `{ok, goal}`. */
+export const ScheduleGoalCreateResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  goal: ScheduleGoalSchema.optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/builtin-goals response (verified correction: handler serves it, spec did not declare it). */
+export const ScheduleBuiltinGoalsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  goals: z.array(ScheduleGoalSchema),
+  removedBuiltinGoalIds: z.array(z.string()),
+}).catchall(z.unknown());
+
+/** One operation-catalog entry as the goals dropdown reads it. */
+export const ScheduleOperationCatalogItemSchema = z.object({
+  operation: z.string(),
+  agent: z.string(),
+  blurb: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/operations response: `{ok, operations}`. */
+export const ScheduleOperationsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  operations: z.array(ScheduleOperationCatalogItemSchema),
+}).catchall(z.unknown());
+
+/** One schedule tick (src/schedule.ts ScheduleTick, D1 tick history). */
+export const ScheduleTickSchema = z.object({
+  timestamp: z.string(),
+  goalsEvaluated: z.number(),
+  jobsCreated: z.number(),
+  jobsSkipped: z.number(),
+  errors: z.array(z.string()),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/ticks response: `{ok, ticks}`. */
+export const ScheduleTicksResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  ticks: z.array(ScheduleTickSchema),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/ticks query: `limit` (default 20 in the handler). */
+export const ScheduleTicksQuerySchema = z.object({
+  limit: z.string().optional(),
+});
+
+/** One rule a run executed (src/data/jobRunRecordPorts.ts HuntRuleReference). */
+export const JobRunRuleReferenceSchema = z.object({
+  ruleId: z.string(),
+  ruleVersion: z.string().nullable(),
+  parameters: z.record(z.string(), z.unknown()).nullable().optional(),
+}).catchall(z.unknown());
+
+/** One D1 run-ledger row (src/data/jobRunRecordPorts.ts JobRunRecord). */
+export const JobRunRecordSchema = z.object({
+  system: z.enum([
+    "scheduled-agent-goal",
+    "orchestrator-schedule",
+    "job-pipeline",
+    "worker-cron",
+    "worker-api",
+    "job-outcome",
+  ]),
+  jobId: z.string(),
+  operation: z.string(),
+  started: z.string(),
+  finished: z.string(),
+  outcome: z.enum(["success", "failure", "skipped"]),
+  triggeredBy: z.enum(["scheduled", "manual", "triggered", "copilot", "autopilot"]),
+  trigger: z.string().optional(),
+  scheduleId: z.string().nullable().optional(),
+  asyncJobId: z.string().nullable().optional(),
+  workflowId: z.string().nullable().optional(),
+  kind: z.enum(["original", "re-run", "resume", "replay"]).optional(),
+  originRunId: z.string().nullable().optional(),
+  definitionVersion: z.number().nullable().optional(),
+  error: z.string().optional(),
+  detail: z.string().optional(),
+  descriptor: z.string().optional(),
+  artifactRefs: z.array(z.string()).optional(),
+  brokerId: z.string().nullable().optional(),
+  dataProviderId: z.string().nullable().optional(),
+  mode: z.enum(["live", "paper"]).nullable().optional(),
+  modeSource: z.enum(["pin", "selection", "inference"]).nullable().optional(),
+  accountType: z.string().nullable().optional(),
+  accountId: z.string().nullable().optional(),
+  bindingScope: z.string().nullable().optional(),
+  bindingSource: z.string().nullable().optional(),
+  tenantId: z.string().nullable().optional(),
+  platformId: z.string().nullable().optional(),
+  userId: z.string().nullable().optional(),
+  sessionId: z.string().nullable().optional(),
+  correlationId: z.string().nullable().optional(),
+  traceId: z.string().nullable().optional(),
+  codedError: z.string().nullable().optional(),
+  origin: z.string().nullable().optional(),
+  scanned: z.number().nullable().optional(),
+  matched: z.number().nullable().optional(),
+  deliveryStates: z.record(z.string(), z.string()).nullable().optional(),
+  pdfKey: z.string().nullable().optional(),
+  xlsxKey: z.string().nullable().optional(),
+  csvKey: z.string().nullable().optional(),
+  reportUrl: z.string().nullable().optional(),
+  rules: z.array(JobRunRuleReferenceSchema).nullable().optional(),
+  barsAsOf: z.string().nullable().optional(),
+  barsStale: z.boolean().nullable().optional(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/schedule/runs response: the one merged ledger read
+ * (`{ok, runs, partial}` — `partial:true` when a half failed).
+ */
+export const MergedLedgerRunsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  runs: z.array(JobRunRecordSchema),
+  partial: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/runs query: `jobId` filters to one goal, `limit` (default 50). */
+export const MergedLedgerRunsQuerySchema = z.object({
+  jobId: z.string().optional(),
+  limit: z.string().optional(),
+});
+
+/** One schedule system (src/client/jobsApi.ts ScheduleSystemInfo). */
+export const ScheduleSystemInfoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  owner: z.string(),
+  storage: z.string(),
+  creation: z.string(),
+  execution: z.string(),
+}).catchall(z.unknown());
+
+/** One unified schedule record (src/data/unifiedSchedulePorts.ts). */
+export const UnifiedScheduleRecordSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  state: z.string(),
+  callback: z.string().optional(),
+  operation: z.string().optional(),
+  definition: z.record(z.string(), z.unknown()),
+  ownerLogin: z.string().nullable().optional(),
+  provenance: z.unknown().optional(),
+  alarmId: z.string().nullable().optional(),
+  pausedAt: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/schedule/systems response: the inventory plus the Worker
+ * cron triggers plus the worker duties as unified records.
+ */
+export const ScheduleSystemsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  systems: z.array(ScheduleSystemInfoSchema),
+  cronTriggers: z.array(z.string()),
+  workerDuties: z.array(UnifiedScheduleRecordSchema).optional(),
+}).catchall(z.unknown());
+
+/** A schedule row's derived source (src/config/scheduleSourceModes.ts). */
+export const ScheduleSourceSchema = z.object({
+  kind: z.enum([
+    "seeded",
+    "declared-task",
+    "sweep-alarm",
+    "user-created",
+    "agent-created",
+    "pipeline-job",
+    "worker-duty",
+    "workflow",
+    "ticker-push",
+    "system",
+    "unknown",
+  ]),
+  job: z.string(),
+  origin: z.string(),
+  agent: z.string().optional(),
+  workflow: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * One unified schedule list item
+ * (src/services/unifiedScheduleManagement.ts unifiedRecordToListItem,
+ * plus the ticker-push row's feed facts and the system rows' last-run
+ * join). `nextRun` is a number on unified rows; the admin queue view
+ * reads it as a string, so both are accepted.
+ */
+export const ScheduleListItemSchema = z.object({
+  id: z.string(),
+  callback: z.string(),
+  type: z.string().optional(),
+  cron: z.string().optional(),
+  intervalSeconds: z.number().optional(),
+  time: z.number().optional(),
+  delayInSeconds: z.number().optional(),
+  payload: z.unknown().optional(),
+  paused: z.boolean().optional(),
+  pausedAt: z.string().optional(),
+  nextRun: z.union([z.number(), z.string()]).optional(),
+  kind: z.string().optional(),
+  jobId: z.string().optional(),
+  stageId: z.string().optional(),
+  lastPushAt: z.string().optional(),
+  armed: z.boolean().optional(),
+  health: z.enum(["healthy", "idle", "stale"]).optional(),
+  lastRunAt: z.string().optional(),
+  lastRunOutcome: z.string().optional(),
+  lastRunDetail: z.string().optional(),
+  source: ScheduleSourceSchema.optional(),
+  provenance: ScheduleProvenanceSchema.optional(),
+  state: z.string().optional(),
+  createdAt: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/schedules response: `{count, schedules, creatableCallbacks,
+ * timestamp}` (the previous shape named only `schedules`).
+ */
+export const SchedulesListResponseSchema = z.object({
+  count: z.number().optional(),
+  schedules: z.array(ScheduleListItemSchema),
+  creatableCallbacks: z.array(z.string()).optional(),
+  timestamp: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedules query: `type` filters by list kind. */
+export const SchedulesListQuerySchema = z.object({
+  type: z.string().optional(),
+});
+
+/**
+ * POST /api/schedules/create body. The handler 400s a missing
+ * callback / an allow-list refusal / a sub-daily timing without the
+ * opt-in / a below-floor timing, 401s an anonymous create, and 409s
+ * a missing broker credential — all with its own messages, so the
+ * route layer must not pre-empt them (auth-first: `.partial()` at
+ * the route site). `payload` is the criteria blob the shared
+ * schedule builder validates; identity keys in it are stripped and
+ * re-stamped from the trusted context server-side.
+ */
+export const ScheduleCreateBodySchema = z.object({
+  scheduleType: z.string(),
+  callback: z.string(),
+  payload: z.record(z.string(), z.unknown()).optional(),
+  delayInSeconds: z.number().optional(),
+  intervalSeconds: z.number().optional(),
+  cron: z.string().optional(),
+  date: z.string().optional(),
+  idempotent: z.boolean().optional(),
+  subDailyOptIn: z.boolean().optional(),
+});
+
+/** POST /api/schedules/create response: `{success, schedule, duplicate?, paused?}`. */
+export const ScheduleCreateResponseSchema = z.object({
+  success: z.boolean().optional(),
+  schedule: ScheduleListItemSchema.optional(),
+  duplicate: z.boolean().optional(),
+  paused: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedules/cancel body. The handler reads the id from
+ * `scheduleId` || `id` || the `?id=` query || the `/cancel/{id}`
+ * path, and 400s when none names a schedule.
+ */
+export const ScheduleCancelBodySchema = z.object({
+  scheduleId: z.string().optional(),
+  id: z.string().optional(),
+});
+
+/** POST /api/schedules/cancel query: `?id=`. */
+export const ScheduleCancelQuerySchema = z.object({
+  id: z.string().optional(),
+});
+
+/** POST /api/schedules/cancel + DELETE /api/schedules/{id} response. */
+export const ScheduleCancelResponseSchema = z.object({
+  scheduleId: z.string().optional(),
+  cancelled: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedules/cancel-all body. Without `{confirm: true}`
+ * the handler answers the preview and cancels nothing (fail-closed).
+ */
+export const ScheduleCancelAllBodySchema = z.object({
+  confirm: z.boolean().optional(),
+});
+
+/** POST /api/schedules/cancel-all response: preview or result. */
+export const ScheduleCancelAllResponseSchema = z.object({
+  cancelled: z.number().optional(),
+  confirmRequired: z.boolean().optional(),
+  wouldCancel: z.array(z.object({
+    id: z.string(),
+    callback: z.string(),
+  }).catchall(z.unknown())).optional(),
+  wouldCancelCount: z.number().optional(),
+  pausedPreserved: z.number().optional(),
+  cancelledIds: z.array(z.string()).optional(),
+  failed: z.array(z.object({
+    id: z.string(),
+    error: z.string(),
+  }).catchall(z.unknown())).optional(),
+}).catchall(z.unknown());
+
+/**
+ * Bulk pause / resume / trigger body. `scope` is `all` or one
+ * schedule kind (src/config/scheduleListModes.ts); the handler 400s
+ * anything else, and 401/403s the level-rule gate before it.
+ */
+export const BulkScheduleBodySchema = z.object({
+  scope: z.enum([
+    "all",
+    "stocks",
+    "options",
+    "strategy",
+    "goal",
+    "payment",
+    "trading",
+    "system",
+    "queued",
+    "other",
+  ]),
+});
+
+/** One row's outcome in a bulk summary. */
+export const BulkScheduleRowResultSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  outcome: z.enum([
+    "paused",
+    "already-paused",
+    "resumed",
+    "already-active",
+    "triggered",
+    "refused",
+  ]),
+  reason: z.string().optional(),
+}).catchall(z.unknown());
+
+/** Bulk pause / resume / trigger response: counts + per-row results + the service-composed outcome. */
+export const BulkScheduleResponseSchema = z.object({
+  success: z.boolean().optional(),
+  verb: z.enum(["pause", "resume", "trigger"]).optional(),
+  scope: z.string().optional(),
+  total: z.number().optional(),
+  applied: z.number().optional(),
+  already: z.number().optional(),
+  refused: z.number().optional(),
+  results: z.array(BulkScheduleRowResultSchema).optional(),
+  code: z.string().optional(),
+  message: z.string().optional(),
+}).catchall(z.unknown());
+
+/** One pending schedule approval (src/services/agentScheduleCapability.ts). */
+export const PendingScheduleApprovalSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["sdk", "goal", "workflow-stage", "agentic-loop"]),
+  requestedBy: z.string(),
+  agentId: z.string(),
+  requestedAt: z.string(),
+  definition: z.unknown().optional(),
+  approvalReasons: z.array(z.string()),
+  status: z.enum(["pending", "approved", "rejected"]),
+  decidedBy: z.string().optional(),
+  decidedAt: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedules/approvals response: `{count, approvals}` (D1 port, pending only). */
+export const ScheduleApprovalsResponseSchema = z.object({
+  count: z.number().optional(),
+  approvals: z.array(PendingScheduleApprovalSchema),
+}).catchall(z.unknown());
+
+/** POST /api/schedules/approvals/{id}/approve|reject response. */
+export const ScheduleApprovalDecisionResponseSchema = z.object({
+  approvalId: z.string().optional(),
+  status: z.string().optional(),
+  scheduleId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedule/goals/approvals response: `{ok, approvals}` (SCHEDULED_AGENT stub list). */
+export const GoalApprovalsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  approvals: z.array(PendingScheduleApprovalSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedule/goals/approvals/{id}/approve|reject response:
+ * `{ok, approval, scheduleId?}` — the approve leg arms through the
+ * stub and returns its result; the reject leg returns the approval.
+ */
+export const GoalApprovalDecisionResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  approval: PendingScheduleApprovalSchema.optional(),
+  scheduleId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** One schedules-home flag row (src/features/scheduleChannelFlags.ts). */
+export const ScheduleHomeFlagSchema = z.object({
+  flag: z.string(),
+  channel: z.string().nullable().optional(),
+  label: z.string(),
+  defaultValue: z.boolean().nullable().optional(),
+  toggleable: z.boolean(),
+  enabled: z.boolean(),
+}).catchall(z.unknown());
+
+/** The resolved on/off state of both scheduling channels. */
+export const ScheduleChannelStateSchema = z.object({
+  chatEnabled: z.boolean(),
+  nlqEnabled: z.boolean(),
+}).catchall(z.unknown());
+
+/** GET /api/schedules/flags response: the view plus the caller's toggle rights. */
+export const ScheduleFlagsResponseSchema = z.object({
+  flags: z.array(ScheduleHomeFlagSchema),
+  channels: ScheduleChannelStateSchema,
+  writable: z.boolean().optional(),
+  canToggle: z.boolean().optional(),
+  managedBy: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedules/flags body. The handler 401s an unauthenticated
+ * caller and 403s a non-admin before reading the body, and 400s a
+ * missing flag / non-boolean enabled with its own message.
+ */
+export const ScheduleFlagsBodySchema = z.object({
+  flag: z.string(),
+  enabled: z.boolean(),
+});
+
+/** One firing-rate slice of the controls view. */
+export const ScheduleControlsFiringRateSchema = z.object({
+  count: z.number(),
+  threshold: z.number(),
+  windowMinutes: z.number(),
+  exceeded: z.boolean(),
+  thresholdSource: z.string(),
+  windowSource: z.string(),
+  managedThreshold: z.number().nullable().optional(),
+  envThreshold: z.number().nullable().optional(),
+  defaultThreshold: z.number(),
+  managedWindowMinutes: z.number().nullable().optional(),
+  envWindowMinutes: z.number().nullable().optional(),
+  defaultWindowMinutes: z.number(),
+}).catchall(z.unknown());
+
+/** One armed-schedule inventory row of the controls view. */
+export const ArmedScheduleInventoryItemSchema = z.object({
+  id: z.string(),
+  callback: z.string(),
+  intervalSeconds: z.number().nullable().optional(),
+  cron: z.string().nullable().optional(),
+  owner: z.string().nullable().optional(),
+  state: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/schedules/controls response: the full managed-controls view (src/services/scheduleControls.ts). */
+export const ScheduleControlsResponseSchema = z.object({
+  minIntervalSeconds: z.number(),
+  minIntervalSource: z.string(),
+  managedMinIntervalSeconds: z.number().nullable().optional(),
+  envMinIntervalSeconds: z.number().nullable().optional(),
+  defaultMinIntervalSeconds: z.number(),
+  firingEnabled: z.boolean(),
+  firingEnabledSource: z.string(),
+  managedFiringEnabled: z.boolean().nullable().optional(),
+  envFiringEnabled: z.boolean().nullable().optional(),
+  defaultFiringEnabled: z.boolean(),
+  startPaused: z.boolean(),
+  startPausedSource: z.string(),
+  managedStartPaused: z.boolean().nullable().optional(),
+  envStartPaused: z.boolean().nullable().optional(),
+  defaultStartPaused: z.boolean(),
+  firingRate: ScheduleControlsFiringRateSchema,
+  heartbeatIntervalSeconds: z.number(),
+  heartbeatIntervalSource: z.string(),
+  managedHeartbeatIntervalSeconds: z.number().nullable().optional(),
+  envHeartbeatIntervalSeconds: z.number().nullable().optional(),
+  defaultHeartbeatIntervalSeconds: z.number(),
+  heartbeatWatchdogStaleAfterMinutes: z.number(),
+  heartbeatWatchdogStaleAfterSource: z.string(),
+  managedHeartbeatWatchdogStaleAfterMinutes: z.number().nullable().optional(),
+  envHeartbeatWatchdogStaleAfterMinutes: z.number().nullable().optional(),
+  defaultHeartbeatWatchdogStaleAfterMinutes: z.number(),
+  missedScheduleGraceMinutes: z.number(),
+  missedScheduleGraceSource: z.string(),
+  managedMissedScheduleGraceMinutes: z.number().nullable().optional(),
+  envMissedScheduleGraceMinutes: z.number().nullable().optional(),
+  defaultMissedScheduleGraceMinutes: z.number(),
+  dueGuardMs: z.number(),
+  dueGuardSource: z.string(),
+  managedDueGuardMs: z.number().nullable().optional(),
+  envDueGuardMs: z.number().nullable().optional(),
+  defaultDueGuardMs: z.number(),
+  staleRunningReapMs: z.number(),
+  staleRunningReapSource: z.string(),
+  managedStaleRunningReapMs: z.number().nullable().optional(),
+  envStaleRunningReapMs: z.number().nullable().optional(),
+  defaultStaleRunningReapMs: z.number(),
+  staleSweepBatchLimit: z.number(),
+  staleSweepBatchLimitSource: z.string(),
+  managedStaleSweepBatchLimit: z.number().nullable().optional(),
+  envStaleSweepBatchLimit: z.number().nullable().optional(),
+  defaultStaleSweepBatchLimit: z.number(),
+  researchScheduleUtcHour: z.number(),
+  researchScheduleUtcHourSource: z.string(),
+  managedResearchScheduleUtcHour: z.number().nullable().optional(),
+  envResearchScheduleUtcHour: z.number().nullable().optional(),
+  defaultResearchScheduleUtcHour: z.number(),
+  jobRunRecordCap: z.number(),
+  jobRunRecordCapSource: z.string(),
+  managedJobRunRecordCap: z.number().nullable().optional(),
+  envJobRunRecordCap: z.number().nullable().optional(),
+  defaultJobRunRecordCap: z.number(),
+  tickHistoryCap: z.number(),
+  tickHistoryCapSource: z.string(),
+  managedTickHistoryCap: z.number().nullable().optional(),
+  envTickHistoryCap: z.number().nullable().optional(),
+  defaultTickHistoryCap: z.number(),
+  inventory: z.array(ArmedScheduleInventoryItemSchema),
+  canToggle: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedules/controls body: one controls patch — the handler
+ * 400s when no known field is present, and 401/403s the admin gate
+ * before it. Values are nullable in the panel's patch (an explicit
+ * null clears to the managed default), so nulls are accepted here.
+ */
+export const ScheduleControlsPatchBodySchema = z.object({
+  minIntervalSeconds: z.number().nullable().optional(),
+  firingEnabled: z.boolean().nullable().optional(),
+  startPaused: z.boolean().nullable().optional(),
+  firingRateAlertThreshold: z.number().nullable().optional(),
+  firingRateAlertWindowMinutes: z.number().nullable().optional(),
+  heartbeatIntervalSeconds: z.number().nullable().optional(),
+  heartbeatWatchdogStaleAfterMinutes: z.number().nullable().optional(),
+  missedScheduleGraceMinutes: z.number().nullable().optional(),
+  dueGuardMs: z.number().nullable().optional(),
+  staleRunningReapMs: z.number().nullable().optional(),
+  staleSweepBatchLimit: z.number().nullable().optional(),
+  researchScheduleUtcHour: z.number().nullable().optional(),
+  jobRunRecordCap: z.number().nullable().optional(),
+  tickHistoryCap: z.number().nullable().optional(),
+});
+
+/**
+ * POST /api/schedules/workflow-stages body: one engine job stage on
+ * its own schedule. The handler 401s an unauthenticated caller and
+ * 400s an invalid stage input with its own messages.
+ */
+export const ScheduleWorkflowStageBodySchema = z.object({
+  jobId: z.string(),
+  nodePath: z.string(),
+  scheduleType: z.enum(["cron", "interval"]),
+  cron: z.string().optional(),
+  intervalSeconds: z.number().optional(),
+  reason: z.string().optional(),
+});
+
+/** POST /api/schedules/workflow-stages response: `{success, schedule}`. */
+export const ScheduleWorkflowStageResponseSchema = z.object({
+  success: z.boolean().optional(),
+  schedule: ScheduleListItemSchema.optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schedules/trigger-discovery body: the saved discovery
+ * criteria, re-run verbatim through the discovery pipeline. The
+ * three input models are `saved-request` (requests), `profile-derived`
+ * (profileId + symbols or watchlistName), `no-view` (constraintSets
+ * only); the shared schedule builder validates them and 400s with its
+ * own messages, and the handler 401s a missing account identity
+ * first. Nested criteria objects are records, so the route validator
+ * cannot pre-empt the handler's auth-first 401 with a nested 400
+ * (the slice-5 transaction-snap lesson).
+ */
+export const ScheduleTriggerDiscoveryBodySchema = z.object({
+  inputModel: z.enum(["saved-request", "profile-derived", "no-view"]).optional(),
+  profileId: z.string().optional(),
+  symbols: z.array(z.string()).optional(),
+  watchlistName: z.string().optional(),
+  constraintSets: z.array(z.record(z.string(), z.unknown())).optional(),
+  requests: z.array(z.record(z.string(), z.unknown())).optional(),
+  universe: z.string().optional(),
+  maxItems: z.number().optional(),
+});
+
+/** POST /api/schedules/trigger-discovery response: the discovery run's ScheduledTaskResult. */
+export const ScheduleTriggerDiscoveryResponseSchema = z.object({
+  success: z.boolean().optional(),
+  taskType: z.string().optional(),
+  data: z.object({
+    runId: z.string(),
+    status: z.string(),
+    requestCount: z.number(),
+    completedCount: z.number(),
+    failedCount: z.number(),
+    symbols: z.array(z.string()),
+    failures: z.array(z.object({
+      symbol: z.string(),
+      error: z.string(),
+    }).catchall(z.unknown())),
+    abstained: z.array(z.object({
+      symbol: z.string(),
+      reason: z.string(),
+    }).catchall(z.unknown())).optional(),
+  }).catchall(z.unknown()).optional(),
+  error: z.string().optional(),
+  timestamp: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * PUT /api/schedules/{id} body: change the cron/interval and/or
+ * payload atomically (cancel + recreate under the hood; paused jobs
+ * update in place). The handler 400s a cron timing on the live feed
+ * and a below-floor re-arm with its own messages.
+ */
+export const ScheduleUpdateBodySchema = z.object({
+  scheduleType: z.string().optional(),
+  cron: z.string().optional(),
+  intervalSeconds: z.number().optional(),
+  delayInSeconds: z.number().optional(),
+  date: z.string().optional(),
+  payload: z.record(z.string(), z.unknown()).optional(),
+  callback: z.string().optional(),
+  idempotent: z.boolean().optional(),
+  subDailyOptIn: z.boolean().optional(),
+});
+
+/** PUT /api/schedules/{id} response: `{success, previousId?, schedule, code, message}`. */
+export const ScheduleUpdateResponseSchema = z.object({
+  success: z.boolean().optional(),
+  previousId: z.string().optional(),
+  schedule: ScheduleListItemSchema.optional(),
+  code: z.string().optional(),
+  message: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/schedules/{id}/pause response: `{success, schedule}`. */
+export const SchedulePauseResponseSchema = z.object({
+  success: z.boolean().optional(),
+  schedule: ScheduleListItemSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/schedules/{id}/resume response: `{success, previousId?, schedule}`. */
+export const ScheduleResumeResponseSchema = z.object({
+  success: z.boolean().optional(),
+  previousId: z.string().optional(),
+  schedule: ScheduleListItemSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/schedules/{id}/trigger response: the service-composed trigger outcome. */
+export const ScheduleTriggerResponseSchema = z.object({
+  success: z.boolean().optional(),
+  scheduleId: z.string().optional(),
+  callback: z.string().optional(),
+  code: z.string().optional(),
+  message: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/schedule/goals/{id}/enabled body. */
+export const ScheduleGoalEnabledBodySchema = z.object({
+  enabled: z.boolean().optional(),
+});
+
+/** POST /api/schedule/goals/{id}/trigger response: `{ok, tick}`. */
+export const ScheduleGoalTriggerResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  tick: ScheduleTickSchema.optional(),
+}).catchall(z.unknown());
+
+/** GET /api/schedules/callbacks response: `{ok, callbacks}` (verified correction: handler serves it, spec did not declare it). */
+export const ScheduleCallbacksResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  callbacks: z.array(z.string()),
+}).catchall(z.unknown());
+
+/** Path parameters for every `{id}` route in this area. */
+export const ScheduleIdParamsSchema = z.object({
+  id: z.string(),
+});
+
+/** Path parameters for GET /api/jobs/{jobId}. */
+export const AsyncJobIdParamsSchema = z.object({
+  jobId: z.string(),
+});
+
+/** One projected async-job row (src/services/workflowRuns.ts WorkflowRunJobRow, D1 projection). */
+export const AsyncJobProjectedRowSchema = z.object({
+  job_id: z.string(),
+  capability: z.string(),
+  display_name: z.string(),
+  status: z.string(),
+  payload_json: z.string().nullable().optional(),
+  result_json: z.string().nullable().optional(),
+  error: z.string().nullable().optional(),
+  created_at: z.string(),
+  updated_at: z.string().nullable().optional(),
+  started_at: z.string().nullable().optional(),
+  completed_at: z.string().nullable().optional(),
+  parent_job_id: z.string().nullable().optional(),
+  job_kind: z.string().nullable().optional(),
+  channel: z.string().nullable().optional(),
+  not_before: z.string().nullable().optional(),
+  stage: z.string().nullable().optional(),
+  chain_id: z.string().nullable().optional(),
+  stuck_alerted_at: z.string().nullable().optional(),
+  attempts_json: z.string().nullable().optional(),
+  trigger: z.string().nullable().optional(),
+  triggered_by: z.string().nullable().optional(),
+  schedule_id: z.string().nullable().optional(),
+  last_activity_at: z.string().nullable().optional(),
+  error_code: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/jobs response: `{jobs, status}` — the tenant's projected async jobs, newest first. */
+export const AsyncJobsListResponseSchema = z.object({
+  jobs: z.array(AsyncJobProjectedRowSchema),
+  status: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/jobs query: `limit` (default 30, clamped 1..100 in the handler). */
+export const AsyncJobsListQuerySchema = z.object({
+  limit: z.string().optional(),
+});
+
+/**
+ * GET /api/jobs/{jobId} response: one async job by id — the async-job
+ * row, or the D1 job-run-record fallback (status = outcome,
+ * startedAt = started, completedAt = finished).
+ */
+export const AsyncJobSummarySchema = z.object({
+  jobId: z.string(),
+  status: z.string(),
+  capability: z.string().optional(),
+  displayName: z.string().optional(),
+  statusUrl: z.string().optional(),
+  stage: z.string().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+  startedAt: z.string().optional(),
+  completedAt: z.string().optional(),
+  error: z.string().nullable().optional(),
+  errorCode: z.string().optional(),
+  result: z.unknown().optional(),
+  historyUrl: z.string().nullable().optional(),
+  workflowId: z.string().nullable().optional(),
+  asyncJobId: z.string().nullable().optional(),
+  descriptor: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/** One job-history row (src/data/shardJobRoute.ts handleJobHistoryRoute). */
+export const JobHistoryEntrySchema = z.object({
+  jobKey: z.string(),
+  status: z.string(),
+  stage: z.string(),
+  capabilityId: z.string(),
+  detail: z.string(),
+  version: z.number(),
+  updatedAtMs: z.number(),
+  resultJson: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/jobs/history response: `{chainId, jobs}`. */
+export const JobHistoryResponseSchema = z.object({
+  chainId: z.string().optional(),
+  jobs: z.array(JobHistoryEntrySchema),
+}).catchall(z.unknown());
+
+/** GET /api/jobs/history + GET /api/chains/status query: `chainId`. */
+export const ChainIdQuerySchema = z.object({
+  chainId: z.string().optional(),
+});
+
+/**
+ * GET /api/chains/status response (src/data/chainStatusRoute.ts
+ * ChainStatusResponseBody): the tenant-scoped AgentDB projection
+ * read — the previous shape (`chainId` + `jobs`) matched nothing
+ * the handler emits.
+ */
+export const ChainStatusResponseSchema = z.object({
+  projected: z.boolean(),
+  chain: z.object({
+    chainId: z.string(),
+    status: z.string(),
+    version: z.number(),
+    goal: z.string(),
+    updatedAtMs: z.number(),
+  }).catchall(z.unknown()).nullable(),
+  schedule: z.object({
+    scheduleId: z.string(),
+    status: z.string(),
+    version: z.number(),
+    kind: z.string(),
+    cron: z.string().nullable(),
+    updatedAtMs: z.number(),
+  }).catchall(z.unknown()).nullable(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/chains/reconcile + POST /api/jobs/reconcile response: the
+ * reconcile report, returned directly by both route handlers. Neither
+ * handler reads a request body (slice-3 versionApprove precedent).
+ */
+export const ReconcileReportSchema = z.object({
+  checked: z.number(),
+  reconciled: z.number(),
+  alreadyCurrent: z.number(),
+  errors: z.array(z.string()),
+}).catchall(z.unknown());
+
+/** One mesh trace hop (src/data/meshTracePorts.ts MeshTraceHop). */
+export const MeshTraceHopSchema = z.object({
+  traceId: z.string(),
+  spanId: z.string(),
+  parentSpanId: z.string().optional(),
+  kind: z.string(),
+  operation: z.string(),
+  timestampMs: z.number(),
+  tenantId: z.string().nullable().optional(),
+  caller: z.string().optional(),
+  agent: z.string().optional(),
+  jobId: z.string().optional(),
+  note: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/traces response: the assembled trace (src/observability/meshTrace.ts MeshTraceAssembly). */
+export const MeshTraceResponseSchema = z.object({
+  traceId: z.string().optional(),
+  complete: z.boolean().optional(),
+  hops: z.array(MeshTraceHopSchema),
+  breaks: z.array(z.string()).optional(),
+  jobIds: z.array(z.string()).optional(),
+}).catchall(z.unknown());
+
+/** GET /api/traces query: `traceId` (32 lowercase hex). */
+export const TracesQuerySchema = z.object({
+  traceId: z.string().optional(),
+});
+
+/**
+ * POST /api/retention/purge response: the purge report
+ * (src/data/retentionPorts.ts RetentionPurgeReport), returned
+ * directly. The handler reads no request body. `auditOk:false`
+ * means the audit append failed and the run must not be reported
+ * as audited.
+ */
+export const RetentionPurgeReportSchema = z.object({
+  table: z.string(),
+  tenantId: z.string(),
+  cutoffMs: z.number().nullable().optional(),
+  agedPruned: z.number(),
+  capPruned: z.number(),
+  pruned: z.number(),
+  capped: z.boolean(),
+  skipped: z.boolean(),
+  auditOk: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/** One workflow-run stage row (src/services/workflowRuns.ts WorkflowRunStage). */
+export const WorkflowRunStageSchema = z.object({
+  key: z.string(),
+  order: z.number(),
+  stage: z.string(),
+  label: z.string(),
+  status: z.string(),
+  recordedBy: z.enum(["job", "stage-transition", "unified-record", "engine-checkpoint"]),
+}).catchall(z.unknown());
+
+/** One workflow-run artifact link. */
+export const WorkflowRunArtifactSchema = z.object({
+  kind: z.enum(["pdf", "xlsx", "csv", "report"]),
+  label: z.string(),
+  url: z.string(),
+}).catchall(z.unknown());
+
+/** A run's schedule provenance (src/services/workflowLifecycle.ts WorkflowRunSchedule). */
+export const WorkflowRunScheduleSchema = z.object({
+  mechanism: z.enum(["cron-trigger", "queue", "agent-scheduler", "workflow-binding", "manual", "unknown"]),
+  identity: z.string().nullable(),
+  reason: z.string().nullable(),
+  nextFiringAt: z.string().nullable(),
+  delaySeconds: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** A run's Docs columns, from its canonical mas_reports row when one exists. */
+export const WorkflowRunDocumentsSchema = z.object({
+  reportId: z.string(),
+  family: z.enum(["stock", "options", "goal", "strategy"]).optional(),
+  bodyR2Key: z.string().nullable().optional(),
+  pdfUrl: z.string().nullable().optional(),
+  pdfStatus: z.string().nullable().optional(),
+  pdfError: z.string().nullable().optional(),
+  xlsxUrl: z.string().nullable().optional(),
+  xlsxStatus: z.string().nullable().optional(),
+  xlsxError: z.string().nullable().optional(),
+  csvUrl: z.string().nullable().optional(),
+  csvStatus: z.string().nullable().optional(),
+  csvError: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/** One grouped workflow run (src/services/workflowRuns.ts WorkflowRun). */
+export const WorkflowRunSchema = z.object({
+  id: z.string(),
+  runId: z.string(),
+  engineJobId: z.string().nullable().optional(),
+  workflow: z.string(),
+  family: z.enum([
+    "stock", "options", "goal", "discovery", "delivery", "feed",
+    "tool", "nlq", "research", "ads", "trading", "other",
+  ]),
+  title: z.string(),
+  source: z.enum(["job-chain", "job-outcome", "report", "schedule"]),
+  trigger: z.enum([
+    "manual", "scheduled", "triggered", "copilot", "autopilot",
+    "webhook", "agent", "unknown",
+  ]),
+  triggerDetail: z.string(),
+  stranded: z.boolean().optional(),
+  triggeredBy: z.string().nullable().optional(),
+  status: z.enum([
+    "queued", "running", "completed", "partial", "failed",
+    "skipped", "awaiting", "unknown",
+  ]),
+  stuck: z.boolean().optional(),
+  lifecycle: z.enum(["scheduled", "in-progress", "done", "cancelled"]).optional(),
+  schedule: WorkflowRunScheduleSchema.nullable().optional(),
+  workflowId: z.string().nullable().optional(),
+  scheduleId: z.string().nullable().optional(),
+  asyncJobId: z.string().nullable().optional(),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  durationMs: z.number().nullable(),
+  lastActivityAt: z.string().nullable().optional(),
+  heartbeatAgeMs: z.number().nullable().optional(),
+  brokerId: z.string().nullable().optional(),
+  dataProviderId: z.string().nullable().optional(),
+  mode: z.enum(["live", "paper"]).nullable().optional(),
+  modeSource: z.enum(["pin", "selection", "inference"]).nullable().optional(),
+  accountType: z.string().nullable().optional(),
+  accountId: z.string().nullable().optional(),
+  bindingScope: z.string().nullable().optional(),
+  bindingSource: z.string().nullable().optional(),
+  stageCount: z.number(),
+  completedStages: z.number(),
+  failedStages: z.number(),
+  stages: z.array(WorkflowRunStageSchema),
+  inputs: z.unknown().optional(),
+  outputs: z.unknown().optional(),
+  artifacts: z.array(WorkflowRunArtifactSchema),
+  deliveryStates: z.record(z.string(), z.string()),
+  error: z.string().nullable(),
+  documents: WorkflowRunDocumentsSchema.nullable().optional(),
+  fanoutCapReason: z.string().nullable(),
+  resumedSkippedUnits: z.array(z.string()),
+}).catchall(z.unknown());
+
+/** The workflow-runs summary counts. */
+export const WorkflowRunsSummarySchema = z.object({
+  total: z.number(),
+  completed: z.number(),
+  partial: z.number(),
+  failed: z.number(),
+  active: z.number(),
+  scheduled: z.number(),
+  byTrigger: z.record(z.string(), z.number()),
+}).catchall(z.unknown());
+
+/** GET /api/workflow-runs response. `storeErrors` values are a message or a list of messages. */
+export const WorkflowRunsListResponseSchema = z.object({
+  count: z.number().optional(),
+  runs: z.array(WorkflowRunSchema),
+  summary: WorkflowRunsSummarySchema.optional(),
+  hiddenTraceCount: z.number().optional(),
+  totalMatched: z.number().optional(),
+  offset: z.number().optional(),
+  limit: z.number().optional(),
+  storeErrors: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
+  generatedAt: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/workflow-runs query: paging + server-side filters + the binding filter. */
+export const WorkflowRunsQuerySchema = z.object({
+  limit: z.string().optional(),
+  offset: z.string().optional(),
+  traces: z.string().optional(),
+  trigger: z.string().optional(),
+  status: z.string().optional(),
+  lifecycle: z.string().optional(),
+  schedule: z.string().optional(),
+  search: z.string().optional(),
+  reports: z.string().optional(),
+  broker: z.string().optional(),
+  mode: z.string().optional(),
+  accountType: z.string().optional(),
+  accountId: z.string().optional(),
+  bindingScope: z.string().optional(),
+});

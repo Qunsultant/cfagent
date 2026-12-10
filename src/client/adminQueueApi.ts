@@ -17,6 +17,7 @@
  * logins and delivery addresses stay server-side.
  */
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import {
   buildScheduleSubmission,
   validateScheduleCriteriaClient,
@@ -147,13 +148,39 @@ async function postJson(path: string, body: Record<string, unknown>): Promise<un
   return data;
 }
 
-export async function fetchQueueDump(): Promise<QueueDump> {
-  const response = await apiFetch("/api/schedules");
-  const data = await readJson(response);
+/**
+ * Issue #7390 slice 6 — the typed-call twin of `postJson`: the same
+ * throw contract (the service's `error` message, else
+ * `Request failed: <status>`), but the request goes through
+ * `createPlatformApiClient`, so the path and body are typed against
+ * the generated OpenAPI spec. The response is returned as `unknown`
+ * — the callers validate it with `isRecord` / `require*` exactly as
+ * they did for `postJson` — because the generated response types
+ * mark the `success` / `cancelled` flags optional while this
+ * module's contracts require them. `postJson` itself stays: it also
+ * serves the slice-5 maintenance sites (clear-table, kv-wipe).
+ */
+async function postTyped(
+  call: Promise<{ data?: unknown; error?: unknown; response: Response }>,
+): Promise<unknown> {
+  const { data, error, response } = await call;
   if (!response.ok) {
-    const message = isRecord(data) && typeof data.error === "string" ? data.error : `Request failed: ${response.status}`;
+    const message =
+      isRecord(error) && typeof error.error === "string"
+        ? error.error
+        : `Request failed: ${response.status}`;
     throw new Error(message);
   }
+  return data ?? {};
+}
+
+export async function fetchQueueDump(): Promise<QueueDump> {
+  const { data: rawData, error, response } = await platformApiClient.GET("/api/schedules");
+  if (!response.ok) {
+    const message = isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
+    throw new Error(message);
+  }
+  const data: unknown = rawData;
   if (!isRecord(data) || !Array.isArray(data.schedules)) {
     throw new Error("Malformed admin queue response: schedules must be an array");
   }
@@ -181,7 +208,9 @@ export async function fetchQueueDump(): Promise<QueueDump> {
 }
 
 export async function previewCancelAll(): Promise<CancelAllPreview> {
-  const data = await postJson("/api/schedules/cancel-all", {});
+  const data = await postTyped(
+    platformApiClient.POST("/api/schedules/cancel-all", { body: {} }),
+  );
   if (!isRecord(data) || !Array.isArray(data.wouldCancel)) {
     throw new Error("Malformed cancel-all preview: wouldCancel must be an array");
   }
@@ -197,7 +226,9 @@ export async function previewCancelAll(): Promise<CancelAllPreview> {
 }
 
 export async function confirmCancelAll(): Promise<CancelAllResult> {
-  const data = await postJson("/api/schedules/cancel-all", { confirm: true });
+  const data = await postTyped(
+    platformApiClient.POST("/api/schedules/cancel-all", { body: { confirm: true } }),
+  );
   if (!isRecord(data)) {
     throw new Error("Malformed cancel-all result: expected an object");
   }
@@ -378,7 +409,9 @@ export async function recreateTrack1(): Promise<RecreateResultItem[]> {
   const results: RecreateResultItem[] = [];
   for (const item of plan) {
     try {
-      const data = await postJson("/api/schedules/create", item.requestBody as unknown as Record<string, unknown>);
+      const data = await postTyped(
+        platformApiClient.POST("/api/schedules/create", { body: item.requestBody }),
+      );
       if (!isRecord(data) || data.success !== true) {
         const message = isRecord(data) && typeof data.error === "string" ? data.error : "Create failed";
         results.push({ label: item.label, ok: false, error: message });

@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, CardHeader, Flex, Notice, Spinner, Stack } from "./components/ui";
 import type { ScheduleChannelFlagsView } from "../features/scheduleChannelFlags";
+import { platformApiClient } from "./v2/apiClient";
 
 export type ScheduleChannelFlagsManagedBy = "flagship" | "environment" | "in-memory";
 
@@ -81,17 +82,17 @@ export function ScheduleChannelFlagsPanel({ initialView = null }: ScheduleChanne
       setBusyFlag(flag);
       setError(null);
       try {
-        const res = await fetch("/api/schedules/flags", {
-          method: "POST",
+        const { data, error, response } = await platformApiClient.POST("/api/schedules/flags", {
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ flag, enabled }),
+          body: { flag, enabled },
         });
-        const body = (await res.json().catch(() => null)) as
+        const body = (response.ok ? data : null) as
           | (ScheduleChannelFlagsViewResponse & { error?: string; code?: string })
           | null;
-        if (!res.ok || !body) {
+        if (!response.ok || !body) {
           throw new Error(
-            (body && body.error) || `Toggling ${flag} failed (HTTP ${res.status}).`,
+            (error as { error?: string } | undefined)?.error ||
+              `Toggling ${flag} failed (HTTP ${response.status}).`,
           );
         }
         setView(body);

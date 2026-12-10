@@ -16,11 +16,11 @@
  *    one-shot (date) modes too, and IV collection was not creatable;
  *  - nothing called GET /api/schedules/:id.
  *
- * Harness follows tests/scanner_panel.test.ts: the REAL apiFetch is
- * driven against a stubbed global fetch (the #71 lesson — mock the
- * transport contract, not just payloads), including one test through
- * the worker's 202 async-job stub → poll → completed flow. The
- * component renders with react-dom/client in jsdom.
+ * Harness follows tests/scanner_panel.test.ts: the REAL typed client
+ * (`platformApiClient`, backed by global fetch) is driven against a
+ * stubbed global fetch (the #71 lesson — mock the transport
+ * contract, not just payloads). The component renders with
+ * react-dom/client in jsdom.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
@@ -79,7 +79,6 @@ const ALL_SCHEDULES = [screenSystem, userAnalysis];
 interface StubState {
   schedules: any[];
   cancelledIds: Set<string>;
-  listViaJob: boolean;
 }
 
 interface RecordedCall {
@@ -97,29 +96,10 @@ function installFetch(state: StubState) {
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ url, method, body });
 
-    if (url.includes("/api/jobs/")) {
-      return Response.json({
-        jobId: "job-list",
-        capability: "http.request",
-        status: "completed",
-        statusUrl: "/api/jobs/job-list",
-        responseStatus: 200,
-        result: {
-          body: JSON.stringify({ count: visibleSchedules().length, schedules: visibleSchedules() }),
-          headers: { "content-type": "application/json" },
-        },
-      });
-    }
     if (url.startsWith("/api/audit")) {
       return Response.json({ events: [] });
     }
     if (url === "/api/schedules" && method === "GET") {
-      if (state.listViaJob) {
-        return Response.json(
-          { jobId: "job-list", status: "queued", statusUrl: "/api/jobs/job-list" },
-          { status: 202 }
-        );
-      }
       return Response.json({ count: visibleSchedules().length, schedules: visibleSchedules() });
     }
     if (url === "/api/schedules/cancel" && method === "POST") {
@@ -246,7 +226,6 @@ function freshState(overrides: Partial<StubState> = {}): StubState {
   return {
     schedules: [...ALL_SCHEDULES],
     cancelledIds: new Set<string>(),
-    listViaJob: false,
     ...overrides,
   };
 }
@@ -628,12 +607,26 @@ describe("ScheduledOptionsManager — detail view", () => {
 // Transport contract ----------------------------------------------------------
 
 describe("ScheduledOptionsManager — transport (issue #71 contract)", () => {
-  it("renders the schedule list delivered through the worker's 202 async-job stub", async () => {
-    installFetch(freshState({ listViaJob: true }));
+  it("renders the schedule list served synchronously through the typed client (no 202 poll)", async () => {
+    // Issue #7390 slice 6 — the #71 202-flow test is retired, not
+    // weakened, and the stub's 202 branch goes with it: the list
+    // executes directly in the Worker + D1 (the copilot worker
+    // routes read the D1 unified store; no submitAsyncJob and no
+    // 202 anywhere in the schedules handler chain, the bridge
+    // dispatch, or the worker entry), so no production path answers
+    // 202 for GET /api/schedules — the 202 stub simulated the
+    // retired agent-served path. The typed client does not poll
+    // 202s by design (slice-1 `apiTyped`); the routes that genuinely
+    // can 202 (POST /api/research/run) stay on apiFetch polling
+    // (slice-2 runNow precedent). This test pins the current
+    // contract: the list arrives as one synchronous 200 and the
+    // panel renders it from a single GET.
+    const calls = installFetch(freshState());
     await renderManager();
     await waitForText("Stock Market Screen");
     expect(container.textContent).toContain("Options Market Screen");
     expect(container.textContent).toContain("2 Active");
+    expect(callsTo(calls, "/api/schedules", "GET")).toHaveLength(1);
   });
 });
 
