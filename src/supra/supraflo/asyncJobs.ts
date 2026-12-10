@@ -424,7 +424,7 @@ export function resolveJobProvenance(job: AsyncJobSubmission): {
 /** Consolidation C3 (#1277): whole seconds from now until an ISO
  *  not-before time — the arming delay for a deferred job (0 when the
  *  time has passed or is unparseable). */
-function delaySecondsUntil(iso: string | undefined, nowMs: number): Promise<number> {
+function delaySecondsUntil(iso: string | undefined, nowMs: number): number {
   if (!iso) return 0;
   const at = Date.parse(iso);
   if (!Number.isFinite(at)) return 0;

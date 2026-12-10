@@ -245,13 +245,13 @@ export async function resolveShardChainSource(
 }
 
 /** Latest completed sibling result for (stage, shardKey), or null. */
-function siblingResult(
+async function siblingResult(
   deps: ShardExecutorDeps,
   chainId: string,
   stage: string,
   shardKey: string
-): any | null {
-  const rows = await chainRows(deps, chainId).filter(
+): Promise<any | null> {
+  const rows = (await chainRows(deps, chainId)).filter(
     (r) => r.stage === stage && r.shardKey === shardKey && r.status === "completed"
   );
   if (rows.length === 0) return null;
@@ -335,7 +335,7 @@ async function feedEtrade(
   deps: ShardExecutorDeps,
   chain: ShardChainContext
 ): Promise<{ quotes: unknown }> {
-  const nasdaq = siblingResult(deps, chain.chainId, "feed", "nasdaq");
+  const nasdaq = await siblingResult(deps, chain.chainId, "feed", "nasdaq");
   if (!nasdaq?.listings) {
     throw new Error("Feed shard etrade blocked: nasdaq shard has no completed listings result.");
   }
@@ -386,7 +386,7 @@ async function feedYahoo(
   deps: ShardExecutorDeps,
   chain: ShardChainContext
 ): Promise<{ technicals: unknown }> {
-  const nasdaq = siblingResult(deps, chain.chainId, "feed", "nasdaq");
+  const nasdaq = await siblingResult(deps, chain.chainId, "feed", "nasdaq");
   if (!nasdaq?.listings) {
     throw new Error("Feed shard yahoo blocked: nasdaq shard has no completed listings result.");
   }
@@ -481,8 +481,8 @@ async function generateAssemble(
     const names = gate.blockedBy.map((b) => `${b.shardKey} (${b.reason})`).join(", ");
     throw new Error(`Assembly blocked by feed shard(s): ${names} — no partial report.`);
   }
-  const etrade = siblingResult(deps, chain.chainId, "feed", "etrade");
-  const yahoo = siblingResult(deps, chain.chainId, "feed", "yahoo");
+  const etrade = await siblingResult(deps, chain.chainId, "feed", "etrade");
+  const yahoo = await siblingResult(deps, chain.chainId, "feed", "yahoo");
   const etradeQuotes = ((etrade?.quotes ?? []) as any[]) || [];
   // Issue #2144 (owner ruling): assembly uses E*TRADE quotes only.
   // A Yahoo sibling row carrying legacy gapFillQuotes (stored by a
@@ -921,7 +921,7 @@ async function generatePdf(
   deps: ShardExecutorDeps,
   chain: ShardChainContext
 ): Promise<{ format: string; key: string; fileName: string } | { format: string; status: "failed"; error: string }> {
-  const dataset = siblingResult(deps, chain.chainId, "generate", "assemble");
+  const dataset = await siblingResult(deps, chain.chainId, "generate", "assemble");
   if (!dataset) throw new Error("Generate shard pdf blocked: assemble shard has no completed result.");
   const { runReportPipeline } = await import("./unifiedReportPipeline");
   const { screenerPdfFileName, optionsPdfFileName } = await import("../trading");
@@ -1066,7 +1066,7 @@ export async function executeShardJob(
     // per-format failure rule at this caller (issue #2621 P0,
     // options only). The orchestration below is unchanged.
     const format = shard.key as "xlsx" | "csv";
-    const dataset = siblingResult(deps, chain.chainId, "generate", "assemble");
+    const dataset = await siblingResult(deps, chain.chainId, "generate", "assemble");
     if (!dataset) {
       throw new Error(`Generate shard ${format} blocked: assemble shard has no completed result.`);
     }

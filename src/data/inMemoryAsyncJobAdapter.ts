@@ -187,7 +187,7 @@ export class InMemoryAsyncJobStore
     const row = this.rows.get(jobId);
     if (!row || row.status !== "running") return 0;
     const previous = row.last_activity_at;
-    const written = this.failRunning(jobId, error, nowIso, errorCode ?? null);
+    const written = await this.failRunning(jobId, error, nowIso, errorCode ?? null);
     if (written === 1) row.last_activity_at = previous;
     return written;
   }

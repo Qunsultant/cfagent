@@ -246,7 +246,7 @@ export interface GenerateResult {
 
 function generateResultsFromRows(rows: ShardRow[]): GenerateResult[] {
   const out: GenerateResult[] = [];
-  for (const row of [...rows, ...overlayRows]) {
+  for (const row of rows) {
     if (row.stage !== "generate" || row.status !== "completed") continue;
     const result = (row.result ?? {}) as Partial<GenerateResult> & { status?: unknown };
     // Issue #2621 P0: a completed generate row carrying a failed
@@ -756,7 +756,7 @@ export async function chainRowsFromSql(
     chainId,
     sessionId,
   );
-  for (const row of [...rows, ...overlayRows]) {
+  for (const row of rows) {
     let shardKey: string | undefined;
     let retryOf: string | undefined;
     try {
