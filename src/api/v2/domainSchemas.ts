@@ -1433,3 +1433,673 @@ export const ProductBulkMoveDetailParamsSchema = z.object({
 export const TenantIdParamsSchema = z.object({
   tenantId: z.string(),
 });
+// #7388 slice 4 — strict per-field schemas for the agentsChat bridged
+// routes. Every schema is derived from the handler it documents (see
+// src/api/v2/routes/agentsChatRoutes.ts); fields the handler only
+// sometimes emits are optional. Responses carry `.catchall(z.unknown())`
+// transitionally so undocumented handler fields still render; requests
+// are strict `z.object({...})`.
+//
+// Auth-first rule (slice 1, recorded in #7388): on routes whose handler
+// authenticates first and enforces presence with its own statuses and
+// messages, the route schema documents field names/types but does NOT
+// enforce presence — presence stays with the handler. That is done
+// here with `.partial()` at the ROUTE site (the NLQ slice-1 pattern),
+// never by weakening the schema itself, and each such route carries a
+// comment naming the handler enforcement. Where a handler enforces a
+// VALUE with its own 400 message (killswitch state), the request field
+// is a plain `z.string()` with the valid values in `.describe()` — an
+// enum would pre-empt the handler's message with a ZodError body at
+// the same status. Enums are used only in RESPONSE schemas, where the
+// handler can only ever emit those values.
+//
+// Dead declarations kept (slice-2 precedent — deletion is a later
+// slice's decision, not this slice's): POST /a2a/rpc (no agent named
+// "rpc" exists in the dispatch map, so the edge answers 404
+// "Unknown agent: rpc"; the name appears nowhere else in src/) and
+// GET /api/mcp/servers + GET /api/mcp/tools (no handler branch serves
+// either path anywhere in src/; the chat/NLQ handler returns null for
+// them). Both stay declared with PassthroughResponseSchema and no
+// requestBody, and are named in the strict pin's passthrough set.
+// ---------------------------------------------------------------------------
+
+// --- A2A discovery (handler: src/a2a/index.ts handleA2A, agent-cards.ts) ---
+
+/** One discovery card, field-for-field the AgentCard interface. */
+export const AgentCardSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  version: z.string(),
+  endpoint: z.string(),
+  cardPath: z.string(),
+  capabilities: z.array(z.string()),
+  operations: z.array(z.string()),
+});
+
+/** GET /.well-known/agent.json response — the card list, nothing else. */
+export const AgentCardsResponseSchema = z.object({
+  agents: z.array(AgentCardSchema),
+}).catchall(z.unknown());
+
+// --- Conversational turn (handler: src/server/routes/handlers/mcpChatNlq.ts) ---
+
+/**
+ * POST /api/chat body. The handler reads the last user message out of
+ * `messages` and 400s when none carries text; the route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const ChatBodySchema = z.object({
+  messages: z.array(z.object({
+    role: z.string(),
+    content: z.string(),
+  })),
+});
+
+/** POST /api/chat response — the completed turn as JSON (streaming stays on the socket). */
+export const ChatResponseSchema = z.object({
+  reply: z.string(),
+  route: z.object({
+    agent: z.string(),
+    confidence: z.number(),
+    reason: z.string(),
+    needsConfirmation: z.boolean(),
+  }).optional(),
+  model: z.string().optional(),
+  streaming: z.boolean().optional(),
+  fallback: z.boolean().optional(),
+}).catchall(z.unknown());
+
+// --- Natural-language query (handler: src/server/routes/handlers/mcpChatNlq.ts, src/agents/nlq/) ---
+
+/**
+ * POST /api/nlq body. The handler 400s a missing/blank query and 401s
+ * a missing login with its own messages; the route site applies
+ * `.partial()` so presence stays with the handler. `mode` is the
+ * run-body mode value the handler resolves (invalid fails closed to
+ * "rest"); it is documented as unknown because the handler accepts
+ * any JSON value there and resolves it itself.
+ */
+export const NlqBodySchema = z.object({
+  query: z.string(),
+  context: z.string().optional(),
+  validateWithLLM: z.boolean().optional(),
+  mode: z.unknown().optional(),
+});
+
+/**
+ * POST /api/nlq response — the NLQQueryResult the executor returns
+ * (src/agents/nlq/types.ts). The plan reuses the slice-1
+ * NlqPlanSchema; the opaque executor details (validation, ledger,
+ * discovery, rejections) are recorded as records, never invented.
+ */
+export const NlqResponseSchema = z.object({
+  plan: NlqPlanSchema,
+  count: z.number(),
+  domain: z.string(),
+  targetTable: z.string().optional(),
+  summary: z.string().optional(),
+  rows: z.array(z.record(z.string(), z.unknown())),
+  executedAt: z.string(),
+  status: z.string().optional(),
+  reconciled: z.boolean().optional(),
+  planSource: z.enum(["llm", "fastpath", "fallback", "llm_validated"]).optional(),
+  llmValidation: z.record(z.string(), z.unknown()).optional(),
+  discrepancy: z.record(z.string(), z.unknown()).optional(),
+  provenance: z.record(z.string(), z.unknown()).optional(),
+  scanRunId: z.string().optional(),
+  discoveryRunId: z.string().optional(),
+  persisted: z.boolean().optional(),
+  profileRef: z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    version: z.number().optional(),
+  }).catchall(z.unknown()).nullable().optional(),
+  scanLedger: z.record(z.string(), z.unknown()).optional(),
+  discovery: z.record(z.string(), z.unknown()).optional(),
+  validationError: z.string().optional(),
+  quoteQuality: z.object({
+    maxAgeSeconds: z.number().optional(),
+    referenceAgeSeconds: z.number().optional(),
+    staleContractsReturned: z.number(),
+    unknownFreshnessContracts: z.number(),
+    freshestStaleQuoteAgeSeconds: z.number().optional(),
+  }).optional(),
+  rejections: z.array(z.record(z.string(), z.unknown())).optional(),
+  fetchErrors: z.array(z.object({
+    symbol: z.string(),
+    reason: z.string(),
+  })).optional(),
+  warnings: z.array(z.string()).optional(),
+  displayMarkdown: z.string().optional(),
+  movers: z.record(z.string(), z.unknown()).optional(),
+}).catchall(z.unknown());
+
+// --- Search hub (handler: src/server/routes/handlers/searchHub.ts) ---
+
+/**
+ * POST /api/search/agent body. The handler 400s a missing/blank query
+ * and 401s a missing login with its own messages; the route site
+ * applies `.partial()` so presence stays with the handler.
+ */
+export const SearchAgentBodySchema = z.object({
+  query: z.string(),
+  limit: z.number().optional(),
+});
+
+/** One index result, field-for-field the AISearchResultItem interface. */
+export const AiSearchResultItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  url: z.string().optional(),
+  snippet: z.string(),
+  score: z.number().optional(),
+  category: z.enum(["sec_filing", "broker_rules", "options_disclosure", "market_education"]).optional(),
+  bucketKey: z.string().optional(),
+  servedFileLink: z.string().optional(),
+  indexingState: z.enum(["indexed", "indexing", "unknown"]).optional(),
+});
+
+/** POST /api/search/agent response — the service-native AISearchQueryResponse. */
+export const AiSearchQueryResponseSchema = z.object({
+  query: z.string(),
+  results: z.array(AiSearchResultItemSchema),
+  totalMatches: z.number(),
+  provider: z.enum(["cloudflare_ai_search", "vectorize"]),
+  timestamp: z.string(),
+  degraded: z.enum(["endpoint_not_configured", "upstream_unreachable", "upstream_http_error", "upstream_invalid_response", "invalid_query"]).optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/search/knowledge body. The handler 400s a missing/blank
+ * query and 401s a missing login with its own messages; the route site
+ * applies `.partial()` so presence stays with the handler.
+ */
+export const KnowledgeSearchBodySchema = z.object({
+  query: z.string(),
+  category: z.string().optional(),
+  maxResults: z.number().optional(),
+});
+
+/** One catalog result, field-for-field the KnowledgeSearchResult interface. */
+export const KnowledgeSearchResultSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  type: z.enum(["workflow", "faq", "decisioning", "capability"]),
+  category: z.string(),
+  summary: z.string(),
+  details: z.string(),
+  howToUse: z.array(z.string()),
+  targetTab: z.string(),
+  apiEndpoint: z.string().optional(),
+  samplePrompt: z.string().optional(),
+  relevanceScore: z.number(),
+});
+
+/** POST /api/search/knowledge response — the catalog-native searchPlatformKnowledge shape. */
+export const KnowledgeSearchResponseSchema = z.object({
+  query: z.string(),
+  count: z.number(),
+  results: z.array(KnowledgeSearchResultSchema),
+  formattedAnswer: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/search/ai-agent body. The handler 400s a missing/blank
+ * query and 401s a missing login with its own messages; the route site
+ * applies `.partial()` so presence stays with the handler.
+ */
+export const AiSearchAgentBodySchema = z.object({
+  query: z.string(),
+  limit: z.number().optional(),
+});
+
+/** One agent result, field-for-field the AiSearchAgentResultItem interface. */
+export const AiSearchAgentResultItemSchema = z.object({
+  title: z.string().optional(),
+  snippet: z.string().optional(),
+  source: z.string().optional(),
+  score: z.number().optional(),
+  category: z.enum(["sec_filing", "broker_rules", "options_disclosure", "market_education"]).optional(),
+  bucketKey: z.string().optional(),
+  servedFileLink: z.string().optional(),
+  indexingState: z.enum(["indexed", "indexing", "unknown"]).optional(),
+});
+
+/** POST /api/search/ai-agent response — the SearchHubAiAgentResponse shape. */
+export const AiSearchAgentResponseSchema = z.object({
+  ok: z.boolean(),
+  path: z.enum(["namespace", "mcp"]).optional(),
+  degraded: z.string().optional(),
+  results: z.array(AiSearchAgentResultItemSchema),
+  code: z.enum(["invalid_input", "not_configured", "all_paths_failed"]).optional(),
+  errorToken: z.string().optional(),
+  error: z.string().optional(),
+  correlationId: z.string(),
+}).catchall(z.unknown());
+
+// --- Enrichment (handler: src/server/routes/handlers/enrichment.ts) ---
+
+/**
+ * The enrichment provider id. Declared once here and reused by every
+ * enrichment schema below, so the provider vocabulary appears on
+ * exactly one line per enum in this file (neutrality census: the
+ * domainSchemas.ts provider rows move 2 -> 4 in this slice).
+ */
+export const EnrichmentProviderSchema = z.enum(["yahoo", "alpaca"]);
+
+/** The enrichment selection mode — same single-line vocabulary rule as above. */
+export const EnrichmentModeSchema = z.enum(["yahoo", "alpaca-fallback"]);
+
+/** The killswitch state the store records. */
+export const EnrichmentKillswitchStateSchema = z.enum(["halted", "clear"]);
+
+/** One run's dashboard list shape — coverage + accounting only, no per-symbol detail. */
+export const EnrichmentRunSummarySchema = z.object({
+  id: z.string(),
+  jobId: z.string(),
+  stage: z.enum(["feed", "gather"]),
+  provider: EnrichmentProviderSchema,
+  mode: EnrichmentModeSchema,
+  symbolsRequested: z.number(),
+  symbolsServed: z.number(),
+  barsFetched: z.number(),
+  fallbacks: z.number(),
+  partial: z.boolean(),
+  stopped: z.boolean(),
+  createdAt: z.string(),
+});
+
+/** One per-symbol outcome inside a stored run record. */
+export const EnrichmentSymbolResultSchema = z.object({
+  symbol: z.string(),
+  served: z.boolean(),
+  complete: z.boolean(),
+  quote: z.boolean(),
+  fundamentals: z.boolean(),
+  fundamentalsProvider: EnrichmentProviderSchema.nullable(),
+  dailyBars: z.number(),
+  minuteBars: z.number(),
+  provider: EnrichmentProviderSchema.nullable(),
+  fallbackUsed: z.boolean(),
+  error: z.string().optional(),
+});
+
+/** One stored run record, field-for-field the EnrichmentRunRecord interface. */
+export const EnrichmentRunRecordSchema = z.object({
+  id: z.string(),
+  jobId: z.string(),
+  stage: z.enum(["feed", "gather"]),
+  provider: EnrichmentProviderSchema,
+  mode: EnrichmentModeSchema,
+  minuteTimeframe: z.string(),
+  symbolsRequested: z.number(),
+  symbolsServed: z.number(),
+  barsFetched: z.number(),
+  dailyBars: z.number(),
+  minuteBars: z.number(),
+  fallbacks: z.number(),
+  errors: z.array(z.string()),
+  partial: z.boolean(),
+  stopped: z.boolean(),
+  stopReason: z.string().optional(),
+  breakerState: z.array(z.object({
+    providerId: z.string(),
+    state: z.string(),
+  })),
+  killswitchState: EnrichmentKillswitchStateSchema,
+  createdAt: z.string(),
+  results: z.array(EnrichmentSymbolResultSchema),
+}).catchall(z.unknown());
+
+/** Quality telemetry over run records, field-for-field the EnrichmentQualitySummary interface. */
+export const EnrichmentQualitySummarySchema = z.object({
+  runs: z.number(),
+  symbolsRequested: z.number(),
+  symbolsServed: z.number(),
+  barsFetched: z.number(),
+  fallbacks: z.number(),
+  partialRuns: z.number(),
+  stoppedRuns: z.number(),
+  coveragePct: z.number(),
+  byProvider: z.record(z.string(), z.object({
+    runs: z.number(),
+    successes: z.number(),
+    failures: z.number(),
+    barsFetched: z.number(),
+    coveragePct: z.number(),
+  })),
+}).catchall(z.unknown());
+
+/** GET /api/enrichment/status response — the dashboard surface. */
+export const EnrichmentStatusResponseSchema = z.object({
+  ok: z.boolean(),
+  provider: EnrichmentProviderSchema,
+  mode: EnrichmentModeSchema,
+  selectionReason: z.string(),
+  flag: z.record(z.string(), z.boolean()),
+  alpacaConfigured: z.boolean(),
+  killswitch: EnrichmentKillswitchStateSchema,
+  globalHalt: z.boolean(),
+  stopped: z.boolean(),
+  breakerState: z.array(z.object({
+    providerId: z.string(),
+    state: z.string(),
+  })),
+  quality: EnrichmentQualitySummarySchema,
+  recentRuns: z.array(EnrichmentRunSummarySchema),
+}).catchall(z.unknown());
+
+/** GET /api/enrichment/runs query — every param is read as a string. */
+export const EnrichmentRunsQuerySchema = z.object({
+  limit: z.string().optional(),
+});
+
+/** GET /api/enrichment/runs response. */
+export const EnrichmentRunsResponseSchema = z.object({
+  ok: z.boolean(),
+  runs: z.array(EnrichmentRunSummarySchema),
+}).catchall(z.unknown());
+
+/** GET /api/enrichment/runs/{id} path parameters. */
+export const EnrichmentRunIdParamsSchema = z.object({
+  id: z.string(),
+});
+
+/** GET /api/enrichment/runs/{id} response — the stored run record. */
+export const EnrichmentRunDetailResponseSchema = z.object({
+  ok: z.boolean(),
+  run: EnrichmentRunRecordSchema,
+}).catchall(z.unknown());
+
+/**
+ * POST /api/enrichment/run body. The handler 400s a missing jobId and
+ * a missing/empty symbols array with its own messages; the route site
+ * applies `.partial()` so presence stays with the handler. `stage` is
+ * a plain string: the handler defaults anything but "gather" to
+ * "feed" and never 400s on it.
+ */
+export const EnrichmentRunBodySchema = z.object({
+  jobId: z.string(),
+  stage: z.string().optional(),
+  symbols: z.array(z.string()),
+  minuteTimeframe: z.string().optional(),
+});
+
+/** POST /api/enrichment/run response. */
+export const EnrichmentRunResponseSchema = z.object({
+  ok: z.boolean(),
+  stopped: z.boolean(),
+  run: EnrichmentRunSummarySchema,
+}).catchall(z.unknown());
+
+/**
+ * POST /api/enrichment/killswitch body. `state` is a plain string, not
+ * an enum: the handler 400s anything but "halted" / "clear" with its
+ * own message.
+ */
+export const EnrichmentKillswitchBodySchema = z.object({
+  state: z.string().describe("halted or clear"),
+  reason: z.string().optional(),
+});
+
+/** POST /api/enrichment/killswitch response. */
+export const EnrichmentKillswitchResponseSchema = z.object({
+  ok: z.boolean(),
+  state: EnrichmentKillswitchStateSchema,
+  setBy: z.string(),
+}).catchall(z.unknown());
+
+/** A governed calibration proposal — proposed only, never applied. */
+export const EnrichmentCalibrationProposalSchema = z.object({
+  id: z.string(),
+  action: z.literal("consider-provider-flip"),
+  fromProvider: EnrichmentProviderSchema,
+  toProvider: EnrichmentProviderSchema,
+  reason: z.string(),
+  proposedAtMs: z.number(),
+  status: z.literal("proposed"),
+});
+
+/** GET /api/enrichment/calibration response — the proposal (null when none clears the floor) plus quality. */
+export const EnrichmentCalibrationResponseSchema = z.object({
+  ok: z.boolean(),
+  proposal: EnrichmentCalibrationProposalSchema.nullable(),
+  quality: EnrichmentQualitySummarySchema,
+}).catchall(z.unknown());
+
+// --- Agent mesh registry (handler: src/server/routes/privacy.ts, view: src/services/meshRegistryView.ts) ---
+
+/** One fleet class, field-for-field the MeshAgentEntry interface. */
+export const MeshAgentEntrySchema = z.object({
+  className: z.string(),
+  kind: z.enum(["agent", "durable-object", "mcp-agent"]),
+  base: z.enum(["PortThink", "DurableObject", "McpAgent"]),
+  bindings: z.array(z.string()),
+  sourceFile: z.string(),
+  role: z.string(),
+  status: z.enum(["live", "degraded", "retired"]),
+  statusReason: z.string(),
+  notes: z.string().optional(),
+});
+
+/** One capability x door census cell, field-for-field the MeshCapabilityDoorEntry interface. */
+export const MeshCapabilityDoorEntrySchema = z.object({
+  className: z.string(),
+  door: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
+  status: z.enum(["exposed", "not-exposed"]),
+  operations: z.array(z.string()),
+  gate: z.string().optional(),
+  reason: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+/** One class's identity record, field-for-field the MeshIdentityRecord interface. */
+export const MeshIdentityRecordSchema = z.object({
+  className: z.string(),
+  did: z.string().nullable(),
+  identitySource: z.string(),
+  a2aSurfaces: z.array(z.string()),
+  meshCredentials: z.array(z.string()),
+  credentialPosture: z.string(),
+  attribution: z.string(),
+  notes: z.string().optional(),
+});
+
+/** One capability entry inside a manifest, field-for-field the CapabilityEntry interface. */
+export const MeshCapabilityEntrySchema = z.object({
+  state: z.string(),
+  note: z.string(),
+  prerequisite: z.string().optional(),
+  unavailableReason: z.string().optional(),
+  disabledBy: z.string().optional(),
+}).catchall(z.unknown());
+
+/** A class's capability manifest, field-for-field the AgentCapabilityManifest interface. */
+export const AgentCapabilityManifestSchema = z.object({
+  className: z.string(),
+  bindings: z.array(z.string()),
+  channels: z.record(z.string(), MeshCapabilityEntrySchema),
+  capabilities: z.record(z.string(), MeshCapabilityEntrySchema),
+  tools: z.record(z.string(), MeshCapabilityEntrySchema),
+  configIssues: z.array(z.string()),
+  refusals: z.array(z.string()),
+}).catchall(z.unknown());
+
+/** One fleet class as the view serves it — the registry entry plus its census cells, identity, and manifest. */
+export const MeshAgentViewSchema = z.object({
+  className: z.string(),
+  kind: z.enum(["agent", "durable-object", "mcp-agent"]),
+  base: z.enum(["PortThink", "DurableObject", "McpAgent"]),
+  bindings: z.array(z.string()),
+  sourceFile: z.string(),
+  role: z.string(),
+  status: z.enum(["live", "degraded", "retired"]),
+  statusReason: z.string(),
+  notes: z.string().optional(),
+  doors: z.array(MeshCapabilityDoorEntrySchema),
+  identity: MeshIdentityRecordSchema.nullable(),
+  capabilities: AgentCapabilityManifestSchema.nullable(),
+}).catchall(z.unknown());
+
+/** One A2A surface, field-for-field the MeshSurfaceEntry interface. */
+export const MeshSurfaceEntrySchema = z.object({
+  name: z.string(),
+  ownerClass: z.string(),
+  card: z.boolean(),
+  dispatch: z.boolean(),
+});
+
+/** One door, field-for-field the MeshDoorEntry interface. */
+export const MeshDoorEntrySchema = z.object({
+  id: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
+  name: z.string(),
+  entryPoint: z.string(),
+  gate: z.string(),
+});
+
+/** One door's cost-budget record, field-for-field the MeshDoorCostBudgetEntry interface. */
+export const MeshDoorCostBudgetEntrySchema = z.object({
+  door: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
+  unit: z.string(),
+  caps: z.object({
+    perCall: z.number().optional(),
+    perDay: z.number().optional(),
+  }).nullable(),
+  accountingSource: z.string().nullable(),
+  accountingScope: z.string().nullable(),
+  enforcement: z.enum(["enforced", "accounting-only", "not-measurable"]),
+  enforcingSurface: z.string().nullable(),
+  gaps: z.array(z.string()),
+});
+
+/** One door with its cost-budget record attached. */
+export const MeshDoorViewSchema = z.object({
+  id: z.enum(["chat-turn", "http-routes", "mcp", "a2a", "agent-as-a-tool"]),
+  name: z.string(),
+  entryPoint: z.string(),
+  gate: z.string(),
+  budget: MeshDoorCostBudgetEntrySchema,
+}).catchall(z.unknown());
+
+/** One workflow, field-for-field the MeshWorkflowEntry interface. */
+export const MeshWorkflowEntrySchema = z.object({
+  className: z.string(),
+  binding: z.string(),
+  sourceFile: z.string(),
+  starters: z.array(z.string()),
+  role: z.string(),
+});
+
+/** One channel, field-for-field the MeshChannelEntry interface. */
+export const MeshChannelEntrySchema = z.object({
+  id: z.enum(["web-chat", "slack", "email", "voice", "webhook", "nlq-webhook", "schedule-webhook"]),
+  name: z.string(),
+  ingress: z.string(),
+  terminatesAt: z.string(),
+  posture: z.enum(["FORWARDER", "MIXED"]),
+  identity: z.string(),
+  gate: z.string(),
+  parity: z.string(),
+  adapter: z.string(),
+  notes: z.string().optional(),
+});
+
+/** One tool family, field-for-field the MeshToolFamilyEntry interface. */
+export const MeshToolFamilyEntrySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  source: z.string(),
+  status: z.enum(["live", "degraded", "absent"]),
+  commands: z.array(z.string()),
+  commandSources: z.array(z.object({
+    file: z.string(),
+    kind: z.enum(["readonly-name", "deprecated-alias"]),
+  })).optional(),
+  toolNames: z.array(z.string()).optional(),
+  notes: z.string().optional(),
+});
+
+/** One mechanism behind a platform capability term. */
+export const PlatformCapabilityMechanismSchema = z.object({
+  module: z.string(),
+  exportName: z.string(),
+  member: z.string().optional(),
+  note: z.string(),
+});
+
+/** One door a platform capability is served through. */
+export const PlatformCapabilitySurfaceSchema = z.object({
+  id: z.string(),
+  door: z.string(),
+  module: z.string(),
+  exportName: z.string(),
+});
+
+/** One platform capability, field-for-field the PlatformCapability interface. */
+export const PlatformCapabilitySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  owner: z.string(),
+  capabilities: z.record(z.string(), PlatformCapabilityMechanismSchema),
+  surfaces: z.array(PlatformCapabilitySurfaceSchema),
+  consumption: z.object({
+    adoptions: z.string(),
+    tenantInstantiation: z.string(),
+    absorbs: z.literal(false),
+  }),
+}).catchall(z.unknown());
+
+/** One trace-spine hop, field-for-field the MeshTraceSpineEntry interface. */
+export const MeshTraceSpineEntrySchema = z.object({
+  hop: z.string(),
+  status: z.enum(["carried", "break"]),
+  carrier: z.string().optional(),
+  evidence: z.string().optional(),
+  consequence: z.string().optional(),
+});
+
+/** GET /api/agents/registry response — the mesh registry view, field-for-field the MeshRegistryView interface. */
+export const MeshRegistryResponseSchema = z.object({
+  source: z.literal("src/agents/registry.ts"),
+  counts: z.object({
+    agents: z.number().int(),
+    surfaces: z.number().int(),
+    doors: z.number().int(),
+    workflows: z.number().int(),
+    channels: z.number().int(),
+    toolFamilies: z.number().int(),
+    censusCells: z.number().int(),
+    censusExposed: z.number().int(),
+  }),
+  agents: z.array(MeshAgentViewSchema),
+  surfaces: z.array(MeshSurfaceEntrySchema),
+  doors: z.array(MeshDoorViewSchema),
+  workflows: z.array(MeshWorkflowEntrySchema),
+  platformCapabilities: z.array(PlatformCapabilitySchema),
+  channels: z.array(MeshChannelEntrySchema),
+  toolFamilies: z.array(MeshToolFamilyEntrySchema),
+  programme: z.object({
+    g12Proof: z.object({
+      status: z.literal("proven"),
+      issue: z.number(),
+      catalog: z.string(),
+      suites: z.array(z.string()),
+      store: z.string(),
+      doors: z.array(z.string()),
+      scope: z.string(),
+    }).catchall(z.unknown()),
+    skillsAssessment: z.object({
+      issue: z.number(),
+      question: z.string(),
+      recommendation: z.string(),
+      adoptionState: z.string(),
+      fits: z.array(z.string()),
+      doesNotFit: z.array(z.string()),
+      controlPoint: z.string(),
+      consistency: z.string(),
+    }).catchall(z.unknown()),
+    traceSpine: z.array(MeshTraceSpineEntrySchema),
+    traceBreaks: z.array(MeshTraceSpineEntrySchema),
+    credentialEnvNames: z.array(z.string()),
+  }),
+}).catchall(z.unknown());

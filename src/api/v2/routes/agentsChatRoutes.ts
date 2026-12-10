@@ -1,6 +1,18 @@
 /**
  * Unified OpenAPIHono Agents, Chat, Search & Enrichment routes
  * (Domain #7 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ *
+ * #7388 slice 4: every route carries strict per-field z.object request
+ * and response schemas from src/api/v2/domainSchemas.ts (responses
+ * strict + `.catchall(z.unknown())`), derived from the handlers.
+ * Request bodies are `.partial()` at the route site (the slice-1
+ * auth-first rule — schemas document field names/types, the handlers
+ * enforce presence with their own statuses/messages).
+ *
+ * Dead declarations kept (slice-2 precedent — deletion is a later
+ * slice's decision): POST /a2a/rpc and GET /api/mcp/servers +
+ * GET /api/mcp/tools have no handler branch anywhere in src/ and stay
+ * declared with PassthroughResponseSchema and no requestBody.
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { resolveApiCaller } from "../../../server/resolveApiCaller";
@@ -11,7 +23,31 @@ import { handleEnrichmentWorkerRoutes } from "../../../server/routes/enrichmentW
 import { handlePrivacyChainsRoutes } from "../../../server/routes/privacy";
 import { handleSearchCopilotWorkerRoutes } from "../../../server/routes/searchCopilotWorkerApi";
 import type { Env } from "../../../types";
-import { GenericDomainRecordSchema, GenericDomainRequestSchema } from "../domainSchemas";
+import {
+  AgentCardsResponseSchema,
+  AiSearchAgentBodySchema,
+  AiSearchAgentResponseSchema,
+  AiSearchQueryResponseSchema,
+  ChatBodySchema,
+  ChatResponseSchema,
+  EnrichmentCalibrationResponseSchema,
+  EnrichmentKillswitchBodySchema,
+  EnrichmentKillswitchResponseSchema,
+  EnrichmentRunBodySchema,
+  EnrichmentRunDetailResponseSchema,
+  EnrichmentRunIdParamsSchema,
+  EnrichmentRunResponseSchema,
+  EnrichmentRunsQuerySchema,
+  EnrichmentRunsResponseSchema,
+  EnrichmentStatusResponseSchema,
+  KnowledgeSearchBodySchema,
+  KnowledgeSearchResponseSchema,
+  MeshRegistryResponseSchema,
+  NlqBodySchema,
+  NlqResponseSchema,
+  PassthroughResponseSchema,
+  SearchAgentBodySchema,
+} from "../domainSchemas";
 import {
   createDomainOpenApiApp,
   dispatchOpenApiDomainApp,
@@ -51,57 +87,165 @@ export function registerAgentsChatRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     path: string;
     summary: string;
     handler: DomainHandlerFn;
+    requestParams?: z.ZodTypeAny;
+    requestQuery?: z.ZodTypeAny;
     requestBody?: z.ZodTypeAny;
+    responseSchema: z.ZodTypeAny;
   }> = [
-    { method: "get", path: "/.well-known/agent.json", summary: "A2A AgentCard discovery document", handler: wrapA2A },
-    { method: "post", path: "/a2a/rpc", summary: "A2A JSON-RPC agent endpoint", handler: wrapA2A, requestBody: GenericDomainRequestSchema },
+    {
+      method: "get",
+      path: "/.well-known/agent.json",
+      summary: "A2A AgentCard discovery document",
+      handler: wrapA2A,
+      responseSchema: AgentCardsResponseSchema,
+    },
+    // Dead declaration (slice-2 precedent): no agent named "rpc"
+    // exists in the A2A dispatch map, so the edge answers 404
+    // "Unknown agent: rpc". Kept declared with the passthrough
+    // response and no requestBody; deletion is a later decision.
+    {
+      method: "post",
+      path: "/a2a/rpc",
+      summary: "A2A JSON-RPC agent endpoint",
+      handler: wrapA2A,
+      responseSchema: PassthroughResponseSchema,
+    },
     {
       method: "get",
       path: "/api/agents/registry",
       summary: "List registered mesh agents",
       handler: (req, env, url, path) => handlePrivacyChainsRoutes(req, env, url, path),
+      responseSchema: MeshRegistryResponseSchema,
     },
     {
       method: "post",
       path: "/api/chat",
       summary: "Run conversational orchestrator turn",
       handler: wrapAgentChat,
-      requestBody: GenericDomainRequestSchema,
+      // Auth-first (.partial()): the handler 400s a body with no
+      // user-text message and 401s a missing login with its own
+      // messages (mcpChatNlq.ts).
+      requestBody: ChatBodySchema.partial(),
+      responseSchema: ChatResponseSchema,
     },
-    { method: "post", path: "/api/nlq", summary: "Execute natural language screener/query command", handler: wrapCopilot, requestBody: GenericDomainRequestSchema },
-    { method: "get", path: "/api/mcp/servers", summary: "List configured external MCP servers", handler: wrapCopilot },
-    { method: "get", path: "/api/mcp/tools", summary: "List discovered MCP server tools", handler: wrapCopilot },
+    {
+      method: "post",
+      path: "/api/nlq",
+      summary: "Execute natural language screener/query command",
+      handler: wrapCopilot,
+      // Auth-first (.partial()): the handler 400s a missing/blank
+      // query and 401s a missing login with its own messages
+      // (mcpChatNlq.ts).
+      requestBody: NlqBodySchema.partial(),
+      responseSchema: NlqResponseSchema,
+    },
+    // Dead declarations (slice-2 precedent): no handler branch
+    // serves either path anywhere in src/ (the chat/NLQ handler
+    // returns null for them). Kept declared with the passthrough
+    // response and no requestBody; deletion is a later decision.
+    {
+      method: "get",
+      path: "/api/mcp/servers",
+      summary: "List configured external MCP servers",
+      handler: wrapCopilot,
+      responseSchema: PassthroughResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/mcp/tools",
+      summary: "List discovered MCP server tools",
+      handler: wrapCopilot,
+      responseSchema: PassthroughResponseSchema,
+    },
     {
       method: "post",
       path: "/api/search/agent",
       summary: "Search agent index",
       handler: (req, env, url, path) => handleSearchCopilotWorkerRoutes(req, env, url, path),
-      requestBody: GenericDomainRequestSchema,
+      // Auth-first (.partial()): the handler 400s a missing/blank
+      // query and 401s a missing login with its own messages
+      // (searchHub.ts).
+      requestBody: SearchAgentBodySchema.partial(),
+      responseSchema: AiSearchQueryResponseSchema,
     },
     {
       method: "post",
       path: "/api/search/knowledge",
       summary: "Search knowledge base",
       handler: (req, env, url, path) => handleSearchCopilotWorkerRoutes(req, env, url, path),
-      requestBody: GenericDomainRequestSchema,
+      // Auth-first (.partial()): the handler 400s a missing/blank
+      // query and 401s a missing login with its own messages
+      // (searchHub.ts).
+      requestBody: KnowledgeSearchBodySchema.partial(),
+      responseSchema: KnowledgeSearchResponseSchema,
     },
     {
       method: "post",
       path: "/api/search/ai-agent",
       summary: "Run AI agent search turn",
       handler: (req, env, url, path) => handleSearchCopilotWorkerRoutes(req, env, url, path),
-      requestBody: GenericDomainRequestSchema,
+      // Auth-first (.partial()): the handler 400s a missing/blank
+      // query and 401s a missing login with its own messages
+      // (searchHub.ts).
+      requestBody: AiSearchAgentBodySchema.partial(),
+      responseSchema: AiSearchAgentResponseSchema,
     },
-    { method: "get", path: "/api/enrichment/status", summary: "Read enrichment pipeline status", handler: wrapEnrichment },
-    { method: "get", path: "/api/enrichment/runs", summary: "List enrichment runs", handler: wrapEnrichment },
-    { method: "get", path: "/api/enrichment/runs/{id}", summary: "Get enrichment run by ID", handler: wrapEnrichment },
-    { method: "post", path: "/api/enrichment/run", summary: "Trigger enrichment run", handler: wrapEnrichment, requestBody: GenericDomainRequestSchema },
-    { method: "post", path: "/api/enrichment/killswitch", summary: "Toggle enrichment killswitch", handler: wrapEnrichment, requestBody: GenericDomainRequestSchema },
-    { method: "get", path: "/api/enrichment/calibration", summary: "Read enrichment calibration snapshot", handler: wrapEnrichment },
+    {
+      method: "get",
+      path: "/api/enrichment/status",
+      summary: "Read enrichment pipeline status",
+      handler: wrapEnrichment,
+      responseSchema: EnrichmentStatusResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/enrichment/runs",
+      summary: "List enrichment runs",
+      handler: wrapEnrichment,
+      requestQuery: EnrichmentRunsQuerySchema,
+      responseSchema: EnrichmentRunsResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/enrichment/runs/{id}",
+      summary: "Get enrichment run by ID",
+      handler: wrapEnrichment,
+      requestParams: EnrichmentRunIdParamsSchema,
+      responseSchema: EnrichmentRunDetailResponseSchema,
+    },
+    {
+      method: "post",
+      path: "/api/enrichment/run",
+      summary: "Trigger enrichment run",
+      handler: wrapEnrichment,
+      // Auth-first (.partial()): the handler 400s a missing jobId
+      // and a missing/empty symbols array with its own messages
+      // (enrichment.ts).
+      requestBody: EnrichmentRunBodySchema.partial(),
+      responseSchema: EnrichmentRunResponseSchema,
+    },
+    {
+      method: "post",
+      path: "/api/enrichment/killswitch",
+      summary: "Toggle enrichment killswitch",
+      handler: wrapEnrichment,
+      // Auth-first (.partial()): the handler 400s a missing body
+      // and a state other than "halted" / "clear" with its own
+      // messages (enrichment.ts).
+      requestBody: EnrichmentKillswitchBodySchema.partial(),
+      responseSchema: EnrichmentKillswitchResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/enrichment/calibration",
+      summary: "Read enrichment calibration snapshot",
+      handler: wrapEnrichment,
+      responseSchema: EnrichmentCalibrationResponseSchema,
+    },
   ];
 
   for (const r of routes) {
-    registerBridgedDomainRoute(app, { ...r, tag: TAG, responseSchema: GenericDomainRecordSchema });
+    registerBridgedDomainRoute(app, { ...r, tag: TAG, responseSchema: r.responseSchema });
   }
 }
 

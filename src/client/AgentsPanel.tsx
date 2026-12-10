@@ -26,6 +26,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import {
   Badge,
   Card,
@@ -66,10 +67,14 @@ export function AgentsPanel() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/agents/registry");
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = (await res.json()) as MeshRegistryView;
+        const { data, response } = await platformApiClient.GET("/api/agents/registry");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!data) throw new Error("The agent registry could not be loaded.");
         if (cancelled) return;
+        // The generated spec type narrows the manifest entry state to
+        // a plain string; the panel renders the registry's own view
+        // type, so the payload is cast at this one seam.
+        const body = data as unknown as MeshRegistryView;
         setView(body);
         setSelectedClass(body.agents[0]?.className ?? null);
       } catch {

@@ -86,7 +86,35 @@
  * + `ProductHub.tsx` /api/products/catalog, and the
  * `PaymentWorkflowAssurance.tsx` status call (the one literal
  * in-spec site in that file).
+ * Slice 4 (agentsChat) removes 5 census sites (5 direct): the three
+ * search tabs (`SearchAgentTab` /api/search/agent, `KnowledgeTab`
+ * /api/search/knowledge, `AiSearchAgentTab` /api/search/ai-agent)
+ * and the two `EnrichmentDashboard` sites (GET /api/enrichment/status,
+ * POST /api/enrichment/killswitch). The `AgentsPanel` registry call is
+ * a literal global-fetch site outside the census, migrated in the
+ * same slice. Ceilings after slice 4: 102 / 80 / 21 / 203 (slice 3's 107 / 80 /
+ * 21 / 208 minus the 5 direct sites this slice migrates; the 91 -> 90
+ * aliased move is slice 3's history, already in its ceilings).
  *
+ * Verified OUT in slice 4 (named here, not migrated): `SearchMasTab`
+ * POST /api/search/mas (the route is not declared in the v2 spec —
+ * the handler serves it but no bridged route file declares it);
+ * `CorpusTab` /api/knowledge/integrity, /api/knowledge/corpus-sync,
+ * /api/knowledge/corpus (knowledge routes, not agentsChat routes);
+ * the /api/nlq callers are already typed (`NlqSearchTab`,
+ * `OptionsResearchPanel` — slice 2); no UI caller exists for POST
+ * /api/chat, GET /api/mcp/servers, GET /api/mcp/tools, GET
+ * /api/enrichment/runs, GET /api/enrichment/runs/{id}, POST
+ * /api/enrichment/run, GET /api/enrichment/calibration, POST
+ * /a2a/rpc, or GET /.well-known/agent.json.
+ *
+ * The 202 question was checked, not assumed: no slice-4 handler
+ * answers a 202 (grep over searchHub.ts, enrichment.ts,
+ * mcpChatNlq.ts finds no 202), so apiFetch's #3309 polling never
+ * engages for any migrated caller and no caller stays on apiFetch
+ * for 202 reasons — unlike slice 2's ResearchRunsPanel runNow,
+ * which stays because POST /api/research/run can answer a 202
+ * async-job receipt. *
  * Verified OUT in slice 2 (named in the PR body, not migrated):
  * `ResearchRunsPanel` `runNow` POST `/api/research/run` (it can
  * answer a 202 async-job receipt under the #3309 contract and only
@@ -144,11 +172,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slice 2 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 107;
+/** Ceilings after slice 4 (#7390). Lower them deliberately per slice. */
+const CEILING_DIRECT = 102;
 const CEILING_ALIASED = 80;
 const CEILING_WRAPPER = 21;
-const CEILING_TOTAL = 208;
+const CEILING_TOTAL = 203;
 
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -404,6 +432,23 @@ describe("typed-client migration #7390 — slice 3 privacy + commercial", () => 
     }
   });
 
+describe("typed-client migration #7390 — slice 4 agentsChat", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 4: fully-migrated direct callers no longer use apiFetch", () => {
+    for (const file of [
+      join("search", "tabs", "SearchAgentTab.tsx"),
+      join("search", "tabs", "KnowledgeTab.tsx"),
+      join("search", "tabs", "AiSearchAgentTab.tsx"),
+      "EnrichmentDashboard.tsx",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
   it("slice 3: Chat in-spec commercial calls go through the typed client (sub-paths + DELETEs stay: not in the v2 spec)", () => {
     const src = read("Chat.tsx");
     for (const call of [
@@ -460,5 +505,60 @@ describe("typed-client migration #7390 — slice 3 privacy + commercial", () => 
     const src = read("PaymentWorkflowAssurance.tsx");
     expect(src).not.toContain("liveCall(`/api/assurance/payment-workflow/status");
     expect(src).toContain("platformApiClient");
+  });
+});
+
+  it("slice 4: search tabs call the typed client for their routes", () => {
+    expect(read(join("search", "tabs", "SearchAgentTab.tsx"))).toContain(
+      'platformApiClient.POST("/api/search/agent"',
+    );
+    expect(read(join("search", "tabs", "KnowledgeTab.tsx"))).toContain(
+      'platformApiClient.POST("/api/search/knowledge"',
+    );
+    expect(read(join("search", "tabs", "AiSearchAgentTab.tsx"))).toContain(
+      'platformApiClient.POST("/api/search/ai-agent"',
+    );
+  });
+
+  it("slice 4: EnrichmentDashboard calls the typed client for status + killswitch", () => {
+    const src = read("EnrichmentDashboard.tsx");
+    expect(src).toContain('platformApiClient.GET("/api/enrichment/status"');
+    expect(src).toContain('platformApiClient.POST("/api/enrichment/killswitch"');
+  });
+
+  it("slice 4: AgentsPanel registry call goes through the typed client (outside the census)", () => {
+    const src = read("AgentsPanel.tsx");
+    expect(src).not.toContain('fetch("/api/agents/registry")');
+    expect(src).toContain('platformApiClient.GET("/api/agents/registry"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 4: no slice-4 caller stays on apiFetch for 202 polling", () => {
+    // No slice-4 handler answers a 202 (grep over searchHub.ts,
+    // enrichment.ts, mcpChatNlq.ts), so apiFetch's #3309 polling
+    // never engages for any migrated caller — unlike slice 2's
+    // ResearchRunsPanel runNow, which stays on apiFetch.
+    for (const file of [
+      join("search", "tabs", "SearchAgentTab.tsx"),
+      join("search", "tabs", "KnowledgeTab.tsx"),
+      join("search", "tabs", "AiSearchAgentTab.tsx"),
+      "EnrichmentDashboard.tsx",
+      "AgentsPanel.tsx",
+    ]) {
+      expect(read(file)).not.toContain("apiFetch(");
+    }
+  });
+
+  it("slice 4: out-of-spec search callers stay on apiFetch (named, not silently left)", () => {
+    // POST /api/search/mas is served by the search handler but not
+    // declared in any v2 route file; the knowledge routes are not
+    // agentsChat routes. Both stay until their routes land in the
+    // spec — later slices.
+    expect(read(join("search", "tabs", "SearchMasTab.tsx"))).toContain(
+      'apiFetch("/api/search/mas"',
+    );
+    expect(read(join("search", "tabs", "CorpusTab.tsx"))).toContain(
+      'apiFetch("/api/knowledge/corpus"',
+    );
   });
 });

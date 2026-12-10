@@ -3416,8 +3416,11 @@ const BASELINE: Array<[string, string, number]> = [
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and
   // neutralizing them would falsify the contract.
-  ["src/api/v2/domainSchemas.ts", "alpaca", 2],
-  ["src/api/v2/domainSchemas.ts", "yahoo", 2],
+  // #7388 slice 4 INTEGRATION: the enrichment provider/mode enums
+  // name the providers the handler itself returns/accepts; each enum
+  // is declared once and reused, so the rows move 2 -> 4.
+  ["src/api/v2/domainSchemas.ts", "alpaca", 4],
+  ["src/api/v2/domainSchemas.ts", "yahoo", 4],
   // #7353 INTEGRATION: the restored Stock Market Screen schedule row
   // re-creates the DO-era definition (Alpaca paper) through the
   // migration path that owns seeded schedules; the snapshot is the

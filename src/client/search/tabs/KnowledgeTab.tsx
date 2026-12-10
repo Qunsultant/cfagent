@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 import { Button, Select, TextInput } from "../../components/ui";
 import { buildJson, downloadTextFile } from "../../runExport";
 import type { SearchTabProps } from "../searchTabTypes";
@@ -58,21 +58,19 @@ export function KnowledgeTab({ pendingQuery, onHealth, onSearch }: SearchTabProp
     setLoading(true);
     setError("");
     try {
-      const res = await apiFetch("/api/search/knowledge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed, category: cat === "all" ? undefined : cat }),
+      const { data, error, response } = await platformApiClient.POST("/api/search/knowledge", {
+        body: { query: trimmed, category: cat === "all" ? undefined : cat },
       });
-      const data = (await res.json()) as any;
-      if (!res.ok) throw new Error(data.error || "Knowledge search failed.");
-      setResults(data.results || []);
+      const body = response.ok ? data : error;
+      if (!response.ok) throw new Error((body as { error?: string } | undefined)?.error || "Knowledge search failed.");
+      setResults(data?.results ?? []);
       setLastResult(data);
       setSearched(true);
       const ms = Date.now() - started;
       setLatencyMs(ms);
       onHealth?.({
-        status: (data.results || []).length > 0 ? "ok" : "empty",
-        hits: (data.results || []).length,
+        status: (data?.results ?? []).length > 0 ? "ok" : "empty",
+        hits: (data?.results ?? []).length,
         latencyMs: ms,
       });
       onSearch?.(trimmed);
