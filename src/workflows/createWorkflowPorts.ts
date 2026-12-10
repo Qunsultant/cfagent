@@ -28,7 +28,7 @@ import {
   prepareScreenDispatch,
   screenDispatchDepsForEnv,
 } from "./screenDispatch";
-import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import type { Env } from "../types";
 import type { WorkflowPort } from "./workflowPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";

@@ -64,8 +64,8 @@ import {
 } from "../trading";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { CircuitBreaker } from "../breakers/breakerPorts";
-import type { FeedJobDefinition } from "./feedJobs";
-import type { FeedStepDeps } from "./feedPipelineJobs";
+import type { FeedJobDefinition } from "@supra/tap";
+import type { FeedStepDeps } from "@supra/tap";
 import type { NasdaqStockListing } from "../services/nasdaqListings";
 import type {
   GoalScreenCommand,
@@ -75,7 +75,7 @@ import type { StockScreenDelivery } from "../workflows/stockScreenRunSpec";
 import type { WorkflowGoalScreenEnvelope } from "../agents/orchestrator/goalScreenDispatch";
 import { screenerDefaultExecutionMode } from "../supra/supraflo/config/screenerExecutionMode";
 import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
-import { FEED_PIPELINE_CATALOG } from "./feedPipelineJobs";
+import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
 import {
   assembleGoalScreenResult,

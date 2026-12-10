@@ -59,9 +59,9 @@ import {
   type EnrichStepDeps,
 } from "../src/services/enrichPipelineJobs";
 import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
-import type { FeedDatasetStoreInput } from "../src/data/feedDatasetPorts";
+import type { FeedDatasetStoreInput } from "@supra/tap";
 import {
   AnalyzeJobRegistry,
   resolveScreenerHandOff,

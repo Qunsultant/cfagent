@@ -143,6 +143,51 @@ const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
   "src/server/routes/handlers/schedules.ts",
 ];
 
+/**
+ * #7412 (+ #7188, feed boundary only) — the SupraTap feed barrel boundary.
+ *
+ * Outside code imports the feed capability only through the @supra/tap
+ * barrel (src/supra/supratap/feed/index.ts). Deep imports into the
+ * capability's internals — by path, including type-only imports (the barrel
+ * re-exports every type, so no deep type import is ever needed) — are a
+ * defect: a move would silently break the importer instead of changing one
+ * registry entry. This is the #7188 enforcement for this boundary only;
+ * platform-wide enforcement stays open on #7188 itself.
+ *
+ * The two server-only entries (@supra/tap/commands, @supra/tap/registry)
+ * are the only sanctioned exceptions: the commands pull the Workers-only
+ * door graph, so they cannot live in the client-safe barrel (see the
+ * barrel header). Deep imports through the alias
+ * (@supra/tap/<directory>/…) are banned the same way — use the barrel or
+ * one of the two server entries, never a directory under the alias.
+ */
+const FEED_BOUNDARY_PATTERNS = [
+  {
+    group: ["**/supra/supratap/feed", "**/supra/supratap/feed/**"],
+    message:
+      "Feed boundary (#7412): import the feed capability only through the @supra/tap barrel; no deep imports into src/supra/supratap/feed/.",
+  },
+  {
+    group: [
+      "@supra/tap/catalog/*",
+      "@supra/tap/pipeline/*",
+      "@supra/tap/config/*",
+      "@supra/tap/ports/*",
+      "@supra/tap/adapters/*",
+      "@supra/tap/commands/*",
+      "@supra/tap/registry/*",
+    ],
+    message:
+      "Feed boundary (#7412): no deep imports through the @supra/tap alias — use the @supra/tap barrel, @supra/tap/commands, or @supra/tap/registry.",
+  },
+];
+const FEED_BOUNDARY_FILES = [
+  "src/**/*.ts",
+  "src/**/*.tsx",
+  "tests/**/*.ts",
+  "tests/**/*.tsx",
+];
+
 export default [
   {
     ignores: [
@@ -201,6 +246,16 @@ export default [
           patterns: [DO_BOUNDARY_AGENT_ROUTES, DO_BOUNDARY_AGENT_CLASSES, DO_BOUNDARY_AGENT_ROUTE_HANDLERS],
         },
       ],
+    },
+  },
+  {
+    // #7412 (+ #7188, feed boundary) — outside files must not deep-import
+    // the feed capability; the capability's own files are exempt (they
+    // import each other relatively behind the barrel).
+    files: FEED_BOUNDARY_FILES,
+    ignores: ["src/supra/supratap/feed/**"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: FEED_BOUNDARY_PATTERNS }],
     },
   },
 ];

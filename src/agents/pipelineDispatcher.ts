@@ -75,7 +75,7 @@ import type { JobDefinition, JobInstanceRecord } from "../data/jobPipelinePorts"
 import type { JobStatusView } from "../services/jobPipelineEngine";
 import type { JobStagesRead } from "../services/jobPipelineEngine";
 import type { JobStageEventRecord } from "../data/jobStageEventPorts";
-import type { FeedJobSurfaceView } from "../services/feedPipelineJobs";
+import type { FeedJobSurfaceView } from "@supra/tap";
 import type { EnrichJobSurfaceView } from "../services/enrichPipelineJobs";
 import type { AnalyzeJobSurfaceView } from "../services/analyzePipelineJobs";
 import type { GenerateJobSurfaceView } from "../services/generatePipelineJobs";
@@ -87,7 +87,7 @@ import type { Env } from "../types";
 import {
   loadFeedJobConfigSnapshotOrDefaults,
   type ResolvedFeedJobConfig,
-} from "../services/feedJobConfig";
+} from "@supra/tap";
 import type {
   PipelineDispatchStart,
   PipelineWorkflowDispatchOutcome,

@@ -33,20 +33,20 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import {
   FEED_PIPELINE_CATALOG,
   buildFeedJobSurfaceView,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { Env } from "../src/types";
 

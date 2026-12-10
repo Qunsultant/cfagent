@@ -37,8 +37,8 @@ import {
   resolveFeedJobTimeouts,
   withFeedDeadline,
   type FeedDeadlineTimers,
-} from "../src/supra/supraflo/config/feedJobTimeouts";
-import { FEED_JOB_CODES } from "../src/services/feedJobs";
+} from "@supra/tap";
+import { FEED_JOB_CODES } from "@supra/tap";
 
 /** The async executor's backstop: ASYNC_JOB_MAX_RUNTIME_MINUTES,
  *  default 90 (src/agents/orchestrator/asyncJobs.ts). Every feed

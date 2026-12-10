@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import type { JobOutcomeInput } from "../src/data/jobOutcomePorts";
@@ -35,18 +35,18 @@ import {
   buildFeedJobRegistry,
   buildFeedStatus,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   buildFeedJobSurfaceView,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   resolveFeedJob,
-} from "../src/services/feedPipelineJobs";
-import { createFeedRunSettledObserver } from "../src/services/feedJobOutcomes";
+} from "@supra/tap";
+import { createFeedRunSettledObserver } from "@supra/tap";
 import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
-} from "../src/supra/supraflo/config/feedJobResidency";
+} from "@supra/tap";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import {

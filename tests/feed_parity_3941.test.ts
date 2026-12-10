@@ -22,8 +22,8 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
-import { createCaptureWiredFeedProvider } from "../src/services/feedProviderWiring";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { createR2CaptureBlobStorage } from "../src/data/r2CaptureBlobAdapter";
 import { feedStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { feedStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
@@ -34,7 +34,7 @@ import {
   D1ProviderCaptureAdapter,
 } from "../src/data/d1ProviderCaptureAdapter";
 import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
-import { createFeedDatasetAdapter } from "../src/data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createBlobStore } from "../src/services/blobStoreR2Adapter";
@@ -43,7 +43,7 @@ import {
   putCaptureBlob,
   type CaptureBlobStorage,
 } from "../src/data/providerCapturePorts";
-import { createFeedStepRegistry, ensureFeedPipelineJobs } from "../src/services/feedPipelineJobs";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

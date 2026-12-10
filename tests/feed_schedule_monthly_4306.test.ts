@@ -33,12 +33,12 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "../src/services/feedJobs";
+import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");

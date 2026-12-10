@@ -23,7 +23,7 @@ import {
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
-import { resolveFeedJobConfig } from "../src/services/feedJobConfig";
+import { resolveFeedJobConfig } from "@supra/tap";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

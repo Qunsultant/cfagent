@@ -18,7 +18,7 @@ import {
   type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import type { Env } from "../src/types";
 
 function hangingDoor(counters: Record<string, number>): FeedPipelineDoorLike {

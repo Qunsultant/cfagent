@@ -68,7 +68,7 @@ import {
 import type { Env } from "../src/types";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import { loadFeedJobConfigSnapshotOrDefaults } from "../src/services/feedJobConfig";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { MockD1Database } from "./mock-d1";
 
 /** The node:sqlite DO-storage double (tests/job_pipeline_3534 idiom). */

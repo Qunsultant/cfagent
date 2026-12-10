@@ -33,13 +33,13 @@
  *   any failure is logged here with the run's ids, never thrown,
  *   and never fails the feed run itself.
  */
-import { FEED_PIPELINE_CATALOG } from "./feedPipelineJobs";
+import { FEED_PIPELINE_CATALOG } from "../catalog/feedPipelineJobs";
 import { FEED_JOB_RUN_FAILED } from "./feedJobs";
-import type { FeedDatasetRunRecord } from "../data/feedDatasetPorts";
-import type { JobOutcomeInput } from "../data/jobOutcomePorts";
-import type { JobRunSettledInfo } from "./jobPipelineEngine";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { FeedDatasetRunRecord } from "../ports/feedDatasetPorts";
+import type { JobOutcomeInput } from "../../../../data/jobOutcomePorts";
+import type { JobRunSettledInfo } from "../../../../services/jobPipelineEngine";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

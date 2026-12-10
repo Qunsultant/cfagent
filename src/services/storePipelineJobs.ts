@@ -38,7 +38,7 @@
  * format keys — as its stage output, never a second canonical
  * write.
  */
-import type { FeedDatasetStore } from "../data/feedDatasetPorts";
+import type { FeedDatasetStore } from "@supra/tap";
 import type { EnrichedDatasetStore } from "../data/enrichedDatasetPorts";
 import type { AnalyzedDatasetStore } from "../data/analyzedDatasetPorts";
 import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";

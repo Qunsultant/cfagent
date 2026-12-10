@@ -33,7 +33,7 @@ import {
   createFeedStepRegistry,
   FEED_PULL_STEP,
   type FeedStepDeps,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   registerEnrichStep,
   ENRICH_APPLY_STEP,

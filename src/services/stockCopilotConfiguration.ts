@@ -13,7 +13,7 @@ import type { IndexListStore } from "../data/indexListPorts";
 import type { IndexId } from "../trading";
 import { resolveStoredIndexList } from "./indexListConsumer";
 import { INDEX_REFRESH_INDICES } from "./indexListJob";
-import { loadFeedJobConfigSnapshotOrDefaults } from "./feedJobConfig";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   SANDBOX_STRATEGY_IDS,
   type SandboxStrategyId,

@@ -22,14 +22,14 @@
  *     FEED_UNIVERSE_MISSING, exactly as before this fix.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
   buildFeedJobRegistry,
   runFeedTechnicalsJob,
   FEED_JOB_CODES,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

@@ -25,9 +25,9 @@ import {
   FEED_PULL_STEP,
   unitPartitionSymbols,
   type FeedStepDeps,
-} from "../src/services/feedPipelineJobs";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+} from "@supra/tap";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { JobStepContext } from "../src/services/jobPipelineSteps";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading";

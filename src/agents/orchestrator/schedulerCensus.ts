@@ -597,7 +597,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A timeout guard on a live fetch: it ends work, it never starts it.",
   },
   {
-    file: "src/supra/supraflo/config/feedJobTimeouts.ts",
+    file: "src/supra/supratap/feed/config/feedJobTimeouts.ts",
     kind: "timer",
     count: 2,
     disposition: "declared-consumer",

@@ -14,10 +14,10 @@
 import {
   createD1FeedDatasetDb,
   D1FeedDatasetStore,
-} from "./d1FeedDatasetAdapter";
+} from "../adapters/d1FeedDatasetAdapter";
 import type { FeedDatasetStore } from "./feedDatasetPorts";
-import { createAnalyticsLakePorts } from "./createAnalyticsLakePorts";
-import { withLakeArchive } from "../aspects/analyticsLakeAspect";
+import { createAnalyticsLakePorts } from "../../../../data/createAnalyticsLakePorts";
+import { withLakeArchive } from "../../../../aspects/analyticsLakeAspect";
 
 /**
  * Build the feed-dataset adapter from Worker env, or null if unbound.

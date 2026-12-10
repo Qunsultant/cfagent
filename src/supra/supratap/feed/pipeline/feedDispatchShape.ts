@@ -10,10 +10,10 @@
  * no behaviour change.
  */
 import { buildFeedJobRegistry } from "./feedJobs";
-import { FEED_PIPELINE_CATALOG, resolveFeedJob } from "./feedPipelineJobs";
-import { envStrings } from "../workflows/envStrings";
-import type { DataProviderId } from "../trading";
-import type { Env } from "../types";
+import { FEED_PIPELINE_CATALOG, resolveFeedJob } from "../catalog/feedPipelineJobs";
+import { envStrings } from "../../../../workflows/envStrings";
+import type { DataProviderId } from "../../../../trading";
+import type { Env } from "../../../../types";
 
 /** Issue #4002: parse a row's stored payload, or null when it is
  *  not valid JSON — an unparseable row can never be re-armed. */

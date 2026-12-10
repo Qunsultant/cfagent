@@ -14,7 +14,7 @@ import {
   D1FeedJobConfigAdapter,
   ensureFeedJobConfigSchema,
   type FeedJobConfigDb,
-} from "./d1FeedJobConfigAdapter";
+} from "../adapters/d1FeedJobConfigAdapter";
 import type { FeedJobConfigStore } from "./feedJobConfigPorts";
 
 /** Build the feed-job config adapter from Worker env, or null if unbound. */

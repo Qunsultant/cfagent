@@ -37,15 +37,15 @@ import {
 import {
   buildFeedJobRegistry,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
-import { createCaptureWiredFeedProvider } from "../src/services/feedProviderWiring";
+} from "@supra/tap";
+import { createCaptureWiredFeedProvider } from "@supra/tap";
 import {
   FEED_PIPELINE_CATALOG,
   FEED_PULL_STEP,
   createFeedStepRegistry,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
 import {
   DATA_PROVIDER_CAPABILITIES,
@@ -228,7 +228,7 @@ describe("#5494 feed provider × dataset matrix", () => {
   });
 
   it("P06 the feed step refuses an unservable pair with the coded message, not a generic one", async () => {
-    const { FeedJobRegistry } = await import("../src/services/feedJobs");
+    const { FeedJobRegistry } = await import("@supra/tap");
     const registry = new FeedJobRegistry();
     registry.register(feedDef({ id: "nasdaq-quotes", sourceId: "nasdaq", dataset: "quotes" }));
     const steps = createFeedStepRegistry({

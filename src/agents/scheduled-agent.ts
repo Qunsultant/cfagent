@@ -301,19 +301,19 @@ import { addressableStages, jobDefinitionSpec } from "../config/jobDefinitionCat
 import { buildJobConfigFromSpec } from "../services/jobDefinitionSpecBuilder";
 import { buildFeedRunInputDefinition } from "../services/runInputCarrier";
 import { bindJobDefinitionParams, bindStageOverrides } from "../services/jobDefinitionParamBinders";
-import { buildFeedJobRegistry } from "../services/feedJobs";
-import { FEED_JOB_CODES } from "../services/feedJobCodes";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { FEED_JOB_CODES } from "@supra/tap";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../supra/supraflo/config/feedJobTimeouts";
-import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
+} from "@supra/tap";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
-} from "../services/feedPipelineJobs";
+} from "@supra/tap";
 // Issue #3536 (Pipeline J3): the enrich jobs' surface on this
 // host — the merged status view's composition pieces (the RPCs
 // below delegate to the same ONE control plane; no second

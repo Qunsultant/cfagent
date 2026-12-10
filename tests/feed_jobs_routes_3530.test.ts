@@ -45,7 +45,7 @@ import {
   type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
   JobPipelineControl,
@@ -58,13 +58,13 @@ import {
   buildFeedJobRegistry,
   FEED_JOB_CODES,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 // The grown door interface (#3536) requires the enrich surface
 // reads; this suite's door implements them over an (empty)
 // enriched store — the enrich routes have their own suite.

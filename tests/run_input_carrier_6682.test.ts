@@ -30,7 +30,7 @@ import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 import { buildStockScreenWorkflowCommand } from "../src/workflows/screenExecutionBroker";
-import { RunFeedJobCommand } from "../src/mcps/openaimp/feedJobCommands";
+import { RunFeedJobCommand } from "@supra/tap/commands";
 
 const FIVE = ["AAPL", "MSFT", "NVDA", "SPY", "QQQ"];
 

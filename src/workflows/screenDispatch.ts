@@ -38,7 +38,7 @@ import {
   createJobPipelineWorkflowDeps,
   createScreenCollationTailDeps,
 } from "./jobPipelineWorkflow";
-import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
+import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { runJobPipelineWorkflowFlow } from "./jobPipelineWorkflowFlow";
 import {
   finalizeScreenerCollation,

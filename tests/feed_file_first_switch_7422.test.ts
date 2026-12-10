@@ -36,19 +36,19 @@ import {
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "../src/services/feedJobs";
+import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   feedFirstPipelineStores,
   FEED_PIPELINE_CATALOG,
-} from "../src/services/feedPipelineJobs";
-import { FEED_JOB_CONFIG_KEYS } from "../src/data/feedJobConfigPorts";
+} from "@supra/tap";
+import { FEED_JOB_CONFIG_KEYS } from "@supra/tap";
 import {
   FEED_JOB_USE_STORED_DEFINITIONS_KNOB,
   resolveFeedJobConfig,
-} from "../src/services/feedJobConfig";
+} from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,

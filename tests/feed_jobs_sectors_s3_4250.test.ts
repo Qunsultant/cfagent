@@ -28,7 +28,7 @@
  *   message and never fetches.
  */
 import { describe, it, expect } from "vitest";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { IndexListStore } from "../src/data/indexListPorts";
 import {
@@ -38,10 +38,10 @@ import {
   YAHOO_SECTOR_COMMUNICATION_SERVICES_QUOTES_JOB_ID,
   YAHOO_SECTOR_UTILITIES_QUOTES_JOB_ID,
   YAHOO_SECTOR_REAL_ESTATE_QUOTES_JOB_ID,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { resolveFeedJob } from "../src/services/feedPipelineJobs";
+import { resolveFeedJob } from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

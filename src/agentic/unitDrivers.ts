@@ -81,7 +81,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "feed-dataprovider",
     kind: "pipeline-job",
-    entryPoint: "src/services/feedJobs.ts#runFeedJob",
+    entryPoint: "src/supra/supratap/feed/pipeline/feedJobs.ts#runFeedJob",
   },
   {
     capabilityId: "feed-screener-pipeline",
@@ -178,7 +178,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "store-feed-dataset",
     kind: "store-handler",
     entryPoint:
-      "src/data/createFeedDatasetPorts.ts#createFeedDatasetAdapter",
+      "src/supra/supratap/feed/ports/createFeedDatasetPorts.ts#createFeedDatasetAdapter",
   },
   {
     capabilityId: "store-enriched-dataset",
@@ -231,7 +231,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "serve-feed-dataset",
     kind: "store-handler",
     entryPoint:
-      "src/data/feedDatasetPorts.ts#resolveFeedQuotesFromArtifact",
+      "src/supra/supratap/feed/ports/feedDatasetPorts.ts#resolveFeedQuotesFromArtifact",
   },
   // ---- Deliver ----
   {

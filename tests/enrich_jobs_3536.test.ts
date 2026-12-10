@@ -21,12 +21,12 @@ import {
   validateEnrichElements,
   type EnrichJobDefinition,
 } from "../src/services/enrichJobs";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStoreInput,
-} from "../src/data/feedDatasetPorts";
+} from "@supra/tap";
 import type { DataProviderId, IndexId, QuoteResult } from "../src/trading";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");

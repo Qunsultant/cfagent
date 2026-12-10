@@ -107,12 +107,12 @@ import type {
   ProviderConfigStore,
   ProviderConfigWrite,
 } from "../../data/providerConfigPorts";
-import { FEED_JOB_CODES } from "../../services/feedJobCodes";
+import { FEED_JOB_CODES } from "@supra/tap";
 import {
   FeedJobTimeoutError,
   FEED_JOB_TIMEOUTS,
   withFeedDeadline,
-} from "../../supra/supraflo/config/feedJobTimeouts";
+} from "@supra/tap";
 
 export type ProviderLifecycleAction =
   | "register"

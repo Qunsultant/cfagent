@@ -21,7 +21,7 @@ import {
   type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -30,14 +30,14 @@ import {
   buildFeedJobRegistry,
   YAHOO_NASDAQ100_QUOTES_JOB_ID,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 // #3536: FeedPipelineDoorLike grew the enrich surface reads;
 // this suite's door implements them over an (empty) enriched
 // store — the enrich routes have their own suite.

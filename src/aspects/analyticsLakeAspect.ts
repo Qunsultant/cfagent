@@ -18,7 +18,7 @@ import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
   FeedDatasetStoreInput,
-} from "../data/feedDatasetPorts";
+} from "@supra/tap";
 import type { AnalyticsLakePort, LakeEvent } from "../data/analyticsLakePorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

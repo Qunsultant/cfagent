@@ -33,9 +33,9 @@ import { MockD1Database } from "./mock-d1";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
-} from "../src/data/feedDatasetPorts";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
-import { createD1FeedDatasetDb, D1FeedDatasetStore } from "../src/data/d1FeedDatasetAdapter";
+} from "@supra/tap";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
+import { createD1FeedDatasetDb, D1FeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import type { IndexListStore } from "../src/data/indexListPorts";
 import {
@@ -46,7 +46,7 @@ import {
   runFeedJob,
   FeedJobError,
   FEED_JOB_CODES,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

@@ -17,8 +17,8 @@
  * (`resolveFeedJobConfigFromStore` with null), the snapshot is env + file
  * defaults — today's behavior.
  */
-import { createFeedJobConfigAdapter } from "../data/createFeedJobConfigPorts";
-import type { Env } from "../types";
+import { createFeedJobConfigAdapter } from "../ports/createFeedJobConfigPorts";
+import type { Env } from "../../../../types";
 import {
   FEED_JOB_CONFIG_KEYS,
   feedJobCadenceKey,
@@ -32,34 +32,34 @@ import {
   type FeedJobConfigStore,
   type IndexSourceFamily,
   type WikipediaLayoutValue,
-} from "../data/feedJobConfigPorts";
+} from "../ports/feedJobConfigPorts";
 import {
   DEFAULT_MAX_AGE_DAYS,
   HOLDINGS_ETF_BY_INDEX,
   INDEX_MIN_MEMBERS,
   WIKIPEDIA_LAYOUTS,
   type WikipediaLayout,
-} from "../trading";
+} from "../../../../trading";
 import {
   FEED_JOB_DEFAULTS,
   feedJobKnobKey,
   resolveFeedJobCadenceMinutes,
   feedJobOptionsChainsShardsValue,
   resolveFeedJobStaleMinutes,
-} from "./feedJobs";
+} from "../pipeline/feedJobs";
 import {
   FEED_JOB_TIMEOUT_KNOBS,
   FEED_JOB_TIMEOUTS,
   resolveFeedJobTimeouts,
   type FeedJobTimeouts,
-} from "../supra/supraflo/config/feedJobTimeouts";
+} from "./feedJobTimeouts";
 import {
   ETF_EXCLUDE_SYMBOLS,
   INDEX_REFRESH_INDICES,
   ISHARES_HOLDINGS_PRODUCTS,
   ISHARES_HOLDINGS_URL_TEMPLATE,
   WIKIPEDIA_INDEX_USER_AGENT,
-} from "./indexListJob";
+} from "../../../../services/indexListJob";
 
 export type FeedJobConfigSource = "env" | "d1" | "file";
 

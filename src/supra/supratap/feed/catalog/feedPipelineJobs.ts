@@ -26,20 +26,20 @@
  * nasdaq100 — the stored index list IS the platform's persisted
  * Nasdaq-100 universe copy, the copy every quotes job reads.
  */
-import type { DataProvider, DataProviderId, IndexId } from "../trading";
+import type { DataProvider, DataProviderId, IndexId } from "../../../../trading";
 import type {
   BrokerOptionChain,
   BrokerOptionExpireDate,
   Env,
-} from "../types";
-import type { IndexListStore } from "../data/indexListPorts";
+} from "../../../../types";
+import type { IndexListStore } from "../../../../data/indexListPorts";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
   FeedOptionsChainRow,
-} from "../data/feedDatasetPorts";
-import type { FeedProviderWiringDeps } from "./feedProviderWiring";
-import { resolveProviderDataset } from "../config/vocabulary";
+} from "../ports/feedDatasetPorts";
+import type { FeedProviderWiringDeps } from "../pipeline/feedProviderWiring";
+import { resolveProviderDataset } from "../../../../config/vocabulary";
 import {
   buildFeedJobRegistry,
   buildFeedStatus,
@@ -55,34 +55,34 @@ import {
   type FeedJobRegistry,
   type FeedRunResult,
   type FeedStatusView,
-} from "./feedJobs";
+} from "../pipeline/feedJobs";
 import {
   INDEX_REFRESH_INDICES,
   executeIndexListRefreshJob,
   type IndexListJobResult,
-} from "./indexListJob";
-import type { ResolvedFeedJobConfig } from "./feedJobConfig";
+} from "../../../../services/indexListJob";
+import type { ResolvedFeedJobConfig } from "../config/feedJobConfig";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
   type FeedJobTimeouts,
-} from "../supra/supraflo/config/feedJobTimeouts";
-import type { IndexListFetchService } from "./indexListProducer";
-import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
+} from "../config/feedJobTimeouts";
+import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { JobPipelineStores } from "../../../../data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores } from "../../../../data/inMemoryJobPipelineAdapter";
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "./jobPipelineEngine";
-import { withSchedulePreserved } from "./jobPipelineEngine";
-import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
+} from "../../../../services/jobPipelineEngine";
+import { withSchedulePreserved } from "../../../../services/jobPipelineEngine";
+import { JobPipelineError } from "../../../supraflo/config/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
   refuseGoalScreenParam,
   type JobStepContext,
-} from "./jobPipelineSteps";
+} from "../../../../services/jobPipelineSteps";
 
 /** The step names a feed job's configuration references. */
 export const FEED_PULL_STEP = "feed.pull";
@@ -110,7 +110,7 @@ export function optionsChainsShardKeys(count: number): string[] {
 /**
  * @deprecated #6799 — the standalone Nasdaq-100 universe job is
  * subsumed by the wikipedia group job (`wikipedia-universe`).
- * Superseded by src/services/feedPipelineJobs.ts
+ * Superseded by src/supra/supratap/feed/catalog/feedPipelineJobs.ts
  * (`buildUniverseJobDefinition`: `wikipedia-universe` /
  * `holdings-universe` / `listings-universe`). The
  * constant stays exported for the deprecated builder below and
@@ -561,7 +561,7 @@ export function buildUniverseJobDefinition(
 /**
  * @deprecated #6799 — the standalone Nasdaq-100 universe job is
  * subsumed by the wikipedia group job (`wikipedia-universe`, §5).
- * Superseded by src/services/feedPipelineJobs.ts
+ * Superseded by src/supra/supratap/feed/catalog/feedPipelineJobs.ts
  * (`buildUniverseJobDefinition`: `wikipedia-universe` /
  * `holdings-universe` / `listings-universe`).
  * Kept as a thin wrapper so the retired definition's shape stays

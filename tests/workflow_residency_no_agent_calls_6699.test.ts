@@ -127,8 +127,8 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
 
   it("feed run-settled observer wiring module", () => {
     expectNoStubWiring(
-      "src/services/feedRunSettledObserverWiring.ts",
-      readSrc("src/services/feedRunSettledObserverWiring.ts"),
+      "src/supra/supratap/feed/pipeline/feedRunSettledObserverWiring.ts",
+      readSrc("src/supra/supratap/feed/pipeline/feedRunSettledObserverWiring.ts"),
     );
   });
 

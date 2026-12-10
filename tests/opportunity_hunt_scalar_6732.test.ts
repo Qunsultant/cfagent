@@ -12,14 +12,22 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("../src/data/createFeedDatasetPorts", () => ({
+// #7412 — one sync mock of the @supra/tap barrel. Two mocks on main
+// (one per feed module) collapsed onto the barrel by the rewrite, so the
+// second replaced the first and the barrel mock lacked
+// FEED_PIPELINE_CATALOG (read at module scope by analyzePipelineJobs)
+// and createFeedDatasetAdapter. An async importOriginal mock does NOT
+// work here: the barrel's graph pulls the source under test in while
+// the factory awaits, so the source binds the real functions and the
+// test's mocks never apply (proven by scratch). FEED_PIPELINE_CATALOG
+// is [] because these tests stub the feed layer and never exercise the
+// quotes path; analyzePipelineJobs only filters it at module scope.
+vi.mock("@supra/tap", () => ({
   createFeedDatasetAdapter: vi.fn(),
-}));
-
-vi.mock("../src/services/feedJobs", () => ({
   buildFeedJobRegistry: vi.fn(),
   readPersistedTechnicalsBars: vi.fn(),
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-nasdaq100-technicals",
+  FEED_PIPELINE_CATALOG: [],
 }));
 
 vi.mock("../src/server/resolveApiCaller", () => ({

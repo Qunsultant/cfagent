@@ -27,12 +27,12 @@ import {
   OPPORTUNITY_HUNT_CHART_BARS,
   type OpportunityHuntPriceLevels,
 } from "../config/opportunityHuntLevels";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-} from "./feedJobs";
+} from "@supra/tap";
 import type {
   JobRunRecord,
   JobRunTrigger,

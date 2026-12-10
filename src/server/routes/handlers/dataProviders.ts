@@ -105,8 +105,8 @@ import type { ProviderCaptureStore } from "../../../data/providerCapturePorts";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
-} from "../../../data/feedDatasetPorts";
-import { createFeedDatasetAdapter } from "../../../data/createFeedDatasetPorts";
+} from "@supra/tap";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import {
   buildFeedJobRegistry,
   buildFeedStatus,
@@ -114,33 +114,33 @@ import {
   FEED_JOB_CODES,
   type FeedJobRegistry,
   type FeedRunResult,
-} from "../../../services/feedJobs";
+} from "@supra/tap";
 import {
   FEED_JOB_TIMEOUT_KNOBS,
   FEED_JOB_TIMEOUTS,
   FeedJobTimeoutError,
   resolveFeedJobTimeoutMs,
   withFeedDeadline,
-} from "../../../supra/supraflo/config/feedJobTimeouts";
+} from "@supra/tap";
 import {
   FEED_PIPELINE_CATALOG,
   buildFeedJobSurfaceView,
   type FeedJobSurfaceView,
-} from "../../../services/feedPipelineJobs";
+} from "@supra/tap";
 import {
   loadFeedJobConfigSnapshot,
   loadFeedJobConfigSnapshotOrDefaults,
   type ResolvedFeedJobConfig,
-} from "../../../services/feedJobConfig";
+} from "@supra/tap";
 import {
   createFeedJobConfigAdapter,
   ensureFeedJobConfigSchema,
-} from "../../../data/createFeedJobConfigPorts";
+} from "@supra/tap";
 import {
   assertFeedJobConfigKey,
   parseFeedJobConfigRow,
   type FeedJobConfigRow,
-} from "../../../data/feedJobConfigPorts";
+} from "@supra/tap";
 import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
 import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";

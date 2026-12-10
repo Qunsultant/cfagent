@@ -43,7 +43,7 @@ import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
 import {
   buildFeedJobRegistry,
   runFeedJob,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   ANALYZE_JOB_CODES,
   buildAnalyzeJobRegistry,
@@ -54,11 +54,11 @@ import {
   buildEnrichJobRegistry,
   runEnrichJob,
 } from "../src/services/enrichJobs";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
-import type { FeedDatasetStoreInput } from "../src/data/feedDatasetPorts";
+import type { FeedDatasetStoreInput } from "@supra/tap";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading";
 import type { DataProviderId, IndexId } from "../src/trading";
 

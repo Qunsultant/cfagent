@@ -26,19 +26,19 @@ import {
   type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
 import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/services/enrichPipelineJobs";

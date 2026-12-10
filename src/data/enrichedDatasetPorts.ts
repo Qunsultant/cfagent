@@ -45,7 +45,7 @@ import type {
   FeedDatasetRunTrigger,
   FeedDatasetRunKind,
   FeedDatasetUniverse,
-} from "./feedDatasetPorts";
+} from "@supra/tap";
 
 export type EnrichedDatasetRunStatus = FeedDatasetRunStatus;
 export type EnrichedDatasetRunTrigger = FeedDatasetRunTrigger;

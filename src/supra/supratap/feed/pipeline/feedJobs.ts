@@ -33,8 +33,8 @@
  * path), so a fetch failure is a recorded failed result. Only
  * contract violations throw (unknown job id — a caller bug).
  */
-import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../config/tenantDefaults";
-import { resolveProviderDataset } from "../config/vocabulary";
+import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../../config/tenantDefaults";
+import { resolveProviderDataset } from "../../../../config/vocabulary";
 import {
   HISTORY_BAR_LIMIT,
   classifyNewsSentiment,
@@ -49,8 +49,8 @@ import {
   type NewsFlowItem,
   type QuoteResult,
   type YahooDailyBar,
-} from "../trading";
-import { SECTOR_IDS } from "../data/sectorIds";
+} from "../../../../trading";
+import { SECTOR_IDS } from "../../../../data/sectorIds";
 import {
   feedDatasetRowCount,
   resolveFeedQuotesFromArtifact,
@@ -64,37 +64,37 @@ import {
   type FeedQuotesResolution,
   type FeedSentimentRow,
   type PersistedSentiment,
-} from "../data/feedDatasetPorts";
-import type { IndexListStore } from "../data/indexListPorts";
+} from "../ports/feedDatasetPorts";
+import type { IndexListStore } from "../../../../data/indexListPorts";
 import type {
   JobRunKind,
   JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+} from "../../../../data/jobRunRecordPorts";
 import {
   normalizeJobRunKind,
   normalizeJobRunTrigger,
-} from "../data/jobRunRecordPorts";
-import { executeIndexListRefreshJob } from "./indexListJob";
+} from "../../../../data/jobRunRecordPorts";
+import { executeIndexListRefreshJob } from "../../../../services/indexListJob";
 import {
   artifactToMembership,
   defaultMaxAgeDaysFor,
   requireFreshStored,
-} from "./indexListConsumer";
+} from "../../../../services/indexListConsumer";
 import {
   resolveFeedJobTimeouts,
   FeedJobTimeoutError,
   withFeedDeadline,
   type FeedJobTimeouts,
-} from "../supra/supraflo/config/feedJobTimeouts";
+} from "../config/feedJobTimeouts";
 // Issue #4068: the coded errors live in the leaf ./feedJobCodes (re-exported
 // here, so every existing importer keeps its path) — jobPipelineEngine
 // imports the leaf directly so the engine never pulls in this module.
-import { FEED_JOB_CODES, type FeedJobCode } from "./feedJobCodes";
+import { FEED_JOB_CODES, type FeedJobCode } from "../catalog/feedJobCodes";
 export { FEED_JOB_CODES, type FeedJobCode };
-import type { IndexListFetchService } from "./indexListProducer";
-import type { BrokerOptionChain, Env } from "../types";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { BrokerOptionChain, Env } from "../../../../types";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

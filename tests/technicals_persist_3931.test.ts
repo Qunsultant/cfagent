@@ -35,7 +35,7 @@
  *   persisted alike) and carried into the screener rows.
  */
 import { describe, expect, it } from "vitest";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import {
@@ -46,7 +46,7 @@ import {
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
   type FeedJobDefinition,
-} from "../src/services/feedJobs";
+} from "@supra/tap";
 import {
   buildEnrichJobRegistry,
   ENRICH_HISTORY_ELEMENTS,
@@ -59,7 +59,7 @@ import {
   ensureFeedPipelineJobs,
   FEED_PULL_STEP,
   resolveFeedJob,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
 import {
   buildAllChainPipelineJobDefinitions,
@@ -88,7 +88,7 @@ import {
 } from "../src/trading";
 import type {
   FeedDatasetStoreInput,
-} from "../src/data/feedDatasetPorts";
+} from "@supra/tap";
 import type {
   DataProvider,
   DataResult,

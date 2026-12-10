@@ -63,7 +63,7 @@ import {
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { MockSqlStorage } from "./mock-sql";
 
 const SESSION_KEY = "feed-dispatch-stillborn-6715";

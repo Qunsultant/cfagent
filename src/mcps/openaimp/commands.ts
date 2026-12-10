@@ -191,7 +191,7 @@ import {
   ManageFeedJobCommand,
   GetFeedJobScheduleCommand,
   SetFeedJobScheduleCommand,
-} from "./feedJobCommands";
+} from "@supra/tap/commands";
 import {
   RunEnrichJobCommand,
   GetEnrichJobStatusCommand,

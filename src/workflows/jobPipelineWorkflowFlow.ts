@@ -29,7 +29,7 @@ import {
   type WorkflowEventWaitStep,
 } from "./workflowEventWait";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { ensureFeedPipelineJobs } from "../services/feedPipelineJobs";
+import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../services/generatePipelineJobs";

@@ -48,7 +48,7 @@
     },
     {
       "adapter": "D1FeedDatasetEnsure",
-      "file": "data/d1FeedDatasetAdapter.ts",
+      "file": "supra/supratap/feed/adapters/d1FeedDatasetAdapter.ts",
       "trigger": "ensureTable() [private]",
       "queries": [
         "CREATE TABLE IF NOT EXISTS mas_feed_datasets (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, source_id TEXT NOT NULL, dataset TEXT NOT NULL, job_id TEXT NOT NULL, run_id TEXT NOT NULL, status TEXT NOT NULL, as_of TEXT NOT NULL, rows_persisted INTEGER NOT NULL, artifact_json TEXT NOT NULL)"

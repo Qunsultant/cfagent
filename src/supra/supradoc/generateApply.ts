@@ -118,7 +118,7 @@ import type {
   GeneratedFormatRecord,
   GeneratedReportRecord,
 } from "../../data/generatedDatasetPorts";
-import { unitPartitionSymbols } from "../../services/feedPipelineJobs";
+import { unitPartitionSymbols } from "@supra/tap";
 import {
   JobStepRegistry,
   refuseGoalScreenParam,

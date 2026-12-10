@@ -26,7 +26,7 @@ import {
   type DiscreteJobResidency,
 } from "../src/services/discreteJobResidency";
 import { resolvePipelineJobResidency } from "../src/services/pipelineJobResidency";
-import { resolveFeedJobResidency } from "../src/supra/supraflo/config/feedJobResidency";
+import { resolveFeedJobResidency } from "@supra/tap";
 
 describe("discrete-job residency selector (#6798)", () => {
   it("exposes the DISCRETE_JOB_RESIDENCY env name", () => {

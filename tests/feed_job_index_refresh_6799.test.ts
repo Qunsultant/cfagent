@@ -39,11 +39,11 @@ import { resolveStoredIndexList } from "../src/services/indexListConsumer";
 import {
   InMemoryFeedJobConfigStore,
   parseFeedJobConfigRow,
-} from "../src/data/feedJobConfigPorts";
+} from "@supra/tap";
 import {
   resolveFeedJobConfig,
   resolveFeedJobConfigFromStore,
-} from "../src/services/feedJobConfig";
+} from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,
   buildNasdaqUniverseJobDefinition,
@@ -51,15 +51,15 @@ import {
   FEED_PIPELINE_CATALOG,
   NASDAQ100_UNIVERSE_JOB_ID,
   resolveFeedJob,
-} from "../src/services/feedPipelineJobs";
+} from "@supra/tap";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
-import { createFeedStepRegistry } from "../src/services/feedPipelineJobs";
-import { buildFeedJobRegistry } from "../src/services/feedJobs";
+import { createFeedStepRegistry } from "@supra/tap";
+import { buildFeedJobRegistry } from "@supra/tap";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesContext,

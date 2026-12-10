@@ -171,7 +171,7 @@
  * tenth `resolveEffective*` managed-leg resolver in that module,
  * mirroring `resolveEffectiveScheduleFiringEnabled`. The move is
  * `resolveFeedDispatchJobId`, from `src/agents/orchestrator/asyncJobs.ts`
- * to `src/services/feedDispatchShape.ts` (standalone, CANONICAL) —
+ * to `src/supra/supratap/feed/pipeline/feedDispatchShape.ts` (standalone, CANONICAL) —
  * the same question, moved home verbatim so the mesh doors can reuse
  * the sweep's matcher without an orchestrator import cycle; the old
  * row dies with the move, so the name exists nowhere else in the
@@ -676,7 +676,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/d1SessionAdapter.ts", "resolveLoginByUserId", "class-method", 1, "CANONICAL"],
   ["src/data/doSqliteJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
-  ["src/data/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
   ["src/data/feedSnapshotPorts.ts", "resolveFeedSnapshotForSymbol", "standalone", 1, "CANONICAL"],
   ["src/data/inMemoryJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
   ["src/data/inMemoryRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
@@ -850,20 +850,20 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/enrichPipelineJobs.ts", "resolveEnrichHandOffInput", "standalone", 1, "CANONICAL"],
   ["src/services/enrichPipelineJobs.ts", "resolveEnrichJob", "standalone", 1, "CANONICAL"],
   ["src/services/etradeExecutionGate.ts", "resolveEtradeAuthorizerDid", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/stepExecutionPolicy.ts", "resolveStepExecutionConfig", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobs.ts", "resolveFeedJobStaleMinutes", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/services/feedJobs.ts", "resolveRunUniverse", "standalone", 1, "CANONICAL"],
-  ["src/services/feedJobs.ts", "resolveUniverseListWithHydration", "standalone", 1, "CANONICAL"],
-  ["src/services/feedDispatchShape.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
-  ["src/services/feedPipelineJobs.ts", "resolveFeedJob", "standalone", 1, "CANONICAL"],
-  ["src/services/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
-  ["src/services/feedPipelineJobs.ts", "resolveUniverseIndices", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobStaleMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveRunUniverse", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveUniverseListWithHydration", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedDispatchShape.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveFeedJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndices", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/generateJobs.ts", "resolveOwnerLoginKnob", "standalone", 1, "CANONICAL"],
@@ -1057,8 +1057,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // CANONICAL: each answers a NEW question no existing resolver answers
   // (the feed residency switch, the feed workflow outcome poll bound,
   // and the workflow payload's declared operation).
-  ["src/supra/supraflo/config/feedJobResidency.ts", "resolveFeedJobResidency", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/feedJobResidency.ts", "resolveFeedWorkflowPollMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobResidency.ts", "resolveFeedJobResidency", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobResidency.ts", "resolveFeedWorkflowPollMs", "standalone", 1, "CANONICAL"],
   ["src/workflows/jobPipelineWorkflowFlow.ts", "resolveWorkflowOperation", "standalone", 1, "CANONICAL"],
   // Issue #6796 — the non-feed pipeline-residency activation's resolvers.
   // CANONICAL: the standalone answers a NEW question no existing

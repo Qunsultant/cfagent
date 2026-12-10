@@ -61,7 +61,7 @@ import {
 } from "./dataProviders/lifecycle";
 import type { ProviderConfigStore } from "../data/providerConfigPorts";
 import type { ProviderCaptureStore } from "../data/providerCapturePorts";
-import type { FeedSentimentRow } from "../data/feedDatasetPorts";
+import type { FeedSentimentRow } from "@supra/tap";
 import type { DataProviderPorts } from "../data/buildDataProviderPorts";
 import {
   createNasdaqDataProvider,

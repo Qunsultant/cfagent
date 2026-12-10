@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+// #7412 moved the feed config files out of SupraFlo's config directory
+// into the feed capability home (src/supra/supratap/feed/config/); they are
+// no longer SupraFlo config and are pinned by tests/feed_registry_move_7412.test.ts.
 const SUPRAFLO_CONFIG_FILES = [
   "pipelinePolicy.ts",
   "jobPipelineConfig.ts",
-  "feedJobTimeouts.ts",
-  "feedJobResidency.ts",
   "screenerExecutionMode.ts",
 ];
 

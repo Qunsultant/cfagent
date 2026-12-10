@@ -29,7 +29,7 @@ import {
 import { getServiceUserLogin } from "../security/serviceIdentity";
 import { DatabaseORM } from "../orm";
 import { ETradeService } from "../services/etrade";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import {
   buildFeedJobRegistry,
@@ -38,8 +38,8 @@ import {
   type PersistedSentimentRead,
   YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
   YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-} from "../services/feedJobs";
-import type { FeedSentimentRow } from "../data/feedDatasetPorts";
+} from "@supra/tap";
+import type { FeedSentimentRow } from "@supra/tap";
 import { createScreenRunLockPort } from "../data/createScreenRunLockPorts";
 import type { ScreenRunLockPort } from "../data/screenRunLockPorts";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";

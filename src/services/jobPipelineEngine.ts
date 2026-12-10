@@ -88,7 +88,7 @@ import type {
   JobRunState,
   JobScheduleConfig,
 } from "../data/jobPipelinePorts";
-import type { ResolvedFeedJobConfig } from "./feedJobConfig";
+import type { ResolvedFeedJobConfig } from "@supra/tap";
 import type {
   JobRunKind,
   JobRunRecord,
@@ -140,9 +140,9 @@ import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../supra/supraflo/config/feedJobTimeouts";
+} from "@supra/tap";
 import { resolveStageTimeoutMsForNode } from "./stageTimeouts";
-import { FEED_JOB_CODES } from "./feedJobCodes";
+import { FEED_JOB_CODES } from "@supra/tap";
 
 /**
  * The step name of the feed pull, as registered by

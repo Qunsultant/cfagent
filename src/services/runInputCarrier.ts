@@ -17,7 +17,7 @@
  * never re-points a job at another provider.
  */
 import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
-import { FEED_PIPELINE_CATALOG } from "./feedPipelineJobs";
+import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import { bindJobDefinitionParams, type JobDefinitionParams } from "./jobDefinitionParamBinders";
 import { buildJobConfigFromSpec, type RawJobConfig } from "./jobDefinitionSpecBuilder";
 

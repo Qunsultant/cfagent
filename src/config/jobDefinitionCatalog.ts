@@ -229,7 +229,7 @@ export const JOB_DEFINITION_SPECS: Readonly<Record<string, JobDefinitionSpec>> =
     // record, and repeating it as a family default would be a second
     // statement of what the registry already says.
     axes: { dataset: "quotes", universe: "nasdaq100" },
-    // The step name is FEED_PULL_STEP (src/services/feedPipelineJobs.ts).
+    // The step name is FEED_PULL_STEP (src/supra/supratap/feed/catalog/feedPipelineJobs.ts).
     // Spelled here to keep config free of the services graph; the #5493 pin
     // asserts the two declarations are the same string, so drift fails
     // loudly rather than silently running a non-feed stage.

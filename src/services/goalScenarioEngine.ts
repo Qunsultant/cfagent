@@ -539,7 +539,16 @@ export interface DiscoveryThresholds {
 export const DEFAULT_DISCOVERY_THRESHOLDS: DiscoveryThresholds = {
   concentrationBreachPct: 0.25,
   unhedgedDeltaPct: 0.2,
-  expiringLegDte: RESEARCH_CONFIG_DEFAULTS.assignmentRiskDte,
+  // #7412 — lazy: RESEARCH_CONFIG_DEFAULTS lives in researchConfig, which
+  // cycles back through this module (feed barrel → feedJobCommands → meshDoors
+  // → enrichPipelineJobs → … → screeningDelivery → recommendationBundle →
+  // goalScenarioEngine). Reading it at module scope throws whenever this
+  // module evaluates before researchConfig's body has run; deferring to first
+  // read keeps the thresholds identical (readers spread or read properties,
+  // both of which invoke the getter).
+  get expiringLegDte() {
+    return RESEARCH_CONFIG_DEFAULTS.assignmentRiskDte;
+  },
   losingPositionPct: -0.15,
   ivHarvestRank: 70,
   eventWindowDays: 14,

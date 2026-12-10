@@ -4,14 +4,14 @@
  * newest-first per (source, dataset), keep-per-dataset prune on
  * store, latestUsable skipping failed/empty runs.
  */
-import type { DataProviderId } from "../trading";
+import type { DataProviderId } from "../../../../trading";
 import type {
   FeedDatasetArtifact,
   FeedDatasetStore,
   FeedDatasetStoreInput,
   FeedDatasetStoreOptions,
-} from "./feedDatasetPorts";
-import { feedDatasetRowCount } from "./feedDatasetPorts";
+} from "../ports/feedDatasetPorts";
+import { feedDatasetRowCount } from "../ports/feedDatasetPorts";
 
 interface FeedDatasetRow {
   artifact: FeedDatasetArtifact;

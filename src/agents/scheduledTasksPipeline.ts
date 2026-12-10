@@ -62,7 +62,7 @@ import {
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRunRecordPorts";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";
-import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
+import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
@@ -109,13 +109,13 @@ import { createJobPipelineControl } from "../services/jobPipelineControlFactory"
 import {
   buildFeedJobRegistry,
   FEED_JOB_DEFAULTS,
-} from "../services/feedJobs";
-import { FEED_JOB_CODES } from "../services/feedJobCodes";
+} from "@supra/tap";
+import { FEED_JOB_CODES } from "@supra/tap";
 import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
   type FeedJobResidency,
-} from "../supra/supraflo/config/feedJobResidency";
+} from "@supra/tap";
 import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
@@ -124,13 +124,13 @@ import {
   createDoorDeliverySuppressor,
   type DeliveryClaimsDoor,
 } from "../services/deliveryClaimsDoor";
-import { feedRunSettledObserverForEnv } from "../services/feedRunSettledObserverWiring";
+import { feedRunSettledObserverForEnv } from "@supra/tap";
 import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../supra/supraflo/config/feedJobTimeouts";
+} from "@supra/tap";
 import {
   buildFeedJobSurfaceView,
   ensureFeedPipelineJobs,
@@ -140,7 +140,7 @@ import {
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
   type FeedStepDeps,
-} from "../services/feedPipelineJobs";
+} from "@supra/tap";
 import { buildEnrichJobRegistry } from "../services/enrichJobs";
 import {
   buildEnrichJobSurfaceView,
@@ -207,12 +207,12 @@ import {
   CHAIN_PIPELINE_CATALOG,
   type PipelineChainSurfaceView,
 } from "../services/chainPipelineJobs";
-import { createCaptureWiredFeedProvider } from "../services/feedProviderWiring";
+import { createCaptureWiredFeedProvider } from "@supra/tap";
 import {
   createHoldingsCsvFetcher,
   fetchWikipediaIndexHtml,
 } from "../services/indexListJob";
-import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
+import type { ResolvedFeedJobConfig } from "@supra/tap";
 import {
   createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
@@ -791,7 +791,7 @@ export function optionsStepDepsForScheduledAgent(
  * come from its own feed record, read back through the same
  * dataset adapter the surface views use and matched by run id.
  * Best-effort-but-honest: the observer never throws (its failures
- * are logged in services/feedJobOutcomes), so a missing binding or
+ * are logged in src/supra/supratap/feed/pipeline/feedJobOutcomes), so a missing binding or
  * an unreachable instance never fails a feed run.
  */
 function feedRunSettledObserverFor(
@@ -803,7 +803,7 @@ function feedRunSettledObserverFor(
   void execution;
   void universal;
   // Issue #4171 — the ONE env wiring both residencies build
-  // their observer through (services/feedRunSettledObserverWiring).
+  // their observer through (src/supra/supratap/feed/pipeline/feedRunSettledObserverWiring).
   return feedRunSettledObserverForEnv(deps.env);
 }
 

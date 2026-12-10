@@ -78,10 +78,10 @@ import {
   type EnrichStepDeps,
 } from "../src/services/enrichPipelineJobs";
 import { buildEnrichJobRegistry, ENRICH_DEFAULT_ELEMENTS } from "../src/services/enrichJobs";
-import { InMemoryFeedDatasetStore } from "../src/data/inMemoryFeedDatasetAdapter";
+import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
-import type { FeedDatasetStoreInput } from "../src/data/feedDatasetPorts";
+import type { FeedDatasetStoreInput } from "@supra/tap";
 import type { DataProviderId, IndexId, QuoteResult } from "../src/trading";
 import { SCREENER_FEED_STEP } from "../src/services/screenerPipelineJobs";
 

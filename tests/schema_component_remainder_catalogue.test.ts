@@ -89,7 +89,7 @@ import { createSqlCancelPreviewStore } from "../src/services/cancelPreviewStore"
 import { createSqlLadderStateStore } from "../src/services/ladderStateStore";
 import { ensureDeliveryClaimsTable } from "../src/data/deliveryClaimsStore";
 import { ensureStageClaimsTable } from "../src/data/stageClaimsStore";
-import { createD1FeedDatasetDb, D1FeedDatasetStore } from "../src/data/d1FeedDatasetAdapter";
+import { createD1FeedDatasetDb, D1FeedDatasetStore } from "@supra/tap";
 import { createD1IndexListDb, D1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { createD1QuoteSourceDb, D1QuoteSourceAdapter } from "../src/data/d1QuoteSourceAdapter";
 import { D1ResourceRollupStore } from "../src/data/d1ResourceRollupAdapter";
@@ -374,7 +374,7 @@ async function driveAll(): Promise<BaseCapture[]> {
     void _store;
     captures.push({
       adapter: "D1FeedDatasetEnsure",
-      file: "data/d1FeedDatasetAdapter.ts",
+      file: "supra/supratap/feed/adapters/d1FeedDatasetAdapter.ts",
       trigger: "ensureTable() [private]",
       queries: fake.prepared,
     });
@@ -505,7 +505,7 @@ const P3_DELEGATED_FILES = [
   "services/ladderStateStore.ts",
   "data/deliveryClaimsStore.ts",
   "data/stageClaimsStore.ts",
-  "data/d1FeedDatasetAdapter.ts",
+  "supra/supratap/feed/adapters/d1FeedDatasetAdapter.ts",
   "data/d1IndexListAdapter.ts",
   "data/d1QuoteSourceAdapter.ts",
   "data/d1ResourceRollupAdapter.ts",

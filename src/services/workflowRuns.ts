@@ -57,8 +57,8 @@ import {
   type WorkflowRunSchedule,
 } from "./workflowLifecycle";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { buildFeedJobRegistry } from "./feedJobs";
-import { FEED_PIPELINE_CATALOG } from "./feedPipelineJobs";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import type { DataProviderId } from "../trading";
 import type { ScanRunSummary } from "../trading";
 import type { BindingFilter } from "./bindingFilter";
