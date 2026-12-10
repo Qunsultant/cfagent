@@ -99,6 +99,8 @@ import {
   fetchWikipediaIndexHtml,
 } from "../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "../services/feedJobConfig";
+import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
+import { feedFirstPipelineStores } from "../services/feedPipelineJobs";
 import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import type { JobEventSender } from "../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";
@@ -115,6 +117,7 @@ import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
 import { storeParentScreenReportCanonical } from "../services/parentScreenReportStore";
 import type { ScreenerCollationTailDeps } from "./screenerCollation";
+import { screenCommandFromArtifact } from "./screenerCollation";
 
 export type { JobPipelineWorkflowPayload } from "./jobPipelineWorkflowFlow";
 
@@ -342,7 +345,25 @@ export function optionsStepDepsForWorkflow(
 
 export function createJobPipelineWorkflowDeps(
   env: Env,
-  opts?: { userLogin?: string; feedJobConfig?: ResolvedFeedJobConfig },
+  opts?: {
+    userLogin?: string;
+    feedJobConfig?: ResolvedFeedJobConfig;
+    /**
+     * #7422 — apply the definitions switch to these deps. True
+     * only for a non-screen workflow run (the workflow class
+     * probes the screen command artifact first): OFF composes a
+     * fresh in-memory definitions store seeded from the file
+     * catalogues by the flow, ON passes D1 through unchanged.
+     * Absent/false ⇒ D1 exactly as before — the screen dispatch
+     * (which defines its per-run job into D1 at prepare time,
+     * with no file catalogue to re-derive it) never sets it, and
+     * test-only constructions keep today's behavior. The `stores`
+     * binding below is what every closure in this factory reads
+     * (engine, shardsFor, options steps), so gating it once gates
+     * the whole residency.
+     */
+    applyDefinitionsSwitch?: boolean;
+  },
 ): JobPipelineDeps {
   if (!env.AGENT_DB) {
     throw new JobPipelineError(
@@ -351,7 +372,22 @@ export function createJobPipelineWorkflowDeps(
     );
   }
   const db = env.AGENT_DB;
-  const stores = createJobPipelineStoresFromD1(db);
+  const stores =
+    opts?.applyDefinitionsSwitch === true && opts?.feedJobConfig
+      ? feedFirstPipelineStores(
+          createJobPipelineStoresFromD1(db),
+          opts.feedJobConfig.useStoredDefinitions,
+        )
+      : createJobPipelineStoresFromD1(db);
+  // #7422 — the switch was applied exactly when the stores above
+  // are the file-first composition: OFF composes a fresh
+  // in-memory definitions store, ON passes D1 through. The flag
+  // rides the deps so the flow knows whether it must seed the
+  // file-first definitions before dispatch.
+  const definitionsFromFile =
+    opts?.applyDefinitionsSwitch === true &&
+    opts?.feedJobConfig !== undefined &&
+    opts.feedJobConfig.useStoredDefinitions !== true;
   // Issue #5823: the feed deps are built once and shared — the feed
   // steps run through them, and the screener steps bind their
   // quote/history deps over the same #3941 provider construction.
@@ -371,6 +407,13 @@ export function createJobPipelineWorkflowDeps(
   const envStrings = envStringsFromEnv(env);
   return {
     stores,
+    // #7422 — the resolved config rides the deps so the flow can
+    // seed the file-first definitions when the switch is OFF.
+    // Absent ⇒ the flow seeds nothing, exactly as before.
+    ...(opts?.feedJobConfig ? { feedJobConfig: opts.feedJobConfig } : {}),
+    // #7422 — true exactly when `stores.definitions` is the
+    // file-first composition; the flow seeds from the files then.
+    ...(definitionsFromFile ? { definitionsFromFile: true } : {}),
     runRecorder: {
       recordRun: async (record) => {
         await recordLedgerRunD1(runRecords, record, runAttribution);
@@ -641,7 +684,31 @@ export class JobPipelineWorkflow extends PortThinkWorkflow<
     event: WorkflowEvent<JobPipelineWorkflowPayload>,
     step: WorkflowStep,
   ): Promise<JobRunOutcome> {
-    const deps = createJobPipelineWorkflowDeps(this.env, workflowDepsOptsForPayload(event.payload));
+    // #7422 — the workflow run resolves the feed-job config once
+    // (degrade to file defaults, logged) and applies the
+    // definitions switch to non-screen runs only: OFF composes a
+    // fresh in-memory definitions store the flow seeds from the
+    // file catalogues; ON keeps D1. The load never reads the
+    // definitions store itself. Screen instances share this run,
+    // but their per-run definition lives in D1 (prepare defines
+    // it there; no file catalogue can re-derive it), so the
+    // switch must not gate them — the screen command artifact
+    // is the discriminator the flow already uses, and the
+    // artifacts store is D1 in both compositions, so the probe
+    // reads D1 exactly once and only when the binding exists
+    // (unbound ⇒ the factory refuses closed, as before).
+    const feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(this.env);
+    let isScreenRun = false;
+    if (this.env.AGENT_DB) {
+      const probeStores = createJobPipelineStoresFromD1(this.env.AGENT_DB);
+      isScreenRun =
+        (await screenCommandFromArtifact(probeStores, event.payload.jobId)) !== null;
+    }
+    const deps = createJobPipelineWorkflowDeps(this.env, {
+      ...workflowDepsOptsForPayload(event.payload),
+      feedJobConfig,
+      ...(isScreenRun ? {} : { applyDefinitionsSwitch: true }),
+    });
     // Issue #4454 — the workflow instance id is the replay
     // proof: stable across replays of this instance, distinct
     // across instances, so a replayed flow can prove it

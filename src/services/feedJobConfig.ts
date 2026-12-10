@@ -94,6 +94,14 @@ export interface ResolvedFeedJobConfig {
   /** Where the job's options-chains shard count came from. */
   optionsChainsShardsSource(jobId: string): FeedJobConfigSource;
   /**
+   * #7422 — the definitions switch, resolved env > D1 > file
+   * default (false). OFF runs feed jobs from the file catalogue
+   * only; ON reads/writes the stored D1 definitions registry.
+   */
+  useStoredDefinitions: boolean;
+  /** Where the definitions switch came from. */
+  useStoredDefinitionsSource(): FeedJobConfigSource;
+  /**
    * The knobs record for `buildFeedJobRegistry`: the caller's env strings
    * plus D1 rows translated to knob names, filling only gaps the env does
    * not set. Identical to the caller's record when no D1 rows exist.
@@ -106,6 +114,24 @@ export interface ResolvedFeedJobConfig {
 }
 
 type EnvStrings = Record<string, string | undefined>;
+
+/** #7422 — the definitions switch env knob. */
+export const FEED_JOB_USE_STORED_DEFINITIONS_KNOB =
+  "FEED_JOB_USE_STORED_DEFINITIONS";
+
+/**
+ * #7422 — strict env-knob parse for the switch (the #4312 idiom):
+ * only "true"/"false"/"1"/"0" (case-insensitive) resolve; anything
+ * else fails closed by name, never silently treated as the default.
+ */
+function parseUseStoredDefinitionsEnv(raw: string): boolean {
+  const value = raw.trim().toLowerCase();
+  if (value === "true" || value === "1") return true;
+  if (value === "false" || value === "0") return false;
+  throw new Error(
+    `FEED_JOB_CONFIG_INVALID: invalid feed-job config value for "${FEED_JOB_USE_STORED_DEFINITIONS_KNOB}": the value must be "true" or "false".`,
+  );
+}
 
 const TIMEOUT_KEY_BY_KNOB: Record<string, string> = {
   [FEED_JOB_TIMEOUT_KNOBS.refreshMs]: FEED_JOB_CONFIG_KEYS.timeoutRefreshMs,
@@ -258,6 +284,18 @@ export function resolveFeedJobConfig(
     [...ETF_EXCLUDE_SYMBOLS]
   ).map((symbol) => symbol.toUpperCase());
 
+  // #7422 — the definitions switch: env knob > D1 row > file
+  // default (false). An invalid env knob fails closed above; an
+  // invalid D1 row already failed closed in the row loop.
+  const useStoredDefinitions =
+    env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] !== undefined
+      ? parseUseStoredDefinitionsEnv(
+          env[FEED_JOB_USE_STORED_DEFINITIONS_KNOB] as string,
+        )
+      : ((byKey.get(FEED_JOB_CONFIG_KEYS.useStoredDefinitions) as
+          | boolean
+          | undefined) ?? FEED_JOB_DEFAULTS.useStoredDefinitions);
+
   const sourceOf = (key: string, envKnob?: string): FeedJobConfigSource => {
     if (envKnob !== undefined && env[envKnob] !== undefined) return "env";
     return hasRow(key) ? "d1" : "file";
@@ -313,6 +351,13 @@ export function resolveFeedJobConfig(
         feedJobKnobKey(jobId, "OPTIONS_CHAINS_SHARDS"),
       );
     },
+    useStoredDefinitions,
+    useStoredDefinitionsSource(): FeedJobConfigSource {
+      return sourceOf(
+        FEED_JOB_CONFIG_KEYS.useStoredDefinitions,
+        FEED_JOB_USE_STORED_DEFINITIONS_KNOB,
+      );
+    },
     mergedKnobs(envStrings: EnvStrings): EnvStrings {
       const merged: EnvStrings = { ...envStrings };
       for (const [jobId, minutes] of cadenceByJob) {
@@ -347,6 +392,11 @@ export function resolveFeedJobConfig(
       put(FEED_JOB_CONFIG_KEYS.userAgent, userAgent);
       put(FEED_JOB_CONFIG_KEYS.keepPerIndex, keepPerIndex);
       put(FEED_JOB_CONFIG_KEYS.etfExcludeSymbols, etfExcludeSymbols);
+      put(
+        FEED_JOB_CONFIG_KEYS.useStoredDefinitions,
+        useStoredDefinitions,
+        FEED_JOB_USE_STORED_DEFINITIONS_KNOB,
+      );
       for (const [jobId, minutes] of cadenceByJob) {
         put(
           feedJobCadenceKey(jobId),

@@ -29,6 +29,14 @@ import {
   type WorkflowEventWaitStep,
 } from "./workflowEventWait";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
+import { ensureFeedPipelineJobs } from "../services/feedPipelineJobs";
+import { ensureEnrichPipelineJobs } from "../services/enrichPipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../services/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../services/generatePipelineJobs";
+import { ensureDeliverPipelineJobs } from "../services/deliverPipelineJobs";
+import { ensureChainPipelineJobs } from "../services/chainPipelineJobs";
+import { envStrings as envStringsFromEnv } from "./envStrings";
+import type { Env } from "../types";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type {
   PlatformStepContext,
@@ -211,6 +219,32 @@ export async function runJobPipelineWorkflowFlow(
       },
     },
   }, { ...(deps.env ? { env: deps.env } : {}) });
+  // #7422 — file-first (switch OFF, `definitionsFromFile`):
+  // the workflow's in-memory definitions store starts empty —
+  // a workflow-resident run would refuse job_not_found before
+  // any provider is reached. Seed every family's definitions
+  // from their file catalogues (the same ensures the host runs,
+  // over the same gated stores) before dispatch, so the run
+  // resolves without the D1 definitions store. The screen
+  // dispatch never sets the flag (its per-run definition lives
+  // in D1), switch ON never sets it, and no resolved config
+  // never sets it: D1 is the source then, exactly as before.
+  const feedEnvStrings = deps.env
+    ? envStringsFromEnv(deps.env as unknown as Env)
+    : {};
+  if (deps.definitionsFromFile === true) {
+    await ensureFeedPipelineJobs(
+      control,
+      deps.stores,
+      feedEnvStrings,
+      deps.feedJobConfig,
+    );
+    await ensureEnrichPipelineJobs(control, deps.stores, feedEnvStrings);
+    await ensureAnalyzePipelineJobs(control, deps.stores, feedEnvStrings);
+    await ensureGeneratePipelineJobs(control, deps.stores, feedEnvStrings);
+    await ensureDeliverPipelineJobs(control, deps.stores, feedEnvStrings);
+    await ensureChainPipelineJobs(control, deps.stores, feedEnvStrings);
+  }
   const workflowInstanceId = opts?.workflowInstanceId;
   const operation = resolveWorkflowOperation(payload.operation);
   const nodePath = payload.nodePath ?? "";

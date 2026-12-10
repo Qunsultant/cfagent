@@ -106,6 +106,8 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
       // #7245 — the options-chains shard-count default (one
       // symbol per unit at the default universe size).
       optionsChainsShards: 100,
+      // #7422 — the definitions switch file default: OFF.
+      useStoredDefinitions: false,
     });
     const registry = buildFeedJobRegistry({});
     for (const job of registry.list()) {

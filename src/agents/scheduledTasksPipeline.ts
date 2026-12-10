@@ -48,6 +48,7 @@ import type { JobStageEventStore } from "../data/jobStageEventPorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
+import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import {
   readManagedWorkflowStatus,
   startManagedWorkflowInstance,
@@ -105,7 +106,10 @@ import {
 import type { CompletionEvent } from "../services/completionTrigger";
 import type { JobStageEventRecord } from "../data/jobStageEventPorts";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
-import { buildFeedJobRegistry } from "../services/feedJobs";
+import {
+  buildFeedJobRegistry,
+  FEED_JOB_DEFAULTS,
+} from "../services/feedJobs";
 import { FEED_JOB_CODES } from "../services/feedJobCodes";
 import {
   resolveFeedJobResidency,
@@ -130,6 +134,9 @@ import {
 import {
   buildFeedJobSurfaceView,
   ensureFeedPipelineJobs,
+  feedFirstPipelineStores,
+  optionsChainsShardKeys,
+  resolveFeedJob,
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
   type FeedStepDeps,
@@ -341,6 +348,19 @@ function pipelineDb(
   return deps.env.AGENT_DB as D1Database;
 }
 
+/**
+ * #7422 — the gated stores per deps, memoized while OFF: the
+ * factory, the ensures, and shardsFor must all share the ONE
+ * memory definitions store, or the ensure would seed a store
+ * the control never reads. The record also carries the switch
+ * value it was built under, so a deps object whose config
+ * resolves differently later gets a fresh composition.
+ */
+const gatedStoresByDeps = new WeakMap<
+  object,
+  { useStoredDefinitions: boolean; stores: JobPipelineStores }
+>();
+
 /** The ScheduledAgent pipeline stores: D1 only, never a DO fallback (#6609). */
 function pipelineStores(
   // #6983: the composed pair leads every handler signature (see pipelineSql).
@@ -350,11 +370,29 @@ function pipelineStores(
 ) {
   void execution;
   void universal;
-  return createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps));
+  // #7422 — the definitions switch gates the store composition
+  // once, here: OFF (the default, including an unresolved config)
+  // composes the in-memory definitions store; ON keeps the D1
+  // stores, built fresh per call as before. Every feed path
+  // builds its control and runs its ensures through this one
+  // function, so this is the one decision point — no other site
+  // chooses the definitions store.
+  const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? false;
+  if (useStoredDefinitions) {
+    return createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps));
+  }
+  const cached = gatedStoresByDeps.get(deps);
+  if (cached && cached.useStoredDefinitions === false) return cached.stores;
+  const gated = feedFirstPipelineStores(
+    createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps)),
+    false,
+  );
+  gatedStoresByDeps.set(deps, { useStoredDefinitions: false, stores: gated });
+  return gated;
 }
 
 /** One job's shard keys, read from the same D1 definitions the control executes. */
-async function shardsForPipelineJob(
+export async function shardsForPipelineJob(
   // #6983: the composed pair leads every handler signature (see pipelineSql).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -363,6 +401,20 @@ async function shardsForPipelineJob(
 ): Promise<string[]> {
   void execution;
   void universal;
+  // #7422 — file-first (switch OFF, the default, including an
+  // unresolved config): shards come from the file catalogue, never
+  // the D1 definitions store. Only options-chains feed jobs
+  // declare processing.shards (see buildFeedPipelineJobDefinition);
+  // every other file definition carries none, so [] is exact for
+  // them, not a fallback.
+  if (deps.feedJobConfig?.useStoredDefinitions !== true) {
+    const entry = resolveFeedJob(jobId);
+    if (!entry || entry.dataset !== "options-chains") return [];
+    return optionsChainsShardKeys(
+      deps.feedJobConfig?.optionsChainsShards(jobId) ??
+        FEED_JOB_DEFAULTS.optionsChainsShards,
+    );
+  }
   const stores = pipelineStores(execution, universal, deps);
   return (
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? []
@@ -806,6 +858,10 @@ export function createScheduledAgentPipelineControl(
   void execution;
   void universal;
   if (deps.control) return deps.control;
+  // #7422 — the stores come gated from pipelineStores: OFF
+  // composes the shared in-memory definitions store, ON the D1
+  // stores. The gating lives in pipelineStores alone, so the
+  // factory and the ensures share the one composition.
   const stores = pipelineStores(execution, universal, deps);
   const messaging = createJobPipelineMessaging(deps.env);
   // Issue #3967 — the one dead-letter store, or null when this deployment
@@ -1310,17 +1366,25 @@ export async function startPipelineJobWorkflow(
       "job_pipeline_workflow_not_configured: the AGENT_DB binding the workflow residency reads is not configured in this deployment.",
     );
   }
-  // Ensure and read the definition in the D1 residency the
-  // workflow reads — the host control and the workflow share
-  // the same stores now, so there is no DO→D1 mirror step.
+  // Ensure and read the definition through the host control — the
+  // ONE composition (#7422): a file-first feed definition lives
+  // in the in-memory definitions store, never in D1, so reading
+  // the raw D1 stores here would refuse a run the host just ensured.
+  // The refusal keeps its exact shape: the engine's coded
+  // job_not_found becomes this seam's named error.
   const hostControl = createScheduledAgentPipelineControl(execution, universal, deps);
   await ensurePipelineJobs(execution, universal, deps, hostControl);
-  const stores = pipelineStores(execution, universal, deps);
-  const definition = await stores.definitions.getDefinition(jobId);
-  if (!definition) {
-    throw new Error(
-      `job_not_found: no pipeline job "${jobId}" is defined on the ScheduledAgent host; nothing was dispatched to the workflow.`,
-    );
+  // The read is an existence proof only: the workflow instance
+  // carries ids, never the definition.
+  try {
+    await hostControl.getDefinition(jobId);
+  } catch (err) {
+    if (err instanceof JobPipelineError && err.code === "job_not_found") {
+      throw new Error(
+        `job_not_found: no pipeline job "${jobId}" is defined on the ScheduledAgent host; nothing was dispatched to the workflow.`,
+      );
+    }
+    throw err;
   }
   const started = await startManagedWorkflowInstance(
     workflow as unknown as ManagedWorkflowBinding,
