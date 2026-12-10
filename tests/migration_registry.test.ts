@@ -122,7 +122,7 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // Issue #6117 — version 7 (0006 atomic keys) runs too;
     // its DDL atomizes keys into composite PKs.
     // #7402 S3 — version 8 (0007 profile broker) runs too;
-    // its DDL adds the broker column and creates mas_strategy_profile_cutover.
+    // its DDL adds the broker column only (no new table; no data migration).
     expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);

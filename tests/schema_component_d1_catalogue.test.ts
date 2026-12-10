@@ -52,8 +52,8 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     // contributes one schema statement. Version 7 (0006 atomic keys)
     // is upgrade-only and excluded below: the fresh schema already
     // has atomic keys. Version 8 (0007 profile broker) contributes
-    // one schema statement (the cutover CREATE TABLE) plus one ALTER
-    // schema entry (the broker ADD COLUMN). (Issue #7353, #7320 slice 2, #7146, #7481, #6117, #7402 S3.)
+    // one ALTER schema entry (the broker ADD COLUMN) only — no new
+    // table, no data migration. (Issue #7353, #7320 slice 2, #7146, #7481, #6117, #7402 S3.)
     const laterStatements = GENERATED_SQL_MIGRATIONS
       .filter(
         (m) =>

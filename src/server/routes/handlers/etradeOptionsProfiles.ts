@@ -17,46 +17,17 @@ import {
   validateStrategyProfile,
   type StrategyProfileSpec,
 } from "../../../trading";
-import {
-  buildStrategyProfileStore,
-  createOptionsDiscoveryPorts,
-} from "../../../data/createOptionsDiscoveryPorts";
-import { createD1StrategyProfileDb, cutoverStrategyProfilesForUser } from "@supra/res";
+import { buildStrategyProfileStore } from "../../../data/createOptionsDiscoveryPorts";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
-
-/**
- * Issue #7402 (S3): the lazy cutover seam for the legacy profile
- * routes. On the first list/get after deploy, live DO profiles
- * copy into D1 (stamped with the owner's current selected broker)
- * before the read serves — so no saved profile is lost in the
- * D1 move. Runs only where BOTH handles exist (the DO host: a D1
- * binding to copy into, a DO sql handle to copy from); the marker
- * table makes it a no-op after the first run, and dormant users'
- * profiles stay in DO until their first legacy read. The cutover
- * is an owner-directed exception to ADR 0044 (see
- * src/supra/suprares/core/strategyProfileCutover.ts) — never silent, never a standing
- * pattern.
- */
-async function runProfileCutover(env: Env, sql: SqlStorage, userLogin: string): Promise<void> {
-  if (!env.AGENT_DB || !sql) return;
-  const broker = await resolveTenantBroker(env);
-  await cutoverStrategyProfilesForUser({
-    db: createD1StrategyProfileDb(env.AGENT_DB as D1Database),
-    doStore: createOptionsDiscoveryPorts({ sql }).strategyProfiles,
-    userLogin,
-    broker,
-  });
-}
 
 export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
     const store = buildStrategyProfileStore(env, { sql });
-    await runProfileCutover(env, sql, userLogin);
     const profiles = await store.list(userLogin);
     return Response.json({ count: profiles.length, profiles });
   } catch (err) {
@@ -95,7 +66,6 @@ export async function handleOptionsProfileGet(request: Request, sessionId: strin
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
     const store = buildStrategyProfileStore(env, { sql });
-    await runProfileCutover(env, sql, userLogin);
     const profile = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!profile) {
       return Response.json({ error: "profile not found" }, { status: 404 });

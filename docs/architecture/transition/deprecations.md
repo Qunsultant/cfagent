@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-10 — #7402 S3 deprecates the old strategy-profile port path
+
+- File: `src/data/strategyProfilePorts.ts` → `src/data/strategyProfilePorts.deprecated.ts`
+- Date: 2026-12-10
+- Reason: Issue #7402 (S3, broker-neutrality programme), the Principle 6 capability-folder ruling (2026-12-10): the strategy-profile port moved to its SupraRes capability home (`src/supra/suprares/ports/strategyProfilePorts.ts`). The old path retires by deprecation rename (gitops §22) — the file is frozen, no new consumers.
+- Replacement: the SupraRes port (`src/supra/suprares/ports/strategyProfilePorts.ts`), imported through the one `@supra/res` barrel (`src/supra/suprares/index.ts`).
+- Consumers at deprecation: zero — every consumer already imports the port through the `@supra/res` barrel (the PR moved them in this slice); no import of the old path remains.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-08 — #7388 slice 1 deprecates the GenericDomain* bridge schemas
 
 - Files: `src/api/v2/domainSchemas.ts` (`GenericDomainRequestSchema`, `GenericDomainRecordSchema` — the `z.record(z.string(), z.unknown())` bridge placeholders)

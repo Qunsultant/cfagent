@@ -8,9 +8,10 @@
  * alias map (`@supra/res`, tsconfig paths + vite resolve.alias).
  *
  * Standard capability layout (suprahub.md §4):
- *   core/      The carry-over semantics (the lazy DO → D1 cutover).
+ *   core/      Reserved: the lazy DO → D1 cutover lived here; removed
+ *              2026-12-10 — no data migration, ever (ADR 0044).
  *   ports/     The store contract + shared helpers (the one minter).
- *   adapters/  The D1 store (the profiles D1 home, migration 0005).
+ *   adapters/  The D1 store (the profiles D1 home, migration 0007).
  *   doors/     The neutral profiles reads (list + by-id).
  *   config/    Reserved: the capability has no configuration as data
  *              today (table names live in the D1 schema; the legacy
@@ -35,5 +36,4 @@
  */
 export * from "./ports/strategyProfilePorts";
 export * from "./adapters/d1StrategyProfileAdapter";
-export * from "./core/strategyProfileCutover";
 export * from "./doors/strategyProfileDoors";

@@ -197,14 +197,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  file bytes, CRLF-normalized). */
 /** #7481 (migration 0005) re-seeds it: agent_schedule_loop_settings.
  *  The table is D1-only (no new overlap). Re-seeded via
- *  computeCombinedUnion. #7402 S3 (migration 0006) re-seeds it:
- *  mas_strategy_profile_cutover + the broker column on
- *  mas_strategy_profiles. The table is D1-only (no new overlap).
- *  Re-seeded via computeCombinedUnion. Merged sha recomputed from
+ *  computeCombinedUnion. #7402 S3 (migration 0007) re-seeds it:
+ *  the broker column on mas_strategy_profiles only (no new table;
+ *  no data migration). Re-seeded via computeCombinedUnion. Merged sha recomputed from
  *  the merged fixture file (sha256 of the file bytes,
  *  CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "f560f09785a8ce5e5a8424ef4a01fa275949593963b0c219f33618730a63bf13";
+  "2f999adb4e369ebb4876f19c474fb7267ae570ad840c3081403343cef54f5545";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
