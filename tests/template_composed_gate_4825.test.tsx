@@ -578,19 +578,22 @@ describe("general composed-page gate (#4825)", () => {
   }
 });
 
-describe("one-inset gate (#7320)", () => {
+describe("one-inset gate (#7320, corrected #7520)", () => {
   /**
-   * One content inset: title, scope note, tabs, section headings, and
-   * all left-aligned text sit at exactly --content-inset on every
-   * template page, and a Card placed directly on the page carries no
-   * inline padding, so its text sits at the same edge. jsdom has no
-   * layout engine (see the #4825 note above), so this gate pins the
-   * structure the rule relies on plus the rule itself — the title /
-   * scope / tablist are never card-nested, exactly one inset provider
-   * sits on the shell's path, and every top-level card (no .ui-card
-   * ancestor) matches the page-card selectors in primitives.css.
-   * True pixel left edges are measured in the live-Chrome pass; this
-   * gate is what fails first when a page reintroduces a second edge.
+   * One content inset, corrected (#7520): the inset aligns containers,
+   * not every text node. Title, scope note, tabs, and card borders sit
+   * at exactly --content-inset on every template page, and a Card keeps
+   * its own pad-* padding, so its text sits one card-pad inside its
+   * border. #7320 S1 had it backwards — it stripped top-level card
+   * padding so card text sat at the inset, flush against the card's
+   * own border (0px gap). jsdom has no layout engine (see the #4825
+   * note above), so this gate pins the structure the rule relies on
+   * plus the rule itself — the title / scope / tablist are never
+   * card-nested, exactly one inset provider sits on the shell's path,
+   * no stylesheet rule zeroes a top-level card's inline padding, and
+   * every top-level card carries its pad-* class. True pixel left
+   * edges are measured in the live-Chrome pass; this gate is what
+   * fails first when a page reintroduces a second edge.
    */
   // process.cwd() is the repo root under vitest (import.meta.url is
   // not a file: URL in the jsdom environment, so the fileURLToPath
@@ -604,36 +607,10 @@ describe("one-inset gate (#7320)", () => {
     readFileSync(join(process.cwd(), "src", "client", "nav-config.json"), "utf8"),
   );
 
-  /** The page-card rule's selector list, read from the stylesheet — never a copy. */
-  function pageCardSelectors(): string {
-    const start = primitivesCss.indexOf(".ui-page-shell-sections .ui-card:not(");
-    expect(start, "page-card rule missing from primitives.css").toBeGreaterThanOrEqual(0);
-    const end = primitivesCss.indexOf("{", start);
-    return primitivesCss
-      .slice(start, end)
-      .split(/,(?![^(]*\))/)
-      .map((s) => s.trim())
-      .join(", ");
-  }
-
-  /**
-   * True when the card is a tile inside a slot organism, not a page
-   * surface: a KpiRibbon tile (a .ui-grid that is a direct child of the
-   * template Stack) or a card inside ContextStrip / ActionBar /
-   * QueueFeed. Those keep their padding by design (see the rule's
-   * comment in primitives.css) and are not page-level cards.
-   */
-  function isSlotOrganismCard(card: Element): boolean {
-    if (card.closest(".ui-context-strip, .ui-action-bar, .ui-queue-feed")) return true;
-    const grid = card.closest(".ui-grid");
-    if (!grid) return false;
-    const stack = grid.parentElement;
-    return (
-      !!stack &&
-      stack.classList.contains("ui-stack") &&
-      !!stack.parentElement &&
-      stack.parentElement.classList.contains("ui-page-shell-sections")
-    );
+  /** The Card component always renders one pad-* class (default md) — #7520. */
+  const PAD_CLASSES = ["pad-none", "pad-sm", "pad-md"];
+  function cardPadClass(card: Element): string | null {
+    return PAD_CLASSES.find((c) => card.classList.contains(c)) ?? null;
   }
 
   function describeCard(card: Element): string {
@@ -666,15 +643,19 @@ describe("one-inset gate (#7320)", () => {
     expect(primitivesCss).toMatch(
       /\.ui-page-frame\s*\{[^}]*padding:\s*var\(--content-inset\);[^}]*--shell-inset:\s*0;/s,
     );
-    const selectors = pageCardSelectors();
-    const ruleStart = primitivesCss.indexOf(selectors.split(",")[0]);
-    const ruleBody = primitivesCss.slice(ruleStart, primitivesCss.indexOf("}", ruleStart));
-    expect(ruleBody).toMatch(/padding-inline:\s*0;/);
+    // The card keeps its own padding: pad-md is the default breathing
+    // room inside a bordered surface (#7520).
+    expect(primitivesCss).toMatch(/\.ui-card\.pad-md\s*\{\s*padding:\s*var\(--space-5\);\s*\}/);
+    // No stylesheet rule zeroes a top-level card's inline padding —
+    // the #7320 S1 strip rule is gone and must not come back.
+    expect(primitivesCss).not.toMatch(
+      /\.ui-page-shell-sections\s+\.ui-card[^{]*\{[^}]*padding-inline:\s*0;/s,
+    );
   });
 
   const routes = templateRoutes();
   for (const route of routes) {
-    it(`${route.id} has one inset: title / scope / tabs at the shell edge, every top-level card covered`, async () => {
+    it(`${route.id} has one inset: title / scope / tabs at the shell edge, every top-level card padded`, async () => {
       await mountRoute(route.id);
       const shells = container.querySelectorAll(".ui-page-shell");
       expect(shells).toHaveLength(1);
@@ -700,19 +681,17 @@ describe("one-inset gate (#7320)", () => {
       }
 
       // Every top-level card (no .ui-card ancestor) inside the shell
-      // sections must match the page-card rule — otherwise its
-      // padding puts its text a second edge right of the inset.
-      // Nested cards keep their padding (nesting may step in), and
-      // slot-organism tiles are not page surfaces (see
-      // isSlotOrganismCard).
-      const selectors = pageCardSelectors();
-      const uncovered: string[] = [];
+      // sections carries its pad-* class, so its text sits inside the
+      // card one pad in from the card edge — never flush against the
+      // border (#7520). Nested cards carry theirs too (nesting may
+      // step in); the check targets top-level cards because those are
+      // the ones the old strip rule zeroed.
+      const unpadded: string[] = [];
       for (const card of container.querySelectorAll(".ui-page-shell-sections .ui-card")) {
         if (card.parentElement?.closest(".ui-card")) continue;
-        if (isSlotOrganismCard(card)) continue;
-        if (!card.matches(selectors)) uncovered.push(describeCard(card));
+        if (!cardPadClass(card)) unpadded.push(describeCard(card));
       }
-      expect(uncovered, `${route.id}: top-level cards the page-card rule does not cover`).toEqual([]);
+      expect(unpadded, `${route.id}: top-level cards with no pad-* class`).toEqual([]);
     });
   }
 });
