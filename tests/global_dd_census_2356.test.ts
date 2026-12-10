@@ -1021,10 +1021,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // and the three service sites authorize schedules, ledger context, and
   // provider connections. None adds a store implementation or direct KV path.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  // #7380: the async-job / scheduled-callback owner resolver
-  // looks the owner login up through the D1 alias kv — same
-  // factory as the admin routes, no new funnel, no bypass.
-  ["src/supra/supraflo/asyncJobs.ts", "wiredAliasKv", 1],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
   ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 1],
   // Added for issue #6180: the /operators list route and the
@@ -1201,6 +1197,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // owner's current internal id through the D1 alias kv — same
   // factory as the async-job owner resolver, no new funnel, no bypass.
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
+  // #7380: the async-job / scheduled-callback owner resolver
+  // looks the owner login up through the D1 alias kv — same
+  // factory as the admin routes, no new funnel, no bypass.
+  ["src/supra/supraflo/asyncJobs.ts", "wiredAliasKv", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {
