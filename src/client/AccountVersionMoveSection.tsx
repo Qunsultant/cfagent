@@ -20,29 +20,28 @@
  * client-supplied segment.
  */
 import { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button, CardHeader, Notice, Select, Stack, TextInput } from "./components/ui";
-import { apiFetch } from "./apiFetch";
 import { DEFAULT_SEGMENT, resolveEffectiveVersion } from "../data/productPorts";
-import { commercialPath, commercialPathParams } from "../data/commercialUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 import type { AccountSubscriptionView } from "./AccountAdminPanel";
 import type { PlanVersionView, ProductEntry } from "./ProductsSection";
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
-}
-
 /**
- * apiFetch + JSON parse, throwing on a non-OK status with the
- * server's error message — so call sites handle failures in
- * try/catch instead of checking res.ok at every call.
- * (apiFetch itself returns the Response and never throws on
- * an HTTP error status.)
+ * Typed-client call + JSON body, throwing on a non-OK status with
+ * the server's error message — so call sites handle failures in
+ * try/catch instead of checking response.ok at every call.
+ * (#7390 slice 3.)
  */
-async function apiJson<T = unknown>(path: string, init?: RequestInit): Promise<T> {
-  const res = await apiFetch(path, init);
-  const data = await readJson(res);
-  if (!res.ok) {
-    throw new Error((typeof data.error === "string" && data.error) || `Request failed (${res.status}).`);
+async function apiJson<T = unknown>(
+  result: Promise<{ data?: unknown; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await result;
+  if (!response.ok) {
+    const errBody = error as { error?: unknown } | undefined;
+    throw new Error(
+      (typeof errBody?.error === "string" && errBody.error) || `Request failed (${response.status}).`,
+    );
   }
   return data as T;
 }
@@ -69,8 +68,14 @@ export function AccountVersionMoveSection({
     setError("");
     try {
       const [accountBody, productsBody] = await Promise.all([
-        apiJson<{ segment?: string }>(`${commercialPath("account")}?userId=${encodeURIComponent(userId)}`),
-        apiJson<{ products: ProductEntry[] }>(commercialPath("products")),
+        apiJson<{ segment?: string }>(
+          platformApiClient.GET(`${COMMERCIAL_API_BASE}/account`, {
+            params: { query: { userId } },
+          }),
+        ),
+        apiJson<{ products: ProductEntry[] }>(
+          platformApiClient.GET(`${COMMERCIAL_API_BASE}/products`),
+        ),
       ]);
       setSegment(accountBody.segment ?? DEFAULT_SEGMENT);
       setEntries(productsBody.products ?? []);
@@ -107,8 +112,13 @@ export function AccountVersionMoveSection({
     setNote("");
     try {
       const body = await apiJson<{ moved: boolean; fromVersionId: string; toVersionId: string }>(
-        commercialPathParams("subscriptionMove", { subscriptionId: subscription.id }),
-        { method: "POST", body: JSON.stringify({ toVersionId, reason: reason.trim() || null }) },
+        platformApiClient.POST(
+          `${COMMERCIAL_API_BASE}/subscriptions/{subscriptionId}/move`,
+          {
+            params: { path: { subscriptionId: subscription.id } },
+            body: { toVersionId, reason: reason.trim() || undefined },
+          },
+        ),
       );
       const from = planVersions.get(body.fromVersionId);
       const to = planVersions.get(body.toVersionId);
@@ -135,11 +145,10 @@ export function AccountVersionMoveSection({
     setNote("");
     try {
       const body = await apiJson<{ previousSegment: string; segment: string }>(
-        commercialPathParams("accountSegment", { userId }),
-        {
-          method: "POST",
-          body: JSON.stringify({ segment: effectiveSegmentChoice, reason: reason.trim() || null }),
-        },
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/accounts/{userId}/segment`, {
+          params: { path: { userId } },
+          body: { segment: effectiveSegmentChoice, reason: reason.trim() || undefined },
+        }),
       );
       setNote(
         `Segment changed from "${body.previousSegment}" to "${body.segment}". Held versions are unchanged; the next per-run charge and any future move resolve against the new segment.`,

@@ -23,12 +23,12 @@
  *
  * Built strictly with src/client/components/ui/ primitives and
  * token-only styling per docs/architecture/UX/ux-architecture.md §20.
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  */
 import { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { Button, CardHeader, Notice, Select, Stack, TextInput } from "./components/ui";
-import { apiFetch } from "./apiFetch";
-import { commercialPath } from "../data/commercialUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface FreeAccessGrantView {
   id: string;
@@ -71,10 +71,6 @@ function isGrantsResponse(value: unknown): value is FreeAccessGrantsResponse {
     Array.isArray(response.history) &&
     response.history.every((row: unknown) => isGrantView(row))
   );
-}
-
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
 }
 
 function fmtDate(ms: number | null): string {
@@ -122,15 +118,15 @@ export function FreeAccessGrantSection({ userId }: { userId: string }) {
     setLoading(true);
     setError("");
     try {
-      const res = await apiFetch(
-        `${commercialPath("freeAccess")}?userId=${encodeURIComponent(userId)}`,
+      const { data, error, response } = await platformApiClient.GET(
+        `${COMMERCIAL_API_BASE}/free-access`,
+        { params: { query: { userId } } },
       );
-      const data = await readJson(res);
-      if (!res.ok) {
+      if (!response.ok) {
         setError(
-          res.status === 403
+          response.status === 403
             ? "Operator access required: only store operators may manage grants."
-            : (data.error as string) || "Could not load the free-access grant.",
+            : ((error as { error?: string } | undefined)?.error || "Could not load the free-access grant."),
         );
         setActive(null);
         setHistory([]);
@@ -179,14 +175,12 @@ export function FreeAccessGrantSection({ userId }: { userId: string }) {
     setMutating(true);
     setNote("");
     try {
-      const res = await apiFetch(commercialPath("freeAccessGrant"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, kind, expiresAtMs, reason: trimmedReason }),
-      });
-      const data = await readJson(res);
-      if (!res.ok) {
-        setNote((data.error as string) || "Grant failed.");
+      const { error, response } = await platformApiClient.POST(
+        `${COMMERCIAL_API_BASE}/free-access/grant`,
+        { body: { userId, kind, expiresAtMs, reason: trimmedReason } },
+      );
+      if (!response.ok) {
+        setNote(((error as { error?: string } | undefined)?.error || "Grant failed."));
         return;
       }
       setNote(
@@ -208,19 +202,17 @@ export function FreeAccessGrantSection({ userId }: { userId: string }) {
     setMutating(true);
     setNote("");
     try {
-      const res = await apiFetch(commercialPath("freeAccessRevoke"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      });
-      const data = await readJson(res);
-      if (!res.ok) {
-        if (res.status === 404) {
+      const { error, response } = await platformApiClient.POST(
+        `${COMMERCIAL_API_BASE}/free-access/revoke`,
+        { body: { userId } },
+      );
+      if (!response.ok) {
+        if (response.status === 404) {
           setNote("The grant is already gone — reloaded.");
           await load();
           return;
         }
-        setNote((data.error as string) || "Revoke failed.");
+        setNote(((error as { error?: string } | undefined)?.error || "Revoke failed."));
         return;
       }
       setNote("Free-access grant revoked.");

@@ -880,9 +880,8 @@ export function Chat({ user }: { user: User }) {
   const fetchReferrals = async () => {
     setReferralsLoading(true);
     try {
-      const resp = await fetch("/api/referrals");
-      const data = await resp.json() as { referrals?: ReferralItem[] };
-      setReferrals(data.referrals || []);
+      const { data } = await platformApiClient.GET("/api/referrals");
+      setReferrals(data?.referrals || []);
     } catch {
       // Ignore
     } finally {
@@ -893,9 +892,8 @@ export function Chat({ user }: { user: User }) {
   const fetchAds = async () => {
     setAdsLoading(true);
     try {
-      const resp = await fetch("/api/ads");
-      const data = await resp.json() as { ads?: AdItem[] };
-      setAds(data.ads || []);
+      const { data } = await platformApiClient.GET("/api/ads");
+      setAds(data?.ads || []);
     } catch {
       // Ignore
     } finally {
@@ -960,17 +958,15 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingRef(true);
     try {
-      const res = await fetch("/api/referrals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: postData, error, response } = await platformApiClient.POST("/api/referrals", {
+        body: {
           title: newRefTitle.trim(),
           url: newRefUrl.trim(),
           category: newRefCategory,
           rewardText: newRefReward.trim() || "Exclusive community referral bonus",
-        }),
+        },
       });
-      const data = await res.json() as { referral?: ReferralItem; error?: string };
+      const data = (response.ok ? postData : error) as { referral?: ReferralItem; error?: string };
       if (data.referral) {
         setReferrals((prev) => [data.referral!, ...prev]);
         setNewRefTitle("");
@@ -998,10 +994,8 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingAd(true);
     try {
-      const res = await fetch("/api/ads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: postData, error, response } = await platformApiClient.POST("/api/ads", {
+        body: {
           title: newAdTitle.trim(),
           tagline: newAdTagline.trim() || "Special offer for autonomous agent builders.",
           sponsor: newAdSponsor.trim() || user.name || "Community Partner",
@@ -1009,9 +1003,9 @@ export function Chat({ user }: { user: User }) {
           url: newAdUrl.trim(),
           ctaText: newAdCta.trim() || "Claim Deal →",
           accentColor: newAdColor,
-        }),
+        },
       });
-      const data = await res.json() as { ad?: AdItem; error?: string };
+      const data = (response.ok ? postData : error) as { ad?: AdItem; error?: string };
       if (data.ad) {
         setAds((prev) => [data.ad!, ...prev]);
         setNewAdTitle("");
@@ -1033,9 +1027,8 @@ export function Chat({ user }: { user: User }) {
   const fetchCategories = async () => {
     setCategoriesLoading(true);
     try {
-      const resp = await fetch("/api/categories");
-      const data = (await resp.json()) as { categories?: CategoryItem[] };
-      if (data.categories) {
+      const { data } = await platformApiClient.GET("/api/categories");
+      if (data?.categories) {
         setCategories(data.categories);
         if (data.categories.length > 0 && !newRefCategory) {
           setNewRefCategory(data.categories[0].name);
@@ -1051,9 +1044,8 @@ export function Chat({ user }: { user: User }) {
   const fetchExternalAds = async () => {
     setExternalAdsLoading(true);
     try {
-      const resp = await fetch("/api/external-ads");
-      const data = (await resp.json()) as { ads?: ExternalAdItem[] };
-      if (data.ads) {
+      const { data } = await platformApiClient.GET("/api/external-ads");
+      if (data?.ads) {
         setExternalAds(data.ads);
       }
     } catch {
@@ -1066,9 +1058,8 @@ export function Chat({ user }: { user: User }) {
   const fetchRevenueSummary = async () => {
     setRevenueLoading(true);
     try {
-      const resp = await fetch("/api/revenue");
-      const data = (await resp.json()) as RevenueSummaryData;
-      setRevenueSummary(data);
+      const { data } = await platformApiClient.GET("/api/revenue");
+      setRevenueSummary((data ?? null) as RevenueSummaryData | null);
     } catch {
       // Ignore
     } finally {
@@ -1154,17 +1145,15 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingCat(true);
     try {
-      const resp = await fetch("/api/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: postData, error, response } = await platformApiClient.POST("/api/categories", {
+        body: {
           name: newCatName.trim(),
           icon: newCatIcon.trim() || "🏷️",
           description: newCatDesc.trim() || `Referrals in ${newCatName.trim()}`,
           sortOrder: Number(newCatOrder) || 10,
-        }),
+        },
       });
-      const data = (await resp.json()) as { success?: boolean; category?: CategoryItem; error?: string };
+      const data = (response.ok ? postData : error) as { success?: boolean; category?: CategoryItem; error?: string };
       if (data.category) {
         setCategories((prev) => [...prev, data.category!].sort((a, b) => a.sortOrder - b.sortOrder));
         setNewCatName("");
@@ -1199,10 +1188,8 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingExtAd(true);
     try {
-      const resp = await fetch("/api/external-ads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: postData, error, response } = await platformApiClient.POST("/api/external-ads", {
+        body: {
           title: newExtTitle.trim(),
           network: newExtNetwork,
           placement: newExtPlacement,
@@ -1211,9 +1198,9 @@ export function Chat({ user }: { user: User }) {
           ctaText: newExtCta.trim() || "Learn More →",
           cpmRate: parseFloat(newExtCpm) || 18.5,
           cpcRate: parseFloat(newExtCpc) || 1.5,
-        }),
+        },
       });
-      const data = (await resp.json()) as { success?: boolean; ad?: ExternalAdItem; error?: string };
+      const data = (response.ok ? postData : error) as { success?: boolean; ad?: ExternalAdItem; error?: string };
       if (data.ad) {
         setExternalAds((prev) => [data.ad!, ...prev]);
         setNewExtTitle("");

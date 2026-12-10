@@ -75,6 +75,16 @@ export const PLATFORM_SCHEMAS: Record<
 > = {};
 
 const empty = z.object({});
+/**
+ * The shared empty request schema (#7388 slice 3): operations whose
+ * handler reads no body (versionApprove / versionDeactivate) carry
+ * it as their request. Route files compare by reference to omit
+ * `requestBody` for those operations instead of emitting an empty
+ * object that renders free-form in the spec (the slice-2
+ * seed-canonical precedent: a handler that reads no body declares
+ * no requestBody).
+ */
+export const EMPTY_CBO_REQUEST_SCHEMA = empty;
 const code = z.string();
 const unknown = z.unknown();
 const unknownArray = z.array(z.unknown());
@@ -855,11 +865,15 @@ Object.assign(COMMERCIAL_SCHEMAS, {
       z.object({ product: unknown, versions: unknownArray }),
     ),
     POST: entry(
+      // #7388 slice 3: effectiveFromMs is optional — the catalogue
+      // adapter defaults it to Date.now() (d1PriceCatalogueAdapter
+      // createVersion) and the handler passes it through, so the
+      // schema's required number did not match the served contract.
       z.object({
         family: z.string(),
         priceUSD: z.number(),
         segment: z.string().optional(),
-        effectiveFromMs: z.number(),
+        effectiveFromMs: z.number().optional(),
         effectiveToMs: z.number().optional(),
       }),
       z.object({ entry: unknown }),
@@ -867,10 +881,16 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   },
   freeAccessGrant: {
     POST: entry(
+      // #7388 slice 3: expiresAtMs is nullable — the validator
+      // treats null and absent identically (assertFreeAccessGrantInput:
+      // `expiresAtMs === undefined ? null : input.expiresAtMs`) and
+      // the UI posts null for a lifetime grant (pinned by
+      // tests/free_access_grant_3247_ui.test.tsx), so the schema
+      // declares what the handler serves and the client sends.
       z.object({
         userId: z.string(),
         kind: z.string(),
-        expiresAtMs: z.number().optional(),
+        expiresAtMs: z.number().nullable().optional(),
         reason: z.string().optional(),
       }),
       z.object({ granted: unknown, replaced: z.boolean() }),
@@ -924,6 +944,12 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     POST: entry(
       // Either subscription-version fields or runs-pack fields
       // (`runs`, `priceUSD`); the route discriminates on the shape.
+      // #7388 slice 3: the pack member also declares segment /
+      // effectiveFromMs / effectiveToMs — the handler reads them
+      // (agenticPayments.ts productVersions POST: the segment
+      // normalizes exactly like the plan path) but the schema
+      // omitted them, so the generated spec did not declare the
+      // fields the handler serves.
       z.union([
         z.object({
           periodDays: z.number(),
@@ -937,7 +963,13 @@ Object.assign(COMMERCIAL_SCHEMAS, {
           features: unknown.optional(),
           stripePriceId: z.string().optional(),
         }),
-        z.object({ runs: z.number(), priceUSD: z.number() }),
+        z.object({
+          runs: z.number(),
+          priceUSD: z.number(),
+          segment: z.string().optional(),
+          effectiveFromMs: z.number().optional(),
+          effectiveToMs: z.number().optional(),
+        }),
       ]),
       z.object({ version: unknown.optional(), plan: unknown.optional() }),
     ),

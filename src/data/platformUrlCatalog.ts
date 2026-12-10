@@ -102,6 +102,21 @@ const route = (
   ...(extra?.segmentTail ? { segmentTail: extra.segmentTail } : {}),
 });
 
+/**
+ * Family bases for the typed client (#7390 slice 3). The typed
+ * client keys its operations by the `{param}` template path, and
+ * this catalog is the single home for platform paths — so the
+ * templates compose from these bases (the same pattern as
+ * `COMMERCIAL_API_BASE`) instead of hardcoding a platform literal
+ * outside this module, which `tests/platform_url_catalog_5610.test.ts`
+ * forbids. A template literal over a base keeps the literal path
+ * type the typed client requires.
+ */
+export const PLATFORM_API_BASE = "/api/platform";
+export const PLATFORM_TENANTS_BASE = "/api/platform-tenants";
+export const PLATFORM_CHANNELS_BASE = "/api/platform-channels";
+export const PLATFORM_USERS_BASE = "/api/admin/platform-users";
+
 export const PLATFORM_ROUTES: PlatformRoute[] = [
   // Accounts / onboarding / profile (Group E) — suffix-matched, one entry
   // per shared suffix; the handler's method booleans stay explicit.

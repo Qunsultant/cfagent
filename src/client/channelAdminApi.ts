@@ -9,10 +9,10 @@
  * Enablement flags only — this module never sends a URL,
  * token, or secret (the v1 store holds none).
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  */
-import { apiFetch } from "./apiFetch";
-import { platformPathParams } from "../data/platformUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
+import { PLATFORM_CHANNELS_BASE } from "../data/platformUrlCatalog";
 import type { TenantChannelConfig } from "../data/tenantChannelPorts";
 
 export type { TenantChannelConfig };
@@ -40,18 +40,18 @@ function isChannels(value: unknown): value is TenantChannelConfig {
   );
 }
 
-async function send<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await apiFetch(path, init);
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
-  return data;
+/** Throw the server's error (or the status) for a failed typed-client call. */
+function throwForFailure(result: { error: unknown; response: Response }): never {
+  const data = result.error as { error?: string } | undefined;
+  throw new Error(data?.error || `Request failed (${result.response.status})`);
 }
 
 export async function fetchTenantChannels(tenantId: string): Promise<TenantChannelConfig> {
-  const data = await send<{ channels?: unknown }>(
-    platformPathParams("channelRead", { tenantId }),
-  );
-  if (!isChannels(data.channels)) throw new Error("Unexpected channel config response.");
+  const { data, error, response } = await platformApiClient.GET(`${PLATFORM_CHANNELS_BASE}/{tenantId}`, {
+    params: { path: { tenantId } },
+  });
+  if (!response.ok) throwForFailure({ error, response });
+  if (!isChannels(data?.channels)) throw new Error("Unexpected channel config response.");
   return data.channels;
 }
 
@@ -61,14 +61,14 @@ export async function updateTenantChannels(
   tenantId: string,
   patch: TenantChannelPatch,
 ): Promise<TenantChannelConfig> {
-  const data = await send<{ channels?: unknown }>(
-    platformPathParams("channelPatch", { tenantId }),
+  const { data, error, response } = await platformApiClient.PATCH(
+    `${PLATFORM_CHANNELS_BASE}/{tenantId}/channels`,
     {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channels: patch }),
+      params: { path: { tenantId } },
+      body: { channels: patch },
     },
   );
-  if (!isChannels(data.channels)) throw new Error("Unexpected channel config response.");
+  if (!response.ok) throwForFailure({ error, response });
+  if (!isChannels(data?.channels)) throw new Error("Unexpected channel config response.");
   return data.channels;
 }

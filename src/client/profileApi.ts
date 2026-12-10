@@ -24,9 +24,10 @@
  *   never used for sign-in. Added owner-directed 2026-11-16
  *   (CISO-review deferral lifted by explicit owner direction).
  */
-import { apiFetch, asyncJobErrorCode } from "./apiFetch";
+import { asyncJobErrorCode } from "./apiFetch";
+import { PLATFORM_API_BASE } from "../data/platformUrlCatalog";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { platformPath } from "../data/platformUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 
 /** One user profile, as the #3261 self-only routes return it. */
 export interface UserProfileView {
@@ -131,25 +132,43 @@ function toProfileApiError(data: unknown, status: number, fallback: string): Pro
   return new ProfileApiError(fallback, "", status);
 }
 
-async function callRaw(
-  path: string,
-  init: RequestInit | undefined,
+type ProfileCallResult = { status: number; data: unknown };
+
+/**
+ * The typed-client equivalent of the old callRaw: returns the
+ * status and the success body (or the error body) without
+ * throwing, so the callers keep their status-based contract
+ * (409 duplicate refetch, coded errors, fallbacks).
+ *
+ * #3309 note (#7390 slice 3): the old comment claimed the
+ * profile POST is queued by the HTTP-entry door, so a raw fetch
+ * "deterministically throws on every load". That is stale: the
+ * production path executes directly in the Worker — POST
+ * /api/platform/accounts/setup and /profile answer 200/503 with
+ * zero DO forwards (the immediate-flow Worker-direct pin, #6855/#3309). The #3309 test pins the door mechanism, not the
+ * production path for these routes, and the Nov 6 live proof
+ * predates the #6853/#6855 Worker+D1 migration. The typed client
+ * returns the response body as data; a 202 (never produced on
+ * this path) would surface as a 202 status here, handled by the
+ * callers' status checks.
+ */
+async function callProfile(
+  method: "GET" | "POST",
+  body: { idempotencyKey?: string; displayName?: string | null; phone?: string | null; email?: string | null; syncFromProvider?: boolean } | undefined,
   fallback: string,
-): Promise<{ status: number; data: unknown }> {
-  // #3309: via apiFetch, which honors the 202 async-job contract —
-  // the profile POST is queued by the HTTP-entry door, so a raw
-  // fetch that assumes a 200 body deterministically throws.
-  let res: Response;
+): Promise<ProfileCallResult> {
   try {
-    res = await apiFetch(path, {
-      ...init,
-      headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+    if (method === "GET") {
+      const { data, error, response } = await platformApiClient.GET(`${PLATFORM_API_BASE}/accounts/profile`);
+      return { status: response.status, data: response.ok ? data : error };
+    }
+    const { data, error, response } = await platformApiClient.POST(`${PLATFORM_API_BASE}/accounts/profile`, {
+      body: body ?? {},
     });
+    return { status: response.status, data: response.ok ? data : error };
   } catch {
     throw new ProfileApiError(fallback, "", 0);
   }
-  const data: unknown = await res.json().catch(() => ({}));
-  return { status: res.status, data };
 }
 
 function parseUserProfile(value: unknown): UserProfileView {
@@ -192,7 +211,7 @@ function parseUserProfile(value: unknown): UserProfileView {
 
 /** Read the caller's profile; nulls when no profile was ever set. */
 export async function fetchProfile(): Promise<UserProfileView> {
-  const { status, data } = await callRaw(platformPath("accountProfile"), undefined, LOAD_FALLBACK);
+  const { status, data } = await callProfile("GET", undefined, LOAD_FALLBACK);
   if (status !== 200) throw toProfileApiError(data, status, LOAD_FALLBACK);
   return parseUserProfile(data);
 }
@@ -208,15 +227,16 @@ export async function saveProfile(
   input: SaveProfileInput,
   idempotencyKey: string,
 ): Promise<SaveProfileResult> {
-  const body: Record<string, unknown> = { idempotencyKey };
+  const body: {
+    idempotencyKey?: string;
+    displayName?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  } = { idempotencyKey };
   if (input.displayName !== undefined) body.displayName = input.displayName;
   if (input.phone !== undefined) body.phone = input.phone;
   if (input.email !== undefined) body.email = input.email;
-  const { status, data } = await callRaw(
-    platformPath("accountProfile"),
-    { method: "POST", body: JSON.stringify(body) },
-    SAVE_FALLBACK,
-  );
+  const { status, data } = await callProfile("POST", body, SAVE_FALLBACK);
   if (status === 409) {
     const coded = parseCodedError(data);
     if (coded?.code === "FAILURE_PROFILE_DUPLICATE") {
@@ -244,11 +264,7 @@ export async function saveProfile(
  * outcome message.
  */
 export async function syncProfileFromProvider(): Promise<SaveProfileResult> {
-  const { status, data } = await callRaw(
-    platformPath("accountProfile"),
-    { method: "POST", body: JSON.stringify({ syncFromProvider: true }) },
-    SAVE_FALLBACK,
-  );
+  const { status, data } = await callProfile("POST", { syncFromProvider: true }, SAVE_FALLBACK);
   if (status !== 200) throw toProfileApiError(data, status, SAVE_FALLBACK);
   const message =
     isRecord(data) && typeof data.message === "string" && data.message.length > 0

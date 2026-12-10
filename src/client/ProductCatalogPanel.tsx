@@ -17,6 +17,7 @@
  * No ads are served from this panel (ads enforcement is #2658).
  */
 import React, { useEffect, useRef, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import { routeHref } from "./deepLinks";
 import { Badge } from "./components/ui/Badge";
 import { FieldShell } from "./components/ui/Field";
@@ -1070,10 +1071,11 @@ export function ProductCatalogPanel({
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/products/catalog")
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`catalog request failed: ${res.status}`);
-        const body = (await res.json()) as { products: CatalogDisplayEntry[] };
+    platformApiClient
+      .GET("/api/products/catalog")
+      .then(({ data, response }) => {
+        if (!response.ok) throw new Error(`catalog request failed: ${response.status}`);
+        const body = (data ?? { products: [] }) as { products: CatalogDisplayEntry[] };
         if (!cancelled) {
           setProducts(body.products);
           onCatalogStats?.({

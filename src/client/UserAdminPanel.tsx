@@ -16,7 +16,7 @@
  *   target's stored tenant. A refusal surfaces as an error,
  *   never as an empty result.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through the typed platform client (#7390 slice 3).
  * The panel renders only payloads that pass the shape guard;
  * a 401/403 body or garbage must never reach the table.
  * Built strictly with src/client/components/ui/ primitives and
@@ -24,6 +24,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { PLATFORM_USERS_BASE } from "../data/platformUrlCatalog";
 import {
   Button,
   CardHeader,
@@ -35,8 +36,7 @@ import {
   Table,
   TextInput,
 } from "./components/ui";
-import { apiFetch } from "./apiFetch";
-import { platformPath } from "../data/platformUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface PlatformUserMembershipView {
   membershipId: string;
@@ -106,16 +106,20 @@ export function isPlatformUserView(value: unknown): value is PlatformUserView {
   return true;
 }
 
-async function send<T>(path: string): Promise<T> {
-  const resp = await apiFetch(path);
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
-  return data;
+async function send<T>(
+  result: Promise<{ data?: unknown; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await result;
+  if (!response.ok) {
+    const errBody = error as { error?: string } | undefined;
+    throw new Error(errBody?.error || `Request failed (${response.status})`);
+  }
+  return data as T;
 }
 
 /** Fetch the caller's own profile; throws on 401/503 with the server message. */
 export async function fetchOwnUserView(): Promise<PlatformUserView> {
-  const data = await send<unknown>(platformPath("userMe"));
+  const data = await send<unknown>(platformApiClient.GET(`${PLATFORM_USERS_BASE}/me`));
   if (!isPlatformUserView(data)) throw new Error("Unexpected user view response.");
   return data;
 }
@@ -123,7 +127,9 @@ export async function fetchOwnUserView(): Promise<PlatformUserView> {
 /** Operator lookup by login; throws on 401/403/400 with the server message. */
 export async function fetchUserViewByLogin(login: string): Promise<PlatformUserView> {
   const data = await send<unknown>(
-    `${platformPath("userLookup")}?login=${encodeURIComponent(login)}`,
+    platformApiClient.GET(`${PLATFORM_USERS_BASE}/lookup`, {
+      params: { query: { login } },
+    }),
   );
   if (!isPlatformUserView(data)) throw new Error("Unexpected user view response.");
   return data;

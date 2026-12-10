@@ -32,13 +32,13 @@
  * rules anywhere in this file.
  */
 import { useCallback, useEffect, useState } from "react";
+import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { deepLinkHrefForNavNode } from "./deepLinks";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { Button, CardHeader, Notice, Select, Stack, TextInput } from "./components/ui";
 import { Tabs, TabPanel, type TabOption } from "./components/ui/Tabs";
-import { apiFetch } from "./apiFetch";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { COMMERCIAL_API_BASE, commercialPath, commercialPathParams } from "../data/commercialUrlCatalog";
+import { platformApiClient } from "./v2/apiClient";
 import {
   DEFAULT_SEGMENT,
   FREE_PRODUCT_ID,
@@ -177,22 +177,25 @@ function featuresOf(version: PlanVersionView): string[] {
   }
 }
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
-}
-
 /**
- * apiFetch + JSON parse, throwing on a non-OK status with the
- * server's error message — so call sites handle failures in
- * try/catch instead of checking res.ok at every call.
- * (apiFetch itself returns the Response and never throws on
- * an HTTP error status.)
+ * Typed-client call + JSON body, throwing on a non-OK status with
+ * the server's error message — so call sites handle failures in
+ * try/catch instead of checking response.ok at every call.
+ * (#7390 slice 3: the typed client returns the response body as
+ * data/error; the cast to T is the same looseness the old JSON
+ * parse had. Null-valued optional fields are sent as undefined —
+ * every handler in this area normalizes null and absent to the
+ * same value, verified at migration time.)
  */
-async function apiJson<T = unknown>(path: string, init?: RequestInit): Promise<T> {
-  const res = await apiFetch(path, init);
-  const data = await readJson(res);
-  if (!res.ok) {
-    throw new Error((typeof data.error === "string" && data.error) || `Request failed (${res.status}).`);
+async function apiJson<T = unknown>(
+  result: Promise<{ data?: unknown; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await result;
+  if (!response.ok) {
+    const errBody = error as { error?: unknown } | undefined;
+    throw new Error(
+      (typeof errBody?.error === "string" && errBody.error) || `Request failed (${response.status}).`,
+    );
   }
   return data as T;
 }
@@ -243,11 +246,10 @@ function ProductRankEditor({
     setError("");
     try {
       await apiJson(
-        commercialPathParams("productRank", { productId: product.id }),
-        {
-          method: "POST",
-          body: JSON.stringify({ rank }),
-        },
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/products/{productId}/rank`, {
+          params: { path: { productId: product.id } },
+          body: { rank },
+        }),
       );
       await onChanged();
     } catch (err: any) {
@@ -327,7 +329,7 @@ export function ProductsSection({ isActive = true }: { isActive?: boolean } = {}
     setError("");
     try {
       const body = await apiJson<{ products: ProductEntry[] }>(
-        commercialPath("products"),
+        platformApiClient.GET(`${COMMERCIAL_API_BASE}/products`),
       );
       setEntries(body.products ?? []);
     } catch (err: any) {
@@ -362,15 +364,16 @@ export function ProductsSection({ isActive = true }: { isActive?: boolean } = {}
     setCreating(true);
     setCreateError("");
     try {
-      await apiJson(commercialPath("products"), {
-        method: "POST",
-        body: JSON.stringify({
-          name: newName.trim(),
-          kind: newKind,
-          description: newDescription.trim() ? newDescription.trim() : null,
-          ...(rank === undefined ? {} : { rank }),
+      await apiJson(
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/products`, {
+          body: {
+            name: newName.trim(),
+            kind: newKind,
+            description: newDescription.trim() ? newDescription.trim() : undefined,
+            ...(rank === undefined ? {} : { rank }),
+          },
         }),
-      });
+      );
       setNewName("");
       setNewDescription("");
       setNewRank("");
@@ -558,7 +561,6 @@ export function ProductsSection({ isActive = true }: { isActive?: boolean } = {}
  * never access. The plaintext of an issued code is shown ONCE,
  * in the issuing session, and never rendered again.
  */
-const REFERRAL_CODE_BASE = COMMERCIAL_API_BASE;
 const REFERRAL_ISSUERS = ["platform_admin", "tenant_admin", "user"] as const;
 type ReferralIssuer = (typeof REFERRAL_ISSUERS)[number];
 
@@ -713,21 +715,22 @@ function ReferralRuleForm({
     setSaving(true);
     setError("");
     try {
-      await apiJson(`${REFERRAL_CODE_BASE}/referral-code-rules`, {
-        method: "POST",
-        body: JSON.stringify({
-          productId,
-          issuer,
-          runsPerCode: parsedRuns,
-          reusable: reusable === "1",
-          expiryDays: expiry,
-          attributionMode,
-          maxRedemptionsPerCode: perCode,
-          maxRedemptionsPerLogin: perLogin,
-          globalCap: cap,
-          active: active === "1",
+      await apiJson(
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/referral-code-rules`, {
+          body: {
+            productId,
+            issuer,
+            runsPerCode: parsedRuns,
+            reusable: reusable === "1",
+            expiryDays: expiry ?? undefined,
+            attributionMode,
+            maxRedemptionsPerCode: perCode ?? undefined,
+            maxRedemptionsPerLogin: perLogin ?? undefined,
+            globalCap: cap ?? undefined,
+            active: active === "1",
+          },
         }),
-      });
+      );
       onNote(`Referral-code rule saved for ${issuer} (${active === "1" ? "active" : "inactive"}).`);
       await onSaved();
     } catch (err: any) {
@@ -822,7 +825,9 @@ function ReferralCodeRulesPanel({
     setError("");
     try {
       const body = await apiJson<{ productId: string; rules: unknown }>(
-        `${REFERRAL_CODE_BASE}/referral-code-rules?productId=${encodeURIComponent(productId)}`,
+        platformApiClient.GET(`${COMMERCIAL_API_BASE}/referral-code-rules`, {
+          params: { query: { productId } },
+        }),
       );
       const rows = Array.isArray(body.rules) ? body.rules.filter(isReferralCodeRuleView) : [];
       setRules(rows);
@@ -883,7 +888,9 @@ function ReferralCodeManagementPanel({ productId }: { productId: string }) {
     setError("");
     try {
       const body = await apiJson<{ productId: string; codes: unknown }>(
-        `${REFERRAL_CODE_BASE}/referral-codes?productId=${encodeURIComponent(productId)}`,
+        platformApiClient.GET(`${COMMERCIAL_API_BASE}/referral-codes`, {
+          params: { query: { productId } },
+        }),
       );
       const rows = Array.isArray(body.codes) ? body.codes.filter(isPublicReferralCodeView) : [];
       setCodes(rows);
@@ -908,17 +915,15 @@ function ReferralCodeManagementPanel({ productId }: { productId: string }) {
     setIssuedPlaintext(null);
     try {
       const body = await apiJson<{ code: unknown; plaintext: string }>(
-        `${REFERRAL_CODE_BASE}/referral-codes/issue`,
-        {
-          method: "POST",
-          body: JSON.stringify({
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/referral-codes/issue`, {
+          body: {
             productId,
             kind,
             issuer,
-            referrerUserId: referrerUserId.trim() === "" ? null : referrerUserId.trim(),
-            tenantScope: tenantScope.trim() === "" ? null : tenantScope.trim(),
-          }),
-        },
+            referrerUserId: referrerUserId.trim() === "" ? undefined : referrerUserId.trim(),
+            tenantScope: tenantScope.trim() === "" ? undefined : tenantScope.trim(),
+          },
+        }),
       );
       if (typeof body.plaintext !== "string" || !body.plaintext) {
         throw new Error("The issue route did not return a code value.");
@@ -939,10 +944,11 @@ function ReferralCodeManagementPanel({ productId }: { productId: string }) {
     setRevokingId(codeId);
     setError("");
     try {
-      await apiJson(`${REFERRAL_CODE_BASE}/referral-codes/revoke`, {
-        method: "POST",
-        body: JSON.stringify({ codeId }),
-      });
+      await apiJson(
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/referral-codes/revoke`, {
+          body: { codeId },
+        }),
+      );
       await load();
     } catch (err: any) {
       setError(err.message || "Failed to revoke the code.");
@@ -1048,8 +1054,10 @@ function ProductDetail({
     setActionError("");
     try {
       await apiJson(
-        commercialPathParams("versionApprove", { productId: product.id, versionId: version.id }),
-        { method: "POST", body: JSON.stringify({}) },
+        platformApiClient.POST(
+          `${COMMERCIAL_API_BASE}/products/{productId}/versions/{versionId}/approve`,
+          { params: { path: { productId: product.id, versionId: version.id } } },
+        ),
       );
       onNote(`Version v${version.version} (${version.segment}) approved.`);
       await onChanged();
@@ -1065,8 +1073,10 @@ function ProductDetail({
     setActionError("");
     try {
       await apiJson(
-        commercialPathParams("versionDeactivate", { productId: product.id, versionId: version.id }),
-        { method: "POST", body: JSON.stringify({}) },
+        platformApiClient.POST(
+          `${COMMERCIAL_API_BASE}/products/{productId}/versions/{versionId}/deactivate`,
+          { params: { path: { productId: product.id, versionId: version.id } } },
+        ),
       );
       // A pack has no holders or period: deactivation blocks new
       // purchases only, and balances already bought are untouched.
@@ -1266,7 +1276,9 @@ function NewVersionForm({
   useEffect(() => {
     if (!show) return;
     let cancelled = false;
-    apiJson<{ policy?: { annualDiscountPct?: number } }>(commercialPath("billingPolicy"))
+    apiJson<{ policy?: { annualDiscountPct?: number } }>(
+      platformApiClient.GET(`${COMMERCIAL_API_BASE}/billing-policy`),
+    )
       .then((body) => {
         if (!cancelled && typeof body?.policy?.annualDiscountPct === "number") {
           setDiscountPct(body.policy.annualDiscountPct);
@@ -1330,25 +1342,24 @@ function NewVersionForm({
     setFormError("");
     try {
       const body = await apiJson<{ plan: PlanVersionView }>(
-        commercialPathParams("productVersions", { productId: product.id }),
-        {
-          method: "POST",
-          body: JSON.stringify({
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/products/{productId}/versions`, {
+          params: { path: { productId: product.id } },
+          body: {
             priceUSD,
             periodDays: period,
             includedRuns: runs,
-            trialDays: trial,
+            trialDays: trial ?? undefined,
             segment: segment.trim() || DEFAULT_SEGMENT,
-            effectiveFromMs: fromMs,
-            effectiveToMs: toMs,
+            effectiveFromMs: fromMs ?? undefined,
+            effectiveToMs: toMs ?? undefined,
             billingPeriod,
             features: features
               .split(",")
               .map((f) => f.trim())
               .filter(Boolean),
-            stripePriceId: stripePriceId.trim() || null,
-          }),
-        },
+            stripePriceId: stripePriceId.trim() || undefined,
+          },
+        }),
       );
       onNote(
         `Version v${body.plan.version} created for "${product.name}" (${body.plan.segment}). It lands proposed and moves no one — approve it to make it purchasable.`,
@@ -1491,17 +1502,15 @@ function NewCatalogueVersionForm({
     setFormError("");
     try {
       const body = await apiJson<{ entry: CatalogueVersionView }>(
-        commercialPath("catalogueVersions"),
-        {
-          method: "POST",
-          body: JSON.stringify({
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/catalogue/versions`, {
+          body: {
             family,
             priceUSD,
             segment: segment.trim() || DEFAULT_SEGMENT,
-            effectiveFromMs: fromMs,
-            effectiveToMs: toMs,
-          }),
-        },
+            effectiveFromMs: fromMs ?? undefined,
+            effectiveToMs: toMs ?? undefined,
+          },
+        }),
       );
       onNote(
         `Catalogue version v${body.entry.version} created for "${product.name}" (${body.entry.segment}). It lands proposed — approve it in Payment assurance.`,
@@ -1586,7 +1595,9 @@ function BulkMovePanel({
   const loadHistory = useCallback(async () => {
     try {
       const body = await apiJson<{ bulkMoves: BulkMoveRecord[] }>(
-        commercialPathParams("productBulkMoves", { productId: product.id }),
+        platformApiClient.GET(`${COMMERCIAL_API_BASE}/products/{productId}/bulk-moves`, {
+          params: { path: { productId: product.id } },
+        }),
       );
       setHistory(body.bulkMoves ?? []);
     } catch {
@@ -1599,11 +1610,19 @@ function BulkMovePanel({
     void loadHistory();
   }, [loadHistory]);
 
-  const postBulkMove = async (body: Record<string, unknown>): Promise<BulkMoveResult> =>
-    apiJson<BulkMoveResult>(commercialPathParams("productBulkMove", { productId: product.id }), {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
+  const postBulkMove = async (body: {
+    reason: string;
+    segmentScope?: string;
+    dryRun?: boolean;
+    resumeBulkMoveId?: string;
+    limit?: number;
+  }): Promise<BulkMoveResult> =>
+    apiJson<BulkMoveResult>(
+      platformApiClient.POST(`${COMMERCIAL_API_BASE}/products/{productId}/bulk-move`, {
+        params: { path: { productId: product.id } },
+        body,
+      }),
+    );
 
   const runPreview = async () => {
     if (!reason.trim()) {
@@ -1615,7 +1634,7 @@ function BulkMovePanel({
     setResult(null);
     try {
       const previewResult = await postBulkMove({
-        segmentScope: scope === "all" ? null : scope,
+        segmentScope: scope === "all" ? undefined : scope,
         reason: reason.trim(),
         dryRun: true,
       });
@@ -1632,7 +1651,7 @@ function BulkMovePanel({
     setPanelError("");
     try {
       const moveResult = await postBulkMove({
-        segmentScope: scope === "all" ? null : scope,
+        segmentScope: scope === "all" ? undefined : scope,
         reason: reason.trim(),
         ...(resumeBulkMoveId ? { resumeBulkMoveId } : {}),
       });
@@ -1652,7 +1671,10 @@ function BulkMovePanel({
     setDetail(null);
     try {
       const body = await apiJson<{ bulkMove: BulkMoveRecord; moves: VersionMoveRecord[] }>(
-        commercialPathParams("productBulkMoveDetail", { productId: product.id, bulkMoveId }),
+        platformApiClient.GET(
+          `${COMMERCIAL_API_BASE}/products/{productId}/bulk-moves/{bulkMoveId}`,
+          { params: { path: { productId: product.id, bulkMoveId } } },
+        ),
       );
       setDetail(body);
     } catch (err: any) {
@@ -1871,17 +1893,16 @@ function NewRunsPackVersionForm({
     setFormError("");
     try {
       const body = await apiJson<{ version: RunsPackVersionView }>(
-        commercialPathParams("productVersions", { productId: product.id }),
-        {
-          method: "POST",
-          body: JSON.stringify({
+        platformApiClient.POST(`${COMMERCIAL_API_BASE}/products/{productId}/versions`, {
+          params: { path: { productId: product.id } },
+          body: {
             runs: runsValue,
             priceUSD,
             segment: segment.trim() || DEFAULT_SEGMENT,
-            effectiveFromMs: fromMs,
-            effectiveToMs: toMs,
-          }),
-        },
+            effectiveFromMs: fromMs ?? undefined,
+            effectiveToMs: toMs ?? undefined,
+          },
+        }),
       );
       onNote(
         `Pack version v${body.version.version} created for "${product.name}" (${body.version.segment}): ${body.version.runs} runs for ${formatMoney(body.version.priceUSD)}. It lands proposed — approve it to make it purchasable.`,
