@@ -246,7 +246,7 @@ export interface GenerateResult {
 
 function generateResultsFromRows(rows: ShardRow[]): GenerateResult[] {
   const out: GenerateResult[] = [];
-  for (const row of rows) {
+  for (const row of [...rows, ...overlayRows]) {
     if (row.stage !== "generate" || row.status !== "completed") continue;
     const result = (row.result ?? {}) as Partial<GenerateResult> & { status?: unknown };
     // Issue #2621 P0: a completed generate row carrying a failed
@@ -740,24 +740,23 @@ export function planShardAdvance(input: {
  * The row->ShardRow projection (shard-key + result parsing,
  * corrupt-tolerant) stays here: it is planner domain logic.
  */
-export function chainRowsFromSql(
-  sql: {
-    exec: (query: string, ...params: unknown[]) => Iterable<Record<string, unknown>>;
-  },
+export async function chainRowsFromSql(
+  env: { AGENT_DB?: unknown },
   chainId: string,
-  sessionId: string
-): ShardRow[] {
+  sessionId: string,
+  overlayRows: Array<Record<string, unknown>> = []
+): Promise<ShardRow[]> {
   const out: ShardRow[] = [];
-  const rows = createAsyncJobPorts(sql as never).read.chainRows(chainId, sessionId) as unknown as Array<Record<string, unknown>>;
+  const rows = await createAsyncJobPorts(env).read.chainRows(chainId, sessionId) as unknown as Array<Record<string, unknown>>;
   // Issue #4423 — the retry history comes from the port too (this service
   // holds zero storage-exec sites, #2358 step 4a). The port answers an empty
   // map when the store predates the attempts column (#4417), so an unmigrated
   // table reads as "no recorded attempts" instead of failing the chain read.
-  const attemptsByJob = createAsyncJobPorts(sql as never).read.chainAttemptCounts(
+  const attemptsByJob = await createAsyncJobPorts(env).read.chainAttemptCounts(
     chainId,
     sessionId,
   );
-  for (const row of rows) {
+  for (const row of [...rows, ...overlayRows]) {
     let shardKey: string | undefined;
     let retryOf: string | undefined;
     try {

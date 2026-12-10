@@ -46,6 +46,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 import {
   createAsyncJobPorts,
@@ -99,7 +100,7 @@ function makeHarness(env: Record<string, unknown>): Harness {
   const sql = makeSql(db);
   const audits: Harness["audits"] = [];
   const ctx = {
-    env,
+    env: { ...env, AGENT_DB: new MockD1Database(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
@@ -169,22 +170,22 @@ const feedRunPayload = () =>
   });
 
 describe("hostVersionFromEnv prefers the deploy SHA (#6216)", () => {
-  it("prefers CF_DEPLOY_VERSION over CF_VERSION_METADATA.id when both are set", () => {
+  it("prefers CF_DEPLOY_VERSION over CF_VERSION_METADATA.id when both are set", async () => {
     expect(
       hostVersionFromEnv({ CF_DEPLOY_VERSION: SHA_A, CF_VERSION_METADATA: { id: "v-1" } }),
     ).toBe(SHA_A);
   });
 
-  it("returns CF_VERSION_METADATA.id when the deploy var is absent", () => {
+  it("returns CF_VERSION_METADATA.id when the deploy var is absent", async () => {
     expect(hostVersionFromEnv({ CF_VERSION_METADATA: { id: "v-1" } })).toBe("v-1");
   });
 
-  it("returns null when neither source is set", () => {
+  it("returns null when neither source is set", async () => {
     expect(hostVersionFromEnv({})).toBeNull();
     expect(hostVersionFromEnv(undefined)).toBeNull();
   });
 
-  it("rejects a non-SHA deploy var (the wrangler.jsonc placeholder) and falls back", () => {
+  it("rejects a non-SHA deploy var (the wrangler.jsonc placeholder) and falls back", async () => {
     expect(
       hostVersionFromEnv({
         CF_DEPLOY_VERSION: "<DEPLOY_VERSION>",
@@ -193,7 +194,7 @@ describe("hostVersionFromEnv prefers the deploy SHA (#6216)", () => {
     ).toBe("v-1");
   });
 
-  it("rejects a short SHA deploy var and falls back", () => {
+  it("rejects a short SHA deploy var and falls back", async () => {
     expect(
       hostVersionFromEnv({
         CF_DEPLOY_VERSION: "abc1234",
@@ -202,7 +203,7 @@ describe("hostVersionFromEnv prefers the deploy SHA (#6216)", () => {
     ).toBe("v-1");
   });
 
-  it("returns null when the deploy var is a placeholder and no fallback exists", () => {
+  it("returns null when the deploy var is a placeholder and no fallback exists", async () => {
     expect(hostVersionFromEnv({ CF_DEPLOY_VERSION: "<DEPLOY_VERSION>" })).toBeNull();
   });
 });
@@ -359,12 +360,12 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     expect(allRows(h.db).filter((r) => r.job_id !== "job-inconsistent-stamps")).toHaveLength(1);
   });
 
-  it("the claim stamps the deploy SHA on the row (the resolver's value reaches the port)", () => {
+  it("the claim stamps the deploy SHA on the row (the resolver's value reaches the port)", async () => {
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_A });
     h.ctx.ensureTables();
-    const ports = createPorts(h.sql as never);
+    const ports = createPorts({ AGENT_DB: new MockD1Database(h.sql as never) });
     const now = new Date().toISOString();
-    ports.queue.insertQueued({
+    await ports.queue.insertQueued({
       jobId: "job-claim-stamp-sha",
       sessionId: "owner-login-1",
       capability: "http.request",
@@ -372,14 +373,14 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       payloadJson: feedRunPayload(),
       nowIso: now,
     });
-    const claimed = ports.queue.claim(
+    const claimed = await ports.queue.claim(
       "job-claim-stamp-sha",
       "owner-login-1",
       now,
       hostVersionFromEnv(h.ctx.env),
     );
     expect(claimed).toBe(true);
-    const row = ports.read.getRow("job-claim-stamp-sha", "owner-login-1");
+    const row = await ports.read.getRow("job-claim-stamp-sha", "owner-login-1");
     expect(row?.host_version).toBe(SHA_A);
   });
 });

@@ -564,3 +564,25 @@ export class MockSqlStorage implements SqlStorage {
     return { matched: true, consumed: 0 };
   }
 }
+
+/** D1-shaped fake over an exec-shaped sql double (#7505 tests). */
+export class MockD1Database {
+  constructor(private readonly sql: { exec(query: string, ...params: unknown[]): unknown }) {}
+  prepare(query: string) {
+    const sql = this.sql;
+    return {
+      bind(...params: unknown[]) {
+        return {
+          async run() {
+            const r = sql.exec(query, ...params) as { rowsWritten?: number };
+            return { meta: { changes: r?.rowsWritten ?? 0 } };
+          },
+          async all() {
+            const r = sql.exec(query, ...params);
+            return { results: Array.from(r as Iterable<unknown>) };
+          },
+        };
+      },
+    };
+  }
+}

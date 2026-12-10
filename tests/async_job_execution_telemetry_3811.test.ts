@@ -24,6 +24,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 import {
   ASYNC_JOB_HEARTBEAT_MS,
@@ -86,7 +87,7 @@ function makeHarness(options: { env?: Record<string, string> } = {}): Harness {
   const audits: Harness["audits"] = [];
   const routeRequest = vi.fn(async () => new Response("ok", { status: 200 }));
   const ctx = {
-    env: options.env ?? {},
+    env: { ...(options.env ?? {}), AGENT_DB: new MockD1Database(sql as never) } as never,
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
@@ -150,15 +151,15 @@ function readRow(
     .get(jobId) as Record<string, unknown>;
 }
 
-function insertQueued(
+async function insertQueued(
   h: Harness,
   jobId: string,
   capability = "http.request",
   payload: Record<string, unknown> = { method: "GET", pathAndQuery: "/api/ping" },
-): void {
+): Promise<void> {
   const sql = makeSql(h.db);
   h.ctx.ensureTables();
-  createAsyncJobPorts(sql as never).queue.insertQueued({
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.insertQueued({
     jobId,
     sessionId: "owner-login-1",
     capability,
@@ -171,9 +172,9 @@ function insertQueued(
 describe("heartbeat / last-activity storage (#3811)", () => {
   it("claim stamps last_activity_at at the claim instant", async () => {
     const h = makeHarness();
-    insertQueued(h, "job-claim");
+    await insertQueued(h, "job-claim");
     const sql = makeSql(h.db);
-    const claimed = createAsyncJobPorts(sql as never).queue.claim(
+    const claimed = await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.claim(
       "job-claim",
       "owner-login-1",
       isoAt(Date.now()),
@@ -188,18 +189,18 @@ describe("heartbeat / last-activity storage (#3811)", () => {
   it("heartbeat advances last_activity_at on a running row only", async () => {
     const h = makeHarness();
     const sql = makeSql(h.db);
-    const ports = createAsyncJobPorts(sql as never);
-    insertQueued(h, "job-beat");
+    const ports = createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) });
+    await insertQueued(h, "job-beat");
     // Queued: no heartbeat is written.
-    expect(ports.queue.heartbeat("job-beat", isoAt(Date.now()))).toBe(0);
-    ports.queue.claim("job-beat", "owner-login-1", isoAgo(10 * MIN));
+    expect(await ports.queue.heartbeat("job-beat", isoAt(Date.now()))).toBe(0);
+    await ports.queue.claim("job-beat", "owner-login-1", isoAgo(10 * MIN));
     const before = readRow(h.db, "job-beat").last_activity_at as string;
-    expect(ports.queue.heartbeat("job-beat", isoAt(Date.now()))).toBe(1);
+    expect(await ports.queue.heartbeat("job-beat", isoAt(Date.now()))).toBe(1);
     const after = readRow(h.db, "job-beat").last_activity_at as string;
     expect(Date.parse(after)).toBeGreaterThan(Date.parse(before));
     // Terminal: the heartbeat no longer writes.
-    ports.queue.complete("job-beat", "{}", null, isoAt(Date.now()));
-    expect(ports.queue.heartbeat("job-beat", isoAt(Date.now()))).toBe(0);
+    await ports.queue.complete("job-beat", "{}", null, isoAt(Date.now()));
+    expect(await ports.queue.heartbeat("job-beat", isoAt(Date.now()))).toBe(0);
     // The terminal transition stamps last_activity_at with its own
     // completed_at — at or after the last heartbeat, never before it.
     expect(Date.parse(readRow(h.db, "job-beat").last_activity_at as string)).toBeGreaterThanOrEqual(
@@ -210,10 +211,10 @@ describe("heartbeat / last-activity storage (#3811)", () => {
   it("terminal transitions stamp last_activity_at and the failure code", async () => {
     const h = makeHarness();
     const sql = makeSql(h.db);
-    const ports = createAsyncJobPorts(sql as never);
-    insertQueued(h, "job-fail");
-    ports.queue.claim("job-fail", "owner-login-1", isoAgo(5 * MIN));
-    ports.queue.failRunning(
+    const ports = createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) });
+    await insertQueued(h, "job-fail");
+    await ports.queue.claim("job-fail", "owner-login-1", isoAgo(5 * MIN));
+    await ports.queue.failRunning(
       "job-fail",
       "[FAILURE_QUOTE_RATE_LIMITED] Quote rate limited",
       isoAt(Date.now()),
@@ -224,9 +225,9 @@ describe("heartbeat / last-activity storage (#3811)", () => {
     expect(failed.error_code).toBe("FAILURE_QUOTE_RATE_LIMITED");
     expect(failed.last_activity_at).toBe(failed.completed_at);
 
-    insertQueued(h, "job-done");
-    ports.queue.claim("job-done", "owner-login-1", isoAgo(5 * MIN));
-    ports.queue.complete("job-done", "{}", null, isoAt(Date.now()));
+    await insertQueued(h, "job-done");
+    await ports.queue.claim("job-done", "owner-login-1", isoAgo(5 * MIN));
+    await ports.queue.complete("job-done", "{}", null, isoAt(Date.now()));
     const done = readRow(h.db, "job-done");
     expect(done.status).toBe("completed");
     expect(done.last_activity_at).toBe(done.completed_at);
@@ -249,18 +250,18 @@ describe("heartbeat / last-activity storage (#3811)", () => {
     expect(row.error_code).toBeNull();
     // ...and the heartbeat writes on it afterwards.
     const now = isoAt(Date.now());
-    expect(createAsyncJobPorts(sql as never).queue.heartbeat("job-legacy", now)).toBe(1);
+    expect(await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.heartbeat("job-legacy", now)).toBe(1);
     expect(readRow(h.db, "job-legacy").last_activity_at).toBe(now);
   });
 
   it("heartbeatAsyncJob is best-effort: it never throws the caller", async () => {
     const h = makeHarness();
-    insertQueued(h, "job-best");
+    await insertQueued(h, "job-best");
     // A heartbeat on a queued row writes nothing but returns false.
-    expect(heartbeatAsyncJob(undefined, undefined, h.ctx, "job-best")).toBe(false);
+    expect(await heartbeatAsyncJob(undefined, undefined, h.ctx, "job-best")).toBe(false);
     const sql = makeSql(h.db);
-    createAsyncJobPorts(sql as never).queue.claim("job-best", "owner-login-1", isoAgo(MIN));
-    expect(heartbeatAsyncJob(undefined, undefined, h.ctx, "job-best")).toBe(true);
+    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.claim("job-best", "owner-login-1", isoAgo(MIN));
+    expect(await heartbeatAsyncJob(undefined, undefined, h.ctx, "job-best")).toBe(true);
     expect(typeof readRow(h.db, "job-best").last_activity_at).toBe("string");
   });
 });
@@ -299,7 +300,7 @@ describe("executor-side failure capture (#3811)", () => {
     h.routeRequest.mockRejectedValueOnce(
       new Error("[FAILURE_QUOTE_RATE_LIMITED] Quote rate limited — retry later"),
     );
-    insertQueued(h, "job-throw");
+    await insertQueued(h, "job-throw");
     await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-throw" });
     const row = readRow(h.db, "job-throw");
     expect(row.status).toBe("failed");
@@ -317,7 +318,7 @@ describe("executor-side failure capture (#3811)", () => {
   it("an uncoded throw fails the job with the generic code", async () => {
     const h = makeHarness();
     h.routeRequest.mockRejectedValueOnce(new Error("boom"));
-    insertQueued(h, "job-boom");
+    await insertQueued(h, "job-boom");
     await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-boom" });
     const row = readRow(h.db, "job-boom");
     expect(row.status).toBe("failed");
@@ -337,7 +338,7 @@ describe("executor-side failure capture (#3811)", () => {
             setTimeout(() => resolve(new Response("ok", { status: 200 })), 5 * MIN);
           }),
       );
-      insertQueued(h, "job-slow");
+      await insertQueued(h, "job-slow");
       const run = executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-slow" });
       // Claim happens synchronously up to the first await; advance
       // past two heartbeat ticks (2 min each) but not the leg end.

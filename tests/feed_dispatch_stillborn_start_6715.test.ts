@@ -64,7 +64,7 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, MockD1Database } from "./mock-sql";
 
 const SESSION_KEY = "feed-dispatch-stillborn-6715";
 const MIN = 60 * 1000;
@@ -309,7 +309,7 @@ function makeAsyncHarness(): AsyncHarness {
   const sql = makeSql(db);
   const routeRequest = vi.fn(async () => new Response("ok", { status: 200 }));
   const ctx = {
-    env: {},
+    env: { AGENT_DB: new MockD1Database(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
@@ -327,14 +327,14 @@ function makeAsyncHarness(): AsyncHarness {
   return { db, ctx, routeRequest };
 }
 
-function insertQueued(
+async function insertQueued(
   h: AsyncHarness,
   jobId: string,
   payload: Record<string, unknown>,
-): void {
+): Promise<void> {
   const sql = makeSql(h.db);
   h.ctx.ensureTables();
-  createAsyncJobPorts(sql as never).queue.insertQueued({
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.insertQueued({
     jobId,
     sessionId: "owner-login-1",
     capability: "http.request",
@@ -394,7 +394,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
       seen.push(request);
       return Response.json({ run: { runId: "run-exec", status: "completed" }, feed: {} });
     });
-    insertQueued(h, "job-feed-exec", feedPayload({ feedDispatchId: "wf-exec-6715", feedResidency: "host" }));
+    await insertQueued(h, "job-feed-exec", feedPayload({ feedDispatchId: "wf-exec-6715", feedResidency: "host" }));
     await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-feed-exec" });
     expect(readRow(h, "job-feed-exec").status).toBe("completed");
     expect(seen).toHaveLength(1);

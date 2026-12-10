@@ -42,6 +42,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 import {
   createAsyncJobPorts,
@@ -91,7 +92,7 @@ function makeHarness(): Harness {
   const audits: Harness["audits"] = [];
   const ctx = {
     // The host version at REAP time (what CF_VERSION_METADATA reports now).
-    env: { CF_VERSION_METADATA: { id: "v-1" } },
+    env: { CF_VERSION_METADATA: { id: "v-1" }, AGENT_DB: new MockD1Database(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
@@ -254,12 +255,12 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     expect(row.error).not.toContain("deploy restart");
   });
 
-  it("the claim stamps the host version on the row", () => {
+  it("the claim stamps the host version on the row", async () => {
     const h = makeHarness();
     h.ctx.ensureTables();
-    const ports = createPorts(h.sql as never);
+    const ports = createPorts({ AGENT_DB: new MockD1Database(h.sql as never) });
     const now = new Date().toISOString();
-    ports.queue.insertQueued({
+    await ports.queue.insertQueued({
       jobId: "job-claim-stamp",
       sessionId: "owner-login-1",
       capability: "http.request",
@@ -267,9 +268,9 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
       payloadJson: feedRunPayload(),
       nowIso: now,
     });
-    const claimed = ports.queue.claim("job-claim-stamp", "owner-login-1", now, "v-9");
+    const claimed = await ports.queue.claim("job-claim-stamp", "owner-login-1", now, "v-9");
     expect(claimed).toBe(true);
-    const row = ports.read.getRow("job-claim-stamp", "owner-login-1");
+    const row = await ports.read.getRow("job-claim-stamp", "owner-login-1");
     expect(row?.host_version).toBe("v-9");
   });
 });

@@ -98,6 +98,7 @@ export interface ShardExecutorDeps {
     exec: (query: string, ...params: unknown[]) => Iterable<Record<string, unknown>>;
   };
   env: Record<string, unknown>;
+  chainOverlayRows?: Array<Record<string, unknown>>;
   orm: DatabaseORM;
   /** Durable Object storage: the blob seam + capture deps. */
   storage: any;
@@ -170,8 +171,8 @@ async function shardBootstrap(deps: ShardExecutorDeps): Promise<DataProviderPort
   return ports;
 }
 
-function chainRows(deps: ShardExecutorDeps, chainId: string): ShardRow[] {
-  return chainRowsFromSql(deps.sql, chainId, deps.sessionId);
+async function chainRows(deps: ShardExecutorDeps, chainId: string): Promise<ShardRow[]> {
+  return chainRowsFromSql(deps.env, chainId, deps.sessionId, deps.chainOverlayRows ?? []);
 }
 
 /**
@@ -250,7 +251,7 @@ function siblingResult(
   stage: string,
   shardKey: string
 ): any | null {
-  const rows = chainRows(deps, chainId).filter(
+  const rows = await chainRows(deps, chainId).filter(
     (r) => r.stage === stage && r.shardKey === shardKey && r.status === "completed"
   );
   if (rows.length === 0) return null;
@@ -474,7 +475,7 @@ async function generateAssemble(
   // Completeness gate, enforced at execution too (not only at
   // planning): a manually retried assemble must still refuse a
   // partial feed, naming every blocker.
-  const rows = chainRows(deps, chain.chainId);
+  const rows = await chainRows(deps, chain.chainId);
   const gate = assessFeedGate(rows, chain);
   if (!gate.ready) {
     const names = gate.blockedBy.map((b) => `${b.shardKey} (${b.reason})`).join(", ");
@@ -873,7 +874,7 @@ async function generateAssembleOptions(
   chain: ShardChainContext
 ): Promise<Record<string, unknown>> {
   const symbols = [...new Set((chain.options?.symbols ?? []).map((s) => s.trim().toUpperCase()).filter(Boolean))];
-  const rows = chainRows(deps, chain.chainId);
+  const rows = await chainRows(deps, chain.chainId);
   const results: any[] = [];
   const failed: Array<{ symbol: string; reason: string }> = [];
   for (const symbol of symbols) {
@@ -996,7 +997,7 @@ async function storeFormat(
   // shard already reads — a retry row names what it repeated (#4421), and the
   // attempt history is the one #4417 persisted. Nothing is recomputed from a
   // clock or inferred from a timestamp.
-  const formatRows = chainRows(deps, chain.chainId);
+  const formatRows = await chainRows(deps, chain.chainId);
   const provenance = shardProvenanceIds(formatRows);
   const retriedShards = formatRows.filter((row) => row.retryOf).length;
   const shardAttempts = formatRows.reduce((total, row) => total + row.attempts, 0);

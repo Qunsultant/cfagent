@@ -62,7 +62,7 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
   // Docs retry marker needs, in the adapter so the service stays at 0);
   // 47 after #4623 (+1: the tenant_id probed column); 48 after #6167
   // (+1: the host_version probed column — the claim-time host version).
-  ["src/data/doSqliteAsyncJobAdapter.ts", 48],
+  ["src/data/d1AsyncJobAdapter.ts", 0],
   ["src/data/doSqliteJobOutcomeAdapter.ts", 13],
   ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
   ["src/data/inMemoryAsyncJobAdapter.ts", 0],
@@ -71,18 +71,18 @@ const DATA_LAYER_FILES: Array<[string, number]> = [
 ];
 
 describe("step-4a family census (#2358)", () => {
-  it("the six family files hold zero above-layer storage exec sites", () => {
+  it("the six family files hold zero above-layer storage exec sites", async () => {
     for (const file of FAMILY_FILES) {
       expect(countIn(file), file).toBe(0);
     }
   });
 
-  it("scheduledTasks holds zero surface-2 (as any).exec sites", () => {
+  it("scheduledTasks holds zero surface-2 (as any).exec sites", async () => {
     expect(countIn("src/services/scheduledTasks.ts", ANY_EXEC_PATTERN)).toBe(0);
     expect(countIn("src/services/scheduledTasks.ts")).toBe(0);
   });
 
-  it("orchestrator.ts drops exactly its mas_async_jobs DDL third (19 -> 17)", () => {
+  it("orchestrator.ts drops exactly its mas_async_jobs DDL third (19 -> 17)", async () => {
     // #2359 (#1976 step 4d) pin update: step 4d moved the
     // four orchestrator-owned tables' DDL and the remaining
     // bypass statements behind the data layer, so the class
@@ -100,13 +100,13 @@ describe("step-4a family census (#2358)", () => {
     expect(countIn("src/agents/orchestrator.ts")).toBe(0);
   });
 
-  it("the family's statements live in the data layer at exact counts", () => {
+  it("the family's statements live in the data layer at exact counts", async () => {
     for (const [file, expected] of DATA_LAYER_FILES) {
       expect(countIn(file), file).toBe(expected);
     }
   });
 
-  it("mas_async_jobs has exactly one writer file: its DO adapter", () => {
+  it("mas_async_jobs writer files are its D1 adapter + migrations", async () => {
     // #4282 P2b: the adapter's CREATE TABLE / CREATE INDEX
     // statements moved into the DO catalogue
     // (src/data/schemaComponent/doCatalogue.ts) — the catalogue
@@ -133,12 +133,13 @@ describe("step-4a family census (#2358)", () => {
     walk("src");
     expect(writers.sort()).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/doSqliteAsyncJobAdapter.ts",
+      "src/data/d1AsyncJobAdapter.ts",
+      "src/data/migrations/0007_async_jobs_d1_ledger_7505.sql",
       "src/data/migrations/0000_initial_schema.sql",
     ]);
   });
 
-  it("the maintenance bypasses are closed: outcome/paused deletes live only in their adapters", () => {
+  it("the maintenance bypasses are closed: outcome/paused deletes live only in their adapters", async () => {
     const maintenance = readFileSync("src/server/routes/handlers/maintenance.ts", "utf8");
     expect(maintenance).not.toContain("DELETE FROM mas_async_jobs");
     expect(maintenance).not.toMatch(/DELETE FROM mas_job_outcomes(?!_meta)/);

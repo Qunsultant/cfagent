@@ -291,7 +291,7 @@ function ports(
 ): AsyncJobPorts {
   void execution;
   void universal;
-  return createAsyncJobPorts(deps.agentCtx.storage.sql as never);
+  return createAsyncJobPorts(deps.env);
 }
 
 /**
@@ -301,7 +301,7 @@ function ports(
  * this in place of its former inline table-creation block.
  */
 export function ensureAsyncJobTables(sql: AgentContext["storage"]["sql"]): void {
-  createAsyncJobPorts(sql as never).queue.ensureSchema();
+  void sql; // #7505: D1 migration owns mas_async_jobs schema; DO ensure retired.
 }
 
 /**
@@ -323,7 +323,7 @@ export function ensureAsyncJobTables(sql: AgentContext["storage"]["sql"]): void 
  * migration on an existing table.
  */
 export function ensureAsyncJobGraphColumns(sql: AgentContext["storage"]["sql"]): void {
-  createAsyncJobPorts(sql as never).queue.ensureSchema();
+  void sql; // #7505: D1 migration owns columns.
 }
 
 /** Issue #1123: map a row's graph columns onto record fields, tolerating
@@ -424,7 +424,7 @@ export function resolveJobProvenance(job: AsyncJobSubmission): {
 /** Consolidation C3 (#1277): whole seconds from now until an ISO
  *  not-before time — the arming delay for a deferred job (0 when the
  *  time has passed or is unparseable). */
-function delaySecondsUntil(iso: string | undefined, nowMs: number): number {
+function delaySecondsUntil(iso: string | undefined, nowMs: number): Promise<number> {
   if (!iso) return 0;
   const at = Date.parse(iso);
   if (!Number.isFinite(at)) return 0;
@@ -544,8 +544,8 @@ export async function submitAsyncJob(
     throw new Error("Async job payload exceeds the 17 MB serialized storage limit.");
   }
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  queue.pruneTerminalBefore(deps.sessionKey(), cutoff);
-  queue.pruneTerminalToCap(deps.sessionKey(), 500);
+  await queue.pruneTerminalBefore(deps.sessionKey(), cutoff);
+  await queue.pruneTerminalToCap(deps.sessionKey(), 500);
   const now = new Date().toISOString();
   // Consolidation C4 (#1329): a generic http.request job whose payload
   // carries stageChain is submitted as its chain's generate stage —
@@ -605,7 +605,7 @@ export async function submitAsyncJob(
       { principalId: deps.sessionKey(), correlationId: jobId },
     );
   }
-  queue.insertQueued({
+  await queue.insertQueued({
     jobId,
     sessionId: deps.sessionKey(),
     capability: job.capability,
@@ -638,7 +638,7 @@ export async function submitAsyncJob(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    queue.failQueued(
+    await queue.failQueued(
       jobId,
       `Could not schedule async work: ${message}`,
       new Date().toISOString(),
@@ -671,7 +671,7 @@ export async function recoverQueuedAsyncJobs(
   void execution;
   void universal;
   deps.ensureTables();
-  const pending = ports(execution, universal, deps).read.listQueued(deps.sessionKey());
+  const pending = await ports(execution, universal, deps).read.listQueued(deps.sessionKey());
   for (const row of pending) {
     const jobId = row.job_id;
     try {
@@ -766,7 +766,7 @@ const STILLBORN_ORPHAN_MS = 10_000;
 function isStillbornOrphan(row: {
   started_at: string | null;
   last_activity_at: string | null;
-}): boolean {
+}): Promise<boolean> {
   const startedMs = row.started_at ? Date.parse(row.started_at) : Number.NaN;
   if (Number.isNaN(startedMs)) return false;
   // No activity stamp (legacy row) reads as the claim itself —
@@ -956,7 +956,7 @@ export async function emitOrphanRunSettled(
  * chain id, so the retried shard's completion still feeds the chain's advance
  * hook instead of stranding the chain.
  */
-function isResumableShardChain(capability: string, payload: Record<string, unknown>): boolean {
+function isResumableShardChain(capability: string, payload: Record<string, unknown>): Promise<boolean> {
   if (capability !== "shard.execute") return false;
   const chain = payload.chain;
   const chainId = chain && typeof chain === "object" ? (chain as Record<string, unknown>).chainId : undefined;
@@ -1025,7 +1025,7 @@ async function resolveFeedDispatchPipelineRunId(
  *  retryAsyncJob's duplicate-retry scan (a sibling in queued /
  *  running / completed whose payload carries recoveryRearmOf for
  *  this row). Unparseable siblings cannot be re-arms. */
-function countRecoveryRearms(
+async function countRecoveryRearms(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -1034,7 +1034,7 @@ function countRecoveryRearms(
 ): number {
   void execution;
   void universal;
-  const prior = ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<
+  const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<
     Record<string, unknown>
   >;
   let count = 0;
@@ -1081,7 +1081,7 @@ export async function recoverStaleRunningAsyncJobs(
   // Issue #6503 step 13 — the batch cap is the managed
   // `asyncJob.staleSweepBatchLimit` (default 100 rows per tick).
   const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
-  const rows = ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
+  const rows = await ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
   const nowMs = Date.now();
   let failed = 0;
   let rearmed = 0;
@@ -1136,7 +1136,7 @@ export async function recoverStaleRunningAsyncJobs(
         // message so the failure is named.
         if (!rearmDecision.rearm) {
           notRearmedReason = rearmDecision.notRearmedReason;
-        } else if (ownRearmCount + countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
+        } else if (ownRearmCount + await countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
           try {
             const graph = jobGraphFields(row);
             const submission = {
@@ -1203,7 +1203,7 @@ export async function recoverStaleRunningAsyncJobs(
         restartClass: rearmDecision.restartClass,
         notRearmedReason,
       });
-      const written = ports(execution, universal, deps).queue.reapStaleRunning(
+      const written = await ports(execution, universal, deps).queue.reapStaleRunning(
         jobId,
         message,
         completedAt,
@@ -1299,7 +1299,7 @@ export interface StuckRunAlertInfo {
  * alert fires; the delivery failure is audited by the hook
  * implementation and the runbook covers the case.
  */
-export function maybeAlertStuckRunning(
+export async function maybeAlertStuckRunning(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -1316,7 +1316,7 @@ export function maybeAlertStuckRunning(
   const ageMs = nowMs - Date.parse(row.started_at);
   if (!(ageMs > thresholdMs)) return false;
   const jobId = String(row.job_id);
-  const claimed = ports(execution, universal, deps).queue.markStuckAlerted(jobId, new Date(nowMs).toISOString());
+  const claimed = await ports(execution, universal, deps).queue.markStuckAlerted(jobId, new Date(nowMs).toISOString());
   if (claimed !== 1) return false;
   // Issue #3811: the stall evidence rides the alert — the executor's
   // last recorded activity (heartbeat, falling back to the claim
@@ -1364,17 +1364,17 @@ export function maybeAlertStuckRunning(
   return true;
 }
 
-export function getAsyncJob(
+export async function getAsyncJob(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
   jobId: string,
-): AsyncJobRecord | undefined {
+): Promise<AsyncJobRecord | undefined> {
   void execution;
   void universal;
   deps.ensureTables();
-  const row = ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey()) as Record<string, unknown> | undefined;
+  const row = await ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey()) as Record<string, unknown> | undefined;
   if (!row) return undefined;
   // Issue #3784: a stale running job is failed on READ (the
   // requester path cannot wait for the 15-minute sweep; the
@@ -1389,7 +1389,7 @@ export function getAsyncJob(
     Date.now() - Date.parse(row.started_at) > reapPolicy.reapMs &&
     isHeartbeatStale(row, Date.now(), reapPolicy.reapMs)) {
     const completedAt = new Date().toISOString();
-    ports(execution, universal, deps).queue.reapStaleRunning(
+    await ports(execution, universal, deps).queue.reapStaleRunning(
       jobId,
       STALE_RUNNING_REAP_MESSAGE,
       completedAt,
@@ -1402,7 +1402,7 @@ export function getAsyncJob(
   // Issue #2567: stuck-running alert — after the reap check, so
   // an already-reaped row is never alerted; before the reap's 2h
   // by configuration (default threshold 30 min).
-  maybeAlertStuckRunning(execution, universal, deps, row);
+  await maybeAlertStuckRunning(execution, universal, deps, row);
   let result: unknown;
   if (typeof row.result_json === "string") {
     try {
@@ -1641,7 +1641,7 @@ export function resolveJobFailureCode(error: unknown): string {
 /** Issue #3811: stamp the executor's heartbeat for a running job.
  *  Best-effort by contract: a heartbeat failure is logged and
  *  returns false — it must never fail the job it observes. */
-export function heartbeatAsyncJob(
+export async function heartbeatAsyncJob(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -1652,7 +1652,7 @@ export function heartbeatAsyncJob(
   void execution;
   void universal;
   try {
-    return ports(execution, universal, deps).queue.heartbeat(jobId, new Date(nowMs).toISOString()) === 1;
+    return (await ports(execution, universal, deps).queue.heartbeat(jobId, new Date(nowMs).toISOString())) === 1;
   } catch (error) {
     structuredLog.warn("asyncJobs.heartbeat_failed", {
       message: `[OrchestratorAgent] Async job heartbeat failed for job ${jobId}:`,
@@ -1746,7 +1746,7 @@ async function settleStaleFeedDispatch(
       typeof payload.recoveryRearmCount === "number" ? payload.recoveryRearmCount : 0;
     if (!rearmDecision.rearm) {
       notRearmedReason = rearmDecision.notRearmedReason;
-    } else if (ownRearmCount + countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
+    } else if (ownRearmCount + await countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
       try {
         const graph = jobGraphFields(row);
         const submitted = await submitAsyncJob(execution, universal, deps, {
@@ -1793,7 +1793,7 @@ async function settleStaleFeedDispatch(
     restartClass: rearmDecision.restartClass,
     notRearmedReason,
   });
-  const written = ports(execution, universal, deps).queue.reapStaleRunning(
+  const written = await ports(execution, universal, deps).queue.reapStaleRunning(
     jobId,
     message,
     new Date(nowMs).toISOString(),
@@ -1854,7 +1854,7 @@ export async function sweepStaleAsyncJobs(
   // the managed `asyncJob.staleSweepBatchLimit` /
   // `asyncJob.staleRunningReapMs` (defaults 100 rows / 2h).
   const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
-  const rows = ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
+  const rows = await ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
   let alerted = 0;
   let reaped = 0;
   for (const row of rows) {
@@ -1876,7 +1876,7 @@ export async function sweepStaleAsyncJobs(
           continue;
         }
         const completedAt = new Date(nowMs).toISOString();
-        const written = ports(execution, universal, deps).queue.reapStaleRunning(
+        const written = await ports(execution, universal, deps).queue.reapStaleRunning(
           jobId,
           STALE_RUNNING_REAP_MESSAGE,
           completedAt,
@@ -1918,7 +1918,7 @@ export async function sweepStaleAsyncJobs(
         }
         continue;
       }
-      if (maybeAlertStuckRunning(execution, universal, deps, row, nowMs)) alerted++;
+      if (await maybeAlertStuckRunning(execution, universal, deps, row, nowMs)) alerted++;
     } catch (error) {
       structuredLog.error("asyncJobs.sweep_stale_async_job_failed", {
         message: `[OrchestratorAgent] Stale async-job sweep failed for job ${jobId}:`,
@@ -1930,23 +1930,23 @@ export async function sweepStaleAsyncJobs(
   return { examined: rows.length, alerted, reaped };
 }
 
-export function listAsyncJobs(
+export async function listAsyncJobs(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
   limit = 50,
-): AsyncJobRecord[] {
+): Promise<AsyncJobRecord[]> {
   void execution;
   void universal;
   deps.ensureTables();
-  const rows = ports(execution, universal, deps).read.listRows(
+  const rows = await ports(execution, universal, deps).read.listRows(
     deps.sessionKey(),
     Math.max(1, Math.min(100, Math.floor(limit))),
   ) as unknown as Array<Record<string, unknown>>;
   return rows.map((row) => {
     if (row.status === "running") {
-      const updated = getAsyncJob(execution, universal, deps, String(row.job_id));
+      const updated = await getAsyncJob(execution, universal, deps, String(row.job_id));
       if (updated?.status === "failed") return updated;
     }
     // Consolidation C3 (#1277): the parsed result rides the list
@@ -2066,7 +2066,7 @@ export async function recordScreenerRunMainJob(
       workflowId: outcome.workflowId ?? null,
     },
   });
-  ports(execution, universal, deps).queue.insertTerminal({
+  await ports(execution, universal, deps).queue.insertTerminal({
     jobId,
     sessionId: deps.sessionKey(),
     capability: "screener.run",
@@ -2243,7 +2243,7 @@ export async function retryFailedChainJobs(
   void execution;
   void universal;
   deps.ensureTables();
-  const rows = ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
+  const rows = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
   const chainOf = (row: Record<string, unknown>): string => {
     try {
       const payload = JSON.parse(String(row.payload_json ?? "{}")) as { chain?: { chainId?: unknown } };
@@ -2332,7 +2332,7 @@ export async function retryAsyncJob(
   void execution;
   void universal;
   deps.ensureTables();
-  const row = ports(execution, universal, deps).read.getRetrySource(jobId, deps.sessionKey()) as unknown as
+  const row = await ports(execution, universal, deps).read.getRetrySource(jobId, deps.sessionKey()) as unknown as
     | Record<string, unknown>
     | undefined;
   if (!row) {
@@ -2341,7 +2341,7 @@ export async function retryAsyncJob(
   if (row.status !== "failed") {
     throw new Error(`Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
   }
-  const prior = ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
+  const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
   for (const candidate of prior) {
     if (candidate.job_id === jobId) continue;
     if (!["queued", "running", "completed"].includes(String(candidate.status))) continue;
@@ -2794,11 +2794,11 @@ async function executeShardExecuteCapability(
       // durable across a host restart, best-effort by contract.
       recordAttempt: (attempt: number, error: unknown) => {
         try {
-          execution.queue.appendAttempt(jobId, {
+          void execution.queue.appendAttempt(jobId, {
             attempt,
             error: error instanceof Error ? error.message : String(error),
             at: new Date().toISOString(),
-          });
+          }).catch(() => {});
         } catch {
           // History is evidence; it never fails the shard.
         }
@@ -3004,7 +3004,7 @@ export async function executeAsyncJob(
   // job whose alarm fired early (recovery re-arm, duplicate fire) is
   // re-armed for the remainder instead of being claimed early. A
   // stage never runs before its time.
-  const preRow = family.read.getExecutionState(jobId, deps.sessionKey());
+  const preRow = await family.read.getExecutionState(jobId, deps.sessionKey());
   if (preRow?.status === "queued" && typeof preRow.not_before === "string") {
     const remainingSeconds = delaySecondsUntil(preRow.not_before, Date.now());
     if (remainingSeconds > 0) {
@@ -3029,9 +3029,9 @@ export async function executeAsyncJob(
   // injected), so a later reap can name the restart class
   // (deploy vs same-version) and gate a stillborn re-arm.
   const hostVersion = hostVersionFromEnv(deps.env);
-  if (!family.queue.claim(jobId, deps.sessionKey(), now, hostVersion)) return;
+  if (!(await family.queue.claim(jobId, deps.sessionKey(), now, hostVersion))) return;
 
-  const job = family.read.getClaimed(jobId, deps.sessionKey());
+  const job = await family.read.getClaimed(jobId, deps.sessionKey());
   if (!job) throw new Error(`Async job ${jobId} disappeared after it was claimed.`);
   // #3309 (15-factor F14 Telemetry): the claim is the point the live
   // job's trail went dark — queued was audited at submit, completed /
@@ -3065,7 +3065,7 @@ export async function executeAsyncJob(
     }
   };
   heartbeatTimer = setInterval(() => {
-    heartbeatAsyncJob(execution, universal, deps, jobId);
+    void heartbeatAsyncJob(execution, universal, deps, jobId).catch(() => {});
   }, ASYNC_JOB_HEARTBEAT_MS);
   // Issue #3907: the execution deadline — a race against the
   // capability legs below (maxRuntime default 90 min, env
@@ -3201,7 +3201,7 @@ export async function executeAsyncJob(
       // engine unit: a capability step observing the step
       // context's signal stops when the deadline fires.
       signal: executionDeadline.signal,
-      trigger: asyncJobTriggerToRunTrigger(getAsyncJob(execution, universal, deps, jobId)?.trigger),
+      trigger: asyncJobTriggerToRunTrigger((await getAsyncJob(execution, universal, deps, jobId))?.trigger),
     });
     if (unit.state === "failed") {
       // Issue #6558 — render the unit's cataloged code into the
@@ -3238,7 +3238,7 @@ export async function executeAsyncJob(
       throw new Error("Async job result exceeds the 12 MB serialized result limit.");
     }
     const completedAt = new Date().toISOString();
-    family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);
+    await family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);
     deps.audit("async_job.completed", "orchestrator", { jobId, capability: job.capability });
     // Consolidation C3 (#1277): a stage job's terminal state is
     // recorded per stage — a skipped or held stage says so, with its
@@ -3267,7 +3267,7 @@ export async function executeAsyncJob(
         const { planShardAdvance, chainRowsFromSql } = await import("../../services/shardJobs");
         const shardPayload = payload as unknown as import("../../services/shardJobs").ShardPayload;
         if (shardPayload?.chain) {
-          const rows = chainRowsFromSql(deps.agentCtx.storage.sql as never, jobChainId, deps.sessionKey());
+          const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           const completed = rows.find((r) => r.jobId === jobId);
           const specs = planShardAdvance({
             chain: shardPayload.chain,
@@ -3414,7 +3414,7 @@ export async function executeAsyncJob(
           ? (payload as { userLogin: string }).userLogin
           : deps.sessionKey();
         if (outcome) {
-          const mainJobId = getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId;
+          const mainJobId = (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId;
           // Consolidation C3 (#1277): in chain mode the completed
           // serve stage's payload carries the chain config + id, so
           // the deliver stages planned here inherit their own delay
@@ -3457,7 +3457,7 @@ export async function executeAsyncJob(
         const channel = payload.channel as AsyncJobChannel;
         const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : deps.sessionKey();
         if (outcome) {
-          const mainJobId = getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId;
+          const mainJobId = (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId;
           await submitLifecycleNotifications(execution, universal,
             deps,
             "delivered",
@@ -3499,7 +3499,7 @@ export async function executeAsyncJob(
     // catalog's code, via resolveJobFailureCode), never a silent
     // stuck row.
     const errorCode = resolveJobFailureCode(error);
-    family.queue.failRunning(jobId, message, completedAt, errorCode);
+    await family.queue.failRunning(jobId, message, completedAt, errorCode);
     deps.audit("async_job.failed", "orchestrator", { jobId, capability: job.capability, error: message, errorCode });
     // Consolidation C3 (#1277): a failed stage is the chain's stop
     // point — recorded per stage with its reason; nothing downstream
@@ -3587,13 +3587,13 @@ export async function executeAsyncJob(
         // when one or more symbols exhausted their retries.
         try {
           const { planShardAdvance, chainRowsFromSql } = await import("../../services/shardJobs");
-          const rows = chainRowsFromSql(deps.agentCtx.storage.sql as never, jobChainId, deps.sessionKey());
+          const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           for (const spec of planShardAdvance({
             chain: failedPayload.chain,
             rows,
             completedStage: "feed",
             completedKey: shardKey,
-            rootJobId: getAsyncJob(execution, universal, deps, jobId)?.parentJobId ?? jobId,
+            rootJobId: (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId,
             nowIso: completedAt,
           })) await submitAsyncJob(execution, universal, deps, spec);
         } catch (hookError) {
