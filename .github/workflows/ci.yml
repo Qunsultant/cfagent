@@ -109,7 +109,8 @@ jobs:
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
-              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4)
+              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4) and
+              ([.jobs[] | select(.name == "Playwright rendered-page gate" and .conclusion == "success")] | length == 1)
             ' >/dev/null 2>&1
           }
 
@@ -393,6 +394,51 @@ jobs:
           path: coverage/
           retention-days: 7
 
+  # ── Job: Playwright rendered-page gate (#3837) ──
+  playwright-gate:
+    name: Playwright rendered-page gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # #3837: rendered-page conformance — runs after the cheap gates, like
+    # the test shards. Skipped when the tree is already verified
+    # (docs-only fast path / 24h dedup), exactly like the shards.
+    needs: [load-environment, fast-gates]
+    if: needs.load-environment.outputs.tree_already_verified != 'true'
+    permissions:
+      contents: read
+    env:
+      APP_ENV: ${{ needs.load-environment.outputs.target_env }}
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: ⚙️ Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: 📦 Install Dependencies
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+
+      - name: 🌐 Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 🎭 Rendered-page conformance gate (#3837)
+        run: npm run test:e2e
+
+      - name: 📤 Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+
   coverage-gate:
     # #7096: advisory only. The aggregated coverage ratchet still runs and
     # reports, but its result is NOT a pass criterion for the required check
@@ -447,7 +493,7 @@ jobs:
     # Keep the exact active ruleset context while removing the config-derived
     # environment suffix that could rename the required check.
     name: Test & Build (Node 22) [PROD]
-    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq, coverage-gate, dependency-review]
+    needs: [load-environment, fast-gates, test-shard-pr, test-shard-mq, coverage-gate, dependency-review, playwright-gate]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -463,6 +509,7 @@ jobs:
           echo "fast-gates:            ${{ needs.fast-gates.result }}"
           echo "test-shard-pr:         ${{ needs.test-shard-pr.result }}"
           echo "test-shard-mq:         ${{ needs.test-shard-mq.result }}"
+          echo "playwright-gate:         ${{ needs.playwright-gate.result }}"
           echo "coverage-gate:         ${{ needs.coverage-gate.result }}"
           echo "dependency-review:     ${{ needs.dependency-review.result }}"
           {
@@ -474,6 +521,7 @@ jobs:
             echo "| Fast gates (typecheck, lint, pins, build) | ${{ needs.fast-gates.result }} |"
             echo "| PR test shards | ${{ needs.test-shard-pr.result }} |"
             echo "| Merge-queue test shards | ${{ needs.test-shard-mq.result }} |"
+            echo "| Playwright rendered-page gate | ${{ needs.playwright-gate.result }} |"
             echo "| Aggregated coverage ratchet | ${{ needs.coverage-gate.result }} |"
             echo "| Dependency Review | ${{ needs.dependency-review.result }} |"
             echo
@@ -506,6 +554,7 @@ jobs:
              [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
              [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
+             [ "${{ needs.playwright-gate.result }}" = "skipped" ] && \
              [ "${{ needs.coverage-gate.result }}" = "skipped" ]; then
             echo "Docs-only fast path verified (Fast gates including pin suites passed). All gates passed."
             exit 0
@@ -514,7 +563,8 @@ jobs:
              [ "${{ needs.load-environment.outputs.docs_only }}" != "true" ] && \
              [ "${{ needs.fast-gates.result }}" = "skipped" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
+             [ "${{ needs.playwright-gate.result }}" = "skipped" ]; then
             # #7096: coverage is advisory — the coverage-gate result is not
             # a pass criterion. A coverage-upload failure must not fail the
             # required check when the tree is already verified.
@@ -534,15 +584,17 @@ jobs:
           # required check when all shards pass.
           if [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-pr.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-mq.result }}" = "skipped" ]; then
-            echo "PR event: fast-gates and test-shard-pr passed; test-shard-mq skipped as expected."
+             [ "${{ needs.test-shard-mq.result }}" = "skipped" ] && \
+             [ "${{ needs.playwright-gate.result }}" = "success" ]; then
+            echo "PR event: fast-gates, test-shard-pr and playwright-gate passed; test-shard-mq skipped as expected."
             exit 0
           fi
           if [ "${{ needs.fast-gates.result }}" = "success" ] && \
              [ "${{ needs.test-shard-mq.result }}" = "success" ] && \
-             [ "${{ needs.test-shard-pr.result }}" = "skipped" ]; then
-            echo "merge_group event: fast-gates and test-shard-mq passed; test-shard-pr skipped as expected."
+             [ "${{ needs.test-shard-pr.result }}" = "skipped" ] && \
+             [ "${{ needs.playwright-gate.result }}" = "success" ]; then
+            echo "merge_group event: fast-gates, test-shard-mq and playwright-gate passed; test-shard-pr skipped as expected."
             exit 0
           fi
-          echo "::error::Unexpected gate results: fast-gates=${{ needs.fast-gates.result }}, test-shard-pr=${{ needs.test-shard-pr.result }}, test-shard-mq=${{ needs.test-shard-mq.result }}, coverage-gate=${{ needs.coverage-gate.result }}; the required check stays red."
+          echo "::error::Unexpected gate results: fast-gates=${{ needs.fast-gates.result }}, test-shard-pr=${{ needs.test-shard-pr.result }}, test-shard-mq=${{ needs.test-shard-mq.result }}, coverage-gate=${{ needs.coverage-gate.result }}, playwright-gate=${{ needs.playwright-gate.result }}; the required check stays red."
           exit 1
