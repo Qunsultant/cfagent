@@ -11,7 +11,7 @@
  * load-bearing (retention indexes need mas_messages/mas_events first).
  */
 import { ensureSharedTable, ensurePromotionsIndex, ensureTransactionTenantColumn } from "../../orm/schema";
-import { ensureAsyncJobTables } from "./asyncJobs";
+import { ensureAsyncJobTables } from "../../supra/supraflo/index";
 import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
 import { ensureMasRetentionIndexes } from "../../services/masRetentionIndexes";
 import { createOrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
