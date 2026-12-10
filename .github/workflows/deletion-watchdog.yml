@@ -1,10 +1,10 @@
 # Deletion watchdog — issue #1894 (backstop, not prevention).
 #
-# WHAT: on every push to main, lists files deleted by that push. Any
-# deletion is an anomaly under the no-deletion rule (Policy Gate check
-# (i)): it means a bypass, a direct push, or a gate failure. The
-# workflow files an issue naming the commit and the files; it never
-# reverts, pushes, or merges anything itself.
+# WHAT: on every push to main or explicit manual comparison range, lists
+# files deleted by that commit range. Any deletion is an anomaly under the
+# no-deletion rule (Policy Gate check (i)): it means a bypass, a direct push,
+# or a gate failure. The workflow files an issue naming the commit and files;
+# it never reverts, pushes, or merges anything itself.
 #
 # WHY A WORKFLOW: the gate blocks deletions in PRs, but it cannot see
 # direct pushes or bypasses. This is the detector for those paths.
@@ -19,6 +19,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      before:
+        description: Commit SHA on main to compare from; the dispatch SHA is the target.
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -43,28 +48,53 @@ jobs:
       - name: List deletions and file an issue if any
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.event.before || inputs.before }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Manual deletion-watchdog runs must target main."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
             echo "No parent commit (new branch); nothing to compare. Skipping."
             exit 0
           fi
-          DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA" || true)
+          if [ -z "$BEFORE" ]; then
+            echo "::error::A comparison commit is required."
+            exit 1
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}"; then
+            echo "::error::Comparison commit '$BEFORE' is not available in this checkout."
+            exit 1
+          fi
+          if ! git cat-file -e "$SHA^{commit}"; then
+            echo "::error::Target commit '$SHA' is not available in this checkout."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$BEFORE" "$SHA"; then
+            echo "::error::Comparison commit '$BEFORE' is not an ancestor of target '$SHA'."
+            exit 1
+          fi
+          DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA")
           if [ -z "$DELETED" ]; then
-            echo "No file deletions in this push."
+            echo "No file deletions in this comparison range."
             exit 0
           fi
           SHORT_SHA=$(echo "$SHA" | cut -c1-7)
           COUNT=$(echo "$DELETED" | grep -c .)
           LIST=$(echo "$DELETED" | sed 's/^/- /')
           MARKER="<!-- deletion-watchdog-sha:$SHA -->"
-          EXISTING=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" \
-            --jq ".[] | select((.body // \"\") | contains(\"$MARKER\")) | .number")
+          export MARKER
+          EXISTING=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[] | select((.body // "") | contains(env.MARKER)) | .number')
           if [ -n "$EXISTING" ]; then
             echo "Deletion issue #$EXISTING already exists for $SHA; skipping duplicate filing."
             exit 0
           fi
-          BODY=$(printf '%s\n\nDeleted files:\n%s\n\n%s' "Deletion watchdog (issue #1894): push $SHORT_SHA deleted $COUNT file(s). Deletions are prohibited by Policy Gate check (i) — this push bypassed the gate, was a direct push, or the gate failed. A human repair decision is required; this workflow never reverts on its own." "$LIST" "$MARKER")
+          BODY="Deletion watchdog (issue #1894): push $SHORT_SHA deleted $COUNT file(s). Deletions are prohibited by Policy Gate check (i) — this push bypassed the gate, was a direct push, or the gate failed. A human repair decision is required; this workflow never reverts on its own.
+
+Deleted files:
+$LIST
+
+$MARKER"
           gh api "repos/$GITHUB_REPOSITORY/issues" -f title="[watchdog] File deletion(s) on main: $SHORT_SHA" -f body="$BODY" --jq '.html_url'
