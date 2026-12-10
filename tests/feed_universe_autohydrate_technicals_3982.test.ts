@@ -47,7 +47,10 @@ function memberService(symbols: string[] = MEMBERS): IndexListFetchService {
   return {
     getMembers: async (index) => ({
       index,
-      snapshotDate: "2026-11-09",
+      // #7358 — a refresh that stores a stale-dated list fails
+      // named, so the "refresh succeeds" fake stamps today
+      // (what a live fetch does), never a hardcoded date.
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: symbols.map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "Wikipedia component table",

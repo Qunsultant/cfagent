@@ -90,7 +90,7 @@ async function universeStore(symbols: string[] = SYMBOLS): Promise<IndexListStor
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -144,7 +144,7 @@ function artifactInput(overrides?: Partial<FeedDatasetArtifact>): {
       kind: "index",
       index: "nasdaq100",
       label: "Nasdaq-100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       sourceLabel: "Wikipedia (Nasdaq-100 table)",
       size: 3,
     },
@@ -187,7 +187,10 @@ describe("feed dataset store conformance (#3530 S1)", () => {
       expect(latest?.quotes).toHaveLength(3);
       expect(latest?.run.runId).toBe("feed-run-1");
       expect(latest?.run.status).toBe("completed");
-      expect(latest?.universe.snapshotDate).toBe("2026-11-02");
+      expect(latest?.universe.snapshotDate).toBe(
+        // #7358 — the fixture's universe list stamps today now.
+        new Date().toISOString().slice(0, 10),
+      );
     });
 
     it(`${name}: newest run wins latest(); latestUsable() skips a failed run`, async () => {
@@ -448,7 +451,7 @@ describe("runFeedJob (#3530 S1)", () => {
     });
     expect(artifact?.universe).toMatchObject({
       index: "nasdaq100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       size: 3,
     });
     expect(artifact?.providerId).toBe("yahoo");
@@ -656,7 +659,8 @@ describe("feed read path + status (#3530 S1)", () => {
       providerId: "yahoo",
       runId: "feed-run-read",
       universeIndex: "nasdaq100",
-      universeSnapshotDate: "2026-11-02",
+      // #7358 — the fixture's universe list stamps today now.
+      universeSnapshotDate: new Date().toISOString().slice(0, 10),
     });
   });
 

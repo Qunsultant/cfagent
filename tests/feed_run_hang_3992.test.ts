@@ -70,7 +70,7 @@ async function seededUniverses() {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-26",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -131,7 +131,7 @@ async function makeHarness(opts: {
           ? () => new Promise<never>(() => {})
           : async (index) => ({
               index,
-              snapshotDate: "2026-11-27",
+              snapshotDate: new Date().toISOString().slice(0, 10),
               symbols: SYMBOLS.map((symbol) => ({ symbol })),
               source: "wikipedia",
               sourceLabel: "Wikipedia (Nasdaq-100 table)",

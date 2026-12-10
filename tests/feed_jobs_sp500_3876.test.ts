@@ -76,7 +76,7 @@ async function sp500UniverseStore(
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "sp500",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (S&P 500 table)",

@@ -256,7 +256,7 @@ async function seededUniverseStore() {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -265,7 +265,7 @@ async function seededUniverseStore() {
   });
   await store.store({
     index: "sp100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: ["AAPL", "XOM"].map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (S&P 100 table)",
@@ -377,7 +377,7 @@ describe("the options-chains runner (#4065)", () => {
       kind: "index",
       index: "nasdaq100",
       label: "Nasdaq-100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       sourceLabel: "Wikipedia (Nasdaq-100 table)",
       size: 2,
     });
@@ -878,7 +878,7 @@ describe("the chains job across residencies (#4065)", () => {
     const store = new D1IndexListStore(createD1IndexListDb(mock as never));
     await store.store({
       index: "nasdaq100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: SYMBOLS.map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "Wikipedia (Nasdaq-100 table)",

@@ -76,7 +76,7 @@ async function dowUniverseStore(
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "dow",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Dow Jones Industrial Average table)",

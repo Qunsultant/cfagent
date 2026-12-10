@@ -238,6 +238,45 @@ export const DEFAULT_MAX_AGE_DAYS: Record<"wikipedia" | "holdings", number> = {
   holdings: 3,
 };
 
+/**
+ * Issue #7358 — the per-index minimum member count: a snapshot
+ * below this floor is a partial parse, never a full membership,
+ * and the producer refuses to store it (see
+ * produceIndexListSnapshot). Floors sit at half the index's
+ * expected membership: a legitimate membership never halves
+ * overnight (indices change members gradually), while a
+ * truncated parse — the 25-row Nasdaq-100 snapshot this issue
+ * froze on — falls well below. Sectors and listings-derived
+ * indices vary too widely for a half-rule, so they carry a
+ * low floor (10) that only refuses a plainly broken fetch.
+ * File default only: the feed-job config overrides per index
+ * (`feedJob:minMembers:<index>`, env > D1 row > this table).
+ */
+export const INDEX_MIN_MEMBERS: Record<IndexId, number> = {
+  dow: 15,
+  sp500: 250,
+  sp100: 50,
+  nasdaq100: 50,
+  sp400: 200,
+  russell2000: 1000,
+  russell1000: 500,
+  russell3000: 1500,
+  tech: 10,
+  etf: 10,
+  lev_etf: 10,
+  "sector-energy": 10,
+  "sector-materials": 10,
+  "sector-industrials": 10,
+  "sector-consumer-discretionary": 10,
+  "sector-consumer-staples": 10,
+  "sector-health-care": 10,
+  "sector-financials": 10,
+  "sector-information-technology": 10,
+  "sector-communication-services": 10,
+  "sector-utilities": 10,
+  "sector-real-estate": 10,
+};
+
 // ---------------------------------------------------------------------------
 // HTML table parsing (Wikipedia adapter)
 // ---------------------------------------------------------------------------

@@ -112,7 +112,7 @@ async function makeHarness(batchCalls: string[][]) {
   ] as const) {
     await universes.store({
       index,
-      snapshotDate: "2026-11-20",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: symbols.map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "test list",

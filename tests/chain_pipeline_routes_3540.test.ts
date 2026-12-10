@@ -125,7 +125,7 @@ async function makeHarness() {
   for (const index of ["nasdaq100", "sp100"] as const) {
     await universeStore.store({
       index,
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: [{ symbol: "AAPL" }, { symbol: "MSFT" }],
       source: "manual",
       sourceLabel: "Test seed",

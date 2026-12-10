@@ -19,6 +19,8 @@
  *   (JSON map ticker → { productId, slug }), `feedJob:holdings:etf:<index>`
  * - wikipedia source: `feedJob:wikipedia:layout:<index>` (JSON layout)
  * - routing: `feedJob:indexSource:<index>` ("wikipedia" | "holdings" | "listings")
+ * - minimum members: `feedJob:minMembers:<index>` (positive integer;
+ *   #7358 — a snapshot below the floor is refused, never stored)
  * - misc: `feedJob:userAgent`, `feedJob:indexLists:keepPerIndex`,
  *   `feedJob:indexLists:etfExcludeSymbols` (JSON array)
  *
@@ -80,6 +82,11 @@ export function feedJobWikipediaLayoutKey(index: string): string {
 
 export function feedJobIndexSourceKey(index: string): string {
   return `feedJob:indexSource:${index}`;
+}
+
+/** #7358 — the per-index minimum member count floor. */
+export function feedJobMinMembersKey(index: string): string {
+  return `feedJob:minMembers:${index}`;
 }
 
 export type IndexSourceFamily = "wikipedia" | "holdings" | "listings";
@@ -154,6 +161,9 @@ export function assertFeedJobConfigKey(key: string): void {
     return;
   }
   if (parts.length === 3 && parts[1] === "indexSource") {
+    return;
+  }
+  if (parts.length === 3 && parts[1] === "minMembers") {
     return;
   }
   fail(key, "unknown feed-job config key — no reader owns it");
@@ -249,6 +259,9 @@ export function assertFeedJobConfigValue(key: string, value: unknown): unknown {
       fail(key, "the value must be one of wikipedia, holdings, listings");
     }
     return value as IndexSourceFamily;
+  }
+  if (parts.length === 3 && parts[1] === "minMembers") {
+    return assertPositiveInteger(key, value);
   }
   fail(key, "unknown feed-job config key — no reader owns it");
 }

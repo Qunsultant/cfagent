@@ -108,7 +108,7 @@ async function universeStore(symbols: string[] = SYMBOLS): Promise<IndexListStor
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -660,7 +660,7 @@ describe("feed routes (#3530 S2)", () => {
     const universeStore = new InMemoryIndexListStore();
     await universeStore.store({
       index: "nasdaq100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: [{ symbol: "AAPL" }, { symbol: "MSFT" }],
       source: "wikipedia",
       sourceLabel: "Wikipedia (Nasdaq-100 table)",

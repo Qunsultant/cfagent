@@ -120,7 +120,7 @@ describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilie
         service: {
           getMembers: async (index) => ({
             index,
-            snapshotDate: "2026-11-09",
+            snapshotDate: new Date().toISOString().slice(0, 10),
             symbols: [{ symbol: "AAPL" }, { symbol: "MSFT" }, { symbol: "NVDA" }],
             source: "wikipedia",
             sourceLabel: "Wikipedia component table",

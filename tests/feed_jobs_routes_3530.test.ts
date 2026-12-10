@@ -137,7 +137,7 @@ async function makeHarness(
   const universeStore = new InMemoryIndexListStore();
   await universeStore.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: [{ symbol: "AAPL" }, { symbol: "MSFT" }],
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",

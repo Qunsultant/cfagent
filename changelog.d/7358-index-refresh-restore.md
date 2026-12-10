@@ -1,0 +1,3 @@
+### Added
+
+- Index refresh restored — the Nasdaq-100 screen no longer scans a frozen 25-symbol snapshot (#7358): the ensure path is self-healing for stored disabled universe-job schedules (re-enabled, stored interval kept, universe jobs only), hydration treats a stale stored list like a missing one (refresh inline, else fail named `FEED_UNIVERSE_REFRESH_FAILED` / `FEED_REFRESH_TIMEOUT` — never a silent scan of a stale universe), and the producer refuses to store a snapshot below the index's configured minimum member count (externalized per-index in the feed-job config, `feedJob:minMembers:<index>`, D1 row > file default: nasdaq100 50, sp500 250, dow 15, russell2000 1000).

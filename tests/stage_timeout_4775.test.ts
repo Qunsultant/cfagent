@@ -410,7 +410,7 @@ async function makeFeedHarness(feedExecutionDeadlineMs: number) {
   const universes = new InMemoryIndexListStore();
   await universes.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -437,7 +437,7 @@ async function makeFeedHarness(feedExecutionDeadlineMs: number) {
       service: {
         getMembers: async (index: string) => ({
           index,
-          snapshotDate: "2026-11-06",
+          snapshotDate: new Date().toISOString().slice(0, 10),
           symbols: SYMBOLS.map((symbol) => ({ symbol })),
           source: "wikipedia",
           sourceLabel: "Wikipedia (Nasdaq-100 table)",

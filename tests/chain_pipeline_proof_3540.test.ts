@@ -151,7 +151,7 @@ async function makeHarness(opts: { gated?: boolean } = {}): Promise<Harness> {
   for (const index of ["nasdaq100", "sp100"] as const) {
     await universes.store({
       index,
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: SYMBOLS.map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "Wikipedia (index table)",

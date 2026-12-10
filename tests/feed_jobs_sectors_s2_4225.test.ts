@@ -117,7 +117,7 @@ async function sectorUniverseStore(
   const store = new InMemoryIndexListStore();
   await store.store({
     index,
-    snapshotDate: "2026-11-08",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: symbols.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: `Wikipedia S&P 500 GICS Sector column (sector ${label})`,

@@ -248,7 +248,7 @@ function feedArtifact(
       kind: "index",
       index,
       label: INDEX_LABELS[index],
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       sourceLabel: `Wikipedia (${INDEX_LABELS[index]} table)`,
       size: 2,
     },
@@ -275,7 +275,7 @@ function sentimentArtifact(
       kind: "index",
       index,
       label: INDEX_LABELS[index],
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       sourceLabel: `Wikipedia (${INDEX_LABELS[index]} table)`,
       size: rows.length,
     },
@@ -330,7 +330,7 @@ function fundamentalsArtifact(
       kind: "index",
       index,
       label: INDEX_LABELS[index],
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       sourceLabel: `Wikipedia (${INDEX_LABELS[index]} table)`,
       size: rows.length,
     },
@@ -356,7 +356,7 @@ async function universeStore() {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: NASDAQ_SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -365,7 +365,7 @@ async function universeStore() {
   });
   await store.store({
     index: "sp100",
-    snapshotDate: "2026-11-02",
+    snapshotDate: new Date().toISOString().slice(0, 10),
     symbols: SP100_SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (S&P 100 table)",
@@ -612,7 +612,7 @@ describe("the parameterized sentiment job (#3932)", () => {
     const universes = new InMemoryIndexListStore();
     await universes.store({
       index: "nasdaq100",
-      snapshotDate: "2026-11-02",
+      snapshotDate: new Date().toISOString().slice(0, 10),
       symbols: batchSymbols.map((symbol) => ({ symbol })),
       source: "wikipedia",
       sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -1116,7 +1116,7 @@ describe("the feed step passes the universe input through (#3932)", () => {
         service: {
           getMembers: async (index) => ({
             index,
-            snapshotDate: "2026-11-06",
+            snapshotDate: new Date().toISOString().slice(0, 10),
             symbols: NASDAQ_SYMBOLS.map((symbol) => ({ symbol })),
             source: "wikipedia",
             sourceLabel: "Wikipedia (Nasdaq-100 table)",

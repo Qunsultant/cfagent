@@ -211,6 +211,7 @@ import {
   createIndexMembershipService,
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
+  INDEX_MIN_MEMBERS,
 } from "../trading";
 import { fetchAllUsStockListings } from "../services/nasdaqListings";
 import type {
@@ -453,6 +454,13 @@ export function feedStepDepsForScheduledAgent(
               ? { indexSource: feedJobConfig.indexSourceByIndex }
               : {}),
           }),
+          // #7358 — the per-index floors ride the refresh wiring:
+          // the resolved snapshot when the operation resolved the
+          // config, else the file-default table — production
+          // always guards, never runs a refresh unguarded.
+          minMembersByIndex: feedJobConfig
+            ? feedJobConfig.minMembersByIndex()
+            : { ...INDEX_MIN_MEMBERS },
         }
       : null,
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
@@ -465,6 +473,9 @@ export function feedStepDepsForScheduledAgent(
     // #6799 — the resolved timeouts ride with the step deps
     // when the operation resolved the config.
     ...(feedJobConfig ? { feedJobTimeouts: feedJobConfig.timeouts } : {}),
+    // #7358 — the resolved freshness budgets ride with the
+    // step deps when the operation resolved the config.
+    ...(feedJobConfig ? { feedJobMaxAgeDays: feedJobConfig.maxAgeDays } : {}),
   };
 }
 
