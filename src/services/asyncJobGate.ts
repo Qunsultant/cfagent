@@ -50,7 +50,9 @@ export { ACTIVE_JOB_PAYLOADS_SQL } from "../data/asyncJobPorts";
  * as a delegation shim for the existing call sites and pins.
  */
 export function ensureAsyncJobGateIndexes(sql: SqlStorage): void {
-  void sql; // #7505 D1 migration owns index.
+  sql.exec(
+    "CREATE INDEX IF NOT EXISTS idx_mas_async_jobs_status_created ON mas_async_jobs (status, created_at)",
+  );
 }
 
 /**

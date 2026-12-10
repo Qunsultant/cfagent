@@ -119,7 +119,8 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its INSERTs seed the default parents.
     // Issue #7481 — version 6 (0005 loop settings) runs too;
     // its DDL creates agent_schedule_loop_settings.
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7]);
+        // Issue #7505 — version 8 (0007 async-jobs ledger) runs too.
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

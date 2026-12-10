@@ -143,16 +143,16 @@ for (const [name, make] of ADAPTERS) {
       await queued(p, "jreap");
       expect(await p.queue.failRunning("jq", "boom", T1)).toBe(0);
       expect(await p.queue.failQueued("jq", "arm failed", T1)).toBe(1);
-      expect(await p.read.getRow("jq", "s1")?.status).toBe("failed");
-      expect(await p.read.getRow("jq", "s1")?.error).toBe("arm failed");
+      expect((await p.read.getRow("jq", "s1"))?.status).toBe("failed");
+      expect((await p.read.getRow("jq", "s1"))?.error).toBe("arm failed");
       expect(await p.queue.failQueued("jq", "again", T2)).toBe(0);
       await p.queue.claim("jr", "s1", T1);
       expect(await p.queue.failQueued("jr", "nope", T2)).toBe(0);
       expect(await p.queue.failRunning("jr", "exploded", T2)).toBe(1);
-      expect(await p.read.getRow("jr", "s1")?.error).toBe("exploded");
+      expect((await p.read.getRow("jr", "s1"))?.error).toBe("exploded");
       await p.queue.claim("jreap", "s1", T1);
       expect(await p.queue.reapStaleRunning("jreap", "unknown outcome", T3)).toBe(1);
-      expect(await p.read.getRow("jreap", "s1")?.status).toBe("failed");
+      expect((await p.read.getRow("jreap", "s1"))?.status).toBe("failed");
       expect(await p.queue.reapStaleRunning("jreap", "again", T3)).toBe(0);
     });
 
@@ -209,8 +209,8 @@ for (const [name, make] of ADAPTERS) {
       });
       await p.queue.pruneTerminalBefore("s1", "2026-09-15T00:00:00.000Z");
       expect(await p.read.getRow("old-done", "s1")).toBeUndefined();
-      expect(await p.read.getRow("old-queued", "s1")?.status).toBe("queued");
-      expect(await p.read.getRow("new-done", "s1")?.status).toBe("completed");
+      expect((await p.read.getRow("old-queued", "s1"))?.status).toBe("queued");
+      expect((await p.read.getRow("new-done", "s1"))?.status).toBe("completed");
     });
 
     it("pruneTerminalToCap keeps exactly the newest N terminal rows", async () => {
@@ -227,9 +227,9 @@ for (const [name, make] of ADAPTERS) {
       await p.queue.pruneTerminalToCap("s1", 2);
       expect(await p.read.getRow("t0", "s1")).toBeUndefined();
       expect(await p.read.getRow("t1", "s1")).toBeUndefined();
-      expect(await p.read.getRow("t2", "s1")?.status).toBe("completed");
-      expect(await p.read.getRow("t3", "s1")?.status).toBe("completed");
-      expect(await p.read.getRow("still-queued", "s1")?.status).toBe("queued");
+      expect((await p.read.getRow("t2", "s1"))?.status).toBe("completed");
+      expect((await p.read.getRow("t3", "s1"))?.status).toBe("completed");
+      expect((await p.read.getRow("still-queued", "s1"))?.status).toBe("queued");
     });
   });
 
@@ -263,7 +263,7 @@ for (const [name, make] of ADAPTERS) {
       await queued(p, "j1", "s1", T0, { stage: "feed", chainId: "chain-9" });
       expect(await p.read.getExecutionState("j1", "s1")).toEqual({ status: "queued", not_before: null });
       await p.queue.claim("j1", "s1", T1);
-      expect(await p.read.getExecutionState("j1", "s1")?.status).toBe("running");
+      expect((await p.read.getExecutionState("j1", "s1"))?.status).toBe("running");
       const claimed = await p.read.getClaimed("j1", "s1");
       expect(claimed?.capability).toBe("http.request");
       expect(claimed?.stage).toBe("feed");
@@ -356,8 +356,8 @@ for (const [name, make] of ADAPTERS) {
       await p.maintenance.deleteByStatuses("s1", ["queued", "completed"]);
       expect(await p.read.getRow("q1", "s1")).toBeUndefined();
       expect(await p.read.getRow("d1", "s1")).toBeUndefined();
-      expect(await p.read.getRow("r1", "s1")?.status).toBe("running");
-      expect(await p.read.getRow("other", "s2")?.status).toBe("queued");
+      expect((await p.read.getRow("r1", "s1"))?.status).toBe("running");
+      expect((await p.read.getRow("other", "s2"))?.status).toBe("queued");
     });
 
     it("deleteAllNonRunning never deletes a running row", async () => {
@@ -368,7 +368,7 @@ for (const [name, make] of ADAPTERS) {
       await p.queue.claim("r1", "s1", T1);
       await p.maintenance.deleteAllNonRunning("s1");
       expect(await p.read.getRow("q1", "s1")).toBeUndefined();
-      expect(await p.read.getRow("r1", "s1")?.status).toBe("running");
+      expect((await p.read.getRow("r1", "s1"))?.status).toBe("running");
     });
   });
 }
