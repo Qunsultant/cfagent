@@ -15,10 +15,11 @@ describe("GitHub Actions race mitigation (#6578)", () => {
     expect(content).toMatch(/cancel-in-progress:\s*false/m);
   });
 
-  it("serializes draft flips so a scheduled sweep cannot race a gate completion", () => {
+  it("keeps ready checks scoped per head and rechecks draft state before flipping", () => {
     const content = workflow("auto-ready-drafts.yml");
-    expect(content).toMatch(/group:\s*auto-ready-drafts/m);
+    expect(content).toContain("group: auto-ready-${{ github.event.workflow_run.head_branch || 'sweep' }}");
     expect(content).toMatch(/cancel-in-progress:\s*false/m);
+    expect(content).toContain('if [ "$STILL_DRAFT" != "true" ]');
   });
 
   it("scopes Policy Gate cancellation to the subject instead of a workflow-wide lock", () => {
@@ -55,7 +56,20 @@ describe("GitHub Actions race mitigation (#6578)", () => {
     expect(failure).toContain("return filedAttempt === runAttempt");
   });
 
-  it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
+    it("validates manual deletion-watchdog comparison ranges", () => {
+    const deletion = workflow("deletion-watchdog.yml");
+    const dispatch = deletion.split("  workflow_dispatch:")[1]?.split("permissions:")[0] ?? "";
+    expect(dispatch).toContain("before:");
+    expect(dispatch).toContain("required: true");
+    expect(deletion).toContain("inputs.before");
+    expect(deletion).toContain("github.event.before");
+    expect(deletion).toContain('GITHUB_REF" != "refs/heads/main"');
+    expect(deletion).toContain('git cat-file -e "$BEFORE^{commit}"');
+    expect(deletion).toContain('git cat-file -e "$SHA^{commit}"');
+    expect(deletion).toContain('git merge-base --is-ancestor "$BEFORE" "$SHA"');
+    expect(deletion).not.toContain('DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA" || true)');
+  });
+it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
     const deletion = workflow("deletion-watchdog.yml");
     expect(deletion).toMatch(/group:\s*deletion-watchdog-\$\{\{\s*github\.sha\s*\}\}/);
     expect(deletion).toMatch(/cancel-in-progress:\s*false/);
