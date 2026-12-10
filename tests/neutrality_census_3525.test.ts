@@ -3399,6 +3399,9 @@ const BASELINE: Array<[string, string, number]> = [
   // #6117 INTEGRATION: the generated migration snapshot carries the same
   // four schema-default literals as the current Drizzle schema.
   ["src/data/migrations/meta/0006_snapshot.json", "etrade", 4],
+  // #7505 INTEGRATION: generated migration 0007 snapshot carries the same
+  // four schema-default literals; no new provider-brand usage.
+  ["src/data/migrations/meta/0007_snapshot.json", "etrade", 4],
   // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
   // etrade rows split routeDispatch 39 + doorCatalogue 3.
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
