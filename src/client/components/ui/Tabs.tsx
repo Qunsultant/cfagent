@@ -115,6 +115,7 @@ export function TabPanel({ idBase, tabId, active, retain = false, className = ""
       tabIndex={0}
       className={className}
       hidden={!active}
+      style={{ display: active ? undefined : "none" }}
     >
       {children}
     </div>

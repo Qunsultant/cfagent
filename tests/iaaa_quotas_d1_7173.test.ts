@@ -58,6 +58,7 @@ import {
   users,
 } from "../src/data/drizzleSchema";
 import { quotaWindowBounds } from "../src/security/userRequestQuota";
+import { deriveInternalUserId } from "../src/security/identityBinding";
 import {
   chargePremiumQuota,
   premiumQuotaGateAsync,
@@ -354,6 +355,47 @@ describe("quotas family on D1 (#7173)", () => {
       .where(and(eq(users.tenantId, TENANT), eq(users.userLogin, LOGIN)))
       .limit(1);
     expect(user?.internalUserId).toBe(USER_ID);
+  });
+
+  it("provisions a tenant-user master from a verified payer identity with the ledger FK enforced", async () => {
+    const { d1, db } = await freshDb();
+    d1.sqlite.exec("PRAGMA foreign_keys = ON");
+    const payer = `0x${"7".repeat(40)}`;
+    const payerLogin = `x402:${payer}`;
+    const internalUserId = await deriveInternalUserId("x402", payer);
+    const port = createD1QuotaPort(d1 as unknown as D1Database, {
+      resolveVerifiedIdentity: async (userLogin) =>
+        userLogin === payerLogin ? internalUserId : null,
+    });
+    await port.ensureSchema();
+
+    await expect(
+      port.chargeWindowIfBelowLimit({
+        ...chargeInput("run-verified-payer", 10),
+        userLogin: payerLogin,
+      }),
+    ).resolves.toEqual({ usage: 1, charged: true });
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.tenantId, TENANT), eq(users.userLogin, payerLogin)))
+      .limit(1);
+    expect(user?.internalUserId).toBe(internalUserId);
+    expect(
+      await db
+        .select()
+        .from(iaaaIdentityAliases)
+        .where(eq(iaaaIdentityAliases.aliasKey, `iaaa-alias:login:${payerLogin}`)),
+    ).toHaveLength(0);
+
+    expect(() =>
+      d1.sqlite
+        .prepare(
+          "INSERT INTO user_request_quota_charges (tenant_id, user_login, window_kind, window_key, kind, run_id, charged_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(TENANT, "orphan-user-7173", WINDOW_KIND, WINDOW_KEY, "screen", "orphan-run", T0),
+    ).toThrow(/FOREIGN KEY constraint failed/);
   });
 
   it("uses an existing tenant-user master when no login alias is available", async () => {

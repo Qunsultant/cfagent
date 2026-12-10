@@ -38,11 +38,11 @@
  * internal_user_id, the #6989 alias key space) — one
  * resolver per question (#6528), reused, not re-implemented.
  * A login without an alias can proceed only when its canonical
- * tenant-user master already exists; otherwise the gate fails
- * closed before writing a charge. The quota ledger's FK failure
- * was caused by treating an alias as if it were the tenant-user
- * master row. Reconciliation copies only the stable identity
- * resolved from the existing alias; it never invents an identity.
+ * tenant-user master already exists or the caller supplies a
+ * verified external identity; otherwise the gate fails closed.
+ * The quota ledger's FK failure was caused by treating an alias
+ * as if it were the tenant-user master row. Reconciliation copies
+ * only a stable identity; it never invents one.
  * The alias
  * prefix literal is the D1 alias key-space contract (see
  * IAAA_ALIAS_KEY_PREFIX in src/security/iaaaMigration.ts);
@@ -457,6 +457,8 @@ export function createD1QuotaPort(
   d1: D1Database,
   opts?: {
     resolveInternalUserId?: (userLogin: string) => Promise<string | null>;
+    /** Fallback identity source; only return IDs backed by verified proof for this login. */
+    resolveVerifiedIdentity?: (userLogin: string) => Promise<string | null>;
   },
 ): D1QuotaPort {
   const db = createD1QuotaDb(d1);
@@ -465,6 +467,9 @@ export function createD1QuotaPort(
   const aliases = new D1LoginAliasStore(createD1SessionDb(d1));
   const resolve =
     opts?.resolveInternalUserId ??
-    ((userLogin: string) => aliases.resolve(`iaaa-alias:login:${userLogin}`));
+    (async (userLogin: string) =>
+      (await aliases.resolve(`iaaa-alias:login:${userLogin}`)) ??
+      (await opts?.resolveVerifiedIdentity?.(userLogin)) ??
+      null);
   return new D1QuotaPort(ledger, store, db, resolve);
 }

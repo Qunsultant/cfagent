@@ -81,7 +81,7 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
     expect(listIndex).toBeGreaterThan(-1);
     expect(src.indexOf("visible.map((preset) => (", listIndex)).toBeGreaterThan(listIndex);
     expect(src.indexOf('<Card key={preset.id} padding="sm">', listIndex)).toBeGreaterThan(listIndex);
-    const saveIndex = src.indexOf('<Flex gap="2" align="end">', listIndex);
+    const saveIndex = src.indexOf('<Flex gap="2" align="end" wrap>', listIndex);
     expect(saveIndex).toBeGreaterThan(listIndex);
     expect(src.indexOf('id="preset-manager-name"', saveIndex)).toBeGreaterThan(saveIndex);
     expect(src.indexOf("Save preset", saveIndex)).toBeGreaterThan(saveIndex);

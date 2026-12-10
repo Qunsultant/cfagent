@@ -139,6 +139,7 @@ import type { Env, X402PaymentProof } from "../src/types";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
+import { seedD1LoginAlias } from "./d1-session-seed";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -513,6 +514,9 @@ describe("premium routes bind persisted state to the verified payer (#183)", () 
     sessionId?: string;
     url?: URL;
   }): Promise<Response> {
+    const d1 = (ctx.env as Env).AGENT_DB;
+    const sessionLogin = opts.headers?.["x-user-login"];
+    if (d1 && sessionLogin) await seedD1LoginAlias(d1, sessionLogin);
     const nonce = await issueNonce();
     const proof: X402PaymentProof = {
       payer: opts.payer,

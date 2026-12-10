@@ -19,6 +19,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { FakeD1Database } from "./helpers/fakeD1";
+import { seedD1LoginAlias } from "./d1-session-seed";
 import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -238,6 +239,7 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
 
   it("screener stage services run the goal feed stage and quota over D1", async () => {
     const { env } = makeEnv();
+    await seedD1LoginAlias(env.AGENT_DB as D1Database, "owner@example.com");
     const stores = createJobPipelineStoresFromD1(env.AGENT_DB as never);
     const feedDeps = feedStepDepsForWorkflow(env, stores, "owner@example.com");
     const deps = screenerStepDepsForWorkflow(env, feedDeps) as unknown as {

@@ -36,6 +36,7 @@ import {
 } from "../security/userRequestQuota";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
+import { deriveInternalUserId } from "../security/identityBinding";
 import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
@@ -173,6 +174,8 @@ export async function premiumQuotaGateAsync(input: {
 export async function chargePremiumQuota(input: {
   env: Env;
   userLogin: string;
+  /** Present only after payment verification; binds the payer scope to its stable ID. */
+  verifiedPayer?: { payer: string; verified: true };
   kind: PremiumQuotaKind;
   runId: string;
   nowMs?: number;
@@ -231,7 +234,18 @@ export async function chargePremiumQuota(input: {
   }
 
   return premiumQuotaGateAsync({
-    port: createD1QuotaPort(d1),
+    port: createD1QuotaPort(d1, {
+      resolveVerifiedIdentity: async (userLogin) => {
+        const verifiedPayer = input.verifiedPayer;
+        if (
+          !verifiedPayer ||
+          userLogin !== `x402:${verifiedPayer.payer}`
+        ) {
+          return null;
+        }
+        return deriveInternalUserId("x402", verifiedPayer.payer);
+      },
+    }),
     policy,
     tenantId,
     userLogin: input.userLogin,

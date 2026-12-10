@@ -5,7 +5,7 @@ import { platformApiClient } from "./v2/apiClient";
 import { mapScreenErrorFromBody } from "./paidScreenSubmit";
 import { getDisplayUserDid } from "../agents/did";
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
-import { Card, Badge, CardHeader, TextInput, Button, EmptyState, Select, Spinner, Table, Modal, Notice, PageTemplate, PageSection, FieldShell, Flex, Grid, Stack, useToast } from "./components/ui";
+import { Card, Badge, CardHeader, TextInput, Button, EmptyState, Select, Spinner, Table, Modal, Notice, PageShell, PageSection, FieldShell, Flex, Grid, Stack, useToast } from "./components/ui";
 import { PageChromeContext } from "./components/ui/PageShell";
 import { getRoute } from "./routes";
 import { parseTabFromSearch, subscribeToRouteChanges } from "./router";
@@ -2272,7 +2272,7 @@ export function TradeHub({
       )}
 
       {/* SUBTAB 0: AUTOPILOT CONTROL CENTER */}
-      <PageTemplate title={shellTitle} scopeNote={shellScopeNote}>
+      <PageShell title={shellTitle} scopeNote={shellScopeNote}>
       {/* Issue #4167: the hub host applies "tab" chrome to every
           sub-tab branch, so each inner PageShell renders body-only
           and the page carries exactly one h1 — the hub shell's route
@@ -2461,7 +2461,7 @@ export function TradeHub({
         />
       )}
       </PageChromeContext.Provider>
-      </PageTemplate>
+      </PageShell>
 
       {/* Quote Inspection Modal */}
       {inspectSymbol && (
