@@ -119,7 +119,7 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its INSERTs seed the default parents.
     // Issue #7481 — version 6 (0005 loop settings) runs too;
     // its DDL creates agent_schedule_loop_settings.
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });
@@ -250,6 +250,56 @@ describe("pre-deploy D1 migrator Worker & config (#7331)", () => {
     expect(files.slice(0, 2)).toEqual(["0000_initial_schema.sql", "0001_seeds.sql"]);
   });
 
+  it("plans the key-atomization upgrade only for a complete legacy schema", () => {
+    const config = loadPredeployConfig();
+    const migrationsDir = path.resolve(__dirname, "../", config.migrationsDir);
+    const migrationFiles = listMigrationFiles(migrationsDir);
+    const freshPlan = planMigrationStatements({
+      existingTables: [],
+      existingColumnsByTable: {},
+      preCutoverVersion: 0,
+      migrationsDir,
+      migrationFiles,
+    });
+    expect(freshPlan.mode).toBe("fresh");
+    expect(freshPlan.statements).not.toContainEqual(
+      expect.stringContaining("ALTER TABLE `job_pipeline_artifacts` RENAME TO"),
+    );
+    expect(freshPlan.statements).toContain(
+      "INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0006_key_atomization_6117.sql')",
+    );
+
+    const legacyColumns = {
+      job_pipeline_artifacts: ["id", "run_id", "artifact_key"],
+      job_pipeline_definition_versions: ["id", "job_id", "version"],
+      agent_price_catalogue: ["id", "product_id", "segment", "version"],
+      mas_delivery_claims: ["key"],
+      job_pipeline_instances: ["job_id"],
+    };
+    const legacyTables = Object.keys(legacyColumns);
+    const legacyPlan = planMigrationStatements({
+      existingTables: ["d1_migrations", ...legacyTables],
+      existingColumnsByTable: legacyColumns,
+      preCutoverVersion: 0,
+      appliedD1Migrations: migrationFiles.filter((file) => file !== "0006_key_atomization_6117.sql"),
+      migrationsDir,
+      migrationFiles,
+    });
+    expect(legacyPlan.mode).toBe("managed-incremental");
+    expect(legacyPlan.statements).toContainEqual(
+      expect.stringContaining("ALTER TABLE `job_pipeline_artifacts` RENAME TO"),
+    );
+    expect(() =>
+      planMigrationStatements({
+        existingTables: ["d1_migrations", ...legacyTables.slice(0, 1)],
+        existingColumnsByTable: { job_pipeline_artifacts: legacyColumns.job_pipeline_artifacts },
+        preCutoverVersion: 0,
+        migrationsDir,
+        migrationFiles,
+      }),
+    ).toThrow(/only 1 of 5 legacy key tables are present/);
+  });
+
   it("validates deployed workers.dev URLs strictly before issuing HTTP calls", () => {
     const sampleOut = `
 Deployed ai-search-agent-d1-migrator triggers (0.50 sec)
@@ -364,7 +414,7 @@ Deployed ai-search-agent-d1-migrator triggers (0.50 sec)
         }),
         env,
       );
-      expect(execRes.status).toBe(200);
+      expect(execRes.status, await execRes.clone().text()).toBe(200);
     }
 
     const postInspectRes = await handleMigratorRequest(

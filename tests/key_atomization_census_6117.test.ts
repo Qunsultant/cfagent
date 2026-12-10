@@ -14,6 +14,7 @@
  * dataset's id — not job_pipeline_artifacts(id).
  */
 import { describe, expect, it } from "vitest";
+import { DatabaseSync } from "node:sqlite";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   agentPriceCatalogue,
@@ -25,6 +26,7 @@ import {
   masDeliveryClaims,
 } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
+import { GENERATED_SQL_MIGRATIONS, splitSqlBreakpoints } from "../src/data/migrations";
 
 type Table = Parameters<typeof getTableConfig>[0];
 
@@ -48,6 +50,155 @@ function columnNames(table: Table): string[] {
 }
 
 describe("S3 key atomization census pin (#6117)", () => {
+  it("migration 0006 preserves 124 legacy run rows and atomizes their instance keys", () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(`
+      CREATE TABLE job_pipeline_definitions (
+        job_id TEXT PRIMARY KEY, name TEXT NOT NULL, definition_json TEXT NOT NULL,
+        version INTEGER NOT NULL, updated_at TEXT NOT NULL
+      );
+      CREATE TABLE job_pipeline_definition_versions (
+        id TEXT PRIMARY KEY, job_id TEXT NOT NULL, version INTEGER NOT NULL,
+        definition_json TEXT NOT NULL, updated_at TEXT NOT NULL,
+        FOREIGN KEY (job_id) REFERENCES job_pipeline_definitions(job_id),
+        UNIQUE(job_id, version)
+      );
+      CREATE TABLE job_pipeline_artifacts (
+        id TEXT PRIMARY KEY, run_id TEXT NOT NULL, artifact_key TEXT NOT NULL,
+        value_json TEXT NOT NULL
+      );
+      CREATE TABLE agent_price_catalogue (
+        id TEXT PRIMARY KEY, family TEXT NOT NULL, price_usd REAL NOT NULL,
+        updated_at_ms INTEGER NOT NULL, approval_status TEXT NOT NULL DEFAULT 'proposed',
+        approved_by TEXT, approved_at_ms INTEGER, product_id TEXT NOT NULL,
+        segment TEXT NOT NULL DEFAULT 'default', version INTEGER NOT NULL,
+        effective_from_ms INTEGER NOT NULL, effective_to_ms INTEGER
+      );
+      CREATE TABLE mas_delivery_claims (
+        key TEXT PRIMARY KEY, claimed_at TEXT NOT NULL
+      );
+      CREATE TABLE job_delivery_datasets (
+        id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL,
+        generate_job_id TEXT NOT NULL, source_id TEXT NOT NULL, dataset TEXT NOT NULL,
+        run_id TEXT NOT NULL, status TEXT NOT NULL, as_of TEXT NOT NULL,
+        rows_persisted INTEGER NOT NULL, input_artifact_id TEXT NOT NULL,
+        artifact_json TEXT NOT NULL,
+        FOREIGN KEY (job_id) REFERENCES job_pipeline_definitions(job_id),
+        FOREIGN KEY (generate_job_id) REFERENCES job_pipeline_definitions(job_id),
+        FOREIGN KEY (source_id) REFERENCES agent_data_providers(id),
+        FOREIGN KEY (input_artifact_id) REFERENCES job_generated_datasets(id)
+      );
+      CREATE TABLE tenants (id TEXT PRIMARY KEY);
+      CREATE TABLE agent_data_providers (id TEXT PRIMARY KEY);
+      CREATE TABLE unified_schedules (id TEXT PRIMARY KEY);
+      CREATE TABLE agent_async_jobs (job_id TEXT PRIMARY KEY);
+      CREATE TABLE job_pipeline_instances (
+        job_id TEXT PRIMARY KEY, state TEXT NOT NULL, desired_state TEXT NOT NULL,
+        current_run_id TEXT, run_started_at TEXT, run_trigger TEXT, run_kind TEXT,
+        run_origin_id TEXT, run_schedule_id TEXT, run_async_job_id TEXT,
+        run_workflow_instance_id TEXT, run_definition_version INTEGER,
+        run_provenance_json TEXT, checkpoint_json TEXT, stage_checkpoint_json TEXT,
+        stage_desired_json TEXT, last_error TEXT, updated_at TEXT NOT NULL,
+        FOREIGN KEY (job_id, run_definition_version) REFERENCES job_pipeline_definition_versions(job_id, version)
+      );
+      CREATE TABLE job_stage_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL,
+        claim_key TEXT NOT NULL, run_id TEXT NOT NULL, job_id TEXT NOT NULL,
+        stage_id TEXT NOT NULL, unit_id TEXT, action TEXT NOT NULL, at TEXT NOT NULL,
+        started_at TEXT, ended_at TEXT, detail TEXT, stage_status TEXT,
+        duration_ms INTEGER, unit_count INTEGER, failed_unit_count INTEGER,
+        result_ref TEXT, definition_version INTEGER, tenant_id TEXT,
+        FOREIGN KEY (job_id) REFERENCES job_pipeline_definitions(job_id),
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+        FOREIGN KEY (job_id, definition_version) REFERENCES job_pipeline_definition_versions(job_id, version)
+      );
+      CREATE TABLE job_generated_datasets (id TEXT PRIMARY KEY);
+    `);
+    db.exec("PRAGMA foreign_keys = ON;");
+    db.exec(`
+      INSERT INTO job_pipeline_definitions VALUES ('job-0', 'job', '{}', 1, '2026-12-10T00:00:00.000Z');
+      INSERT INTO job_pipeline_definition_versions VALUES ('job-0:1', 'job-0', 1, '{}', '2026-12-10T00:00:00.000Z');
+      INSERT INTO job_generated_datasets VALUES ('generated-1');
+      INSERT INTO agent_data_providers VALUES ('source');
+      INSERT INTO job_pipeline_artifacts VALUES ('run-0\u0001artifact', 'run-0', 'artifact', '{}');
+      INSERT INTO agent_price_catalogue (id, family, price_usd, updated_at_ms, product_id, segment, version, effective_from_ms)
+        VALUES ('cat-goal-default-v1', 'goal', 1.25, 1, 'goal', 'default', 1, 1);
+      INSERT INTO mas_delivery_claims VALUES ('run-0::slack', '2026-12-10T00:00:00.000Z');
+      INSERT INTO job_delivery_datasets VALUES (
+        'delivery-1', '2026-12-10T00:00:00.000Z', 'job-0', 'job-0', 'source',
+        '{}', 'run-0', 'sent', '2026-12-10T00:00:00.000Z', 1, 'generated-1', '{}'
+      );
+      INSERT INTO job_stage_events (
+        event_key, claim_key, run_id, job_id, stage_id, action, at, definition_version
+      ) VALUES ('event-1', 'claim-1', 'run-0', 'job-0', 'stage-1', 'complete', '2026-12-10T00:00:00.000Z', 1);
+    `);
+
+    const insert = db.prepare(
+      "INSERT INTO job_pipeline_instances (job_id, state, desired_state, updated_at) VALUES (?, 'running', 'running', '2026-12-10T00:00:00.000Z')",
+    );
+    for (let index = 0; index < 124; index += 1) {
+      insert.run(`job-${index}\u0001run\u0001run-${index}`);
+    }
+    db.exec("PRAGMA foreign_keys = OFF;");
+
+    const migration = GENERATED_SQL_MIGRATIONS.find(
+      (entry) => entry.tag === "0006_key_atomization_6117",
+    );
+    expect(migration).toBeDefined();
+    for (const statement of splitSqlBreakpoints(migration!.sql)) {
+      db.exec(statement);
+    }
+
+    const rows = db.prepare(
+      "SELECT job_id, run_key FROM job_pipeline_instances ORDER BY job_id",
+    ).all() as Array<{ job_id: string; run_key: string }>;
+    expect(rows).toHaveLength(124);
+    expect(rows.every((row) => !row.job_id.includes("\u0001run\u0001"))).toBe(true);
+    expect(rows.every((row) => row.run_key.startsWith("run-"))).toBe(true);
+    expect(db.prepare("SELECT COUNT(*) AS count FROM job_pipeline_artifacts").get()).toEqual({ count: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS count FROM job_pipeline_definition_versions").get()).toEqual({ count: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS count FROM agent_price_catalogue").get()).toEqual({ count: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS count FROM mas_delivery_claims").get()).toEqual({ count: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS count FROM job_delivery_datasets").get()).toEqual({ count: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS count FROM job_stage_events").get()).toEqual({ count: 1 });
+    expect(
+      db.prepare("SELECT id, event_key, job_id, definition_version FROM job_stage_events").get(),
+    ).toEqual({ id: 1, event_key: "event-1", job_id: "job-0", definition_version: 1 });
+    expect(db.prepare("SELECT run_id, destination FROM mas_delivery_claims").get()).toEqual({
+      run_id: "run-0",
+      destination: "slack",
+    });
+
+    db.exec("PRAGMA foreign_keys = ON;");
+    expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+
+    const instanceColumns = db.prepare("PRAGMA table_info(job_pipeline_instances)").all() as Array<{ name: string }>;
+    expect(instanceColumns.map((column) => column.name)).toContain("run_key");
+    const instanceForeignKeys = db.prepare("PRAGMA foreign_key_list(job_pipeline_instances)").all() as Array<{
+      from: string;
+      to: string;
+      table: string;
+    }>;
+    expect(instanceForeignKeys).toContainEqual(
+      expect.objectContaining({
+        from: "job_id",
+        to: "job_id",
+        table: "job_pipeline_definition_versions",
+      }),
+    );
+    const stageEventForeignKeys = db.prepare("PRAGMA foreign_key_list(job_stage_events)").all() as Array<{
+      from: string;
+      to: string;
+      table: string;
+    }>;
+    expect(stageEventForeignKeys).toContainEqual(
+      expect.objectContaining({
+        from: "definition_version",
+        to: "version",
+        table: "job_pipeline_definition_versions",
+      }),
+    );
+  });
   it("job_pipeline_artifacts is keyed by (run_id, artifact_key), and its encoded id is gone", () => {
     expect(pkColumns(jobPipelineArtifacts)).toEqual(["run_id", "artifact_key"]);
     expect(columnNames(jobPipelineArtifacts)).not.toContain("id");

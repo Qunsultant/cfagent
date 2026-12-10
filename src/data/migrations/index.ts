@@ -5,6 +5,7 @@ import m0002 from "./0002_restore_stock_market_screen.sql";
 import m0003 from "./0003_schedule_tick_history.sql";
 import m0004 from "./0004_spine_default_parents.sql";
 import m0005 from "./0005_useful_princess_powerful.sql";
+import m0006 from "./0006_key_atomization_6117.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -40,6 +41,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "0003_schedule_tick_history": m0003,
   "0004_spine_default_parents": m0004,
   "0005_useful_princess_powerful": m0005,
+  "0006_key_atomization_6117": m0006,
 };
 
 export const DRIZZLE_JOURNAL: {

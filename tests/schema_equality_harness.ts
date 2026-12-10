@@ -201,7 +201,7 @@ export const COMBINED_FIXTURE_SHA256 =
  *  The table is D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. Merged sha recomputed from the merged fixture
  *  file (sha256 of the file bytes, CRLF-normalized). */
-  * All four planes' entries in plane order: D1, DO, ORM, remainder. */
+/** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
   ...DO_CATALOGUE_ENTRIES,
