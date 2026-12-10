@@ -10,6 +10,7 @@
  * and the audit spy are the same in every consumer.
  */
 import { vi } from "vitest";
+import { MockD1Database } from "./mock-sql";
 import {
   ensureAsyncJobGraphColumns,
   type AsyncJobsDeps,
@@ -111,7 +112,8 @@ export function makeAsyncCtx(sql: FakeAsyncSql, session = "session-1") {
   const schedule = vi.fn().mockResolvedValue(undefined);
   const audit = vi.fn();
   const ctx = {
-    env: {},
+    // #7505: D1 ledger only — AGENT_DB fake over the same rows.
+    env: { AGENT_DB: new MockD1Database(sql as never) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
