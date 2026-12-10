@@ -7,12 +7,12 @@
  * the screener's key space, so a re-run/replay of a
  * delivered report never re-sends to the same destination.
  * The contract under test:
- *  - key reconciliation: every send claims the screener's
- *    key for the pair — deliverySuppressionKey(runId,
- *    deliveryDestinationFor(channel, recipient)) — so a
- *    screener's claim and a J stage's claim name the same
- *    pair; the ux channel is a read-back, never a send, and
- *    never claims;
+ *  - key reconciliation: every send claims the (runId,
+ *    destination) pair — deliveryDestinationFor(channel,
+ *    recipient) names the destination — so a screener's
+ *    claim and a J stage's claim name the same pair; the ux
+ *    channel is a read-back, never a send, and never
+ *    claims;
  *  - re-run/replay: a second run with the same run id and
  *    the same claims store does not call the sender again —
  *    the pair records already_delivered, even when the
@@ -36,7 +36,6 @@ import {
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
-  deliverySuppressionKey,
   type DeliverySuppressionStore,
   type DeliverySuppressor,
 } from "../src/workflows/screenDeliverySuppression";
@@ -61,20 +60,28 @@ const T0 = Date.parse("2026-11-07T13:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const PDF_B64 = Buffer.from("PDFBYTES").toString("base64");
 
-/** A recording DeliverySuppressionStore: the claim keys are the assertion. */
+/** A recording DeliverySuppressionStore: the claimed pairs are the assertion. */
 class RecordingSuppressionStore implements DeliverySuppressionStore {
   readonly claimed = new Map<string, true>();
-  has(key: string): boolean {
-    return this.claimed.has(key);
+  private pairKey(runId: string, destination: string): string {
+    return JSON.stringify([runId, destination]);
   }
-  add(key: string): void {
-    this.claimed.set(key, true);
+  has(runId: string, destination: string): boolean {
+    return this.claimed.has(this.pairKey(runId, destination));
   }
-  delete(key: string): void {
-    this.claimed.delete(key);
+  add(runId: string, destination: string): void {
+    this.claimed.set(this.pairKey(runId, destination), true);
+  }
+  delete(runId: string, destination: string): void {
+    this.claimed.delete(this.pairKey(runId, destination));
   }
   keys(): string[] {
-    return [...this.claimed.keys()].sort();
+    return [...this.claimed.keys()]
+      .map((k) => {
+        const [runId, destination] = JSON.parse(k) as [string, string];
+        return `${runId} -> ${destination}`;
+      })
+      .sort();
   }
 }
 
@@ -269,12 +276,9 @@ describe("deliver suppression, re-homed (#3943)", () => {
     expect(result.status).toBe("completed");
     expect(store.keys()).toEqual(
       [
-        deliverySuppressionKey("deliver-1", deliveryDestinationFor("slack")),
-        deliverySuppressionKey(
-          "deliver-1",
-          deliveryDestinationFor("email", "ops@example.com"),
-        ),
-        deliverySuppressionKey("deliver-1", deliveryDestinationFor("webhook")),
+        "deliver-1 -> slack",
+        "deliver-1 -> email:ops@example.com",
+        "deliver-1 -> webhook",
       ].sort(),
     );
     // The ux channel is a read-back, not a send — it never claims.
@@ -327,12 +331,12 @@ describe("deliver suppression, re-homed (#3943)", () => {
       artifact?.reports[0]?.channels.every(
         (c) =>
           c.status === "already_delivered" &&
-          c.detail?.includes("deliver-1::"),
+          c.detail?.includes("deliver-1 -> "),
       ),
     ).toBe(true);
   });
 
-  it("a screener's claim suppresses the J stage — same module, same key", async () => {
+  it("a screener's claim suppresses the J stage — same module, same pair", async () => {
     const { generatedStore, deliveryStore, registry } = await seededWorld();
     const store = new RecordingSuppressionStore();
     // The screener executor's claim for a workflow run, made
@@ -471,10 +475,11 @@ describe("deliver suppression, re-homed (#3943)", () => {
     expect((again.suppressor as DeliverySuppressor).wasClaimed("run-1", "slack")).toBe(
       true,
     );
-    const rows = sql.exec("SELECT key FROM mas_delivery_claims") as {
-      key: string;
+    const rows = sql.exec("SELECT run_id, destination FROM mas_delivery_claims") as {
+      run_id: string;
+      destination: string;
     }[];
-    expect(rows.map((r) => r.key)).toContain("run-1::slack");
+    expect(rows.map((r) => `${r.run_id} -> ${r.destination}`)).toContain("run-1 -> slack");
   });
 
   it("the deliver step forwards its injected suppressor to the run", async () => {
@@ -505,8 +510,6 @@ describe("deliver suppression, re-homed (#3943)", () => {
       now: iso(T0),
     };
     await handler(ctx);
-    expect(store.keys()).toEqual([
-      deliverySuppressionKey("step-run-1", deliveryDestinationFor("slack")),
-    ]);
+    expect(store.keys()).toEqual(["step-run-1 -> slack"]);
   });
 });

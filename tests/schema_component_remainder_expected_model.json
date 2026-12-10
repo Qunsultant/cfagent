@@ -133,9 +133,14 @@
     "mas_delivery_claims": {
       "columns": [
         {
-          "name": "key",
+          "name": "run_id",
           "type": "TEXT",
-          "pk": 1
+          "pk": 0
+        },
+        {
+          "name": "destination",
+          "type": "TEXT",
+          "pk": 0
         },
         {
           "name": "claimed_at",
@@ -143,7 +148,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "run_id",
+            "destination"
+          ]
+        }
+      }
     },
     "mas_stage_claims": {
       "columns": [
@@ -643,7 +656,12 @@
         {
           "name": "job_id",
           "type": "TEXT",
-          "pk": 1
+          "pk": 0
+        },
+        {
+          "name": "run_key",
+          "type": "TEXT",
+          "pk": 0
         },
         {
           "name": "state",
@@ -731,7 +749,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "job_id",
+            "run_key"
+          ]
+        }
+      }
     },
     "job_run_records": {
       "columns": [

@@ -164,15 +164,16 @@ export function assertApproverId(approverId: unknown): string {
 // the segment rules are the single definitions in productPorts.
 import {
   assertSegment,
-  catalogueVersionId,
   DEFAULT_SEGMENT,
   perRunProductId,
   resolveEffectiveVersion,
 } from "./productPorts";
 
 export interface PriceEntry {
-  /** Version id, e.g. `cat-stock-default-v1` (migration 0058). */
-  id: string;
+  /** Issue #6117 (S3 key atomization) — a catalogue version is
+   * identified by its composite key (productId, segment,
+   * version); the encoded `cat-<family>-<segment>-v<version>`
+   * id is gone, so there is no single `id` field. */
   family: CataloguePriceFamily;
   priceUSD: number;
   updatedAtMs: number;

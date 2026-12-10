@@ -30,7 +30,6 @@ import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
-  deliverySuppressionKey,
   type DeliverySuppressionStore,
   type DeliverySuppressor,
 } from "../src/workflows/screenDeliverySuppression";
@@ -70,17 +69,25 @@ const EMAIL_TO = "Ops@Example.com";
 /** A recording DeliverySuppressionStore: the claim keys are the assertion (#3943 idiom). */
 class RecordingSuppressionStore implements DeliverySuppressionStore {
   readonly claimed = new Map<string, true>();
-  has(key: string): boolean {
-    return this.claimed.has(key);
+  private pairKey(runId: string, destination: string): string {
+    return JSON.stringify([runId, destination]);
   }
-  add(key: string): void {
-    this.claimed.set(key, true);
+  has(runId: string, destination: string): boolean {
+    return this.claimed.has(this.pairKey(runId, destination));
   }
-  delete(key: string): void {
-    this.claimed.delete(key);
+  add(runId: string, destination: string): void {
+    this.claimed.set(this.pairKey(runId, destination), true);
+  }
+  delete(runId: string, destination: string): void {
+    this.claimed.delete(this.pairKey(runId, destination));
   }
   keys(): string[] {
-    return [...this.claimed.keys()].sort();
+    return [...this.claimed.keys()]
+      .map((k) => {
+        const [runId, destination] = JSON.parse(k) as [string, string];
+        return `${runId} -> ${destination}`;
+      })
+      .sort();
   }
 }
 
@@ -178,9 +185,7 @@ describe("options delivery suppression (#4064)", () => {
     })) as Record<string, unknown>;
     expect(mockSlack).toHaveBeenCalledTimes(1);
     expect(first["slackState"]).toBe("sent");
-    expect(store.keys()).toEqual([
-      deliverySuppressionKey(RUN_ID, deliveryDestinationFor("slack")),
-    ]);
+    expect(store.keys()).toEqual([`${RUN_ID} -> slack`]);
 
     const second = (await deliver({
       runId: RUN_ID,
@@ -212,13 +217,8 @@ describe("options delivery suppression (#4064)", () => {
     const first = (await deliver(input)) as Record<string, unknown>;
     expect(mockEmail).toHaveBeenCalledTimes(1);
     expect(first["emailState"]).toBe("sent");
-    // Email destinations are lowercased by the one key function.
-    expect(store.keys()).toEqual([
-      deliverySuppressionKey(
-        RUN_ID,
-        deliveryDestinationFor("email", "ops@example.com"),
-      ),
-    ]);
+    // Email destinations are lowercased by the one destination function.
+    expect(store.keys()).toEqual([`${RUN_ID} -> email:ops@example.com`]);
 
     const second = (await deliver(input)) as Record<string, unknown>;
     expect(mockEmail).toHaveBeenCalledTimes(1);
@@ -336,9 +336,7 @@ describe("options delivery suppression (#4064)", () => {
     };
     await deliver(input);
     expect(scheduled).toHaveLength(1);
-    expect(store.keys()).toEqual([
-      deliverySuppressionKey(RUN_ID, deliveryDestinationFor("slack")),
-    ]);
+    expect(store.keys()).toEqual([`${RUN_ID} -> slack`]);
 
     const second = (await deliver(input)) as Record<string, unknown>;
     expect(scheduled).toHaveLength(1);
@@ -424,12 +422,7 @@ describe("options delivery suppression (#4064)", () => {
     });
     expect(mockSlack).not.toHaveBeenCalled();
     expect(mockEmail).toHaveBeenCalledTimes(1);
-    expect(store.keys()).toEqual([
-      deliverySuppressionKey(
-        RUN_ID,
-        deliveryDestinationFor("email", "ops@example.com"),
-      ),
-    ]);
+    expect(store.keys()).toEqual([`${RUN_ID} -> email:ops@example.com`]);
   });
 
   it("no email recipient claims nothing for email", async () => {
@@ -511,11 +504,12 @@ describe("options delivery suppression (#4064)", () => {
     })) as Record<string, unknown>;
     expect(mockSlack).toHaveBeenCalledTimes(1);
     expect(result["slackState"]).toBe("already_delivered");
-    const rows = sql.exec("SELECT key FROM mas_delivery_claims") as {
-      key: string;
+    const rows = sql.exec("SELECT run_id, destination FROM mas_delivery_claims") as {
+      run_id: string;
+      destination: string;
     }[];
-    expect(rows.map((r) => r.key)).toEqual([
-      deliverySuppressionKey(RUN_ID, "slack"),
+    expect(rows.map((r) => `${r.run_id} -> ${r.destination}`)).toEqual([
+      `${RUN_ID} -> slack`,
     ]);
   });
 
@@ -658,10 +652,11 @@ describe("manual route wiring (#4064)", () => {
     // route-injected durable suppressor claimed the pair.
     expect(mockSlack).toHaveBeenCalledTimes(1);
     const claims = Array.from(
-      sql.exec("SELECT key FROM mas_delivery_claims"),
-    ) as { key: string }[];
+      sql.exec("SELECT run_id, destination FROM mas_delivery_claims"),
+    ) as { run_id: string; destination: string }[];
     expect(claims).toHaveLength(1);
-    expect(claims[0].key).toMatch(/^options_scanner:manual:.*::slack$/);
+    expect(claims[0].run_id).toMatch(/^options_scanner:manual:.*/);
+    expect(claims[0].destination).toBe("slack");
   });
 
   it("the manual route with Slack disabled and no email claims nothing", async () => {

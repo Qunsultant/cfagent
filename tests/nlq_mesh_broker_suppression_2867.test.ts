@@ -19,7 +19,6 @@ import { planStockScreenRun } from "../src/workflows/stockScreenPlanner";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
-  deliverySuppressionKey,
 } from "../src/workflows/screenDeliverySuppression";
 import { shardableUniverses } from "../src/trading";
 
@@ -58,8 +57,11 @@ describe("NLQ fallback planning", () => {
 });
 
 describe("delivery suppression (runId, destination)", () => {
-  it("builds a trimmed canonical key", () => {
-    expect(deliverySuppressionKey(" run-1 ", " slack ")).toBe("run-1::slack");
+  it("claims a trimmed pair: surrounding whitespace does not split the pair (#6117)", () => {
+    const suppressor = createDeliverySuppressor();
+    expect(suppressor.tryClaim(" run-1 ", " slack ")).toBe(true);
+    expect(suppressor.wasClaimed("run-1", "slack")).toBe(true);
+    expect(suppressor.tryClaim("run-1", "slack")).toBe(false);
   });
 
   it("distinguishes email recipients, lowercased", () => {

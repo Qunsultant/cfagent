@@ -28,11 +28,11 @@
  * The key discipline stays in the ONE module
  * (src/workflows/screenDeliverySuppression.ts): the door
  * takes the structured (runId, destination) pair and names
- * the canonical key in its results, so no caller parses a
- * key string back apart.
+ * the pair in its results, so no caller parses a key
+ * string back apart. No joined key string exists anywhere
+ * in the claims path (#6117).
  */
 import {
-  deliverySuppressionKey,
   type AsyncDeliverySuppressor,
   type DeliverySuppressor,
 } from "../workflows/screenDeliverySuppression";
@@ -43,10 +43,11 @@ export interface DeliveryClaimInput {
   destination: string;
 }
 
-/** A claim check's outcome: whether the pair is/was claimed, and its canonical key. */
+/** A claim check's outcome: whether the pair is/was claimed, and the pair itself. */
 export interface DeliveryClaimResult {
   claimed: boolean;
-  key: string;
+  runId: string;
+  destination: string;
 }
 
 /**
@@ -67,7 +68,7 @@ export interface DeliveryClaimsDoor {
 /**
  * The door handler (orchestrator side): claim through the
  * given sync suppressor — the DO's own durable store — and
- * name the canonical key in every result. The
+ * name the claimed pair in every result. The
  * OrchestratorAgent door methods are thin wrappers over
  * this factory, like recordPipelineGenerateReport over its
  * seam.
@@ -79,13 +80,15 @@ export function createDeliveryClaimsDoor(
     async tryClaimDelivery(input) {
       return {
         claimed: suppressor.tryClaim(input.runId, input.destination),
-        key: deliverySuppressionKey(input.runId, input.destination),
+        runId: input.runId,
+        destination: input.destination,
       };
     },
     async wasClaimedDelivery(input) {
       return {
         claimed: suppressor.wasClaimed(input.runId, input.destination),
-        key: deliverySuppressionKey(input.runId, input.destination),
+        runId: input.runId,
+        destination: input.destination,
       };
     },
     async releaseDeliveryClaim(input) {

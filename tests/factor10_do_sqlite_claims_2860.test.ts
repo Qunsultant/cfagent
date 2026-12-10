@@ -16,8 +16,9 @@
  * What this proves that the MockSqlStorage suites cannot:
  *  - the stores' DDL + DML is real-SQLite SQL (CREATE TABLE IF NOT
  *    EXISTS, INSERT OR IGNORE, parameterized SELECT/DELETE);
- *  - the (key) PRIMARY KEY is a real uniqueness constraint, not a
- *    mock Map key — a raw duplicate INSERT throws;
+ *  - the (run_id, destination) PRIMARY KEY is a real uniqueness
+ *    constraint, not a mock Map key — a raw duplicate INSERT
+ *    throws (#6117);
  *  - a claim written by one store instance is visible to a second
  *    store instance over the reopened database (cross-instance
  *    suppression, the Factor 6/9 property the mock cannot show:
@@ -51,7 +52,7 @@ describe("delivery suppression store on DO SQLite (#2860 Factor 10)", () => {
       suppressor.release("run-1", "slack");
       expect(suppressor.wasClaimed("run-1", "slack")).toBe(false);
       expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
-      store.delete?.("run-1::slack");
+      store.delete?.("run-1", "slack");
       expect(suppressor.wasClaimed("run-1", "slack")).toBe(false);
     } finally {
       close();
@@ -74,14 +75,15 @@ describe("delivery suppression store on DO SQLite (#2860 Factor 10)", () => {
     const { sql, close } = makeDoSqliteStorage();
     try {
       const store = createSqlDeliverySuppressionStore(() => sql);
-      store.add("run-1::slack");
+      store.add("run-1", "slack");
       // add() itself is INSERT OR IGNORE (a re-add is a no-op, never a
       // throw); the raw duplicate INSERT proves the table carries a
       // real uniqueness constraint underneath.
       expect(() =>
         sql.exec(
-          `INSERT INTO mas_delivery_claims (key, claimed_at) VALUES (?, ?)`,
-          "run-1::slack",
+          `INSERT INTO mas_delivery_claims (run_id, destination, claimed_at) VALUES (?, ?, ?)`,
+          "run-1",
+          "slack",
           new Date().toISOString(),
         ),
       ).toThrow(/UNIQUE constraint failed/);

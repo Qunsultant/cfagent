@@ -1,4 +1,13 @@
 /**
+ * @deprecated Issue #6117 (S3 key atomization) — this DO adapter is
+ * dead code (no agent writes to DO; D1 is the system of record)
+ * and is removed by the schema cleanup. It is updated here to the
+ * atomic key shape only so it compiles against the atomized
+ * drizzle schema; the v1 framework migration stays frozen at
+ * its old shape and is converged by the additive-column probes
+ * in ensureSchema. It must never be re-enabled — the schema
+ * cleanup deletes it.
+ *
  * Issue #3534 (Pipeline J1), ORM conformance #3548 — the
  * DO-SQLite implementation of the job-pipeline stores
  * (agent-hosted residency), built on the CDO data foundation:
@@ -30,9 +39,6 @@ import {
   JOB_PIPELINE_ARTIFACTS_TABLE,
   JOB_PIPELINE_DEFINITIONS_TABLE,
   JOB_PIPELINE_INSTANCES_TABLE,
-  jobPipelineArtifactId,
-  jobPipelineRunInstanceId,
-  parseJobPipelineInstanceId,
   parseRunProvenance,
   type JobDefinition,
   type JobInstanceRecord,
@@ -59,7 +65,6 @@ export const JOB_PIPELINE_DEFINITION_VERSION_COLUMNS: Record<
   keyof JobDefinitionVersionRow & string,
   string
 > = {
-  id: "id",
   jobId: "job_id",
   version: "version",
   definitionJson: "definition_json",
@@ -68,6 +73,7 @@ export const JOB_PIPELINE_DEFINITION_VERSION_COLUMNS: Record<
 
 export const JOB_PIPELINE_INSTANCE_COLUMNS: Record<keyof JobInstanceRow & string, string> = {
   jobId: "job_id",
+  runKey: "run_key",
   state: "state",
   desiredState: "desired_state",
   currentRunId: "current_run_id",
@@ -89,7 +95,6 @@ export const JOB_PIPELINE_INSTANCE_COLUMNS: Record<keyof JobInstanceRow & string
 };
 
 export const JOB_PIPELINE_ARTIFACT_COLUMNS: Record<keyof JobArtifactRow & string, string> = {
-  id: "id",
   runId: "run_id",
   artifactKey: "artifact_key",
   valueJson: "value_json",
@@ -197,7 +202,7 @@ class JobDefinitionVersionRepository extends Repository<JobDefinitionVersionRow>
     super(
       sql,
       JOB_PIPELINE_DEFINITION_VERSIONS_TABLE,
-      "id",
+      "job_id",
       JOB_PIPELINE_DEFINITION_VERSION_COLUMNS,
     );
   }
@@ -209,27 +214,28 @@ class JobInstanceRepository extends Repository<JobInstanceRow> {
   }
 
   save(row: JobInstanceRow): void {
-    if (this.findById(row.jobId)) this.update(row.jobId, row);
+    // Composite key (job_id, run_key): predicate-based, not id-based.
+    const where = { jobId: row.jobId, runKey: row.runKey };
+    if (this.findOne(where)) this.updateWhere(where, row);
     else this.create(row);
   }
 }
 
 class JobArtifactRepository extends Repository<JobArtifactRow> {
   constructor(sql: SqlStorage) {
-    super(sql, JOB_PIPELINE_ARTIFACTS_TABLE, "id", JOB_PIPELINE_ARTIFACT_COLUMNS);
+    super(sql, JOB_PIPELINE_ARTIFACTS_TABLE, "run_id", JOB_PIPELINE_ARTIFACT_COLUMNS);
   }
 }
 
 function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
   return {
-    // Issue #6555 — a run-scoped row is stored under its
-    // composite key (job + run marker + run key); a management
-    // row keeps the plain job id. No DDL change: the key column
-    // already holds text.
-    jobId:
-      record.instanceScope === "run" && record.runKey
-        ? jobPipelineRunInstanceId(record.jobId, record.runKey)
-        : record.jobId,
+    // Issue #6117 (S3 key atomization) — the row is keyed by the
+    // composite (job_id, run_key). A run row carries its dedup
+    // key; a management row carries "" (the defined domain value
+    // for "no run key").
+    jobId: record.jobId,
+    runKey:
+      record.instanceScope === "run" && record.runKey ? record.runKey : "", 
     state: record.state,
     desiredState: record.desiredState,
     currentRunId: record.currentRunId,
@@ -253,17 +259,15 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
 }
 
 function rowToInstance(row: JobInstanceRow): JobInstanceRecord {
-  // Issue #6555 — parse the stored key back: a composite key
-  // restores the job id, the run scope, and the run key. A plain
-  // key is a management row, whose scope fields stay absent
-  // (absent means "job") so the historical record shape is
-  // unchanged for existing rows.
-  const parsed = parseJobPipelineInstanceId(row.jobId);
+  // Issue #6117 (S3 key atomization) — the run key is a column
+  // now: a non-empty run_key is a run row (scope "run"); an
+  // empty run_key is a management row, whose scope fields stay
+  // absent (absent means "job") so the historical record shape
+  // is unchanged for existing rows.
+  const isRunRow = row.runKey !== "";
   return {
-    jobId: parsed.jobId,
-    ...(parsed.instanceScope === "run"
-      ? { instanceScope: parsed.instanceScope, runKey: parsed.runKey }
-      : {}),
+    jobId: row.jobId,
+    ...(isRunRow ? { instanceScope: "run" as const, runKey: row.runKey } : {}),
     state: row.state as JobInstanceRecord["state"],
     desiredState: row.desiredState as JobInstanceRecord["desiredState"],
     currentRunId: row.currentRunId,
@@ -361,6 +365,14 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
     if (!names.has("run_definition_version")) {
       this.sql.exec(remainderAlterSql("job_pipeline_instances", "run_definition_version"));
     }
+    // Issue #6117 (S3 key atomization) — `run_key`, the second
+    // half of the composite (job_id, run_key) key (same
+    // additive-column probe). A frozen-v1 table has no run_key
+    // column; without this probe the predicate-based instance
+    // reads would fail on it.
+    if (!names.has("run_key")) {
+      this.sql.exec(remainderAlterSql("job_pipeline_instances", "run_key"));
+    }
     // Issue #6557 — `run_provenance_json`, the broker/provider/mode facts
     // the firing schedule payload carried (same additive-column probe).
     if (!names.has("run_provenance_json")) {
@@ -383,7 +395,6 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
       // overwritten, this row cannot. Same version re-saved is a no-op
       // (createOrIgnore): first write wins, so a retry never forks or rewrites it.
       this.definitionVersionsRepo.createOrIgnore({
-        id: `${definition.jobId}:${definition.version}`,
         jobId: definition.jobId,
         version: definition.version,
         definitionJson,
@@ -400,7 +411,7 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
       version: number,
     ): Promise<JobDefinition | null> => {
       this.ensureSchema();
-      const row = this.definitionVersionsRepo.findById(`${jobId}:${version}`);
+      const row = this.definitionVersionsRepo.findOne({ jobId, version });
       return row ? (JSON.parse(row.definitionJson) as JobDefinition) : null;
     },
     listDefinitions: async (): Promise<JobDefinition[]> => {
@@ -418,9 +429,8 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
     ): Promise<JobInstanceRecord | null> => {
       this.ensureSchema();
       // Issue #6555 — a run key selects one run's own row;
-      // without it, the job's management row.
-      const key = runKey ? jobPipelineRunInstanceId(jobId, runKey) : jobId;
-      const row = this.instancesRepo.findById(key);
+      // without it, the job's management row (run_key "").
+      const row = this.instancesRepo.findOne({ jobId, runKey: runKey ?? "" });
       return row ? rowToInstance(row) : null;
     },
     saveInstance: async (record: JobInstanceRecord): Promise<void> => {
@@ -433,7 +443,7 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
       // no await between the check and the write, so a second
       // claim cannot interleave.
       const row = instanceToRow(record);
-      const existing = this.instancesRepo.findById(row.jobId);
+      const existing = this.instancesRepo.findOne({ jobId: row.jobId, runKey: row.runKey });
       if (
         existing &&
         (existing.state === "queued" ||
@@ -450,12 +460,17 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
   readonly artifacts = {
     putArtifact: async (runId: string, key: string, value: unknown): Promise<void> => {
       this.ensureSchema();
-      this.artifactsRepo.upsert({
-        id: jobPipelineArtifactId(runId, key),
+      const row = {
         runId,
         artifactKey: key,
         valueJson: JSON.stringify(value ?? null),
-      });
+      };
+      const where = { runId, artifactKey: key };
+      if (this.artifactsRepo.findOne(where)) {
+        this.artifactsRepo.updateWhere(where, row);
+      } else {
+        this.artifactsRepo.create(row);
+      }
     },
     getArtifact: async (runId: string, key: string): Promise<unknown> => {
       this.ensureSchema();

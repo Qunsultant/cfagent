@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (226 tables / 194 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (226 tables / 192 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -146,8 +146,16 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7381 adds migration 0117 (privacy-prefs home: 1 table,
     // D1-only — no new overlap): tables 225 → 226, indexes
     // unchanged at 194.
+    // #6117 (S3 key atomization) re-seeds it: the five encoded keys
+    // become composite PKs — agent_price_catalogue,
+    // job_pipeline_artifacts, job_pipeline_definition_versions,
+    // job_pipeline_instances, mas_delivery_claims — and the two
+    // indexes the new PKs subsume are dropped
+    // (agent_price_catalogue_product_segment_version_idx,
+    // idx_job_pipeline_artifacts_run): tables unchanged at 226,
+    // indexes 194 → 192.
     expect(Object.keys(model.tables).length).toBe(226);
-    expect(Object.keys(model.indexes).length).toBe(194);
+    expect(Object.keys(model.indexes).length).toBe(192);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -233,8 +241,13 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #7380 adds migration 0116 (iaaa_mail_suppressions): d1 tables 222 → 223, d1 indexes unchanged at 157.
       // #7320 S2 adds migration 0003 (schedule_tick_history + 1 index): d1 tables 223 → 224, d1 indexes 157 → 158.
       // #7381 adds migration 0117 (iaaa_privacy_preferences): d1 tables 224 → 225, d1 indexes unchanged at 158.
-      d1: [225, 158],
-      do: [70, 41],
+      // #6117 (S3 key atomization) re-seeds it: d1 indexes 158 → 156
+      // (the catalogue UNIQUE and the artifacts run index are subsumed
+      // by the new composite PKs); do indexes 41 → 40 (the artifacts
+      // run index is dropped from the DO plane too, so the union drops
+      // it — the actual D1 execution no longer has it).
+      d1: [225, 156],
+      do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],
     };
@@ -287,8 +300,12 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // overlap adds no new distinct table). Its two indexes are
     // D1-only, so index overlaps stay at 28.
     // #6116 adds 59 table overlaps from migration 0114: 29 → 88.
+    // #6117 (S3 key atomization) drops idx_job_pipeline_artifacts_run
+    // from the D1 and DO planes, so the index overlap falls by one:
+    // 29 → 28. Table overlaps unchanged at 88 (the five tables stay
+    // in their planes, atomized).
     expect(overlapTables).toBe(88);
-    expect(overlapIndexes).toBe(29);
+    expect(overlapIndexes).toBe(28);
     expect(union).toEqual(combinedExpectedModel());
   });
 

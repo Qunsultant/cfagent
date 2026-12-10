@@ -1415,11 +1415,6 @@
     "agent_price_catalogue": {
       "columns": [
         {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
           "name": "family",
           "type": "TEXT",
           "pk": 0
@@ -1475,7 +1470,16 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "product_id",
+            "segment",
+            "version"
+          ]
+        }
+      }
     },
     "agent_native_ledger_rows": {
       "columns": [
@@ -3904,7 +3908,12 @@
         {
           "name": "job_id",
           "type": "TEXT",
-          "pk": 1
+          "pk": 0
+        },
+        {
+          "name": "run_key",
+          "type": "TEXT",
+          "pk": 0
         },
         {
           "name": "state",
@@ -3992,15 +4001,18 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "job_id",
+            "run_key"
+          ]
+        }
+      }
     },
     "job_pipeline_artifacts": {
       "columns": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
         {
           "name": "run_id",
           "type": "TEXT",
@@ -4017,7 +4029,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "run_id",
+            "artifact_key"
+          ]
+        }
+      }
     },
     "job_run_records": {
       "columns": [
@@ -6020,11 +6040,6 @@
     "job_pipeline_definition_versions": {
       "columns": [
         {
-          "name": "id",
-          "type": "TEXT",
-          "pk": 1
-        },
-        {
           "name": "job_id",
           "type": "TEXT",
           "pk": 0
@@ -6045,7 +6060,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "job_id",
+            "version"
+          ]
+        }
+      }
     },
     "agent_usage_events": {
       "columns": [
@@ -7021,9 +7044,14 @@
     "mas_delivery_claims": {
       "columns": [
         {
-          "name": "key",
+          "name": "run_id",
           "type": "TEXT",
-          "pk": 1
+          "pk": 0
+        },
+        {
+          "name": "destination",
+          "type": "TEXT",
+          "pk": 0
         },
         {
           "name": "claimed_at",
@@ -7031,7 +7059,15 @@
           "pk": 0
         }
       ],
-      "constraints": {}
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "run_id",
+            "destination"
+          ]
+        }
+      }
     },
     "user_request_quota_charges": {
       "columns": [
@@ -12079,14 +12115,6 @@
       ],
       "unique": false
     },
-    "idx_job_pipeline_artifacts_run": {
-      "table": "job_pipeline_artifacts",
-      "columns": [
-        "run_id",
-        "artifact_key"
-      ],
-      "unique": false
-    },
     "job_run_records_job_idx": {
       "table": "job_run_records",
       "columns": [
@@ -12162,15 +12190,6 @@
     },
     "agent_subscription_plans_product_segment_version_idx": {
       "table": "agent_subscription_plans",
-      "columns": [
-        "product_id",
-        "segment",
-        "version"
-      ],
-      "unique": true
-    },
-    "agent_price_catalogue_product_segment_version_idx": {
-      "table": "agent_price_catalogue",
       "columns": [
         "product_id",
         "segment",

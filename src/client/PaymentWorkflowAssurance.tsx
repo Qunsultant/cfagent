@@ -144,8 +144,9 @@ export async function runAssuranceScenario(cfg: FakeConfig): Promise<ScenarioRes
         ([family, priceUSD]) => ({
           // Issue #3289: the demo entries are v1 rows for the
           // default segment, effective now — the same shape the
-          // real catalogue seeds.
-          id: `cat-${family}-default-v1`,
+          // real catalogue seeds. (#6117: no `id` — a catalogue
+          // version is identified by its composite key
+          // (productId, segment, version).)
           family,
           priceUSD,
           updatedAtMs: Date.now(),

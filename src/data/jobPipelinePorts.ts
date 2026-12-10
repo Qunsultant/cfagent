@@ -48,16 +48,11 @@ export const JOB_PIPELINE_INSTANCES_TABLE = "job_pipeline_instances";
 export const JOB_PIPELINE_ARTIFACTS_TABLE = "job_pipeline_artifacts";
 
 /**
- * The artifacts table's surrogate primary key for one (run,
- * artifact key) pair — the single-column id the foundation's
- * Repository core addresses, shared by every residency's
- * adapter so the row shape is identical everywhere. The
- * separator is a control character that cannot appear in run
- * ids or artifact keys the engine composes.
+ * Issue #6117 (S3 key atomization) — the artifact store's key is
+ * the composite (run_id, artifact_key); the encoded
+ * `runId<separator>artifactKey` id this module used to compose
+ * (jobPipelineArtifactId) is retired — no caller builds it.
  */
-export function jobPipelineArtifactId(runId: string, artifactKey: string): string {
-  return `${runId}\u0001${artifactKey}`;
-}
 
 /**
  * Issue #6555 — what a job's live instance row is scoped to.
@@ -68,31 +63,14 @@ export function jobPipelineArtifactId(runId: string, artifactKey: string): strin
 export type JobInstanceScope = "job" | "run";
 
 /**
- * Issue #6555 — the store key of one run's own instance row:
- * the job id, the run marker, and the run's dedup key, joined
- * by the unit separator (the same composite-key precedent as
- * `jobPipelineArtifactId`). Job ids and run keys never contain
- * U+0001, so the key parses back unambiguously.
+ * Issue #6117 (S3 key atomization) — an instance row is keyed by
+ * the composite (job_id, run_key); the encoded
+ * `jobId<separator>run<separator>runKey` id
+ * (jobPipelineRunInstanceId / parseJobPipelineInstanceId) is
+ * retired — no caller builds or parses it. A management row
+ * carries run_key "" (the defined domain value); a run row
+ * carries its dedup key.
  */
-export function jobPipelineRunInstanceId(jobId: string, runKey: string): string {
-  return `${jobId}\u0001run\u0001${runKey}`;
-}
-
-/** Parse a stored instance key back into its job, scope, and run key. */
-export function parseJobPipelineInstanceId(key: string): {
-  jobId: string;
-  instanceScope: JobInstanceScope;
-  runKey: string | null;
-} {
-  const marker = "\u0001run\u0001";
-  const idx = key.indexOf(marker);
-  if (idx === -1) return { jobId: key, instanceScope: "job", runKey: null };
-  return {
-    jobId: key.slice(0, idx),
-    instanceScope: "run",
-    runKey: key.slice(idx + marker.length),
-  };
-}
 
 /** How a node's children and shards fan out. */
 export type JobConcurrencyMode = "sequential" | "parallel";

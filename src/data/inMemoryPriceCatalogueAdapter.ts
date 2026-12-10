@@ -36,14 +36,20 @@ import {
 } from "./priceCataloguePorts";
 import {
   assertSegment,
-  catalogueVersionId,
   DEFAULT_SEGMENT,
   resolveEffectiveVersion,
 } from "./productPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 export class InMemoryPriceCatalogueAdapter implements PriceCatalogue {
+  // Keyed by the composite (productId, segment, version) — the
+  // JSON tuple is an in-memory lookup key only, never persisted
+  // and never leaving this adapter (#6117).
   private entries = new Map<string, PriceEntry>();
+
+  private static keyOf(productId: string, segment: string, version: number): string {
+    return JSON.stringify([productId, segment, version]);
+  }
 
   constructor(initial?: Partial<Record<CataloguePriceFamily, number>>, options?: { approvedBy?: string }) {
     const seed: Partial<Record<CataloguePriceFamily, number>> = initial ?? { ...PROPOSED_SEED_PRICES };
@@ -52,8 +58,8 @@ export class InMemoryPriceCatalogueAdapter implements PriceCatalogue {
     for (const [family, priceUSD] of Object.entries(seed)) {
       if (priceUSD === undefined) continue;
       const familyKey = assertCataloguePriceFamily(family);
-      this.entries.set(catalogueVersionId(familyKey, DEFAULT_SEGMENT, 1), {
-        id: catalogueVersionId(familyKey, DEFAULT_SEGMENT, 1),
+      const productId = catalogueProductId(familyKey);
+      this.entries.set(InMemoryPriceCatalogueAdapter.keyOf(productId, DEFAULT_SEGMENT, 1), {
         family: familyKey,
         priceUSD: assertPriceUSD(priceUSD),
         updatedAtMs: now,
@@ -128,8 +134,7 @@ export class InMemoryPriceCatalogueAdapter implements PriceCatalogue {
       .sort(
         (a, b) =>
           a.effectiveFromMs - b.effectiveFromMs ||
-          a.version - b.version ||
-          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+          a.version - b.version,
       )
       .map((e) => ({ ...e }));
   }
@@ -161,7 +166,6 @@ export class InMemoryPriceCatalogueAdapter implements PriceCatalogue {
     const siblings = await this.listVersions(family, segment);
     const version = siblings.reduce((max, s) => Math.max(max, s.version), 0) + 1;
     const record: PriceEntry = {
-      id: catalogueVersionId(family, segment, version),
       family,
       priceUSD,
       updatedAtMs: Date.now(),
@@ -176,7 +180,10 @@ export class InMemoryPriceCatalogueAdapter implements PriceCatalogue {
       effectiveFromMs,
       effectiveToMs,
     };
-    this.entries.set(record.id, record);
+    this.entries.set(
+      InMemoryPriceCatalogueAdapter.keyOf(record.productId, record.segment, record.version),
+      record,
+    );
     return { ...record };
   }
 
@@ -211,7 +218,10 @@ export class InMemoryPriceCatalogueAdapter implements PriceCatalogue {
       approvedAtMs: now,
       updatedAtMs: now,
     };
-    this.entries.set(existing.id, record);
+    this.entries.set(
+      InMemoryPriceCatalogueAdapter.keyOf(existing.productId, existing.segment, existing.version),
+      record,
+    );
     return { ...record };
   }
 }

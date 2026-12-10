@@ -123,7 +123,6 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
-  deliverySuppressionKey,
   type AsyncDeliverySuppressor,
   type DeliverySuppressor,
 } from "../workflows/screenDeliverySuppression";
@@ -628,12 +627,12 @@ export interface DeliverRunResult {
     status: DeliveryChannelRecord["status"];
   }>;
   /**
-   * The suppression claim keys that suppressed a pair in
-   * this run (#4438): the canonical `runId::destination`
-   * keys whose held claim turned a send into
-   * already_delivered. The run record's visibility for
-   * delivery suppression — the step output carries these
-   * into the run's artifacts.
+   * The suppression claims that suppressed a pair in this
+   * run (#4438): the display strings (`runId -> destination`)
+   * whose held claim turned a send into already_delivered.
+   * A display identifier only, not a storage key (#6117).
+   * The run record's visibility for delivery suppression —
+   * the step output carries these into the run's artifacts.
    */
   suppressedClaims: string[];
 }
@@ -976,7 +975,7 @@ async function deliverOneChannel(args: {
   deps: DeliverJobDeps;
   /** The one suppressor module, injected store (#3943) — sync or async seam, awaited uniformly (#4438). */
   suppressor: DeliverySuppressor | AsyncDeliverySuppressor;
-  /** Collected claim keys that suppressed a pair in this run (#4438, run-record visibility). */
+  /** Collected claim pairs that suppressed a send in this run (#4438, run-record visibility). */
   suppressedClaims: string[];
   /** This deliver run's id — the claim's run id. */
   runId: string;
@@ -1016,8 +1015,9 @@ async function deliverOneChannel(args: {
     target: string | null,
   ): Promise<DeliveryChannelRecord | null> => {
     if (await suppressor.tryClaim(runId, destination)) return null;
-    const key = deliverySuppressionKey(runId, destination);
-    suppressedClaims.push(key);
+    // Display identifier only, not a storage key (#6117).
+    const claimDisplay = `${runId} -> ${destination}`;
+    suppressedClaims.push(claimDisplay);
     return {
       ...base,
       status: "already_delivered",
@@ -1025,7 +1025,7 @@ async function deliverOneChannel(args: {
       formats: content.formats,
       codedError: null,
       errorMessage: null,
-      detail: `Suppressed by delivery claim ${key} (already claimed by an earlier send); not sent again.`,
+      detail: `Suppressed by delivery claim ${runId} -> ${destination} (already claimed by an earlier send); not sent again.`,
     };
   };
 
