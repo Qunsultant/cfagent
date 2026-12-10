@@ -623,7 +623,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // updates below; the statements live in
     // src/data/doSqliteAsyncJobAdapter.ts. This is an exception
     // change to a #992 shared-gate expectation, not slice work.
-    expect(src("agents/orchestrator/asyncJobs.ts")).toContain(
+    expect(src("supra/supraflo/asyncJobs.ts")).toContain(
       "createAsyncJobPorts",
     );
     // #2359 (#1976 step 4d) pin update: the extracted modules

@@ -160,7 +160,7 @@ import {
   retryAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
 import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
 

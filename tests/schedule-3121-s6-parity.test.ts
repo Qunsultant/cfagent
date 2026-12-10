@@ -328,7 +328,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     ["src/agents/scheduled-agent.ts", "src/server/exports.ts", "scheduled-agent"],
     ["src/schedule.ts", "src/agents/scheduled-agent.ts", "schedule"],
     ["src/services/goalFiringClaims.ts", "src/agents/scheduled-agent.ts", "goalFiringClaims"],
-    ["src/agents/orchestrator/asyncJobs.ts", "src/agents/orchestrator.ts", "asyncJobs"],
+    ["src/supra/supraflo/index.ts", "src/agents/orchestrator.ts", "index"],
     ["src/data/doSqliteAsyncJobAdapter.ts", "src/data/createAsyncJobPorts.ts", "doSqliteAsyncJobAdapter"],
     ["src/services/scheduleSystems.ts", "src/server/routes/trading.ts", "scheduleSystems"],
     ["src/services/scheduleDedupe.ts", "src/server/routes/handlers/schedules.ts", "scheduleDedupe"],

@@ -63,7 +63,7 @@ type Disposition = "INTEGRATION" | "INTERNAL" | "RESOLVER";
 
 /** [file, resolver, count, disposition] — shrink-only baseline. */
 const BASELINE: Array<[string, string, number, Disposition]> = [
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveTenantBroker", 1, "INTEGRATION"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveRunBrokerContext", 1, "INTEGRATION"],
   ["src/agents/orchestrator/meshScreenDoor.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
   ["src/agents/orchestrator/nlqPorts.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],

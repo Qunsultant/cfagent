@@ -58,7 +58,7 @@ import {
   executeAsyncJob,
   ensureAsyncJobGraphColumns,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { McpToolContext } from "../src/patterns/interfaces";

@@ -550,7 +550,7 @@ describe("S0-P19 piggyback research guard (B-T1-04): exactly once per weekday at
 
 describe("S0-P20 follow-up chain entry (B-T4-01): scheduleScreenerFollowups bridges a run end-to-end", () => {
   it("names the chain entry and its chainReport=false variant", () => {
-    const jobs = read("src/agents/orchestrator/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/asyncJobs.ts");
     expect(jobs).toContain("export async function scheduleScreenerFollowups(");
     expect(jobs).toContain("recordScreenerRunMainJob");
     expect(jobs).toContain("chainReport: chainReport !== false");
@@ -569,7 +569,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
       expect(remainderAlterSql("mas_async_jobs", col)).toContain(`ADD COLUMN ${col}`);
     }
     expect(adapter).toContain("ORDER BY created_at ASC LIMIT 100");
-    const jobs = read("src/agents/orchestrator/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/asyncJobs.ts");
     expect(jobs).toContain("30 * 24 * 60 * 60 * 1000");
     // Issue #6503 step 13 — the 2h reap backstop is externalized:
     // the literal lives in the config module now (managed
@@ -585,7 +585,7 @@ describe("S0-P21 chain graph and recovery (B-T4-02/04): graph columns, LIMIT 100
 
 describe("S0-P22 chain retry (B-T4-03): retry-of, failed row kept, double retry refused", () => {
   it("names the retry rules and its audit event", () => {
-    const jobs = read("src/agents/orchestrator/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/asyncJobs.ts");
     expect(jobs).toContain("payload.retryOf = jobId");
     expect(jobs).toContain("was already retried as job");
     expect(jobs).toContain('deps.audit("async_job.retried"');
@@ -594,7 +594,7 @@ describe("S0-P22 chain retry (B-T4-03): retry-of, failed row kept, double retry 
 
 describe("S0-P23 keyless options runs (B-T4-05): a keyless run is recorded, never silent", () => {
   it("names the keyless-record fix", () => {
-    const jobs = read("src/agents/orchestrator/asyncJobs.ts");
+    const jobs = read("src/supra/supraflo/asyncJobs.ts");
     expect(jobs).toContain("recordKeylessOptionsServe");
     expect(jobs).toContain("never a silent absence");
   });
@@ -673,7 +673,7 @@ describe("S0-P26 type-2 instances: the ticker callback label stays pushTicks; th
 
 describe("S0-P27 drift D6: the #2366 hung-timeout claim is not locatable under src/", () => {
   it("records that no hungTimeout mechanism exists in the named async homes", () => {
-    for (const rel of ["src/agents/orchestrator/asyncJobs.ts", "src/agents/orchestrator.ts"]) {
+    for (const rel of ["src/supra/supraflo/asyncJobs.ts", "src/agents/orchestrator.ts"]) {
       expect(read(rel)).not.toContain("hungTimeout");
     }
   });

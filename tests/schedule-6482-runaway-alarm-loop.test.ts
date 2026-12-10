@@ -103,7 +103,7 @@ import { isDue } from "../src/schedule";
 import {
   isHeartbeatStale,
   resolveStaleReapPolicy,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import {
   SCHEDULE_BELOW_FREQUENCY_FLOOR,
   estimateCronMinGapMinutes,
