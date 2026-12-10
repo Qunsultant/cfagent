@@ -25,7 +25,10 @@ permissions:
   issues: write
 
 concurrency:
-  group: deletion-watchdog
+  # One subject per commit: pushes to distinct commits must never replace or
+  # coalesce with one another. Duplicate runs of the same commit serialize,
+  # while each commit still gets its own before/after deletion diff.
+  group: deletion-watchdog-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -56,5 +59,12 @@ jobs:
           SHORT_SHA=$(echo "$SHA" | cut -c1-7)
           COUNT=$(echo "$DELETED" | grep -c .)
           LIST=$(echo "$DELETED" | sed 's/^/- /')
-          BODY=$(printf '%s\n\nDeleted files:\n%s' "Deletion watchdog (issue #1894): push $SHORT_SHA deleted $COUNT file(s). Deletions are prohibited by Policy Gate check (i) — this push bypassed the gate, was a direct push, or the gate failed. A human repair decision is required; this workflow never reverts on its own." "$LIST")
+          MARKER="<!-- deletion-watchdog-sha:$SHA -->"
+          EXISTING=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" \
+            --jq ".[] | select((.body // \"\") | contains(\"$MARKER\")) | .number")
+          if [ -n "$EXISTING" ]; then
+            echo "Deletion issue #$EXISTING already exists for $SHA; skipping duplicate filing."
+            exit 0
+          fi
+          BODY=$(printf '%s\n\nDeleted files:\n%s\n\n%s' "Deletion watchdog (issue #1894): push $SHORT_SHA deleted $COUNT file(s). Deletions are prohibited by Policy Gate check (i) — this push bypassed the gate, was a direct push, or the gate failed. A human repair decision is required; this workflow never reverts on its own." "$LIST" "$MARKER")
           gh api "repos/$GITHUB_REPOSITORY/issues" -f title="[watchdog] File deletion(s) on main: $SHORT_SHA" -f body="$BODY" --jq '.html_url'

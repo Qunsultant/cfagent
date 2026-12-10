@@ -44,7 +44,9 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A pull_request update or merge_group entry is one subject. Stale runs for
+  # the same subject cancel, but unrelated PR or merge-group runs do not.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || 'other' }}
   cancel-in-progress: true
 
 jobs:
