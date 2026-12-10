@@ -198,7 +198,7 @@ describe("screener + research route inventory (extraction #378)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleScreenerResearchRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [

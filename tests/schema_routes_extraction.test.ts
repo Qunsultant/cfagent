@@ -72,7 +72,7 @@ describe("schema route inventory (extraction #380)", () => {
     expect(moduleSrc).toContain("// Schema Introspection & Database Tables via ORM");
     expect(moduleSrc).toContain("// Direct Table Query Execution via ORM");
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(orchSrc).not.toContain('path.endsWith("/schema/tables")');
     expect(orchSrc).not.toContain('path.endsWith("/schema/query")');
     expect(orchSrc).not.toContain("// Schema Introspection & Database Tables via ORM");
@@ -83,7 +83,7 @@ describe("schema route inventory (extraction #380)", () => {
 
   it("the delegation sits between the MCP/chat/NLQ handler and the ads/revenue/referrals handler", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const myIdx = dispatchSrc.indexOf("handleSchemaRoutes(execution, universal, ");
     const mcpIdx = dispatchSrc.indexOf("handleMcpChatNlqRoutes(execution, universal, ");
     const adsIdx = dispatchSrc.indexOf("handleAdsRevenueReferralsRoutes(execution, universal, ");
