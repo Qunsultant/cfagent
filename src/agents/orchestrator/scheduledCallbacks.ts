@@ -950,6 +950,8 @@ export async function autonomousStrategyDiscovery(
     // from the same env-aware build as scanRuns: D1 whenever
     // AGENT_DB is bound, so scheduled discovery writes land in the
     // D1 run ledger (and the Discovery panel reads them back).
+    // Issue #7402 (S3) — the profile store comes from the same
+    // build: D1 whenever AGENT_DB is bound.
     const discoveryPorts = await buildOptionsDiscoveryPorts(deps.env, {
       sql: deps.agentCtx.storage.sql,
       storage: deps.agentCtx.storage,
@@ -961,7 +963,7 @@ export async function autonomousStrategyDiscovery(
       createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
       undefined,
       createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).discoveryRuns,
-      createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).strategyProfiles,
+      discoveryPorts.strategyProfiles,
       deps.scheduleScreenerFollowups,
       { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env },
       createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).feedSnapshots, deps.env.SCREENER_EVENTS ?? null,

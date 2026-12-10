@@ -953,11 +953,12 @@ const EXPECTED_INVENTORY = [
   // Issue #3272: the neutral options screen rides the same handler.
   "handleBrokerOptionsRoutes :: endsWith(\"/broker/options/screen\")",
   // Issue #7402 S3: the stored options reads (IV history, discovery runs,
-  // scan runs) ride the same handler, broker-scoped by the selected broker.
+  // scan runs, saved strategy profiles) ride the same handler, broker-scoped by the selected broker.
   "handleBrokerOptionsRoutes :: endsWith(\"/broker/options/iv-history\")",
   "handleBrokerOptionsRoutes :: endsWith(\"/broker/options/discovery-runs\")",
   "handleBrokerOptionsRoutes :: endsWith(\"/broker/options/scans\")",
   "handleBrokerOptionsRoutes :: endsWith(\"/broker/options/scans/diff\")",
+  "handleBrokerOptionsRoutes :: endsWith(\"/broker/options/profiles\")",
   // Issue #2853: the neutral account/position reads the broker panels render.
   "handleBrokerReadsRoutes :: endsWith(\"/broker/accounts\")",
   "handleBrokerReadsRoutes :: endsWith(\"/broker/positions\")",

@@ -36,6 +36,7 @@ import { MockD1Database } from "./mock-d1";
 import { createD1IvHistoryDb, D1IvHistoryStore } from "../src/data/d1IvHistoryAdapter";
 import { createD1ScanRunDb, D1ScanRunStore } from "../src/data/d1ScanRunAdapter";
 import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
+import { createD1StrategyProfileDb, D1StrategyProfileStore } from "@supra/res";
 
 const BASE = "https://example.test/api";
 const USER = "owner@example.test";
@@ -145,6 +146,16 @@ async function seedDiscovery(mock: MockD1Database): Promise<{ alpacaId: string; 
   return { alpacaId: alpaca.id, etradeId: etrade.id };
 }
 
+async function seedProfiles(mock: MockD1Database): Promise<{ alpacaId: string; etradeId: string; legacyId: string }> {
+  const store = new D1StrategyProfileStore(createD1StrategyProfileDb(mock as never));
+  const alpaca = await store.create(USER, "Alpaca Income", { thesis: "range_bound" }, { broker: "alpaca" });
+  const etrade = await store.create(USER, "Etrade Income", { thesis: "range_bound" }, { broker: "etrade" });
+  // No broker stamped: defaults to the legacy broker (etrade), exactly
+  // like the pre-provenance rows the legacy list serves today.
+  const legacy = await store.create(USER, "Legacy Income", { thesis: "range_bound" });
+  return { alpacaId: alpaca.id, etradeId: etrade.id, legacyId: legacy.id };
+}
+
 beforeEach(() => {
   tenant.broker = "alpaca";
 });
@@ -154,22 +165,68 @@ afterEach(() => {
 });
 
 describe("the stored reads do not capture other routes (#7402 S3)", () => {
-  it("returns null for the profiles path it does not own", async () => {
-    const mock = new MockD1Database();
-    expect(await call("/broker/options/profiles", mock)).toBeNull();
-    expect(await call("/broker/options/profiles/abc", mock)).toBeNull();
-  });
-
   it("ignores methods it does not serve", async () => {
     const mock = new MockD1Database();
     expect(await call("/broker/options/scans", mock, "POST")).toBeNull();
     expect(await call("/broker/options/iv-history", mock, "DELETE")).toBeNull();
+    expect(await call("/broker/options/profiles", mock, "POST")).toBeNull();
+    expect(await call("/broker/options/profiles/abc", mock, "DELETE")).toBeNull();
   });
 
   it("returns null for a path it does not own", async () => {
     const mock = new MockD1Database();
     expect(await call("/broker/positions", mock)).toBeNull();
     expect(await call("/etrade/options/scans", mock)).toBeNull();
+  });
+});
+
+describe("strategy profiles serve the selected broker's own rows (#7402 S3)", () => {
+  it("lists only the selected broker's profiles", async () => {
+    const mock = new MockD1Database();
+    const ids = await seedProfiles(mock);
+    const res = await call("/broker/options/profiles", mock);
+    expect(res!.status).toBe(200);
+    const body = await res!.json();
+    expect(body.broker).toBe("alpaca");
+    expect(body.environment).toBe("paper");
+    expect(body.count).toBe(1);
+    expect(body.profiles.map((p: { id: string }) => p.id)).toEqual([ids.alpacaId]);
+    // The other broker's rows — and the legacy row that reads as its
+    // broker — are not relabelled into this broker's list.
+    tenant.broker = "etrade";
+    const etradeRes = await call("/broker/options/profiles", mock);
+    const etradeBody = await etradeRes!.json();
+    expect(etradeBody.count).toBe(2);
+    expect(etradeBody.profiles.map((p: { id: string }) => p.id).sort()).toEqual([ids.etradeId, ids.legacyId].sort());
+  });
+
+  it("serves the selected broker's profile by id and 404s another broker's", async () => {
+    const mock = new MockD1Database();
+    const ids = await seedProfiles(mock);
+    const res = await call(`/broker/options/profiles/${ids.alpacaId}`, mock);
+    expect(res!.status).toBe(200);
+    const body = await res!.json();
+    expect(body.id).toBe(ids.alpacaId);
+    expect(body.broker).toBe("alpaca");
+    expect(body.environment).toBe("paper");
+    const other = await call(`/broker/options/profiles/${ids.etradeId}`, mock);
+    expect(other!.status).toBe(404);
+    const missing = await call("/broker/options/profiles/no-such-profile", mock);
+    expect(missing!.status).toBe(404);
+  });
+
+  it("requires a login and fails closed with a coded 502 when D1 is unbound", async () => {
+    const mock = new MockD1Database();
+    await seedProfiles(mock);
+    const anon = await call("/broker/options/profiles", mock, "GET", null);
+    expect(anon!.status).toBe(401);
+    const anonById = await call("/broker/options/profiles/abc", mock, "GET", null);
+    expect(anonById!.status).toBe(401);
+    const unbound = await call("/broker/options/profiles");
+    expect(unbound!.status).toBe(502);
+    const unboundBody = await unbound!.json();
+    expect(unboundBody.code).toBe("BROKER_STRATEGY_PROFILES_FAILED");
+    expect(unboundBody.broker).toBe("alpaca");
   });
 });
 

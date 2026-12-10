@@ -10,30 +10,18 @@ import type {
   StrategyProfile,
   StrategyProfileSpec,
 } from "../trading";
+import type { BrokerId } from "../trading/brokerCatalog";
 import type {
   StrategyProfileStore,
   StrategyProfileStoreOptions,
-} from "./strategyProfilePorts";
-
-function normalizeName(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-function nameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-function duplicateNameError(name: string): Error {
-  return new Error(`A profile named "${name.trim()}" already exists`);
-}
-
-function compareByName(a: StrategyProfile, b: StrategyProfile): number {
-  const keyA = a.name.toLowerCase();
-  const keyB = b.name.toLowerCase();
-  if (keyA !== keyB) return keyA < keyB ? -1 : 1;
-  if (a.name !== b.name) return a.name < b.name ? -1 : 1;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
+} from "@supra/res";
+import {
+  compareByName,
+  duplicateNameError,
+  nameKey,
+  newStrategyProfileId,
+  normalizeStrategyProfileBroker,
+} from "@supra/res";
 
 interface MemoryRecord {
   id: string;
@@ -41,6 +29,7 @@ interface MemoryRecord {
   name: string;
   version: number;
   specJson: string;
+  broker?: BrokerId;
   createdAt: string;
   updatedAt: string;
 }
@@ -51,7 +40,7 @@ export class InMemoryStrategyProfileStore implements StrategyProfileStore {
   private readonly now: () => Date;
 
   constructor(options: StrategyProfileStoreOptions = {}) {
-    this.idFactory = options.idFactory ?? (() => `profile_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`);
+    this.idFactory = options.idFactory ?? newStrategyProfileId;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -63,6 +52,7 @@ export class InMemoryStrategyProfileStore implements StrategyProfileStore {
       userLogin: record.userLogin,
       name: record.name,
       version: record.version,
+      broker: record.broker,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     };
@@ -72,7 +62,7 @@ export class InMemoryStrategyProfileStore implements StrategyProfileStore {
     return Array.from(this.records.values()).filter((record) => record.userLogin === userLogin);
   }
 
-  async create(userLogin: string, name: string, spec: StrategyProfileSpec): Promise<StrategyProfile> {
+  async create(userLogin: string, name: string, spec: StrategyProfileSpec, options?: { broker?: BrokerId }): Promise<StrategyProfile> {
     const trimmed = name.trim();
     const key = nameKey(trimmed);
     if (this.userRecords(userLogin).some((record) => nameKey(record.name) === key)) {
@@ -80,18 +70,23 @@ export class InMemoryStrategyProfileStore implements StrategyProfileStore {
     }
     const id = this.idFactory();
     const stamp = this.now().toISOString();
-    const record: MemoryRecord = { id, userLogin, name: trimmed, version: 1, specJson: JSON.stringify(spec), createdAt: stamp, updatedAt: stamp };
+    const record: MemoryRecord = { id, userLogin, name: trimmed, version: 1, specJson: JSON.stringify(spec), broker: options?.broker, createdAt: stamp, updatedAt: stamp };
     this.records.set(id, record);
     return this.toProfile(record);
   }
 
-  async list(userLogin: string): Promise<StrategyProfile[]> {
-    return this.userRecords(userLogin).map((record) => this.toProfile(record)).sort(compareByName);
+  async list(userLogin: string, options?: { broker?: BrokerId }): Promise<StrategyProfile[]> {
+    const rows = this.userRecords(userLogin).filter((record) =>
+      options?.broker === undefined || normalizeStrategyProfileBroker(record.broker) === options.broker,
+    );
+    return rows.map((record) => this.toProfile(record)).sort(compareByName);
   }
 
-  async get(userLogin: string, id: string): Promise<StrategyProfile | null> {
+  async get(userLogin: string, id: string, options?: { broker?: BrokerId }): Promise<StrategyProfile | null> {
     const record = this.records.get(id);
-    return record && record.userLogin === userLogin ? this.toProfile(record) : null;
+    if (!record || record.userLogin !== userLogin) return null;
+    if (options?.broker !== undefined && normalizeStrategyProfileBroker(record.broker) !== options.broker) return null;
+    return this.toProfile(record);
   }
 
   async getByName(userLogin: string, name: string): Promise<StrategyProfile | null> {

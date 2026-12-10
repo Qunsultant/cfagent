@@ -17,15 +17,46 @@ import {
   validateStrategyProfile,
   type StrategyProfileSpec,
 } from "../../../trading";
-import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import {
+  buildStrategyProfileStore,
+  createOptionsDiscoveryPorts,
+} from "../../../data/createOptionsDiscoveryPorts";
+import { createD1StrategyProfileDb, cutoverStrategyProfilesForUser } from "@supra/res";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { SqlStorage } from "../../../orm";
+import type { Env } from "../../../types";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage): Promise<Response> {
+/**
+ * Issue #7402 (S3): the lazy cutover seam for the legacy profile
+ * routes. On the first list/get after deploy, live DO profiles
+ * copy into D1 (stamped with the owner's current selected broker)
+ * before the read serves — so no saved profile is lost in the
+ * D1 move. Runs only where BOTH handles exist (the DO host: a D1
+ * binding to copy into, a DO sql handle to copy from); the marker
+ * table makes it a no-op after the first run, and dormant users'
+ * profiles stay in DO until their first legacy read. The cutover
+ * is an owner-directed exception to ADR 0044 (see
+ * src/supra/suprares/core/strategyProfileCutover.ts) — never silent, never a standing
+ * pattern.
+ */
+async function runProfileCutover(env: Env, sql: SqlStorage, userLogin: string): Promise<void> {
+  if (!env.AGENT_DB || !sql) return;
+  const broker = await resolveTenantBroker(env);
+  await cutoverStrategyProfilesForUser({
+    db: createD1StrategyProfileDb(env.AGENT_DB as D1Database),
+    doStore: createOptionsDiscoveryPorts({ sql }).strategyProfiles,
+    userLogin,
+    broker,
+  });
+}
+
+export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = buildStrategyProfileStore(env, { sql });
+    await runProfileCutover(env, sql, userLogin);
     const profiles = await store.list(userLogin);
     return Response.json({ count: profiles.length, profiles });
   } catch (err) {
@@ -33,7 +64,7 @@ export async function handleOptionsProfilesList(request: Request, sessionId: str
   }
 }
 
-export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage): Promise<Response> {
+export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -44,9 +75,12 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
     if (validationError) {
       return Response.json({ error: validationError }, { status: 400 });
     }
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = buildStrategyProfileStore(env, { sql });
     try {
-      const profile = await store.create(userLogin, profileName, spec as StrategyProfileSpec);
+      // Issue #7402 (S3): stamp the tenant's selected broker so the
+      // row serves only that broker's tenant on the neutral route.
+      const broker = await resolveTenantBroker(env);
+      const profile = await store.create(userLogin, profileName, spec as StrategyProfileSpec, { broker });
       return Response.json(profile, { status: 201 });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to create strategy profile" }, { status: 400 });
@@ -56,11 +90,12 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
   }
 }
 
-export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray): Promise<Response> {
+export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = buildStrategyProfileStore(env, { sql });
+    await runProfileCutover(env, sql, userLogin);
     const profile = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!profile) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -71,11 +106,11 @@ export async function handleOptionsProfileGet(request: Request, sessionId: strin
   }
 }
 
-export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray): Promise<Response> {
+export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = buildStrategyProfileStore(env, { sql });
     const existing = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!existing) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -100,11 +135,11 @@ export async function handleOptionsProfileUpdate(request: Request, sessionId: st
   }
 }
 
-export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray): Promise<Response> {
+export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = buildStrategyProfileStore(env, { sql });
     const deleted = await store.delete(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!deleted) {
       return Response.json({ error: "profile not found" }, { status: 404 });

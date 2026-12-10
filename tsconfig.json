@@ -20,6 +20,7 @@
     "allowJs": true,
     "jsx": "react-jsx",
     "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
     "paths": {
       "@supra/via": [
         "./src/supra/supravia/index.ts"
@@ -35,7 +36,8 @@
       ],
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"
-      ]
+      ],
+      "@supra/res": ["./src/supra/suprares/index.ts"]
     }
   },
   "include": [

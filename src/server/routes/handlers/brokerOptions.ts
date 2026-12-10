@@ -19,6 +19,7 @@
  *   GET /broker/options/iv-history         ?symbol=…&series=true
  *   GET /broker/options/discovery-runs[/:id]
  *   GET /broker/options/scans[/:id|/diff]
+ *   GET /broker/options/profiles[/:id]
  *
  * The selected broker decides which rows serve the call. A capability the
  * broker does not declare is answered with a coded 501 naming the broker —
@@ -36,18 +37,8 @@ import {
   diffScanRuns,
 } from "../../../trading";
 import { normalizeScanRunBroker } from "../../../data/scanRunPorts";
-import {
-  createD1IvHistoryDb,
-  D1IvHistoryStore,
-} from "../../../data/d1IvHistoryAdapter";
-import {
-  createD1DiscoveryRunDb,
-  D1DiscoveryRunStore,
-} from "../../../data/d1DiscoveryRunAdapter";
-import {
-  createD1ScanRunDb,
-  D1ScanRunStore,
-} from "../../../data/d1ScanRunAdapter";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { handleStrategyProfileReads } from "@supra/res";
 import {
   optionsEngineStoresIfAvailable,
   optionsEngineStoresInMemory,
@@ -137,13 +128,17 @@ export async function handleBrokerOptionsRoutes(
   const wantsScans = path.endsWith("/broker/options/scans");
   const wantsScansDiff = path.endsWith("/broker/options/scans/diff");
   const scanRunIdMatch = path.match(/\/broker\/options\/scans\/([^/]+)$/);
+  const wantsProfiles = path.endsWith("/broker/options/profiles");
+  const profileIdMatch = path.match(/\/broker\/options\/profiles\/([^/]+)$/);
   const wantsStoredReads =
     wantsIvHistory ||
     wantsDiscoveryRuns ||
     discoveryRunIdMatch !== null ||
     wantsScans ||
     wantsScansDiff ||
-    scanRunIdMatch !== null;
+    scanRunIdMatch !== null ||
+    wantsProfiles ||
+    profileIdMatch !== null;
   if (!wantsChains && !wantsExpiries && !wantsScreen && !wantsStoredReads) return null;
   if (wantsStoredReads) {
     if (request.method !== "GET") return null;
@@ -154,6 +149,8 @@ export async function handleBrokerOptionsRoutes(
       scans: wantsScans,
       scansDiff: wantsScansDiff,
       scanRunId: scanRunIdMatch ? decodeURIComponent(scanRunIdMatch[1]) : null,
+      profiles: wantsProfiles,
+      profileId: profileIdMatch ? decodeURIComponent(profileIdMatch[1]) : null,
     });
   }
   if (wantsScreen && request.method !== "POST") return null;
@@ -278,32 +275,44 @@ export interface BrokerOptionsStoredReads {
   scans: boolean;
   scansDiff: boolean;
   scanRunId: string | null;
+  profiles: boolean;
+  profileId: string | null;
 }
 
 /**
  * Issue #7402 (S3): the stored options reads over the D1 stores.
  *
- * IV history, discovery runs, and scan runs are the selected broker's own
- * stored evidence: every row records which broker's chain produced it, and
- * these routes answer with that broker's rows only — never another broker's
- * rows relabelled, never an empty list standing in for a refusal. A broker
- * that cannot collect or produce a surface is refused by name with the coded
- * 501 before the store is read. A run another broker produced reads exactly
- * like a missing one (404), so a by-id or diff fetch can never leak another
- * broker's evidence.
+ * IV history, discovery runs, scan runs, and saved strategy profiles
+ * are the selected broker's own stored evidence: every row records
+ * which broker's chain produced it (profiles: the broker provenance
+ * column, stamped at write time), and these routes answer with that
+ * broker's rows only — never another broker's rows relabelled, never
+ * an empty list standing in for a refusal. A broker that cannot
+ * collect or produce a surface is refused by name with the coded
+ * 501 before the store is read. A run another broker produced reads
+ * exactly like a missing one (404), so a by-id or diff fetch can
+ * never leak another broker's evidence.
  *
  * The per-broker IV source is the D1 IV history store itself (verified for
  * this slice): observations are recorded per broker from that broker's
  * chain, so no platform `getIvHistory` method is needed — the store is the
- * source. The saved strategy profiles stay on their legacy path in this
- * slice: their store is DO SQLite only, with no D1 home yet, and the
- * Worker router has no DO handle — profiles go neutral with that home,
- * not by a proxy hop.
+ * source. The saved strategy profiles read from their D1 home
+ * (mas_strategy_profiles + the broker provenance column, migration 0005)
+ * through the SupraRes door (src/supra/suprares/doors/); live DO
+ * profiles carry over through the lazy per-user cutover
+ * (src/supra/suprares/core/strategyProfileCutover.ts) — an
+ * owner-directed cutover exception to ADR 0044, recorded in the PR
+ * body — not by a proxy hop.
  *
  * Envelopes match the neutral family: `{ broker, environment, <key> }`,
  * with the stored row spread after the envelope keys on the by-id reads.
  * A D1 store that is not bound fails closed with a coded 502, never a
  * raw 500 and never an empty success.
+ *
+ * The stores come from the env-aware build (buildOptionsDiscoveryPorts),
+ * never a direct D1 construction in this file — the #2337 wiring census
+ * pins that: no file outside the composition root reads .ivHistory
+ * without composing through the build.
  */
 export async function handleBrokerOptionsStoredReads(
   deps: BrokerOptionsRouteDeps,
@@ -320,6 +329,13 @@ export async function handleBrokerOptionsStoredReads(
   const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
   const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
   const db = deps.env.AGENT_DB;
+  // Issue #7402 (S3) / #2337: the stored reads compose through the
+  // env-aware build — the D1 stores when AGENT_DB is bound — never a
+  // direct D1 construction here. The Worker holds no DO handle, so
+  // the build runs with no sql input; the D1 stores need none, and an
+  // unbound D1 still fails closed with the coded 502 in each branch
+  // below, before any store is read.
+  const ports = await buildOptionsDiscoveryPorts(deps.env, {});
 
   if (wants.ivHistory) {
     if (!brokerSupports(broker, "ivHistory")) {
@@ -329,7 +345,7 @@ export async function handleBrokerOptionsStoredReads(
       if (!db) {
         return storedReadFailedResponse(IV_HISTORY_FAILED_CODE, broker, "IV history", "the D1 store is not bound");
       }
-      const store = new D1IvHistoryStore(createD1IvHistoryDb(db));
+      const store = ports.ivHistory;
       const symbolParam = url.searchParams.get("symbol");
       if (symbolParam) {
         const entry = await getIvHistoryEntry(store, symbolParam, broker);
@@ -378,7 +394,7 @@ export async function handleBrokerOptionsStoredReads(
       }
       const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : 25;
       const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
-      const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(db));
+      const store = ports.discoveryRuns;
       const runs = await store.list({ limit, offset, userLogin, broker });
       return Response.json({ broker, environment, count: runs.length, runs });
     } catch (err) {
@@ -395,7 +411,7 @@ export async function handleBrokerOptionsStoredReads(
       if (!db) {
         return storedReadFailedResponse(DISCOVERY_RUNS_FAILED_CODE, broker, "discovery runs", "the D1 store is not bound");
       }
-      const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(db));
+      const store = ports.discoveryRuns;
       const run = await store.get(wants.discoveryRunId, { userLogin, broker });
       if (!run) {
         return Response.json({ error: "discovery run not found" }, { status: 404 });
@@ -416,7 +432,7 @@ export async function handleBrokerOptionsStoredReads(
       }
       const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : 25;
       const offset = url.searchParams.get("offset") ? Number(url.searchParams.get("offset")) : 0;
-      const store = new D1ScanRunStore(createD1ScanRunDb(db));
+      const store = ports.scanRuns;
       const scans = await store.list({ limit, offset, userLogin, broker });
       return Response.json({ broker, environment, count: scans.length, scans });
     } catch (err) {
@@ -435,7 +451,7 @@ export async function handleBrokerOptionsStoredReads(
       if (!db) {
         return storedReadFailedResponse(SCAN_RUNS_FAILED_CODE, broker, "scan runs", "the D1 store is not bound");
       }
-      const store = new D1ScanRunStore(createD1ScanRunDb(db));
+      const store = ports.scanRuns;
       const from = await store.get(fromId, { userLogin });
       const to = await store.get(toId, { userLogin });
       if (
@@ -468,7 +484,7 @@ export async function handleBrokerOptionsStoredReads(
       if (!db) {
         return storedReadFailedResponse(SCAN_RUNS_FAILED_CODE, broker, "scan runs", "the D1 store is not bound");
       }
-      const store = new D1ScanRunStore(createD1ScanRunDb(db));
+      const store = ports.scanRuns;
       const run = await store.get(wants.scanRunId, { userLogin });
       if (!run || normalizeScanRunBroker(run.broker) !== broker) {
         return Response.json({ error: "scan run not found" }, { status: 404 });
@@ -480,6 +496,22 @@ export async function handleBrokerOptionsStoredReads(
       return storedReadFailedResponse(SCAN_RUNS_FAILED_CODE, broker, "scan runs", err instanceof Error ? err.message : "the scan run read failed");
     }
   }
+
+  // Issue #7402 (S3): saved strategy profiles — the SupraRes door.
+  // The router matches the path and resolves the broker; the door
+  // validates and serves. Null when neither branch matches, so the
+  // router falls through to its unknown-read 404.
+  const profileResponse = await handleStrategyProfileReads(
+    {
+      store: ports.strategyProfiles,
+      broker,
+      environment,
+      userLogin,
+      d1Bound: Boolean(db),
+    },
+    { profiles: wants.profiles, profileId: wants.profileId },
+  );
+  if (profileResponse) return profileResponse;
 
   return Response.json({ error: "unknown stored options read" }, { status: 404 });
 }

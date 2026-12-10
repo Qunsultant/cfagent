@@ -34,7 +34,7 @@ import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
 } from "../../../workflows/strategyScreenPorts";
-import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { deliverGatedSlack } from "../../../services/gatedSlackDelivery";
@@ -566,7 +566,11 @@ export async function executeUnifiedOptions(args: {
   // (built from env; nulls when AGENT_DB is unbound).
   const dpPorts = await buildDataProviderPorts(ctx.env);
   const discoveryPorts = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) });
-  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, discoveryPorts.strategyProfiles, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
+  // Issue #7402 (S3): the profile store comes from the env-aware
+  // build — D1 whenever AGENT_DB is bound — while scanRuns stays on
+  // the sync root (its D1 cutover is #6926's, not this slice's).
+  const profileStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).strategyProfiles;
+  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
   // Issue #16: event calendars are server-side facts — strip any
   // client-supplied calendar, then fetch coverage for the
   // actions that run the strategy engine. The calendar service

@@ -7,9 +7,9 @@
  * runs another broker's token check under this tenant's name — the
  * `fetchPositionSymbols` bypass this pin was written against.
  *
- * The pin scans the client tree for the sixteen routing-rule literals
+ * The pin scans the client tree for the twenty routing-rule literals
  * (five reads + two screens + four account list reads + five account
- * detail/write literals). They may appear only where they are defined,
+ * detail/write literals + four stored-options literals). They may appear only where they are defined,
  * documented, or catalogued — never as a fetch in another module. The
  * account detail/write literals are the legacy legs of the S2 selector
  * pairs: the detail literals carry the trailing slash where the list
@@ -31,6 +31,8 @@ import {
   discoveryRunsEndpoint,
   ivHistoryEndpoint,
   positionsEndpoint,
+  profileEndpoint,
+  profilesEndpoint,
   remoteOrdersEndpoint,
   saveWatchlistEndpoint,
   scanDiffEndpoint,
@@ -43,7 +45,7 @@ import {
 
 const CLIENT_DIR = "src/client";
 
-/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads + the five account detail/write literals + the three stored-options literals (S3). */
+/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads + the five account detail/write literals + the four stored-options literals (S3). */
 const ROUTING_ENDPOINTS = [
   "/api/etrade/positions",
   "/api/etrade/status",
@@ -64,6 +66,7 @@ const ROUTING_ENDPOINTS = [
   "/api/etrade/options/iv-history",
   "/api/etrade/options/discovery-runs",
   "/api/etrade/options/scans",
+  "/api/etrade/options/profiles",
 ] as const;
 
 /**
@@ -166,6 +169,10 @@ describe("client broker routing (#7402)", () => {
     expect(scanRunEndpoint("s1", "alpaca")).toBe("/api/broker/options/scans/s1");
     expect(scanDiffEndpoint("a", "b", "etrade")).toBe("/api/etrade/options/scans/diff?from=a&to=b");
     expect(scanDiffEndpoint("a", "b", "alpaca")).toBe("/api/broker/options/scans/diff?from=a&to=b");
+    expect(profilesEndpoint("etrade")).toBe("/api/etrade/options/profiles");
+    expect(profilesEndpoint("alpaca")).toBe("/api/broker/options/profiles");
+    expect(profileEndpoint("p1", "etrade")).toBe("/api/etrade/options/profiles/p1");
+    expect(profileEndpoint("p1", "alpaca")).toBe("/api/broker/options/profiles/p1");
   });
 
   it("the stored options reads use the selectors, not the legacy routes (S3)", () => {
@@ -181,6 +188,13 @@ describe("client broker routing (#7402)", () => {
     expect(scanner).toContain("scanRunEndpoint(");
     expect(scanner).toContain("scanDiffEndpoint(");
     expect(scanner).not.toContain("/api/etrade/options/scans");
+    // The profile reads go through the selectors; the writes stay on the
+    // legacy path (the neutral alias is GET-only) via the named const
+    // from brokerEndpoints.ts — never a copied literal.
+    expect(scanner).toContain("profilesEndpoint()");
+    expect(scanner).toContain("profileEndpoint(");
+    expect(scanner).toContain("LEGACY_PROFILES_ENDPOINT");
+    expect(scanner).not.toContain("/api/etrade/options/profiles");
   });
 
   it("the tape carries no routing literal", () => {

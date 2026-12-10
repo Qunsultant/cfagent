@@ -4755,6 +4755,8 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
   name: text("name").notNull(),
   version: integer("version").notNull(),
   specJson: text("spec_json").notNull(),
+  /** Issue #7402 (S3): broker provenance — the tenant's selected broker at write time. Added by migration 0005. */
+  broker: text("broker").notNull().default("etrade"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
@@ -4770,6 +4772,19 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
     index("idx_mas_strategy_profiles_tenant_user_login").on(table.tenantId, table.userLogin),
   ],
 );
+
+/**
+ * Issue #7402 (S3): one marker row per user, written when the lazy
+ * DO→D1 profile cutover has run — so it never runs twice for the
+ * same user. See src/supra/suprares/core/strategyProfileCutover.ts.
+ */
+export const masStrategyProfileCutover = sqliteTable("mas_strategy_profile_cutover", {
+  userLogin: text("user_login").primaryKey(),
+  broker: text("broker").notNull(),
+  copiedCount: integer("copied_count").notNull().default(0),
+  skippedCount: integer("skipped_count").notNull().default(0),
+  completedAt: text("completed_at").notNull(),
+});
 
 export const masStrategyReviews = sqliteTable("mas_strategy_reviews", {
   id: text("id").primaryKey(),
