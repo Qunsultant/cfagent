@@ -159,7 +159,7 @@ describe("4359-P03 one projection into the Workflow Runs stage shape", () => {
   it("orders the rows and numbers them from one", async () => {
     const h = await runSixStageJob();
     const stages = stagesFromEngineViews(h.view.stages);
-    expect(stages.map((s) => s.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(stages.map((s) => s.order)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });
 
