@@ -4034,7 +4034,8 @@ export const masDeliveryClaims = sqliteTable("mas_delivery_claims", {
  * Issue #6699 (migration 0097) — the per-user request quota
  * charge ledger on D1 (#2842 one-pool semantics: screen and
  * goalScreen charges share this one pool). Grain: one row per
- * (tenant, user, window, run) charge.
+ * (tenant, user, window, run) charge. The login is the legacy
+ * ledger key and remains tenant-scoped through the users master.
  */
 export const userRequestQuotaCharges = sqliteTable(
   "user_request_quota_charges",
@@ -4049,7 +4050,6 @@ export const userRequestQuotaCharges = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.userLogin, t.windowKind, t.windowKey, t.runId] }),
-  
     foreignKey({
       name: "fk_user_request_quota_charges_user",
       columns: [t.tenantId, t.userLogin],

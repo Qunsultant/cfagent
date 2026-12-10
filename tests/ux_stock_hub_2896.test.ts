@@ -112,8 +112,10 @@ describe("Stock Hub split (#2896)", () => {
   });
 
   it("renders all three Hub tabs in the StockHub copy", () => {
-    expect(stockHubSrc).toContain('id="screener-tabpanel-stocks"');
-    expect(stockHubSrc).toContain('id="screener-tabpanel-new-screen"');
+    expect(stockHubSrc).toContain('tabId="stocks"');
+    expect(stockHubSrc).toContain('tabId="new-screen"');
+    expect(stockHubSrc).toContain('idBase="cap"');
+    expect(stockHubSrc).toContain("<Tabs");
     expect(stockHubSrc).toContain("<MarketDataResearchHub");
   });
 

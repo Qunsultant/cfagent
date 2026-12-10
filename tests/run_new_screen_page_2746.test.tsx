@@ -110,11 +110,11 @@ describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => 
     await flush();
     await flush();
 
-    const newScreenPanel = container.querySelector("#screener-tabpanel-new-screen");
+    const newScreenPanel = container.querySelector("#cap-panel-new-screen");
     expect(newScreenPanel).not.toBeNull();
     const form = newScreenPanel?.querySelector("form");
     expect(form).not.toBeNull();
-    expect(newScreenPanel?.textContent).toContain("Run a new screen");
+    expect(newScreenPanel?.textContent).toContain("Build a stock screen");
   });
 
   it("renders stocks panel with launch card pointing to new-screen when initialTab is stocks", async () => {
@@ -124,7 +124,7 @@ describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => 
     await flush();
     await flush();
 
-    const stocksPanel = container.querySelector("#screener-tabpanel-stocks");
+    const stocksPanel = container.querySelector("#cap-panel-stocks");
     expect(stocksPanel).not.toBeNull();
     // Manual form is no longer inside the stocks panel
     const formInStocks = stocksPanel?.querySelector("form");

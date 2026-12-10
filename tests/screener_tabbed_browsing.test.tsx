@@ -104,7 +104,7 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     });
 
     // Find the new-screen tab and click it
-    const buttons = Array.from(container?.querySelectorAll(".capability-tab-btn") || []);
+    const buttons = Array.from(container?.querySelectorAll('[role="tab"]') || []);
     const newScreenBtn = buttons.find((b) => b.textContent?.includes("Run a New Screen")) as HTMLButtonElement;
     expect(newScreenBtn).toBeDefined();
 
@@ -116,7 +116,7 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     const lastCallUrl = String(pushStateSpy.mock.calls[pushStateSpy.mock.calls.length - 1][2]);
     expect(lastCallUrl).toContain("view=new-screen");
 
-    const newScreenPanel = container?.querySelector('#screener-tabpanel-new-screen');
+    const newScreenPanel = container?.querySelector("#cap-panel-new-screen");
     expect(newScreenPanel).not.toBeNull();
     expect(newScreenPanel?.hasAttribute("hidden")).toBe(false);
   });
@@ -126,7 +126,7 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
       root?.render(<StockHub activeEnv="TEST" initialTab="stocks" />);
     });
 
-    expect(container?.querySelector('.capability-tab-btn[aria-selected="true"]')?.textContent).toContain("Stocks");
+    expect(container?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain("Stocks");
 
     // Simulate browser back/forward navigation to ?screenerTab=new-screen
     window.history.replaceState(null, "", "/screeners?screenerTab=new-screen");
@@ -134,10 +134,10 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
 
-    const activeTab = container?.querySelector('.capability-tab-btn[aria-selected="true"]');
+    const activeTab = container?.querySelector('[role="tab"][aria-selected="true"]');
     expect(activeTab?.textContent).toContain("Run a New Screen");
 
-    const newScreenPanel = container?.querySelector('#screener-tabpanel-new-screen');
+    const newScreenPanel = container?.querySelector("#cap-panel-new-screen");
     expect(newScreenPanel).not.toBeNull();
     expect(newScreenPanel?.hasAttribute("hidden")).toBe(false);
   });
@@ -148,12 +148,12 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     });
 
     // Verify stocks panel is visible
-    const stocksPanel = container?.querySelector('#screener-tabpanel-stocks');
+    const stocksPanel = container?.querySelector("#cap-panel-stocks");
     expect(stocksPanel).not.toBeNull();
     expect(stocksPanel?.hasAttribute("hidden")).toBe(false);
 
     // Switch to the new-screen tab
-    const buttons = Array.from(container?.querySelectorAll(".capability-tab-btn") || []);
+    const buttons = Array.from(container?.querySelectorAll('[role="tab"]') || []);
     const newScreenBtn = buttons.find((b) => b.textContent?.includes("Run a New Screen")) as HTMLButtonElement;
     await act(async () => {
       newScreenBtn.click();
@@ -161,7 +161,7 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
 
     // Stocks panel is hidden, not unmounted
     expect(stocksPanel?.hasAttribute("hidden")).toBe(true);
-    const newScreenPanel = container?.querySelector('#screener-tabpanel-new-screen');
+    const newScreenPanel = container?.querySelector("#cap-panel-new-screen");
     expect(newScreenPanel).not.toBeNull();
     expect(newScreenPanel?.hasAttribute("hidden")).toBe(false);
 

@@ -109,28 +109,52 @@ afterEach(async () => {
 });
 
 describe("stock-hub new-screen paid run (#3239)", () => {
-  it("sends async + checkout email and shows payment state on 202 payment_started", async () => {
-    installFetch({
+  it("asks for checkout email only after the gate requires payment", async () => {
+    const { screenBodies } = installFetch({
       monetization: true,
-      screen: () =>
-        Response.json(
-          { status: "payment_started", runRequestId: "req-1", workflowId: "wf-1" },
-          { status: 202 },
-        ),
+      screen: (body) =>
+        typeof body.email === "string"
+          ? Response.json(
+              { status: "payment_started", runRequestId: "req-1", workflowId: "wf-1" },
+              { status: 202 },
+            )
+          : Response.json(
+              {
+                error: "email (checkout contact) is required when monetization is on.",
+                code: "checkout_email_required",
+              },
+              { status: 400 },
+            ),
     });
     await renderNewScreen();
+    expect(
+      container.querySelector('input[placeholder="Payment contact email"]'),
+    ).toBeNull();
+    await submitForm();
+    expect(screenBodies).toHaveLength(1);
+    expect(screenBodies[0].email).toBeUndefined();
+
     const checkout = container.querySelector(
       'input[placeholder="Payment contact email"]',
     ) as HTMLInputElement | null;
     expect(checkout).not.toBeNull();
     setInputValue(checkout!, "buyer@firm.com");
-    await submitForm();
+    const retry = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("Start payment workflow"),
+    );
+    expect(retry).toBeDefined();
+    await act(async () => {
+      retry!.click();
+    });
+    await flush();
+    await flush();
+
+    expect(screenBodies).toHaveLength(2);
+    expect(screenBodies[1].async).toBe(true);
+    expect(screenBodies[1].email).toBe("buyer@firm.com");
     const calls = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls;
     const screenCall = calls.find((c) => String(c[0]).includes("/api/etrade/screen"));
     expect(screenCall).toBeDefined();
-    const sent = JSON.parse(String(screenCall![1]?.body ?? "{}")) as Record<string, unknown>;
-    expect(sent.async).toBe(true);
-    expect(sent.email).toBe("buyer@firm.com");
     expect(container.textContent).toContain("req-1");
     expect(container.textContent).toContain("Payment started");
     expect(container.textContent).not.toContain("payment_started");
@@ -217,12 +241,18 @@ describe("stock-hub new-screen paid run, gate-before-email (#2373 S1b)", () => {
     // No email filled: the run must still go out (async, no email),
     // and the 202 payment state shows — the client never blocks on
     // a checkout email the gate has not asked for.
+    expect(
+      container.querySelector('input[placeholder="Payment contact email"]'),
+    ).toBeNull();
     await submitForm();
     expect(screenBodies).toHaveLength(1);
     expect(screenBodies[0].async).toBe(true);
     expect("email" in screenBodies[0]).toBe(false);
     expect(container.textContent).toContain("req-9");
     expect(container.textContent).toContain("Payment started");
+    expect(
+      container.querySelector('input[placeholder="Payment contact email"]'),
+    ).toBeNull();
   });
 
   it("a 400 checkout_email_required shows the email prompt and the checkout input (the gate asked for payment)", async () => {
@@ -238,6 +268,9 @@ describe("stock-hub new-screen paid run, gate-before-email (#2373 S1b)", () => {
         ),
     });
     await renderNewScreen();
+    expect(
+      container.querySelector('input[placeholder="Payment contact email"]'),
+    ).toBeNull();
     await submitForm();
     expect(container.textContent).toMatch(/Enter a checkout email/i);
     expect(

@@ -38,9 +38,11 @@ import { TextInput } from "./components/ui/TextInput";
 import { Select } from "./components/ui/Select";
 import { Button } from "./components/ui/Button";
 import { Flex } from "./components/ui/Flex";
+import { Grid } from "./components/ui/Grid";
 import { PageSection } from "./components/ui/PageShell";
 import { EmptyState } from "./components/ui/EmptyState";
 import { CardHeader } from "./components/ui";
+import { Stack } from "./components/ui/Stack";
 
 export type RsiBand = "any" | "oversold" | "overbought" | "neutral";
 export type MomentumKind =
@@ -172,31 +174,79 @@ export function stockFilterToCriteria(filter: StockScreenerFilter): StockCriteri
   };
 }
 
-const RSI_BAND_LABELS: Record<RsiBand, string> = {
+export const RSI_BAND_LABELS: Record<RsiBand, string> = {
   any: "Any",
   oversold: "Oversold (RSI < 35)",
   overbought: "Overbought (RSI > 70)",
   neutral: "Neutral (RSI 35–70)",
 };
 
-const MOMENTUM_LABELS: Record<MomentumKind, string> = {
+export const MOMENTUM_LABELS: Record<MomentumKind, string> = {
   any: "Any",
   bullish_breakout: "Bullish breakout",
   bearish_pullback: "Bearish pullback",
   high_relative_volume: "High relative volume",
 };
 
+const CRITERION_LABELS: Record<string, string> = {
+  minRsi: "Min RSI",
+  maxRsi: "Max RSI",
+  minVolume: "Min daily volume",
+  minMarketCap: "Min market cap",
+  maxPeRatio: "Max P/E",
+  rsiFilter: "RSI band",
+  momentum: "Momentum",
+  minPrice: "Min price",
+  maxPrice: "Max price",
+  gainersOnly: "Gainers only",
+  requireSqueezeGate: "Squeeze gate",
+};
+
+/** Present API criterion keys in a readable form, including carried-over keys. */
+export function formatStockCriterionLabel(key: string): string {
+  const label = CRITERION_LABELS[key] ?? key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return label.replace(/\bRsi\b/g, "RSI");
+}
+
+/** Format criterion values consistently in preset cards and run summaries. */
+export function formatStockCriterionValue(key: string, value: unknown): string {
+  if (value === undefined || value === null || value === "") return "Not set";
+  if (key === "minMarketCap" && typeof value === "number") {
+    return `$${(value / 1e9).toLocaleString(undefined, { maximumFractionDigits: 2 })}B`;
+  }
+  if ((key === "minPrice" || key === "maxPrice") && typeof value === "number") {
+    return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  if (key === "rsiFilter" && typeof value === "string") {
+    return RSI_BAND_LABELS[value as RsiBand] ?? value;
+  }
+  if (key === "momentum" && typeof value === "string") {
+    return MOMENTUM_LABELS[value as MomentumKind] ?? value;
+  }
+  if (typeof value === "number") return value.toLocaleString();
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) {
+    return value.map((item) => formatStockCriterionValue("", item)).join(", ");
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value);
+    return entries.length > 0
+      ? entries
+          .map(([field, entry]) => `${formatStockCriterionLabel(field)}: ${formatStockCriterionValue(field, entry)}`)
+          .join(", ")
+      : "Custom criteria";
+  }
+  return String(value);
+}
+
 function sentDisplay(key: string, sent: Record<string, unknown> | null | undefined): string {
   if (!sent) return "Not set — no constraint";
   const value = sent[key];
   if (value === undefined || value === null || value === "") return "Not set — no constraint";
-  if (key === "minMarketCap" && typeof value === "number") {
-    return `$${(value / 1e9).toLocaleString()}B`;
-  }
-  if (key === "rsiFilter") return RSI_BAND_LABELS[value as RsiBand] ?? String(value);
-  if (key === "momentum") return MOMENTUM_LABELS[value as MomentumKind] ?? String(value);
-  if (typeof value === "number") return value.toLocaleString();
-  return String(value);
+  return formatStockCriterionValue(key, value);
 }
 
 export interface StockCriteriaPanelProps {
@@ -290,29 +340,23 @@ export function StockCriteriaPanel({ criteria, onChange, lastSentFilters }: Stoc
     );
   };
 
-  const viewRows: Array<{ label: string; key: string }> = [
-    { label: "Min RSI", key: "minRsi" },
-    { label: "Max RSI", key: "maxRsi" },
-    { label: "Min daily volume", key: "minVolume" },
-    { label: "Min market cap", key: "minMarketCap" },
-    { label: "Max P/E", key: "maxPeRatio" },
-    { label: "RSI band", key: "rsiFilter" },
-    { label: "Momentum", key: "momentum" },
+  const viewRows: Array<{ key: string }> = [
+    { key: "minRsi" },
+    { key: "maxRsi" },
+    { key: "minVolume" },
+    { key: "minMarketCap" },
+    { key: "maxPeRatio" },
+    { key: "rsiFilter" },
+    { key: "momentum" },
   ];
 
   return (
     <PageSection
       title="Stock criteria"
-      description="Thresholds the next run filters on. A criterion left Off is omitted from the run request without clearing its value. All seven fields are applied by the screen's filter stage on both providers."
+      description="Choose the thresholds and signals this screen should apply. Turn a criterion off to keep its value without using it."
     >
     <Card>
-      {/*
-        Issue #2886 (S8, D3 2026-11-13): the seven criteria fields sit
-        in ONE row — a single no-wrap Flex row, one field per cell —
-        instead of seven stacked rows. The row does not wrap: on a
-        narrow viewport the fields compress rather than re-stacking.
-      */}
-      <Flex gap="2">
+      <Grid autoFit minColumnWidth="sm" gap="2">
         {numericRow("minRsi", "Min RSI", "0–100; stocks below this RSI-14 are rejected.", { min: "0", max: "100" })}
         {numericRow("maxRsi", "Max RSI", "0–100; stocks above this RSI-14 are rejected.", { min: "0", max: "100" })}
         {numericRow("minVolume", "Min daily volume", "Shares; stocks below this volume are rejected.", { min: "0" })}
@@ -330,22 +374,21 @@ export function StockCriteriaPanel({ criteria, onChange, lastSentFilters }: Stoc
           { value: "bearish_pullback", label: "Bearish pullback" },
           { value: "high_relative_volume", label: "High relative volume" },
         ])}
-      </Flex>
-      <CardHeader title="Last run&apos;s criteria" />
+      </Grid>
+      <CardHeader title="Last run's criteria" />
       {lastSentFilters === null ? (
         <EmptyState title="No run yet — the criteria above apply to the next run." />
       ) : (
-        // Issue #2886 (S8): the last run's criteria sit in the same
-        // one-row presentation as the fields above — one Flex row, one
-        // cell per criterion, same label/value text as the old list —
-        // not a bullet list.
-        <Flex gap="2">
+        <Grid autoFit minColumnWidth="sm" gap="2">
           {viewRows.map((row) => (
-            <span key={row.key}>
-              {row.label}: {sentDisplay(row.key, lastSentFilters)}
-            </span>
+            <Card key={row.key} padding="sm">
+              <Stack gap="1">
+                <span className="ui-meta">{formatStockCriterionLabel(row.key)}</span>
+                <strong>{sentDisplay(row.key, lastSentFilters)}</strong>
+              </Stack>
+            </Card>
           ))}
-        </Flex>
+        </Grid>
       )}
     </Card>
     </PageSection>

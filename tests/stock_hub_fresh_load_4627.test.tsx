@@ -80,28 +80,45 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
 
   it("fresh load of ?tab=stock-hub&view=research lands on Market Research, not stocks", async () => {
     await mountHub("stock-hub", "?tab=stock-hub&view=research");
-    expect(visiblePanel("screener-tabpanel-research")).not.toBeNull();
-    expect(container?.querySelector("#screener-tabpanel-stocks")).toBeNull();
+    expect(visiblePanel("cap-panel-research")).not.toBeNull();
+    expect(container?.querySelector("#cap-panel-stocks")).toBeNull();
+    expect(container?.querySelectorAll(".ui-page-shell")).toHaveLength(1);
     const activeTab = container?.querySelector(
-      '.capability-tab-btn[aria-selected="true"]',
+      '[role="tab"][aria-selected="true"]',
     );
     expect(activeTab?.textContent).toContain("Market Research");
   });
 
+  it("composed Stock Hub tabs keep a single template shell and write a unique view URL", async () => {
+    await mountHub("stock-hub", "?tab=stock-hub&view=research");
+    const newScreenTab = Array.from(container?.querySelectorAll('[role="tab"]') ?? [])
+      .find((tab) => tab.textContent?.includes("Run a New Screen")) as HTMLButtonElement;
+    expect(newScreenTab).toBeDefined();
+
+    await act(async () => {
+      newScreenTab.click();
+    });
+
+    expect(window.location.search).toContain("tab=stock-hub");
+    expect(window.location.search).toContain("view=new-screen");
+    expect(visiblePanel("cap-panel-new-screen")).not.toBeNull();
+    expect(container?.querySelectorAll(".ui-page-shell")).toHaveLength(1);
+  });
+
   it("fresh load of ?tab=stock-hub&view=patterns lands on Patterns, not stocks", async () => {
     await mountHub("stock-hub", "?tab=stock-hub&view=patterns");
-    expect(visiblePanel("screener-tabpanel-patterns")).not.toBeNull();
-    expect(container?.querySelector("#screener-tabpanel-stocks")).toBeNull();
+    expect(visiblePanel("cap-panel-patterns")).not.toBeNull();
+    expect(container?.querySelector("#cap-panel-stocks")).toBeNull();
     const activeTab = container?.querySelector(
-      '.capability-tab-btn[aria-selected="true"]',
+      '[role="tab"][aria-selected="true"]',
     );
     expect(activeTab?.textContent).toContain("Patterns");
   });
 
   it("bare ?tab=stock-hub still lands on stocks (the default)", async () => {
     await mountHub("stock-hub", "?tab=stock-hub");
-    expect(visiblePanel("screener-tabpanel-stocks")).not.toBeNull();
-    expect(container?.querySelector("#screener-tabpanel-research")).toBeNull();
+    expect(visiblePanel("cap-panel-stocks")).not.toBeNull();
+    expect(container?.querySelector("#cap-panel-research")).toBeNull();
   });
 
   it("fresh load of ?tab=assets-hub&view=futures lands on Futures, not forex", async () => {
