@@ -766,7 +766,7 @@ const STILLBORN_ORPHAN_MS = 10_000;
 function isStillbornOrphan(row: {
   started_at: string | null;
   last_activity_at: string | null;
-}): Promise<boolean> {
+}): boolean {
   const startedMs = row.started_at ? Date.parse(row.started_at) : Number.NaN;
   if (Number.isNaN(startedMs)) return false;
   // No activity stamp (legacy row) reads as the claim itself —
@@ -956,7 +956,7 @@ export async function emitOrphanRunSettled(
  * chain id, so the retried shard's completion still feeds the chain's advance
  * hook instead of stranding the chain.
  */
-function isResumableShardChain(capability: string, payload: Record<string, unknown>): Promise<boolean> {
+function isResumableShardChain(capability: string, payload: Record<string, unknown>): boolean {
   if (capability !== "shard.execute") return false;
   const chain = payload.chain;
   const chainId = chain && typeof chain === "object" ? (chain as Record<string, unknown>).chainId : undefined;
@@ -1031,7 +1031,7 @@ async function countRecoveryRearms(
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
   jobId: string,
-): number {
+): Promise<number> {
   void execution;
   void universal;
   const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<

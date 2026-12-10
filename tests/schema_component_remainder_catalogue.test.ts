@@ -514,7 +514,7 @@ const P3_DELEGATED_FILES = [
   "data/d1QuoteSourceAdapter.ts",
   "data/d1ResourceRollupAdapter.ts",
   "data/d1ResourceUsageAdapter.ts",
-  // #7505 data/doSqliteAsyncJobAdapter.ts deleted (D1 ledger).
+  // #7505 data/doSqliteAsyncJobAdapter.ts retired in place, superseded by d1AsyncJobAdapter.ts (D1 ledger).
   "data/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteIvHistoryAdapter.ts",
   "data/doSqliteJobPipelineAdapter.ts",
