@@ -1,12 +1,13 @@
 /**
  * @deprecated Issue #6117 (S3 key atomization) — this DO adapter is
  * dead code (no agent writes to DO; D1 is the system of record)
- * and is removed by the schema cleanup. It is updated here to the
- * atomic key shape only so it compiles against the atomized
- * drizzle schema; the v1 framework migration stays frozen at
- * its old shape and is converged by the additive-column probes
- * in ensureSchema. It must never be re-enabled — the schema
- * cleanup deletes it.
+ * and is removed by the schema cleanup. Superseded by
+ * src/data/d1JobPipelineAdapter.ts (the D1 job-pipeline adapter
+ * is the live one). It is updated here to the atomic key shape
+ * only so it compiles against the atomized drizzle schema; the
+ * v1 framework migration stays frozen at its old shape and is
+ * converged by the additive-column probes in ensureSchema. It
+ * must never be re-enabled — the schema cleanup deletes it.
  *
  * Issue #3534 (Pipeline J1), ORM conformance #3548 — the
  * DO-SQLite implementation of the job-pipeline stores

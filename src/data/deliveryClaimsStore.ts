@@ -1,11 +1,12 @@
 /**
  * @deprecated Issue #6117 (S3 key atomization) — this DO store is
  * dead code (no agent writes to DO; the D1 claims store is the
- * live one) and is removed by the schema cleanup. It is updated
- * here to the atomic (run_id, destination) shape only so it
- * compiles against the new DeliverySuppressionStore interface;
- * its table DDL resolves from the latest D1 DDL, so the table
- * it ensures is the atomized one. It must never be re-enabled
+ * live one) and is removed by the schema cleanup. Superseded by
+ * src/data/d1DeliveryClaimsAdapter.ts (the D1 claims store is the
+ * live one). It is updated here to the atomic (run_id, destination)
+ * shape only so it compiles against the new DeliverySuppressionStore
+ * interface; its table DDL resolves from the latest D1 DDL, so the
+ * table it ensures is the atomized one. It must never be re-enabled
  * — the schema cleanup deletes it.
  *
  * Issue #2913 (G6) — the data-layer home for delivery claims.
