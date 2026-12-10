@@ -23,6 +23,11 @@ import { navigateToTab } from "./router";
 import { getRoute, type RouteId } from "./routes";
 import { getRegisteredCopilots } from "./chat/copilotRegistry";
 import navConfigData from "./nav-config.json";
+import {
+  DEEP_LINK_ACTIONS,
+  type DeepLinkActionId,
+  type DeepLinkActionTarget,
+} from "./deepLinks.generated";
 
 export type DeepLink =
   | { tab: RouteId; view?: string; params?: Record<string, string> }
@@ -169,6 +174,45 @@ export function navigateToDeepLink(link: DeepLink): void {
     return;
   }
   navigateToTab(link.tab, link.view, link.params);
+}
+
+export type { DeepLinkActionId } from "./deepLinks.generated";
+
+/**
+ * Deep link for one generated action id (#7494): the id resolves through
+ * the generated catalog (registry data, never a hand-written URL) and the
+ * existing surfaceTabHref shape, so an action's address is built the same
+ * way as every surface tab's. Extra params are the destination's own
+ * state (e.g. `schedule=<id>` pre-selects one schedule on trigger-now).
+ */
+export function actionLink(
+  id: DeepLinkActionId,
+  extraParams?: Record<string, string>,
+): DeepLink {
+  const target: DeepLinkActionTarget = DEEP_LINK_ACTIONS[id];
+  const base = deepLinkFromUrl(
+    surfaceTabHref(
+      {
+        surface: target.surface,
+        page: target.page as RouteId,
+        pageView: target.pageView,
+        param: target.param,
+        values: [target.value],
+      },
+      target.value,
+    ),
+  );
+  if (!extraParams || Object.keys(extraParams).length === 0) return base;
+  if ("href" in base) return base;
+  return { ...base, params: { ...(base.params ?? {}), ...extraParams } };
+}
+
+/** URL string for one generated action id, plus extra params (#7494). */
+export function actionHref(
+  id: DeepLinkActionId,
+  extraParams?: Record<string, string>,
+): string {
+  return deepLinkHref(actionLink(id, extraParams));
 }
 
 export interface DeepLinkCatalogEntry {
