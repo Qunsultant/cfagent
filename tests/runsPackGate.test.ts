@@ -68,7 +68,7 @@ describe("native gate: runs-pack coverage (#3246 slice 3)", () => {
       priceUSD: 0.1,
       paidVia: "runs_pack",
       productId: "prod-per-run-goal",
-      versionId: "cat-goal-default-v1",
+      versionId: "prod-per-run-goal:default:1",
     });
     expect(await balance.getBalance("u1")).toBe(2);
     expect(acct.creditsUSD).toBe(0);

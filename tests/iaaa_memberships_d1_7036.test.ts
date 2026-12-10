@@ -215,7 +215,7 @@ describe("memberships family on D1 (#7036)", () => {
       "roles",
       "tenantId",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(externalTableSql("iaaa_memberships")).toContain("iaaa_memberships");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(membershipDb as unknown as MigrationDb);

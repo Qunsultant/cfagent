@@ -52,6 +52,9 @@ ALTER TABLE job_pipeline_instances ADD COLUMN run_kind TEXT;
 -- @code: schema.do.job_pipeline_instances.alter_table_add_column_run_origin_id | @plane: do | @table: job_pipeline_instances | @kind: schema
 ALTER TABLE job_pipeline_instances ADD COLUMN run_origin_id TEXT;
 --> statement-breakpoint
+-- @code: schema.do.job_pipeline_instances.alter_table_add_column_run_key | @plane: do | @table: job_pipeline_instances | @kind: schema
+ALTER TABLE job_pipeline_instances ADD COLUMN run_key TEXT NOT NULL DEFAULT '';
+--> statement-breakpoint
 -- @code: schema.do.job_run_records.alter_table_add_column_async_job_id | @plane: do | @table: job_run_records | @kind: schema
 ALTER TABLE job_run_records ADD COLUMN async_job_id TEXT;
 --> statement-breakpoint
@@ -296,7 +299,7 @@ DROP TABLE IF EXISTS screen_run_locks;
 DROP TABLE cf_ai_chat_agent_messages;
 --> statement-breakpoint
 -- @code: seed.do.job_pipeline_definition_versions.backfill | @plane: do | @table: job_pipeline_definition_versions | @kind: seed
-INSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) SELECT job_id || ':' || version, job_id, version, definition_json, updated_at FROM job_pipeline_definitions;
+INSERT OR IGNORE INTO job_pipeline_definition_versions (job_id, version, definition_json, updated_at) SELECT job_id, version, definition_json, updated_at FROM job_pipeline_definitions;
 --> statement-breakpoint
 -- @code: schema.orm.mas_events.alter_table_add_column_previous_event_hash | @plane: orm | @table: mas_events | @kind: schema
 ALTER TABLE mas_events ADD COLUMN previous_event_hash TEXT;

@@ -52,7 +52,8 @@ function entry(
   approvalStatus: PriceEntryView["approvalStatus"],
 ): PriceEntryView {
   return {
-    id: `cat-${family}-default-v1`,
+    // Issue #6117 (S3 key atomization) — no `id`: a catalogue version is
+    // identified by its composite key (productId, segment, version).
     family,
     priceUSD,
     updatedAtMs: 1700000000000,

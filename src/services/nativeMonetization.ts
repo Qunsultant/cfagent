@@ -94,6 +94,7 @@
  *   table at all.
  */
 import type { PriceCatalogue, PriceFamily } from "../data/priceCataloguePorts";
+import { priceVersionId } from "../data/priceCataloguePorts";
 import { isUnlimitedFreeGrantActive, type UnlimitedFreeGrant } from "../data/commercialPorts";
 import { freeRunMonthKey, type FreeRunCounter } from "../data/freeRunCounterPorts";
 import type { RunsPackBalancePort } from "../data/runsPackPorts";
@@ -373,7 +374,7 @@ export class NativeMonetizationGate {
         `Stored price for family ${family} is not approved (status: ${entry.approvalStatus}): refusing to charge (fail-closed).`,
       );
     }
-    return { priceUSD: entry.priceUSD, productId: entry.productId, versionId: entry.id };
+    return { priceUSD: entry.priceUSD, productId: entry.productId, versionId: priceVersionId(entry) };
   }
 
   /**

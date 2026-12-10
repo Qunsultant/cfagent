@@ -182,7 +182,11 @@ async function claimScheduledSlot(
   }
   const slot = new Date().toISOString().slice(0, 16);
   const key = `screening:scheduled:last-slot:${userLogin}:${environment || "PROD"}:${jobKey}:${slot}`;
-  return createD1DeliveryClaims(d1).claim(key, new Date().toISOString());
+  // Issue #6117 (S3 key atomization) — mas_delivery_claims is keyed by
+  // (run_id, destination); the scheduled-slot claim carries the whole slot
+  // key as the run id and "scheduled-slot" as the destination. First-wins,
+  // exactly as the single-key claim was.
+  return createD1DeliveryClaims(d1).claim(key, "scheduled-slot", new Date().toISOString());
 }
 
 function envStrings(env: Env): Record<string, string | undefined> {

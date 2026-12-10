@@ -89,6 +89,7 @@ import {
 } from "../data/productPorts";
 import {
   assertPriceFamily,
+  priceVersionId,
   type PriceCatalogue,
   type PriceFamily,
 } from "../data/priceCataloguePorts";
@@ -739,7 +740,7 @@ export async function resolveOffer(input: ResolveOfferInput): Promise<OfferPaylo
             family,
             priceUSD: approvedPrice,
             productId: catalogueEntry.productId,
-            versionId: catalogueEntry.id,
+            versionId: priceVersionId(catalogueEntry),
           }
         : null,
     topUp: input.topUpAvailable

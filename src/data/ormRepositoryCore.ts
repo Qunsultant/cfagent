@@ -301,19 +301,26 @@ export class Repository<T extends Record<string, any>>
    * #4385: UPDATE … SET … WHERE <predicate>. Returns the rows
    * written — the number of matched rows VERIFIED to carry the
    * update. RowsWritten when the store reports it; otherwise each
-   * matched row is re-read by id and counted only when it carries
-   * every set field (D-E.2 — the count never claims a row the
-   * write did not land on). A row that does not verify is NOT
-   * counted, and the caller — not this method — decides whether
+   * matched row is re-read by the same predicate and counted only
+   * when it carries every set field (D-E.2 — the count never claims
+   * a row the write did not land on). A row that does not verify is
+   * NOT counted, and the caller — not this method — decides whether
    * that is an error: the adapter keeps its own read-back
    * verification (e.g. StrategyProfile.verifyWrittenRow), whose
    * message the port's contract pins. Throwing here would mask
-   * that message. A matched row with no idField value cannot be
-   * re-read, so verification fails closed rather than assuming
-   * the write landed.
+   * that message. The re-read is by predicate, not by id: the
+   * repository's idField is a single DB column name, and a table
+   * whose key is composite (S3 #6117: job_pipeline_instances is
+   * keyed by (job_id, run_key), job_pipeline_artifacts by
+   * (run_id, artifact_key)) has no single id to re-read by — and
+   * the mapped row carries the property name (jobId), not the
+   * column name (job_id), so an id re-read fails closed on every
+   * such row. The predicate identifies exactly the rows the
+   * UPDATE touched; a set that mutates a predicate column would
+   * undercount, never overcount — verification still fails
+   * closed.
    */
   updateWhere(where: RepositoryWhere, set: Partial<T>): number {
-    const matched = this.findMany({ where });
     const sets: string[] = [];
     const values: unknown[] = [];
     for (const [prop, val] of Object.entries(set)) {
@@ -334,19 +341,11 @@ export class Repository<T extends Record<string, any>>
     const rowsWritten = Repository.rowsWrittenOf(this.sql.exec(query, ...values, ...args));
     if (rowsWritten !== null) return rowsWritten;
     let verified = 0;
-    for (const row of matched) {
-      const id = (row as Record<string, unknown>)[this.idField];
-      if (typeof id !== "string" && typeof id !== "number") {
-        throw new Error(
-          `Repository.updateWhere verification failed on ${this.tableName}: matched row has no ${this.idField} to re-read`,
-        );
-      }
-      const after = this.findById(String(id));
-      if (!after) continue;
+    for (const row of this.findMany({ where })) {
       let carries = true;
       for (const [prop, val] of Object.entries(set)) {
         if (prop === this.idField || val === undefined) continue;
-        if ((after as Record<string, unknown>)[prop] !== val) {
+        if ((row as Record<string, unknown>)[prop] !== val) {
           carries = false;
           break;
         }

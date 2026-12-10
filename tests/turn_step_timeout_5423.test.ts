@@ -362,7 +362,7 @@ describe("migration 0078: tenant turn-step timeout column (#5423)", () => {
     const ddl = externalTableSql("agent_tenant_settings");
     expect(ddl).toContain("turn_step_timeout_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

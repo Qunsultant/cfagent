@@ -84,7 +84,7 @@ describe("migration 0006 (#1742)", () => {
     const rows = mock.sqlite
       .prepare("SELECT id, hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(6); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too.
+    expect(rows).toHaveLength(7); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too.
     for (const table of ["agent_thesis_realizations", "agent_calibration_decisions"]) {
       const found = mock.sqlite
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")

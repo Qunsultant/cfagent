@@ -28,7 +28,10 @@ export type PriceFamily = "stock" | "goal" | "options" | "strategy" | "options-s
 export type PriceApprovalStatus = "proposed" | "approved";
 
 export interface PriceEntryView {
-  id: string;
+  // Issue #6117 (S3 key atomization) — the encoded `cat-...`
+  // version id is retired; a version is identified by its
+  // (productId, segment, version) triple, which this view
+  // already carries.
   family: PriceFamily;
   priceUSD: number;
   updatedAtMs: number;
@@ -93,7 +96,6 @@ export function isPremiumPriceFamily(value: unknown): value is PriceFamily {
 export function assertPriceEntryView(value: unknown): PriceEntryView {
   if (!isRecord(value)) throw new PriceCatalogueApiError(500);
   if (
-    typeof value.id !== "string" ||
     !isPriceFamily(value.family) ||
     typeof value.priceUSD !== "number" ||
     typeof value.updatedAtMs !== "number" ||
@@ -108,7 +110,6 @@ export function assertPriceEntryView(value: unknown): PriceEntryView {
     throw new PriceCatalogueApiError(500);
   }
   return {
-    id: value.id,
     family: value.family,
     priceUSD: value.priceUSD,
     updatedAtMs: value.updatedAtMs,

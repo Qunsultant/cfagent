@@ -217,11 +217,10 @@ describe("price catalogue port contract (#2185)", () => {
     const db = createD1PriceCatalogueDb(mock as unknown as D1Database);
     await ensurePriceCatalogueSchema(db);
     // Bypass adapter validation: write a bad row straight through Drizzle.
-    // Issue #3289: the row is a version — the upsert targets the version
-    // id (the family is no longer unique), and the row carries the full
-    // new shape.
+    // Issue #3289: the row is a version — the upsert targets the
+    // composite (productId, segment, version) key (#6117), and the
+    // row carries the full new shape.
     await db.insert(agentPriceCatalogue).values({
-      id: "cat-goal-default-v1",
       family: "goal",
       priceUSD: -5,
       updatedAtMs: Date.now(),
@@ -234,7 +233,7 @@ describe("price catalogue port contract (#2185)", () => {
       effectiveFromMs: Date.now(),
       effectiveToMs: null,
     }).onConflictDoUpdate({
-      target: agentPriceCatalogue.id,
+      target: [agentPriceCatalogue.productId, agentPriceCatalogue.segment, agentPriceCatalogue.version],
       set: { priceUSD: -5, updatedAtMs: Date.now() },
     });
     const catalogue = new D1PriceCatalogueAdapter(db);

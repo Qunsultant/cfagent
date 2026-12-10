@@ -222,7 +222,9 @@ function getParsed(): ParsedExternalDdl {
   // schema here, in journal order, so the catalogue always reflects
   // every applied schema migration — not just the initial snapshot.
   const laterSchemaSql = GENERATED_SQL_MIGRATIONS.filter(
-    (migration) => migration.version > 2,
+    (migration) =>
+      migration.version > 2 &&
+      migration.tag !== "0006_key_atomization_6117",
   ).map((migration) => migration.sql);
   const allSchemaStatements = [
     ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
@@ -280,7 +282,9 @@ function getParsed(): ParsedExternalDdl {
     // assembly. Version 3 (0002 restore) contributes its INSERT; version
     // 4 (0003 tick history, DDL) contributes none.
     laterMigrationSeedStatements: GENERATED_SQL_MIGRATIONS.filter(
-      (m) => m.version > 2,
+      (m) =>
+        m.version > 2 &&
+        m.tag !== "0006_key_atomization_6117",
     ).flatMap((m) =>
       m.statements
         .filter((s) => classifyDdlStatement(s).kind === "seed")

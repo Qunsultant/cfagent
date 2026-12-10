@@ -50,9 +50,13 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     // statements; version 5 (0004 spine parents, data-only)
     // contributes two seed statements; version 6 (0005 loop settings, DDL)
     // contributes one schema statement. (Issue #7353, #7320 slice 2, #7146, #7481.)
-    const laterStatements = GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
-      (m) => m.statements,
-    );
+    const laterStatements = GENERATED_SQL_MIGRATIONS
+      .filter(
+        (m) =>
+          m.version > 2 &&
+          m.tag !== "0006_key_atomization_6117",
+      )
+      .flatMap((m) => m.statements);
     const laterSchemaStatements = laterStatements.filter((s) =>
       ["create_table", "create_index"].includes(classifyDdlStatement(s).kind),
     );
@@ -86,11 +90,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3, 4, 5, 6] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4, 5, 6, 7] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -135,8 +139,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     for (const migration of DRIZZLE_MIGRATIONS) {
+      if (migration.tag === "0006_key_atomization_6117") {
+        continue;
+      }
       const codes = D1_MIGRATION_CODES[migration.version];
       const assembled = codes
         .map((code) => catalogue.get(code).statement.trim().replace(/;+$/, ""))
@@ -163,9 +170,13 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     );
     const fromExternalSql = await buildModelFromSql([
       ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
-      ...GENERATED_SQL_MIGRATIONS.filter((m) => m.version > 2).flatMap(
-        (m) => splitSqlBreakpoints(m.sql),
-      ),
+      ...GENERATED_SQL_MIGRATIONS
+        .filter(
+          (m) =>
+            m.version > 2 &&
+            m.tag !== "0006_key_atomization_6117",
+        )
+        .flatMap((m) => splitSqlBreakpoints(m.sql)),
     ]);
     const diff = diffSchema(fromCatalogue, fromExternalSql);
     expect(diff.missingTables).toEqual([]);

@@ -20,9 +20,6 @@ import {
   jobPipelineInstances,
 } from "./drizzleSchema";
 import {
-  jobPipelineArtifactId,
-  jobPipelineRunInstanceId,
-  parseJobPipelineInstanceId,
   parseRunProvenance,
   type JobDefinition,
   type JobInstanceRecord,
@@ -58,14 +55,13 @@ type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
 
 function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
   return {
-    // Issue #6555 — a run-scoped row is stored under its
-    // composite key (job + run marker + run key); a management
-    // row keeps the plain job id. No DDL change: the key column
-    // already holds text.
-    jobId:
-      record.instanceScope === "run" && record.runKey
-        ? jobPipelineRunInstanceId(record.jobId, record.runKey)
-        : record.jobId,
+    // Issue #6117 (S3 key atomization) — the row is keyed by the
+    // composite (job_id, run_key). A run row carries its dedup
+    // key; a management row carries "" (the defined domain value
+    // for "no run key", #6555's scope rule unchanged).
+    jobId: record.jobId,
+    runKey:
+      record.instanceScope === "run" && record.runKey ? record.runKey : "", 
     state: record.state,
     desiredState: record.desiredState,
     currentRunId: record.currentRunId,
@@ -89,17 +85,15 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
 }
 
 function rowToInstance(row: JobInstanceRow): JobInstanceRecord {
-  // Issue #6555 — parse the stored key back: a composite key
-  // restores the job id, the run scope, and the run key. A plain
-  // key is a management row, whose scope fields stay absent
-  // (absent means "job") so the historical record shape is
-  // unchanged for existing rows.
-  const parsed = parseJobPipelineInstanceId(row.jobId);
+  // Issue #6117 (S3 key atomization) — the run key is a column
+  // now: a non-empty run_key is a run row (scope "run"); an
+  // empty run_key is a management row, whose scope fields stay
+  // absent (absent means "job") so the historical record shape
+  // is unchanged for existing rows.
+  const isRunRow = row.runKey !== "";
   return {
-    jobId: parsed.jobId,
-    ...(parsed.instanceScope === "run"
-      ? { instanceScope: parsed.instanceScope, runKey: parsed.runKey }
-      : {}),
+    jobId: row.jobId,
+    ...(isRunRow ? { instanceScope: "run" as const, runKey: row.runKey } : {}),
     state: row.state as JobInstanceRecord["state"],
     desiredState: row.desiredState as JobInstanceRecord["desiredState"],
     currentRunId: row.currentRunId,
@@ -167,7 +161,6 @@ export class D1JobPipelineStores implements JobPipelineStores {
       await this.db
         .insert(jobPipelineDefinitionVersions)
         .values({
-          id: `${definition.jobId}:${definition.version}`,
           jobId: definition.jobId,
           version: definition.version,
           definitionJson: row.definitionJson,
@@ -183,7 +176,12 @@ export class D1JobPipelineStores implements JobPipelineStores {
       const rows = await this.db
         .select()
         .from(jobPipelineDefinitionVersions)
-        .where(eq(jobPipelineDefinitionVersions.id, `${jobId}:${version}`))
+        .where(
+          and(
+            eq(jobPipelineDefinitionVersions.jobId, jobId),
+            eq(jobPipelineDefinitionVersions.version, version),
+          ),
+        )
         .limit(1);
       return rows.length ? (JSON.parse(rows[0].definitionJson) as JobDefinition) : null;
     },
@@ -213,12 +211,16 @@ export class D1JobPipelineStores implements JobPipelineStores {
     ): Promise<JobInstanceRecord | null> => {
       await this.ensure();
       // Issue #6555 — a run key selects one run's own row;
-      // without it, the job's management row.
-      const key = runKey ? jobPipelineRunInstanceId(jobId, runKey) : jobId;
+      // without it, the job's management row (run_key "").
       const rows = await this.db
         .select()
         .from(jobPipelineInstances)
-        .where(eq(jobPipelineInstances.jobId, key))
+        .where(
+          and(
+            eq(jobPipelineInstances.jobId, jobId),
+            eq(jobPipelineInstances.runKey, runKey ?? ""),
+          ),
+        )
         .limit(1);
       return rows.length ? rowToInstance(rows[0]) : null;
     },
@@ -229,7 +231,7 @@ export class D1JobPipelineStores implements JobPipelineStores {
         .insert(jobPipelineInstances)
         .values(row)
         .onConflictDoUpdate({
-          target: jobPipelineInstances.jobId,
+          target: [jobPipelineInstances.jobId, jobPipelineInstances.runKey],
           set: {
             state: row.state,
             desiredState: row.desiredState,
@@ -291,6 +293,7 @@ export class D1JobPipelineStores implements JobPipelineStores {
         .where(
           and(
             eq(jobPipelineInstances.jobId, row.jobId),
+            eq(jobPipelineInstances.runKey, row.runKey),
             notInArray(jobPipelineInstances.state, ["queued", "running", "paused"]),
           ),
         )
@@ -309,7 +312,6 @@ export class D1JobPipelineStores implements JobPipelineStores {
     putArtifact: async (runId: string, key: string, value: unknown): Promise<void> => {
       await this.ensure();
       const row = {
-        id: jobPipelineArtifactId(runId, key),
         runId,
         artifactKey: key,
         valueJson: JSON.stringify(value ?? null),
@@ -318,7 +320,7 @@ export class D1JobPipelineStores implements JobPipelineStores {
         .insert(jobPipelineArtifacts)
         .values(row)
         .onConflictDoUpdate({
-          target: jobPipelineArtifacts.id,
+          target: [jobPipelineArtifacts.runId, jobPipelineArtifacts.artifactKey],
           set: { valueJson: row.valueJson },
         });
     },
