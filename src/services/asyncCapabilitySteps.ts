@@ -18,7 +18,7 @@
  * F5) comes after this hybrid proves out.
  */
 import type { AsyncJobPorts } from "../data/createAsyncJobPorts";
-import type { AsyncJobsDeps } from "../agents/orchestrator/asyncJobs";
+import type { AsyncJobsDeps } from "../supra/supraflo/index";
 import { JobStepRegistry } from "./jobPipelineSteps";
 
 /**

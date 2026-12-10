@@ -7,7 +7,7 @@
  * This module is the pure core: the typed config, the run-outcome
  * record, the http-job adapter that recognizes screener completions, and
  * the planner that turns an outcome into sub-job specs. Execution lives
- * in the async-job executor (src/agents/orchestrator/asyncJobs.ts),
+ * in the async-job executor (src/supra/supraflo/asyncJobs.ts),
  * which owns the job store; spawn points beyond the job executor (bus
  * sources) join in S5.
  *

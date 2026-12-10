@@ -8,7 +8,7 @@
  * which examines at most the batch limit of running rows per tick
  * (oldest first; the rest wait for the next tick). The literals
  * were module-private constants in
- * `src/agents/orchestrator/asyncJobs.ts` (`STALE_RUNNING_REAP_MS`
+ * `src/supra/supraflo/asyncJobs.ts` (`STALE_RUNNING_REAP_MS`
  * = 2h, `STALE_SWEEP_BATCH_LIMIT` = 100) — the defaults below ARE
  * those literals, unchanged: with no managed or env value a stale
  * row reaps exactly as today.

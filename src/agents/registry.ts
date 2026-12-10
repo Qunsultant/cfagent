@@ -2117,7 +2117,7 @@ export const MESH_TRACE_SPINE: MeshTraceSpineEntry[] = [
     hop: "job-execute",
     status: "carried",
     carrier:
-      "Re-supplied by the async-job executor from the payload stamp into executeMCPTool's traceparent carrier (src/agents/orchestrator/asyncJobs.ts), mirroring actingLogin.",
+      "Re-supplied by the async-job executor from the payload stamp into executeMCPTool's traceparent carrier (src/supra/supraflo/asyncJobs.ts), mirroring actingLogin.",
     evidence: "Hop at execution (kind \"job-execute\", jobId = the job's id).",
   },
   {
