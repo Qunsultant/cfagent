@@ -70,7 +70,7 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/agents/orchestrator/researchPublish.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/server/routes/handlers/agenticPayments.ts", "resolveEffectiveTier", 6, "INTEGRATION"],
-  ["src/server/routes/handlers/brokerOptions.ts", "resolveTenantBroker", 2, "INTEGRATION"],
+  ["src/server/routes/handlers/brokerOptions.ts", "resolveTenantBroker", 3, "INTEGRATION"], // #7402: the stored-reads branch (S3) reuses the broker-reads composition verbatim (brokerReads.ts has the same call, INTEGRATION) — migration to resolvePlatformContext belongs to #6151 slices 2–3.
   ["src/server/routes/handlers/brokerOrders.ts", "resolveTenantBroker", 5, "INTEGRATION"],
   ["src/server/routes/handlers/brokerReads.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/brokerRisk.ts", "resolveTenantBroker", 1, "INTEGRATION"],

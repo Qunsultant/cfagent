@@ -178,7 +178,34 @@ interface SavedOptionTrade {
   ivAtSave: number;
 }
 
-const STORAGE_KEY_SAVED_TRADES = "etrade_saved_options_trades";
+/**
+ * Issue #7402 (S3): saved trades live under a neutral key. Trades saved
+ * under the previous broker-named key are migrated on first read — the
+ * legacy key is read once, its rows are re-saved under the new key, and
+ * later reads never touch it again — so no saved trade is lost by the
+ * rename. The legacy key stays until every client has migrated; removing
+ * the fallback is a later cleanup, not this slice.
+ */
+const STORAGE_KEY_SAVED_TRADES = "saved_options_trades";
+const LEGACY_STORAGE_KEY_SAVED_TRADES = "etrade_saved_options_trades";
+
+function readSavedTrades(): SavedOptionTrade[] {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY_SAVED_TRADES);
+    if (stored) return JSON.parse(stored) as SavedOptionTrade[];
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY_SAVED_TRADES);
+    if (!legacy) return [];
+    const migrated = JSON.parse(legacy) as SavedOptionTrade[];
+    try {
+      localStorage.setItem(STORAGE_KEY_SAVED_TRADES, JSON.stringify(migrated));
+    } catch {
+      // A failed re-save keeps the legacy rows readable next time.
+    }
+    return migrated;
+  } catch {
+    return [];
+  }
+}
 
 // Popular stock & ETF presets including futures — symbols and names ONLY.
 // Issue #924: prices must never come from a hardcoded table. A preset
@@ -451,14 +478,7 @@ export function StrategyDiscoveryPanel({
     }, 100);
     return () => clearTimeout(timer);
   }, [selectedExpiration.date, activeView]);
-  const [savedTrades, setSavedTrades] = useState<SavedOptionTrade[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_SAVED_TRADES);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedTrades, setSavedTrades] = useState<SavedOptionTrade[]>(() => readSavedTrades());
   const toast = useToast();
 
   // Capability 12: Previous Trade Comparison
@@ -1668,7 +1688,7 @@ export function StrategyDiscoveryPanel({
               title={canTradeBuilderCandidate
                 ? `Send ${currentStrategyName} to Trade Order Ticket`
                 : builderLegs.filter((leg) => !leg.isExcluded && !leg.isClosed).length > 4
-                  ? "E*TRADE supports up to four legs in one order."
+                  ? "Up to four legs in one order."
                   : "A live broker chain and at least one active strategy leg are required."}
             >
               ⚡ Trade

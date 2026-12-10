@@ -15,6 +15,9 @@
  * pairs: the detail literals carry the trailing slash where the list
  * literal shares the prefix, and the watchlist write literals are the
  * singular legacy paths, distinct from the plural list literal.
+ * The S3 stored-options literals are the legacy legs of the S3 selector
+ * pairs: the by-id and diff legs build on the list literal, so one
+ * literal covers each surface.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -24,9 +27,15 @@ import {
   alertsEndpoint,
   createWatchlistEndpoint,
   deleteWatchlistEndpoint,
+  discoveryRunEndpoint,
+  discoveryRunsEndpoint,
+  ivHistoryEndpoint,
   positionsEndpoint,
   remoteOrdersEndpoint,
   saveWatchlistEndpoint,
+  scanDiffEndpoint,
+  scanRunEndpoint,
+  scansEndpoint,
   transactionsEndpoint,
   transactionDetailsEndpoint,
   watchlistsEndpoint,
@@ -34,7 +43,7 @@ import {
 
 const CLIENT_DIR = "src/client";
 
-/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads + the five account detail/write literals. */
+/** Routing-rule endpoint literals: the five reads + the two screens + the four account list reads + the five account detail/write literals + the three stored-options literals (S3). */
 const ROUTING_ENDPOINTS = [
   "/api/etrade/positions",
   "/api/etrade/status",
@@ -52,6 +61,9 @@ const ROUTING_ENDPOINTS = [
   "/api/etrade/watchlist/create",
   "/api/etrade/watchlist/save-screen",
   "/api/etrade/watchlist/delete",
+  "/api/etrade/options/iv-history",
+  "/api/etrade/options/discovery-runs",
+  "/api/etrade/options/scans",
 ] as const;
 
 /**
@@ -139,6 +151,36 @@ describe("client broker routing (#7402)", () => {
     expect(accountApi).not.toContain("/api/etrade/watchlist/save-screen");
     expect(accountApi).toContain("deleteWatchlistEndpoint(");
     expect(accountApi).not.toContain("/api/etrade/watchlist/delete");
+  });
+
+  it("routes the stored options reads through the selectors (S3)", () => {
+    expect(ivHistoryEndpoint("etrade")).toBe("/api/etrade/options/iv-history");
+    expect(ivHistoryEndpoint("alpaca")).toBe("/api/broker/options/iv-history");
+    expect(discoveryRunsEndpoint("etrade")).toBe("/api/etrade/options/discovery-runs");
+    expect(discoveryRunsEndpoint("alpaca")).toBe("/api/broker/options/discovery-runs");
+    expect(discoveryRunEndpoint("d1", "etrade")).toBe("/api/etrade/options/discovery-runs/d1");
+    expect(discoveryRunEndpoint("d1", "alpaca")).toBe("/api/broker/options/discovery-runs/d1");
+    expect(scansEndpoint("etrade")).toBe("/api/etrade/options/scans");
+    expect(scansEndpoint("alpaca")).toBe("/api/broker/options/scans");
+    expect(scanRunEndpoint("s1", "etrade")).toBe("/api/etrade/options/scans/s1");
+    expect(scanRunEndpoint("s1", "alpaca")).toBe("/api/broker/options/scans/s1");
+    expect(scanDiffEndpoint("a", "b", "etrade")).toBe("/api/etrade/options/scans/diff?from=a&to=b");
+    expect(scanDiffEndpoint("a", "b", "alpaca")).toBe("/api/broker/options/scans/diff?from=a&to=b");
+  });
+
+  it("the stored options reads use the selectors, not the legacy routes (S3)", () => {
+    const ivPanel = readFileSync("src/client/IvHistoryPanel.tsx", "utf8");
+    expect(ivPanel).toContain("ivHistoryEndpoint()");
+    expect(ivPanel).not.toContain("/api/etrade/options/iv-history");
+    const discovery = readFileSync("src/client/discoveryApi.ts", "utf8");
+    expect(discovery).toContain("discoveryRunsEndpoint()");
+    expect(discovery).toContain("discoveryRunEndpoint(");
+    expect(discovery).not.toContain("/api/etrade/options/discovery-runs");
+    const scanner = readFileSync("src/client/scannerApi.ts", "utf8");
+    expect(scanner).toContain("scansEndpoint()");
+    expect(scanner).toContain("scanRunEndpoint(");
+    expect(scanner).toContain("scanDiffEndpoint(");
+    expect(scanner).not.toContain("/api/etrade/options/scans");
   });
 
   it("the tape carries no routing literal", () => {

@@ -1357,7 +1357,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/EnrichmentDashboard.tsx", "yahoo", 3],
   ["src/client/FirstRunScreen.tsx", "alpaca", 3],
   ["src/client/FirstRunScreen.tsx", "etrade", 32],
-  ["src/client/IvHistoryPanel.tsx", "etrade", 3],
   ["src/client/ServiceUserSection.tsx", "etrade", 18],
   ["src/client/MarketDataResearchHub.tsx", "alpaca", 55],
   ["src/client/MarketDataResearchHub.tsx", "etrade", 8],
@@ -1405,7 +1404,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/options/OptionsResearchHost.tsx", "etrade", 1],
   ["src/client/options/OptionsResearchPanel.tsx", "etrade", 2],
   ["src/client/options/RawContractsScreener.tsx", "etrade", 2],
-  ["src/client/options/StrategyDiscoveryPanel.tsx", "etrade", 19],
+  ["src/client/options/StrategyDiscoveryPanel.tsx", "etrade", 18],
   ["src/client/options/flows/OptionsFlowsHub.tsx", "etrade", 3],
   // #5520 HISTORICAL (placed AFTER the first 188 rows: the PLATFORM
   // population above must stay fixed): the agentic IROS architecture
@@ -1572,7 +1571,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/brokerConnect.ts", "etrade", 4],
   ["src/server/routes/handlers/brokerEnvironment.ts", "etrade", 9],
   ["src/server/routes/handlers/brokerGate.ts", "etrade", 11],
-  ["src/server/routes/handlers/brokerOptions.ts", "etrade", 3],
+  ["src/server/routes/handlers/brokerOptions.ts", "etrade", 2],
   // #3883 INTEGRATION: the cancel route selects the engine by broker id, so
   // one comparison names it (the surrounding wording stays neutral).
   // #3937: the per-broker port selection adds one more comparison (the
@@ -1704,8 +1703,12 @@ const BASELINE: Array<[string, string, number]> = [
   // details, transaction details, watchlist create/save/delete) as
   // legacy/neutral pairs, so the etrade line count grows by the ten new
   // selector lines (one legacy literal + one broker check per leg).
+  // #7402 S3 INTEGRATION: S3 adds the three stored-options legs (IV
+  // history, discovery runs, scan runs) as legacy/neutral pairs, so
+  // the etrade line count grows by the six new selector lines (one
+  // legacy literal + one broker check per leg).
   ["src/client/brokerEndpoints.ts", "alpaca", 4],
-  ["src/client/brokerEndpoints.ts", "etrade", 40],
+  ["src/client/brokerEndpoints.ts", "etrade", 46],
   ["src/client/brokerEnvironment.ts", "etrade", 10],
   ["src/client/brokerPortfolio.ts", "alpaca", 1],
   ["src/client/brokerPortfolio.ts", "etrade", 3],
@@ -1715,7 +1718,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/components/AutopilotControlCenter.tsx", "alpaca", 3],
   ["src/client/components/AutopilotControlCenter.tsx", "etrade", 11],
   ["src/client/components/ui/primitives.css", "etrade", 2],
-  ["src/client/discoveryApi.ts", "etrade", 3],
   ["src/client/executionCard.ts", "etrade", 3],
   ["src/client/firstRunApi.ts", "etrade", 11],
   ["src/client/iaaaAdminApi.ts", "etrade", 1],
@@ -1726,7 +1728,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/portfolioRiskApi.ts", "etrade", 14],
   ["src/client/router.ts", "etrade", 2],
   ["src/client/runExport.ts", "etrade", 9],
-  ["src/client/scannerApi.ts", "etrade", 7],
+  // #7402 S3: the scan-history legs went neutral, so the two remaining
+  // lines are the saved-profiles surface, which stays on its legacy
+  // path until the profiles store gains a D1 home.
+  ["src/client/scannerApi.ts", "etrade", 2],
   ["src/client/serviceUserApi.ts", "etrade", 14],
   ["src/client/screeningAdapters.ts", "alpaca", 1],
   ["src/client/screeningAdapters.ts", "etrade", 4],
