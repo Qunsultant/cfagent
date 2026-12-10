@@ -19,6 +19,7 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
 import { jobRunRecords } from "./drizzleSchema";
+import { jobRunRecordInsertSchema } from "./drizzleSchemas";
 import {
   JOB_RUN_RECORDS_PER_JOB_CAP,
   type HuntRuleReference,
@@ -322,7 +323,11 @@ export class D1JobRunRecordStore {
         "[d1JobRunRecord] refusing to record a run without platformId (S1 #6115: job_run_records.platform_id is NOT NULL).",
       );
     }
-    await this.db.insert(jobRunRecords).values({
+    // Issue #7146 — the row validates against the
+    // schema-derived Zod type before the insert, so a shape
+    // violation fails here with a named error instead of
+    // surfacing as a bare SQLite constraint failure.
+    const values = {
       system: record.system,
       jobId: record.jobId,
       operation: record.operation,
@@ -387,7 +392,9 @@ export class D1JobRunRecordStore {
           : record.barsStale
             ? 1
             : 0,
-    })
+    };
+    jobRunRecordInsertSchema.parse(values);
+    await this.db.insert(jobRunRecords).values(values)
     // Issue #6101 (Q2) — retry-safe by key: the unique index on
     // (job_id, started, finished) is the derived identity, and a
     // retry of the same identity is a no-op. The first write wins;

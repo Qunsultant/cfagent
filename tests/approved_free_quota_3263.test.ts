@@ -195,7 +195,7 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it("seeds every family at the decided default (10) with INSERT OR IGNORE, plus the default settings row", () => {
@@ -398,7 +398,9 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
   // Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
   // Issue #7146 — version 5 (0004 spine parents) is recorded too.
   // Issue #7481 — version 6 (0005 loop settings) is recorded too.
-  it("applyMigrations records all six versions in __drizzle_migrations", async () => {
+  // Issue #6117 — version 7 (0006 atomic keys) is recorded too.
+  // Issue #7146 — version 8 (0007 job definition seeds) is recorded too.
+  it("applyMigrations records all eight versions in __drizzle_migrations", async () => {
     const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     await applyMigrations(db as never);
@@ -406,7 +408,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(8);
   });
 });
 

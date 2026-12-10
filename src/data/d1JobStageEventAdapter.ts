@@ -18,6 +18,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { jobStageEvents } from "./drizzleSchema";
+import { jobStageEventInsertSchema } from "./drizzleSchemas";
 import type { JobStageEventRecord, JobStageEventStore } from "./jobStageEventPorts";
 
 /** Drizzle D1 database carrying the stage-event table. */
@@ -108,6 +109,9 @@ export function createD1JobStageEventStore(d1: D1Database, env?: ForeignKeysEnv)
         // engine-written row carries null, never an invented tenant.
         tenantId: null,
       };
+      // Issue #7146 — the row validates against the
+      // schema-derived Zod type before the insert.
+      jobStageEventInsertSchema.parse(values);
       await db
         .insert(jobStageEvents)
         .values(values)
