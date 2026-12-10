@@ -22,7 +22,7 @@ import {
   sweepStaleAsyncJobs,
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { LIST_RUNNING_SQL } from "../src/data/asyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (rowsWritten

@@ -140,7 +140,7 @@
  * (`src/config/staleAsyncJobReap.ts`), `resolveGoalRunJobRunRecordCap` /
  * `resolveGoalRunTickHistoryCap` / `resolveGoalRunRetention`
  * (`src/config/goalRunRetention.ts`), `resolveStaleReapPolicy`
- * (`src/agents/orchestrator/asyncJobs.ts`), and the nine
+ * (`src/supra/supraflo/asyncJobs.ts`), and the nine
  * `resolveEffective*` managed-leg resolvers in
  * `src/services/scheduleControls.ts` (one per managed key, delegating
  * to the config `*From` resolvers above); G1 gate —
@@ -170,7 +170,7 @@
  * effective value of that switch (managed > env > default OFF), the
  * tenth `resolveEffective*` managed-leg resolver in that module,
  * mirroring `resolveEffectiveScheduleFiringEnabled`. The move is
- * `resolveFeedDispatchJobId`, from `src/agents/orchestrator/asyncJobs.ts`
+ * `resolveFeedDispatchJobId`, from `src/supra/supraflo/asyncJobs.ts`
  * to `src/supra/supratap/feed/pipeline/feedDispatchShape.ts` (standalone, CANONICAL) —
  * the same question, moved home verbatim so the mesh doors can reuse
  * the sweep's matcher without an orchestrator import cycle; the old
@@ -435,12 +435,12 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/model.ts", "resolveAiModelName", "standalone", 1, "CANONICAL"],
   ["src/agents/nlqOptionsStrategy.ts", "resolveScopeSymbols", "standalone", 1, "CANONICAL"],
   ["src/agents/nlqOptionsStrategy.ts", "resolveStrategyProfile", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveAsyncJobMaxRuntimeMs", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveFeedDispatchPipelineRunId", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveJobFailureCode", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveJobProvenance", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveStaleReapPolicy", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/asyncJobs.ts", "resolveSubmissionTenant", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveAsyncJobMaxRuntimeMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveFeedDispatchPipelineRunId", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveJobFailureCode", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveJobProvenance", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveStaleReapPolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/asyncJobs.ts", "resolveSubmissionTenant", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/chatAwaitBudget.ts", "resolveChatAwaitDeadlineMs", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/chatAwaitBudget.ts", "resolveChatAwaitPollMs", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/meshDoors.ts", "resolveAnalyzeJobOrThrow", "standalone", 1, "CANONICAL"],

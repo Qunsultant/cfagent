@@ -15,7 +15,7 @@ import {
   screenerOutcomeFromEvent,
   type ScreenerRunOutcome,
 } from "../src/services/screenerFollowups";
-import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/agents/orchestrator/asyncJobs";
+import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { ScreenerEvent } from "../src/events/screenerEvents";
 
