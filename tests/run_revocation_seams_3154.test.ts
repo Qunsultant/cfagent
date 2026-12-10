@@ -28,7 +28,7 @@ import {
   submitAsyncJob,
   getAsyncJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import {
   autoRenewETradeTokens,
   type ScheduledCallbacksDeps,

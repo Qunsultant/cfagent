@@ -53,7 +53,7 @@ import {
   retryAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import {
   restampLedgerLinkageAsyncJobId,
   stampLedgerLinkageIntoResult,
@@ -637,7 +637,7 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
 
 describe("S4-P08 the recordJobOutcome sink check — trigger only, no chain path (#3121)", () => {
   it("the bridged-run path stamps trigger and the sink contract carries no linkage fields", () => {
-    const asyncJobsSrc = readFileSync("src/agents/orchestrator/asyncJobs.ts", "utf8");
+    const asyncJobsSrc = readFileSync("src/supra/supraflo/asyncJobs.ts", "utf8");
     // #6101 retired recordJobOutcome from the chain module: the bridge
     // folds the outcome directly onto D1 (ledgerStore.foldJobOutcome)
     // and stamps the run's trigger the same way.

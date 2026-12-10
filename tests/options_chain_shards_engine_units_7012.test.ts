@@ -35,7 +35,7 @@ import {
   OPTIONS_CHAIN_STORE_STEP,
   OPTIONS_CHAIN_ASSEMBLE_STEP,
 } from "../src/services/optionsChainJobDefinition";
-import { ASYNC_CAPABILITY_HANDLERS } from "../src/agents/orchestrator/asyncJobs";
+import { ASYNC_CAPABILITY_HANDLERS } from "../src/supra/supraflo/index";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
