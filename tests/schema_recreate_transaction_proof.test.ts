@@ -223,7 +223,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // #7380 adds migration 0116: iaaa_mail_suppressions, one step: 523 → 524;
     // #7375 adds 2 seed rows to 0001_seeds.sql (platforms supralab, tenants iros) and #7320 slice 2 adds migration 0003: schedule_tick_history, 1 table + 1 index: 524 → 528;
     // #7381 adds migration 0117: iaaa_privacy_preferences, one step: 528 → 529;
-    // #7146 (one fix) adds migration 0004 (spine default parents: 2 seed rows): 529 → 531.)
+    // #7424 adds migration 0004: watchdog markers, 2 tables: 529 → 531.)
     expect(chunks.length).toBe(11);
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
