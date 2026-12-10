@@ -1163,6 +1163,16 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: Worker traffic enters `handleV2HttpRequest` -> `handleUnifiedDomainRoutes` first; legacy `src/security/openapiSpec.ts` stays solely for legacy `/openapi.json` catalog pin compatibility (`tests/openapi_spec.test.ts`, `tests/rest_catalog_generated_7056.test.ts`).
 - Deletion condition: Zero legacy catalog/pin dependencies plus an owner deletion decision and Policy Gate `(i)` amendment.
 
+## 2026-12-09 — #7481 moves agentic-loop settings off the DO into D1
+
+- Store / methods deprecated in place:
+  - The per-login OrchestratorAgent DO `mas_settings` key `agent_schedule_loop_settings` (read via `createSettingsPort(this.ctx.storage.sql)` in `src/agents/orchestrator.ts` `getAgentScheduleLoopSettings()` and written via the DO-served `/api/copilot-channels/config` door in `src/agents/orchestrator/routeRequest.ts`)
+  - The `ScheduledAgent.getAgentScheduleLoopSettingsForLogin()` RPC into the per-login OrchestratorAgent instance (`actorGateway.stub(env.ORCHESTRATOR_AGENT, login)` in `src/agents/scheduled-agent.ts`)
+- Date: 2026-12-09
+- Reason: Issue #7481 (sub of #6861) gives the agentic-loop settings a D1 home (`agent_schedule_loop_settings`, one row per login) so PR #7419 (#7215) can merge: its host resolves `agentScheduleLoopSettings` on the ScheduledAgent host, and DO-only settings resolved to `null` there, aborting in-flight loops with `settings-unavailable`. The D1 home replicates the DO behavior exactly (stored-layer-only resolution, no code defaults, absent/malformed fails closed, `enabled: false` is the owner kill switch); only the store changes. No DO rows are copied (NO-COPY): owners re-enter their four-field JSON via the `/api/copilot-channels/config` door after cutover.
+- Replacement: `src/data/d1AgentScheduleLoopSettingsAdapter.ts` + `resolveAgentConfigAsync` / `writeAgentConfigValueAsync` in `src/services/agentConfigResolver.ts` (entry `storedBackend: "d1"` in `src/services/agentScheduleLoopSettings.ts`); the Worker config door in `src/server/routes/copilotSchedulesWorkerApi.ts` and the DO route in `src/agents/orchestrator/routeRequest.ts` both serve the door from D1 now.
+- Consumers at deprecation: none — both read paths (`OrchestratorAgent.getAgentScheduleLoopSettings(login)`, `ScheduledAgent.getAgentScheduleLoopSettingsForLogin(login)`) and both door mounts read/write D1. The DO key is unread and unwritten.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
 
 ## 2026-12-08 — #7424 moves the watchdog marker stores off DO storage onto D1
 
@@ -1171,7 +1181,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   - The goal-firing marker's DO key `goalFiring:<goalId>` (`goalFiringKey`, `src/services/goalFiringClaims.ts`) as read/written through `ScheduledAgent.ctx.storage` in `onCron` (claim + release).
   - `ScheduleWatchdogDeps.storage` itself is now the deprecated DO-backed fallback; the sweep prefers the D1-backed `firstSeenStore` when present.
 - Date: 2026-12-08
-- Reason: Issue #7424 (sub-issue of #6861) moves the watchdog first-seen map + goal-firing markers to D1 tables `schedule_watchdog_first_seen` and `goal_firing_markers` (migration 0004) behind the `FirstSeenStore` / `GoalFiringMarkerStore` ports (`src/supra/supratik/core/goals.ts`, D1 factories `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1`). The orphaned DO keys become unreachable dead data; new D1 tables start empty (no-copy rule).
+- Reason: Issue #7424 (sub-issue of #6861) moves the watchdog first-seen map + goal-firing markers to D1 tables `schedule_watchdog_first_seen` and `goal_firing_markers` (migration 0007) behind the `FirstSeenStore` / `GoalFiringMarkerStore` ports (`src/supra/supratik/core/goals.ts`, D1 factories `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1`). The orphaned DO keys become unreachable dead data; new D1 tables start empty (no-copy rule).
 - Replacement: `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1` over `createWatchdogMarkerDb(this.env.AGENT_DB)`; pin test `tests/supratik_watchdog_markers_d1_7424.test.ts`.
 - Consumers at deprecation: no production caller uses the `storage`-only path — the OrchestratorAgent stub (`src/agents/orchestrator.ts:2527`) forwards to `ScheduledAgent.watchdogMissedSchedules`, whose context now passes `firstSeenStore`. The `storage` fallback stays only for the legacy watchdog tests that pass a Map-backed `storage` double (`tests/schedule_watchdog_orchestrator_3788.test.ts`, `tests/scheduled_goals_watchdog_3788.test.ts`). `goalFiringKey` and `SCHEDULE_WATCHDOG_FIRST_SEEN_KEY` stay defined (deprecated in place), never deleted.
 - Deletion condition: Zero `storage`-only callers plus an owner deletion decision plus a gate amendment. (The DO keys themselves are never deleted while the DO exists; the ScheduledAgent DO is only the thin tick host.)

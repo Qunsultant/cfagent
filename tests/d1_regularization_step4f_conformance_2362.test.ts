@@ -128,7 +128,7 @@ const REGULARIZATION_DDL = TABLES.flatMap((t) => [
 
 describe("migration 0022 registration", () => {
   it("externalizes all five regularized tables under DRIZZLE_MIGRATIONS (#7279)", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const table of TABLES) {
       expect(externalTableSql(table)).toContain(table);
     }

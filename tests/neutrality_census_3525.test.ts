@@ -1509,7 +1509,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlqOptionsStrategy.ts", "alpaca", 2],
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
   ["src/agents/orchestrator.ts", "etrade", 22],
-  ["src/agents/orchestrator/asyncJobs.ts", "etrade", 12],
+  ["src/supra/supraflo/asyncJobs.ts", "etrade", 12],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
   ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
@@ -1533,8 +1533,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/reportDispatch.ts", "etrade", 7],
   ["src/agents/orchestrator/reportDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/researchPublish.ts", "etrade", 5],
-  ["src/agents/orchestrator/routeRequest.ts", "alpaca", 4],
-  ["src/agents/orchestrator/routeRequest.ts", "etrade", 39],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
@@ -1851,7 +1849,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/durableKv.ts", "etrade", 1],
   // #3932 INTEGRATION: the persisted sentiment dataset definition
   // names its feed ("yahoo-news") — provenance data, not framing.
-  ["src/data/feedDatasetPorts.ts", "yahoo", 3],
+  ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "yahoo", 3],
   ["src/data/inMemoryProviderConfigAdapter.ts", "etrade", 6],
   ["src/data/inMemoryTokenFamilyAdapter.ts", "etrade", 6],
   // #7221 INTEGRATION: the in-memory trade twin names the provider
@@ -1919,10 +1917,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/enrichJobCommands.ts", "nasdaq", 2],
   ["src/mcps/openaimp/enrichJobCommands.ts", "yahoo", 3],
   ["src/mcps/openaimp/etradeCommands.ts", "etrade", 143],
-  ["src/mcps/openaimp/feedJobCommands.ts", "alpaca", 4],
-  ["src/mcps/openaimp/feedJobCommands.ts", "etrade", 4],
-  ["src/mcps/openaimp/feedJobCommands.ts", "nasdaq", 3],
-  ["src/mcps/openaimp/feedJobCommands.ts", "yahoo", 4],
+  ["src/supra/supratap/feed/commands/feedJobCommands.ts", "alpaca", 4],
+  ["src/supra/supratap/feed/commands/feedJobCommands.ts", "etrade", 4],
+  ["src/supra/supratap/feed/commands/feedJobCommands.ts", "nasdaq", 3],
+  ["src/supra/supratap/feed/commands/feedJobCommands.ts", "yahoo", 4],
   ["src/mcps/openaimp/generateJobCommands.ts", "alpaca", 3],
   ["src/mcps/openaimp/generateJobCommands.ts", "etrade", 3],
   ["src/mcps/openaimp/generateJobCommands.ts", "nasdaq", 2],
@@ -2034,19 +2032,19 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/etradeOAuth.ts", "etrade", 3],
   ["src/services/eventCalendar.ts", "etrade", 1],
   ["src/services/eventCalendar.ts", "yahoo", 5],
-  ["src/services/feedJobs.ts", "alpaca", 7],
-  ["src/services/feedJobs.ts", "etrade", 7],
-  ["src/services/feedJobs.ts", "nasdaq", 11],
-  ["src/services/feedJobs.ts", "yahoo", 45],
-  ["src/services/feedPipelineJobs.ts", "alpaca", 9],
-  ["src/services/feedPipelineJobs.ts", "etrade", 8],
-  ["src/services/feedPipelineJobs.ts", "nasdaq", 25],
-  ["src/services/feedPipelineJobs.ts", "public.com", 3],
-  ["src/services/feedPipelineJobs.ts", "yahoo", 86],
-  ["src/services/feedProviderWiring.ts", "alpaca", 2],
-  ["src/services/feedProviderWiring.ts", "etrade", 4],
-  ["src/services/feedProviderWiring.ts", "nasdaq", 1],
-  ["src/services/feedProviderWiring.ts", "yahoo", 7],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "alpaca", 7],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "etrade", 7],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "nasdaq", 11],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "yahoo", 45],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "alpaca", 9],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "etrade", 8],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "nasdaq", 25],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "public.com", 3],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "yahoo", 86],
+  ["src/supra/supratap/feed/pipeline/feedProviderWiring.ts", "alpaca", 2],
+  ["src/supra/supratap/feed/pipeline/feedProviderWiring.ts", "etrade", 4],
+  ["src/supra/supratap/feed/pipeline/feedProviderWiring.ts", "nasdaq", 1],
+  ["src/supra/supratap/feed/pipeline/feedProviderWiring.ts", "yahoo", 7],
   ["src/services/feedSnapshotJob.ts", "etrade", 4],
   ["src/services/fitDiscoveryRunner.ts", "etrade", 4],
   ["src/services/gatedSlackDelivery.ts", "etrade", 1],
@@ -2367,7 +2365,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/BrokerDynamicMenu.tsx", "yahoo", 7],
   ["src/trading/voice/stockCopilotVoiceActivation.ts", "etrade", 2],
   ["docs/architecture/application/client-assets.md", "etrade", 1],
-  ["src/agents/orchestrator/asyncJobs.ts", "alpaca", 1],
+  ["src/supra/supraflo/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
   ["src/client/ScheduleRunLedgerPanel.tsx", "alpaca", 1],
   ["src/client/ScheduleRunLedgerPanel.tsx", "etrade", 1],
@@ -3392,13 +3390,26 @@ const BASELINE: Array<[string, string, number]> = [
   // Same #7279 disposition (INTEGRATION, externalized DDL asset) —
   // no new provider-brand usage.
   ["src/data/migrations/meta/0003_snapshot.json", "etrade", 4],
-  // Baseline update (#7424, 2026-12-09): migration 0004's snapshot
-  // is the same Drizzle Kit generation (renumbered 0003 → 0004 at
-  // rebase: main's 0003 is the #7320 slice 2 tick-history
-  // migration), so the same four `DEFAULT 'etrade'` column literals
-  // appear in it. Same #7279 disposition (INTEGRATION,
+  // Baseline update (#7481, 2026-12-09): migration 0005's
+  // snapshot is generated by Drizzle Kit from the same schema, so
+  // the same four `DEFAULT 'etrade'` column literals appear in it.
+  // Same #7279 disposition (INTEGRATION, externalized DDL asset) —
+  // no new provider-brand usage.
+  ["src/data/migrations/meta/0005_snapshot.json", "etrade", 4],
+  // #6117 INTEGRATION: the generated migration snapshot carries the same
+  // four schema-default literals as the current Drizzle schema.
+  ["src/data/migrations/meta/0006_snapshot.json", "etrade", 4],
+  // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
+  // etrade rows split routeDispatch 39 + doorCatalogue 3.
+  ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
+  ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
+  ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
+  // Baseline update (#7424, 2026-12-10): migration 0007's snapshot
+  // is the same Drizzle Kit generation (renumbered 0006 → 0007 at
+  // rebase: main's 0006 is the #6117 key-atomization migration), so the same four `DEFAULT 'etrade'`
+  // column literals appear in it. Same #7279 disposition (INTEGRATION,
   // externalized DDL asset) — no new provider-brand usage.
-  ["src/data/migrations/meta/0004_snapshot.json", "etrade", 4],
+  ["src/data/migrations/meta/0007_snapshot.json", "etrade", 4],
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
@@ -3414,8 +3425,11 @@ const BASELINE: Array<[string, string, number]> = [
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and
   // neutralizing them would falsify the contract.
-  ["src/api/v2/domainSchemas.ts", "alpaca", 2],
-  ["src/api/v2/domainSchemas.ts", "yahoo", 2],
+  // #7388 slice 4 INTEGRATION: the enrichment provider/mode enums
+  // name the providers the handler itself returns/accepts; each enum
+  // is declared once and reused, so the rows move 2 -> 4.
+  ["src/api/v2/domainSchemas.ts", "alpaca", 4],
+  ["src/api/v2/domainSchemas.ts", "yahoo", 4],
   // #7353 INTEGRATION: the restored Stock Market Screen schedule row
   // re-creates the DO-era definition (Alpaca paper) through the
   // migration path that owns seeded schedules; the snapshot is the

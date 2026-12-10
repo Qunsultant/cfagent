@@ -184,13 +184,27 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  computeCombinedUnion. */
 /** #7381 (migration 0117) re-seeds it: iaaa_privacy_preferences. The
  *  table is D1-only (no new overlap). Re-seeded via
- *  computeCombinedUnion. */
-/** #7424 (migration 0004) re-seeds it: schedule_watchdog_first_seen +
+ *  computeCombinedUnion. Merged sha recomputed from the merged fixture
+ *  file (sha256 of the file bytes, CRLF-normalized). */
+/** #6117 (S3 key atomization) re-seeds it: the five encoded keys
+ *  become composite PKs (agent_price_catalogue, job_pipeline_artifacts,
+ *  job_pipeline_definition_versions, job_pipeline_instances,
+ *  mas_delivery_claims) across the D1/DO/remainder planes, and the two
+ *  indexes the new PKs subsume are dropped
+ *  (agent_price_catalogue_product_segment_version_idx,
+ *  idx_job_pipeline_artifacts_run). Re-seeded via computeCombinedUnion.
+ *  Merged sha recomputed from the merged fixture file (sha256 of the
+ *  file bytes, CRLF-normalized). */
+/** #7481 (migration 0005) re-seeds it: agent_schedule_loop_settings.
+ *  The table is D1-only (no new overlap). Re-seeded via
+ *  computeCombinedUnion. Merged sha recomputed from the merged fixture
+ *  file (sha256 of the file bytes, CRLF-normalized). */
+/** #7424 (migration 0007) re-seeds it: schedule_watchdog_first_seen +
  *  goal_firing_markers. Both tables are D1-only (no new overlap).
  *  Re-seeded via computeCombinedUnion. Merged sha recomputed from the
  *  merged fixture file (sha256 of the file bytes, CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "33617ea8c4097e16aafef3e02cadfff532d4aa2f8d10e08cd44da0762260220a";
+  "19b790469c39e8f483342a09b379de6f48b252520760d0e4456a604dd5bc0294";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

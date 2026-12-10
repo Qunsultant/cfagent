@@ -144,7 +144,7 @@ import {
   submitAsyncJob as submitAsyncJobModule,
   sweepStaleAsyncJobs as sweepStaleAsyncJobsModule,
   type AsyncJobsDeps,
-} from "./orchestrator/asyncJobs";
+} from "../supra/supraflo/index";
 import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
 import { retentionPassSummary } from "../services/consolidatedCronEntries";
 import type {
@@ -212,9 +212,12 @@ import {
   type PendingScheduleApproval,
 } from "../services/agentScheduleCapability";
 import {
+  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   type AgentScheduleLoopSettings,
   type AgentScheduleLoopSettingsResolution,
 } from "../services/agentScheduleLoopSettings";
+import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
+import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { reconcileChainSchedulesFromSource } from "../services/privacyReconcileService";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import {
@@ -297,19 +300,19 @@ import { addressableStages, jobDefinitionSpec } from "../config/jobDefinitionCat
 import { buildJobConfigFromSpec } from "../services/jobDefinitionSpecBuilder";
 import { buildFeedRunInputDefinition } from "../services/runInputCarrier";
 import { bindJobDefinitionParams, bindStageOverrides } from "../services/jobDefinitionParamBinders";
-import { buildFeedJobRegistry } from "../services/feedJobs";
-import { FEED_JOB_CODES } from "../services/feedJobCodes";
+import { buildFeedJobRegistry } from "@supra/tap";
+import { FEED_JOB_CODES } from "@supra/tap";
 import {
   FeedJobTimeoutError,
   resolveFeedJobTimeouts,
   withFeedDeadline,
-} from "../supra/supraflo/config/feedJobTimeouts";
-import { loadFeedJobConfigSnapshotOrDefaults } from "../services/feedJobConfig";
+} from "@supra/tap";
+import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import {
   buildFeedJobSurfaceView,
   FEED_PIPELINE_CATALOG,
   type FeedJobSurfaceView,
-} from "../services/feedPipelineJobs";
+} from "@supra/tap";
 // Issue #3536 (Pipeline J3): the enrich jobs' surface on this
 // host — the merged status view's composition pieces (the RPCs
 // below delegate to the same ONE control plane; no second
@@ -2320,7 +2323,7 @@ export class ScheduledAgent extends PortThink {
     );
   }
 
-  // Issue #992: extracted to ./orchestrator/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
@@ -2352,7 +2355,7 @@ export class ScheduledAgent extends PortThink {
     );
   }
 
-  // Issue #3784: extracted to ./orchestrator/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
   // a read. Armed from onStart beside the #618 ledger sweep.
@@ -4814,14 +4817,36 @@ export class ScheduledAgent extends PortThink {
    * alias-resolved principal (the session precondition of
    * evaluateRoutePep cannot be met inside the DO).
    */
+  /**
+   * Issue #7481 (#6861) — per-login settings read from D1
+   * (`agent_schedule_loop_settings`, one row per login). The
+   * OrchestratorAgent RPC this replaced is deprecated in place:
+   * the per-login orchestrator instance's DO `mas_settings` key
+   * `agent_schedule_loop_settings` is never read anymore, and
+   * pre-cutover DO rows do not carry over (NO-COPY — owners
+   * re-enter via the `/api/copilot-channels/config` door). An
+   * unbound AGENT_DB fails closed with the D1-unavailable issue,
+   * never a DO read and never a silent null without an issue.
+   */
   private async getAgentScheduleLoopSettingsForLogin(
     login: string,
   ): Promise<AgentScheduleLoopSettingsResolution> {
     try {
-      const orchestrator = actorGateway.stub<{
-        getAgentScheduleLoopSettings(): Promise<AgentScheduleLoopSettingsResolution>;
-      }>(this.env.ORCHESTRATOR_AGENT, login);
-      return await orchestrator.getAgentScheduleLoopSettings();
+      const adapter = createD1AgentScheduleLoopSettingsAdapter({
+        d1: this.env.AGENT_DB,
+      });
+      const resolution = await resolveAgentConfigAsync(
+        AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+        { className: "ScheduledAgent" },
+        {
+          readSettingRawAsync: () => adapter.getRaw(login),
+          env: this.env,
+        },
+      );
+      return {
+        settings: resolution.value as AgentScheduleLoopSettingsResolution["settings"],
+        issues: resolution.issues,
+      };
     } catch (error) {
       return {
         settings: null,
