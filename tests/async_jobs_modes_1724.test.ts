@@ -147,7 +147,7 @@ import {
   submitAsyncJob,
 } from "../src/agents/orchestrator/asyncJobs";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
-import { enqueueHttpRequest } from "../src/agents/orchestrator/httpEntry";
+import { enqueueHttpRequest } from "../src/supra/supravia/index";
 import {
   listJobOutcomes,
   recordJobOutcome,

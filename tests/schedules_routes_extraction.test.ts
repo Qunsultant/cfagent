@@ -314,7 +314,7 @@ describe("schedules route inventory (extraction #379)", () => {
 
   it("the original inline block is gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleSchedulesRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [

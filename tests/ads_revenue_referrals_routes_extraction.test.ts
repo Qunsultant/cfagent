@@ -167,7 +167,7 @@ describe("ads/revenue/referrals route inventory (extraction #366)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; both delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleAdsRevenueReferralsRoutes(execution, universal, ");
     expect(dispatchSrc).toContain("handleReferralsAdsRoutes(execution, universal, ");
     // Distinctive comments that headed the original inline blocks.

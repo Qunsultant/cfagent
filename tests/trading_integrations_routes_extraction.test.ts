@@ -108,7 +108,7 @@ describe("trading-integrations route inventory (extraction #373)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     // No leftover inline conditions for these paths.
     for (const cond of ROUTE_MARKERS) {
       expect(orchSrc, `inline condition should be gone: ${cond}`).not.toContain(cond);
@@ -124,7 +124,7 @@ describe("trading-integrations route inventory (extraction #373)", () => {
 
   it("the delegation sits between the broker delegation and the broker-activity delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const myIdx = dispatchSrc.indexOf("handleTradingIntegrationsRoutes(execution, universal, ");
     // Upper bound: the slice-09 (#359-09) broker delegation call. The
     // requestedEnv binding stays inline below it, but the landmark anchors

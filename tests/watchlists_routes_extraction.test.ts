@@ -119,7 +119,7 @@ describe("watchlists route inventory (extraction #375)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; one delegation stands at the original position", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleWatchlistsRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
@@ -150,7 +150,7 @@ describe("watchlists route inventory (extraction #375)", () => {
 
   it("the watchlists delegation sits after the E*TRADE options delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const watchlistsIdx = dispatchSrc.indexOf("handleWatchlistsRoutes(execution, universal, ");
     // Lower bound: the slice-11 options delegation call (delegation-call
     // anchor per the #405 rule).

@@ -7,7 +7,7 @@
 // SESSION_STORE, so any DO read would fail loudly instead of passing.
 import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { routeRequest, type RouteRequestDeps } from "../src/agents/orchestrator/routeRequest";
+import { routeRequest, type RouteRequestDeps } from "../src/supra/supravia/index";
 import { handleAccountBindingRoutes } from "../src/server/routes/handlers/accountBindings";
 import {
   getBrokerAssetAccountRegistry,

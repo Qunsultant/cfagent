@@ -21,14 +21,14 @@ describe("supravia door (#7469)", () => {
     expect(cat.dispatchGroupCount).toBeGreaterThan(40);
   });
   it("registry entry names alias + barrel module", () => {
-    expect(SUPRAVIA_REGISTRY_ENTRY.alias).toBe("../src/supra/supravia/doorCatalogue");
+    expect(SUPRAVIA_REGISTRY_ENTRY.alias).toBe("@supra/via");
     expect(SUPRAVIA_REGISTRY_ENTRY.module).toBe("src/supra/supravia/index.ts");
   });
   it("old agent-folder dispatch files are gone, orchestrator uses alias", () => {
     expect(existsSync("src/agents/orchestrator/routeRequest.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/httpEntry.ts")).toBe(false);
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
-    expect(orch).toContain('from "../src/supra/supravia/doorCatalogue"');
+    expect(orch).toContain('from "../supra/supravia/index"');
     expect(orch).not.toContain("orchestrator/routeRequest");
   });
   it("both surfaces registered", () => {

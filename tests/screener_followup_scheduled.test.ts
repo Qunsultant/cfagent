@@ -275,7 +275,7 @@ describe("scheduled wiring pins", () => {
     // the total is unchanged at 4.
     const occurrences =
       readFileSync("src/agents/orchestrator.ts", "utf8").split("scheduleScreenerFollowups:").length - 1 +
-      readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8").split("scheduleScreenerFollowups:").length - 1;
+      readFileSync("src/supra/supravia/routeDispatch.ts", "utf8").split("scheduleScreenerFollowups:").length - 1;
     expect(occurrences).toBeGreaterThanOrEqual(4);
   });
   it("scheduled callbacks and schedule routes pass a follow-up scheduler to the service", () => {
