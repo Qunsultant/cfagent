@@ -335,9 +335,10 @@ export function ScreenerPresetManager<C>({
             type="button"
             variant="secondary"
             disabled={name.trim() === "" || saving || isEmptyFilter}
+            loading={saving}
             onClick={() => void handleSave()}
           >
-            {saving ? "Saving…" : "Save preset"}
+            Save preset
           </Button>
         </Flex>
       </Stack>

@@ -1056,7 +1056,7 @@ export function StockHub({
   ];
 
   return (
-    <PageSection>
+    <PageSection description="Zero-credential dual market-data feed, fundamental peer comparison.">
       <Flex justify="between" align="center" gap="3" wrap>
         <Tabs
           ariaLabel="Stock Hub capabilities"
