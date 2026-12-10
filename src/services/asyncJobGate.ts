@@ -10,7 +10,7 @@
  * Two facts shape this fix, both verified by EXPLAIN QUERY PLAN on the
  * exact statements against the real table shape:
  * - The status domain is CLOSED: every `mas_async_jobs` writer lives in
- *   `src/agents/orchestrator/asyncJobs.ts` and writes only `queued` (submit),
+ *   `src/supra/supraflo/asyncJobs.ts` and writes only `queued` (submit),
  *   `running` (start), `completed` (finish), or `failed` (fail / stale
  *   reaping). So `status IN ('queued', 'running')` is exactly equivalent
  *   to `status NOT IN ('completed', 'failed')` — no behavior change.

@@ -16,7 +16,7 @@
  *   firing audits schedule.dispatch_denied and returns; the
  *   schedule is preserved (only the NO_IDENTITY path removes
  *   unowned baseline schedules, unchanged).
- * - Async-job execution (src/agents/orchestrator/asyncJobs.ts
+ * - Async-job execution (src/supra/supraflo/asyncJobs.ts
  *   executeAsyncJob): every job execution — including every
  *   pipeline-stage execution, since a deferred stage job re-arms
  *   through executeAsyncJob — re-checks the owner after claim and

@@ -2,7 +2,7 @@
  * Issue #6699 — the screener followup chain (report adoption,
  * per-channel delivery, lifecycle notifications) as residency-
  * neutral services over explicit ports. Extracted from the
- * async-job capabilities in agents/orchestrator/asyncJobs.ts
+ * async-job capabilities in supra/supraflo/asyncJobs.ts
  * with no behavior change: the DO executor adapts its context
  * to these ports, and workflow residency runs the same chain
  * inline over D1/R2 ports instead of wandering to the

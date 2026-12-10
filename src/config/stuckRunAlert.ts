@@ -9,7 +9,7 @@
  *   Minutes a mas_async_jobs row may stay in `running` before the
  *   read path flags it stuck and raises ONE operator alert (the
  *   alert claim + delivery live in
- *   src/agents/orchestrator/asyncJobs.ts `maybeAlertStuckRunning`).
+ *   src/supra/supraflo/asyncJobs.ts `maybeAlertStuckRunning`).
  *   Built-in default: 30 minutes — comfortably before the 2h
  *   stale-running reap backstop in the same read path, far beyond
  *   any healthy job's runtime.
