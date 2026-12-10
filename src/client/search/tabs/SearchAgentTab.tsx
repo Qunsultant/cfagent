@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 import { Button, Notice, TextInput } from "../../components/ui";
 import { buildJson, downloadTextFile } from "../../runExport";
 import type { SearchTabProps } from "../searchTabTypes";
@@ -50,23 +50,21 @@ export function SearchAgentTab({ pendingQuery, onHealth, onSearch }: SearchTabPr
     setError("");
     setDegraded("");
     try {
-      const res = await apiFetch("/api/search/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed }),
+      const { data, error, response } = await platformApiClient.POST("/api/search/agent", {
+        body: { query: trimmed },
       });
-      const data = (await res.json()) as any;
-      if (!res.ok) throw new Error(data.error || "Agent search failed.");
-      setResults(data.results || []);
+      const body = response.ok ? data : error;
+      if (!response.ok) throw new Error((body as { error?: string } | undefined)?.error || "Agent search failed.");
+      setResults(data?.results ?? []);
       setLastResult(data);
-      setProvider(data.provider || "");
-      setDegraded(typeof data.degraded === "string" ? data.degraded : "");
+      setProvider(data?.provider ?? "");
+      setDegraded(typeof data?.degraded === "string" ? data.degraded : "");
       setSearched(true);
       const ms = Date.now() - started;
       setLatencyMs(ms);
       onHealth?.({
-        status: data.degraded ? "error" : (data.results || []).length > 0 ? "ok" : "empty",
-        hits: (data.results || []).length,
+        status: data?.degraded ? "error" : (data?.results ?? []).length > 0 ? "ok" : "empty",
+        hits: (data?.results ?? []).length,
         latencyMs: ms,
       });
       onSearch?.(trimmed);

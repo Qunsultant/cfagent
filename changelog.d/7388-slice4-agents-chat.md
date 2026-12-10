@@ -1,0 +1,3 @@
+### Added
+
+- **Strict per-field schemas for the agents chat APIs (Qunsultant/cfagent#7388, slice 4 of 7):** the chat, NLQ, search, enrichment, agent-registry, and A2A discovery routes now name every request and response field in the shared contract, so the docs show each field and the typed client catches mistakes; the search tabs, enrichment dashboard, and agents panel now call those APIs through the one typed client instead of untyped fetches. Nothing the user sees changes. Three declared routes with no handler anywhere stay declared as passthroughs (A2A RPC, the MCP server/tool lists); the enrichment run controls and the agent search dispatch still run through the agent host, flagged for a later ruling.

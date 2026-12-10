@@ -10,7 +10,7 @@
  * is a flag change, and calibration proposals stay proposals.
  */
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, EmptyState, Notice, Spinner, Table } from "./components/ui";
 
 interface EnrichmentRunSummary {
@@ -61,14 +61,15 @@ export function EnrichmentDashboard({ userLogin }: { userLogin?: string }) {
     setLoading(true);
     setLoadError(null);
     try {
-      const resp = await apiFetch("/api/enrichment/status", {
+      const { data, response } = await platformApiClient.GET("/api/enrichment/status", {
         headers: {
           "Content-Type": "application/json",
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
       });
-      if (!resp.ok) throw new Error(`Enrichment status failed (${resp.status})`);
-      setStatus((await resp.json()) as EnrichmentStatus);
+      if (!response.ok) throw new Error(`Enrichment status failed (${response.status})`);
+      if (!data) throw new Error("Enrichment status failed (empty response)");
+      setStatus(data as EnrichmentStatus);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Could not load enrichment status.");
     } finally {
@@ -84,15 +85,14 @@ export function EnrichmentDashboard({ userLogin }: { userLogin?: string }) {
     async (state: "halted" | "clear") => {
       setActionError(null);
       try {
-        const resp = await apiFetch("/api/enrichment/killswitch", {
-          method: "POST",
+        const { response } = await platformApiClient.POST("/api/enrichment/killswitch", {
           headers: {
             "Content-Type": "application/json",
             ...(userLogin ? { "x-user-login": userLogin } : {}),
           },
-          body: JSON.stringify({ state, reason: "dashboard operator action" }),
+          body: { state, reason: "dashboard operator action" },
         });
-        if (!resp.ok) throw new Error(`Killswitch change failed (${resp.status})`);
+        if (!response.ok) throw new Error(`Killswitch change failed (${response.status})`);
         await load();
       } catch (err) {
         setActionError(err instanceof Error ? err.message : "Killswitch change failed.");

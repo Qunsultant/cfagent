@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { apiFetch } from "../../apiFetch";
+import { platformApiClient } from "../../v2/apiClient";
 import { Button, Notice, TextInput } from "../../components/ui";
 import { buildJson, downloadTextFile } from "../../runExport";
 import type { SearchTabProps } from "../searchTabTypes";
@@ -61,24 +61,22 @@ export function AiSearchAgentTab({ pendingQuery, onHealth, onSearch }: SearchTab
     setDegraded("");
     setFailure(null);
     try {
-      const res = await apiFetch("/api/search/ai-agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmed }),
+      const { data, error, response } = await platformApiClient.POST("/api/search/ai-agent", {
+        body: { query: trimmed },
       });
-      const data = (await res.json()) as any;
-      if (!res.ok) throw new Error(data.error || "AI Search Agent search failed.");
-      setResults(data.results || []);
+      const body = response.ok ? data : error;
+      if (!response.ok) throw new Error((body as { error?: string } | undefined)?.error || "AI Search Agent search failed.");
+      setResults(data?.results ?? []);
       setLastResult(data);
-      setPath(data.path || "");
-      setDegraded(typeof data.degraded === "string" ? data.degraded : "");
-      setFailure(data.ok ? null : { code: data.code, error: data.error });
+      setPath(data?.path ?? "");
+      setDegraded(typeof data?.degraded === "string" ? data.degraded : "");
+      setFailure(data?.ok ? null : { code: data?.code, error: data?.error });
       setSearched(true);
       const ms = Date.now() - started;
       setLatencyMs(ms);
       onHealth?.({
-        status: !data.ok || data.degraded ? "error" : (data.results || []).length > 0 ? "ok" : "empty",
-        hits: (data.results || []).length,
+        status: !data?.ok || data?.degraded ? "error" : (data?.results ?? []).length > 0 ? "ok" : "empty",
+        hits: (data?.results ?? []).length,
         latencyMs: ms,
       });
       onSearch?.(trimmed);

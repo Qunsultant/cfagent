@@ -25373,6 +25373,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            agents: {
+                                name: string;
+                                description: string;
+                                version: string;
+                                endpoint: string;
+                                cardPath: string;
+                                capabilities: string[];
+                                operations: string[];
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25440,13 +25450,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description A2A JSON-RPC agent endpoint response */
                 200: {
@@ -25527,6 +25531,233 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @enum {string} */
+                            source: "src/agents/registry.ts";
+                            counts: {
+                                agents: number;
+                                surfaces: number;
+                                doors: number;
+                                workflows: number;
+                                channels: number;
+                                toolFamilies: number;
+                                censusCells: number;
+                                censusExposed: number;
+                            };
+                            agents: ({
+                                className: string;
+                                /** @enum {string} */
+                                kind: "agent" | "durable-object" | "mcp-agent";
+                                /** @enum {string} */
+                                base: "PortThink" | "DurableObject" | "McpAgent";
+                                bindings: string[];
+                                sourceFile: string;
+                                role: string;
+                                /** @enum {string} */
+                                status: "live" | "degraded" | "retired";
+                                statusReason: string;
+                                notes?: string;
+                                doors: {
+                                    className: string;
+                                    /** @enum {string} */
+                                    door: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
+                                    /** @enum {string} */
+                                    status: "exposed" | "not-exposed";
+                                    operations: string[];
+                                    gate?: string;
+                                    reason?: string;
+                                    notes?: string;
+                                }[];
+                                identity: {
+                                    className: string;
+                                    did: string | null;
+                                    identitySource: string;
+                                    a2aSurfaces: string[];
+                                    meshCredentials: string[];
+                                    credentialPosture: string;
+                                    attribution: string;
+                                    notes?: string;
+                                } | null;
+                                capabilities: ({
+                                    className: string;
+                                    bindings: string[];
+                                    channels: {
+                                        [key: string]: {
+                                            state: string;
+                                            note: string;
+                                            prerequisite?: string;
+                                            unavailableReason?: string;
+                                            disabledBy?: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                    };
+                                    capabilities: {
+                                        [key: string]: {
+                                            state: string;
+                                            note: string;
+                                            prerequisite?: string;
+                                            unavailableReason?: string;
+                                            disabledBy?: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                    };
+                                    tools: {
+                                        [key: string]: {
+                                            state: string;
+                                            note: string;
+                                            prerequisite?: string;
+                                            unavailableReason?: string;
+                                            disabledBy?: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                    };
+                                    configIssues: string[];
+                                    refusals: string[];
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            surfaces: {
+                                name: string;
+                                ownerClass: string;
+                                card: boolean;
+                                dispatch: boolean;
+                            }[];
+                            doors: ({
+                                /** @enum {string} */
+                                id: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
+                                name: string;
+                                entryPoint: string;
+                                gate: string;
+                                budget: {
+                                    /** @enum {string} */
+                                    door: "chat-turn" | "http-routes" | "mcp" | "a2a" | "agent-as-a-tool";
+                                    unit: string;
+                                    caps: {
+                                        perCall?: number;
+                                        perDay?: number;
+                                    } | null;
+                                    accountingSource: string | null;
+                                    accountingScope: string | null;
+                                    /** @enum {string} */
+                                    enforcement: "enforced" | "accounting-only" | "not-measurable";
+                                    enforcingSurface: string | null;
+                                    gaps: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            workflows: {
+                                className: string;
+                                binding: string;
+                                sourceFile: string;
+                                starters: string[];
+                                role: string;
+                            }[];
+                            platformCapabilities: ({
+                                id: string;
+                                name: string;
+                                owner: string;
+                                capabilities: {
+                                    [key: string]: {
+                                        module: string;
+                                        exportName: string;
+                                        member?: string;
+                                        note: string;
+                                    };
+                                };
+                                surfaces: {
+                                    id: string;
+                                    door: string;
+                                    module: string;
+                                    exportName: string;
+                                }[];
+                                consumption: {
+                                    adoptions: string;
+                                    tenantInstantiation: string;
+                                    /** @enum {boolean} */
+                                    absorbs: false;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            channels: {
+                                /** @enum {string} */
+                                id: "web-chat" | "slack" | "email" | "voice" | "webhook" | "nlq-webhook" | "schedule-webhook";
+                                name: string;
+                                ingress: string;
+                                terminatesAt: string;
+                                /** @enum {string} */
+                                posture: "FORWARDER" | "MIXED";
+                                identity: string;
+                                gate: string;
+                                parity: string;
+                                adapter: string;
+                                notes?: string;
+                            }[];
+                            toolFamilies: {
+                                id: string;
+                                name: string;
+                                source: string;
+                                /** @enum {string} */
+                                status: "live" | "degraded" | "absent";
+                                commands: string[];
+                                commandSources?: {
+                                    file: string;
+                                    /** @enum {string} */
+                                    kind: "readonly-name" | "deprecated-alias";
+                                }[];
+                                toolNames?: string[];
+                                notes?: string;
+                            }[];
+                            programme: {
+                                g12Proof: {
+                                    /** @enum {string} */
+                                    status: "proven";
+                                    issue: number;
+                                    catalog: string;
+                                    suites: string[];
+                                    store: string;
+                                    doors: string[];
+                                    scope: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                skillsAssessment: {
+                                    issue: number;
+                                    question: string;
+                                    recommendation: string;
+                                    adoptionState: string;
+                                    fits: string[];
+                                    doesNotFit: string[];
+                                    controlPoint: string;
+                                    consistency: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                traceSpine: {
+                                    hop: string;
+                                    /** @enum {string} */
+                                    status: "carried" | "break";
+                                    carrier?: string;
+                                    evidence?: string;
+                                    consequence?: string;
+                                }[];
+                                traceBreaks: {
+                                    hop: string;
+                                    /** @enum {string} */
+                                    status: "carried" | "break";
+                                    carrier?: string;
+                                    evidence?: string;
+                                    consequence?: string;
+                                }[];
+                                credentialEnvNames: string[];
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25597,7 +25828,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        messages?: {
+                            role: string;
+                            content: string;
+                        }[];
                     };
                 };
             };
@@ -25609,6 +25843,17 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            reply: string;
+                            route?: {
+                                agent: string;
+                                confidence: number;
+                                reason: string;
+                                needsConfirmation: boolean;
+                            };
+                            model?: string;
+                            streaming?: boolean;
+                            fallback?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25677,7 +25922,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        query?: string;
+                        context?: string;
+                        validateWithLLM?: boolean;
+                        mode?: unknown;
                     };
                 };
             };
@@ -25689,6 +25937,85 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            plan: {
+                                operation?: string;
+                                domain?: string;
+                                tradingData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                scheduleData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                agenticPaymentsData?: {
+                                    action?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            count: number;
+                            domain: string;
+                            targetTable?: string;
+                            summary?: string;
+                            rows: {
+                                [key: string]: unknown;
+                            }[];
+                            executedAt: string;
+                            status?: string;
+                            reconciled?: boolean;
+                            /** @enum {string} */
+                            planSource?: "llm" | "fastpath" | "fallback" | "llm_validated";
+                            llmValidation?: {
+                                [key: string]: unknown;
+                            };
+                            discrepancy?: {
+                                [key: string]: unknown;
+                            };
+                            provenance?: {
+                                [key: string]: unknown;
+                            };
+                            scanRunId?: string;
+                            discoveryRunId?: string;
+                            persisted?: boolean;
+                            profileRef?: ({
+                                id?: string;
+                                name?: string;
+                                version?: number;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            scanLedger?: {
+                                [key: string]: unknown;
+                            };
+                            discovery?: {
+                                [key: string]: unknown;
+                            };
+                            validationError?: string;
+                            quoteQuality?: {
+                                maxAgeSeconds?: number;
+                                referenceAgeSeconds?: number;
+                                staleContractsReturned: number;
+                                unknownFreshnessContracts: number;
+                                freshestStaleQuoteAgeSeconds?: number;
+                            };
+                            rejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            fetchErrors?: {
+                                symbol: string;
+                                reason: string;
+                            }[];
+                            warnings?: string[];
+                            displayMarkdown?: string;
+                            movers?: {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25905,7 +26232,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        query?: string;
+                        limit?: number;
                     };
                 };
             };
@@ -25917,6 +26245,27 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            query: string;
+                            results: {
+                                id: string;
+                                title: string;
+                                url?: string;
+                                snippet: string;
+                                score?: number;
+                                /** @enum {string} */
+                                category?: "sec_filing" | "broker_rules" | "options_disclosure" | "market_education";
+                                bucketKey?: string;
+                                servedFileLink?: string;
+                                /** @enum {string} */
+                                indexingState?: "indexed" | "indexing" | "unknown";
+                            }[];
+                            totalMatches: number;
+                            /** @enum {string} */
+                            provider: "cloudflare_ai_search" | "vectorize";
+                            timestamp: string;
+                            /** @enum {string} */
+                            degraded?: "endpoint_not_configured" | "upstream_unreachable" | "upstream_http_error" | "upstream_invalid_response" | "invalid_query";
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25985,7 +26334,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        query?: string;
+                        category?: string;
+                        maxResults?: number;
                     };
                 };
             };
@@ -25997,6 +26348,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            query: string;
+                            count: number;
+                            results: {
+                                id: string;
+                                title: string;
+                                /** @enum {string} */
+                                type: "workflow" | "faq" | "decisioning" | "capability";
+                                category: string;
+                                summary: string;
+                                details: string;
+                                howToUse: string[];
+                                targetTab: string;
+                                apiEndpoint?: string;
+                                samplePrompt?: string;
+                                relevanceScore: number;
+                            }[];
+                            formattedAnswer: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26065,7 +26434,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        query?: string;
+                        limit?: number;
                     };
                 };
             };
@@ -26077,6 +26447,28 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            /** @enum {string} */
+                            path?: "namespace" | "mcp";
+                            degraded?: string;
+                            results: {
+                                title?: string;
+                                snippet?: string;
+                                source?: string;
+                                score?: number;
+                                /** @enum {string} */
+                                category?: "sec_filing" | "broker_rules" | "options_disclosure" | "market_education";
+                                bucketKey?: string;
+                                servedFileLink?: string;
+                                /** @enum {string} */
+                                indexingState?: "indexed" | "indexing" | "unknown";
+                            }[];
+                            /** @enum {string} */
+                            code?: "invalid_input" | "not_configured" | "all_paths_failed";
+                            errorToken?: string;
+                            error?: string;
+                            correlationId: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26149,6 +26541,63 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            /** @enum {string} */
+                            provider: "yahoo" | "alpaca";
+                            /** @enum {string} */
+                            mode: "yahoo" | "alpaca-fallback";
+                            selectionReason: string;
+                            flag: {
+                                [key: string]: boolean;
+                            };
+                            alpacaConfigured: boolean;
+                            /** @enum {string} */
+                            killswitch: "halted" | "clear";
+                            globalHalt: boolean;
+                            stopped: boolean;
+                            breakerState: {
+                                providerId: string;
+                                state: string;
+                            }[];
+                            quality: {
+                                runs: number;
+                                symbolsRequested: number;
+                                symbolsServed: number;
+                                barsFetched: number;
+                                fallbacks: number;
+                                partialRuns: number;
+                                stoppedRuns: number;
+                                coveragePct: number;
+                                byProvider: {
+                                    [key: string]: {
+                                        runs: number;
+                                        successes: number;
+                                        failures: number;
+                                        barsFetched: number;
+                                        coveragePct: number;
+                                    };
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            recentRuns: {
+                                id: string;
+                                jobId: string;
+                                /** @enum {string} */
+                                stage: "feed" | "gather";
+                                /** @enum {string} */
+                                provider: "yahoo" | "alpaca";
+                                /** @enum {string} */
+                                mode: "yahoo" | "alpaca-fallback";
+                                symbolsRequested: number;
+                                symbolsServed: number;
+                                barsFetched: number;
+                                fallbacks: number;
+                                partial: boolean;
+                                stopped: boolean;
+                                createdAt: string;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26209,7 +26658,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    limit?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26223,6 +26674,25 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            runs: {
+                                id: string;
+                                jobId: string;
+                                /** @enum {string} */
+                                stage: "feed" | "gather";
+                                /** @enum {string} */
+                                provider: "yahoo" | "alpaca";
+                                /** @enum {string} */
+                                mode: "yahoo" | "alpaca-fallback";
+                                symbolsRequested: number;
+                                symbolsServed: number;
+                                barsFetched: number;
+                                fallbacks: number;
+                                partial: boolean;
+                                stopped: boolean;
+                                createdAt: string;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26285,7 +26755,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -26297,6 +26769,53 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            run: {
+                                id: string;
+                                jobId: string;
+                                /** @enum {string} */
+                                stage: "feed" | "gather";
+                                /** @enum {string} */
+                                provider: "yahoo" | "alpaca";
+                                /** @enum {string} */
+                                mode: "yahoo" | "alpaca-fallback";
+                                minuteTimeframe: string;
+                                symbolsRequested: number;
+                                symbolsServed: number;
+                                barsFetched: number;
+                                dailyBars: number;
+                                minuteBars: number;
+                                fallbacks: number;
+                                errors: string[];
+                                partial: boolean;
+                                stopped: boolean;
+                                stopReason?: string;
+                                breakerState: {
+                                    providerId: string;
+                                    state: string;
+                                }[];
+                                /** @enum {string} */
+                                killswitchState: "halted" | "clear";
+                                createdAt: string;
+                                results: {
+                                    symbol: string;
+                                    served: boolean;
+                                    complete: boolean;
+                                    quote: boolean;
+                                    fundamentals: boolean;
+                                    /** @enum {string|null} */
+                                    fundamentalsProvider: "yahoo" | "alpaca" | null;
+                                    dailyBars: number;
+                                    minuteBars: number;
+                                    /** @enum {string|null} */
+                                    provider: "yahoo" | "alpaca" | null;
+                                    fallbackUsed: boolean;
+                                    error?: string;
+                                }[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26367,7 +26886,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        jobId?: string;
+                        stage?: string;
+                        symbols?: string[];
+                        minuteTimeframe?: string;
                     };
                 };
             };
@@ -26379,6 +26901,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            stopped: boolean;
+                            run: {
+                                id: string;
+                                jobId: string;
+                                /** @enum {string} */
+                                stage: "feed" | "gather";
+                                /** @enum {string} */
+                                provider: "yahoo" | "alpaca";
+                                /** @enum {string} */
+                                mode: "yahoo" | "alpaca-fallback";
+                                symbolsRequested: number;
+                                symbolsServed: number;
+                                barsFetched: number;
+                                fallbacks: number;
+                                partial: boolean;
+                                stopped: boolean;
+                                createdAt: string;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26447,7 +26989,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description halted or clear */
+                        state?: string;
+                        reason?: string;
                     };
                 };
             };
@@ -26459,6 +27003,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            /** @enum {string} */
+                            state: "halted" | "clear";
+                            setBy: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26531,6 +27080,42 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok: boolean;
+                            proposal: {
+                                id: string;
+                                /** @enum {string} */
+                                action: "consider-provider-flip";
+                                /** @enum {string} */
+                                fromProvider: "yahoo" | "alpaca";
+                                /** @enum {string} */
+                                toProvider: "yahoo" | "alpaca";
+                                reason: string;
+                                proposedAtMs: number;
+                                /** @enum {string} */
+                                status: "proposed";
+                            } | null;
+                            quality: {
+                                runs: number;
+                                symbolsRequested: number;
+                                symbolsServed: number;
+                                barsFetched: number;
+                                fallbacks: number;
+                                partialRuns: number;
+                                stoppedRuns: number;
+                                coveragePct: number;
+                                byProvider: {
+                                    [key: string]: {
+                                        runs: number;
+                                        successes: number;
+                                        failures: number;
+                                        barsFetched: number;
+                                        coveragePct: number;
+                                    };
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -31511,57 +32096,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/via/door": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraVia door catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            capability: "supravia";
-                            alias: "@supra/via";
-                            surfaces: ("api" | "mcp")[];
-                            dispatchGroups: string[];
-                            dispatchGroupCount: number;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/health": {
         parameters: {
             query?: never;
@@ -31589,6 +32123,59 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["V2HealthResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/via/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraVia door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            capability: "supravia";
+                            /** @enum {string} */
+                            alias: "@supra/via";
+                            surfaces: ("api" | "mcp")[];
+                            dispatchGroups: string[];
+                            dispatchGroupCount: number;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
             };
@@ -32539,6 +33126,13 @@ export interface components {
             };
             timestampIso: string;
         };
+        V2Error: {
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+            details?: unknown;
+        };
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;
@@ -32556,13 +33150,6 @@ export interface components {
             issuer: string;
             audience: string;
             expiresAtIso: string;
-        };
-        V2Error: {
-            /** @enum {boolean} */
-            ok: false;
-            code: string;
-            error: string;
-            details?: unknown;
         };
         V2TokenSignRequest: {
             subject: string;
