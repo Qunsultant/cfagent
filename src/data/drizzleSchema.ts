@@ -4646,6 +4646,29 @@ export const masSettings = sqliteTable("mas_settings", {
   updatedAt: text("updated_at").notNull(),
 });
 
+/**
+ * Issue #7481 (#6861) — the D1 home for the agentic-loop settings
+ * (`agentScheduleLoopSettings`). One row per owner login holding the
+ * stored four-field JSON (`enabled`, `maxTurns`, `maxDurationMs`,
+ * `maxModelTokens`) exactly as the DO `mas_settings` key
+ * `agent_schedule_loop_settings` held it. A dedicated per-login
+ * table — not `mas_settings`, which has no login column: the DO
+ * store was per-login-instance, so a shared key would collide
+ * across logins. D1 starts empty (NO-COPY): pre-cutover DO rows
+ * are not copied; owners re-enter their settings through the
+ * `/api/copilot-channels/config` door after cutover. There are no
+ * code defaults: absent, malformed, or unreadable settings fail
+ * closed, exactly as the DO home behaved.
+ */
+export const agentScheduleLoopSettings = sqliteTable(
+  "agent_schedule_loop_settings",
+  {
+    login: text("login").primaryKey(),
+    value: text("value").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+);
+
 export const masStrategyBankActive = sqliteTable("mas_strategy_bank_active", {
   id: text("id").primaryKey(),
   userLogin: text("user_login").notNull(),

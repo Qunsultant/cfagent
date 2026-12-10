@@ -61,6 +61,13 @@ function parseStoredSettings(raw: string | null): {
 registerAgentConfigEntry<AgentScheduleLoopSettings | null>({
   id: AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
   layers: ["stored"],
+  // Issue #7481 (#6861) — the stored layer lives in D1
+  // (`agent_schedule_loop_settings`, one row per login), not in the
+  // per-login OrchestratorAgent DO `mas_settings`. The DO key below
+  // is deprecated in place: it names the value's wire key, which
+  // the D1 adapter carries per login; no DO store is read or
+  // written for this entry anymore.
+  storedBackend: "d1",
   storedKeys: (identity) =>
     identity.className === "ScheduledAgent"
       ? [AGENT_SCHEDULE_LOOP_SETTINGS_KEY]

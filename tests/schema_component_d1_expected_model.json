@@ -11609,6 +11609,26 @@
         }
       ],
       "constraints": {}
+    },
+    "agent_schedule_loop_settings": {
+      "columns": [
+        {
+          "name": "login",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {

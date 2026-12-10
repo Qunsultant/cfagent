@@ -129,6 +129,14 @@ export interface AgentConfigDeps {
   /** The hosting instance's settings reader (absent ⇒ no stored layer). */
   readSettingRaw?: (key: string) => string | null;
   /**
+   * Issue #7481 — the async settings reader for D1-backed entries
+   * (absent ⇒ no async stored layer). The sync resolver cannot read
+   * D1; `resolveAgentConfigAsync` awaits this reader for the stored
+   * layer and otherwise mirrors the sync chain exactly, so there is
+   * still ONE resolver and ONE chain.
+   */
+  readSettingRawAsync?: (key: string) => Promise<string | null>;
+  /**
    * The hosting instance's live runtime reader (absent ⇒ no runtime
    * layer). Phase 5 (#6983): honored and unit-pinned, populated by no
    * production supplier yet — the same boundary as the scoped mode
@@ -212,6 +220,16 @@ export interface AgentConfigEntryDef<T = unknown> {
   pinValueSource?: "env" | "builtin";
   /** The canonical stored/wire form of a value. */
   formatValue: (value: T) => string;
+  /**
+   * Issue #7481 — which store holds this entry's stored layer:
+   * "do" (default) — the hosting instance's `mas_settings`, read
+   * through the sync reader; "d1" — a D1 table, read through the
+   * async reader. The entry's layers, keys, and parsers are
+   * unchanged by the move; only the store behind the stored layer
+   * changes. Callers that serve a "d1" entry without an async
+   * reader fail closed by name (the stored layer is absent there).
+   */
+  storedBackend?: "d1" | "do";
   /** Validate a write-door value; undefined refuses the write. */
   parseWriteValue: (raw: string) => T | undefined;
   /** The value domain, named in write-refusal messages. */
@@ -455,8 +473,163 @@ export function resolveAgentConfig(
       continue;
     }
     if (layer === "stored" && deps.readSettingRaw && def.storedKeys && def.parseStored) {
+      if (def.storedBackend === "d1") {
+        // Issue #7481 — a D1-backed entry cannot resolve through the
+        // sync function (D1 is async): the stored layer is absent
+        // here, named — never a silent read of the deprecated DO
+        // store. Use `resolveAgentConfigAsync`.
+        issues.push(
+          `${entryId}: D1-backed stored layer cannot resolve synchronously — use resolveAgentConfigAsync`,
+        );
+        continue;
+      }
       for (const key of def.storedKeys(identity)) {
         const out = def.parseStored(deps.readSettingRaw(key), identity);
+        issues.push(...out.issues);
+        if (out.parse.kind === "decision") {
+          return finish(out.parse.value, "stored", { scope: key });
+        }
+        // A malformed stored value never decides: the issue is
+        // recorded above and the chain falls through.
+      }
+      continue;
+    }
+    if (layer === "runtime" && deps.readRuntimeRaw && def.runtimeKeys && def.parseRuntime) {
+      for (const key of def.runtimeKeys(identity)) {
+        const out = def.parseRuntime(deps.readRuntimeRaw(key), identity);
+        issues.push(...out.issues);
+        if (out.parse.kind === "decision") {
+          return finish(out.parse.value, "runtime", { scope: key, raw: out.parse.raw });
+        }
+        // A malformed runtime value never decides: the issue is
+        // recorded above and the chain falls through.
+      }
+      continue;
+    }
+    if (layer === "env" && def.parseEnv && def.envVar) {
+      const envRaw = envRawValueSource(deps.env, def.envVar);
+      const envSource = envRaw.fromFile ? "file" : "env";
+      const out = def.parseEnv(envRaw.value, identity);
+      issues.push(...out.issues);
+      if (out.parse.kind === "decision") {
+        return finish(out.parse.value, envSource, { scope: out.parse.scope, raw: out.parse.raw });
+      }
+      if (out.parse.kind === "invalid" && def.envInvalid === "fail-closed") {
+        return finish(def.failClosedValue?.(identity), envSource, {
+          invalid: true,
+          raw: out.parse.raw,
+        });
+      }
+    }
+  }
+
+  return finish(def.codeDefault(identity), "builtin", {});
+}
+
+/**
+ * Issue #7481 — the async twin of `resolveAgentConfig`: the same
+ * chain (operator pin → the entry's layers in declared order →
+ * code default), the same named sources, the same issues. The only
+ * difference is the stored layer, which awaits `readSettingRawAsync`
+ * when present and falls back to the sync reader otherwise — D1 is
+ * async, so a D1-backed entry cannot resolve through the sync
+ * function. A stored-read failure never throws and never decides:
+ * the issue is recorded and the chain falls through to the code
+ * default, the same fail-closed posture as a malformed stored value.
+ */
+export async function resolveAgentConfigAsync(
+  entryId: string,
+  identity: AgentConfigIdentity = {},
+  deps: AgentConfigDeps = {},
+): Promise<AgentConfigResolution> {
+  const def = REGISTRY.get(entryId);
+  if (!def) {
+    throw new Error(
+      `${AGENT_CONFIG_UNKNOWN_ENTRY}: no agent config entry is registered as "${entryId}"`,
+    );
+  }
+  const issues: string[] = [];
+  const finish = (
+    value: unknown,
+    source: AgentConfigSource,
+    extra?: { scope?: string; pinned?: boolean; invalid?: boolean; raw?: string },
+  ): AgentConfigResolution => ({
+    entryId,
+    identity,
+    value,
+    source,
+    scope: extra?.scope,
+    pinned: extra?.pinned ?? false,
+    invalid: extra?.invalid,
+    raw: extra?.raw,
+    issues,
+    refusals: def.refusals ? def.refusals(identity, deps, value) : [],
+  });
+
+  // The operator floor: identical to the sync chain (pin state is
+  // env-derived and synchronous).
+  const pin = agentConfigPinFor(entryId, identity, deps.env);
+  if (pin) {
+    if (def.pinValueSource !== "builtin" && def.parseEnv && def.envVar) {
+      const out = def.parseEnv(envRawValue(deps.env, def.envVar), identity);
+      issues.push(...out.issues);
+      if (out.parse.kind === "decision") {
+        return finish(out.parse.value, "pin", { scope: pin.scope, pinned: true, raw: out.parse.raw });
+      }
+      if (out.parse.kind === "invalid" && def.envInvalid === "fail-closed") {
+        return finish(def.failClosedValue?.(identity), "pin", {
+          scope: pin.scope,
+          pinned: true,
+          invalid: true,
+          raw: out.parse.raw,
+        });
+      }
+    }
+    return finish(def.codeDefault(identity), "pin", { scope: pin.scope, pinned: true });
+  }
+
+  for (const layer of def.layers) {
+    if (layer === "carriers" && def.parseCarrier) {
+      for (const carrierKey of def.carrierKeys ?? []) {
+        const parse = def.parseCarrier(deps.carriers?.[carrierKey]);
+        if (parse.kind === "decision") {
+          return finish(parse.value, carrierKey, { scope: carrierKey, raw: parse.raw });
+        }
+        if (parse.kind === "invalid" && def.carrierInvalid === "fail-closed") {
+          return finish(def.failClosedValue?.(identity), carrierKey, {
+            scope: carrierKey,
+            invalid: true,
+            raw: parse.raw,
+          });
+        }
+      }
+      continue;
+    }
+    if (layer === "stored" && def.storedKeys && def.parseStored) {
+      if (def.storedBackend === "d1" && !deps.readSettingRawAsync) {
+        // A D1-backed entry with no async reader: the stored layer
+        // is absent, named — never a silent fall-through to the sync
+        // (DO) reader, and never a fall-through to a DO read.
+        issues.push(
+          `${entryId}: D1-backed stored layer has no reader on this host (AGENT_DB is not bound)`,
+        );
+        continue;
+      }
+      for (const key of def.storedKeys(identity)) {
+        let raw: string | null;
+        try {
+          raw = deps.readSettingRawAsync
+            ? await deps.readSettingRawAsync(key)
+            : (deps.readSettingRaw?.(key) ?? null);
+        } catch (error) {
+          issues.push(
+            `${entryId}: stored read failed for "${key}" (${
+              error instanceof Error ? error.message : String(error)
+            })`,
+          );
+          continue;
+        }
+        const out = def.parseStored(raw, identity);
         issues.push(...out.issues);
         if (out.parse.kind === "decision") {
           return finish(out.parse.value, "stored", { scope: key });
@@ -587,6 +760,14 @@ export interface AgentConfigWriteDeps {
   readSettingRaw: (key: string) => string | null;
   /** The hosting instance's settings writer; absent ⇒ writes fail closed by name. */
   writeSetting?: (key: string, value: string) => void;
+  /**
+   * Issue #7481 — the async reader/writer for D1-backed entries.
+   * When the entry's `storedBackend` is "d1", the async write door
+   * awaits these; a "d1" entry with no async writer fails closed
+   * by name, never silently landing in a DO store.
+   */
+  readSettingRawAsync?: (key: string) => Promise<string | null>;
+  writeSettingAsync?: (key: string, value: string) => Promise<void>;
   /** The host's audit (the settings-change machinery); flips and refusals are recorded through it. */
   audit?: (type: string, payload: Record<string, unknown>) => void;
   /** The deployment env (the pin layer is evaluated against it). */
@@ -666,6 +847,15 @@ export function writeAgentConfigValue(
       `Agent config entry "${entryId}" has no stored layer — its configuration lives at the operator layer and cannot be flipped through the tenant write door. Nothing was written.`,
     );
   }
+  if (def.storedBackend === "d1") {
+    // Issue #7481 — a D1-backed entry cannot write through the sync
+    // door (D1 is async): refuse by name, never a silent landing
+    // in the deprecated DO store. Use `writeAgentConfigValueAsync`.
+    return refuse(
+      AGENT_CONFIG_WRITE_UNAVAILABLE,
+      `Agent config entry "${entryId}" lives in D1 and cannot be written synchronously — use the async write door. Nothing was written.`,
+    );
+  }
   if (!deps.writeSetting) {
     return refuse(
       AGENT_CONFIG_WRITE_UNAVAILABLE,
@@ -690,6 +880,105 @@ export function writeAgentConfigValue(
   });
   const resolution = resolveAgentConfig(entryId, identity, {
     readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+  });
+  return { ok: true, entryId, identity, key, oldValue, newValue, resolution };
+}
+
+/**
+ * Issue #7481 — the async twin of `writeAgentConfigValue`: the same
+ * refusals BY NAME, the same audit events, the same post-write
+ * read-back. A "d1" entry writes through `writeSettingAsync` and
+ * reads back through `resolveAgentConfigAsync`; a "do" entry uses
+ * the sync writer when no async writer is supplied. A "d1" entry
+ * with no async writer refuses `AGENT_CONFIG_WRITE_UNAVAILABLE`
+ * rather than landing the flip in a DO store.
+ */
+export async function writeAgentConfigValueAsync(
+  deps: AgentConfigWriteDeps,
+  entryId: string,
+  identity: AgentConfigIdentity,
+  rawValue: string,
+): Promise<AgentConfigWriteResult> {
+  const refuse = (error: string, message: string): AgentConfigWriteResult => {
+    deps.audit?.(AGENT_CONFIG_WRITE_REFUSED_EVENT, {
+      entryId,
+      identity,
+      error,
+      actor: deps.actor,
+      layer: "stored",
+    });
+    return { ok: false, error, message };
+  };
+
+  const def = REGISTRY.get(entryId);
+  if (!def) {
+    return refuse(
+      AGENT_CONFIG_UNKNOWN_ENTRY,
+      `Unknown agent config entry "${entryId}" — nothing was written.`,
+    );
+  }
+  const value = def.parseWriteValue(rawValue);
+  if (value === undefined) {
+    return refuse(
+      AGENT_CONFIG_INVALID_VALUE,
+      `Invalid value "${rawValue}" for agent config entry "${entryId}" (expected ${def.valueDomain}) — nothing was written.`,
+    );
+  }
+  const pin = agentConfigPinFor(entryId, identity, deps.env);
+  if (pin) {
+    return refuse(
+      AGENT_CONFIG_PINNED,
+      `Agent config entry "${entryId}" is pinned by the operator layer (pin "${pin.scope}:${entryId}") — lower layers cannot flip it, and nothing was written.`,
+    );
+  }
+  const key = def.writeStoredKey?.(identity) ?? null;
+  if (key === null) {
+    return refuse(
+      AGENT_CONFIG_WRITE_UNSUPPORTED,
+      `Agent config entry "${entryId}" has no stored layer — its configuration lives at the operator layer and cannot be flipped through the tenant write door. Nothing was written.`,
+    );
+  }
+  const isD1 = def.storedBackend === "d1";
+  if (isD1 && !deps.writeSettingAsync) {
+    return refuse(
+      AGENT_CONFIG_WRITE_UNAVAILABLE,
+      `This host offers no D1 settings writer, so the "${entryId}" flip cannot be stored — failing closed rather than reporting a success that stored nothing.`,
+    );
+  }
+  if (!isD1 && !deps.writeSetting && !deps.writeSettingAsync) {
+    return refuse(
+      AGENT_CONFIG_WRITE_UNAVAILABLE,
+      `This host offers no settings writer, so the "${entryId}" flip cannot be stored — failing closed rather than reporting a success that stored nothing.`,
+    );
+  }
+
+  const oldValue = deps.readSettingRawAsync
+    ? await deps.readSettingRawAsync(key)
+    : deps.readSettingRaw(key);
+  const newValue = def.mergeStoredWrite
+    ? def.mergeStoredWrite(oldValue, value, identity)
+    : def.formatValue(value);
+  if (isD1) {
+    await deps.writeSettingAsync!(key, newValue);
+  } else if (deps.writeSettingAsync) {
+    await deps.writeSettingAsync(key, newValue);
+  } else {
+    deps.writeSetting!(key, newValue);
+  }
+  deps.audit?.(AGENT_CONFIG_WRITE_EVENT, {
+    entryId,
+    identity,
+    key,
+    oldValue,
+    newValue,
+    value: def.formatValue(value),
+    layer: "stored",
+    actor: deps.actor,
+  });
+  const resolution = await resolveAgentConfigAsync(entryId, identity, {
+    readSettingRaw: deps.readSettingRaw,
+    readSettingRawAsync: deps.readSettingRawAsync,
     env: deps.env,
   });
   return { ok: true, entryId, identity, key, oldValue, newValue, resolution };
