@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { listJobDefinitionSpecs } from "../src/config/jobDefinitionCatalog";
-import { FEED_PIPELINE_CATALOG } from "../src/supra/supratap/feed/catalog/feedPipelineJobs";
+import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
   STALE_LEDGER_SWEEP_RECORD_ID,
