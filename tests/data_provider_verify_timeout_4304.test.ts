@@ -61,7 +61,7 @@ import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 
 afterEach(() => {
   vi.useRealTimers();

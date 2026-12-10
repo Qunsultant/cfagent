@@ -119,7 +119,7 @@ import {
 import {
   recordScreenerRunMainJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 
 const identity = { userLogin: "default_trader", environment: "TEST" } as const;
 

@@ -39,7 +39,7 @@ import {
   resolveJobProvenance,
   asyncJobTriggerToRunTrigger,
   asyncJobTriggerFromStored,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import type { AsyncJobSubmission, AsyncJobTrigger } from "../src/types";
 import { documentRunType } from "../src/client/docsAndReports";
 

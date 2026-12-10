@@ -41,7 +41,7 @@ import {
   ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#2567). */
 function makeSql(db: DatabaseSync) {
