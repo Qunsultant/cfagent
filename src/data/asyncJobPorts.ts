@@ -10,7 +10,7 @@
  * claim transition relies on the instance's serialization over
  * its own storage (properties (b)(e)(f)). This module carries
  * the record types and the port interfaces ONLY (ADR 0002
- * R1/R2). Adapters: doSqliteAsyncJobAdapter.ts (production),
+ * R1/R2). Adapters: d1AsyncJobAdapter.ts (production, D1 only since #7505),
  * inMemoryAsyncJobAdapter.ts (test double). The legacy modules
  * (src/supra/supraflo/asyncJobs.ts, src/services/
  * asyncJobGate.ts, src/services/shardJobs.ts' chain reader,
@@ -45,10 +45,17 @@
  * gate index + the probed graph migration, ensure-style
  * additive so existing instances upgrade in place.
  */
-import type { SqlStorage } from "../orm";
 import type { AsyncJobStatus } from "../types";
 
-export type AsyncJobSqlExecutor = SqlStorage;
+/** D1 handle shape (prepare/bind) — the ledger home since #7505. */
+export interface AsyncJobD1Database {
+  prepare(sql: string): {
+    bind(...params: unknown[]): {
+      run(): Promise<{ meta?: { changes?: number } }>;
+      all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+    };
+  };
+}
 
 /** The full stored row, exactly as the table holds it. */
 export interface AsyncJobAttempt {
@@ -209,34 +216,33 @@ export interface InsertTerminalJobInput {
  * The lifecycle core: submit-side inserts, the guarded claim,
  * the terminal transitions, and the submit-time retention
  * prunes. Owns the status machine and the closed-domain
- * invariant. All methods are synchronous, mirroring the legacy
- * modules' seam (the DO's per-instance serialization is the
+ * invariant. All methods are async over D1 since #7505 (the guarded UPDATE is the
  * concurrency mechanism).
  */
 export interface AsyncJobQueuePort {
   /** The family's ONE DDL home: base table, session index,
    *  gate index, and the probed graph-column migration.
    *  Ensure-style additive; idempotent. */
-  ensureSchema(): void;
+  ensureSchema(): Promise<void>;
   /** The already-running gate's seek index alone (the gate
    *  module's standalone ensure, as before). Idempotent. */
-  ensureGateIndexes(): void;
+  ensureGateIndexes(): Promise<void>;
   /** Retention at submit: terminal rows older than the cutoff. */
-  pruneTerminalBefore(sessionId: string, cutoffIso: string): void;
+  pruneTerminalBefore(sessionId: string, cutoffIso: string): Promise<void>;
   /** Retention at submit: keep only the newest `keep` terminal
    *  rows for the session. */
-  pruneTerminalToCap(sessionId: string, keep: number): void;
+  pruneTerminalToCap(sessionId: string, keep: number): Promise<void>;
   /** Insert a job at 'queued' (conflict policy: insert-or-throw
    *  on the job_id primary key, ADR D-E.1). */
-  insertQueued(input: InsertQueuedJobInput): void;
+  insertQueued(input: InsertQueuedJobInput): Promise<void>;
   /** The arm-failure transition: queued -> failed, guarded on
    *  still-queued. Returns rows written. Issue #3811: stamps the
    *  failure code when one is supplied (the generic job code for
    *  an arming failure). */
-  failQueued(jobId: string, error: string, nowIso: string, errorCode?: string | null): number;
+  failQueued(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number>;
   /** Insert a row directly at a terminal status (the screener-
    *  run bridge: the run already finished elsewhere). */
-  insertTerminal(input: InsertTerminalJobInput): void;
+  insertTerminal(input: InsertTerminalJobInput): Promise<void>;
   /**
    * THE CLAIM (audit R-7): the guarded UPDATE queued -> running.
    * Returns true iff exactly one row was written — the caller
@@ -247,40 +253,40 @@ export interface AsyncJobQueuePort {
    * the column untouched (legacy callers, deployments that
    * report no version).
    */
-  claim(jobId: string, sessionId: string, nowIso: string, hostVersion?: string | null): boolean;
+  claim(jobId: string, sessionId: string, nowIso: string, hostVersion?: string | null): Promise<boolean>;
   /** The completion transition: running -> completed, guarded
    *  on still-running. Returns rows written. Issue #3811: stamps
    *  last_activity_at at the completion instant. */
-  complete(jobId: string, resultJson: string, responseStatus: number | null, nowIso: string): number;
+  complete(jobId: string, resultJson: string, responseStatus: number | null, nowIso: string): Promise<number>;
   /** The failure transition: running -> failed, guarded on
    *  still-running. Returns rows written. Issue #3811: stamps
    *  last_activity_at and the failure code when one is supplied. */
-  failRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): number;
+  failRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number>;
   /** The stale-running reap (invoked from the read path):
    *  running -> failed with the unknown-outcome error, guarded
    *  on still-running. Returns rows written. Issue #3811: stamps
    *  last_activity_at and the failure code when one is supplied. */
-  reapStaleRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): number;
+  reapStaleRunning(jobId: string, error: string, nowIso: string, errorCode?: string | null): Promise<number>;
   /** Issue #2567: the stuck-alert claim — stamps stuck_alerted_at,
    *  guarded on still-running AND not-yet-claimed, so exactly one
    *  caller ever wins the alert for a row. NOT a lifecycle
    *  transition (status and updated_at are untouched). Returns
    *  rows written: 1 = this caller claimed the alert. */
-  markStuckAlerted(jobId: string, nowIso: string): number;
+  markStuckAlerted(jobId: string, nowIso: string): Promise<number>;
   /**
    * Issue #4417: append one failed attempt to the row's durable attempt
    * history (`attempts_json`). Best-effort by contract: a missing row is a
    * no-op, and the caller never fails a shard because history could not be
    * written.
    */
-  appendAttempt(jobId: string, attempt: AsyncJobAttempt): void;
+  appendAttempt(jobId: string, attempt: AsyncJobAttempt): Promise<void>;
   /** Issue #3811: the execution heartbeat — stamps
    *  last_activity_at, guarded on still-running. NOT a lifecycle
    *  transition (status and updated_at are untouched): the
    *  heartbeat is observation, so a running row's last activity
    *  ages while its status stays 'running'. Returns rows written:
    *  1 = the row was running and the stamp landed. */
-  heartbeat(jobId: string, nowIso: string): number;
+  heartbeat(jobId: string, nowIso: string): Promise<number>;
 }
 
 /**
@@ -293,17 +299,17 @@ export interface AsyncJobQueuePort {
  */
 export interface AsyncJobReadPort {
   /** The full row for (job, session), or undefined. */
-  getRow(jobId: string, sessionId: string): AsyncJobStoredRow | undefined;
+  getRow(jobId: string, sessionId: string): Promise<AsyncJobStoredRow | undefined>;
   /** Newest-first session rows (the list projection). */
-  listRows(sessionId: string, limit: number): AsyncJobListRow[];
+  listRows(sessionId: string, limit: number): Promise<AsyncJobListRow[]>;
   /** Queued rows for recovery re-arming, oldest first. */
-  listQueued(sessionId: string): Array<{ job_id: string; not_before: string | null }>;
+  listQueued(sessionId: string): Promise<Array<{ job_id: string; not_before: string | null }>>;
   /** The executor's not-before pre-read. */
-  getExecutionState(jobId: string, sessionId: string): { status: string; not_before: string | null } | undefined;
+  getExecutionState(jobId: string, sessionId: string): Promise<{ status: string; not_before: string | null } | undefined>;
   /** The claimed row's execution projection. */
-  getClaimed(jobId: string, sessionId: string): { capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null } | undefined;
+  getClaimed(jobId: string, sessionId: string): Promise<{ capability: string; payload_json: string; stage: string | null; chain_id: string | null; tenant_id: string | null } | undefined>;
   /** Retry's source row (identity + graph fields). */
-  getRetrySource(jobId: string, sessionId: string): {
+  getRetrySource(jobId: string, sessionId: string): Promise<{
     job_id: string;
     capability: string;
     display_name: string;
@@ -314,17 +320,17 @@ export interface AsyncJobReadPort {
     channel: string | null;
     stage: string | null;
     chain_id: string | null;
-  } | undefined;
+  } | undefined>;
   /** Every row of the session, for retry's duplicate scan. */
   /** Issue #4416: capability rides along so a chain-scoped retry can select its shards. */
-  listSessionPayloads(sessionId: string): Array<{
+  listSessionPayloads(sessionId: string): Promise<Array<{
     job_id: string;
     status: string;
     payload_json: string;
     capability: string;
-  }>;
+  }>>;
   /** A chain's rows in creation order (planner + overlay). */
-  chainRows(chainId: string, sessionId: string): AsyncJobChainRow[];
+  chainRows(chainId: string, sessionId: string): Promise<AsyncJobChainRow[]>;
   /** The workflow-runs surface's full rows, newest first. */
   /**
    * Issue #4423 — the failed-attempt count each of a chain's rows persisted
@@ -332,16 +338,16 @@ export interface AsyncJobReadPort {
    * answers an empty map (nothing recorded), never a throw: the chain read
    * must not fail because an old table has no history to read.
    */
-  chainAttemptCounts(chainId: string, sessionId: string): Map<string, number>;
-  workflowRunRows(sessionId: string, limit: number): AsyncJobWorkflowRow[];
+  chainAttemptCounts(chainId: string, sessionId: string): Promise<Map<string, number>>;
+  workflowRunRows(sessionId: string, limit: number): Promise<AsyncJobWorkflowRow[]>;
   /** Issue #3784: the stale sweep's scan — the session's `running`
    *  rows, oldest first, capped at `limit`. The (session_id,
    *  created_at DESC) index seeks the session; the status filter
    *  is applied over that bounded set. */
-  listRunning(sessionId: string, limit: number): AsyncJobRunningRow[];
+  listRunning(sessionId: string, limit: number): Promise<AsyncJobRunningRow[]>;
   /** The already-running gate's scan: payloads of queued and
    *  running jobs (the closed-domain positive IN list). */
-  activeJobPayloads(): Array<{ payload_json: string }>;
+  activeJobPayloads(): Promise<Array<{ payload_json: string }>>;
 }
 
 /**
@@ -359,12 +365,12 @@ export interface AsyncJobReadPort {
  */
 export interface AsyncJobMaintenancePort {
   /** Per-status counts for the caller's session (preview). */
-  countByStatus(sessionId: string): Array<{ status: string; n: number }>;
+  countByStatus(sessionId: string): Promise<Array<{ status: string; n: number }>>;
   /** Delete the session's rows in the given statuses. The
    *  caller never includes 'running' (the route filters it). */
-  deleteByStatuses(sessionId: string, statuses: string[]): void;
+  deleteByStatuses(sessionId: string, statuses: string[]): Promise<void>;
   /** Delete every non-running row of the session. */
-  deleteAllNonRunning(sessionId: string): void;
+  deleteAllNonRunning(sessionId: string): Promise<void>;
 }
 
 /** The gate's scan statement, kept as data so its query plan

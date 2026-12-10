@@ -83,8 +83,8 @@ export interface ChatTurnHelpersDeps {
   turnTraceparent?: () => string | undefined;
   audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
   submitAsyncJob: (job: AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
-  getAsyncJob: (jobId: string) => AsyncJobRecord | undefined;
-  listAsyncJobs: (limit?: number) => AsyncJobRecord[];
+  getAsyncJob: (jobId: string) => Promise<AsyncJobRecord | undefined>;
+  listAsyncJobs: (limit?: number) => Promise<AsyncJobRecord[]>;
   getMessages: () => Promise<any[]>;
 }
 
@@ -154,7 +154,7 @@ export function createTurnTools(
     permissionDecisionSink: createObservabilitySink(deps.env),
     submitJob: (job: AsyncJobSubmission) => deps.submitAsyncJob(job),
     getJob: (jobId: string) => deps.getAsyncJob(jobId),
-    listJobs: () => deps.listAsyncJobs().map(({ result: _result, ...job }) => job),
+    listJobs: async () => (await deps.listAsyncJobs()).map(({ result: _result, ...job }) => job),
     audit: (type: string, agent: any, payload: Record<string, unknown>) =>
       deps.audit(type, agent, payload),
   };
