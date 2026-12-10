@@ -71,7 +71,6 @@ import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import {
   DoSqliteJobPipelineStores,
   JOB_PIPELINE_ARTIFACTS_DDL,
-  JOB_PIPELINE_ARTIFACTS_INDEX_DDL,
   JOB_PIPELINE_INSTANCES_DDL,
   JOB_PIPELINE_SCHEMA_MIGRATION,
 } from "../src/data/doSqliteJobPipelineAdapter";
@@ -609,6 +608,10 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
       "mas_ladder_states",
       "mas_learnings",
       "mas_stage_claims",
+      // Issue #6117 (S3 key atomization) — job_pipeline_instances'
+      // CREATE lives in the D1 entry now (composite PK); the
+      // frozen v1 copy below is history, skipped in the loop.
+      "job_pipeline_instances",
     ]) {
       instance.exec(remainderTableSql(table));
     }
@@ -621,6 +624,12 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
     // table; the seed form is DML and has no schema effect.
     for (const entry of REMAINDER_CATALOGUE_ENTRIES) {
       if (entry.kind === "seed") continue;
+      // Issue #6117 (S3 key atomization) — the frozen v1 CREATE
+      // still declares the old inline `job_id TEXT PRIMARY KEY`;
+      // the table's live CREATE is the D1 entry, pre-created
+      // above. The recreate plan builds D1-only, so a v1 CREATE
+      // is history here, never the executed shape.
+      if (entry.code === "schema.do.job_pipeline_instances.create_table_v1") continue;
       if (entry.code === "schema.do.mas_reports.alter_table_add_column") {
         for (const [column, type] of reportPairs) {
           instance.exec(
@@ -820,8 +829,11 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
     );
     expect(JOB_PIPELINE_INSTANCES_DDL).toContain("job_pipeline_instances");
     // The managed migration rides the catalogue: its `up` is the two
-    // frozen entries plus the live artifacts consts.
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(4);
+    // frozen entries plus the live artifacts const. Issue #6117
+    // (S3 key atomization) drops the artifacts run index the old
+    // fourth entry carried — the composite PK serves that lookup —
+    // so `up` is 3 statements, not 4.
+    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up).toHaveLength(3);
     expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[0]).toBe(
       remainderFrozenTableSql("job_pipeline_definitions"),
     );
@@ -829,9 +841,6 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
       remainderFrozenTableSql("job_pipeline_instances"),
     );
     expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[2]).toBe(JOB_PIPELINE_ARTIFACTS_DDL);
-    expect(JOB_PIPELINE_SCHEMA_MIGRATION.up[3]).toBe(
-      JOB_PIPELINE_ARTIFACTS_INDEX_DDL,
-    );
     // The seed form resolves exactly as the call site assembles it.
     expect(
       remainderStatementSql("seed.route.orchestrator_migration.insert_or_replace", {

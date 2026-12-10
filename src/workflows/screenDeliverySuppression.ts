@@ -11,7 +11,8 @@
  * consults it before sending, after the existing pipeline-policy
  * gates, and the existing delivery port still performs the send.
  *
- * Key shape: `<runId>::<destination>`. The runId is the run's
+ * Key shape (#6117): the (runId, destination) pair — the
+ * composite key of mas_delivery_claims. The runId is the run's
  * stable delivery id (ScreenerRunOutcome.deliveryId) when one
  * exists, else the deliver job's own id. The destination is the
  * channel ("slack" | "email" | "webhook"), except email, where
@@ -38,11 +39,19 @@
  * durable guard against re-executing a completed deliver job.
  */
 
+/**
+ * Issue #6117 (S3 key atomization) — a claim is identified by
+ * the pair (runId, destination); the encoded
+ * `<runId>::<destination>` key (deliverySuppressionKey) is
+ * retired as a storage key. The stores below take the pair,
+ * and the in-memory default keys by the pair (a nested map),
+ * never by a joined string.
+ */
 export interface DeliverySuppressionStore {
-  has(key: string): boolean;
-  add(key: string): void;
+  has(runId: string, destination: string): boolean;
+  add(runId: string, destination: string): void;
   /** Optional: remove a claim (send-failure release). Absent = release is a no-op. */
-  delete?(key: string): void;
+  delete?(runId: string, destination: string): void;
 }
 
 export interface DeliverySuppressor {
@@ -66,9 +75,43 @@ export interface DeliverySuppressor {
   release(runId: string, destination: string): void;
 }
 
-/** The canonical duplicate-delivery key. Destinations are trimmed; email recipients are lowercased by the caller (see header). */
-export function deliverySuppressionKey(runId: string, destination: string): string {
-  return `${runId.trim()}::${destination.trim()}`;
+export function createDeliverySuppressor(
+  store?: DeliverySuppressionStore,
+): DeliverySuppressor {
+  // In-memory default: keyed by the (runId, destination) pair
+  // (a nested map), never by a joined key string.
+  const seen = new Map<string, Set<string>>();
+  const backing: DeliverySuppressionStore = store ?? {
+    has: (runId, destination) => seen.get(runId)?.has(destination) ?? false,
+    add: (runId, destination) => {
+      let dests = seen.get(runId);
+      if (!dests) {
+        dests = new Set();
+        seen.set(runId, dests);
+      }
+      dests.add(destination);
+    },
+    delete: (runId, destination) => {
+      seen.get(runId)?.delete(destination);
+    },
+  };
+  return {
+    tryClaim(runId, destination) {
+      // The retired key function trimmed both parts; the
+      // suppressor keeps that normalization (#6117, #2867).
+      const run = runId.trim();
+      const dest = destination.trim();
+      if (backing.has(run, dest)) return false;
+      backing.add(run, dest);
+      return true;
+    },
+    wasClaimed(runId, destination) {
+      return backing.has(runId.trim(), destination.trim());
+    },
+    release(runId, destination) {
+      backing.delete?.(runId.trim(), destination.trim());
+    },
+  };
 }
 
 /**
@@ -115,35 +158,6 @@ export function deliveryDestinationFor(
   return channel;
 }
 
-export function createDeliverySuppressor(
-  store?: DeliverySuppressionStore,
-): DeliverySuppressor {
-  const seen = new Set<string>();
-  const backing: DeliverySuppressionStore = store ?? {
-    has: (key) => seen.has(key),
-    add: (key) => {
-      seen.add(key);
-    },
-    delete: (key) => {
-      seen.delete(key);
-    },
-  };
-  return {
-    tryClaim(runId, destination) {
-      const key = deliverySuppressionKey(runId, destination);
-      if (backing.has(key)) return false;
-      backing.add(key);
-      return true;
-    },
-    wasClaimed(runId, destination) {
-      return backing.has(deliverySuppressionKey(runId, destination));
-    },
-    release(runId, destination) {
-      backing.delete?.(deliverySuppressionKey(runId, destination));
-    },
-  };
-}
-
 /**
  * Issue #4438 — the async seam: the same claim discipline
  * over an async backing store, for residencies whose durable
@@ -156,10 +170,10 @@ export function createDeliverySuppressor(
  * async seam's production backing.
  */
 export interface AsyncDeliverySuppressionStore {
-  has(key: string): Promise<boolean>;
-  add(key: string): Promise<void>;
+  has(runId: string, destination: string): Promise<boolean>;
+  add(runId: string, destination: string): Promise<void>;
   /** Optional: remove a claim (send-failure release). Absent = release is a no-op. */
-  delete?(key: string): Promise<void>;
+  delete?(runId: string, destination: string): Promise<void>;
 }
 
 export interface AsyncDeliverySuppressor {
@@ -182,28 +196,37 @@ export interface AsyncDeliverySuppressor {
 export function createAsyncDeliverySuppressor(
   store?: AsyncDeliverySuppressionStore,
 ): AsyncDeliverySuppressor {
-  const seen = new Set<string>();
+  // In-memory default: keyed by the (runId, destination) pair
+  // (a nested map), never by a joined key string.
+  const seen = new Map<string, Set<string>>();
   const backing: AsyncDeliverySuppressionStore = store ?? {
-    has: async (key) => seen.has(key),
-    add: async (key) => {
-      seen.add(key);
+    has: async (runId, destination) => seen.get(runId)?.has(destination) ?? false,
+    add: async (runId, destination) => {
+      let dests = seen.get(runId);
+      if (!dests) {
+        dests = new Set();
+        seen.set(runId, dests);
+      }
+      dests.add(destination);
     },
-    delete: async (key) => {
-      seen.delete(key);
+    delete: async (runId, destination) => {
+      seen.get(runId)?.delete(destination);
     },
   };
   return {
     async tryClaim(runId, destination) {
-      const key = deliverySuppressionKey(runId, destination);
-      if (await backing.has(key)) return false;
-      await backing.add(key);
+      // Same normalization as the sync seam (#6117, #2867).
+      const run = runId.trim();
+      const dest = destination.trim();
+      if (await backing.has(run, dest)) return false;
+      await backing.add(run, dest);
       return true;
     },
     async wasClaimed(runId, destination) {
-      return backing.has(deliverySuppressionKey(runId, destination));
+      return backing.has(runId.trim(), destination.trim());
     },
     async release(runId, destination) {
-      await backing.delete?.(deliverySuppressionKey(runId, destination));
+      await backing.delete?.(runId.trim(), destination.trim());
     },
   };
 }

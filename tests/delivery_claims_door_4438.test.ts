@@ -8,7 +8,7 @@
  * so a delivery suppressed once stays suppressed across a
  * restart/retry of the run. The claim is visible in the run
  * record: the deliver run result and the step output carry
- * the suppressed claim keys, and the step descriptor names
+ * the suppressed claim pairs, and the step descriptor names
  * the suppression.
  *
  * The contract under test:
@@ -17,13 +17,13 @@
  *  - the door handler (orchestrator side) claims into the
  *    sync suppressor over mas_delivery_claims; the
  *    door-backed suppressor (caller side) resolves the door
- *    lazily and delegates with the canonical keys;
+ *    lazily and delegates with the canonical pairs;
  *  - a restart (a fresh suppressor instance over the same
  *    door) does not re-send: the second claim is held;
  *  - runDeliverJob awaits the async seam: a pre-claimed pair
  *    suppresses without calling the sender, a failed send
  *    releases through the door, and the result names the
- *    suppressed claim keys;
+ *    suppressed claim pairs;
  *  - the deliver step forwards the async suppressor, and its
  *    output + descriptor carry the suppression visibly;
  *  - the workflow residency wires the door-backed suppressor
@@ -41,7 +41,6 @@ import {
   createAsyncDeliverySuppressor,
   createDeliverySuppressor,
   deliveryDestinationFor,
-  deliverySuppressionKey,
   type AsyncDeliverySuppressionStore,
 } from "../src/workflows/screenDeliverySuppression";
 import {
@@ -69,17 +68,25 @@ const iso = (ms: number) => new Date(ms).toISOString();
 /** An async in-memory claims store: the async seam's recording double. */
 class RecordingAsyncStore implements AsyncDeliverySuppressionStore {
   readonly claimed = new Map<string, true>();
-  async has(key: string): Promise<boolean> {
-    return this.claimed.has(key);
+  private pairKey(runId: string, destination: string): string {
+    return JSON.stringify([runId, destination]);
   }
-  async add(key: string): Promise<void> {
-    this.claimed.set(key, true);
+  async has(runId: string, destination: string): Promise<boolean> {
+    return this.claimed.has(this.pairKey(runId, destination));
   }
-  async delete(key: string): Promise<void> {
-    this.claimed.delete(key);
+  async add(runId: string, destination: string): Promise<void> {
+    this.claimed.set(this.pairKey(runId, destination), true);
+  }
+  async delete(runId: string, destination: string): Promise<void> {
+    this.claimed.delete(this.pairKey(runId, destination));
   }
   keys(): string[] {
-    return [...this.claimed.keys()].sort();
+    return [...this.claimed.keys()]
+      .map((k) => {
+        const [runId, destination] = JSON.parse(k) as [string, string];
+        return `${runId} -> ${destination}`;
+      })
+      .sort();
   }
 }
 
@@ -87,20 +94,23 @@ class RecordingAsyncStore implements AsyncDeliverySuppressionStore {
 class FakeClaimsDoor implements DeliveryClaimsDoor {
   readonly claimed = new Set<string>();
   readonly calls: Array<{ op: string; runId: string; destination: string }> = [];
+  private pairKey(runId: string, destination: string): string {
+    return JSON.stringify([runId, destination]);
+  }
   async tryClaimDelivery(input: { runId: string; destination: string }) {
-    const key = deliverySuppressionKey(input.runId, input.destination);
+    const key = this.pairKey(input.runId, input.destination);
     this.calls.push({ op: "tryClaim", ...input });
-    if (this.claimed.has(key)) return { claimed: false, key };
+    if (this.claimed.has(key)) return { claimed: false, ...input };
     this.claimed.add(key);
-    return { claimed: true, key };
+    return { claimed: true, ...input };
   }
   async wasClaimedDelivery(input: { runId: string; destination: string }) {
-    const key = deliverySuppressionKey(input.runId, input.destination);
+    const key = this.pairKey(input.runId, input.destination);
     this.calls.push({ op: "wasClaimed", ...input });
-    return { claimed: this.claimed.has(key), key };
+    return { claimed: this.claimed.has(key), ...input };
   }
   async releaseDeliveryClaim(input: { runId: string; destination: string }) {
-    const key = deliverySuppressionKey(input.runId, input.destination);
+    const key = this.pairKey(input.runId, input.destination);
     this.calls.push({ op: "release", ...input });
     this.claimed.delete(key);
   }
@@ -237,7 +247,7 @@ describe("async suppressor seam (#4438)", () => {
     expect(await suppressor.wasClaimed("run-1", "email")).toBe(false);
     await suppressor.release("run-1", "slack");
     expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
-    expect(store.keys()).toEqual(["run-1::slack"]);
+    expect(store.keys()).toEqual(["run-1 -> slack"]);
   });
 
   it("keys canonically: destinations are trimmed, like the sync seam", async () => {
@@ -245,25 +255,25 @@ describe("async suppressor seam (#4438)", () => {
     const suppressor = createAsyncDeliverySuppressor(store);
     expect(await suppressor.tryClaim("  run-1 ", "  slack ")).toBe(true);
     expect(await suppressor.wasClaimed("run-1", "slack")).toBe(true);
-    expect(store.keys()).toEqual(["run-1::slack"]);
+    expect(store.keys()).toEqual(["run-1 -> slack"]);
   });
 });
 
 describe("claims door handler, orchestrator side (#4438)", () => {
-  it("claims into the sync suppressor and names the canonical key", async () => {
+  it("claims into the sync suppressor and names the claimed pair", async () => {
     const sync = createDeliverySuppressor();
     const door = createDeliveryClaimsDoor(sync);
     const first = await door.tryClaimDelivery({ runId: "run-1", destination: "slack" });
-    expect(first).toEqual({ claimed: true, key: "run-1::slack" });
+    expect(first).toEqual({ claimed: true, runId: "run-1", destination: "slack" });
     const second = await door.tryClaimDelivery({ runId: "run-1", destination: "slack" });
-    expect(second).toEqual({ claimed: false, key: "run-1::slack" });
+    expect(second).toEqual({ claimed: false, runId: "run-1", destination: "slack" });
     expect(
       await door.wasClaimedDelivery({ runId: "run-1", destination: "slack" }),
-    ).toEqual({ claimed: true, key: "run-1::slack" });
+    ).toEqual({ claimed: true, runId: "run-1", destination: "slack" });
     await door.releaseDeliveryClaim({ runId: "run-1", destination: "slack" });
     expect(
       await door.wasClaimedDelivery({ runId: "run-1", destination: "slack" }),
-    ).toEqual({ claimed: false, key: "run-1::slack" });
+    ).toEqual({ claimed: false, runId: "run-1", destination: "slack" });
   });
 
   it("two handlers over one store share claims — the door is one table, not one instance", async () => {
@@ -280,7 +290,7 @@ describe("claims door handler, orchestrator side (#4438)", () => {
 });
 
 describe("door-backed suppressor, caller side (#4438)", () => {
-  it("delegates with the canonical keys and resolves the door lazily, once", async () => {
+  it("delegates with the canonical pairs and resolves the door lazily, once", async () => {
     const door = new FakeClaimsDoor();
     let resolutions = 0;
     const suppressor = createDoorDeliverySuppressor(() => {
@@ -313,7 +323,7 @@ describe("door-backed suppressor, caller side (#4438)", () => {
 });
 
 describe("deliver run over the door (#4438)", () => {
-  it("a pre-claimed pair suppresses without sending, and the result names the claim key", async () => {
+  it("a pre-claimed pair suppresses without sending, and the result names the claim pair", async () => {
     const { generatedStore, deliveryStore, registry } = await seededWorld();
     const door = new FakeClaimsDoor();
     await door.tryClaimDelivery({
@@ -334,9 +344,7 @@ describe("deliver run over the door (#4438)", () => {
       "slack:already_delivered",
       "email:delivered",
     ]);
-    expect(result.suppressedClaims).toEqual([
-      deliverySuppressionKey("deliver-1", deliveryDestinationFor("slack")),
-    ]);
+    expect(result.suppressedClaims).toEqual(["deliver-1 -> slack"]);
   });
 
   it("a fresh run sends and reports no suppressed claims", async () => {
@@ -431,11 +439,9 @@ describe("deliver run over the door (#4438)", () => {
     };
     const result = await handler(ctx);
     const output = result.output as { suppressedClaims: string[] };
-    expect(output.suppressedClaims).toEqual([
-      deliverySuppressionKey("step-run-1", deliveryDestinationFor("slack")),
-    ]);
+    expect(output.suppressedClaims).toEqual(["step-run-1 -> slack"]);
     expect(result.descriptor).toContain("suppressed by delivery claim");
-    expect(result.descriptor).toContain("step-run-1::slack");
+    expect(result.descriptor).toContain("step-run-1 -> slack");
   });
 });
 

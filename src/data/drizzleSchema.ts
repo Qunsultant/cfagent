@@ -2165,15 +2165,16 @@ export const agentDigestPassDays = sqliteTable("agent_digest_pass_days", {
 export const agentPriceCatalogue = sqliteTable("agent_price_catalogue", {
   /**
    * Issue #3289: the catalogue is versioned (migration 0058
-   * rebuilds the table). The PRIMARY KEY is the version id
-   * (`cat-<family>-<segment>-v<version>`); `family` is no longer
-   * the key — one family has many versions across segments.
+   * rebuilds the table). The PRIMARY KEY is the composite
+   * (product_id, segment, version) (#6117 key atomization —
+   * the `cat-<family>-<segment>-v<version>` encoded id is
+   * gone; `family` is no longer the key — one family has many
+   * versions across segments).
    * This schema MAPS the table; it does not create it — DDL
    * authority lives in migration 0058
    * (src/data/migrationRunner.ts), and a test pins that this
    * mapping and that DDL agree on columns.
    */
-  id: text("id").primaryKey(),
   family: text("family").notNull(),
   priceUSD: real("price_usd").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
@@ -2194,7 +2195,9 @@ export const agentPriceCatalogue = sqliteTable("agent_price_catalogue", {
   effectiveToMs: integer("effective_to_ms"),
 },
   (table) => [
-    uniqueIndex("agent_price_catalogue_product_segment_version_idx").on(table.productId, table.segment, table.version),
+    primaryKey({
+      columns: [table.productId, table.segment, table.version],
+    }),
   ],
 );
 
@@ -3300,20 +3303,22 @@ export const jobPipelineDefinitions = sqliteTable("job_pipeline_definitions", {
  * surrogate `${jobId}:${version}` key the ORM Repository core addresses.
  */
 export const jobPipelineDefinitionVersions = sqliteTable("job_pipeline_definition_versions", {
-  id: text("id").primaryKey(),
   jobId: text("job_id").notNull().references(() => jobPipelineDefinitions.jobId),
   version: integer("version").notNull(),
   definitionJson: text("definition_json").notNull(),
   updatedAt: text("updated_at").notNull(),
 },
   (table) => [
-    uniqueIndex("ux_job_pipeline_definition_versions_job_version").on(table.jobId, table.version),
-    index("idx_job_pipeline_definition_versions_job_id").on(table.jobId),
+    primaryKey({
+      columns: [table.jobId, table.version],
+    }),
   ],
 );
 
 export const jobPipelineInstances = sqliteTable("job_pipeline_instances", {
-  jobId: text("job_id").primaryKey(),
+  jobId: text("job_id").notNull(),
+  /** Issue #6117 (S3 key atomization) — the run key for run-per-row mode; "" (empty string) is the defined domain value for management rows (a management row has no run key). Part of the composite PK (job_id, run_key). */
+  runKey: text("run_key").notNull().default(""),
   state: text("state").notNull(),
   desiredState: text("desired_state").notNull(),
   currentRunId: text("current_run_id"),
@@ -3336,6 +3341,9 @@ export const jobPipelineInstances = sqliteTable("job_pipeline_instances", {
   updatedAt: text("updated_at").notNull(),
 },
   (table) => [
+    primaryKey({
+      columns: [table.jobId, table.runKey],
+    }),
     foreignKey({
       name: "fk_job_pipeline_instances_def_version",
       columns: [table.jobId, table.runDefinitionVersion],
@@ -3348,19 +3356,19 @@ export const jobPipelineInstances = sqliteTable("job_pipeline_instances", {
 
 /**
  * Pipeline J1 (#3534, #3548) — persisted step hand-off artifacts,
- * one row per (run, artifact key); the `id` column is the
- * surrogate composite key the ORM Repository core addresses
- * (run id + separator + artifact key). The migration's DDL also
- * carries the (run_id, artifact_key) index. DDL: migration 0046.
+ * one row per (run, artifact key); the PRIMARY KEY is the composite
+ * (run_id, artifact_key) (#6117 key atomization — the encoded
+ * `runId<separator>artifactKey` id is gone). DDL: migration 0046.
  */
 export const jobPipelineArtifacts = sqliteTable("job_pipeline_artifacts", {
-  id: text("id").primaryKey(),
   runId: text("run_id").notNull(),
   artifactKey: text("artifact_key").notNull(),
   valueJson: text("value_json").notNull(),
 },
   (table) => [
-    index("idx_job_pipeline_artifacts_run").on(table.runId, table.artifactKey),
+    primaryKey({
+      columns: [table.runId, table.artifactKey],
+    }),
   ],
 );
 
@@ -3807,7 +3815,10 @@ export const jobGeneratedDatasets = sqliteTable("job_generated_datasets", {
  * run itself delivered), and the consumed generated
  * artifact's id is denormalized (input_artifact_id) so the
  * resume lookup — what was already delivered for this exact
- * input — is an exact query, never a scan. The migration's
+ * input — is an exact query, never a scan. The FK names
+ * job_generated_datasets (#6117 corrects the target: the value
+ * is a generated-dataset id, never a job_pipeline_artifacts id —
+ * the earlier reference named the wrong table). The migration's
  * DDL also carries the (job_id, created_at DESC, id DESC)
  * history index. Timestamps are ISO text — residency parity
  * with the sibling families. DDL authority: migration 0057.
@@ -3823,7 +3834,7 @@ export const jobDeliveryDatasets = sqliteTable("job_delivery_datasets", {
   status: text("status").notNull(),
   asOf: text("as_of").notNull(),
   rowsPersisted: integer("rows_persisted").notNull(),
-  inputArtifactId: text("input_artifact_id").notNull().references(() => jobPipelineArtifacts.id),
+  inputArtifactId: text("input_artifact_id").notNull().references(() => jobGeneratedDatasets.id),
   artifactJson: text("artifact_json").notNull(),
 },
   (table) => [
@@ -4023,12 +4034,21 @@ export const agentMcpJobs = sqliteTable("agent_mcp_jobs", {
  * Issue #6699 (migration 0097) — delivery claims on D1: the
  * first-wins suppression ledger workflow-resident delivery uses
  * instead of the Orchestrator DO claims door. Grain: one row per
- * claim key (run + channel), claimed_at is the claim instant.
+ * (run_id, destination) claim (#6117 key atomization — the
+ * encoded `<runId>::<destination>` key is gone); claimed_at is
+ * the claim instant.
  */
 export const masDeliveryClaims = sqliteTable("mas_delivery_claims", {
-  key: text("key").primaryKey(),
+  runId: text("run_id").notNull(),
+  destination: text("destination").notNull(),
   claimedAt: text("claimed_at").notNull(),
-});
+},
+  (table) => [
+    primaryKey({
+      columns: [table.runId, table.destination],
+    }),
+  ],
+);
 
 /**
  * Issue #6699 (migration 0097) — the per-user request quota

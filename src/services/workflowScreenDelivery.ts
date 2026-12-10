@@ -56,7 +56,6 @@ import {
 import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
 import { getReportPdf } from "./reportBlobStore";
 import {
-  deliverySuppressionKey,
   type AsyncDeliverySuppressor,
 } from "../workflows/screenDeliverySuppression";
 import { maybeAlertServeFailure } from "../observability/alertingList";
@@ -96,16 +95,13 @@ export function createD1DeliverySuppressor(env: Env): AsyncDeliverySuppressor {
   };
   return {
     async tryClaim(runId, destination) {
-      return claims().claim(
-        deliverySuppressionKey(runId, destination),
-        new Date().toISOString(),
-      );
+      return claims().claim(runId, destination, new Date().toISOString());
     },
     async wasClaimed(runId, destination) {
-      return claims().has(deliverySuppressionKey(runId, destination));
+      return claims().has(runId, destination);
     },
     async release(runId, destination) {
-      await claims().release(deliverySuppressionKey(runId, destination));
+      await claims().release(runId, destination);
     },
   };
 }

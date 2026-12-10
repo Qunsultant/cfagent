@@ -22,9 +22,6 @@ import {
   JOB_PIPELINE_ARTIFACTS_TABLE,
   JOB_PIPELINE_DEFINITIONS_TABLE,
   JOB_PIPELINE_INSTANCES_TABLE,
-  jobPipelineArtifactId,
-  jobPipelineRunInstanceId,
-  parseJobPipelineInstanceId,
   parseRunProvenance,
   type JobDefinition,
   type JobInstanceRecord,
@@ -34,6 +31,78 @@ import {
 type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
 type JobArtifactRow = typeof jobPipelineArtifacts.$inferSelect;
+
+/**
+ * Issue #6117 (S3 key atomization) — an in-memory repository keyed
+ * by a composite key. The flat map key is the JSON tuple of the
+ * key fields — an in-memory lookup key only, never persisted and
+ * never leaving this adapter, so it is not the retired encoded
+ * id. Predicate reads (findOne/findMany) iterate the rows and
+ * are unaffected by the key.
+ */
+class CompositeKeyMemoryRepository<T extends Record<string, any>> extends InMemoryRepository<T> {
+  constructor(
+    tableName: string,
+    private readonly keyFields: string[],
+  ) {
+    super(tableName, keyFields[0]);
+  }
+
+  protected compositeKeyOf(record: T): string {
+    return JSON.stringify(this.keyFields.map((f) => record[f] ?? null));
+  }
+
+  protected compositeKey(...parts: unknown[]): string {
+    return JSON.stringify(parts);
+  }
+
+  findByComposite(...parts: unknown[]): T | null {
+    return this.findById(this.compositeKey(...parts));
+  }
+
+  override create(record: T): T {
+    const id = this.compositeKeyOf(record);
+    if (this.rows.has(id)) {
+      throw new Error(`UNIQUE constraint failed: ${this.tableName}(${this.keyFields.join(",")})`);
+    }
+    this.rows.set(id, { ...record });
+    return record;
+  }
+
+  override createOrIgnore(record: T): boolean {
+    const id = this.compositeKeyOf(record);
+    if (this.rows.has(id)) return false;
+    this.rows.set(id, { ...record });
+    return true;
+  }
+
+  override createOrReplace(record: T): T {
+    this.rows.set(this.compositeKeyOf(record), { ...record });
+    return record;
+  }
+
+  override update(id: string, updates: Partial<T>): T | null {
+    const existing = this.rows.get(id);
+    if (!existing) return null;
+    const next = { ...existing };
+    for (const [prop, val] of Object.entries(updates)) {
+      if (!this.keyFields.includes(prop) && val !== undefined) {
+        (next as Record<string, unknown>)[prop] = val;
+      }
+    }
+    this.rows.set(id, next);
+    return { ...next };
+  }
+
+  override upsert(record: T): T {
+    const id = this.compositeKeyOf(record);
+    if (this.findById(id)) {
+      this.update(id, record);
+      return record;
+    }
+    return this.create(record);
+  }
+}
 
 class JobDefinitionMemoryRepository extends InMemoryRepository<JobDefinitionRow> {
   constructor() {
@@ -46,32 +115,37 @@ class JobDefinitionMemoryRepository extends InMemoryRepository<JobDefinitionRow>
   }
 }
 
-class JobInstanceMemoryRepository extends InMemoryRepository<JobInstanceRow> {
+class JobInstanceMemoryRepository extends CompositeKeyMemoryRepository<JobInstanceRow> {
   constructor() {
-    super(JOB_PIPELINE_INSTANCES_TABLE, "jobId");
+    super(JOB_PIPELINE_INSTANCES_TABLE, ["jobId", "runKey"]);
   }
 
   save(row: JobInstanceRow): void {
-    if (this.findById(row.jobId)) this.update(row.jobId, row);
+    const key = this.compositeKey(row.jobId, row.runKey);
+    if (this.findById(key)) this.update(key, row);
     else this.create(row);
+  }
+
+  findByKey(jobId: string, runKey: string): JobInstanceRow | null {
+    return this.findByComposite(jobId, runKey);
   }
 }
 
-class JobArtifactMemoryRepository extends InMemoryRepository<JobArtifactRow> {
+class JobArtifactMemoryRepository extends CompositeKeyMemoryRepository<JobArtifactRow> {
   constructor() {
-    super(JOB_PIPELINE_ARTIFACTS_TABLE, "id");
+    super(JOB_PIPELINE_ARTIFACTS_TABLE, ["runId", "artifactKey"]);
   }
 }
 
 function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
   return {
-    // Issue #6555 — a run-scoped row is stored under its
-    // composite key (job + run marker + run key); a management
-    // row keeps the plain job id.
-    jobId:
-      record.instanceScope === "run" && record.runKey
-        ? jobPipelineRunInstanceId(record.jobId, record.runKey)
-        : record.jobId,
+    // Issue #6117 (S3 key atomization) — the row is keyed by the
+    // composite (job_id, run_key). A run row carries its dedup
+    // key; a management row carries "" (the defined domain value
+    // for "no run key").
+    jobId: record.jobId,
+    runKey:
+      record.instanceScope === "run" && record.runKey ? record.runKey : "", 
     state: record.state,
     desiredState: record.desiredState,
     currentRunId: record.currentRunId,
@@ -95,17 +169,15 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
 }
 
 function rowToInstance(row: JobInstanceRow): JobInstanceRecord {
-  // Issue #6555 — parse the stored key back: a composite key
-  // restores the job id, the run scope, and the run key. A plain
-  // key is a management row, whose scope fields stay absent
-  // (absent means "job") so the historical record shape is
-  // unchanged for existing rows.
-  const parsed = parseJobPipelineInstanceId(row.jobId);
+  // Issue #6117 (S3 key atomization) — the run key is a column
+  // now: a non-empty run_key is a run row (scope "run"); an
+  // empty run_key is a management row, whose scope fields stay
+  // absent (absent means "job") so the historical record shape
+  // is unchanged for existing rows.
+  const isRunRow = row.runKey !== "";
   return {
-    jobId: parsed.jobId,
-    ...(parsed.instanceScope === "run"
-      ? { instanceScope: parsed.instanceScope, runKey: parsed.runKey }
-      : {}),
+    jobId: row.jobId,
+    ...(isRunRow ? { instanceScope: "run" as const, runKey: row.runKey } : {}),
     state: row.state as JobInstanceRecord["state"],
     desiredState: row.desiredState as JobInstanceRecord["desiredState"],
     currentRunId: row.currentRunId,
@@ -134,8 +206,8 @@ function rowToInstance(row: JobInstanceRow): JobInstanceRecord {
 
 export class InMemoryJobPipelineStores implements JobPipelineStores {
   private readonly definitionsRepo = new JobDefinitionMemoryRepository();
-  /** Issue #5865 — append-only history, keyed `${jobId}:${version}`. */
-  private readonly definitionVersions = new Map<string, JobDefinition>();
+  /** Issue #5865 — append-only history, keyed by (jobId, version) (nested map). */
+  private readonly definitionVersions = new Map<string, Map<number, JobDefinition>>();
   private readonly instancesRepo = new JobInstanceMemoryRepository();
   private readonly artifactsRepo = new JobArtifactMemoryRepository();
 
@@ -148,16 +220,20 @@ export class InMemoryJobPipelineStores implements JobPipelineStores {
         version: definition.version,
         updatedAt: definition.updatedAt,
       });
-      const key = `${definition.jobId}:${definition.version}`;
-      if (!this.definitionVersions.has(key)) {
-        this.definitionVersions.set(key, definition);
+      let versions = this.definitionVersions.get(definition.jobId);
+      if (!versions) {
+        versions = new Map();
+        this.definitionVersions.set(definition.jobId, versions);
+      }
+      if (!versions.has(definition.version)) {
+        versions.set(definition.version, definition);
       }
     },
     getDefinitionVersion: async (
       jobId: string,
       version: number,
     ): Promise<JobDefinition | null> =>
-      this.definitionVersions.get(`${jobId}:${version}`) ?? null,
+      this.definitionVersions.get(jobId)?.get(version) ?? null,
     getDefinition: async (jobId: string): Promise<JobDefinition | null> => {
       const row = this.definitionsRepo.findById(jobId);
       return row ? (JSON.parse(row.definitionJson) as JobDefinition) : null;
@@ -175,9 +251,8 @@ export class InMemoryJobPipelineStores implements JobPipelineStores {
       runKey?: string | null,
     ): Promise<JobInstanceRecord | null> => {
       // Issue #6555 — a run key selects one run's own row;
-      // without it, the job's management row.
-      const key = runKey ? jobPipelineRunInstanceId(jobId, runKey) : jobId;
-      const row = this.instancesRepo.findById(key);
+      // without it, the job's management row (run_key "").
+      const row = this.instancesRepo.findByKey(jobId, runKey ?? "");
       return row ? rowToInstance(row) : null;
     },
     saveInstance: async (record: JobInstanceRecord): Promise<void> => {
@@ -189,7 +264,7 @@ export class InMemoryJobPipelineStores implements JobPipelineStores {
       // interleave (the D1 residency's conditional UPDATE is
       // the same claim across writers).
       const row = instanceToRow(record);
-      const existing = this.instancesRepo.findById(row.jobId);
+      const existing = this.instancesRepo.findByKey(row.jobId, row.runKey);
       if (
         existing &&
         (existing.state === "queued" ||
@@ -206,7 +281,6 @@ export class InMemoryJobPipelineStores implements JobPipelineStores {
   readonly artifacts = {
     putArtifact: async (runId: string, key: string, value: unknown): Promise<void> => {
       this.artifactsRepo.upsert({
-        id: jobPipelineArtifactId(runId, key),
         runId,
         artifactKey: key,
         valueJson: JSON.stringify(value ?? null),

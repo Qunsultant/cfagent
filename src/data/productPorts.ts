@@ -75,10 +75,12 @@ export function subscriptionProductIdForName(name: string): string {
   return `prod-sub-${name.trim().toLowerCase().replace(/ /g, "-")}`;
 }
 
-/** Deterministic catalogue version id: `cat-<family>-<segment>-v<version>`. */
-export function catalogueVersionId(family: string, segment: string, version: number): string {
-  return `cat-${family}-${segment}-v${version}`;
-}
+/** Issue #6117 (S3 key atomization) — the catalogue version id
+ * (`cat-<family>-<segment>-v<version>`, catalogueVersionId) is
+ * retired: no caller outside the catalogue layer addressed a
+ * version by that string, so the helper and the PriceEntry.id
+ * field are gone. A catalogue version is identified by its
+ * composite key (productId, segment, version). */
 
 /** A version, in the shape every version-carrying record shares. Plan rows and catalogue rows both satisfy it. */
 export interface VersionLike {
@@ -120,20 +122,37 @@ export interface ProductVersionRecord extends VersionLike {
 }
 
 /**
+ * The fields the effective-version resolver reads. `id` is
+ * optional: a catalogue version is identified by its composite
+ * key (productId, segment, version) and carries no single id
+ * (#6117); a plan row carries its id, used only as a
+ * deterministic last-resort tiebreaker when present.
+ */
+export interface EffectiveVersionCandidate {
+  productId: string;
+  segment: string;
+  version: number;
+  effectiveFromMs: number;
+  effectiveToMs: number | null;
+  active?: boolean;
+  id?: string;
+}
+
+/**
  * The one effective-version rule (design §4.1): among the given
  * product's versions with segment = the customer's segment,
  * active, effectiveFromMs <= now, and (effectiveToMs null or
  * now < effectiveToMs), pick the greatest effectiveFromMs.
  * Ties (possible only in a list not protected by the
  * (product, segment, effectiveFrom) unique index) break by
- * greatest version, then greatest id — total and deterministic.
- * The input list is the versions OF ONE PRODUCT (the caller
- * loads them via listVersions); the resolver never filters by
- * productId itself. A new version becoming effective moves no
- * one: it only becomes available — holders keep their held
- * version until moved.
+ * greatest version, then greatest id when both rows carry one
+ * — total and deterministic. The input list is the versions OF
+ * ONE PRODUCT (the caller loads them via listVersions); the
+ * resolver never filters by productId itself. A new version
+ * becoming effective moves no one: it only becomes available —
+ * holders keep their held version until moved.
  */
-export function resolveEffectiveVersion<T extends VersionLike>(
+export function resolveEffectiveVersion<T extends EffectiveVersionCandidate>(
   versions: T[],
   segment: string,
   nowMs: number,
@@ -157,7 +176,7 @@ export function resolveEffectiveVersion<T extends VersionLike>(
         best = v;
         continue;
       }
-      if (v.version === best.version && v.id > best.id) best = v;
+      if (v.version === best.version && v.id !== undefined && best.id !== undefined && v.id > best.id) best = v;
     }
   }
   return best;

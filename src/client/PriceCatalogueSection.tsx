@@ -203,7 +203,7 @@ export function PriceCatalogueSection() {
           </p>
           {entries.length === 0 && <p>No prices yet.</p>}
           {entries.map((entry) => (
-            <div key={entry.id}>
+            <div key={`${entry.productId}:${entry.segment}:${entry.version}`}>
               <p>
                 {entry.family} — {formatUSD(entry.priceUSD)}{" "}
                 {isPremiumPriceFamily(entry.family) ? "per call" : "per run"}

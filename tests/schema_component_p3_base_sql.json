@@ -290,12 +290,11 @@
       "file": "data/doSqliteJobPipelineAdapter.ts",
       "trigger": "ensureSchema() [private, legacy]",
       "queries": [
-        "CREATE TABLE IF NOT EXISTS job_pipeline_definitions (\n      job_id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      definition_json TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      updated_at TEXT NOT NULL\n    )",
-        "CREATE TABLE IF NOT EXISTS job_pipeline_instances (\n      job_id TEXT PRIMARY KEY,\n      state TEXT NOT NULL,\n      desired_state TEXT NOT NULL,\n      current_run_id TEXT,\n      run_started_at TEXT,\n      run_trigger TEXT,\n      run_schedule_id TEXT,\n      run_async_job_id TEXT,\n      run_workflow_instance_id TEXT,\n      checkpoint_json TEXT,\n      stage_checkpoint_json TEXT,\n      stage_desired_json TEXT,\n      last_error TEXT,\n      updated_at TEXT NOT NULL\n    )",
-        "CREATE TABLE IF NOT EXISTS job_pipeline_artifacts (\n      id TEXT PRIMARY KEY,\n      run_id TEXT NOT NULL,\n      artifact_key TEXT NOT NULL,\n      value_json TEXT NOT NULL\n    )",
-        "CREATE INDEX IF NOT EXISTS idx_job_pipeline_artifacts_run\n      ON job_pipeline_artifacts (run_id, artifact_key)",
-        "CREATE TABLE IF NOT EXISTS job_pipeline_definition_versions (\n      id TEXT PRIMARY KEY,\n      job_id TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      definition_json TEXT NOT NULL,\n      updated_at TEXT NOT NULL\n    )",
-        "INSERT OR IGNORE INTO job_pipeline_definition_versions (id, job_id, version, definition_json, updated_at) SELECT job_id || ':' || version, job_id, version, definition_json, updated_at FROM job_pipeline_definitions",
+        "CREATE TABLE IF NOT EXISTS `job_pipeline_definitions` (\n\t`job_id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`definition_json` text NOT NULL,\n\t`version` integer NOT NULL,\n\t`updated_at` text NOT NULL\n);",
+        "CREATE TABLE IF NOT EXISTS `job_pipeline_instances` (\n\t`job_id` text NOT NULL,\n\t`run_key` text DEFAULT '' NOT NULL,\n\t`state` text NOT NULL,\n\t`desired_state` text NOT NULL,\n\t`current_run_id` text,\n\t`run_started_at` text,\n\t`run_trigger` text,\n\t`run_kind` text,\n\t`run_origin_id` text,\n\t`run_schedule_id` text,\n\t`run_async_job_id` text,\n\t`run_workflow_instance_id` text,\n\t`run_definition_version` integer,\n\t`run_provenance_json` text,\n\t`checkpoint_json` text,\n\t`stage_checkpoint_json` text,\n\t`stage_desired_json` text,\n\t`last_error` text,\n\t`updated_at` text NOT NULL,\n\tPRIMARY KEY(`job_id`, `run_key`)\n);",
+        "CREATE TABLE IF NOT EXISTS `job_pipeline_artifacts` (\n\t`run_id` text NOT NULL,\n\t`artifact_key` text NOT NULL,\n\t`value_json` text NOT NULL,\n\tPRIMARY KEY(`run_id`, `artifact_key`)\n);",
+        "CREATE TABLE IF NOT EXISTS `job_pipeline_definition_versions` (\n\t`job_id` text NOT NULL,\n\t`version` integer NOT NULL,\n\t`definition_json` text NOT NULL,\n\t`updated_at` text NOT NULL,\n\tPRIMARY KEY(`job_id`, `version`)\n);",
+        "INSERT OR IGNORE INTO job_pipeline_definition_versions (job_id, version, definition_json, updated_at) SELECT job_id, version, definition_json, updated_at FROM job_pipeline_definitions",
         "PRAGMA table_info(job_pipeline_instances)",
         "ALTER TABLE job_pipeline_instances ADD COLUMN run_schedule_id TEXT",
         "ALTER TABLE job_pipeline_instances ADD COLUMN run_async_job_id TEXT",
@@ -303,6 +302,7 @@
         "ALTER TABLE job_pipeline_instances ADD COLUMN run_kind TEXT",
         "ALTER TABLE job_pipeline_instances ADD COLUMN run_origin_id TEXT",
         "ALTER TABLE job_pipeline_instances ADD COLUMN run_definition_version INTEGER",
+        "ALTER TABLE job_pipeline_instances ADD COLUMN run_key TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE job_pipeline_instances ADD COLUMN run_provenance_json TEXT"
       ]
     },
@@ -313,8 +313,7 @@
       "queries": [
         "CREATE TABLE IF NOT EXISTS job_pipeline_definitions (\n      job_id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      definition_json TEXT NOT NULL,\n      version INTEGER NOT NULL,\n      updated_at TEXT NOT NULL\n    )",
         "CREATE TABLE IF NOT EXISTS job_pipeline_instances (\n      job_id TEXT PRIMARY KEY,\n      state TEXT NOT NULL,\n      desired_state TEXT NOT NULL,\n      current_run_id TEXT,\n      run_started_at TEXT,\n      run_trigger TEXT,\n      checkpoint_json TEXT,\n      stage_checkpoint_json TEXT,\n      stage_desired_json TEXT,\n      last_error TEXT,\n      updated_at TEXT NOT NULL\n    )",
-        "CREATE TABLE IF NOT EXISTS job_pipeline_artifacts (\n      id TEXT PRIMARY KEY,\n      run_id TEXT NOT NULL,\n      artifact_key TEXT NOT NULL,\n      value_json TEXT NOT NULL\n    )",
-        "CREATE INDEX IF NOT EXISTS idx_job_pipeline_artifacts_run\n      ON job_pipeline_artifacts (run_id, artifact_key)"
+        "CREATE TABLE IF NOT EXISTS `job_pipeline_artifacts` (\n\t`run_id` text NOT NULL,\n\t`artifact_key` text NOT NULL,\n\t`value_json` text NOT NULL,\n\tPRIMARY KEY(`run_id`, `artifact_key`)\n);"
       ]
     },
     {

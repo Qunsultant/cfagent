@@ -181,7 +181,7 @@ function schemaColumns(table: unknown): string[] {
 
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);
@@ -463,7 +463,7 @@ describe("autopilot D1 home (#7223)", () => {
     const markers = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all();
-    expect(markers).toHaveLength(6); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too.
+    expect(markers).toHaveLength(7); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

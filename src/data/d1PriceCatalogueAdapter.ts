@@ -34,7 +34,6 @@ import {
 } from "./priceCataloguePorts";
 import {
   assertSegment,
-  catalogueVersionId,
   DEFAULT_SEGMENT,
   resolveEffectiveVersion,
 } from "./productPorts";
@@ -73,7 +72,6 @@ export async function ensurePriceCatalogueSchema(db: PriceCatalogueDb): Promise<
     await db
       .insert(agentPriceCatalogue)
       .values({
-        id: catalogueVersionId(familyKey, DEFAULT_SEGMENT, 1),
         family: familyKey,
         priceUSD,
         updatedAtMs: now,
@@ -104,10 +102,6 @@ function toEntry(raw: typeof agentPriceCatalogue.$inferSelect): PriceEntry {
   // effective at update time, product from the family).
   const family = assertCataloguePriceFamily(raw.family);
   return {
-    id:
-      typeof raw.id === "string" && raw.id.length > 0
-        ? raw.id
-        : catalogueVersionId(family, DEFAULT_SEGMENT, 1),
     family,
     priceUSD: raw.priceUSD,
     updatedAtMs: raw.updatedAtMs,
@@ -201,7 +195,6 @@ export class D1PriceCatalogueAdapter implements PriceCatalogue {
             .orderBy(
               asc(agentPriceCatalogue.effectiveFromMs),
               asc(agentPriceCatalogue.version),
-              asc(agentPriceCatalogue.id),
             )
         : await this.db
             .select()
@@ -215,7 +208,6 @@ export class D1PriceCatalogueAdapter implements PriceCatalogue {
             .orderBy(
               asc(agentPriceCatalogue.effectiveFromMs),
               asc(agentPriceCatalogue.version),
-              asc(agentPriceCatalogue.id),
             );
     return rows.map(toEntry);
   }
@@ -248,7 +240,6 @@ export class D1PriceCatalogueAdapter implements PriceCatalogue {
     const version = siblings.reduce((max, s) => Math.max(max, s.version), 0) + 1;
     const now = Date.now();
     const record: PriceEntry = {
-      id: catalogueVersionId(family, segment, version),
       family,
       priceUSD,
       updatedAtMs: now,
@@ -265,7 +256,6 @@ export class D1PriceCatalogueAdapter implements PriceCatalogue {
       effectiveToMs,
     };
     await this.db.insert(agentPriceCatalogue).values({
-      id: record.id,
       family: record.family,
       priceUSD: record.priceUSD,
       updatedAtMs: record.updatedAtMs,
@@ -310,7 +300,13 @@ export class D1PriceCatalogueAdapter implements PriceCatalogue {
     await this.db
       .update(agentPriceCatalogue)
       .set({ approvalStatus: "approved", approvedBy: approverId, approvedAtMs: now, updatedAtMs: now })
-      .where(eq(agentPriceCatalogue.id, existing.id));
+      .where(
+        and(
+          eq(agentPriceCatalogue.productId, existing.productId),
+          eq(agentPriceCatalogue.segment, existing.segment),
+          eq(agentPriceCatalogue.version, existing.version),
+        ),
+      );
     return { ...existing, approvalStatus: "approved", approvedBy: approverId, approvedAtMs: now, updatedAtMs: now };
   }
 }
