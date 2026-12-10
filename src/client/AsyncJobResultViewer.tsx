@@ -18,6 +18,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "./components/ui";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface AsyncJobResultViewerProps {
   jobId: string | null | undefined;
@@ -46,15 +47,20 @@ export function AsyncJobResultViewer({
     setError("");
     void (async () => {
       try {
-        const response = await globalThis.fetch(`/api/jobs/${jobId}`);
-        const job = (await response.json()) as {
-          result?: unknown;
-          error?: string;
-          status?: string;
-        };
-        if (!response.ok) throw new Error(job.error || "Could not load job result.");
-        if (job.status === "failed") throw new Error(job.error || "Async job failed.");
-        if (!cancelled) setResult(job.result);
+        const { data: job, error, response } = await platformApiClient.GET("/api/jobs/{jobId}", {
+          params: { path: { jobId } },
+        });
+        if (!response.ok) {
+          throw new Error(
+            (error as { error?: string } | undefined)?.error || "Could not load job result.",
+          );
+        }
+        if (job?.status === "failed") {
+          throw new Error(
+            typeof job.error === "string" && job.error ? job.error : "Async job failed.",
+          );
+        }
+        if (!cancelled) setResult(job?.result);
       } catch (cause) {
         if (!cancelled) {
           setError(cause instanceof Error ? cause.message : "Could not load job result.");

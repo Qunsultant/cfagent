@@ -7,6 +7,7 @@ import { UnknownView } from "./components/UnknownView";
 import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack, Tabs, TabPanel } from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import {
   getScreeningProviders,
   noScreeningProviderMessage,
@@ -728,20 +729,15 @@ export function StockHub({
     }
     setCaptureSubmitting(true);
     try {
-      const response = await fetch("/api/schedules/create", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/schedules/create", {
         headers: {
           "Content-Type": "application/json",
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body: JSON.stringify(built.requestBody),
+        body: built.requestBody,
       });
-      const data = (await response.json().catch(() => ({}))) as {
-        success?: boolean;
-        error?: string;
-      };
-      if (response.ok && data.success) {
+      if (response.ok && data?.success) {
         setScheduleCaptureOpen(false);
         setCapturedScreen(null);
         setCaptureSuccess(
@@ -752,7 +748,10 @@ export function StockHub({
           }) — created paused; resume it under Schedules to start it.`,
         );
       } else {
-        setCaptureError(data.error || `Failed to create schedule (${response.status})`);
+        setCaptureError(
+          (error as { error?: string } | undefined)?.error ||
+            `Failed to create schedule (${response.status})`,
+        );
       }
     } catch (err: unknown) {
       setCaptureError(err instanceof Error ? err.message : "Failed to create schedule");

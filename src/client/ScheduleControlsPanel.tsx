@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, CardHeader, EmptyState, Flex, Notice, Spinner, Stack, Table, TextInput } from "./components/ui";
 import type { ArmedScheduleInventoryItem, ScheduleControlsView } from "../services/scheduleControls";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface ScheduleControlsViewResponse extends ScheduleControlsView {
   canToggle: boolean;
@@ -126,17 +127,17 @@ export function ScheduleControlsPanel({ initialView = null }: ScheduleControlsPa
       setBusy(key);
       setError(null);
       try {
-        const res = await fetch("/api/schedules/controls", {
-          method: "POST",
+        const { data, error, response } = await platformApiClient.POST("/api/schedules/controls", {
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
+          body: patch,
         });
-        const body = (await res.json().catch(() => null)) as
+        const body = (response.ok ? data : null) as
           | (ScheduleControlsViewResponse & { error?: string; code?: string })
           | null;
-        if (!res.ok || !body) {
+        if (!response.ok || !body) {
           throw new Error(
-            (body && body.error) || `Changing the schedule controls failed (HTTP ${res.status}).`,
+            (error as { error?: string } | undefined)?.error ||
+              `Changing the schedule controls failed (HTTP ${response.status}).`,
           );
         }
         setView(body);

@@ -69,7 +69,30 @@
  * are referenced in this area
  * (none exists for chat / NLQ / search / enrichment / registry /
  * A2A), so there are no unregistered names to fix here. The one
- * {param} route (/api/enrichment/runs/{id}) declares requestParams. */
+ * {param} route (/api/enrichment/runs/{id}) declares requestParams.
+ *
+ * Slice 6 (schedulesRunsRoutes) removes 40 more slots: the 40
+ * GenericDomain usages in schedulesRunsRoutes (31 response200 + 9
+ * requestBody) — no slot stays free-form by nature, so total
+ * 228 → 188. Nine verified corrections ride with the slice
+ * (handler-served + UI-called, spec did not declare them): GET
+ * /api/schedule/builtin-goals, GET /api/schedule/goals/approvals,
+ * POST /api/schedule/goals/approvals/{id}/approve|reject, POST
+ * /api/schedule/goals/{id}/enabled, POST
+ * /api/schedule/goals/{id}/trigger, DELETE /api/schedule/goals/{id},
+ * GET /api/schedules/callbacks, POST
+ * /api/schedules/approvals/{id}/reject; operation count 415 → 424
+ * (GET 196→199, POST 210→215, DELETE 2→3 — the nine added operations
+ * are the verified corrections). Auth-first, as
+ * in slices 1/5: every slice-6 POST/PUT body is `.partial()` at the
+ * route site (the session gate 401s before any body read; nested
+ * objects are presence-free too — the slice-5 transaction-snap
+ * lesson). Routes whose handler reads no body declare none
+ * (slice-3 versionApprove precedent): the four approve/reject
+ * decisions, the three {id} pause/resume/trigger singles, the goal
+ * trigger, both reconciles, and the retention purge.
+ */
+
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -91,6 +114,9 @@ const SLICE_2_FILES = ["marketDataRoutes.ts"];
 const SLICE_3_FILES = ["privacyUserRoutes.ts", "commercialRoutes.ts"];
 /** Slice 4 (agentsChat): the agentsChat routes file. */
 const SLICE_4_FILES = ["agentsChatRoutes.ts"];
+
+/** Slice 6 (schedules + runs): the schedulesRuns routes file. */
+const SLICE_6_FILES = ["schedulesRunsRoutes.ts"];
 const ALL_BRIDGED_FILES = [
   "agentsChatRoutes.ts",
   "authPublicRoutes.ts",
@@ -162,6 +188,9 @@ const TOTAL_USAGES_AFTER_SLICE_2 = 156;
 const TOTAL_USAGES_AFTER_SLICE_3 = 146;
 /** Total GenericDomain* route-schema usages after slice 4 (146 − 9). */
 const TOTAL_USAGES_AFTER_SLICE_4 = 137;
+
+/** Total GenericDomain* route-schema usages after slice 6 (137 − 40). */
+const TOTAL_USAGES_AFTER_SLICE_6 = 97;
 /** Total free-form spec slots after slice 1 (343 baseline − 30). */
 const TOTAL_FREE_FORM_AFTER_SLICE_1 = 313;
 
@@ -172,6 +201,9 @@ const TOTAL_FREE_FORM_AFTER_SLICE_2 = 285;
 const TOTAL_FREE_FORM_AFTER_SLICE_3 = 249;
 /** Total free-form spec slots after slice 4 (249 − 21). */
 const TOTAL_FREE_FORM_AFTER_SLICE_4 = 228;
+
+/** Total free-form spec slots after slice 6 (228 − 40). */
+const TOTAL_FREE_FORM_AFTER_SLICE_6 = 188;
 function countGenericUsages(file: string): number {
   const text = readFileSync(join(ROUTES_DIR, file), "utf-8");
   return text
@@ -589,6 +621,91 @@ describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)",
     // the operation's parameters.
     const paramPaths: Array<[string, string, string[]]> = [
       ["/api/enrichment/runs/{id}", "get", ["id: string"]],
+    ];
+    for (const [p, method, params] of paramPaths) {
+      const idx = specText.indexOf(`"${p}": {`);
+      expect(idx).toBeGreaterThan(-1);
+      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      expect(methodIdx).toBeGreaterThan(-1);
+      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      expect(chunk).toContain("path: {");
+      expect(chunk).not.toContain("path?: never");
+      for (const param of params) {
+        expect(chunk).toContain(param);
+      }
+    }
+  });
+});
+
+describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRunsRoutes)", () => {
+  it("slice-6 file contains zero GenericDomain* references", () => {
+    const offenders: string[] = [];
+    for (const file of SLICE_6_FILES) {
+      const n = countGenericReferences(file);
+      if (n > 0) offenders.push(`${file}: ${n}`);
+    }
+    console.log(`[7388 slice-6] GenericDomain references in slice-6 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("total GenericDomain* usages do not exceed the slice-6 baseline", () => {
+    const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
+    const total = perFile.reduce((sum, [, n]) => sum + n, 0);
+    console.log(`[7388 slice-6] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, slice-6 target ${TOTAL_USAGES_AFTER_SLICE_6})`);
+    for (const [f, n] of perFile) console.log(`[7388 slice-6]   ${f}: ${n}`);
+    expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_6);
+  });
+
+  it("free-form spec slots: slice-6 operations are strict except documented passthroughs", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    const slots = measureFreeFormSlots(specText);
+    const slice6Ops = slots.filter((s) => {
+      const p = s.operation.split(" ").slice(1).join(" ");
+      return (
+        p.startsWith("/api/schedule/") ||
+        p.startsWith("/api/schedules") ||
+        p.startsWith("/api/jobs") ||
+        p.startsWith("/api/chains/") ||
+        p === "/api/traces" ||
+        p.startsWith("/api/retention/") ||
+        p === "/api/workflow-runs"
+      );
+    });
+    const unexpected = slice6Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
+    console.log(`[7388 slice-6] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, slice-6 target ${TOTAL_FREE_FORM_AFTER_SLICE_6})`);
+    console.log(`[7388 slice-6] free-form slots in slice-6 operations: ${slice6Ops.length} (${slice6Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(`[7388 slice-6] unexpected free-form slice-6 slots: ${unexpected.length}`);
+    expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_6);
+    expect(unexpected).toEqual([]);
+    // No slice-6 operation is a documented passthrough: every one
+    // of the 45 (36 declared + 9 verified corrections) carries a
+    // strict per-field response, and every body-reading route a
+    // strict per-field request body.
+    for (const s of slice6Ops) {
+      expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+    }
+  });
+
+  it("slice-6 routes declare path parameters for every {param} route", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    // Same openapi-typescript shape as the slice-2/3 tests: a
+    // declared path parameter types as a non-never `path` object on
+    // the operation's parameters.
+    const paramPaths: Array<[string, string, string[]]> = [
+      ["/api/schedule/goals/approvals/{id}/approve", "post", ["id: string"]],
+      ["/api/schedule/goals/approvals/{id}/reject", "post", ["id: string"]],
+      ["/api/schedule/goals/{id}/enabled", "post", ["id: string"]],
+      ["/api/schedule/goals/{id}/trigger", "post", ["id: string"]],
+      ["/api/schedule/goals/{id}", "delete", ["id: string"]],
+      ["/api/schedules/approvals/{id}/approve", "post", ["id: string"]],
+      ["/api/schedules/approvals/{id}/reject", "post", ["id: string"]],
+      ["/api/schedules/{id}", "get", ["id: string"]],
+      ["/api/schedules/{id}", "put", ["id: string"]],
+      ["/api/schedules/{id}", "delete", ["id: string"]],
+      ["/api/schedules/{id}/pause", "post", ["id: string"]],
+      ["/api/schedules/{id}/resume", "post", ["id: string"]],
+      ["/api/schedules/{id}/trigger", "post", ["id: string"]],
+      ["/api/jobs/{jobId}", "get", ["jobId: string"]],
     ];
     for (const [p, method, params] of paramPaths) {
       const idx = specText.indexOf(`"${p}": {`);

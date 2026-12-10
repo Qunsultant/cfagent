@@ -19,6 +19,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, CardHeader, Modal, Notice, Select, Stack, TextInput } from "./components/ui";
 import { JOB_DEFINITION_SCHEDULE_CALLBACK, jobIdForSpec } from "../config/jobDefinitionScheduling";
+import { platformApiClient } from "./v2/apiClient";
 
 interface DefinitionParameter {
   name: string;
@@ -226,22 +227,23 @@ export function WorkflowDefinitionFlow() {
       if (!defined.ok) {
         throw new Error(definedBody.error || `Defining the job failed (${defined.status}).`);
       }
-      const armed = await fetch("/api/schedules/create", {
-        method: "POST",
+      const { error, response } = await platformApiClient.POST("/api/schedules/create", {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
+        body: {
           scheduleType: "interval",
           intervalSeconds,
           callback: JOB_DEFINITION_SCHEDULE_CALLBACK,
           payload: { jobId },
-        }),
+        },
       });
-      const armedBody = (await armed.json().catch(() => ({}))) as { error?: string };
-      if (!armed.ok) {
-        throw new Error(armedBody.error || `Arming the schedule failed (${armed.status}).`);
+      if (!response.ok) {
+        throw new Error(
+          (error as { error?: string } | undefined)?.error ||
+            `Arming the schedule failed (${response.status}).`,
+        );
       }
       setScheduled({ jobId, intervalSeconds });
     } catch (err) {
