@@ -350,6 +350,14 @@
  * the modules keep their thin wrappers, so no baseline row retires
  * in this PR — the next consolidation pass that removes a wrapper
  * lowers its row. Disposition: CANONICAL — one question, one home.
+ * Issue #7481 (2026-12-09) moves the baseline 649 → 650 with ONE new
+ * row: `resolveAgentConfigAsync` (`src/services/agentConfigResolver.ts`,
+ * standalone, CANONICAL) — the async path of the ONE agent-config
+ * resolver for the loop-settings question (which stored settings a
+ * login's agentic loop runs with, read from the D1 home). The sync
+ * `resolveAgentConfig` stays the in-process path; the async twin
+ * exists because the D1 read is async, and no other resolver answers
+ * this question. Disposition: CANONICAL — one question, one home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -793,6 +801,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/adsTier.ts", "resolveAdsTier", "standalone", 1, "CANONICAL"],
   ["src/services/adsTier.ts", "resolveServerAdsConfig", "standalone", 1, "CANONICAL"],
   ["src/services/agentConfigResolver.ts", "resolveAgentConfig", "standalone", 1, "CANONICAL"],
+  ["src/services/agentConfigResolver.ts", "resolveAgentConfigAsync", "standalone", 1, "CANONICAL"],
   ["src/services/agentScheduleCapability.ts", "resolveAgentScheduleTenant", "standalone", 1, "CANONICAL"],
   ["src/services/agentScheduleCapability.ts", "resolvePendingScheduleApproval", "standalone", 1, "CANONICAL"],
   ["src/services/agentScheduleCapability.ts", "resolveStage", "interface-method", 1, "DUPLICATE-NAME"],
@@ -1539,9 +1548,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  646 → 648.
     //  #7320 adds ONE new row (`resolveView`, the one shared view
     //  resolver): 648 → 649.
-    //  Implied copies at the seeded total: 649 − 318 = 331 … 649 − 283 = 366.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(331);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(366);
+    //  #7481 adds ONE new row (`resolveAgentConfigAsync`, the async
+    //  path of the ONE agent-config resolver): 649 → 650.
+    //  Implied copies at the seeded total: 650 − 318 = 332 … 650 − 283 = 367.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(332);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(367);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1602,12 +1613,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(649);
+    expect(baselineTotal).toBe(650); // #7481 adds ONE new row: 649 → 650.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(615); // #7221 + #7223 + #5781 + #7156 + #7320 rows
+    expect(byKind.get("standalone")).toBe(616); // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

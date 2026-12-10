@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (226 tables / 194 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (227 tables / 194 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -146,7 +146,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7381 adds migration 0117 (privacy-prefs home: 1 table,
     // D1-only — no new overlap): tables 225 → 226, indexes
     // unchanged at 194.
-    expect(Object.keys(model.tables).length).toBe(226);
+    // #7481 adds migration 0005 (agent_schedule_loop_settings:
+    // 1 table, D1-only — no new overlap): tables 226 → 227,
+    // indexes unchanged at 194.
+    expect(Object.keys(model.tables).length).toBe(227);
     expect(Object.keys(model.indexes).length).toBe(194);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
@@ -233,7 +236,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #7380 adds migration 0116 (iaaa_mail_suppressions): d1 tables 222 → 223, d1 indexes unchanged at 157.
       // #7320 S2 adds migration 0003 (schedule_tick_history + 1 index): d1 tables 223 → 224, d1 indexes 157 → 158.
       // #7381 adds migration 0117 (iaaa_privacy_preferences): d1 tables 224 → 225, d1 indexes unchanged at 158.
-      d1: [225, 158],
+      // #7481 adds migration 0005 (agent_schedule_loop_settings, no index): d1 tables 225 → 226, d1 indexes unchanged at 158.
+      d1: [226, 158],
       do: [70, 41],
       orm: [13, 14],
       remainder: [19, 15],

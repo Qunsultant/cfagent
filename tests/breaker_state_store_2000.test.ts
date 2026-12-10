@@ -160,7 +160,7 @@ describe("breaker state store port contract (#2000 slice 2)", () => {
     const mock = new MockD1Database(true);
     const db = createD1BreakerStateStoreDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6]);
     const store = new D1BreakerStateStoreAdapter(db);
     await store.save(row("yahoo"));
     expect((await store.load("yahoo"))?.transitionSeq).toBe(4);

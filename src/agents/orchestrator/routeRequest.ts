@@ -35,6 +35,7 @@ import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules"
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
+import { createD1AgentScheduleLoopSettingsAdapter } from "../../data/d1AgentScheduleLoopSettingsAdapter";
 import {
   createSettingsChangeNotifier,
   type SettingsChangeNotifier,
@@ -1022,6 +1023,35 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue #3741: the config write door writes through the
     // instance's own settings machinery and audits through the
     // instance's audit history (the stock-copilot idiom).
+    // Issue #7481: the agentic-loop settings entry is D1-backed —
+    // its read/write ride the async D1 deps (one row per login),
+    // not the instance's settings. The login resolves per call
+    // from the acting identity, the same identity the door already
+    // requires (401 without it). Only supplied when AGENT_DB is
+    // bound — otherwise the handler fails the D1 entry closed by
+    // name (503) instead of falling back to the DO store.
+    ...(deps.env.AGENT_DB
+      ? {
+          readSettingRawAsync: async () => {
+            const login = (await deps.getScreenerExecutionContext().catch(() => undefined))?.userLogin;
+            if (!login) return null;
+            return createD1AgentScheduleLoopSettingsAdapter({
+              d1: deps.env.AGENT_DB,
+            }).getRaw(login);
+          },
+          writeSettingAsync: async (_key: string, value: string) => {
+            const login = (await deps.getScreenerExecutionContext().catch(() => undefined))?.userLogin;
+            if (!login) {
+              throw new Error(
+                "Agentic-loop settings write refused: no acting login (AGENT_CONFIG_WRITE_UNAVAILABLE).",
+              );
+            }
+            await createD1AgentScheduleLoopSettingsAdapter({
+              d1: deps.env.AGENT_DB,
+            }).setRaw(login, value);
+          },
+        }
+      : {}),
     writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   }, request, url, path, sessionId);

@@ -7,6 +7,7 @@
  * Durable Object forwarding.
  */
 import type { Env } from "../../types";
+import { createD1AgentScheduleLoopSettingsAdapter } from "../../data/d1AgentScheduleLoopSettingsAdapter";
 import { handleReportsRoutes } from "./handlers/reports";
 import { handleSchedulesRoutes } from "./handlers/schedules";
 import { handleKnowledgeCorpusRoutes } from "./handlers/knowledgeCorpus";
@@ -143,6 +144,26 @@ export async function handleCopilotSchedulesWorkerRoutes(
         env,
         getScreenerExecutionContext: async () => ({ userLogin }),
         readSettingRaw: () => null,
+        // Issue #7481 — the D1-backed async deps for the agentic-loop
+        // settings entry (one row per login in
+        // `agent_schedule_loop_settings`). The key is ignored: the
+        // entry has exactly one stored key and the table holds one
+        // row per login. Only supplied when AGENT_DB is bound — when
+        // it is not, the handler fails the D1 entry closed by name
+        // (503) instead of falling back to a DO store.
+        ...(env.AGENT_DB
+          ? {
+              readSettingRawAsync: async () =>
+                createD1AgentScheduleLoopSettingsAdapter({
+                  d1: env.AGENT_DB,
+                }).getRaw(userLogin),
+              writeSettingAsync: async (_key: string, value: string) => {
+                await createD1AgentScheduleLoopSettingsAdapter({
+                  d1: env.AGENT_DB,
+                }).setRaw(userLogin, value);
+              },
+            }
+          : {}),
         audit: auditFn,
       }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;

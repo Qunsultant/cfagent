@@ -135,7 +135,7 @@ describe("externalized stock strategy catalog schema (#6604)", () => {
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6]);
     const applied = await applyMigrations(db);
     expect(applied.length).toBeGreaterThan(0);
     const again = await applyMigrations(db);
