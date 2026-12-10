@@ -499,6 +499,9 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/privacy/preferences",
   "ANY /api/privacy/export",
   "ANY /api/privacy/erasure",
+  // Issue #7146 — the read-only GraphQL surface over the run ledger
+  // and the job definitions.
+  "POST /api/ledger/graphql",
   "ANY /api/saga/journey-gates",
   "ANY /api/saga/journey-decision",
   "ANY /api/saga/start",
@@ -712,9 +715,12 @@ describe("server route inventory pin (#2902)", () => {
     // belongs to).
     // #7156 adds the managed webhook delegation right after the
     // schedule webhook delegation (the webhook family it belongs to).
+    // #7146 adds the ledger GraphQL delegation right after the
+    // privacy delegation (the ledger read surface it belongs to).
     expect(calls).toEqual([
       "handleCoreEarlyRoutes",
       "handlePrivacyRoutes",
+      "handleLedgerGraphqlRoutes",
       "handleMessagingSagaRoutes",
       "handleScheduleWebhookRoutes",
       "handleManagedWebhookRoutes",
