@@ -4,7 +4,10 @@
  *
  * Pins:
  *  - the host control defines pipeline jobs in D1 without touching DO
- *    SQLite or DO blob storage;
+ *    SQLite or DO blob storage — with the definitions switch ON (#7422),
+ *    which preserves the stored-definitions behavior; OFF (the default)
+ *    composes the in-memory definitions store instead, pinned in
+ *    tests/feed_file_first_switch_7422.test.ts;
  *  - feed deps build their capture provider from the D1 capture port +
  *    R2 blob seam and read shard config from D1 definitions;
  *  - ScheduledAgent stage events are D1-authoritative;
@@ -20,6 +23,7 @@ import {
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";
+import { resolveFeedJobConfig } from "../src/services/feedJobConfig";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
@@ -85,6 +89,19 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
       AGENT_DB: d1 as unknown as Env["AGENT_DB"],
       REPORTS_BUCKET: makeFakeBucket() as unknown as Env["REPORTS_BUCKET"],
     });
+    // #7422 — the switch ON: the stored-definitions behavior this
+    // pin guards. OFF (the default) would compose the in-memory
+    // definitions store and leave the D1 table empty.
+    ctx.feedJobConfig = resolveFeedJobConfig(
+      {},
+      [
+        {
+          key: "feedJob:useStoredDefinitions",
+          valueJson: "true",
+          updatedAtMs: Date.now(),
+        },
+      ],
+    );
 
     const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
     await ensureScheduledAgentPipelineJobs(undefined, undefined, ctx, control);

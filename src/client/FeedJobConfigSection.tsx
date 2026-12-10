@@ -51,7 +51,7 @@ const SOURCE_LABEL: Record<FeedJobConfigSource, string> = {
   file: "default",
 };
 
-type FieldKind = "number" | "text" | "json" | "csv" | "select";
+type FieldKind = "number" | "text" | "json" | "csv" | "select" | "boolean";
 
 function displayValue(value: unknown, kind: FieldKind): string {
   if (value === undefined || value === null) return "";
@@ -67,6 +67,12 @@ function parseDraft(kind: FieldKind, raw: string): unknown {
       throw new Error(`"${raw}" is not a positive integer.`);
     }
     return parsed;
+  }
+  if (kind === "boolean") {
+    const lowered = raw.trim().toLowerCase();
+    if (lowered === "true") return true;
+    if (lowered === "false") return false;
+    throw new Error(`"${raw}" is not true or false.`);
   }
   if (kind === "json") return JSON.parse(raw) as unknown;
   if (kind === "csv") {
@@ -149,6 +155,13 @@ export function FeedJobConfigSection() {
         next.config["feedJob:indexLists:etfExcludeSymbols"]?.value,
         "csv",
       );
+      // #7422 — the definitions switch: a boolean D1 override
+      // (false = file-only, the default).
+      put(
+        "feedJob:useStoredDefinitions",
+        next.config["feedJob:useStoredDefinitions"]?.value,
+        "boolean",
+      );
       for (const [key, entry] of Object.entries(next.config)) {
         if (key.startsWith("feedJob:holdings:etf:")) {
           put(key, entry.value, "text");
@@ -211,6 +224,7 @@ export function FeedJobConfigSection() {
       kinds["feedJob:holdings:products"] = "json";
       kinds["feedJob:indexLists:keepPerIndex"] = "number";
       kinds["feedJob:indexLists:etfExcludeSymbols"] = "csv";
+      kinds["feedJob:useStoredDefinitions"] = "boolean";
       for (const key of Object.keys(view.config)) {
         if (key.startsWith("feedJob:holdings:etf:")) kinds[key] = "text";
         else if (key.startsWith("feedJob:wikipedia:layout:")) kinds[key] = "json";
@@ -263,6 +277,33 @@ export function FeedJobConfigSection() {
     }
   };
 
+  const clearKeyOverride = async (key: string, kind: FieldKind, label: string) => {
+    setSaving(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const next = assertFeedJobConfigView(
+        await saveFeedJobConfig({ [key]: null }),
+      );
+      setView(next);
+      setDraft((prev) => ({
+        ...prev,
+        [key]: displayValue(next.config[key]?.value, kind),
+      }));
+      setSuccessMsg(`Cleared the ${label} override.`);
+    } catch (err) {
+      setError(
+        err instanceof FeedJobConfigApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Feed-job config could not be saved.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const clearJobOverride = async (jobId: string, field: "cadenceMinutes" | "staleAfterMinutes") => {
     setSaving(true);
     setError(null);
@@ -291,7 +332,7 @@ export function FeedJobConfigSection() {
       <Stack gap="16">
         <CardHeader
           title="Feed Jobs"
-          subtitle="Feed-job parameters — cadence, freshness, timeouts, holdings source, index lists"
+          subtitle="Feed-job parameters — definitions, cadence, freshness, timeouts, holdings source, index lists"
         />
         <p className="ui-meta">Loading feed-job config…</p>
       </Stack>
@@ -303,7 +344,7 @@ export function FeedJobConfigSection() {
       <Stack gap="16">
         <CardHeader
           title="Feed Jobs"
-          subtitle="Feed-job parameters — cadence, freshness, timeouts, holdings source, index lists"
+          subtitle="Feed-job parameters — definitions, cadence, freshness, timeouts, holdings source, index lists"
         />
         {error ? <Notice tone="danger">{error}</Notice> : null}
         <Button variant="secondary" onClick={() => void load()}>
@@ -319,10 +360,48 @@ export function FeedJobConfigSection() {
     <Stack gap="16">
       <CardHeader
         title="Feed Jobs"
-        subtitle="Feed-job parameters — cadence, freshness, timeouts, holdings source, index lists. Values set by a deployment env knob are read-only here; everything else is a D1 override (source: D1) or a file default."
+        subtitle="Feed-job parameters — definitions, cadence, freshness, timeouts, holdings source, index lists. Values set by a deployment env knob are read-only here; everything else is a D1 override (source: D1) or a file default."
       />
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {successMsg ? <Notice tone="success">{successMsg}</Notice> : null}
+
+      <Stack gap="8">
+        <CardHeader title="Definitions" />
+        <Select
+          aria-label="Use stored D1 definitions"
+          value={draft["feedJob:useStoredDefinitions"] ?? ""}
+          disabled={entry("feedJob:useStoredDefinitions")?.source === "env"}
+          onChange={(event) =>
+            setField("feedJob:useStoredDefinitions", event.target.value)
+          }
+        >
+          <option value="false">Off — run from file (default)</option>
+          <option value="true">On — use stored D1 definitions</option>
+        </Select>
+        <p className="ui-meta">
+          Off (default): feed jobs run from the file catalogue — the
+          stored definitions table is never read or written. On: the
+          stored D1 definitions registry is the source of truth, as
+          before. Source:{" "}
+          {SOURCE_LABEL[entry("feedJob:useStoredDefinitions")?.source ?? "file"]}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={
+            saving || entry("feedJob:useStoredDefinitions")?.source !== "d1"
+          }
+          onClick={() =>
+            void clearKeyOverride(
+              "feedJob:useStoredDefinitions",
+              "boolean",
+              "stored-definitions switch",
+            )
+          }
+        >
+          Clear override
+        </Button>
+      </Stack>
 
       <Stack gap="8">
         <CardHeader title="Timeouts" />

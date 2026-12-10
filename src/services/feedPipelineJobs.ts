@@ -70,11 +70,13 @@ import {
 } from "../supra/supraflo/config/feedJobTimeouts";
 import type { IndexListFetchService } from "./indexListProducer";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores } from "../data/inMemoryJobPipelineAdapter";
 import type {
   JobPipelineControl,
   JobStatusView,
 } from "./jobPipelineEngine";
 import { withSchedulePreserved } from "./jobPipelineEngine";
+import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
@@ -630,6 +632,95 @@ export function buildAllFeedPipelineJobDefinitions(
 }
 
 /**
+ * #7422 — the ONE decision point for the definitions dependency:
+ * whether a run reads/writes the stored D1 definitions registry
+ * at all.
+ *
+ * ON (`useStoredDefinitions === true`): the D1 stores pass
+ * through unchanged — today's behavior (ensure sync, stored
+ * schedules preserved, operator reconfiguration persisted).
+ *
+ * OFF (the default, including an unresolved config): the control
+ * is composed with a fresh in-memory definitions store and the
+ * D1 definitions store is never touched — no read, no write, no
+ * try-D1-then-file fallback. The shared ensure seeds the memory
+ * store from every family's file catalogue (see
+ * ensureFeedPipelineJobs and its siblings); the engine then reads
+ * exactly what the file declares.
+ *
+ * This is explicit, switched composition — never a silent
+ * fallback: the in-memory store is constructed here, behind the
+ * switch, and only here. Instances, artifacts, and the run
+ * journal stay on the D1 stores: they are the job's run data,
+ * not the definitions registry. The generic engine is unchanged;
+ * only the composition changes.
+ *
+ * Consequence, stated not silently expanded: while OFF, the
+ * definitions of EVERY family on this host come from their file
+ * catalogues — the shared ensure seeds them all into the same
+ * memory store, because it is the one ensure every host entry
+ * point runs and any D1 touch in it would put the definitions
+ * read back on the feed run path. A stored operator schedule or
+ * reconfiguration is ignored while OFF and resumes when the
+ * switch turns ON — the D1 rows are untouched, never deleted.
+ * An operator-defined job (definePipelineJobFromSpec) lives only
+ * in memory while OFF.
+ */
+export function feedFirstPipelineStores(
+  stores: JobPipelineStores,
+  useStoredDefinitions: boolean,
+): JobPipelineStores {
+  if (useStoredDefinitions) return stores;
+  const memory = createInMemoryJobPipelineStores();
+  return { ...stores, definitions: memory.definitions };
+}
+
+/**
+ * #7358 — the refresh trigger is self-healing: a universe-job
+ * definition whose schedule is disabled is re-enabled here,
+ * keeping the stored interval (an operator's re-timing is
+ * theirs). No operator path disables a definition's schedule —
+ * a pause lives in the unified_schedules row (the tick's
+ * declaration filter) or the instance's desiredState — so a
+ * disabled schedule can only be a stale code artifact, and the
+ * ensure must repair it rather than preserve it forever
+ * (withSchedulePreserved alone would keep the trigger dead and
+ * nothing would ever surface it). Scoped to the universe jobs:
+ * every other feed job keeps the preserve rule, and the retired
+ * universe job (not in the catalog) keeps its disable.
+ *
+ * One implementation for both ensure branches: the stored branch
+ * (D1 definitions) and the file-first branch (the control's own
+ * in-memory store) both apply it, so a disabled universe trigger
+ * is repaired whichever store the host is composed with.
+ */
+function withUniverseTriggerRepaired<T>(
+  raw: unknown,
+  effective: T,
+  jobId: string,
+): T {
+  const catalogEntry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
+  if (catalogEntry?.dataset !== "universe") return effective;
+  const rawSchedule = (
+    raw as { root?: { schedule?: { enabled?: boolean } } }
+  ).root?.schedule;
+  const effectiveRoot = (effective as { root?: Record<string, unknown> }).root;
+  const effectiveSchedule = effectiveRoot?.schedule as
+    | { enabled?: boolean }
+    | undefined;
+  if (rawSchedule?.enabled === true && effectiveSchedule?.enabled === false) {
+    return {
+      ...(effective as Record<string, unknown>),
+      root: {
+        ...(effectiveRoot ?? {}),
+        schedule: { ...effectiveSchedule, enabled: true },
+      },
+    } as T;
+  }
+  return effective;
+}
+
+/**
  * Define every feed job on a control plane, skipping definitions
  * whose stored raw configuration already matches (re-declaring on
  * every host boot must not churn definition versions). Returns
@@ -644,6 +735,78 @@ export async function ensureFeedPipelineJobs(
   feedJobConfig?: ResolvedFeedJobConfig,
 ): Promise<string[]> {
   const ensured: string[] = [];
+  // #7422 — file-first (switch OFF, the default, including an
+  // unresolved config): seed the control's definitions — the
+  // in-memory store feedFirstPipelineStores composed — from the
+  // file catalogue and return. The D1 `stores` are never touched:
+  // no list read, no define, no retired-definition read. The
+  // definitions table's state (missing, wrong-shape, or fine)
+  // cannot block a run.
+  if (feedJobConfig?.useStoredDefinitions !== true) {
+    // File-first: the definitions live in the CONTROL's own
+    // stores (the in-memory store in production) — the passed D1
+    // `stores` are never read. Compare against what the control
+    // already holds, exactly as the stored branch does below, so
+    // a re-ensure neither churns versions nor reverts a schedule
+    // configured in this host lifetime (#3530). The control's
+    // read throws job_not_found when absent — that and only that
+    // is null here; any other failure propagates.
+    for (const raw of buildAllFeedPipelineJobDefinitions(env, feedJobConfig)) {
+      const jobId = (raw as { jobId: string }).jobId;
+      const existing = await control.getDefinition(jobId).catch((err) => {
+        if (err instanceof JobPipelineError && err.code === "job_not_found") {
+          return null;
+        }
+        throw err;
+      });
+      let effective = withSchedulePreserved(raw, existing);
+      // #7358 — same universe-trigger repair as the stored branch
+      // below (withUniverseTriggerRepaired): a disabled universe
+      // schedule in the control's store is a stale artifact, never
+      // an operator pause, so the ensure re-enables it while
+      // keeping the interval.
+      effective = withUniverseTriggerRepaired(raw, effective, jobId);
+      if (
+        existing &&
+        JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
+      ) {
+        ensured.push(jobId);
+        continue;
+      }
+      await control.defineJob(effective);
+      ensured.push(jobId);
+    }
+    // #6799 — retire the stored nasdaq100 universe definition,
+    // as the stored branch does below, but against the CONTROL's
+    // own stores: a copy defined here outlives its catalog entry
+    // and registerSchedules enumerates stored definitions, so it
+    // is redefined once with its schedule disabled. In production
+    // file-first the control never holds the retired copy (it is
+    // not in the catalog), so this is a no-op there.
+    const retiredNasdaq = await control.getDefinition(NASDAQ100_UNIVERSE_JOB_ID).catch((err) => {
+      if (err instanceof JobPipelineError && err.code === "job_not_found") {
+        return null;
+      }
+      throw err;
+    });
+    if (retiredNasdaq) {
+      const raw = retiredNasdaq.rawConfig as {
+        root?: { schedule?: Record<string, unknown> };
+      } | null;
+      const schedule = raw?.root?.schedule;
+      if (schedule && schedule.enabled !== false) {
+        const disabled = {
+          ...((retiredNasdaq.rawConfig as Record<string, unknown>) ?? {}),
+          root: {
+            ...((raw?.root as Record<string, unknown>) ?? {}),
+            schedule: { ...schedule, enabled: false },
+          },
+        };
+        await control.defineJob(disabled);
+      }
+    }
+    return ensured;
+  }
   // #7245 — one list read, not one read per job: the Data Providers
   // panel builds a fresh pipeline control per job per door list, so
   // one GET issues ~700 ensure calls on one binding and the per-job
@@ -661,39 +824,10 @@ export async function ensureFeedPipelineJobs(
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     let effective = withSchedulePreserved(raw, existing);
-    // #7358 — the refresh trigger is self-healing: a stored
-    // universe-job definition whose schedule is disabled is
-    // re-enabled here, keeping the stored interval (an
-    // operator's re-timing is theirs). No operator path
-    // disables a definition's schedule — a pause lives in the
-    // unified_schedules row (the tick's declaration filter)
-    // or the instance's desiredState — so a disabled stored
-    // schedule can only be a stale code artifact, and the
-    // ensure must repair it rather than preserve it forever
-    // (withSchedulePreserved alone would keep the trigger dead
-    // and nothing would ever surface it). Scoped to the
-    // universe jobs: every other feed job keeps the preserve
-    // rule, and the retired universe job below keeps its disable.
-    const catalogEntry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
-    if (catalogEntry?.dataset === "universe") {
-      const rawSchedule = (
-        raw as { root?: { schedule?: { enabled?: boolean } } }
-      ).root?.schedule;
-      const effectiveRoot = (effective as { root?: Record<string, unknown> })
-        .root;
-      const effectiveSchedule = effectiveRoot?.schedule as
-        | { enabled?: boolean }
-        | undefined;
-      if (rawSchedule?.enabled === true && effectiveSchedule?.enabled === false) {
-        effective = {
-          ...(effective as Record<string, unknown>),
-          root: {
-            ...(effectiveRoot ?? {}),
-            schedule: { ...effectiveSchedule, enabled: true },
-          },
-        };
-      }
-    }
+    // #7358 — repair a disabled universe trigger (see
+    // withUniverseTriggerRepaired): the stored branch and the
+    // file-first branch both apply it.
+    effective = withUniverseTriggerRepaired(raw, effective, jobId);
     if (
       existing &&
       JSON.stringify(existing.rawConfig) === JSON.stringify(effective)

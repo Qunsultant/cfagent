@@ -363,6 +363,13 @@ export const FEED_JOB_DEFAULTS = {
    * `s0`..`sN-1` from it.
    */
   optionsChainsShards: 100,
+  /**
+   * #7422 — the definitions switch file default: OFF. Feed runs
+   * resolve from the file catalogue; the stored D1 definitions
+   * registry is never read or written. Configurable (env >
+   * D1 row > this default).
+   */
+  useStoredDefinitions: false,
 } as const;
 
 /**
