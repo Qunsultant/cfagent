@@ -69,7 +69,7 @@ import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "../data/createFeedDatasetPorts";
 import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
-import { createD1UserRequestQuotaPort } from "../data/d1UserRequestQuotaAdapter";
+import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import {
   buildFeedJobRegistry,
   readPersistedSentiment,
@@ -749,7 +749,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         });
       }
       await checkAndChargeUserRequestQuotaAsync({
-        port: createD1UserRequestQuotaPort(d1),
+        port: createD1QuotaPort(d1),
         policy,
         tenantId: input.userLogin,
         userLogin: input.userLogin,

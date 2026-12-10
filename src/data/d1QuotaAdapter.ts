@@ -37,10 +37,13 @@
  * `D1LoginAliasStore.resolve` (`iaaa-alias:login:<login>` →
  * internal_user_id, the #6989 alias key space) — one
  * resolver per question (#6528), reused, not re-implemented.
- * A login with no alias row (never signed in through the
- * app, e.g. a bare payer id) simply gets no counter row —
- * the ledger remains the authority and the admin view reads
- * the ledger, so nothing is refused or hidden. The alias
+ * A login without an alias can proceed only when its canonical
+ * tenant-user master already exists; otherwise the gate fails
+ * closed before writing a charge. The quota ledger's FK failure
+ * was caused by treating an alias as if it were the tenant-user
+ * master row. Reconciliation copies only the stable identity
+ * resolved from the existing alias; it never invents an identity.
+ * The alias
  * prefix literal is the D1 alias key-space contract (see
  * IAAA_ALIAS_KEY_PREFIX in src/security/iaaaMigration.ts);
  * it is inlined here so the data layer takes no runtime
@@ -76,6 +79,7 @@ import { and, asc, eq } from "drizzle-orm";
 import {
   iaaaIdentityAliases,
   iaaaUserQuotas,
+  users,
   userRequestQuotaCharges,
   userRequestQuotaOverrides,
 } from "./drizzleSchema";
@@ -103,6 +107,7 @@ export type IaaaQuotasDb = DrizzleD1Database<{
   userRequestQuotaCharges: typeof userRequestQuotaCharges;
   userRequestQuotaOverrides: typeof userRequestQuotaOverrides;
   iaaaIdentityAliases: typeof iaaaIdentityAliases;
+  users: typeof users;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
@@ -113,6 +118,7 @@ export function createD1QuotaDb(d1: D1Database): IaaaQuotasDb {
       userRequestQuotaCharges,
       userRequestQuotaOverrides,
       iaaaIdentityAliases,
+      users,
     },
   });
 }
@@ -316,6 +322,7 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
   constructor(
     private readonly ledger: UserRequestQuotaAsyncPort,
     private readonly store: D1QuotaStore,
+    private readonly db: IaaaQuotasDb,
     private readonly resolveInternalUserId: (
       userLogin: string,
     ) => Promise<string | null>,
@@ -338,32 +345,81 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
   async chargeWindowIfBelowLimit(
     input: UserRequestQuotaChargeInput & { limit: number },
   ): Promise<{ usage: number; charged: boolean }> {
+    await this.ensureSchema();
+    const internalUserId = await this.ensureQuotaUser(input);
     const result = await this.ledger.chargeWindowIfBelowLimit(input);
     // Best-effort consolidated projection: the ledger
     // result is returned whatever happens here.
     try {
-      const internalUserId = await this.resolveInternalUserId(input.userLogin);
-      if (internalUserId !== null) {
-        const bounds = quotaWindowBounds(input.windowKind, input.nowMs);
-        await this.store.recordUsage({
-          internalUserId,
-          window: quotaWindowId(
-            input.tenantId,
-            input.windowKind,
-            input.windowKey,
-          ),
-          used: result.usage,
-          limit: input.limit,
-          windowStartMs: bounds.startMs,
-          windowEndMs: bounds.endMs,
-        });
-      }
+      const bounds = quotaWindowBounds(input.windowKind, input.nowMs);
+      await this.store.recordUsage({
+        internalUserId,
+        window: quotaWindowId(
+          input.tenantId,
+          input.windowKind,
+          input.windowKey,
+        ),
+        used: result.usage,
+        limit: input.limit,
+        windowStartMs: bounds.startMs,
+        windowEndMs: bounds.endMs,
+      });
     } catch {
       // The counter is a derived read model; a stale row is
       // repaired by the next successful charge. The charge
       // itself already landed in the ledger.
     }
     return result;
+  }
+
+  private async ensureQuotaUser(input: {
+    tenantId: string;
+    userLogin: string;
+  }): Promise<string> {
+    // The D1 charge ledger is FK-scoped to this tenant-user master.
+    // Reconcile it from the canonical alias before attempting the
+    // atomic ledger write, rather than weakening referential integrity.
+    const aliasUserId = await this.resolveInternalUserId(input.userLogin);
+    const findUser = async () =>
+      this.db
+        .select({ internalUserId: users.internalUserId })
+        .from(users)
+        .where(
+          and(
+            eq(users.tenantId, input.tenantId),
+            eq(users.userLogin, input.userLogin),
+          ),
+        )
+        .limit(1);
+
+    const existing = (await findUser())[0];
+    if (existing) {
+      if (aliasUserId !== null && aliasUserId !== existing.internalUserId) {
+        throw new Error("Quota identity does not match the tenant user master.");
+      }
+      return existing.internalUserId;
+    }
+    if (aliasUserId === null) {
+      throw new Error("Quota identity is unavailable for this tenant user.");
+    }
+
+    await this.db
+      .insert(users)
+      .values({
+        tenantId: input.tenantId,
+        userLogin: input.userLogin,
+        internalUserId: aliasUserId,
+        createdAt: new Date().toISOString(),
+      })
+      .onConflictDoNothing({
+        target: [users.tenantId, users.userLogin],
+      });
+
+    const provisioned = (await findUser())[0];
+    if (!provisioned || provisioned.internalUserId !== aliasUserId) {
+      throw new Error("Quota identity could not be reconciled with the tenant user master.");
+    }
+    return provisioned.internalUserId;
   }
 
   async grantOverride(
@@ -410,5 +466,5 @@ export function createD1QuotaPort(
   const resolve =
     opts?.resolveInternalUserId ??
     ((userLogin: string) => aliases.resolve(`iaaa-alias:login:${userLogin}`));
-  return new D1QuotaPort(ledger, store, resolve);
+  return new D1QuotaPort(ledger, store, db, resolve);
 }

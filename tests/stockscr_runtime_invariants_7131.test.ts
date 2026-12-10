@@ -87,7 +87,7 @@ describe("stockscr runtime invariants (#7131)", () => {
   it("the engine seam gates through D1 and never calls the DO agent", () => {
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     // Quota: the D1 port, the async gate, the run-id dedup contract.
-    expect(seam).toContain("createD1UserRequestQuotaPort");
+    expect(seam).toContain("createD1QuotaPort");
     expect(seam).toContain("checkAndChargeUserRequestQuotaAsync");
     expect(seam).toContain("resolveUserRequestQuota");
     // No DO agent surface anywhere in the seam (comments stripped so a

@@ -217,6 +217,17 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     expect(container.textContent).not.toContain("Near-dated calls");
   });
 
+  it("shows readable preset criteria labels and formatted values", async () => {
+    listPayload = [{
+      ...presetA,
+      criteria: { minMarketCap: 5_000_000_000, gainersOnly: true },
+    }];
+    const { container } = await renderManager();
+    expect(container.textContent).toContain("Min market cap: $5B");
+    expect(container.textContent).toContain("Gainers only: Yes");
+    expect(container.textContent).not.toContain("minMarketCap");
+  });
+
   it("a failed list shows the error, not an empty state", async () => {
     (globalThis as any).fetch = vi.fn(async () =>
       jsonResponse(500, { error: "Failed to list presets." })
