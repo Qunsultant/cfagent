@@ -589,7 +589,7 @@ describe("characterization 4a: gate, chain rows, workflow read, overlay", () => 
 });
 
 describe("characterization 4a: maintenance clears", () => {
-  function maintenanceHarness() {
+  async function maintenanceHarness() {
     const db = new DatabaseSync(":memory:");
     const sql = makeSql(db);
     db.exec(BASE_DDL);
@@ -608,6 +608,7 @@ describe("characterization 4a: maintenance clears", () => {
     db.prepare("INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', '2026-10-29T00:00:00.000Z')").run();
     const audit = vi.fn();
     const ctx = {
+      env: { AGENT_DB: asyncJobTestDb(sql as never) },
       agentCtx: { storage: { sql } },
       audit,
       // Issue #6503 step 9 (G2) — the gated mas_job_outcomes clear
@@ -632,7 +633,7 @@ describe("characterization 4a: maintenance clears", () => {
   }
 
   it("preview counts the caller's non-running jobs; confirm deletes them, running survives", async () => {
-    const { db, ctx, audit } = maintenanceHarness();
+    const { db, ctx, audit } = await maintenanceHarness();
     const preview = await postClear(ctx, "sess-1", { table: "mas_async_jobs" });
     expect(preview.body.wouldDelete).toBe(2);
     expect(preview.body.skippedRunning).toBe(1);
@@ -645,7 +646,7 @@ describe("characterization 4a: maintenance clears", () => {
   });
 
   it("status-filtered clear deletes only the requested non-running statuses", async () => {
-    const { db, ctx } = maintenanceHarness();
+    const { db, ctx } = await maintenanceHarness();
     const done = await postClear(ctx, "sess-1", {
       table: "mas_async_jobs",
       confirm: true,
@@ -658,7 +659,7 @@ describe("characterization 4a: maintenance clears", () => {
   });
 
   it("the job-outcomes clear preserves the pruned_at watermark exactly", async () => {
-    const { db, ctx } = maintenanceHarness();
+    const { db, ctx } = await maintenanceHarness();
     // Issue #6503 step 8b — mas_job_outcomes is platform-admin only.
     const done = await postClear(withAdminIdentity(ctx), "sess-1", { table: "mas_job_outcomes", confirm: true }, ADMIN_LOGIN);
     expect(done.body.deleted).toBe(1);
@@ -670,7 +671,7 @@ describe("characterization 4a: maintenance clears", () => {
   it("a missing table previews as zero and confirms without error", async () => {
     const db = new DatabaseSync(":memory:");
     const sql = makeSql(db);
-    const ctx = { agentCtx: { storage: { sql } }, audit: vi.fn() } as never;
+    const ctx = { env: { AGENT_DB: asyncJobTestDb(sql as never) }, agentCtx: { storage: { sql } }, audit: vi.fn() } as never;
     const preview = await postClear(ctx, "sess-1", { table: "mas_async_jobs" });
     expect(preview.status).toBe(200);
     expect(preview.body.wouldDelete).toBe(0);

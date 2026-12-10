@@ -222,9 +222,9 @@ describe("6722 attachFeedJobDispatch", () => {
 });
 
 describe("6722 feedJobDispatchBridgeFromContext", () => {
-  it("builds a bridge from the context's SQL handle and session id", async () => {
+  it("builds a bridge from the context's AGENT_DB binding and session id", async () => {
     const context = {
-      env: {},
+      env: { AGENT_DB: { prepare: () => ({}) } },
       storage: { sql: {} },
       sessionId: SESSION_ID,
     } as unknown as McpToolContext;
@@ -233,7 +233,7 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
     expect(typeof result?.ports.read.listRunning).toBe("function");
   });
 
-  it("no SQL handle or session id → undefined (reads unjoined)", async () => {
+  it("no AGENT_DB binding or session id → undefined (reads unjoined)", async () => {
     expect(
       feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as McpToolContext),
     ).toBe(undefined);

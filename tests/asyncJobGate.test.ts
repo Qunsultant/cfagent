@@ -13,12 +13,14 @@ import {
   ACTIVE_JOB_PAYLOADS_SQL,
   hasActiveChain,
 } from "../src/services/asyncJobGate";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database } from "./mock-sql";
+import { ensureAsyncJobTestSchema } from "./async-job-test-db";
 
-/** Gate index via the queue port over a D1 fake on the same sqlite. */
-function ensureGateIndexes(db: DatabaseSync): Promise<void> {
-  return createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db)) }).queue.ensureGateIndexes();
+/**
+ * Gate index via pre-deployment provisioning (#7331: runtime
+ * ensure is a no-op; the catalogue create_index entry owns it).
+ */
+function ensureGateIndexes(db: DatabaseSync): void {
+  ensureAsyncJobTestSchema(makeSql(db) as never);
 }
 
 /** Eager SqlStorage adapter over node:sqlite (DDL runs at exec time). */

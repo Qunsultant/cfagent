@@ -43,7 +43,7 @@ class FakeAsyncSql {
       const cols = this.columns.map((name) => ({ name }));
       return Object.assign(cols, { rowsWritten: 0 });
     }
-    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD (?:COLUMN )?[`"]?(\w+)/i);
+    const alter = q.match(/^ALTER TABLE [`"]?mas_async_jobs[`"]? ADD (?:COLUMN )?[`"]?(\w+)/i);
     if (alter) {
       if (!this.columns.includes(alter[1])) this.columns.push(alter[1]);
       return done();

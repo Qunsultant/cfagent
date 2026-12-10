@@ -123,7 +123,7 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import {
   type ScreenerWorkflowDeps,
@@ -161,8 +161,6 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database as MockD1OverSql } from "./mock-sql";
 import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
 
 /* ------------------------------------------------------------------ */
@@ -1346,7 +1344,7 @@ function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(ASYNC_BASE_DDL);
-      void createAsyncJobPorts({ AGENT_DB: new MockD1OverSql(sql as never) }).queue.ensureGateIndexes();
+      ensureAsyncJobTestSchema(sql as never);
       return sql;
     },
     sessionKey: () => "sess-g6",

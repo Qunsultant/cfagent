@@ -50,4 +50,19 @@ export function ensureAsyncJobTestSchema(sql: {
       // pre-deployment migration is likewise a no-op there.
     }
   }
+  // Columns the initial creation carries but no ALTER adds
+  // (tenant_id) are missing on a legacy-shaped harness table:
+  // add each create-shape column; duplicates are the no-op above.
+  const create = entries.find((e) => e.code.endsWith(".create_table"));
+  const body = create?.statement.match(/\(([\s\S]*)\)\s*$/)?.[1] ?? "";
+  for (const def of body.split(",")) {
+    const trimmed = def.trim();
+    const name = trimmed.match(/^[`"]?(\w+)[`"]?/)?.[1];
+    if (!name || /^(PRIMARY|FOREIGN|CONSTRAINT|UNIQUE|CHECK)$/i.test(name)) continue;
+    try {
+      sql.exec(`ALTER TABLE mas_async_jobs ADD COLUMN ${trimmed}`);
+    } catch {
+      // Already present.
+    }
+  }
 }
