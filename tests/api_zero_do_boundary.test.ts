@@ -10,6 +10,7 @@ import type { Env } from "../src/types";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
 const ROOT = join(__dirname, "..");
@@ -321,5 +322,5 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       "/api/trading/setup-catalog",
     ];
     expect(unmounted).toEqual([...KNOWN_UNMOUNTED].sort());
-  }, 120000);
+  }, TEST_TIMEOUTS.apiZeroDoBoundaryClaimedPathsMs);
 });

@@ -46,6 +46,7 @@ import {
 import type { LiveFlowItem } from "../src/trading/options/flows/types";
 import type { ETradeOptionChain } from "../src/types";
 import worker from "../src/server";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /**
  * Issue #119 (audit F17/F18): the options flow service has no trade-tape
@@ -194,7 +195,7 @@ describe("Issue #119 — /api/options/flows route envelopes disclose provenance"
       body.provenance.counts.generated +
       body.provenance.counts.static;
     expect(counted).toBe(body.flows.length);
-  }, 30000);
+  }, TEST_TIMEOUTS.optionsFlowProvenanceLiveMs);
 
   it("GET /historical discloses that no historical tape exists", async () => {
     const { request, env } = await authedFlowsRequest("/api/options/flows/historical?tickers=ZZZUNKNOWN");
@@ -203,7 +204,7 @@ describe("Issue #119 — /api/options/flows route envelopes disclose provenance"
     const body: any = await res.json();
     expect(body.provenance?.isModelled).toBe(true);
     expect(body.note).toContain("No historical options trade tape");
-  }, 30000);
+  }, TEST_TIMEOUTS.optionsFlowProvenanceHistoricalMs);
 });
 
 describe("Issue #119 — fabricated news wire stays deleted (source pins)", () => {

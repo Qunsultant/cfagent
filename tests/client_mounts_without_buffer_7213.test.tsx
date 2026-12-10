@@ -17,6 +17,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "../src/client/ErrorBoundary";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -41,7 +42,7 @@ describe("client mounts without Buffer (#7213)", () => {
   // 60s: the test imports the whole client root (Chat + panels), which is
   // slow under parallel load; the 25s default flaked on a loaded runner.
   // (Same reason the boundary test gives its heavy index import 120s.)
-  it("imports and mounts Chat with globalThis.Buffer deleted", { timeout: 60_000 }, async () => {
+  it("imports and mounts Chat with globalThis.Buffer deleted", { timeout: TEST_TIMEOUTS.clientMountsWithoutBufferMs }, async () => {
     // Simulate the browser: no Node Buffer global.
     delete (globalThis as any).Buffer;
     expect((globalThis as any).Buffer).toBeUndefined();

@@ -12,6 +12,7 @@ import {
   timingSafeEqual,
 } from "../src/trading/slack/agent";
 import type { Env, InboundEmailPayload } from "../src/types";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /**
  * §7 adaptation (#2389): channel approvals now settle through the
@@ -174,7 +175,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       expect(result.responseSubject).toContain("Portfolio");
       expect(result.responseText).toContain("Reconciled Total Value");
       expect(result.responseHtml).toContain("E*TRADE Brokerage Account Overview");
-    }, 25000);
+    }, TEST_TIMEOUTS.omnichannelTradingPortfolioBalanceMs);
 
     it("generates Human-in-the-Loop (HITL) order preview emails with Agent DID attestation", async () => {
       const emailService = new ETradeEmailTradingService(mockEnv, orm, sessionId);

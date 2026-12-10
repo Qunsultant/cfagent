@@ -80,6 +80,7 @@ import {
 } from "../src/services/userEmailDestination";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const LOGIN = "do-exit-user-7195";
 const USER_ID = `v1:${"c".repeat(64)}`;
@@ -254,7 +255,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
     } finally {
       for (const d1 of dbs) d1.close();
     }
-  }, 30000);
+  }, TEST_TIMEOUTS.iaaaDoExitConcurrencyProofMs);
 
   it("the same-value trap: claimants passing the SAME value still yield exactly one winner", async () => {
     const dir = mkdtempSync(join(tmpdir(), "iaaa-do-exit-7195-"));
@@ -294,7 +295,7 @@ describe("DO-exit slice on D1 (#7195)", () => {
     } finally {
       for (const d1 of dbs) d1.close();
     }
-  }, 30000);
+  }, TEST_TIMEOUTS.iaaaDoExitSameValueTrapMs);
 
   it("email destination round-trip over D1: set → get → clear", async () => {
     const d1 = new MockD1Database();

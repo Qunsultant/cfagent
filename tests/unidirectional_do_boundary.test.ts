@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative, resolve, dirname, sep } from "node:path";
 import * as ts from "typescript";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /**
  * Unidirectional Agent -> Platform boundary gate (#6933, program #6928).
@@ -461,7 +462,7 @@ describe("unidirectional Agent -> Platform boundary (#6933)", () => {
     expect(stale).toEqual([]);
     expect(violations).toEqual([]);
     // Whole-tree AST scan; 120 s so the check survives parallel load.
-  }, 120000);
+  }, TEST_TIMEOUTS.unidirectionalDoBoundaryDirectCallsMs);
 
   it("no direct banned value-imports outside the allowlist", () => {
     const violations: string[] = [];
@@ -514,7 +515,7 @@ describe("unidirectional Agent -> Platform boundary (#6933)", () => {
     expect(stale).toEqual([]);
     expect(violations).toEqual([]);
     // Whole-tree AST scan; 120 s so the check survives parallel load.
-  }, 120000);
+  }, TEST_TIMEOUTS.unidirectionalDoBoundaryBannedImportsMs);
 
   it("no transitive value-import of cloudflareActorGateway outside the allowlist", () => {
     const files = collectTsFiles();
@@ -574,5 +575,5 @@ describe("unidirectional Agent -> Platform boundary (#6933)", () => {
     // Whole-tree AST scan + closure; ~63 s alone, over 120 s under
     // shard load (2026-12-04, #7166) — 300 s so the check survives
     // parallel load.
-  }, 300000);
+  }, TEST_TIMEOUTS.unidirectionalDoBoundaryTransitiveImportMs);
 });

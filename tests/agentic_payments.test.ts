@@ -38,6 +38,7 @@ import { planNLQ, executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nl
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { APPROVED_PREMIUM_PRICES } from "./premiumPriceCatalogueFixture";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 // #5609 (G-7): the MCP paid tools and the NLQ async refusal resolve
 // their price from the catalogue (getApprovedPremiumPrice). This
@@ -240,7 +241,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       expect(res.headers.get("PAYMENT-REQUIRED")).toBeTruthy();
       expect(res.headers.get("WWW-Authenticate")).toMatch(/^Payment /);
       expect(res.headers.get("WWW-Authenticate")).toContain('id="');
-    }, 60_000);
+    }, TEST_TIMEOUTS.agenticPaymentsMppChallengeMs);
 
     it("does not fulfill a forged MPP credential", async () => {
       const service = new ETradeAgenticPaymentService(orm, { ...mockEnv, MPP_SECRET_KEY: "test-secret-key-test-secret-key-0123456789" }, "trader_session_1");

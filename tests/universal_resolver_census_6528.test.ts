@@ -382,6 +382,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 type Kind = "standalone" | "class-method" | "resolver-type" | "interface-method";
 type Disposition = "CANONICAL" | "DUPLICATE-NAME";
@@ -1545,7 +1546,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
   // cross-store P-A scan pin.
-  it("no test-only or scripts-only resolver is counted as production", { timeout: 120_000 }, () => {
+  it("no test-only or scripts-only resolver is counted as production", { timeout: TEST_TIMEOUTS.universalResolverCensusMs }, () => {
     const testMeasured = measure("tests");
     const testBaseline = new Map(
       TEST_ONLY_BASELINE.map(([f, n, k, c]) => [keyOf(f, n, k), c]),

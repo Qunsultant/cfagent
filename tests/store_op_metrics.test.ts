@@ -10,6 +10,7 @@ import {
   setStoreOpSink,
   type StoreOpRecord,
 } from "../src/security/storeMetrics";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 /**
  * Issue #910 — SessionStore data-plane observability.
@@ -234,7 +235,7 @@ describe("SessionStore op metrics (#910)", () => {
     expect(records[0]).toMatchObject({ op: "get", outcome: "failed" });
     // The client budget is 2,000 ms; the recorded latency must reflect the wait.
     expect(records[0].latencyMs).toBeGreaterThanOrEqual(1_500);
-  }, 10_000);
+  }, TEST_TIMEOUTS.storeOpMetricsTimeoutRecordMs);
 
   it("emits an unavailable record when no store binding exists", async () => {
     const kv = createStoreKv({ namespace: null, namespaceName: "sessions" });

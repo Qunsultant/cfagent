@@ -98,6 +98,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -740,7 +741,7 @@ describe("Cross-store consistency pins (#4935, ADR 0033)", () => {
   // not on a census violation. The 120s bound follows the
   // trading-boundary.test.ts precedent; the census assertions below
   // still run in full and still fail on any real violation.
-  it("P-A: every projection call is in the audited census", { timeout: 120_000 }, () => {
+  it("P-A: every projection call is in the audited census", { timeout: TEST_TIMEOUTS.crossStoreConsistencyPinAMs }, () => {
     const { violations, ignoredIaaaAuditCalls, allowed } =
       scanSrcForProjectionCalls();
     console.log(
@@ -787,7 +788,7 @@ describe("Cross-store consistency pins (#4935, ADR 0033)", () => {
 
   // Issue #7165: repo-wide scan, slow under shard/CI load (15s alone,
   // 28s+ under load vs the 25s default) — same 120s budget as P-A.
-  it("P-D: reconcile entry points are referenced only from operator paths", { timeout: 120_000 }, () => {
+  it("P-D: reconcile entry points are referenced only from operator paths", { timeout: TEST_TIMEOUTS.crossStoreConsistencyPinDMs }, () => {
     const { violations, allowed } = scanSrcForReconcile();
     console.log(
       `cross-store-pin P-D: allowed reconcile references ${allowed.length}; violations ${violations.length}`,

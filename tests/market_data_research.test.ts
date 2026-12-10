@@ -12,6 +12,7 @@ import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
   const mockEnv: Env = {
@@ -118,7 +119,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
       await expect(researchService.compareStocks(["NVDA", "AMD", "MSFT"])).rejects.toThrow(
         /unavailable/i,
       );
-    }, 15000);
+    }, TEST_TIMEOUTS.marketDataResearchReportMs);
 
     it("inspects live health status of market data providers", async () => {
       const statuses = await researchService.getProviderStatuses();

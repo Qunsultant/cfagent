@@ -19,6 +19,7 @@
  * boundary is pinned by the last test below.
  */
 import { describe, it, expect, vi } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 async function gatedService(opts: {
   running?: boolean;
@@ -86,7 +87,7 @@ describe("fail-closed chain probes (#2860 Factor 8)", () => {
   // dynamic import of the service module (~15s under full-shard
   // load); the 25s global cap is too tight, so it gets the repo's
   // 120s slow-test timeout (same idiom as trading-boundary.test.ts).
-  it("refuses submission when the lock probe cannot answer (no submit, gate-unavailable)", { timeout: 120_000 }, async () => {
+  it("refuses submission when the lock probe cannot answer (no submit, gate-unavailable)", { timeout: TEST_TIMEOUTS.factor8FailClosedProbeMs }, async () => {
     const { service, submit } = await gatedService({ lockThrows: true });
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(submit).not.toHaveBeenCalled();
