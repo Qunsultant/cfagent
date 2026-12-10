@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
+import type { GeneratedPlatformPaths } from "./v2/apiClient";
 import { mapScreenErrorFromBody } from "./paidScreenSubmit";
 import { getDisplayUserDid } from "../agents/did";
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
@@ -515,19 +516,18 @@ export function TradeHub({
     setEmailLoading(true);
     setEmailResult(null);
     try {
-      const resp = await fetch("/api/trading/email/inbound", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-environment": activeEnv },
-        body: JSON.stringify({
+      const { data, error, response } = await platformApiClient.POST("/api/trading/email/inbound", {
+        headers: { "x-environment": activeEnv },
+        body: {
           from: emailFrom,
           to: "trade@agent.openaimp.com",
           subject: emailSubject,
           text: emailBody,
-        }),
+        },
       });
-      const data = (await resp.json()) as any;
-      setEmailResult(data);
-      if (data.actionType === "preview" || data.actionType === "approval") {
+      const body = (response.ok ? data : error) as any;
+      setEmailResult(body);
+      if (body.actionType === "preview" || body.actionType === "approval") {
         fetchOrders();
       }
     } catch (err: any) {
@@ -542,10 +542,9 @@ export function TradeHub({
     setSlackLoading(true);
     setSlackResult(null);
     try {
-      const resp = await fetch("/api/trading/slack/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-environment": activeEnv },
-        body: JSON.stringify({
+      const { data, error, response } = await platformApiClient.POST("/api/trading/slack/test", {
+        headers: { "x-environment": activeEnv },
+        body: {
           type: "event_callback",
           event: {
             type: "app_mention",
@@ -554,11 +553,11 @@ export function TradeHub({
             user: "U_TRADER_DEV",
             ts: `${Date.now() / 1000}`,
           },
-        }),
+        },
       });
-      const data = (await resp.json()) as any;
-      setSlackResult(data);
-      if (data.actionType === "preview") {
+      const body = (response.ok ? data : error) as any;
+      setSlackResult(body);
+      if (body.actionType === "preview") {
         fetchOrders();
       }
     } catch (err: any) {
@@ -1207,12 +1206,14 @@ export function TradeHub({
     try {
       if (brokerToUse === "alpaca") {
         const startedAt = Date.now();
-        const [connectResp, accountResp] = await Promise.allSettled([
-          fetch(`/api/broker/connect/alpaca?environment=${encodeURIComponent(envToUse)}`),
+        const [connectResult, accountResp] = await Promise.allSettled([
+          platformApiClient.GET("/api/broker/connect/{broker}", {
+            params: { path: { broker: "alpaca" }, query: { environment: envToUse } },
+          }),
           fetch(`/api/market-data/alpaca/account`, { headers: { "x-environment": envToUse } }),
         ]);
         const latency = Date.now() - startedAt;
-        const connectData = connectResp.status === "fulfilled" && connectResp.value.ok ? await connectResp.value.json().catch(() => ({})) : {};
+        const connectData = connectResult.status === "fulfilled" && connectResult.value.response.ok ? (connectResult.value.data ?? {}) : {};
         const accountData = accountResp.status === "fulfilled" && accountResp.value.ok ? ((await accountResp.value.json().catch(() => ({}))) as Record<string, any>) : null;
         const isConfigured = Boolean((connectData as any)?.configured || (connectData as any)?.signedIn);
         setDiagnostics({
@@ -1318,14 +1319,13 @@ export function TradeHub({
   const fetchOrders = async () => {
     setOrdersLoading(true);
     try {
-      const resp = await fetch("/api/broker/orders");
-      if (resp.ok) {
-        const data = await resp.json() as { total: number; orders: TradeRecord[]; trades?: TradeRecord[] };
+      const { data, response } = await platformApiClient.GET("/api/broker/orders");
+      if (response.ok) {
         // Issue #3089: the broker route lists stored drafts as `trades`
         // (the legacy route's shape); the old `orders` shape is kept as
         // a fallback so either listing populates the table.
-        const rows = data.trades ?? data.orders;
-        if (rows) setOrders(rows);
+        const rows = data?.trades ?? data?.orders;
+        if (rows) setOrders(rows as unknown as TradeRecord[]);
       }
     } catch {
       // Ignore
@@ -1725,18 +1725,22 @@ export function TradeHub({
         setPreviewLoading(false);
         return;
       }
-      const resp = await fetch("/api/broker/order/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-environment": activeEnv },
-        body: JSON.stringify(built.body),
+      const { data, error, response } = await platformApiClient.POST("/api/broker/order/preview", {
+        headers: { "x-environment": activeEnv },
+        // The preview body is built (and refused) in one place — see
+        // orderPreviewBody. It is a free-form record there; the cast
+        // types it against the generated spec body.
+        body: built.body as NonNullable<
+          GeneratedPlatformPaths["/api/broker/order/preview"]["post"]["requestBody"]
+        >["content"]["application/json"],
       });
 
-      const data = await resp.json() as any;
-      if (resp.ok && data.orderId) {
-        setActiveDraft(data);
+      const body = (response.ok ? data : error) as any;
+      if (response.ok && body.orderId) {
+        setActiveDraft(body);
         fetchOrders();
       } else {
-        setOrderError(data.error || `Failed to preview order on ${brokerLabel}`);
+        setOrderError(body.error || `Failed to preview order on ${brokerLabel}`);
       }
     } catch (err: any) {
       setOrderError(err.message || "Failed to preview order");
@@ -1754,10 +1758,9 @@ export function TradeHub({
     setExecutingDraft(true);
     setOrderError("");
     try {
-      const resp = await fetch("/api/broker/order/execute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-environment": activeEnv },
-        body: JSON.stringify({
+      const { data, error, response } = await platformApiClient.POST("/api/broker/order/execute", {
+        headers: { "x-environment": activeEnv },
+        body: {
           orderId: draftId,
           draftId,
           decision,
@@ -1767,18 +1770,18 @@ export function TradeHub({
           orderType: draft?.orderType,
           limitPrice: draft?.limitPrice,
           previewId: draft?.previewId ? String(draft.previewId) : undefined,
-        }),
+        },
       });
 
-      const data = await resp.json() as ETradeOrderExecutionResult;
-      setLastExecutionResult(data);
-      if (data.success || decision === "rejected") {
+      const body = (response.ok ? data : error) as ETradeOrderExecutionResult;
+      setLastExecutionResult(body);
+      if (body.success || decision === "rejected") {
         setActiveDraft(null);
         setOrderError("");
         fetchOrders();
         fetchPositions();
       } else {
-        setOrderError(data.message || "Order execution failed");
+        setOrderError(body.message || "Order execution failed");
       }
     } catch (err: any) {
       setOrderError(err.message || "Execution request failed");
@@ -1798,10 +1801,9 @@ export function TradeHub({
     setExecutingDraft(true);
     setOrderError("");
     try {
-      const previewResp = await fetch("/api/broker/order/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-environment": activeEnv },
-        body: JSON.stringify({
+      const { data, error, response } = await platformApiClient.POST("/api/broker/order/preview", {
+        headers: { "x-environment": activeEnv },
+        body: {
           broker: readTenantProvidersState().brokerId,
           assetClass: activeDraft.optionLegs?.some((leg) => leg.securityType === "OPTN") ? "options" : "equity",
           symbol: activeDraft.symbol,
@@ -1818,10 +1820,10 @@ export function TradeHub({
               : undefined,
           optionLegs: activeDraft.optionLegs,
           strategyNetDebit: activeDraft.strategyNetDebit,
-        }),
+        },
       });
-      const freshDraft = await previewResp.json() as any;
-      if (previewResp.ok && freshDraft.orderId) {
+      const freshDraft = (response.ok ? data : error) as any;
+      if (response.ok && freshDraft.orderId) {
         setActiveDraft(freshDraft);
         setLastExecutionResult(null);
         setOrderError("Fresh preview ready — review the updated execution preview above, then approve to submit. Nothing has been executed.");

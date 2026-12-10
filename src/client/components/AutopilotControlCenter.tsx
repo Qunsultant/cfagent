@@ -14,6 +14,7 @@ import type { RunDetail } from "../../services/runDetails";
 import type { RunSummary } from "../../services/runSummaries";
 import { RunDetailsModal } from "./RunDetailsModal";
 import { createClientLogger } from "../clientLogger";
+import { platformApiClient } from "../v2/apiClient";
 
 const log = createClientLogger("client/AutopilotControlCenter");
 
@@ -762,16 +763,16 @@ export function AutopilotControlCenter({
   const fetchLiveAutonomousActions = useCallback(async (_isManualRefresh = false) => {
     setIsLoadingLive(true);
     try {
-      const [auditRes, ordersRes] = await Promise.allSettled([
+      const [auditRes, ordersResult] = await Promise.allSettled([
         fetch("/api/audit?limit=50"),
-        fetch("/api/broker/orders"),
+        platformApiClient.GET("/api/broker/orders"),
       ]);
 
       const liveItems: AutonomousActionItem[] = [];
 
       // 1. Process E*TRADE / mas_trades orders
-      if (ordersRes.status === "fulfilled" && ordersRes.value.ok) {
-        const data = (await ordersRes.value.json().catch(() => null)) as any;
+      if (ordersResult.status === "fulfilled" && ordersResult.value.response.ok) {
+        const data = ordersResult.value.data as any;
         const trades: TradeRecord[] = Array.isArray(data?.trades)
           ? data.trades
           : Array.isArray(data?.orders)

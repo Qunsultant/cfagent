@@ -2103,3 +2103,1369 @@ export const MeshRegistryResponseSchema = z.object({
     credentialEnvNames: z.array(z.string()),
   }),
 }).catchall(z.unknown());
+
+// #7388 slice 5 — strict per-field schemas for the ops + trading
+// bridged routes (src/api/v2/routes/opsRoutes.ts and
+// src/api/v2/routes/tradingRoutes.ts); fields the handler only
+// sometimes emits are optional. Responses carry
+// `.catchall(z.unknown())` transitionally so undocumented handler
+// fields still render; requests are strict `z.object({...})`.
+//
+// Auth-first rule (slice 1, recorded in #7388): on routes whose
+// handler authenticates first and enforces presence with its own
+// statuses and messages, the route schema documents field
+// names/types but does NOT enforce presence — presence stays with
+// the handler. That is done here with `.partial()` at the ROUTE
+// site (the NLQ slice-1 pattern), never by weakening the schema
+// itself, and each such route carries a comment naming the handler
+// enforcement. Where a handler enforces a VALUE with its own 400
+// message (telemetry verdict, strategy-request enums), the request
+// field is a plain `z.string()` with the valid values in
+// `.describe()` — an enum would pre-empt the handler's message
+// with a ZodError body at the same status. Enums are used only in
+// RESPONSE schemas, where the handler can only ever emit those
+// values. Broker ids are plain `z.string()` everywhere: the
+// handlers resolve the broker from the path/query and refuse an
+// unknown one with their own coded message.
+//
+// Dead declarations kept (slice-2 precedent — deletion is a later
+// slice's decision, not this slice's): GET /api/broker/gate, GET
+// /api/trading/options/provider-gate, GET + POST /api/watchlists,
+// GET + POST /api/environment, GET /api/integrations (no handler
+// branch serves any of them anywhere in src/). They stay declared
+// with PassthroughResponseSchema and no requestBody, and are named
+// in the strict pin's passthrough set. GET /api/options/chains is
+// NOT dead: the worker router answers every /api/options/* path
+// except flows with the 503 store-unavailable envelope, so it
+// carries that envelope as its response schema.
+// ---------------------------------------------------------------------------
+
+// --- Navigation availability (handler: src/server/routes/nav.ts) ---
+
+/** GET /api/platform/nav-availability response. */
+export const NavAvailabilityResponseSchema = z.object({
+  ok: z.literal(true),
+  visibleTabs: z.record(z.string(), z.boolean()),
+  availablePresets: z.array(z.string()),
+  personaDefault: z.string(),
+  persona: z.string(),
+  tier: z.string(),
+  userClass: z.string(),
+}).catchall(z.unknown());
+
+// --- Telemetry (handler: src/telemetry/telemetryRoute.ts) ---
+
+/** One metric slice (telemetryPorts MetricSlice). */
+export const TelemetryMetricSliceSchema = z.object({
+  key: z.string(),
+  evaluated: z.number(),
+  hits: z.number(),
+  hitRate: z.number().nullable(),
+  falsificationRate: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** One circuit-breaker snapshot (breakerPorts BreakerSnapshot). */
+export const TelemetryBreakerSnapshotSchema = z.object({
+  providerId: z.string(),
+  state: z.enum(["closed", "open", "half-open"]),
+  consecutiveFailures: z.number(),
+  totalCalls: z.number(),
+  totalSuccesses: z.number(),
+  totalFailures: z.number(),
+  totalTrips: z.number(),
+  totalFallbacks: z.number(),
+  totalRejected: z.number(),
+  openedAtMs: z.number().nullable(),
+  lastFailureAtMs: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** Retrieval stats snapshot (retrievalStats RetrievalStatsSnapshot). */
+export const TelemetryRetrievalStatsSchema = z.object({
+  totalRetrievals: z.number(),
+  totalDense: z.number(),
+  totalGraph: z.number(),
+  degradedCount: z.number(),
+  lastCompletedAtMs: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** Gateway stats snapshot (gatewayPorts GatewayStatsSnapshot). */
+export const TelemetryGatewayStatsSchema = z.object({
+  requests: z.number(),
+  cacheHits: z.number(),
+  fallbacks: z.number(),
+  failures: z.number(),
+  rateLimited: z.number(),
+  attemptsByModel: z.record(z.string(), z.number()),
+}).catchall(z.unknown());
+
+/** One provider's enrichment quality (enrichmentPorts ProviderQuality). */
+export const EnrichmentProviderQualitySchema = z.object({
+  runs: z.number(),
+  successes: z.number(),
+  failures: z.number(),
+  barsFetched: z.number(),
+  coveragePct: z.number(),
+}).catchall(z.unknown());
+
+// NOTE (rebase onto slice 4): slice 5 also defined EnrichmentQualitySummarySchema
+// here; dropped as a duplicate of slice 4's definition above (identical scalar
+// fields; byProvider differs only inline-object vs the named
+// EnrichmentProviderQualitySchema ref just above — slice 4's form is kept to
+// preserve declaration order for its consumers). EnrichmentProviderQualitySchema
+// stays as the named ProviderQuality shape.
+
+/** GET /api/telemetry/summary response. */
+export const TelemetrySummaryResponseSchema = z.object({
+  tenantId: z.string(),
+  realizations: z.object({
+    total: z.number(),
+  }).catchall(z.unknown()),
+  metrics: z.object({
+    byThesis: z.array(TelemetryMetricSliceSchema),
+    byAgent: z.array(TelemetryMetricSliceSchema),
+    byStructure: z.array(TelemetryMetricSliceSchema),
+    byRegime: z.array(TelemetryMetricSliceSchema),
+    byMonth: z.array(TelemetryMetricSliceSchema),
+  }).catchall(z.unknown()),
+  activeCalibrations: z.array(z.object({
+    actorKey: z.string(),
+    promptKey: z.string(),
+    note: z.string(),
+    appliedAtMs: z.number().nullable(),
+  }).catchall(z.unknown())),
+  breakerHealth: z.array(TelemetryBreakerSnapshotSchema),
+  retrieval: TelemetryRetrievalStatsSchema,
+  gateway: TelemetryGatewayStatsSchema.optional(),
+  enrichment: EnrichmentQualitySummarySchema.optional(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/telemetry/decisions query. All optional: the handler
+ * 400s an unknown `status` with its own message (auth-first rule —
+ * presence and value stay with the handler).
+ */
+export const TelemetryDecisionsQuerySchema = z.object({
+  status: z.string().optional(),
+  actorKey: z.string().optional(),
+  promptKey: z.string().optional(),
+});
+
+/** One calibration decision row (telemetryPorts CalibrationDecisionRow). */
+export const CalibrationDecisionRowSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  actorKey: z.string(),
+  promptKey: z.string(),
+  dimension: z.enum(["thesis", "agent", "structure", "regime", "month"]),
+  sliceKey: z.string(),
+  snapshot: TelemetryMetricSliceSchema,
+  falsifyingOutcomeIds: z.array(z.string()),
+  calibrationNote: z.string(),
+  proposedBy: z.string(),
+  proposedAtMs: z.number(),
+  status: z.enum(["proposed", "approved", "rejected", "applied", "superseded", "expired"]),
+  decidedBy: z.string().nullable().optional(),
+  decidedAtMs: z.number().nullable().optional(),
+  appliedBy: z.string().nullable().optional(),
+  appliedAtMs: z.number().nullable().optional(),
+  priorNote: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/telemetry/decisions response. */
+export const TelemetryDecisionsResponseSchema = z.object({
+  count: z.number(),
+  decisions: z.array(CalibrationDecisionRowSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/telemetry/decisions/{id}/decide body. The handler 400s
+ * any verdict other than approved/rejected with its own message, so
+ * the field is a plain string with the valid values in `.describe()`
+ * (slice-4 value-enforcement rule); the route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const TelemetryDecideBodySchema = z.object({
+  verdict: z.string().describe("approved | rejected"),
+});
+
+/** POST /api/telemetry/decisions/{id}/decide response. */
+export const TelemetryDecideResponseSchema = z.object({
+  decision: CalibrationDecisionRowSchema,
+}).catchall(z.unknown());
+
+/**
+ * POST /api/telemetry/reconcile response (telemetryRoute
+ * TelemetryReconcileReport). The route carries no requestBody:
+ * its handler reads no body.
+ */
+export const TelemetryReconcileResponseSchema = z.object({
+  userLogin: z.string(),
+  total: z.number(),
+  alreadyRecorded: z.number(),
+  imported: z.number(),
+  deferred: z.number(),
+  pendingSkipped: z.number(),
+  calibrationsCreated: z.number().optional(),
+  calibrationError: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+// --- Audit history (handler: src/data/auditReportRoute.ts) ---
+
+/**
+ * GET /api/audit/history query. The handler 400s a missing
+ * `chainId` with its own message (auth-first rule — presence stays
+ * with the handler).
+ */
+export const AuditHistoryQuerySchema = z.object({
+  chainId: z.string().optional(),
+});
+
+/** GET /api/audit/history response. */
+export const AuditHistoryResponseSchema = z.object({
+  chainId: z.string(),
+  events: z.array(z.object({
+    eventKind: z.string(),
+    subjectType: z.string(),
+    subjectId: z.string(),
+    actor: z.string(),
+    detailJson: z.string(),
+    occurredAtMs: z.number(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+// --- Id resolution (handler: src/server/routes/handlers/idResolve.ts) ---
+
+/**
+ * GET /api/ids/resolve query. Mirrors the /api/v2 route's
+ * V2ResolveIdQuerySchema with presence left to the handler (the
+ * handler 400s a missing/empty `id` with its own message).
+ */
+export const IdsResolveQuerySchema = z.object({
+  id: z.string().optional(),
+});
+
+/**
+ * GET /api/ids/resolve response — the id resolution itself
+ * (idResolution toIdResolution), NOT the /api/v2 wrapper shape
+ * (ok/storeAvailable/resolution): this handler returns the
+ * resolution object directly.
+ */
+export const IdsResolveResponseSchema = z.object({
+  found: z.boolean(),
+  kind: z.enum(["unknown", "alias", "derived", "run"]),
+  id: z.string(),
+  canonicalId: z.string().optional(),
+  runId: z.string().optional(),
+  level: z.string().optional(),
+  type: z.string().nullable().optional(),
+  family: z.string().optional(),
+  jobKind: z.string().optional(),
+  trigger: z.string().optional(),
+  createdAt: z.string().optional(),
+  alias: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- Schema introspection (handler: src/server/routes/handlers/schema.ts) ---
+
+/** One table's metadata (client/chat/types TableMetadataItem). */
+export const SchemaTableMetadataSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  rowCount: z.number(),
+  columns: z.array(z.object({
+    name: z.string(),
+    type: z.string(),
+    isPrimary: z.boolean(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+/** GET /api/schema/tables response. */
+export const SchemaTablesResponseSchema = z.object({
+  count: z.number(),
+  tables: z.array(SchemaTableMetadataSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/schema/query body. The handler defaults `table` to the
+ * categories table and clamps limit/offset itself; the route site
+ * applies `.partial()` so presence stays with the handler.
+ */
+export const SchemaQueryBodySchema = z.object({
+  table: z.string(),
+  search: z.string(),
+  limit: z.number(),
+  offset: z.number(),
+});
+
+/** POST /api/schema/query response — table rows, newest first. */
+export const SchemaQueryResponseSchema = z.object({
+  tableName: z.string(),
+  total: z.number(),
+  rows: z.array(z.object({}).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+// --- Admin tenants + KV wipe (handlers: adminTenantQueues.ts, kvWipe.ts) ---
+
+/** GET /api/admin/tenants response. */
+export const AdminTenantsResponseSchema = z.object({
+  tenants: z.array(z.object({
+    tenantId: z.string(),
+    memberCount: z.number(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/maintenance/kv-wipe body. `rows` names the wipeable
+ * row kinds; the handler refuses an unconfirmed wipe with its own
+ * shape, so the route site applies `.partial()`.
+ */
+export const KvWipeBodySchema = z.object({
+  rows: z.array(z.string()),
+  confirm: z.boolean(),
+});
+
+/** POST /api/maintenance/kv-wipe response. */
+export const KvWipeResponseSchema = z.object({
+  confirmed: z.boolean(),
+  confirmRequired: z.boolean().optional(),
+  rows: z.array(z.object({
+    row: z.string(),
+    count: z.number(),
+    coupled: z.boolean().optional(),
+    error: z.string().optional(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+// --- Usage-events reconcile (handler: src/services/privacyReconcileService.ts) ---
+
+/**
+ * POST /api/ops/usage-events-reconcile body. `instance` selects
+ * the source instance; the route site applies `.partial()` so
+ * presence stays with the handler.
+ */
+export const UsageEventsReconcileBodySchema = z.object({
+  instance: z.string(),
+  limit: z.number(),
+});
+
+/** POST /api/ops/usage-events-reconcile response (usageEventsReconcile ReconcileUsageEventsResult). */
+export const UsageEventsReconcileResponseSchema = z.object({
+  checked: z.number(),
+  reconciled: z.number(),
+  alreadyCurrent: z.number(),
+  tenantDeterministic: z.number(),
+  tenantApproximate: z.number(),
+  tenantUnattributed: z.number(),
+  prunedDo: z.number(),
+  prunedMirror: z.number(),
+  errors: z.array(z.object({
+    id: z.string(),
+    error: z.string(),
+  }).catchall(z.unknown())),
+  refused: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- OTel ingestion, archive, config, SLO (handlers: otel.ts, otelArchive.ts, otelConfig.ts, otelSlo.ts) ---
+
+/**
+ * POST /api/otel/v1/logs body — one OTLP JSON logs payload. The
+ * handler parses the raw body and requires the `resourceLogs`
+ * array; each entry is an OTLP ResourceLogs record, carried as a
+ * loose object (its inner shape is the OTLP contract, not this
+ * platform's). The route site applies `.partial()` so presence
+ * stays with the handler.
+ */
+export const OtelLogsBodySchema = z.object({
+  resourceLogs: z.array(z.object({}).catchall(z.unknown())),
+});
+
+/** POST /api/otel/v1/logs response (ingestion receipt). */
+export const OtelLogsResponseSchema = z.object({
+  received: z.boolean(),
+  stored: z.boolean(),
+  key: z.string().optional(),
+  fallback: z.string().optional(),
+  error: z.string().optional(),
+  code: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/otel/v1/archive query. `limit` is clamped by the
+ * handler; the route site applies no presence (both optional).
+ */
+export const OtelArchiveQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.string().optional(),
+});
+
+/** One archived object (otelArchive OtelArchiveObjectInfo). */
+export const OtelArchiveObjectSchema = z.object({
+  key: z.string(),
+  date: z.string(),
+  signal: z.string(),
+  sizeBytes: z.number(),
+  lines: z.number(),
+}).catchall(z.unknown());
+
+/** GET /api/otel/v1/archive response. */
+export const OtelArchiveResponseSchema = z.object({
+  archivingEnabled: z.boolean(),
+  objects: z.array(OtelArchiveObjectSchema),
+  truncated: z.boolean(),
+  cursor: z.string().optional(),
+  pageSize: z.number(),
+  maxObjects: z.number(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/otel/v1/archive/object query. The handler serves the
+ * named object's bytes (not JSON), so the route carries
+ * PassthroughResponseSchema; the query documents the key.
+ */
+export const OtelArchiveObjectQuerySchema = z.object({
+  key: z.string().optional(),
+});
+
+/** One OTel catalog entry (otelMessages ObsCatalogEntry). */
+export const OtelCatalogEntrySchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  template: z.string(),
+  severity: z.enum(["info", "warning", "error", "critical"]),
+}).catchall(z.unknown());
+
+/** One overridable config key (otelConfigPort OtelRuntimeOverrideKey). */
+export const OtelConfigKeySchema = z.object({
+  key: z.string(),
+  kind: z.enum(["boolean", "exporter", "level", "sampling", "positiveInt", "nonNegativeInt", "ratio", "severity"]),
+  description: z.string(),
+  envName: z.string().optional(),
+}).catchall(z.unknown());
+
+/** One stored runtime override (otelConfigPort OtelRuntimeOverrideRecord). */
+export const OtelRuntimeOverrideSchema = z.object({
+  key: z.string(),
+  value: z.unknown(),
+  version: z.number(),
+  updatedBy: z.string(),
+  updatedAtMs: z.number(),
+  reason: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/otel/v1/config response. */
+export const OtelConfigResponseSchema = z.object({
+  catalog: z.array(OtelCatalogEntrySchema),
+  keys: z.array(OtelConfigKeySchema),
+  overrides: z.array(OtelRuntimeOverrideSchema),
+  effective: z.record(z.string(), z.object({
+    value: z.unknown(),
+    source: z.string(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/otel/v1/config body. The handler 400s a missing `key`
+ * with its own message; the route site applies `.partial()` so
+ * presence stays with the handler. `value` is the override's raw
+ * JSON value, normalized by its key's kind server-side.
+ */
+export const OtelConfigBodySchema = z.object({
+  key: z.string(),
+  value: z.unknown(),
+  reason: z.string(),
+});
+
+/** POST /api/otel/v1/config response. */
+export const OtelConfigWriteResponseSchema = z.object({
+  record: OtelRuntimeOverrideSchema,
+}).catchall(z.unknown());
+
+/**
+ * GET /api/otel/v1/slo query. The handler defaults `tenantId` to
+ * the primary tenant; presence stays with the handler.
+ */
+export const OtelSloQuerySchema = z.object({
+  tenantId: z.string().optional(),
+});
+
+/** GET /api/otel/v1/slo response. */
+export const OtelSloResponseSchema = z.object({
+  tenantId: z.string(),
+  evaluatedAtMs: z.number(),
+  sample: z.object({
+    totalRequests: z.number(),
+    failedRequests: z.number(),
+    // The count of latency samples behind the p95, not the samples
+    // themselves (otelMetricsRecorder stamps the length).
+    latencySamples: z.number(),
+  }).catchall(z.unknown()),
+  uptime: z.object({
+    status: z.enum(["within", "breached", "unconfigured", "no-data"]),
+    value: z.number().nullable(),
+    target: z.number().nullable(),
+  }).catchall(z.unknown()),
+  p95Latency: z.object({
+    status: z.enum(["within", "breached", "unconfigured", "no-data"]),
+    valueMs: z.number().nullable(),
+    targetMs: z.number().nullable(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+// --- Browser snapshots (handler: src/services/browserAgent.ts) ---
+
+/**
+ * POST /api/browser/snapshot body. The handler defaults the
+ * caption/channel from the environment; the route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const BrowserSnapshotBodySchema = z.object({
+  url: z.string(),
+  webhookUrl: z.string(),
+  caption: z.string(),
+  channel: z.string(),
+});
+
+/** POST /api/browser/snapshot response. */
+export const BrowserSnapshotResponseSchema = z.object({
+  success: z.boolean(),
+  url: z.string(),
+  error: z.string().optional(),
+  timestamp: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * One transaction snapshot (types TransactionSnapData). The
+ * handler accepts the transaction inline or under `transaction`;
+ * `action`, `orderType` and `status` are open strings (the
+ * handler validates the symbol itself and 400s without one).
+ */
+export const TransactionSnapDataSchema = z.object({
+  transactionId: z.string(),
+  symbol: z.string(),
+  action: z.string(),
+  quantity: z.number(),
+  price: z.number().optional(),
+  orderType: z.string().optional(),
+  status: z.string(),
+  totalValue: z.number().optional(),
+  environment: z.string().optional(),
+  accountKey: z.string().optional(),
+  commission: z.number().optional(),
+  timestamp: z.string().optional(),
+  humanApproved: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/browser/transaction-snap body. The handler reads
+ * `body.transaction || body`, so the transaction fields may ride
+ * at the top level; the route site applies `.partial()`. The nested
+ * transaction is `.partial()` too: the handler auth-checks FIRST
+ * (401 before any body validation) and only then 400s a transaction
+ * without a symbol with its own message — a partial transaction must
+ * reach the handler, not 400 at the validator
+ * (tests/browser_snapshot_auth.test.ts posts `{transaction: {symbol}}`
+ * unauthenticated and expects 401).
+ */
+export const BrowserTransactionSnapBodySchema = z.object({
+  transaction: TransactionSnapDataSchema.partial().optional(),
+  transactionId: z.string().optional(),
+  symbol: z.string().optional(),
+  action: z.string().optional(),
+  quantity: z.number().optional(),
+  price: z.number().optional(),
+  orderType: z.string().optional(),
+  status: z.string().optional(),
+  totalValue: z.number().optional(),
+  environment: z.string().optional(),
+  accountKey: z.string().optional(),
+  commission: z.number().optional(),
+  timestamp: z.string().optional(),
+  humanApproved: z.boolean().optional(),
+  webhookUrl: z.string().optional(),
+  channel: z.string().optional(),
+  caption: z.string().optional(),
+});
+
+/** POST /api/browser/transaction-snap response (BrowserAgentSnapResult). */
+export const BrowserTransactionSnapResponseSchema = z.object({
+  success: z.boolean(),
+  transactionId: z.string().optional(),
+  symbol: z.string().optional(),
+  url: z.string().optional(),
+  slackWebhookUrl: z.string().optional(),
+  channel: z.string().optional(),
+  caption: z.string().optional(),
+  screenshotBase64: z.string().optional(),
+  error: z.string().optional(),
+  timestamp: z.string(),
+}).catchall(z.unknown());
+
+// --- API keys (handler: src/server/routes/auth.ts, security/apiKeys.ts) ---
+
+/** One key's public metadata (security/apiKeys ApiKeyMetadata). */
+export const ApiKeyMetadataSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  prefix: z.string(),
+  createdAt: z.string(),
+  lastUsedAt: z.string().nullable(),
+}).catchall(z.unknown());
+
+/** GET /api/api-keys response. */
+export const ApiKeysResponseSchema = z.object({
+  keys: z.array(ApiKeyMetadataSchema),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/api-keys body. The handler defaults a missing label
+ * to ""; the route site applies `.partial()` so presence stays
+ * with the handler.
+ */
+export const ApiKeyMintBodySchema = z.object({
+  label: z.string(),
+});
+
+/**
+ * POST /api/api-keys response — the minted key and its plaintext
+ * secret, returned exactly once (the handler answers 201; the
+ * spec documents the body under 200, the saga-202 precedent).
+ */
+export const ApiKeyMintResponseSchema = z.object({
+  key: z.string(),
+  secret: z.string(),
+}).catchall(z.unknown());
+
+// --- Ops path parameters ({param} routes) ---
+
+/** POST /api/telemetry/decisions/{id}/decide */
+export const TelemetryDecisionIdParamsSchema = z.object({
+  id: z.string(),
+});
+
+// --- Broker reads (handler: src/server/routes/handlers/brokerReads.ts) ---
+
+/**
+ * GET /api/broker/quote query. The handler 400s a missing `symbol`
+ * with its own message (auth-first rule — presence stays with the
+ * handler).
+ */
+export const BrokerQuoteQuerySchema = z.object({
+  symbol: z.string().optional(),
+});
+
+/**
+ * GET /api/broker/accounts + GET /api/broker/positions response.
+ * `result` is the selected platform's account/position list
+ * (account/position records, shape-owned by the platform).
+ */
+export const BrokerReadResultResponseSchema = z.object({
+  broker: z.string(),
+  environment: z.string(),
+  result: z.array(z.object({}).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+/** GET /api/broker/status response. */
+export const BrokerStatusResponseSchema = z.object({
+  broker: z.string(),
+  environment: z.string(),
+  status: z.object({}).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+/** GET /api/broker/quote response. */
+export const BrokerQuoteResponseSchema = z.object({
+  broker: z.string(),
+  environment: z.string(),
+  symbol: z.string(),
+  quote: z.object({}).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/broker/orders response — the stored order drafts, each
+ * stamped with its payload hash. `orders` is the legacy listing
+ * shape the client still reads as a fallback; the handler today
+ * returns `trades` only.
+ */
+export const BrokerOrdersResponseSchema = z.object({
+  count: z.number(),
+  trades: z.array(z.object({}).catchall(z.unknown())),
+  orders: z.array(z.object({}).catchall(z.unknown())).optional(),
+}).catchall(z.unknown());
+
+/** One position risk row (portfolioRisk PositionRiskRow). */
+export const PositionRiskRowSchema = z.object({
+  symbol: z.string(),
+  kind: z.enum(["equity", "option"]),
+  signedQuantity: z.number(),
+  deltaShares: z.number().nullable(),
+  deltaDollars: z.number().nullable(),
+  betaWeightedDeltaDollars: z.number().nullable(),
+  betaWeightedSpyShares: z.number().nullable(),
+  gammaSharesPerDollar: z.number().nullable(),
+  thetaDollarsPerDay: z.number().nullable(),
+  vegaDollarsPerVolPoint: z.number().nullable(),
+  rhoDollarsPerRatePoint: z.number().nullable(),
+  beta: z.number().nullable(),
+  betaSource: z.string(),
+  definedMaxLoss: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** Portfolio risk totals (portfolioRisk PortfolioRiskTotals). */
+export const PortfolioRiskTotalsSchema = z.object({
+  deltaShares: z.number(),
+  deltaDollars: z.number(),
+  betaWeightedDeltaDollars: z.number().nullable(),
+  betaWeightedSpyShares: z.number().nullable(),
+  gammaSharesPerDollar: z.number(),
+  thetaDollarsPerDay: z.number(),
+  vegaDollarsPerVolPoint: z.number(),
+  rhoDollarsPerRatePoint: z.number(),
+  definedMaxLoss: z.number(),
+  definedMaxLossPctOfNav: z.number().nullable(),
+  betaCoverage: z.object({
+    covered: z.number(),
+    total: z.number(),
+    computedLive: z.number(),
+    unavailable: z.number(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+/** GET /api/broker/portfolio-risk response (portfolioRisk PortfolioRiskReport). */
+export const PortfolioRiskResponseSchema = z.object({
+  broker: z.string(),
+  environment: z.string(),
+  asOf: z.string(),
+  nav: z.number(),
+  spyPrice: z.number().nullable(),
+  totals: PortfolioRiskTotalsSchema,
+  rows: z.array(PositionRiskRowSchema),
+  excluded: z.array(z.object({
+    symbol: z.string(),
+    reason: z.string(),
+  }).catchall(z.unknown())),
+  partial: z.array(z.object({
+    symbol: z.string(),
+    reason: z.string(),
+  }).catchall(z.unknown())),
+  undefinedRiskPositions: z.array(z.string()),
+}).catchall(z.unknown());
+
+// --- Broker connect / disconnect (handler: src/server/routes/handlers/brokerConnect.ts) ---
+
+/** Broker connect/disconnect routes ({broker} only). */
+export const BrokerConnectParamsSchema = z.object({
+  broker: z.string(),
+});
+
+/**
+ * GET /api/broker/connect/{broker} query. The handler reads
+ * `environment` first, then `side`, to resolve the credential
+ * side; both are plain strings (the handler resolves an invalid
+ * value to its default).
+ */
+export const BrokerConnectQuerySchema = z.object({
+  environment: z.string().optional(),
+  side: z.string().optional(),
+});
+
+/**
+ * GET /api/broker/connect/{broker} response — the stored
+ * credential status. The two served brokers share the
+ * configured/signedIn/source family; the public-credential read
+ * adds its token-set fields, all optional here.
+ */
+export const BrokerConnectStatusResponseSchema = z.object({
+  broker: z.string(),
+  side: z.string().optional(),
+  configured: z.boolean(),
+  signedIn: z.boolean(),
+  source: z.string(),
+  keyIdLast4: z.string().nullable().optional(),
+  storedAt: z.string().nullable().optional(),
+  method: z.string().optional(),
+  tokenHint: z.string().optional(),
+  mcpUrl: z.string().optional(),
+  verified: z.boolean().optional(),
+  verifiedAt: z.string().optional(),
+  toolCount: z.number().optional(),
+  tools: z.array(z.string()).optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/broker/connect/{broker} body. The handler 400s a
+ * missing key id / secret key with its own messages; the route
+ * site applies `.partial()` so presence stays with the handler.
+ * The public-credential paste is NOT handled here (it lives at
+ * the public connect route), so this body documents the
+ * credential-pair submit only.
+ */
+export const BrokerConnectBodySchema = z.object({
+  apiKey: z.string(),
+  secretKey: z.string(),
+  environment: z.string(),
+  side: z.string(),
+});
+
+/** POST /api/broker/connect/{broker} response. */
+export const BrokerConnectResponseSchema = z.object({
+  broker: z.string(),
+  side: z.string(),
+  configured: z.boolean(),
+  signedIn: z.boolean(),
+  source: z.string(),
+  keyIdLast4: z.string(),
+  storedAt: z.string(),
+  accountId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/broker/disconnect/{broker} response. */
+export const BrokerDisconnectResponseSchema = z.object({
+  broker: z.string(),
+  side: z.string(),
+  disconnected: z.boolean(),
+  configured: z.boolean(),
+  signedIn: z.boolean(),
+  source: z.string(),
+  keyIdLast4: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+// --- Broker orders (handler: src/server/routes/handlers/brokerOrders.ts, via the broker order worker API) ---
+
+/**
+ * One option contract leg on an order body. The handler infers
+ * the asset class from legs whose security type is the option
+ * marker; legs are otherwise passed through to the platform.
+ */
+export const BrokerOrderLegSchema = z.object({
+  securityType: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/broker/order/preview body. The handler validates the
+ * broker, asset class, action, time-in-force and account binding
+ * with its own coded 400/409 messages; the route site applies
+ * `.partial()` so presence and values stay with the handler.
+ * `orderAction`/`action`, `accountId`/`accountKey` are the two
+ * accepted spellings for the same fields.
+ */
+export const BrokerOrderPreviewBodySchema = z.object({
+  broker: z.string(),
+  mode: z.string(),
+  symbol: z.string(),
+  quantity: z.number(),
+  orderAction: z.string(),
+  action: z.string(),
+  orderType: z.string(),
+  limitPrice: z.union([z.string(), z.number()]),
+  stopPrice: z.union([z.string(), z.number()]),
+  timeInForce: z.string(),
+  optionLegs: z.array(BrokerOrderLegSchema),
+  assetClass: z.string(),
+  strategyNetDebit: z.number(),
+  accountId: z.string(),
+  accountKey: z.string(),
+  accountType: z.string(),
+  bindingScope: z.string(),
+});
+
+/**
+ * POST /api/broker/order/preview response — the previewed draft
+ * (platform preview + broker + policy verdict + expiry arm).
+ * The policy verdict is the autopilot envelope verdict object,
+ * shape-owned by the autopilot module.
+ */
+export const BrokerOrderPreviewResponseSchema = z.object({
+  orderId: z.string(),
+  symbol: z.string(),
+  orderAction: z.string(),
+  quantity: z.number(),
+  orderType: z.string(),
+  estimatedPrice: z.number().optional(),
+  estimatedTotal: z.number().optional(),
+  proposerDid: z.string().optional(),
+  broker: z.string().optional(),
+  optionLegs: z.array(BrokerOrderLegSchema).optional(),
+  strategyNetDebit: z.number().optional(),
+  policyVerdict: z.object({}).catchall(z.unknown()).optional(),
+  expirationScheduleId: z.string().optional(),
+  expiresAt: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/broker/order/execute body. The handler 400s a missing
+ * orderId and a decision other than approved/rejected with its own
+ * messages; the route site applies `.partial()` so presence and
+ * values stay with the handler.
+ */
+export const BrokerOrderExecuteBodySchema = z.object({
+  orderId: z.string(),
+  draftId: z.string(),
+  decision: z.string().describe("approved | rejected"),
+  broker: z.string(),
+  action: z.string(),
+  symbol: z.string(),
+  quantity: z.number(),
+  orderType: z.string(),
+  limitPrice: z.union([z.string(), z.number()]),
+  previewId: z.string(),
+});
+
+/**
+ * POST /api/broker/order/execute response (types
+ * BrokerOrderExecutionResult, plus the executing broker). The
+ * rejection tail answers the same shape with status "rejected".
+ */
+export const BrokerOrderExecuteResponseSchema = z.object({
+  success: z.boolean(),
+  orderId: z.string(),
+  executionId: z.string().optional(),
+  brokerOrderRef: z.string().optional(),
+  authorizerDid: z.string().optional(),
+  status: z.enum(["executed", "submitted", "rejected", "failed"]).optional(),
+  symbol: z.string().optional(),
+  action: z.string().optional(),
+  quantity: z.number().optional(),
+  executionPrice: z.number().optional(),
+  totalSettled: z.number().optional(),
+  didAttestation: z.object({
+    proposerDid: z.string(),
+    authorizerDid: z.string(),
+    signature: z.string(),
+  }).catchall(z.unknown()).optional(),
+  message: z.string().optional(),
+  timestamp: z.string().optional(),
+  broker: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/broker/order/cancel body. The handler 400s a missing
+ * orderId with its own message; the route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const BrokerOrderCancelBodySchema = z.object({
+  orderId: z.string(),
+  id: z.string(),
+  reason: z.string(),
+});
+
+/**
+ * POST /api/broker/order/cancel response — the cancel receipt
+ * (platform receipt + order id + timestamp).
+ */
+export const BrokerOrderCancelResponseSchema = z.object({
+  success: z.boolean(),
+  orderId: z.string(),
+  timestamp: z.string(),
+  target: z.object({}).catchall(z.unknown()).optional(),
+  message: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- Options chains 503 envelope (handler: src/server/routes/brokerScreenerWorkerApi.ts) ---
+
+/**
+ * GET /api/options/chains response. The worker router answers
+ * every /api/options/* path except flows with this named 503
+ * until the D1 options-run store lands — the route documents the
+ * envelope the caller actually receives.
+ */
+export const OptionsChainsUnavailableResponseSchema = z.object({
+  error: z.string(),
+  code: z.string(),
+}).catchall(z.unknown());
+
+// --- Omnichannel trading: email, Slack, voice (handler: src/server/routes/trading.ts) ---
+
+/**
+ * POST /api/trading/email/inbound body — the inbound email
+ * payload (types InboundEmailPayload). The route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const TradingEmailInboundBodySchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  subject: z.string(),
+  text: z.string(),
+  html: z.string(),
+  messageId: z.string(),
+  authenticationResults: z.string(),
+});
+
+/** POST /api/trading/email/inbound response (types EmailTradingResult). */
+export const TradingEmailInboundResponseSchema = z.object({
+  success: z.boolean(),
+  actionType: z.enum(["quote", "screener", "preview", "approval", "rejection", "portfolio", "general", "error", "refusal"]),
+  from: z.string(),
+  to: z.string(),
+  responseSubject: z.string(),
+  responseHtml: z.string(),
+  responseText: z.string(),
+  orderId: z.string().optional(),
+  orderStatus: z.string().optional(),
+  proposerDid: z.string(),
+  authorizerDid: z.string().optional(),
+  timestamp: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/trading/slack/test body — a Slack event envelope,
+ * forwarded as-is to the agent's Slack event handler. The
+ * `event` is the Slack event record (type/text/channel/user/ts
+ * plus the event's own fields), carried as a loose object.
+ */
+export const TradingSlackTestBodySchema = z.object({
+  type: z.string(),
+  event: z.object({}).catchall(z.unknown()),
+});
+
+/** POST /api/trading/slack/test response (types SlackEventResult). */
+export const TradingSlackTestResponseSchema = z.object({
+  handled: z.boolean(),
+  actionType: z.enum(["quote", "screener", "options_research", "preview", "approval", "rejection", "portfolio", "general", "challenge", "ignored", "snap", "refusal", "link"]),
+  response: z.object({}).catchall(z.unknown()).optional(),
+  orderId: z.string().optional(),
+  challenge: z.string().optional(),
+  proposerDid: z.string().optional(),
+  authorizerDid: z.string().optional(),
+  timestamp: z.string(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/trading/slack/link body. The code names the Slack
+ * user; the session names the account — no request field can
+ * name the login. The route site applies `.partial()`.
+ */
+export const TradingSlackLinkBodySchema = z.object({
+  code: z.string(),
+});
+
+/** POST /api/trading/slack/link response (channels/intake ConfirmSlackLinkResult). */
+export const TradingSlackLinkResponseSchema = z.object({
+  ok: z.boolean(),
+  teamId: z.string().optional(),
+  userId: z.string().optional(),
+  login: z.string().optional(),
+  tier: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/trading/voice/turn + POST /api/trading/voice/test
+ * body (types VoiceTradingTurnRequest). The route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const TradingVoiceTurnBodySchema = z.object({
+  transcript: z.string(),
+  rawTranscript: z.string(),
+  audioBase64: z.string(),
+  audioFormat: z.string().describe("pcm16 | wav | mp3 | opus"),
+  sampleRate: z.number(),
+  sessionId: z.string(),
+  userLogin: z.string(),
+  sourceTab: z.string(),
+  broker: z.string(),
+});
+
+/** POST /api/trading/voice/turn response (types VoiceTradingTurnResponse). */
+export const TradingVoiceTurnResponseSchema = z.object({
+  success: z.boolean(),
+  spokenText: z.string(),
+  displayMarkdown: z.string(),
+  actionType: z.enum(["quote", "screener", "options_screener", "options_research", "watchlist", "preview", "approval", "rejection", "portfolio", "schedule", "agentic_payment", "capabilities", "general", "error"]),
+  orderId: z.string().optional(),
+  orderDraft: z.object({}).catchall(z.unknown()).optional(),
+  orderStatus: z.enum(["previewed", "executed", "rejected", "not_found"]).optional(),
+  brokerOrderRef: z.string().optional(),
+  marketQuote: z.object({}).catchall(z.unknown()).optional(),
+  screenedStocks: z.array(z.object({}).catchall(z.unknown())).optional(),
+  audioBase64: z.string().optional(),
+  audioFormat: z.string().optional(),
+  metrics: z.object({
+    sttMs: z.number().optional(),
+    llmMs: z.number().optional(),
+    ttsMs: z.number().optional(),
+  }).catchall(z.unknown()).optional(),
+  proposerDid: z.string(),
+  authorizerDid: z.string().optional(),
+  timestamp: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/trading/voice/greeting response. */
+export const TradingVoiceGreetingResponseSchema = z.object({
+  spokenText: z.string(),
+  displayMarkdown: z.string(),
+}).catchall(z.unknown());
+
+// --- Options catalog + config (handler: the options routes handler) ---
+
+/** One catalog strategy row. */
+export const OptionsCatalogStrategySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  label: z.string(),
+  category: z.string(),
+  description: z.string(),
+  aliases: z.array(z.string()),
+  theses: z.array(z.string()),
+  usesStock: z.boolean(),
+  multiExpiry: z.boolean(),
+}).catchall(z.unknown());
+
+/** GET /api/trading/options/catalog response. */
+export const OptionsCatalogResponseSchema = z.object({
+  success: z.boolean(),
+  count: z.number(),
+  total: z.number(),
+  strategies: z.array(OptionsCatalogStrategySchema),
+  aliases: z.array(z.string()),
+  demoCalibratedChainsEnabled: z.boolean(),
+}).catchall(z.unknown());
+
+/**
+ * The options configuration document (config EtapiConfig): its
+ * eleven sections, each a settings object shape-owned by its
+ * section module. The document is read and written whole; the
+ * sections are named here so a reader can see the document's
+ * shape without opening the config module.
+ */
+export const OptionsConfigDocumentSchema = z.object({
+  screener: z.object({}).catchall(z.unknown()),
+  strategyEngine: z.object({}).catchall(z.unknown()),
+  opportunityScanner: z.object({}).catchall(z.unknown()),
+  discovery: z.object({}).catchall(z.unknown()),
+  llmIdeas: z.object({}).catchall(z.unknown()),
+  client: z.object({}).catchall(z.unknown()),
+  cache: z.object({}).catchall(z.unknown()),
+  ai: z.object({}).catchall(z.unknown()),
+  voice: z.object({}).catchall(z.unknown()),
+  tradingConstraints: z.object({}).catchall(z.unknown()),
+  externalApis: z.object({}).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+/** GET /api/trading/options/config response. */
+export const OptionsConfigResponseSchema = z.object({
+  success: z.boolean(),
+  environment: z.string(),
+  config: OptionsConfigDocumentSchema,
+}).catchall(z.unknown());
+
+/**
+ * POST /api/trading/options/config body. `overrides` is a partial
+ * config document (any subset of sections, each a partial
+ * section); `reset` restores defaults. The route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const OptionsConfigBodySchema = z.object({
+  reset: z.boolean(),
+  overrides: z.object({
+    screener: z.object({}).catchall(z.unknown()).optional(),
+    strategyEngine: z.object({}).catchall(z.unknown()).optional(),
+    opportunityScanner: z.object({}).catchall(z.unknown()).optional(),
+    discovery: z.object({}).catchall(z.unknown()).optional(),
+    llmIdeas: z.object({}).catchall(z.unknown()).optional(),
+    client: z.object({}).catchall(z.unknown()).optional(),
+    cache: z.object({}).catchall(z.unknown()).optional(),
+    ai: z.object({}).catchall(z.unknown()).optional(),
+    voice: z.object({}).catchall(z.unknown()).optional(),
+    tradingConstraints: z.object({}).catchall(z.unknown()).optional(),
+    externalApis: z.object({}).catchall(z.unknown()).optional(),
+  }).catchall(z.unknown()),
+});
+
+/** POST /api/trading/options/config response. */
+export const OptionsConfigWriteResponseSchema = z.object({
+  success: z.boolean(),
+  environment: z.string(),
+  config: OptionsConfigDocumentSchema,
+  message: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- Options strategy recommendation (handler: the options routes handler) ---
+
+/**
+ * POST /api/trading/options/recommend body (strategyEngine
+ * StrategyRequest). The handler normalizes the body, then
+ * validates it with its own 400 naming the offending field, and
+ * overwrites the event calendar server-side — so the enum-valued
+ * fields are plain strings with the valid values in `.describe()`
+ * (slice-4 value-enforcement rule) and the route site applies
+ * `.partial()` so presence stays with the handler.
+ */
+export const OptionsRecommendBodySchema = z.object({
+  symbol: z.string(),
+  thesis: z.string().describe("bullish | bearish | range_bound | large_move"),
+  targetPrice: z.number(),
+  targetDate: z.string(),
+  expectedIvDirection: z.string().describe("rise | unchanged | fall"),
+  maxPlannedLoss: z.number(),
+  minRewardRisk: z.number(),
+  optimizationBias: z.number().optional(),
+  dataMode: z.string().describe("live | calibrated-demo").optional(),
+  minDte: z.number().optional(),
+  maxDte: z.number().optional(),
+  minVolume: z.number().optional(),
+  minOpenInterest: z.number().optional(),
+  maxSpreadPct: z.number().optional(),
+  maxQuoteAgeSeconds: z.number().optional(),
+  contractLimit: z.number().optional(),
+  candidateLimit: z.number().optional(),
+  maxStrikesPerSide: z.number().optional(),
+  maxIronCondors: z.number().optional(),
+  allowedStrategies: z.array(z.string()),
+  evaluateAllStrategies: z.boolean().optional(),
+  strategyMode: z.string().describe("thesis | all | no-view").optional(),
+  farDated: z.boolean().optional(),
+  expirationDteBands: z.array(z.object({
+    minDte: z.number(),
+    maxDte: z.number(),
+    maxExpirations: z.number().optional(),
+  }).catchall(z.unknown())).optional(),
+  eventPolicy: z.string().describe("warn | exclude").optional(),
+  eventCalendar: z.object({}).catchall(z.unknown()).optional(),
+  riskFreeRate: z.number().optional(),
+  dividendYield: z.number().optional(),
+  feesPerContract: z.number().optional(),
+});
+
+/** One recommended strategy candidate (strategyEngine StrategyCandidate). */
+export const StrategyCandidateSchema = z.object({
+  id: z.string(),
+  rank: z.number(),
+  type: z.string(),
+  label: z.string(),
+  symbol: z.string(),
+  underlyingPrice: z.number(),
+  expirationDate: z.string(),
+  dataFreshness: z.enum(["FRESH", "STALE", "UNKNOWN"]),
+  legs: z.array(z.object({}).catchall(z.unknown())),
+  netDebit: z.number(),
+  estimatedFees: z.number(),
+  maxProfit: z.number().nullable(),
+  maxProfitUnbounded: z.boolean(),
+  maxLoss: z.number(),
+  breakevens: z.array(z.number()),
+  targetPnl: z.number(),
+  targetRewardRisk: z.number(),
+  modelImpliedProbabilityOfProfit: z.number(),
+  netGreeks: z.object({
+    delta: z.number(),
+    gamma: z.number(),
+    theta: z.number(),
+    vega: z.number(),
+  }).catchall(z.unknown()),
+  liquidityScore: z.number(),
+  score: z.number(),
+  scoreBreakdown: z.object({}).catchall(z.unknown()),
+  payoffCurve: z.array(z.object({
+    underlyingPrice: z.number(),
+    pnl: z.number(),
+  }).catchall(z.unknown())),
+  scenarios: z.array(z.object({}).catchall(z.unknown())),
+  explanations: z.array(z.string()),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/trading/options/recommend response — the ranked
+ * recommendation result, the screened contracts, the screen
+ * report, and the contract rejections (capped at 50 by the
+ * handler). `request` echoes the normalized request.
+ */
+export const OptionsRecommendResponseSchema = z.object({
+  status: z.enum(["ranked_candidates", "no_candidates"]),
+  request: z.object({}).catchall(z.unknown()),
+  generatedAt: z.string(),
+  modelVersion: z.string(),
+  dataSource: z.string(),
+  assumptions: z.array(z.string()),
+  scoreWeights: z.object({}).catchall(z.unknown()),
+  candidates: z.array(StrategyCandidateSchema),
+  excluded: z.array(z.object({
+    reason: z.string(),
+    count: z.number(),
+  }).catchall(z.unknown())),
+  evaluations: z.array(z.object({}).catchall(z.unknown())),
+  nameLedger: z.array(z.object({}).catchall(z.unknown())),
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  screen: z.object({
+    scannedAt: z.string(),
+    underlyingsScanned: z.number(),
+    contractsEvaluated: z.number(),
+    contractsMatched: z.number(),
+    quoteQuality: z.object({}).catchall(z.unknown()),
+    fetchErrors: z.array(z.string()),
+    warnings: z.array(z.string()),
+    validationError: z.string().nullable().optional(),
+    status: z.string(),
+  }).catchall(z.unknown()),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+// --- Options flows summary (handler: src/server/routes/trading.ts) ---
+
+/** One flows leaderboard row (flows/types FlowLeaderboardItem). */
+export const FlowLeaderboardItemSchema = z.object({
+  symbol: z.string(),
+  tradeCount: z.number(),
+  premiumFormatted: z.string(),
+  premiumRaw: z.number(),
+  pctWidth: z.number(),
+}).catchall(z.unknown());
+
+/** The flows summary (flows/types FlowSummary). */
+export const FlowSummarySchema = z.object({
+  provenance: z.object({
+    provenances: z.array(z.string()),
+    counts: z.record(z.string(), z.number()),
+    isModelled: z.boolean(),
+  }).catchall(z.unknown()),
+  totalTrades: z.number(),
+  totalPremium: z.number(),
+  callPremium: z.number(),
+  putPremium: z.number(),
+  bullishSentimentRatio: z.number(),
+  sweepCount: z.number(),
+  blockCount: z.number(),
+  topBullishSymbols: z.array(z.object({
+    symbol: z.string(),
+    callPremium: z.number(),
+    tradeCount: z.number(),
+  }).catchall(z.unknown())),
+  topBearishSymbols: z.array(z.object({
+    symbol: z.string(),
+    putPremium: z.number(),
+    tradeCount: z.number(),
+  }).catchall(z.unknown())),
+  bullishLeaderboard: z.array(FlowLeaderboardItemSchema),
+  bearishLeaderboard: z.array(FlowLeaderboardItemSchema),
+  largestTrades: z.array(z.object({}).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+/** GET /api/options/flows/summary response. */
+export const FlowSummaryResponseSchema = z.object({
+  success: z.boolean(),
+  summary: FlowSummarySchema,
+  dataUnavailable: z.boolean().optional(),
+  unavailableReason: z.string().optional(),
+  isDynamic: z.boolean(),
+}).catchall(z.unknown());
+
+// --- Ledger runs (handler: src/server/routes/trading.ts) ---
+
+/**
+ * GET /api/ledger/runs query. `limit` is parsed as a number by
+ * the handler (default 50); presence stays with the handler.
+ */
+export const LedgerRunsQuerySchema = z.object({
+  jobId: z.string().optional(),
+  limit: z.string().optional(),
+});
+
+/** GET /api/ledger/runs response — the merged run ledger. */
+export const LedgerRunsResponseSchema = z.object({
+  ok: z.boolean(),
+  runs: z.array(z.object({}).catchall(z.unknown())),
+  partial: z.boolean(),
+}).catchall(z.unknown());
+
+// --- Trading path parameters ({param} routes) ---
+
+/** POST /api/broker/disconnect/{broker} (shares the connect params shape). */
+export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
