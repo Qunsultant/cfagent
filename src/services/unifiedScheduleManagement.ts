@@ -2751,13 +2751,10 @@ export async function deleteUnifiedSchedule(
   // resurrects if the entry returns to config.
   const record = await deps.store.get(id);
   if (record) {
-    // Issue #5891 — a goal deletes through the goals surface, and
-    // any other non-managed kind names itself, like trigger refuses
-    // it — never a silent no-op.
-    if (record.kind === "goal") return goalSurfaceError("delete");
-    if (!isManagedAlarmKind(record.kind)) {
-      return fail(`Schedule kind '${record.kind}' cannot be deleted.`, 400);
-    }
+    // Issue #7420 / #5891 — every stored schedule row is deletable.
+    // Kind-specific surfaces own their domain behavior, but DELETE
+    // removes the unified schedule representation rather than refusing
+    // by kind.
   }
   const alarm = record ? undefined : await deps.alarms.get(id);
   const alarmId = record?.alarmId ?? id;
