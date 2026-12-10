@@ -105,7 +105,7 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; two delegations stand at the original positions", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleEtradeBrokerRoutes(execution, universal, ");
     expect(dispatchSrc).toContain("handleEtradeBrokerActivityRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
@@ -141,7 +141,7 @@ describe("E*TRADE broker route inventory (extraction #372)", () => {
 
   it("the broker delegation sits between the premium delegation and the activity delegation; the activity delegation precedes the still-inline options block", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const brokerIdx = dispatchSrc.indexOf("handleEtradeBrokerRoutes(execution, universal, ");
     const activityIdx = dispatchSrc.indexOf("handleEtradeBrokerActivityRoutes(execution, universal, ");
     // Lower bound: the premium delegation call (slice #359-08), a

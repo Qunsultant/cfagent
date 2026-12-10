@@ -151,7 +151,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Bindings only; the NLQ executor arms through them with a stamped payload.",
   },
   {
-    file: "src/agents/orchestrator/routeRequest.ts",
+    file: "src/supra/supravia/routeDispatch.ts",
     kind: "sdk-schedule",
     count: 7,
     disposition: "supratik-path",

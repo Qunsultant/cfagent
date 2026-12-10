@@ -256,7 +256,7 @@ describe("market-data research route inventory (extraction #377)", () => {
 
   it("both delegations stand at the exact original positions around the alpaca-market-data delegation", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     const quoteIdx = dispatchSrc.indexOf("handleMarketDataQuoteResearchRoutes(execution, universal, ");
     const alpacaIdx = dispatchSrc.indexOf("handleAlpacaMarketDataRoutes(execution, universal, ");
     const screenIdx = dispatchSrc.indexOf("handleMarketDataCompareScreenRoutes(execution, universal, ");

@@ -102,8 +102,8 @@ describe("audit route inventory (extraction #367)", () => {
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
     // Issue #2942: the delegation call moved with routeRequest into
-    // src/agents/orchestrator/routeRequest.ts; it must still exist exactly once there.
-    expect(src("agents/orchestrator/routeRequest.ts")).toContain("handleAuditRoutes(execution, universal, {");
+    // src/agents/supra/supravia/routeDispatch.ts; it must still exist exactly once there.
+    expect(src("supra/supravia/routeDispatch.ts")).toContain("handleAuditRoutes(execution, universal, {");
     // Distinctive comments that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Audit logs endpoint");
     expect(orchSrc).not.toContain("// Audit event append");
@@ -115,7 +115,7 @@ describe("audit route inventory (extraction #367)", () => {
   });
 
   it("the audit blocks remain a single contiguous handler (no second position this slice)", () => {
-    const orchSrc = src("agents/orchestrator/routeRequest.ts");
+    const orchSrc = src("supra/supravia/routeDispatch.ts");
     const calls = [...orchSrc.matchAll(/handleAuditRoutes\(execution, universal, \{/g)];
     expect(calls).toHaveLength(1);
   });

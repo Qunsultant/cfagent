@@ -20,7 +20,7 @@
  *     A second session cannot read the first session's job (F15).
  */
 import { describe, expect, it, vi } from "vitest";
-import { enqueueHttpRequest } from "../src/agents/orchestrator/httpEntry";
+import { enqueueHttpRequest } from "../src/supra/supravia/index";
 import {
   executeAsyncJob,
   getAsyncJob,

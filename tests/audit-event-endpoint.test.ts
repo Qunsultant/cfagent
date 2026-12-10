@@ -178,8 +178,8 @@ describe("POST /api/audit/event (#270)", () => {
     // orchestrator.ts delegates to handleAuditRoutes at the same position.
     const moduleSrc = readFileSync("src/server/routes/handlers/audit.ts", "utf8");
     expect(moduleSrc).toContain('path.endsWith("/audit/event") && request.method === "POST"');
-    // #2942: the delegation moved with routeRequest into orchestrator/routeRequest.ts.
-    const orch = readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8");
+    // #2942: the delegation moved with routeRequest into supra/supravia/routeDispatch.ts.
+    const orch = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
     expect(orch).toContain("handleAuditRoutes(execution, universal, {");
   });
 });

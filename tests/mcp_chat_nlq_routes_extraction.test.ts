@@ -100,7 +100,7 @@ describe("mcp/chat/nlq route inventory (extraction #364)", () => {
 
   it("the original inline blocks are gone from orchestrator.ts; the delegation stands in their place", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(dispatchSrc).toContain("handleMcpChatNlqRoutes(execution, universal, ");
     // Distinctive comments that headed the inline blocks before extraction.
     expect(orchSrc).not.toContain("// Model Context Protocol (MCP) Server Endpoint (JSON-RPC 2.0 & Discovery)");
@@ -114,7 +114,7 @@ describe("mcp/chat/nlq route inventory (extraction #364)", () => {
 
   it("the NLQ webhook spellings were never in routeRequest (single owner is the server entry, issue #313)", () => {
     const orchSrc = src("agents/orchestrator.ts");
-    const dispatchSrc = src("agents/orchestrator/routeRequest.ts");
+    const dispatchSrc = src("supra/supravia/routeDispatch.ts");
     expect(orchSrc).not.toContain("/nlq/webhook");
     // Slice 6 of Qunsultant/cfagent#2902 (2026-11-05): the NLQ webhook
     // handler moved from src/server.ts to src/server/routes/messaging.ts;

@@ -341,8 +341,8 @@ describe("stock-signals paid shape on current main (#2373 Slice B)", () => {
   });
 
   it("the only route entry is the orchestrator delegation; the worker forwards /api/premium/* with session identity stripped for anonymous traffic", () => {
-    // #2942: the delegation moved with routeRequest into orchestrator/routeRequest.ts.
-    const orchSrc = readFileSync("src/agents/orchestrator/routeRequest.ts", "utf8");
+    // #2942: the delegation moved with routeRequest into supra/supravia/routeDispatch.ts.
+    const orchSrc = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
     expect(orchSrc.match(/handlePremiumRoutes\(execution, universal, /g)).toHaveLength(1);
     // Slice 7 of Qunsultant/cfagent#2902 (2026-11-05): the /api/premium/*
     // forward moved from src/server.ts to src/server/routes/platform.ts;
