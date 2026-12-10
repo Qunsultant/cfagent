@@ -104,10 +104,10 @@ describe("registry: surface register (#7320)", () => {
     }
   });
 
-  it("surface counts match the register (template 13 / shell 18 / hub 15 / exception 1)", () => {
+  it("surface counts match the register (template 17 / shell 14 / hub 15 / exception 1)", () => {
     const counts = new Map<string, number>();
     for (const route of routes) counts.set(route.surface, (counts.get(route.surface) ?? 0) + 1);
-    expect(Object.fromEntries(counts)).toEqual({ template: 13, shell: 18, hub: 15, exception: 1 });
+    expect(Object.fromEntries(counts)).toEqual({ template: 17, shell: 14, hub: 15, exception: 1 });
   });
 });
 
