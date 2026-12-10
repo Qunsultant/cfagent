@@ -231,7 +231,7 @@ describe("channel audit funnel: every mutation emits its record (#5608)", () => 
 describe("channel audit funnel: wiring pins (#5608)", () => {
   it("routeRequest.ts supplies the orchestrator audit funnel to handlePlatformChannelRoutes", () => {
     const src = readFileSync(
-      join(process.cwd(), "src", "agents", "orchestrator", "routeRequest.ts"),
+      join(process.cwd(), "src", "supra", "supravia", "routeDispatch.ts"),
       "utf8",
     );
     expect(src).toMatch(

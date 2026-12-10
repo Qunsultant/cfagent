@@ -29,7 +29,7 @@ function makeAliasKv(map: Record<string, string>): KvLike {
 describe("Issue #4605 — admin read audit & tenant-admin audit funnel", () => {
   it("routeRequest.ts supplies the orchestrator audit funnel to handlePlatformTenantRoutes", () => {
     const src = readFileSync(
-      join(process.cwd(), "src", "agents", "orchestrator", "routeRequest.ts"),
+      join(process.cwd(), "src", "supra", "supravia", "routeDispatch.ts"),
       "utf8",
     );
     expect(src).toMatch(
