@@ -397,6 +397,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/styles.deprecated.css",
       "src/client/workflowRuns.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
+      "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
       "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
       "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
       "src/data/pausedSchedulePorts.deprecated.ts",

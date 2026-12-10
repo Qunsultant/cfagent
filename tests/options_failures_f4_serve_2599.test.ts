@@ -10,7 +10,7 @@
  * Executor-level pins through executeAsyncJob with a fake-SQL
  * context (same idiom as tests/consolidation_c3_stage_chain.test.ts).
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import {
   executeAsyncJob,

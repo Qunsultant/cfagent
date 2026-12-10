@@ -17,7 +17,7 @@
  * The asyncJobs harness is the stateful fake from
  * tests/screener_followup_notifications.test.ts.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import {
   executeAsyncJob,

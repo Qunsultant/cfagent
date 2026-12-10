@@ -22,7 +22,7 @@
  * miniature: generic INSERT/UPDATE/SELECT over mas_async_jobs +
  * mas_screening_activity, status-guard honoring on UPDATE.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it, vi } from "vitest";
 import {
   executeAsyncJob,

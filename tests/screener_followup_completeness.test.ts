@@ -10,7 +10,7 @@
  * gate on (#1347); lifecycle notifications plan per-task override
  * channels too.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import {
   formatHeldNotification,

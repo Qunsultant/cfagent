@@ -43,7 +43,7 @@
  *   schedule/workflow records nulls, never a missing field.
  * - S4-P10 `mas_async_jobs` gains no columns in S4.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {

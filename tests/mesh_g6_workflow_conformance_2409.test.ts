@@ -122,7 +122,8 @@ import {
   proposeStockTradeViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
 import { TradingPlatformRegistry } from "../src/trading";
-import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
+import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import {
   type ScreenerWorkflowDeps,

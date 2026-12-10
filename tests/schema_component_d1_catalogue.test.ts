@@ -58,7 +58,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
       )
       .flatMap((m) => m.statements);
     const laterSchemaStatements = laterStatements.filter((s) =>
-      ["create_table", "create_index"].includes(classifyDdlStatement(s).kind),
+      ["create_table", "create_index", "alter_table"].includes(classifyDdlStatement(s).kind),
     );
     const expectedSchemaCount =
       splitSqlBreakpoints(INITIAL_SCHEMA_SQL).length + laterSchemaStatements.length;

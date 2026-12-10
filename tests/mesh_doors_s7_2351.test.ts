@@ -29,7 +29,7 @@
  * - the queued async-job path carries the acting identity into a
  *   batch-C command exactly as batches A/B established (#2341).
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";

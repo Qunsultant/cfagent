@@ -72,7 +72,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
+import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 
 vi.mock("../src/agents/nlq", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../src/agents/nlq")>();

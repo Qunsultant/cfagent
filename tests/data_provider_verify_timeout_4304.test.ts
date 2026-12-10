@@ -34,7 +34,8 @@
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { DatabaseSync } from "node:sqlite";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { MockSqlStorage, asyncJobTestDb, MockD1Database } from "./mock-sql";
+import { MockSqlStorage, MockD1Database } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import {
   getProviderConfig,
   seedProviderConfigs,

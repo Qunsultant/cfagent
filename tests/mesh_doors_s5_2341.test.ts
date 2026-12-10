@@ -49,7 +49,8 @@ import {
 } from "../src/supra/supraflo/index";
 import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../src/payments/ledger";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
+import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";

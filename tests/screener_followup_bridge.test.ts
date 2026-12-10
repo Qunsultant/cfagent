@@ -5,7 +5,7 @@
  * same chain — report + lifecycle notifications, then deliveries —
  * so every screen produces the same visible tree in the jobs panel.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {

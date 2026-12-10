@@ -6,7 +6,7 @@
  * visible in the tree, never sent. Inline route publishers are
  * suppressed for job-run screens (x-async-job-id) so nothing sends twice.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {

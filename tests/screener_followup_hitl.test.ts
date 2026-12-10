@@ -5,7 +5,7 @@
  * The research-report dispatch gate (reportDispatch module, tested
  * below) is a different surface and is untouched by this change.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {

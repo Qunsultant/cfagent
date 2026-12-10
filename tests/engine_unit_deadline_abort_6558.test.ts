@@ -83,7 +83,8 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
+import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
 

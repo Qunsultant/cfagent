@@ -34,7 +34,8 @@ import {
 } from "../src/supra/supraflo/index";
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
+import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import type { SqlStorage } from "../src/data/repositoryPorts";
 
 /** Stateful fake: the deliveries-test harness, plus the claims table. */

@@ -3,7 +3,6 @@
  */
 
 import type { SqlStorage } from "../src/orm";
-import { MockD1Database as FullMockD1Database } from "./mock-d1";
 
 export class MockSqlStorage implements SqlStorage {
   private tables = new Map<string, Array<Record<string, any>>>();
@@ -343,15 +342,20 @@ export class MockSqlStorage implements SqlStorage {
 
       const idCol = cols[0];
       const existsIndex = existing.findIndex((r) => r[idCol] === record[idCol]);
+      let written = 0;
       if (existsIndex >= 0) {
         if ((insertMatch[1] || "").toUpperCase() === "REPLACE" || /ON\s+CONFLICT[\s\S]*DO\s+UPDATE/i.test(q)) {
           existing[existsIndex] = { ...existing[existsIndex], ...record };
+          written = 1;
         }
         // else IGNORE: keep the existing row
       } else {
         existing.push(record);
+        written = 1;
       }
-      return [];
+      const out = [] as unknown[] & { rowsWritten?: number };
+      out.rowsWritten = written;
+      return out;
     }
 
     // UPDATE table SET col = ?, ... WHERE id = ?
@@ -399,7 +403,9 @@ export class MockSqlStorage implements SqlStorage {
           }
         }
       }
-      return [];
+      const out = [] as unknown[] & { rowsWritten?: number };
+      out.rowsWritten = targetRows.length;
+      return out;
     }
 
     // DELETE FROM table [WHERE id = ?]
@@ -408,15 +414,18 @@ export class MockSqlStorage implements SqlStorage {
       const tbl = deleteMatch[1];
       const wherePart = deleteMatch[2];
 
+      const out = [] as unknown[] & { rowsWritten?: number };
       if (!wherePart) {
+        out.rowsWritten = (this.tables.get(tbl) || []).length;
         this.tables.set(tbl, []);
-        return [];
+        return out;
       }
 
       const rows = this.tables.get(tbl) || [];
       const toKeep = rows.filter((r) => !this.matchesWhere(r, wherePart, args));
       this.tables.set(tbl, toKeep);
-      return [];
+      out.rowsWritten = rows.length - toKeep.length;
+      return out;
     }
 
     return [];
@@ -605,21 +614,4 @@ export class MockD1Database {
       },
     };
   }
-}
-
-/**
- * #7505 test binding: mas_async_jobs statements land on the harness's
- * own sql double (seeded rows / row assertions stay on one store);
- * every other table (commercial tenant resolution, audit, run
- * ledger) lands on the fully-migrated mock D1. Production binds the
- * one AGENT_DB for all of them.
- */
-export function asyncJobTestDb(sql: { exec(query: string, ...params: unknown[]): unknown }, sharedFull?: FullMockD1Database) {
-  const jobs = new MockD1Database(sql);
-  const full = sharedFull ?? new FullMockD1Database();
-  return {
-    prepare(query: string) {
-      return /mas_async_jobs/.test(query) ? jobs.prepare(query) : full.prepare(query);
-    },
-  };
 }
