@@ -33,11 +33,12 @@
  * real node:sqlite behind the family's ports, rows seeded at
  * controlled ages.
  */
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { asyncJobTestDb, MockD1Database } from "./mock-sql";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import {
-  ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
@@ -81,11 +82,10 @@ function makeHarness(): Harness {
   const sql = makeSql(db);
   const audits: Harness["audits"] = [];
   const ctx = {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -100,7 +100,7 @@ function makeHarness(): Harness {
   return { db, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -110,8 +110,8 @@ function seedRow(
     capability?: string;
     payloadJson?: string;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -158,7 +158,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
   it("a stale HTTP feed-run row is re-armed: original failed as orphaned, new queued row carries the same dispatch", async () => {
     const h = makeHarness();
     const lastActivityAt = isoAgo(30 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-run",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt,
@@ -198,7 +198,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
 
   it("a stale MCP run_feed_job row is re-armed the same way (the copilot-dispatched shape)", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-mcp-feed",
       startedAt: isoAgo(20 * MIN),
       lastActivityAt: isoAgo(30 * MIN),
@@ -221,7 +221,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
 
   it("a paid feed row is never re-armed (its x402 signature was consumed — the #3907 rule)", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-paid-feed",
       startedAt: isoAgo(20 * MIN),
       lastActivityAt: isoAgo(30 * MIN),
@@ -240,7 +240,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
 
   it("a stale non-feed row is never re-armed, but still reaps with the orphan code", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-switch",
       startedAt: isoAgo(20 * MIN),
       lastActivityAt: isoAgo(30 * MIN),
@@ -262,7 +262,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
 
   it("a feed row already re-armed twice is not re-armed a third time (cap 2)", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-capped",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt: isoAgo(30 * MIN),
@@ -273,7 +273,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
       ["job-rearm-1", 1],
       ["job-rearm-2", 2],
     ] as const) {
-      seedRow(h.db, {
+      await seedRow(h.db, {
         jobId: sibling,
         startedAt: isoAgo(20 * MIN),
         lastActivityAt: isoAgo(30 * MIN),
@@ -296,7 +296,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
   it("a stale generic row reaps with the orphan code, never the generic unknown-outcome code", async () => {
     const h = makeHarness();
     const lastActivityAt = isoAgo(30 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-generic",
       startedAt: isoAgo(3 * HOUR),
       lastActivityAt,
@@ -316,7 +316,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
 
   it("a fresh-heartbeat feed-run row is untouched", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-live-feed",
       startedAt: isoAgo(20 * MIN),
       lastActivityAt: isoAgo(MIN),

@@ -22,6 +22,8 @@
  * TDD Red first: asyncJobs.ts emits nothing from the reap path yet,
  * so the emission assertions fail.
  */
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { asyncJobTestDb, MockD1Database } from "./mock-sql";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 
@@ -41,7 +43,6 @@ vi.mock("../src/observability/otelJobPipelineObservers", () => ({
 }));
 
 import {
-  ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   sweepStaleAsyncJobs,
   type AsyncJobsDeps,
@@ -86,11 +87,10 @@ function makeHarness(env: Record<string, unknown>): Harness {
   const sql = makeSql(db);
   const audits: Harness["audits"] = [];
   const ctx = {
-    env,
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -106,7 +106,7 @@ function makeHarness(env: Record<string, unknown>): Harness {
   return { db, sql, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -116,8 +116,8 @@ function seedRow(
     capability?: string;
     payloadJson?: string;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at, host_version) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -153,7 +153,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
     observed.length = 0;
     const h = makeHarness({});
     const startedAt = isoAgo(20 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-orphan-generic",
       startedAt,
       lastActivityAt: new Date(Date.parse(startedAt) + 2000).toISOString(),
@@ -176,7 +176,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
     observed.length = 0;
     const h = makeHarness({});
     const startedAt = isoAgo(20 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-orphan-feed",
       startedAt,
       lastActivityAt: new Date(Date.parse(startedAt) + 2000).toISOString(),
@@ -205,14 +205,14 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
     observed.length = 0;
     const h = makeHarness({});
     const startedAt = isoAgo(3 * 60 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-sweep-feed",
       startedAt,
       lastActivityAt: startedAt,
       capability: "http.request",
       payloadJson: feedRunPayload(),
     });
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-sweep-generic",
       startedAt,
       lastActivityAt: startedAt,
@@ -236,7 +236,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
   it("a fresh (not stale) row is not reaped and emits nothing", async () => {
     observed.length = 0;
     const h = makeHarness({});
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-fresh",
       startedAt: isoAgo(1 * MIN),
       lastActivityAt: isoAgo(1 * MIN),
@@ -253,7 +253,7 @@ describe("orphan reap emits job.run.settled (#6250 item 4)", () => {
     try {
       const h = makeHarness({});
       const startedAt = isoAgo(20 * MIN);
-      seedRow(h.db, {
+      await seedRow(h.db, {
         jobId: "job-orphan-observer-boom",
         startedAt,
         lastActivityAt: new Date(Date.parse(startedAt) + 2000).toISOString(),

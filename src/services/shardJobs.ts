@@ -747,7 +747,8 @@ export async function chainRowsFromSql(
   overlayRows: Array<Record<string, unknown>> = []
 ): Promise<ShardRow[]> {
   const out: ShardRow[] = [];
-  const rows = await createAsyncJobPorts(env).read.chainRows(chainId, sessionId) as unknown as Array<Record<string, unknown>>;
+  const durableRows = await createAsyncJobPorts(env).read.chainRows(chainId, sessionId) as unknown as Array<Record<string, unknown>>;
+  const rows = [...durableRows, ...overlayRows];
   // Issue #4423 — the retry history comes from the port too (this service
   // holds zero storage-exec sites, #2358 step 4a). The port answers an empty
   // map when the store predates the attempts column (#4417), so an unmigrated

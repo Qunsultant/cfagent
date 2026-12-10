@@ -29,12 +29,13 @@
  * ages, an injected notifyStuckRun spy standing in for the Slack
  * delivery the class wires in production.
  */
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { asyncJobTestDb, MockD1Database } from "./mock-sql";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   createExecutionDeadline,
-  ensureAsyncJobGraphColumns,
   getAsyncJob,
   isHeartbeatStale,
   HEARTBEAT_STALE_MS,
@@ -97,11 +98,10 @@ function makeHarness(options: {
   const audits: Harness["audits"] = [];
   const withNotify = options.withNotify !== false;
   const ctx = {
-    env: options.env ?? {},
+    env: { ...(options.env ?? {}), AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -123,7 +123,7 @@ function makeHarness(options: {
   return { db, ctx, alerts, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -133,8 +133,8 @@ function seedRow(
     capability?: string;
     payloadJson?: string;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -192,7 +192,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
   it("NEVER reaps a live, heartbeating job at 2h+ (the incident case)", async () => {
     const h = makeHarness();
     // The incident shape: started 3h ago, heartbeat 1 minute ago.
-    seedRow(h.db, { jobId: "job-live", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, { jobId: "job-live", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     // The stuck alert still fires on started_at age (its #2567
@@ -211,7 +211,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
     // the last activity, so a fresh Date.now() at assertion time
     // would flake by milliseconds (same idiom as #3784).
     const lastActivityAt = isoAgo(30 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-dead",
       startedAt,
       lastActivityAt,
@@ -243,7 +243,7 @@ describe("heartbeat-aware sweep (#3907)", () => {
   it("a pre-heartbeat row past 2h still reaps (the #3784 backstop is preserved)", async () => {
     const h = makeHarness();
     const startedAt = isoAgo(3 * HOUR);
-    seedRow(h.db, { jobId: "job-legacy", startedAt, lastActivityAt: null });
+    await seedRow(h.db, { jobId: "job-legacy", startedAt, lastActivityAt: null });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
@@ -258,18 +258,18 @@ describe("heartbeat-aware sweep (#3907)", () => {
 describe("heartbeat-aware read-path reap (#3907)", () => {
   it("a fresh-heartbeat row reads back as running, never reaped", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-live-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, { jobId: "job-live-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
-    const row = getAsyncJob(undefined, undefined, h.ctx, "job-live-read");
+    const row = (await getAsyncJob(undefined, undefined, h.ctx, "job-live-read"));
     expect(row?.status).toBe("running");
     expect(rowStatus(h.db, "job-live-read").status).toBe("running");
   });
 
   it("a stale-heartbeat row reads back as failed", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-dead-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
+    await seedRow(h.db, { jobId: "job-dead-read", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
 
-    const row = getAsyncJob(undefined, undefined, h.ctx, "job-dead-read");
+    const row = (await getAsyncJob(undefined, undefined, h.ctx, "job-dead-read"));
     expect(row?.status).toBe("failed");
     expect(rowStatus(h.db, "job-dead-read").status).toBe("failed");
   });
@@ -326,8 +326,8 @@ describe("execution deadline (#3907)", () => {
 describe("orphaned-running recovery (#3907)", () => {
   it("fails fast only stale-heartbeat rows, leaves live ones running, never re-runs a generic row", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-orphan", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
-    seedRow(h.db, { jobId: "job-alive", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, { jobId: "job-orphan", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
+    await seedRow(h.db, { jobId: "job-alive", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
     const result = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, failed: 1, rearmed: 0 });
@@ -351,8 +351,8 @@ describe("orphaned-running recovery (#3907)", () => {
 
   it("is idempotent: a second run fails nothing", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-orphan-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
-    seedRow(h.db, { jobId: "job-alive-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
+    await seedRow(h.db, { jobId: "job-orphan-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(30 * MIN) });
+    await seedRow(h.db, { jobId: "job-alive-2", startedAt: isoAgo(3 * HOUR), lastActivityAt: isoAgo(MIN) });
 
     await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
     const second = await recoverStaleRunningAsyncJobs(undefined, undefined, h.ctx);
@@ -364,7 +364,7 @@ describe("orphaned-running recovery (#3907)", () => {
 describe("paid-job retry guard (#3907)", () => {
   it("refuses a retry when the recorded payload carries a consumed paymentSignature", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-paid",
       startedAt: isoAgo(3 * HOUR),
       lastActivityAt: isoAgo(30 * MIN),
@@ -381,7 +381,7 @@ describe("paid-job retry guard (#3907)", () => {
 
   it("retries a failed job whose payload carries no paymentSignature", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-free",
       startedAt: isoAgo(3 * HOUR),
       lastActivityAt: isoAgo(30 * MIN),

@@ -34,7 +34,7 @@ import {
 } from "../src/supra/supraflo/index";
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { MockD1Database } from "./mock-d1";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
 import type { SqlStorage } from "../src/data/repositoryPorts";
 
 /** Stateful fake: the deliveries-test harness, plus the claims table. */
@@ -147,7 +147,7 @@ function makeCtx(
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
-    env: { ...env, AGENT_DB: new MockD1Database() },
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -213,7 +213,7 @@ describe("one delivery bridge (#2913)", () => {
       expect(d.parent_job_id).toBe(mainRow?.job_id);
       expect(d.job_kind).toBe("delivery");
       await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
-      const rec = getAsyncJob(undefined, undefined, ctx, String(d.job_id));
+      const rec = (await getAsyncJob(undefined, undefined, ctx, String(d.job_id)));
       expect(rec?.status).toBe("completed");
       expect(rec?.result).toMatchObject({ status: "sent", channel: d.channel });
     }
@@ -256,7 +256,7 @@ describe("one delivery bridge (#2913)", () => {
       displayName: "Deliver by Slack",
     });
     await executeAsyncJob(undefined, undefined, ctx2, { jobId: String((second as { jobId: string }).jobId) });
-    const rec = getAsyncJob(undefined, undefined, ctx2, String((second as { jobId: string }).jobId));
+    const rec = (await getAsyncJob(undefined, undefined, ctx2, String((second as { jobId: string }).jobId)));
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "skipped" });
     expect(String((rec?.result as { reason?: string }).reason)).toContain("Duplicate delivery suppressed");
@@ -296,7 +296,7 @@ describe("one delivery bridge (#2913)", () => {
 });
 
 describe("SQL delivery suppression store (#2913)", () => {
-  it("claim / already-claimed / release / delete through the table", () => {
+  it("claim / already-claimed / release / delete through the table", async () => {
     const sql = new MockSqlStorage() as unknown as SqlStorage;
     const store = createSqlDeliverySuppressionStore(() => sql);
     const suppressor = createDeliverySuppressor(store);

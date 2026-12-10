@@ -35,7 +35,7 @@ import {
 } from "../src/services/asyncCapabilitySteps";
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
 
@@ -61,7 +61,7 @@ function makeHarness() {
   const engine = createAsyncCapabilityEngine();
   const harnessCtx = ctx as unknown as AsyncJobsDeps & Record<string, unknown>;
   harnessCtx.env = {
-    AGENT_DB: new MockD1Database(),
+    AGENT_DB: asyncJobTestDb(sql),
     SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
     SCREENER_EMAIL_TO: "ops@example.com",
     SCREENER_WEBHOOK_URL: "https://example.com/hook",
@@ -104,7 +104,7 @@ async function runJob(
 ) {
   const submitted = await submitAsyncJob(undefined, undefined, h.ctx, { capability, payload } as never);
   await executeAsyncJob(undefined, undefined, h.ctx, { jobId: submitted.jobId });
-  const row = getAsyncJob(undefined, undefined, h.ctx, submitted.jobId);
+  const row = (await getAsyncJob(undefined, undefined, h.ctx, submitted.jobId));
   return { jobId: submitted.jobId, row };
 }
 
@@ -269,13 +269,13 @@ describe("the async mode's own refusals + concurrency (#6554)", () => {
       executeAsyncJob(undefined, undefined, h.ctx, { jobId: first.jobId }),
       executeAsyncJob(undefined, undefined, h.ctx, { jobId: second.jobId }),
     ]);
-    expect(getAsyncJob(undefined, undefined, h.ctx, first.jobId)?.status).toBe("completed");
-    expect(getAsyncJob(undefined, undefined, h.ctx, second.jobId)?.status).toBe("completed");
+    expect((await getAsyncJob(undefined, undefined, h.ctx, first.jobId))?.status).toBe("completed");
+    expect((await getAsyncJob(undefined, undefined, h.ctx, second.jobId))?.status).toBe("completed");
     expect(engineRunFor(h, "http.request", first.jobId)?.outcome).toBe("success");
     expect(engineRunFor(h, "http.request", second.jobId)?.outcome).toBe("success");
   });
 
-  it("every named capability has a registered engine step", () => {
+  it("every named capability has a registered engine step", async () => {
     const registry = createAsyncCapabilityStepRegistry(ASYNC_CAPABILITY_HANDLERS);
     for (const capability of ASYNC_CAPABILITIES) {
       expect(registry.has(`async.capability.${capability}`)).toBe(true);
@@ -284,7 +284,7 @@ describe("the async mode's own refusals + concurrency (#6554)", () => {
 });
 
 describe("the executor's leg dispatch is retired (#6554)", () => {
-  it("executeAsyncJob carries no capability if/else chain — dispatch is the engine's runAsyncUnit", () => {
+  it("executeAsyncJob carries no capability if/else chain — dispatch is the engine's runAsyncUnit", async () => {
     const text = fs.readFileSync(
       path.resolve(__dirname, "../src/supra/supraflo/asyncJobs.ts"),
       "utf8",

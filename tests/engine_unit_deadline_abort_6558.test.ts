@@ -83,7 +83,7 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, asyncJobTestDb } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
 
@@ -343,7 +343,7 @@ describe("deadline signal (#6558, transferred from #6546)", () => {
     deadline.cancel();
   });
 
-  it("the env resolver still parses a fractional-minute deadline (the test seam)", () => {
+  it("the env resolver still parses a fractional-minute deadline (the test seam)", async () => {
     // 0.001 minutes = 60 ms: the executor test below fires the
     // deadline on fake timers without waiting out a real minute.
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "0.001" })).toBe(60);
@@ -359,7 +359,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
     const engine = createAsyncCapabilityEngine();
     const harnessCtx = ctx as unknown as AsyncJobsDeps & Record<string, unknown>;
     harnessCtx.env = {
-      AGENT_DB: new MockD1Database(),
+      AGENT_DB: asyncJobTestDb(sql),
       ASYNC_JOB_MAX_RUNTIME_MINUTES: "0.001",
     };
     harnessCtx.getOrm = () => orm as never;
@@ -401,7 +401,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
       expect(settledVia).toBe("abort");
       // The #3907 outcome contract is unchanged: the row goes
       // terminal with the cataloged timeout code.
-      const row = getAsyncJob(undefined, undefined, h.ctx, submitted.jobId);
+      const row = (await getAsyncJob(undefined, undefined, h.ctx, submitted.jobId));
       expect(row?.status).toBe("failed");
       expect(row?.errorCode).toBe(FAILURE_ASYNC_JOB_TIMEOUT_CODE);
     } finally {
@@ -427,7 +427,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
       const run = executeAsyncJob(undefined, undefined, h.ctx, { jobId: submitted.jobId });
       await vi.advanceTimersByTimeAsync(61);
       await run;
-      const row = getAsyncJob(undefined, undefined, h.ctx, submitted.jobId);
+      const row = (await getAsyncJob(undefined, undefined, h.ctx, submitted.jobId));
       expect(row?.status).toBe("completed");
       expect(capturedSignal).toBeDefined();
       expect(capturedSignal?.aborted).toBe(false);
@@ -466,11 +466,11 @@ describe("deadline race-site pin (#6558)", () => {
     (EXECUTOR_SOURCE.match(/executionDeadline\.signal/g) ?? []).length +
     (FOLLOWUP_SOURCE.match(/ports\.deadline\?\.signal/g) ?? []).length;
 
-  it("nine legs race the executor deadline — a tenth trips the pin", () => {
+  it("nine legs race the executor deadline — a tenth trips the pin", async () => {
     expect(RACE_SITES).toBe(9);
   });
 
-  it("nine signal sites thread the deadline signal — eight leg sites plus the engine-unit seam", () => {
+  it("nine signal sites thread the deadline signal — eight leg sites plus the engine-unit seam", async () => {
     // Eight leg race sites thread the signal (http, mcp, deliver
     // notify, deliver, notify, shard, feed, nlq); the ninth is
     // the runAsyncUnit call, which carries the deadline signal
@@ -481,7 +481,7 @@ describe("deadline race-site pin (#6558)", () => {
     expect(SIGNAL_SITES).toBe(9);
   });
 
-  it("the one signal-less site is the followup.report serveReportStage (local ORM reads, no outbound I/O)", () => {
+  it("the one signal-less site is the followup.report serveReportStage (local ORM reads, no outbound I/O)", async () => {
     const serveAt = FOLLOWUP_SOURCE.indexOf("serveReportStage({");
     expect(serveAt).toBeGreaterThan(-1);
     const raceAt = FOLLOWUP_SOURCE.lastIndexOf("raceDeadline(ports,", serveAt);
@@ -491,7 +491,7 @@ describe("deadline race-site pin (#6558)", () => {
     expect(FOLLOWUP_SOURCE.slice(raceAt, raceEnd)).not.toContain("signal");
   });
 
-  it("the engine's unit deadline aborts its signal when it fires", () => {
+  it("the engine's unit deadline aborts its signal when it fires", async () => {
     const start = ENGINE_SOURCE.indexOf("private async withUnitDeadline");
     expect(start).toBeGreaterThan(-1);
     const end = ENGINE_SOURCE.indexOf("private async deriveResumePosition", start);
@@ -501,11 +501,11 @@ describe("deadline race-site pin (#6558)", () => {
     expect(body).toContain("controller.abort(");
   });
 
-  it("the step context carries the abort signal (the unit's seam)", () => {
+  it("the step context carries the abort signal (the unit's seam)", async () => {
     expect(STEPS_SOURCE).toContain("signal?: AbortSignal");
   });
 
-  it("the async-unit request carries the caller's signal (the converged seam)", () => {
+  it("the async-unit request carries the caller's signal (the converged seam)", async () => {
     const start = ENGINE_SOURCE.indexOf("export interface AsyncUnitRequest");
     expect(start).toBeGreaterThan(-1);
     const end = ENGINE_SOURCE.indexOf("export interface AsyncUnitOutcome", start);
@@ -513,7 +513,7 @@ describe("deadline race-site pin (#6558)", () => {
     expect(ENGINE_SOURCE.slice(start, end)).toContain("signal?: AbortSignal");
   });
 
-  it("wait steps bypass the stage deadline by design — the exemption is explicit, not a gap", () => {
+  it("wait steps bypass the stage deadline by design — the exemption is explicit, not a gap", async () => {
     const start = ENGINE_SOURCE.indexOf("private async runUnit");
     expect(start).toBeGreaterThan(-1);
     const end = ENGINE_SOURCE.indexOf("Race a unit's execution against its stage deadline", start);

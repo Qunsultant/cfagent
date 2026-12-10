@@ -46,7 +46,6 @@ import { MockD1Database } from "./mock-sql";
 
 import {
   createAsyncJobPorts,
-  ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
@@ -96,7 +95,6 @@ function makeHarness(): Harness {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -114,7 +112,7 @@ function makeHarness(): Harness {
   return { db, sql, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -125,8 +123,8 @@ function seedRow(
     payloadJson?: string;
     hostVersion?: string | null;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at, host_version) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -169,7 +167,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     const startedAt = isoAgo(20 * MIN);
     // Stillborn: last activity 2s after the claim — never progressed.
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-same",
       startedAt,
       lastActivityAt,
@@ -196,7 +194,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     const h = makeHarness();
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-deploy",
       startedAt,
       lastActivityAt,
@@ -218,7 +216,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
 
   it("a PROGRESSED feed row on the same version is still re-armed", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-progressed-same",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt: isoAgo(10 * MIN),
@@ -236,7 +234,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     const h = makeHarness();
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-unknown",
       startedAt,
       lastActivityAt,

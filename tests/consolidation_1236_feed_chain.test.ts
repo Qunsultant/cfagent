@@ -7,6 +7,7 @@
  * executor) so no broker is involved; the hook planning function under
  * test is the REAL one.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../src/services/feedSnapshotJob", async (importOriginal) => {
@@ -116,7 +117,7 @@ class FakeJobSql {
 
 function makeCtx(sql: FakeJobSql): AsyncJobsDeps {
   return {
-    env: {} as any,
+    env: { AGENT_DB: asyncJobTestDb(sql) } as any,
     agentCtx: { storage: { sql } } as any,
     ensureTables: () => sql as any,
     sessionKey: () => "tester",

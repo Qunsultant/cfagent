@@ -32,6 +32,7 @@
  *    feed artifact seam exists); serve = canonical publication +
  *    artifact verification (the followup.report adoption job).
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -200,7 +201,7 @@ function bridgeCtx(sql: C4FakeSql): AsyncJobsDeps {
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "conf-1",
     agentCtx: { storage: { sql: sql as any } },
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
   } as unknown as AsyncJobsDeps;
 }
 

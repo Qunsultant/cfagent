@@ -28,7 +28,6 @@ import { MockD1Database } from "./mock-sql";
 
 import {
   ASYNC_JOB_HEARTBEAT_MS,
-  ensureAsyncJobGraphColumns,
   executeAsyncJob,
   heartbeatAsyncJob,
   resolveJobFailureCode,
@@ -91,7 +90,6 @@ function makeHarness(options: { env?: Record<string, string> } = {}): Harness {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -110,7 +108,7 @@ function makeHarness(options: { env?: Record<string, string> } = {}): Harness {
   return { db, ctx, alerts, audits, routeRequest };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -123,8 +121,8 @@ function seedRow(
     /** Issue #4002 — the stored payload, for tests that seed a dispatch shape. */
     payloadJson?: string;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, completed_at, stuck_alerted_at, last_activity_at, error_code) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -244,7 +242,7 @@ describe("heartbeat / last-activity storage (#3811)", () => {
         "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at) VALUES ('job-legacy', 'owner-login-1', 'mcp.tool', 'Legacy', 'running', '{}', ?, ?, ?)",
       )
       .run(isoAgo(30 * MIN), isoAgo(30 * MIN), isoAgo(30 * MIN));
-    ensureAsyncJobGraphColumns(sql as never);
+    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
     const row = readRow(h.db, "job-legacy");
     expect(row.last_activity_at).toBeNull();
     expect(row.error_code).toBeNull();
@@ -375,7 +373,7 @@ describe("sweep carries last-activity evidence (#3811)", () => {
     // at sweep time, a few ms past it, so exact-ms equality with a
     // fresh Date.now() at assertion time would flake.
     const lastActivity = isoAgo(39 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stuck",
       startedAt: isoAgo(40 * MIN),
       lastActivityAt: lastActivity,
@@ -398,7 +396,7 @@ describe("sweep carries last-activity evidence (#3811)", () => {
   it("a reaped row carries the generic failure code", async () => {
     const h = makeHarness();
     const lastActivity = isoAgo(3 * 60 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-reap",
       startedAt: isoAgo(3 * 60 * MIN),
       lastActivityAt: lastActivity,
@@ -417,7 +415,7 @@ describe("sweep carries last-activity evidence (#3811)", () => {
 describe("stale sweep settles a feed dispatch (#4002)", () => {
   it("re-arms a stale Yahoo feed dispatch and fails the original as ORPHANED, not generic", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "feed-run-yahoo",
       capability: "http.request",
       // Past the reap deadline, with a stale heartbeat — the incident shape
@@ -460,7 +458,7 @@ describe("stale sweep settles a feed dispatch (#4002)", () => {
 
   it("never re-arms a paid feed dispatch: the x402 signature is consumed (#3907)", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "feed-run-paid",
       capability: "http.request",
       startedAt: isoAgo(3 * 60 * MIN),

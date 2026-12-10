@@ -51,7 +51,6 @@ vi.mock("@cloudflare/ai-chat", () => {
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import {
-  ensureAsyncJobGraphColumns,
   executeAsyncJob,
   recoverStaleRunningAsyncJobs,
   retryAsyncJob,
@@ -313,7 +312,6 @@ function makeAsyncHarness(): AsyncHarness {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -344,7 +342,7 @@ async function insertQueued(
   });
 }
 
-function seedRow(
+async function seedRow(
   h: AsyncHarness,
   row: {
     jobId: string;
@@ -353,8 +351,9 @@ function seedRow(
     startedAt?: string;
     lastActivityAt?: string;
   },
-): void {
+): Promise<void> {
   h.ctx.ensureTables();
+  await createAsyncJobPorts(h.ctx.env).queue.ensureSchema();
   h.db
     .prepare(
       "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at) VALUES (?, 'owner-login-1', 'http.request', 'Seeded feed dispatch', ?, ?, ?, ?, ?, ?)",
@@ -416,7 +415,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
         { status: 202 },
       );
     });
-    seedRow(h, { jobId: "job-feed-failed", status: "failed", payload: feedPayload() });
+    await seedRow(h, { jobId: "job-feed-failed", status: "failed", payload: feedPayload() });
     const retried = await retryAsyncJob(undefined, undefined, h.ctx, "job-feed-failed");
     expect(starts).toHaveLength(1);
     expect(starts[0].headers.get("x-feed-dispatch-id")).toBeNull();
@@ -429,7 +428,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
 
   it("recovery re-arm preserves the stamped feed dispatch id", async () => {
     const h = makeAsyncHarness();
-    seedRow(h, {
+    await seedRow(h, {
       jobId: "job-feed-stale",
       status: "running",
       payload: feedPayload({ feedDispatchId: "wf-stale-6715", feedResidency: "host" }),

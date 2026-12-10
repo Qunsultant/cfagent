@@ -50,7 +50,6 @@ import { MockD1Database } from "./mock-sql";
 
 import {
   createAsyncJobPorts,
-  ensureAsyncJobGraphColumns,
   hostVersionFromEnv,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
@@ -104,7 +103,6 @@ function makeHarness(env: Record<string, unknown>): Harness {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -120,7 +118,7 @@ function makeHarness(env: Record<string, unknown>): Harness {
   return { db, sql, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -131,8 +129,8 @@ function seedRow(
     payloadJson?: string;
     hostVersion?: string | null;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at, host_version) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -213,7 +211,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({});
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-unknown-both",
       startedAt,
       lastActivityAt,
@@ -242,7 +240,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({});
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-claim-known",
       startedAt,
       lastActivityAt,
@@ -262,7 +260,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_B });
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-reap-known",
       startedAt,
       lastActivityAt,
@@ -282,7 +280,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_A });
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-same-sha",
       startedAt,
       lastActivityAt,
@@ -303,7 +301,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_B });
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-changed-sha",
       startedAt,
       lastActivityAt,
@@ -325,7 +323,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
 
   it("a PROGRESSED feed row with an unknown version is still re-armed (the gate is stillborn-only)", async () => {
     const h = makeHarness({});
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-progressed-unknown",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt: isoAgo(10 * MIN),
@@ -346,7 +344,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     // (`diff <= bound`) misread it as stillborn, and the #6216
     // gate would have refused the re-arm. The stillborn window
     // is symmetric — only within 10s of the claim, either side.
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-inconsistent-stamps",
       startedAt: isoAgo(20 * MIN),
       lastActivityAt: isoAgo(30 * MIN),

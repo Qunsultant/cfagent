@@ -33,6 +33,7 @@
  * Feed and store as independently schedulable stage jobs are the C4
  * remainder of #1236 (recorded on #1277) and are NOT pinned here.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import {
   buildSchedulePayload,
@@ -163,7 +164,7 @@ function makeCtx(sql: C3FakeSql, overrides?: Partial<AsyncJobsDeps>): {
     // #6102: a successful followup.deliver audits followup.delivered
     // through the blocking helper, resolved from env.AGENT_DB — a
     // fresh mock per ctx (the port is memoized per env object).
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: new MockD1Database() },
+    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -224,7 +225,7 @@ const chainedOutcome: ScreenerRunOutcome = { ...plainOutcome, stageChain: chainC
 describe("stageChain in buildSchedulePayload", () => {
   const identity = { userLogin: "alice", environment: "PROD", trigger: "scheduled" as const };
 
-  it("passes a valid stageChain through for autonomousMarketScreen", () => {
+  it("passes a valid stageChain through for autonomousMarketScreen", async () => {
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100", stageChain: { serveDelaySeconds: 60, deliverDelaySeconds: 3600 } },
@@ -237,7 +238,7 @@ describe("stageChain in buildSchedulePayload", () => {
     }
   });
 
-  it("rejects out-of-range and non-integer stage delays", () => {
+  it("rejects out-of-range and non-integer stage delays", async () => {
     for (const bad of [
       { serveDelaySeconds: -1 },
       { deliverDelaySeconds: 604_801 },
@@ -254,7 +255,7 @@ describe("stageChain in buildSchedulePayload", () => {
     }
   });
 
-  it("accepts stageChain for callbacks the chain carries in C4 (supersedes the C3 rejection)", () => {
+  it("accepts stageChain for callbacks the chain carries in C4 (supersedes the C3 rejection)", async () => {
     // Consolidation C4 (#1329) extends stage-chaining beyond
     // market screens: options chains fully in chain mode, discovery
     // and goal chains carry identity + the serve stage. The C3
@@ -274,7 +275,7 @@ describe("stageChain in buildSchedulePayload", () => {
     }
   });
 
-  it("leaves the payload byte-identical when no stageChain is given (degenerate case)", () => {
+  it("leaves the payload byte-identical when no stageChain is given (degenerate case)", async () => {
     const withOut = buildSchedulePayload("autonomousMarketScreen", { universe: "NASDAQ100" }, identity);
     expect(withOut.ok).toBe(true);
     if (withOut.ok) expect("stageChain" in withOut.value).toBe(false);
@@ -288,7 +289,7 @@ describe("stageChain in buildSchedulePayload", () => {
 describe("stage-chain planner stamping", () => {
   const nowIso = "2026-10-24T00:00:00.000Z";
 
-  it("stamps the report spec as stage serve with chain id and runAt", () => {
+  it("stamps the report spec as stage serve with chain id and runAt", async () => {
     const specs = planInitialFollowups(chainedOutcome, followupConfig, "main-1", "alice", {
       chainId: "chain-1",
       nowIso,
@@ -302,7 +303,7 @@ describe("stage-chain planner stamping", () => {
     expect((specs[0].payload as { stageChain?: unknown }).stageChain).toEqual(chainConfig);
   });
 
-  it("stamps delivery specs as stage deliver with their own runAt", () => {
+  it("stamps delivery specs as stage deliver with their own runAt", async () => {
     const specs = planDeliveryFollowups(
       chainedOutcome,
       followupConfig,
@@ -320,7 +321,7 @@ describe("stage-chain planner stamping", () => {
     }
   });
 
-  it("plans byte-identical legacy specs when no chain is configured", () => {
+  it("plans byte-identical legacy specs when no chain is configured", async () => {
     const reportSpecs = planInitialFollowups(plainOutcome, followupConfig, "main-1", "alice");
     expect(reportSpecs).toHaveLength(1);
     expect(reportSpecs[0]).not.toHaveProperty("stage");
@@ -365,7 +366,7 @@ describe("async-job not-before substrate", () => {
     expect(typeof scheduleCalls[0].when).toBe("number");
     expect(scheduleCalls[0].when as number).toBeGreaterThan(3500);
     expect(scheduleCalls[0].when as number).toBeLessThanOrEqual(3600);
-    const record = getAsyncJob(undefined, undefined, ctx, jobId);
+    const record = (await getAsyncJob(undefined, undefined, ctx, jobId));
     expect(record?.stage).toBe("deliver");
     expect(record?.chainId).toBe("chain-1");
     expect(record?.notBefore).toBe(runAt);
@@ -385,7 +386,7 @@ describe("async-job not-before substrate", () => {
     });
     scheduleCalls.length = 0;
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("queued");
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.status).toBe("queued");
     // Re-armed for the remainder — not dropped, not run early.
     expect(scheduleCalls).toHaveLength(1);
     expect(scheduleCalls[0].when as number).toBeGreaterThan(3500);
@@ -394,7 +395,7 @@ describe("async-job not-before substrate", () => {
     const row = sql.rows("mas_async_jobs").find((r) => r.job_id === jobId)!;
     row.not_before = new Date(Date.now() - 1000).toISOString();
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("completed");
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.status).toBe("completed");
   });
 
   it("recovery re-arms a deferred queued job at its remaining delay, not immediately", async () => {
@@ -426,7 +427,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     const { ctx } = makeCtx(sql);
     const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, chainedOutcome, "alice");
 
-    const main = getAsyncJob(undefined, undefined, ctx, mainJobId);
+    const main = (await getAsyncJob(undefined, undefined, ctx, mainJobId));
     expect(main?.stage).toBe("generate");
     expect(main?.chainId).toBeTruthy();
     const chainId = main!.chainId!;
@@ -453,7 +454,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     }
 
     // The projected chain view: ordered stages with statuses.
-    const view = buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100));
+    const view = buildStageChainView((await listAsyncJobs(undefined, undefined, ctx, 100)));
     expect(view).toHaveLength(1);
     expect(view[0].chainId).toBe(chainId);
     expect(view[0].stages.map((s) => s.stage)).toEqual(["generate", "serve", "deliver", "deliver"]);
@@ -481,10 +482,10 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report")!;
     (serveRow as Row).not_before = new Date(Date.now() - 1000).toISOString();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow.job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(serveRow.job_id))?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, String(serveRow.job_id)))?.status).toBe("failed");
     expect(sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver")).toHaveLength(0);
 
-    const view = buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100));
+    const view = buildStageChainView((await listAsyncJobs(undefined, undefined, ctx, 100)));
     expect(view).toHaveLength(1);
     expect(view[0].stoppedAt).toBe("serve");
     const serveStage = view[0].stages.find((s) => s.stage === "serve");
@@ -506,7 +507,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report")!;
     (serveRow as Row).not_before = new Date(Date.now() - 1000).toISOString();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(serveRow.job_id) });
-    const serve = getAsyncJob(undefined, undefined, ctx, String(serveRow.job_id));
+    const serve = (await getAsyncJob(undefined, undefined, ctx, String(serveRow.job_id)));
     expect(serve?.status).toBe("completed");
     expect((serve?.result as { status?: string })?.status).toBe("skipped");
     const deliveries = sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver");
@@ -515,7 +516,7 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
       const payload = JSON.parse(String(d.payload_json)) as { skipReason?: string };
       expect(payload.skipReason).toContain("PDF generation exploded");
     }
-    const view = buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100));
+    const view = buildStageChainView((await listAsyncJobs(undefined, undefined, ctx, 100)));
     const serveStage = view[0].stages.find((s) => s.stage === "serve");
     expect(serveStage?.status).toBe("skipped");
     expect(serveStage?.reason).toContain("PDF generation exploded");
@@ -525,13 +526,13 @@ describe("stage chain end-to-end (bridge → serve → deliver)", () => {
     const sql = new C3FakeSql();
     const { ctx } = makeCtx(sql);
     const mainJobId = await recordScreenerRunMainJob(undefined, undefined, ctx, plainOutcome, "alice");
-    const main = getAsyncJob(undefined, undefined, ctx, mainJobId);
+    const main = (await getAsyncJob(undefined, undefined, ctx, mainJobId));
     expect(main?.stage).toBeUndefined();
     expect(main?.chainId).toBeUndefined();
     const serveRow = sql.rows("mas_async_jobs").find((r) => r.capability === "followup.report");
     expect(serveRow?.stage ?? null).toBeNull();
     expect(serveRow?.not_before ?? null).toBeNull();
-    expect(buildStageChainView(listAsyncJobs(undefined, undefined, ctx, 100))).toEqual([]);
+    expect(buildStageChainView((await listAsyncJobs(undefined, undefined, ctx, 100)))).toEqual([]);
   });
 });
 
@@ -561,7 +562,7 @@ describe("per-stage retry", () => {
       .find((r) => r.capability === "followup.deliver" && r.channel === "slack")!;
     (slackDeliver as Row).not_before = new Date(Date.now() - 1000).toISOString();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(slackDeliver.job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(slackDeliver.job_id))?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, String(slackDeliver.job_id)))?.status).toBe("failed");
     return { sql, ctx, mainJobId, failedId: String(slackDeliver.job_id) };
   }
 
@@ -585,10 +586,10 @@ describe("per-stage retry", () => {
     expect(retryPayload.retryOf).toBe(failedId);
     expect(retryPayload.channel).toBe("slack");
     // The failed row stays failed (the record of the failure is kept).
-    expect(getAsyncJob(undefined, undefined, ctx, failedId)?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, failedId))?.status).toBe("failed");
 
     await executeAsyncJob(undefined, undefined, ctx, { jobId: retryId });
-    expect(getAsyncJob(undefined, undefined, ctx, retryId)?.status).toBe("completed");
+    expect((await getAsyncJob(undefined, undefined, ctx, retryId))?.status).toBe("completed");
     // The chain resumed: a 'delivered' notification was planned.
     const notes = sql
       .rows("mas_async_jobs")
@@ -611,7 +612,7 @@ describe("per-stage retry", () => {
 /* ------------------------------------------------------------------ */
 
 describe("buildStageChainView", () => {
-  it("projects held deliveries as held with their reason (never invisible)", () => {
+  it("projects held deliveries as held with their reason (never invisible)", async () => {
     const view = buildStageChainView([
       {
         jobId: "m1",

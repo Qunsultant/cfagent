@@ -19,7 +19,6 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  ensureAsyncJobGraphColumns,
   getAsyncJob,
   retryAsyncJob,
   retryFailedChainJobs,
@@ -28,7 +27,7 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { MockD1Database } from "./mock-sql";
+import { MockD1Database, asyncJobTestDb } from "./mock-sql";
 import type { AsyncJobSubmission } from "../src/types";
 
 function makeSql(db: DatabaseSync) {
@@ -60,12 +59,11 @@ function makeHarness(session = "sess-3810") {
   const scheduled: Array<{ delay: unknown; callback: string; payload: unknown }> = [];
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const ctx = {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
       void createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureGateIndexes();
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => session,
@@ -113,7 +111,7 @@ describe("async-job provenance stamping (#3810)", () => {
       undefined, undefined, ctx,
       mcpJob({ trigger: "agent", triggeredBy: "spr9s", scheduleId: null }),
     );
-    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
+    const record = (await getAsyncJob(undefined, undefined, ctx, submitted.jobId));
     expect(record).toBeDefined();
     expect(record!.trigger).toBe("agent");
     expect(record!.triggeredBy).toBe("spr9s");
@@ -136,7 +134,7 @@ describe("async-job provenance stamping (#3810)", () => {
         },
       } as unknown as AsyncJobSubmission,
     );
-    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
+    const record = (await getAsyncJob(undefined, undefined, ctx, submitted.jobId));
     expect(record!.trigger).toBe("scheduled");
     expect(record!.scheduleId).toBe("goal-7");
   });
@@ -154,7 +152,7 @@ describe("async-job provenance stamping (#3810)", () => {
         },
       } as unknown as AsyncJobSubmission,
     );
-    expect(getAsyncJob(undefined, undefined, ctx, submitted.jobId)!.trigger).toBe("scheduled");
+    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))!.trigger).toBe("scheduled");
   });
 
   it("leaves async-chain ledger linkage unmapped — the chain inherits, never guessed", async () => {
@@ -170,7 +168,7 @@ describe("async-job provenance stamping (#3810)", () => {
         },
       } as unknown as AsyncJobSubmission,
     );
-    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
+    const record = (await getAsyncJob(undefined, undefined, ctx, submitted.jobId));
     expect(record!.trigger).toBeNull();
     expect(record!.scheduleId).toBeNull();
   });
@@ -178,7 +176,7 @@ describe("async-job provenance stamping (#3810)", () => {
   it("leaves the columns NULL when no provenance exists anywhere", async () => {
     const { ctx } = makeHarness();
     const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob());
-    const record = getAsyncJob(undefined, undefined, ctx, submitted.jobId);
+    const record = (await getAsyncJob(undefined, undefined, ctx, submitted.jobId));
     expect(record!.trigger).toBeNull();
     expect(record!.triggeredBy).toBeNull();
     expect(record!.scheduleId).toBeNull();
@@ -189,19 +187,19 @@ describe("async-job provenance stamping (#3810)", () => {
     const submitted = await submitAsyncJob(undefined, undefined, ctx, mcpJob({ trigger: "agent", triggeredBy: "spr9s" }));
     db.prepare("UPDATE mas_async_jobs SET status = 'failed', error = 'boom' WHERE job_id = ?").run(submitted.jobId);
     const retried = await retryAsyncJob(undefined, undefined, ctx, submitted.jobId);
-    const record = getAsyncJob(undefined, undefined, ctx, retried.jobId);
+    const record = (await getAsyncJob(undefined, undefined, ctx, retried.jobId));
     expect(record!.trigger).toBe("agent");
     expect(record!.triggeredBy).toBe("spr9s");
   });
 
-  it("adds the provenance columns to a legacy table via the probed migration", () => {
+  it("adds the provenance columns to a legacy table via the probed migration", async () => {
     const { db, sql } = makeHarness();
     sql.exec(BASE_DDL);
     const before = (db.prepare("PRAGMA table_info(mas_async_jobs)").all() as Array<{ name: string }>).map(
       (c) => c.name,
     );
     expect(before).not.toContain("trigger");
-    ensureAsyncJobGraphColumns(sql as never);
+    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
     const after = (db.prepare("PRAGMA table_info(mas_async_jobs)").all() as Array<{ name: string }>).map(
       (c) => c.name,
     );
@@ -209,7 +207,7 @@ describe("async-job provenance stamping (#3810)", () => {
     expect(after).toContain("triggered_by");
     expect(after).toContain("schedule_id");
     // Idempotent: a second ensure is a no-op, not an error.
-    ensureAsyncJobGraphColumns(sql as never);
+    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
   });
 });
 describe("chain-level bulk retry (#4416)", () => {
