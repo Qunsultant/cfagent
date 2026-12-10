@@ -923,10 +923,11 @@ export class OrchestratorAgent extends PortThink {
    * @deprecated #7215 — dead: `executeScheduleCallback`'s
    * `runResearchSchedule` case and ScheduledAgent's
    * `runResearchSchedule` both run the module function
-   * `executeResearchScheduleRun`
-   * (./orchestrator/researchScheduleRun.ts) directly now. Kept in
-   * place (never deleted) so an alarm armed against it keeps
-   * resolving; no caller remains.
+   * `executeResearchScheduleRun` (./orchestrator/researchScheduleRun.ts)
+   * directly now. Superseded by
+   * src/agents/orchestrator/researchScheduleRun.ts. Kept in place
+   * (never deleted) so an alarm armed against it keeps resolving;
+   * no caller remains.
    */
   private async executeResearchScheduleRun(payload: {
     userLogin?: string;

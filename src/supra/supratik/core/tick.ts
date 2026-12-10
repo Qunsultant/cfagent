@@ -23,7 +23,10 @@
  *   sink the tick observer records failures through).
  *
  * Still on the deprecated DO stub fetch (open decisions, #7215
- * PR body):
+ * PR body) — superseded by the direct doors above
+ * (src/supra/supratik/doors/) for riders with a door; the stub
+ * fetch remains only as the fallback for these two until their
+ * Worker doors exist:
  * - adaptation — the route reads the ResearchAgent DO's track
  *   record (`getTrackRecord`); no Worker door exists for it.
  * - corpus-sync — the route needs the knowledge route's full

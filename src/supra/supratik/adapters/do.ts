@@ -5,7 +5,8 @@
  * Deprecated in place, never deleted (gitops §22): they exist so
  * the host adapter can keep wiring the DO transport where no
  * Worker/D1 door exists yet, and so the open decisions in #7215
- * name exactly what still rides them.
+ * name exactly what still rides them. Superseded by ./d1.ts (the
+ * D1 adapters) and ../ports/ (the ports) — new code imports those.
  *
  * What still rides a DO adapter, and its exit:
  * - `createDeprecatedDoBudgetCheckPort` — the PaymentsAgent stub

@@ -593,11 +593,12 @@ export interface ScheduledAgentCronOpts {
   /**
    * #4411: injected monthly Autopilot evaluation executor (tests, or
    * a caller that already owns an evaluate path). Absent, the branch
-   * below runs the production path: the configured service identity
-   * posts the representative dry-run intent to the OrchestratorAgent
-   * evaluate endpoint. A missing service identity or a missing
-   * ORCHESTRATOR_AGENT binding fails visibly and leaves the goal due
-   * — never a silent no-op, never a substituted identity.
+   * below runs the production path directly on this host (#7215:
+   * runAutopilotMonthlyEvaluationDirect — the same broker resolution
+   * + verdict + record the route ran, in process, no stub fetch).
+   * A missing service identity or a missing broker selection fails
+   * visibly and leaves the goal due — never a silent no-op, never a
+   * substituted identity.
    */
   autopilotEvaluateExecutor?: (
     goal: ScheduledGoal,
@@ -785,8 +786,10 @@ export class ScheduledAgent extends PortThink {
    * fallback. Pre-cutover KV rows stay in storage, unread.
    *
    * @deprecated #7215 — dead: no caller remains (the ledger rows
-   * go through the D1 record adapter now). Kept in place (never
-   * deleted) so an alarm armed against it keeps resolving.
+   * go through the D1 record adapter now). Superseded by
+   * src/data/d1JobRunRecordAdapter.ts (the D1 record adapter).
+   * Kept in place (never deleted) so an alarm armed against it keeps
+   * resolving.
    */
   private ledgerPost(): ((req: Request) => Promise<Response>) | null {
     try {

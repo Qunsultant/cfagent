@@ -1015,7 +1015,7 @@ function step5bPortSites(): Array<[string, string, number]> {
 
 const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // These existing consumers use the flag-aware membership factory:
-  // orchestrator (2) and scheduled-agent (1) wire scheduled capabilities;
+  // orchestrator (2) and scheduled-agent (2) wire scheduled capabilities;
   // resolveApiCaller (1) verifies service-token membership; auth (8), nav
   // (1), and trading (1) wire authorization; queue (3) gates service work;
   // and the three service sites authorize schedules, ledger context, and
@@ -1026,7 +1026,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // factory as the admin routes, no new funnel, no bypass.
   ["src/agents/orchestrator/asyncJobs.ts", "wiredAliasKv", 1],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
-  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 1],
+  // #7215: the direct-callbacks deps builder checks the service is
+  // provisioned through the same membership factory — same factory,
+  // no new funnel, no bypass. 1 -> 2 with this site.
+  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
@@ -1201,6 +1204,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // owner's current internal id through the D1 alias kv — same
   // factory as the async-job owner resolver, no new funnel, no bypass.
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
+  // #7215: the SupraTik direct-callbacks module builds its deps
+  // through the same membership factory — same factory, no new
+  // funnel, no bypass.
+  ["src/supra/supratik/core/callbacks.ts", "wiredMembershipStore", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {
@@ -1555,6 +1562,11 @@ describe("global D-D census: step 5e — residual bucket family port composition
       // longer imports the durable-KV funnel.
       ["src/services/actorGatewayPorts.ts", "../data/durableKv"],
       ["src/services/agenticPayments.ts", "../data/durableKv"],
+      // #7215 TYPE-only: the deprecated SupraTik DO adapters import
+      // DoStubLike for the stub generic only (the same pattern as
+      // the queue.ts / messaging.ts DoStubLike casts) — no storage
+      // import, no new funnel.
+      ["src/supra/supratik/adapters/do.ts", "../../../data/durableKv"],
       ["src/trading/alpaca/credentialStore.ts", "../../data/durableKv"],
       ["src/trading/channels/intake.ts", "../../data/durableKv"],
       ["src/trading/tastytrade/credentials.ts", "../../data/durableKv"],

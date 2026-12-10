@@ -447,6 +447,11 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   research engine job as the SupraDoc step's job id — the SAME job
     //   id the run was dispatched under, the :199 researchPublish
     //   precedent. Count moves 14 -> 15 with this site.)
+    // - src/supra/supratik/core/research.ts:76 — `research:${trimmed}`
+    //   (#7215: the ResearchAgent stub rule shared by both schedule
+    //   hosts (#2327) — the SAME `research:<login>` address the
+    //   orchestrator stubs, not a new mint. Count moves 15 -> 16
+    //   with this site.)
     // One prose mention — a backtick inside a `"..."` MCP tool
     // description string, not a template and not a mint:
     // - src/mcps/openaimp/researchJobCommands.ts:41
@@ -454,7 +459,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`research:/g),
       "research: templates: a new one is a new research-id mint outside the leaf",
-    ).toBe(15);
+    ).toBe(16);
   });
 
   it("P12 saga- family is exactly 7", () => {

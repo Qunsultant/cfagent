@@ -1644,7 +1644,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
   ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
-  ["src/agents/scheduled-agent.ts", "etrade", 6],
+  // #7215 INTEGRATION (6 -> 9): the direct-call re-pointing replaces
+  // the one orchestrator-delegation call string with the imported
+  // autoRenewETradeTokens function (import alias + direct call) and
+  // names it in the two deprecation comments. Code identifiers, not
+  // brand copy; the callback itself is the E*TRADE token renewal.
+  ["src/agents/scheduled-agent.ts", "etrade", 9],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the
@@ -3428,6 +3433,14 @@ const BASELINE: Array<[string, string, number]> = [
   // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
   ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
   ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
+  // #7215 INTEGRATION: the new SupraTik tree's direct callbacks name
+  // the E*TRADE token-renewal function they invoke (callbacks.ts) and
+  // the E*TRADE broker handlers the tick riders call directly
+  // (tick.ts: EtradeBrokerRouteDeps, etradeBrokerLearning). Code
+  // identifiers and route paths moved from the orchestrator path, not
+  // new brand copy.
+  ["src/supra/supratik/core/callbacks.ts", "etrade", 1],
+  ["src/supra/supratik/core/tick.ts", "etrade", 4],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
