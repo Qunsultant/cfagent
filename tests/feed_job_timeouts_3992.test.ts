@@ -41,7 +41,7 @@ import {
 import { FEED_JOB_CODES } from "@supra/tap";
 
 /** The async executor's backstop: ASYNC_JOB_MAX_RUNTIME_MINUTES,
- *  default 90 (src/agents/orchestrator/asyncJobs.ts). Every feed
+ *  default 90 (src/supra/supraflo/asyncJobs.ts). Every feed
  *  bound must sit far below it so a leg failure is recorded as a
  *  feed failure long before the executor kills the job. */
 const EXECUTOR_BACKSTOP_MS = 90 * 60 * 1000;

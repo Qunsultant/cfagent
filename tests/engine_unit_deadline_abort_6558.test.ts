@@ -81,7 +81,7 @@ import {
   resolveAsyncJobMaxRuntimeMs,
   submitAsyncJob,
   type AsyncJobsDeps,
-} from "../src/agents/orchestrator/asyncJobs";
+} from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -439,7 +439,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
 
 describe("deadline race-site pin (#6558)", () => {
   const EXECUTOR_SOURCE = readFileSync(
-    join(process.cwd(), "src/agents/orchestrator/asyncJobs.ts"),
+    join(process.cwd(), "src/supra/supraflo/asyncJobs.ts"),
     "utf8",
   );
   const ENGINE_SOURCE = readFileSync(

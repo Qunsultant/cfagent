@@ -99,7 +99,7 @@ export interface Env {
   // wrangler.jsonc vars (`CF_DEPLOY_VERSION`, the placeholder there
   // is replaced at deploy time). A plain var IS visible in the
   // Durable Object env, where CF_VERSION_METADATA is not — the
-  // async-job claim reads it (src/agents/orchestrator/asyncJobs.ts
+  // async-job claim reads it (src/supra/supraflo/asyncJobs.ts
   // `hostVersionFromEnv`, preferred over CF_VERSION_METADATA.id) so
   // a claimed job carries a non-null host_version and the stillborn
   // gate can fire. Optional so code is safe before the injection

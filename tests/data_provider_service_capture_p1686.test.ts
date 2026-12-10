@@ -541,7 +541,7 @@ describe("goal-screen leg (new construction, scope update — fully in scope)", 
 
 describe("already-capturing verification (passes on control too — disclosed)", () => {
   it("async-job NLQ passes a stock-screen port (the #1661-closed path)", () => {
-    const fileSrc = src("agents/orchestrator/asyncJobs.ts");
+    const fileSrc = src("supra/supraflo/asyncJobs.ts");
     // #3907: the NLQ call is now raced against the execution deadline
     // (`await Promise.race([..., executionDeadline.promise])`), so the
     // `await` no longer sits on the call itself. Pin the call, not the
@@ -570,7 +570,7 @@ describe("source pins: asyncJobs mcp.tool mount (parent-gate addition)", () => {
   // into executeMCPTool, plus that the handler is the registered
   // mcp.tool leg.
   it("mcp.tool handler passes ctx.agentCtx.storage into executeMCPTool", () => {
-    const fileSrc = src("agents/orchestrator/asyncJobs.ts");
+    const fileSrc = src("supra/supraflo/asyncJobs.ts");
     const span = spanBetween(
       fileSrc,
       "async function executeMcpToolCapability(",
