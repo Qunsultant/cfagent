@@ -575,7 +575,8 @@ describe("DML catalogue retry census pin (#4930)", () => {
     // #7252: the four marketplace seed inserts are fully retryable
     // by kind (INSERT OR IGNORE on the id PK): 41 → 45.
     // #7505: 14 reads fully retryable by kind, 45 to 59; 2 inserts
-    // + 8 unflagged updates did-not-run-only, 17 to 31.
+    // + 8 unflagged updates + 4 unflagged deletes did-not-run-only,
+    // 17 to 31.
     expect(fully).toHaveLength(59);
     expect(didNotRunOnly).toHaveLength(31);
     // The did-not-run-only set is exactly the plain inserts plus the
@@ -611,6 +612,10 @@ describe("DML catalogue retry census pin (#4930)", () => {
         "update:dml.d1.mas_async_jobs.mark_stuck_alerted",
         "update:dml.d1.mas_async_jobs.reap_stale_running",
         "update:dml.d1.mas_async_jobs.set_attempts_json",
+        "delete:dml.d1.mas_async_jobs.delete_all_non_running",
+        "delete:dml.d1.mas_async_jobs.delete_by_statuses",
+        "delete:dml.d1.mas_async_jobs.prune_terminal_before",
+        "delete:dml.d1.mas_async_jobs.prune_terminal_to_cap",
       ].sort(),
     );
   });
