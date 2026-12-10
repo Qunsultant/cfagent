@@ -1,6 +1,7 @@
+import { asyncJobTestDb } from "./mock-sql";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import {
-  ensureAsyncJobGraphColumns,
   executeAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
@@ -100,11 +101,10 @@ function makeExecutorCtx(
   const audit = vi.fn();
   const routeRequest = vi.fn(async () => new Response("{}"));
   const ctx = {
-    env: { SERVICE_USER_LOGIN: "svc-background" },
+    env: { SERVICE_USER_LOGIN: "svc-background", AGENT_DB: asyncJobTestDb(storage) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
-      ensureAsyncJobGraphColumns(storage);
       return storage;
     },
     sessionKey: () => opts.sessionKey ?? "session-1",

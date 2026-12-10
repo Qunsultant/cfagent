@@ -5,6 +5,7 @@
  * 'notification', parented to the main job, deduped by construction
  * (each transition is planned exactly once by the claiming executor).
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import {
   formatLifecycleNotification,
@@ -39,7 +40,7 @@ describe("planLifecycleNotifications", () => {
     SCREENER_WEBHOOK_URL: "https://example.com/hook",
   });
 
-  it("plans slack+email only (webhook is a delivery channel, not a notification channel)", () => {
+  it("plans slack+email only (webhook is a delivery channel, not a notification channel)", async () => {
     const specs = planLifecycleNotifications("completed", outcome, config, "main-1", "alice");
     expect(specs.map((s) => s.channel)).toEqual(["slack", "email"]);
     for (const spec of specs) {
@@ -51,7 +52,7 @@ describe("planLifecycleNotifications", () => {
     expect(specs[0].displayName).toBe("Notify: screen completed via Slack");
   });
 
-  it("carries the delivered detail and stays silent when follow-ups are off", () => {
+  it("carries the delivered detail and stays silent when follow-ups are off", async () => {
     const specs = planLifecycleNotifications("delivered", outcome, config, "m", "u", "via Slack");
     expect(specs[0].payload.detail).toBe("via Slack");
     const off = resolveScreenerFollowupConfig({ SCREENER_FOLLOWUPS: "off", SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" });
@@ -60,7 +61,7 @@ describe("planLifecycleNotifications", () => {
 });
 
 describe("formatLifecycleNotification", () => {
-  it("renders each lifecycle event", () => {
+  it("renders each lifecycle event", async () => {
     expect(formatLifecycleNotification("started", outcome)).toContain("started");
     expect(formatLifecycleNotification("completed", outcome)).toContain("completed");
     expect(formatLifecycleNotification("completed", outcome)).toContain("2 matched");
@@ -157,7 +158,7 @@ function makeCtx(
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
-    env: { ...env, AGENT_DB: new MockD1Database() },
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -224,7 +225,7 @@ describe("lifecycle notification chaining (executor)", () => {
 
     // Executing a notification sends text through the port.
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect(getAsyncJob(undefined, undefined, ctx, String(started[0].job_id))?.result).toMatchObject({ status: "notified", event: "started" });
+    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({ status: "notified", event: "started" });
     expect(notified[0].channel).toBe("slack");
     expect(notified[0].text).toContain("started");
 
@@ -256,7 +257,7 @@ describe("lifecycle notification chaining (executor)", () => {
       payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, main.jobId)?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, main.jobId))?.status).toBe("failed");
     const failed = notifyRows(sql, "failed");
     expect(failed.map((r) => r.channel)).toEqual(["slack", "email"]);
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(failed[0].job_id) });

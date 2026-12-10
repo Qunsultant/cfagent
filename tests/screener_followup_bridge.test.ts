@@ -5,6 +5,7 @@
  * same chain — report + lifecycle notifications, then deliveries —
  * so every screen produces the same visible tree in the jobs panel.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -127,7 +128,7 @@ class StatefulAsyncSql {
 function makeCtx(sql: StatefulAsyncSql): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
+    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",

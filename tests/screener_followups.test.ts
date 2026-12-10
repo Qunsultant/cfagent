@@ -9,6 +9,7 @@
  *   run-generated PDF artifact via the report port; a failed run
  *   generation completes the sub-job as 'skipped' with the reason.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -48,7 +49,7 @@ const OPTIONS_BODY = JSON.stringify({
 });
 
 describe("screenerOutcomeFromHttpJob", () => {
-  it("maps a stock screen response (single universe)", () => {
+  it("maps a stock screen response (single universe)", async () => {
     const outcome = screenerOutcomeFromHttpJob("/api/etrade/screen", 200, STOCK_BODY);
     expect(outcome).toMatchObject({
       kind: "stock",
@@ -61,7 +62,7 @@ describe("screenerOutcomeFromHttpJob", () => {
     });
   });
 
-  it("maps a sharded stock response, extracting keys from reportUrls", () => {
+  it("maps a sharded stock response, extracting keys from reportUrls", async () => {
     const body = JSON.stringify({
       sharded: true,
       universes: [
@@ -75,12 +76,12 @@ describe("screenerOutcomeFromHttpJob", () => {
     expect(outcome?.totalScanned).toBe(600);
   });
 
-  it("maps an options screen response", () => {
+  it("maps an options screen response", async () => {
     const outcome = screenerOutcomeFromHttpJob("/api/trading/options/screen", 200, OPTIONS_BODY);
     expect(outcome).toMatchObject({ kind: "options", success: true, pdfKeys: ["options-pdf-9"], matchedCount: 3 });
   });
 
-  it("maps an options screen response carrying XLSX/CSV keys, statuses, and scanRunId", () => {
+  it("maps an options screen response carrying XLSX/CSV keys, statuses, and scanRunId", async () => {
     const body = JSON.stringify({
       summary: "3 matched",
       matchedCount: 3,
@@ -109,7 +110,7 @@ describe("screenerOutcomeFromHttpJob", () => {
     });
   });
 
-  it("returns a failed outcome for a 502 screen response and null for unrelated paths", () => {
+  it("returns a failed outcome for a 502 screen response and null for unrelated paths", async () => {
     const failed = screenerOutcomeFromHttpJob("/api/etrade/screen", 502, JSON.stringify({ error: "E*TRADE unavailable" }));
     expect(failed?.success).toBe(false);
     expect(screenerOutcomeFromHttpJob("/api/etrade/quote?symbol=AAPL", 200, "{}")).toBeNull();
@@ -130,7 +131,7 @@ describe("planInitialFollowups", () => {
   };
   const config = resolveScreenerFollowupConfig({ SCREENER_EMAIL_TO: "ops@example.com" });
 
-  it("plans exactly one report sub-job parented to the main job", () => {
+  it("plans exactly one report sub-job parented to the main job", async () => {
     const specs = planInitialFollowups(outcome, config, "main-1", "alice");
     expect(specs).toHaveLength(1);
     expect(specs[0]).toMatchObject({
@@ -143,7 +144,7 @@ describe("planInitialFollowups", () => {
     expect(specs[0].payload.outcome.pdfKeys).toEqual(["screener-pdf-1"]);
   });
 
-  it("plans nothing when disabled, when the run failed, or when reports are off", () => {
+  it("plans nothing when disabled, when the run failed, or when reports are off", async () => {
     const off = resolveScreenerFollowupConfig({ SCREENER_FOLLOWUPS: "off" });
     expect(planInitialFollowups(outcome, off, "m", "u")).toEqual([]);
     expect(planInitialFollowups({ ...outcome, success: false }, config, "m", "u")).toEqual([]);
@@ -151,7 +152,7 @@ describe("planInitialFollowups", () => {
     expect(planInitialFollowups(outcome, noReport, "m", "u")).toEqual([]);
   });
 
-  it("config: email allowlist defaults to the configured recipient; channels reflect env", () => {
+  it("config: email allowlist defaults to the configured recipient; channels reflect env", async () => {
     expect(config.enabled).toBe(true);
     expect(config.channels.email.to).toBe("ops@example.com");
     expect(config.emailAllowlist).toEqual(["ops@example.com"]);
@@ -178,31 +179,31 @@ describe("#1228 composition truth (planner suppression + formatters)", () => {
     SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
   });
 
-  it("plannedDeliveryChannels: env-configured channels, in channel order", () => {
+  it("plannedDeliveryChannels: env-configured channels, in channel order", async () => {
     expect(plannedDeliveryChannels(outcome, config)).toEqual(["slack", "email"]);
   });
 
-  it("plannedDeliveryChannels: a per-task override counts without env config", () => {
+  it("plannedDeliveryChannels: a per-task override counts without env config", async () => {
     const bare = resolveScreenerFollowupConfig({});
     expect(plannedDeliveryChannels(outcome, bare)).toEqual([]);
     expect(plannedDeliveryChannels({ ...outcome, slackChannel: "#desk" }, bare)).toEqual(["slack"]);
   });
 
-  it("completed notify is suppressed exactly on the suppressed channels", () => {
+  it("completed notify is suppressed exactly on the suppressed channels", async () => {
     const specs = planLifecycleNotifications("completed", outcome, config, "m", "alice", undefined, { suppressChannels: ["slack", "email"] });
     expect(specs).toEqual([]);
     const partial = planLifecycleNotifications("completed", outcome, config, "m", "alice", undefined, { suppressChannels: ["slack"] });
     expect(partial.map((s) => s.channel)).toEqual(["email"]);
   });
 
-  it("suppression never applies to other events", () => {
+  it("suppression never applies to other events", async () => {
     const failed = planLifecycleNotifications("failed", { ...outcome, success: false }, config, "m", "alice", undefined, { suppressChannels: ["slack", "email"] });
     expect(failed.map((s) => s.channel)).toEqual(["slack", "email"]);
     const started = planLifecycleNotifications("started", outcome, config, "m", "alice", undefined, { suppressChannels: ["slack", "email"] });
     expect(started.map((s) => s.channel)).toEqual(["slack", "email"]);
   });
 
-  it("held announcement carries the report link and the exact expiry when provided", () => {
+  it("held announcement carries the report link and the exact expiry when provided", async () => {
     const text = formatHeldNotification(outcome, { expiresAtIso: "2026-10-24T14:36:00.000Z" });
     expect(text).toContain("📄 Report: /api/screener/report.pdf?key=screener-pdf-1");
     expect(text).toContain("expires 2026-10-24T14:36:00.000Z");
@@ -211,7 +212,7 @@ describe("#1228 composition truth (planner suppression + formatters)", () => {
     expect(bare).not.toContain("expires");
   });
 
-  it("undeliverable notice is the completion text plus the reason", () => {
+  it("undeliverable notice is the completion text plus the reason", async () => {
     const text = formatUndeliverableNotification(outcome, "PDF generation failed: boom");
     expect(text).toContain("Screen completed");
     expect(text).toContain("⚠️ No report is attached: PDF generation failed: boom");
@@ -292,7 +293,7 @@ class StatefulAsyncSql {
 function makeCtx(sql: StatefulAsyncSql, pdfs: Record<string, { fileName: string } | null>): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -340,7 +341,7 @@ describe("executeAsyncJob follow-up integration", () => {
     expect(reportRow?.display_name).toBe("Generate report — Stock screen (NASDAQ100)");
 
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
-    const report = getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id));
+    const report = (await getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id)));
     expect(report?.status).toBe("completed");
     expect(report?.result).toMatchObject({
       status: "ready",
@@ -361,7 +362,7 @@ describe("executeAsyncJob follow-up integration", () => {
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
     expect(reportRow).toBeTruthy();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
-    const report = getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id));
+    const report = (await getAsyncJob(undefined, undefined, ctx, String(reportRow?.job_id)));
     expect(report?.status).toBe("completed");
     expect(report?.result).toMatchObject({ status: "skipped" });
     // #1252: the skip reason carries its catalog code (FAILURE_REPORT_PDF_GENERATION).
@@ -382,7 +383,7 @@ describe("executeAsyncJob follow-up integration", () => {
 });
 
 describe("wiring pins", () => {
-  it("orchestrator wires the follow-up report port", () => {
+  it("orchestrator wires the follow-up report port", async () => {
     const src = readFileSync("src/agents/orchestrator.ts", "utf8");
     expect(src).toContain("followupReportPort");
     expect(src).toContain("getPdfByKey");

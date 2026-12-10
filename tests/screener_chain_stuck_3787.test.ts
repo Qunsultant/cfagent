@@ -31,7 +31,6 @@ import { MockD1Database as AsyncJobsMockD1 } from "./mock-sql";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  ensureAsyncJobGraphColumns,
   sweepStaleAsyncJobs,
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
@@ -80,11 +79,11 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   started_at TEXT, completed_at TEXT
 )`;
 
-function makeBridgeStore(sessionId = "owner-login-1") {
+async function makeBridgeStore(sessionId = "owner-login-1") {
   const db = new DatabaseSync(":memory:");
   const sql = makeSql(db);
   sql.exec(BASE_DDL);
-  ensureAsyncJobGraphColumns(sql as never);
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
   return { db, sql, sessionId };
 }
 
@@ -127,7 +126,7 @@ function makeSweepCtx(
 
 describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () => {
   it("start inserts + claims a running row; complete settles it completed", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     const started = await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
@@ -155,7 +154,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
   });
 
   it("fail settles a running row failed with the named error", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     await bridgeRunStart(ports, {
       jobId: "chain:pipe:yahoo-nasdaq100-quotes:run-1",
@@ -178,7 +177,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
   });
 
   it("a second start for the same job id is a no-op (never two rows, never re-claimed)", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     const input = {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
@@ -198,7 +197,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
   });
 
   it("start stamps parentJobId when provided; null by default (#4357)", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     const wrapperId = "dfbe7230-d6e5-4d2e-956f-225caafef1b1";
     const linked = await bridgeRunStart(ports, {
@@ -229,14 +228,14 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
   });
 
   it("complete/fail on an unknown id write nothing (guarded transitions)", async () => {
-    const { sql } = makeBridgeStore();
+    const { sql } = await makeBridgeStore();
     const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     expect(await bridgeRunComplete(ports, "no-such-job", "{}")).toBe(0);
     expect(await bridgeRunFail(ports, "no-such-job", "boom")).toBe(0);
   });
 
   it("the bridge payload carries no `chain` key (the already-running gate must not match it)", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const ports = createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) });
     await bridgeRunStart(ports, {
       jobId: "screener:chat:NASDAQ100:2026-11-08T00:00:00.000Z:abcd1234",
@@ -283,7 +282,7 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
   }
 
   it("a run that never settles leaves a running bridge row — the #3784 sweep then alerts (30 min) and reaps (2h)", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const neverSettling: WorkflowPort = {
       start: async (command) => ({
         workflowId: `wf-${command.jobId}`,
@@ -330,7 +329,7 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
   });
 
   it("a workflow that errors settles its bridge row failed with the terminal status named", async () => {
-    const { db, sql } = makeBridgeStore();
+    const { db, sql } = await makeBridgeStore();
     const erroring: WorkflowPort = {
       start: async (command) => ({
         workflowId: `wf-${command.jobId}`,
@@ -365,7 +364,7 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
 
 describe("completed JobPipelineWorkflow run (#3787a)", () => {
   it("a run whose collation lands settles its bridge row completed", async () => {
-    const { db, sql } = makeBridgeStore();
+    const { db, sql } = await makeBridgeStore();
     // The #2488 real-adapter harness, over the node:sqlite
     // store: the workflow executes synchronously in start and
     // persists the canonical report, so the door's read-back
@@ -763,7 +762,7 @@ async function makeChainContext(
 
 describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
   it("a chain run that never settles leaves a running bridge row the #3784 sweep alerts", async () => {
-    const { db, sql, sessionId } = makeBridgeStore();
+    const { db, sql, sessionId } = await makeBridgeStore();
     const harness = await makeChainHarness({ hangChainRun: true });
     const { context } = await makeChainContext(sql, harness);
     const cmd = new RunPipelineChainCommand();
@@ -786,7 +785,7 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
   });
 
   it("a settled chain run settles its bridge row (completed on success)", async () => {
-    const { db, sql } = makeBridgeStore();
+    const { db, sql } = await makeBridgeStore();
     const harness = await makeChainHarness({});
     const { context } = await makeChainContext(sql, harness);
     const result = await new RunPipelineChainCommand().execute(
@@ -805,7 +804,7 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
 
 describe("screening chain run with missing feed data (#3787c)", () => {
   it("fails visibly with the named feed code: door failed, surface frontier feed, bridge row failed", async () => {
-    const { db, sql } = makeBridgeStore();
+    const { db, sql } = await makeBridgeStore();
     const harness = await makeChainHarness({ emptyFeed: true });
     const { context } = await makeChainContext(sql, harness);
     const result = await new RunPipelineChainCommand().execute(

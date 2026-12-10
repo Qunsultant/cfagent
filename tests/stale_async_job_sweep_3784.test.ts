@@ -14,12 +14,12 @@
  * ages, an injected notifyStuckRun spy standing in for the Slack
  * delivery the class wires in production.
  */
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-sql";
 
 import {
-  ensureAsyncJobGraphColumns,
   sweepStaleAsyncJobs,
   type AsyncJobsDeps,
   type StuckRunAlertInfo,
@@ -78,7 +78,6 @@ function makeHarness(options: {
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -100,11 +99,11 @@ function makeHarness(options: {
   return { db, ctx, alerts, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: { jobId: string; startedAt: string | null; status?: string; capability?: string; stuckAlertedAt?: string | null },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, stuck_alerted_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, '{}', ?, ?, ?, ?)",
   ).run(
@@ -127,7 +126,7 @@ function rowStatus(db: DatabaseSync, jobId: string): { status: string; error: st
 describe("stale async-job sweep (#3784)", () => {
   it("flags a run past the threshold: alert + stuck_detected audit, row stays running", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-stuck-1", startedAt: isoAgo(45 * MIN) });
+    await seedRow(h.db, { jobId: "job-stuck-1", startedAt: isoAgo(45 * MIN) });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 1, reaped: 0 });
@@ -149,7 +148,7 @@ describe("stale async-job sweep (#3784)", () => {
     // the last activity, so a fresh Date.now() at assertion time
     // would flake by milliseconds.
     const startedAt = isoAgo(3 * 60 * MIN);
-    seedRow(h.db, { jobId: "job-ancient", startedAt });
+    await seedRow(h.db, { jobId: "job-ancient", startedAt });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
@@ -177,7 +176,7 @@ describe("stale async-job sweep (#3784)", () => {
 
   it("leaves a young running row untouched (no false flag)", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-young", startedAt: isoAgo(5 * MIN) });
+    await seedRow(h.db, { jobId: "job-young", startedAt: isoAgo(5 * MIN) });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 0 });
@@ -189,7 +188,7 @@ describe("stale async-job sweep (#3784)", () => {
 
   it("a second sweep is a no-op for an already-flagged row (exactly-once)", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-stuck-2", startedAt: isoAgo(45 * MIN) });
+    await seedRow(h.db, { jobId: "job-stuck-2", startedAt: isoAgo(45 * MIN) });
 
     expect(await sweepStaleAsyncJobs(undefined, undefined, h.ctx)).toEqual({ examined: 1, alerted: 1, reaped: 0 });
     await vi.waitFor(() => expect(h.alerts).toHaveLength(1));
@@ -204,8 +203,8 @@ describe("stale async-job sweep (#3784)", () => {
 
   it("threshold disabled (0) alerts nothing, but the 2h reap still applies", async () => {
     const h = makeHarness({ env: { STUCK_RUN_ALERT_THRESHOLD_MINUTES: "0" } });
-    seedRow(h.db, { jobId: "job-no-alert", startedAt: isoAgo(45 * MIN) });
-    seedRow(h.db, { jobId: "job-still-reaped", startedAt: isoAgo(3 * 60 * MIN) });
+    await seedRow(h.db, { jobId: "job-no-alert", startedAt: isoAgo(45 * MIN) });
+    await seedRow(h.db, { jobId: "job-still-reaped", startedAt: isoAgo(3 * 60 * MIN) });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, alerted: 0, reaped: 1 });
@@ -217,8 +216,8 @@ describe("stale async-job sweep (#3784)", () => {
 
   it("a row with an unparseable started_at is skipped and never fails the sweep", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-bad-clock", startedAt: "not-a-date" });
-    seedRow(h.db, { jobId: "job-stuck-3", startedAt: isoAgo(45 * MIN) });
+    await seedRow(h.db, { jobId: "job-bad-clock", startedAt: "not-a-date" });
+    await seedRow(h.db, { jobId: "job-stuck-3", startedAt: isoAgo(45 * MIN) });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 2, alerted: 1, reaped: 0 });
@@ -228,9 +227,9 @@ describe("stale async-job sweep (#3784)", () => {
 
   it("sweeps a mixed batch: young untouched, stuck flagged, ancient reaped", async () => {
     const h = makeHarness();
-    seedRow(h.db, { jobId: "job-young-2", startedAt: isoAgo(5 * MIN) });
-    seedRow(h.db, { jobId: "job-stuck-4", startedAt: isoAgo(45 * MIN) });
-    seedRow(h.db, { jobId: "job-ancient-2", startedAt: isoAgo(3 * 60 * MIN) });
+    await seedRow(h.db, { jobId: "job-young-2", startedAt: isoAgo(5 * MIN) });
+    await seedRow(h.db, { jobId: "job-stuck-4", startedAt: isoAgo(45 * MIN) });
+    await seedRow(h.db, { jobId: "job-ancient-2", startedAt: isoAgo(3 * 60 * MIN) });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 3, alerted: 1, reaped: 1 });
@@ -251,7 +250,7 @@ describe("listRunning query plan (#3784)", () => {
   it("seeks on an index, never scans the table", async () => {
     const db = new DatabaseSync(":memory:");
     db.exec(BASE_DDL);
-    ensureAsyncJobGraphColumns(makeSql(db) as never);
+    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(makeSql(db) as never) }).queue.ensureSchema();
     // The sweep's statement, with its bind values inlined for the plan.
     const planned = plan(
       db,
@@ -265,10 +264,10 @@ describe("listRunning query plan (#3784)", () => {
     const db = new DatabaseSync(":memory:");
     const sql = makeSql(db);
     sql.exec(BASE_DDL);
-    ensureAsyncJobGraphColumns(sql as never);
-    seedRow(db, { jobId: "run-old", startedAt: isoAgo(50 * MIN) });
-    seedRow(db, { jobId: "run-new", startedAt: isoAgo(10 * MIN) });
-    seedRow(db, { jobId: "done-old", startedAt: isoAgo(50 * MIN), status: "completed" });
+    await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+    await seedRow(db, { jobId: "run-old", startedAt: isoAgo(50 * MIN) });
+    await seedRow(db, { jobId: "run-new", startedAt: isoAgo(10 * MIN) });
+    await seedRow(db, { jobId: "done-old", startedAt: isoAgo(50 * MIN), status: "completed" });
     const rows = sql.exec(LIST_RUNNING_SQL, "owner-login-1", 100) as unknown as Array<Record<string, unknown>>;
     expect(rows.map((r) => r.job_id)).toEqual(["run-old", "run-new"]);
     const capped = sql.exec(LIST_RUNNING_SQL, "owner-login-1", 1) as unknown as Array<Record<string, unknown>>;

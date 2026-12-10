@@ -10,6 +10,7 @@
  * gate on (#1347); lifecycle notifications plan per-task override
  * channels too.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import {
   formatHeldNotification,
@@ -46,7 +47,7 @@ const outcome: ScreenerRunOutcome = {
 };
 
 describe("outcome adapters carry the XLSX artifact", () => {
-  it("from a bus event", () => {
+  it("from a bus event", async () => {
     const event = {
       type: "screener.completed",
       timestamp: "2026-10-23T09:00:00Z",
@@ -70,7 +71,7 @@ describe("outcome adapters carry the XLSX artifact", () => {
     expect(o.csvStatus).toBe("generated");
   });
 
-  it("from a run result and from an http job body", () => {
+  it("from a run result and from an http job body", async () => {
     const o = screenerOutcomeFromRunResult("stock", {
       success: true, pdfKey: "k1", pdfStatus: "generated",
       xlsxKey: "x1", xlsxStatus: "generated", xlsxError: undefined,
@@ -87,7 +88,7 @@ describe("outcome adapters carry the XLSX artifact", () => {
 });
 
 describe("lifecycle planner honors per-task override channels", () => {
-  it("plans notifications for override-only destinations", () => {
+  it("plans notifications for override-only destinations", async () => {
     const config = resolveScreenerFollowupConfig({});
     expect(config.channels.slack.configured).toBe(false);
     expect(config.channels.email.configured).toBe(false);
@@ -102,7 +103,7 @@ describe("lifecycle planner honors per-task override channels", () => {
 });
 
 describe("formatHeldNotification", () => {
-  it("announces the hold with the report summary and the remedy", () => {
+  it("announces the hold with the report summary and the remedy", async () => {
     const text = formatHeldNotification(outcome);
     expect(text).toContain("held for approval");
     expect(text).toContain("NASDAQ100");
@@ -190,7 +191,7 @@ function makeCtx(sql: StatefulAsyncSql, env: Record<string, unknown>, opts?: { h
   const ctx = {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
-    env: { ...env, AGENT_DB: new MockD1Database() },
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -241,7 +242,7 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
       parentJobId: "main-1",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    const result = getAsyncJob(undefined, undefined, ctx, job.jobId)?.result as { status: string; artifacts: Array<{ key: string; kind?: string }> };
+    const result = (await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result as { status: string; artifacts: Array<{ key: string; kind?: string }> };
     expect(result.status).toBe("ready");
     expect(result.artifacts).toEqual([
       { key: "k1", fileName: "screen.pdf", kind: "pdf" },
@@ -258,7 +259,7 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
       parentJobId: "main-1",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, job.jobId)?.result).toMatchObject({ status: "skipped" });
+    expect((await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result).toMatchObject({ status: "skipped" });
     expect(notified).toHaveLength(0);
   });
 
@@ -271,7 +272,7 @@ describe("executor: policy gates + xlsx adoption + immediate delivery", () => {
       parentJobId: "main-1",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, job.jobId)?.result).toMatchObject({ status: "sent", channel: "slack" });
+    expect((await getAsyncJob(undefined, undefined, ctx, job.jobId))?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(confirmations).toHaveLength(0);
     expect(delivered).toHaveLength(1);
     expect(notified).toHaveLength(0);
@@ -445,7 +446,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       parentJobId: "main-1941",
     });
     await executeAsyncJob(undefined, undefined, ctx, { jobId: job.jobId });
-    const failedJob = getAsyncJob(undefined, undefined, ctx, job.jobId);
+    const failedJob = (await getAsyncJob(undefined, undefined, ctx, job.jobId));
     expect(failedJob?.status).toBe("failed");
     expect(failedJob?.error).toContain("[FAILURE_DELIVERY_CHANNEL_FAILED]");
     const deliveredReceipts = sql.rows.filter((r) => {
@@ -607,7 +608,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     }
   });
 
-  it("issue #1941: parseStockScreenRequest separates emailTo from filters and screenerOutcomeFromRunResult preserves emailTo", () => {
+  it("issue #1941: parseStockScreenRequest separates emailTo from filters and screenerOutcomeFromRunResult preserves emailTo", async () => {
     const parsed = parseStockScreenRequest({
       universe: "NASDAQ100",
       minPrice: 20,

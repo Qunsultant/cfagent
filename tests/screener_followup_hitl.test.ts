@@ -5,6 +5,7 @@
  * The research-report dispatch gate (reportDispatch module, tested
  * below) is a different surface and is untouched by this change.
  */
+import { asyncJobTestDb } from "./mock-sql";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -106,7 +107,7 @@ function makeCtx(
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", AGENT_DB: new MockD1Database() },
+    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -167,7 +168,7 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const ctx = makeCtx(sql, true, sent, confirmations);
     const jobId = await submitDelivery(ctx);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    const rec = getAsyncJob(undefined, undefined, ctx, jobId);
+    const rec = (await getAsyncJob(undefined, undefined, ctx, jobId));
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(sent).toEqual(["slack"]);
@@ -181,7 +182,7 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const ctx = makeCtx(sql, true, sent, confirmations);
     const jobId = await submitDelivery(ctx, { approvedConfirmationId: "rc_test123" });
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.result).toMatchObject({ status: "sent", channel: "slack" });
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.result).toMatchObject({ status: "sent", channel: "slack" });
     expect(sent).toEqual(["slack"]);
     expect(confirmations).toEqual([]);
   });
@@ -193,7 +194,7 @@ describe("followup.deliver under report-dispatch HITL (#1347: no hold for runs)"
     const ctx = makeCtx(sql, false, sent, confirmations);
     const jobId = await submitDelivery(ctx);
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
-    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.result).toMatchObject({ status: "sent" });
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.result).toMatchObject({ status: "sent" });
     expect(confirmations).toEqual([]);
   });
 });
@@ -233,7 +234,7 @@ describe("reportDispatch screener confirmations", () => {
     } as unknown as ReportDispatchDeps;
   }
 
-  it("getReportDispatchHitl reads the setting (default ON since #1144; explicit '0' opts out)", () => {
+  it("getReportDispatchHitl reads the setting (default ON since #1144; explicit '0' opts out)", async () => {
     const inserted: unknown[][] = [];
     expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([], inserted), "report_dispatch_hitl")).toBe(true);
     expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([{ key: "report_dispatch_hitl", value: "1" }], inserted), "report_dispatch_hitl")).toBe(true);
@@ -252,12 +253,12 @@ describe("reportDispatch screener confirmations", () => {
 });
 
 describe("approval-release wiring pins", () => {
-  it("the reports approve handler releases screener confirmations via the resubmission port", () => {
+  it("the reports approve handler releases screener confirmations via the resubmission port", async () => {
     const src = readFileSync("src/server/routes/handlers/reports.ts", "utf8");
     expect(src).toContain('row.kind === "screener"');
     expect(src).toContain("submitFollowupDelivery");
   });
-  it("the orchestrator keeps the release port but no longer wires async-job HITL ports (#1347)", () => {
+  it("the orchestrator keeps the release port but no longer wires async-job HITL ports (#1347)", async () => {
     // #2942: the reports route context is built in supra/supravia/routeDispatch.ts.
     const src = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
     expect(src).toContain("submitFollowupDelivery:");

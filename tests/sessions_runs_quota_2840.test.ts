@@ -31,7 +31,6 @@
  *   same budget-day, and never twice for the same tier-day).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { MockD1Database } from "./mock-sql";
 
 vi.mock("agents", () => ({
   routeAgentRequest: async () => null,
