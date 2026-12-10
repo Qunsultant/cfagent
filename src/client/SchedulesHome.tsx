@@ -6,8 +6,10 @@
  * through the retained `TradeHub` — a broker-neutral home
  * cannot live inside a broker hub (#3216). Its views are the
  * sub-route scheme in `schedulesHome.ts`:
- * list (SchedulesPanel incl. ScheduledOptionsManager), runs/ledger
- * (ScheduleRunLedgerPanel over the S1 ledger), goals
+ * list (SchedulesPanel incl. ScheduledOptionsManager), create
+ * (ScheduleCreatePanel — the one creation view, #7320 S2),
+ * trigger-now (ScheduleTriggerPanel — the one trigger surface, #7494),
+ * runs/ledger (ScheduleRunLedgerPanel over the S1 ledger), goals
  * (ScheduledGoalsPanel — S3: goal schedules on the S1 primitives,
  * provenance + consolidated-ledger runs, no second read path), queue
  * (ScheduleQueueView — platform-admin gated at the route),
@@ -42,6 +44,7 @@ import { useEffect, useState } from "react";
 import { Card, CardHeader, PageSection, PageTemplate, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { SchedulesPanel } from "./SchedulesPanel";
 import { ScheduleCreatePanel } from "./ScheduleCreatePanel";
+import { ScheduleTriggerPanel } from "./ScheduleTriggerPanel";
 import { ScheduleAuditTrailPanel } from "./ScheduleAuditTrailPanel";
 import { ScheduledGoalsPanel } from "./ScheduledGoalsPanel";
 import { ScheduleRunLedgerPanel } from "./ScheduleRunLedgerPanel";
@@ -85,7 +88,7 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
   const [deepLink, setDeepLink] = useState<SchedulesDeepLink>(() =>
     typeof window !== "undefined"
       ? parseSchedulesDeepLink(window.location.search)
-      : { view: getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView, unknownView: null, scheduleId: null, runId: null, kind: resolveRunLedgerDefaultFilter() },
+      : { view: getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView, unknownView: null, scheduleId: null, runId: null, scope: null, kind: resolveRunLedgerDefaultFilter() },
   );
 
   useEffect(() => {
@@ -149,6 +152,23 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
             activeEnv={activeEnv}
             userLogin={userLogin}
             onPreviewTrade={onPreviewTrade}
+          />
+        </div>
+        </Card>
+      </TabPanel>
+
+      <TabPanel idBase="schedules-home" tabId="trigger-now" active={deepLink.view === "trigger-now"}>
+        <Card>
+          {/* Issue #4330 — the tab scrolls on both axes; the shell clips otherwise. */}
+          <div className="ui-scroll-frame">
+          <CardHeader
+            title="Trigger now"
+            meta={<span className="ui-meta-sm">Pick schedules, confirm, trigger — each fires its callback now</span>}
+          />
+          <ScheduleTriggerPanel
+            activeEnv={activeEnv}
+            focusScheduleId={deepLink.scheduleId}
+            scope={deepLink.scope}
           />
         </div>
         </Card>

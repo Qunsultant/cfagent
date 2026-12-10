@@ -13,6 +13,12 @@
  * - `view=create` (#7320 S2): the one creation view — the screening
  *   create form (New Schedule + Quick create) that used to sit on the
  *   list view, behind the list's `+ New Schedule` button.
+ * - `view=trigger-now` (#7494): the one trigger surface — pick
+ *   schedule(s), confirm, trigger. The row `Trigger Now` button and the
+ *   bulk trigger verb both land here (`?schedule=<id>` pre-selects one
+ *   row, `?scope=<filter>` pre-filters the list); pause/resume keep
+ *   their transient in-place confirms. The count lives in the confirm
+ *   body only, never in a label or a URL.
  * - `view=runs` / `view=ledger`: the consolidated run ledger, read from
  *   the S1 ledger (`job_run_records` with the §4 columns `trigger`,
  *   `scheduleId`, `asyncJobId`, `workflowId`). `runs` and `ledger` are
@@ -87,16 +93,21 @@ import {
   resolveRunLedgerFilters,
   type RunLedgerFilter,
 } from "../config/runLedgerModes";
+import {
+  resolveScheduleListFilters,
+  type ScheduleListFilter,
+} from "../config/scheduleListModes";
 import { getDefaultView } from "./routes";
 import { parseRawViewFromSearch, resolveView } from "./viewResolution";
 
 /** The one schedules home tab id. */
 export const SCHEDULES_HOME_TAB = "schedules";
 
-/** The consolidated home's views; `ledger` is an alias of `runs`, not a seventh view. */
+/** The consolidated home's views; `ledger` is an alias of `runs`, not a ninth view. */
 export type SchedulesHomeView =
   | "list"
   | "create"
+  | "trigger-now"
   | "runs"
   | "goals"
   | "queue"
@@ -107,6 +118,7 @@ export type SchedulesHomeView =
 export const SCHEDULES_HOME_VIEWS: readonly SchedulesHomeView[] = [
   "list",
   "create",
+  "trigger-now",
   "runs",
   "goals",
   "queue",
@@ -118,6 +130,7 @@ export const SCHEDULES_HOME_VIEWS: readonly SchedulesHomeView[] = [
 export const SCHEDULES_HOME_VIEW_LABELS: Record<SchedulesHomeView, string> = {
   list: "Schedules",
   create: "New schedule",
+  "trigger-now": "Trigger now",
   runs: "Run ledger",
   goals: "Goal schedules",
   queue: "Queue",
@@ -166,6 +179,13 @@ export interface SchedulesDeepLink {
   /** `run=<id>`: one job's run history (ledger filter; a run row's identity is its jobId). */
   runId: string | null;
   /**
+   * `scope=<filter>` (#7494): the trigger-now view's pre-filter — the
+   * bulk trigger verb's scope (all, or one kind). Validated against the
+   * configured filter set; unknown values resolve to null and the panel
+   * shows the unfiltered list. Only the trigger-now view reads it.
+   */
+  scope: ScheduleListFilter | null;
+  /**
    * `kind=<filter>` (issue #4262 S1): the ledger's selected kind filter.
    * Only the runs view reads it; every other view carries the resolved
    * default so the value is never undefined. An unknown id, or one the
@@ -192,6 +212,13 @@ export function parseSchedulesDeepLink(search: string): SchedulesDeepLink {
     rawKind && isRunLedgerFilter(rawKind) && filters.includes(rawKind)
       ? rawKind
       : resolveRunLedgerDefaultFilter({}, filters);
+  const rawScope = nonEmptyParam(params, "scope")?.toLowerCase() ?? null;
+  const listFilters = resolveScheduleListFilters();
+  const scope: ScheduleListFilter | null =
+    rawScope !== null &&
+    (listFilters as readonly string[]).includes(rawScope)
+      ? (rawScope as ScheduleListFilter)
+      : null;
   const rawView = parseRawViewFromSearch(search);
   return {
     // #7320 S1: `ledger` is an alias of `runs`, so it resolves before
@@ -209,6 +236,7 @@ export function parseSchedulesDeepLink(search: string): SchedulesDeepLink {
     scheduleId,
     runId,
     kind,
+    scope,
   };
 }
 

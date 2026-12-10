@@ -32,6 +32,7 @@
     "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.reporter=json-summary --coverage.reporter=text-summary --coverage.reportsDirectory=coverage",
     "measure:startup": "node scripts/measure-startup.mjs",
     "rest-catalog:gen": "node scripts/generate-rest-catalog.mjs",
+    "deep-links:gen": "node scripts/generate-deep-link-catalog.mjs",
     "gen:openapi": "node scripts/generate-openapi-types.mjs",
     "check:openapi": "vitest run tests/openapi_codegen_drift.test.ts"
   },
