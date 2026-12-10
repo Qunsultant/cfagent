@@ -38,6 +38,7 @@
  *    `.deprecated.ts` module (plus tests); `scheduledTasks.ts` and
  *    `screenExecutionBroker.ts` contain no reference to it.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -534,7 +535,7 @@ class FakeSql4280 {
 function makeBridgeCtx(sql: FakeSql4280): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
+    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",

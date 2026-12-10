@@ -14,6 +14,7 @@
  * ages, an injected notifyStuckRun spy standing in for the Slack
  * delivery the class wires in production.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
@@ -74,7 +75,7 @@ function makeHarness(options: {
   const audits: Harness["audits"] = [];
   const withNotify = options.withNotify !== false;
   const ctx = {
-    env: { ...(options.env ?? {}), AGENT_DB: new MockD1Database(sql as never) } as never,
+    env: { ...(options.env ?? {}), AGENT_DB: asyncJobTestDb(sql as never) } as never,
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);

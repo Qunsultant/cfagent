@@ -28,6 +28,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
 import { MockD1Database as AsyncJobsMockD1 } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -83,7 +84,7 @@ async function makeBridgeStore(sessionId = "owner-login-1") {
   const db = new DatabaseSync(":memory:");
   const sql = makeSql(db);
   sql.exec(BASE_DDL);
-  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureSchema();
+  await createAsyncJobPorts({ AGENT_DB: new AsyncJobsMockD1(sql as never) }).queue.ensureSchema();
   return { db, sql, sessionId };
 }
 
@@ -269,7 +270,7 @@ describe("stalled JobPipelineWorkflow run (#3787a)", () => {
       // environment.config.json; the door would fail closed on the
       // paid gate's missing stored price before the workflow runs.
       // These tests pin bridge-row settlement, not payment.
-      env: { MONETIZATION_ENABLED: "false" } as Env,
+      env: { MONETIZATION_ENABLED: "false", AGENT_DB: asyncJobTestDb(sql as never) } as Env,
       ensureTables: () => sql as never,
       workflowPort: port,
       readWorkflowJobHistory: async () => [],
@@ -470,7 +471,7 @@ describe("completed JobPipelineWorkflow run (#3787a)", () => {
       // pin for this test's own door context.
       // #6101: shares the d1 the workflow's storeReport writes to,
       // so the door's read-back finds the canonical row.
-      env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as Env,
+      env: { MONETIZATION_ENABLED: "false", AGENT_DB: asyncJobTestDb(sql as never, d1) } as Env,
       ensureTables: () => sql as never,
       workflowPort: port,
       readWorkflowJobHistory: (tenantId, chainId) =>

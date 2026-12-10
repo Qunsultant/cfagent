@@ -13,6 +13,7 @@
  * retry, and recovery re-arm instance preservation.
  * TDD: written before the implementation.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 
@@ -308,7 +309,7 @@ function makeAsyncHarness(): AsyncHarness {
   const sql = makeSql(db);
   const routeRequest = vi.fn(async () => new Response("ok", { status: 200 }));
   const ctx = {
-    env: { AGENT_DB: new MockD1Database(sql as never) },
+    env: { AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);

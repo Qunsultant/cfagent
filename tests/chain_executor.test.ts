@@ -28,6 +28,7 @@ import {
   type ChainRuntime,
 } from "../src/agentic/chainExecutor";
 import { chainRowsFromSql } from "../src/services/shardJobs";
+import { MockD1Database } from "./mock-sql";
 
 const CHAIN_ID = "chain-exec-test";
 const SESSION_ID = "test-session";
@@ -44,7 +45,7 @@ function makeRuntime(): { runtime: ChainRuntime; sqlCalls: string[] } {
   };
   const runtime: ChainRuntime = {
     sql: sql as any,
-    env: {},
+    env: { AGENT_DB: new MockD1Database(sql as never) },
     orm: {},
     storage: {},
     createETradeService: () => ({}) as any,
@@ -81,7 +82,7 @@ function makeFakeRunner() {
   const runner = async (deps: any, payload: any) => {
     const { stage, key } = payload.shard;
     calls.push({ stage, key });
-    const rows = chainRowsFromSql(deps.sql, CHAIN_ID, SESSION_ID);
+    const rows = await chainRowsFromSql(deps.env, CHAIN_ID, SESSION_ID, deps.chainOverlayRows ?? []);
     if (stage === "feed" && key === "etrade") {
       const nasdaq = rows.find(
         (r) => r.stage === "feed" && r.shardKey === "nasdaq" && r.status === "completed",

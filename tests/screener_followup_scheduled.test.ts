@@ -7,7 +7,7 @@
  * #223 direct path — no double-send). Per-task channel overrides on
  * the bus events ride the outcome into the delivery planner/port.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {

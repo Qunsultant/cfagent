@@ -9,7 +9,7 @@
  *   run-generated PDF artifact via the report port; a failed run
  *   generation completes the sub-job as 'skipped' with the reason.
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {

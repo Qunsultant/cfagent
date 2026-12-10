@@ -22,6 +22,7 @@
  * node:sqlite behind the family's ports, rows seeded at controlled
  * ages, an injected audit spy.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-sql";
@@ -86,7 +87,7 @@ function makeHarness(options: { env?: Record<string, string> } = {}): Harness {
   const audits: Harness["audits"] = [];
   const routeRequest = vi.fn(async () => new Response("ok", { status: 200 }));
   const ctx = {
-    env: { ...(options.env ?? {}), AGENT_DB: new MockD1Database(sql as never) } as never,
+    env: { ...(options.env ?? {}), AGENT_DB: asyncJobTestDb(sql as never) } as never,
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);

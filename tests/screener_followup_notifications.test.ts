@@ -5,7 +5,7 @@
  * 'notification', parented to the main job, deduped by construction
  * (each transition is planned exactly once by the claiming executor).
  */
-import { asyncJobTestDb } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import {
   formatLifecycleNotification,
