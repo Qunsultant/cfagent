@@ -205,12 +205,45 @@ export function buildStrategyProfileStore(
  * Without AGENT_DB, IV history fails closed rather than using a
  * retired DO adapter.
  */
+/**
+ * #7217 fail-closed-at-use store: construction/wiring succeeds (the
+ * unavailableIvHistoryStore precedent above), every method throws the
+ * named unbound error. Throwing at build time broke every caller that
+ * composes ports for one store (e.g. strategyProfiles) or wires a
+ * service it may never run, in envs without AGENT_DB.
+ */
+function unavailableStore<T>(name: string): T {
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => {
+        if (prop === "then" || typeof prop === "symbol") return undefined;
+        return async () => {
+          throw new Error(
+            `AGENT_DB is not bound: ${name} requires D1 and has no DO fallback`,
+          );
+        };
+      },
+    },
+  ) as T;
+}
+
 export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown },
   inputs: OptionsDiscoveryPortInputs,
 ): Promise<OptionsDiscoveryPorts> {
   if (!env.AGENT_DB) {
-    throw new Error("AGENT_DB is not bound: options-discovery stores require D1 and have no DO fallback");
+    return {
+      scanRuns: unavailableStore("scanRuns"),
+      discoveryRuns: unavailableStore("discoveryRuns"),
+      discoverySetupRuns: unavailableStore("discoverySetupRuns"),
+      discoveryAlerts: unavailableStore("discoveryAlerts"),
+      ivHistory: unavailableIvHistoryStore,
+      // Profiles compose through CLO's suprares home (#7496 S3):
+      // buildStrategyProfileStore owns the unbound behaviour there.
+      strategyProfiles: buildStrategyProfileStore(env, inputs),
+      feedSnapshots: unavailableStore("feedSnapshots"),
+    };
   }
   const ports = createOptionsDiscoveryPorts(inputs);
   if (env.AGENT_DB) {
