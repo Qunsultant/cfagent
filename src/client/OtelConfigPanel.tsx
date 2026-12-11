@@ -60,7 +60,7 @@ type LoadState =
   | { status: "error"; message: string }
   | { status: "ready"; config: OtelConfigResponse };
 
-const R2_DESTINATION_KEY = "destinations.r2";
+const R2_DESTINATION_SETTINGS: ReadonlySet<string> = new Set(["destinations.r2"]);
 const BOOLEAN_OPTIONS = ["true", "false"];
 const EXPORTER_OPTIONS = ["otlp", "console", "none"];
 const LEVEL_OPTIONS = ["ALL", "ERROR", "DEBUG", "INFO", "WARN", "TRACE", "OFF"];
@@ -138,7 +138,7 @@ function OtelConfigKeyEditor({
   };
 
   const valueControl =
-    def.key === R2_DESTINATION_KEY ? (
+    R2_DESTINATION_SETTINGS.has(def.key) ? (
       <Checkbox
         role="switch"
         aria-label="R2 archive destination on/off"
@@ -290,8 +290,8 @@ export function OtelConfigPanel() {
       effective: config.effective[def.key],
       override: overrideByKey.get(def.key),
     }));
-  const r2DestinationRow = allKeyRows.find((row) => row.def.key === R2_DESTINATION_KEY);
-  const keyRows = allKeyRows.filter((row) => row.def.key !== R2_DESTINATION_KEY);
+  const r2DestinationRow = allKeyRows.find((row) => R2_DESTINATION_SETTINGS.has(row.def.key));
+  const keyRows = allKeyRows.filter((row) => !R2_DESTINATION_SETTINGS.has(row.def.key));
   const catalogDefByCode = new Map(
     config.keys
       .filter((def) => def.key.startsWith("catalog."))
