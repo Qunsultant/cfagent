@@ -51,7 +51,7 @@ function candidate(
 ): StrategyCandidate {
   return {
     id,
-    type: "long_call",
+    type: "protective_put",
     label: `Long call ${id}`,
     symbol: "AAA",
     legs: [],
@@ -196,7 +196,7 @@ describe("OpportunityScanner.scan routes through the kernel policy", () => {
       expectedIvDirection: "unchanged",
       maxPlannedLoss: 5_000,
       minRewardRisk: 0.1,
-      allowedStrategies: ["long_call"],
+      allowedStrategies: ["protective_put"],
       minDte: 14,
       maxDte: 60,
       contractLimit: 500,

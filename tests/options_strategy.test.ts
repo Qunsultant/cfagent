@@ -71,18 +71,18 @@ function request(overrides: Partial<StrategyRequest> = {}): StrategyRequest {
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 1_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "call_debit_spread"],
+    allowedStrategies: ["protective_put", "call_debit_spread"],
     ...overrides,
   };
 }
 
 describe("Options strategy and recommendation engine", () => {
   it("calculates conservative long-call risk, breakeven, Greeks, and scenario data", () => {
-    const result = recommendOptionStrategies(makeContracts(), request({ allowedStrategies: ["long_call"] }));
+    const result = recommendOptionStrategies(makeContracts(), request({ allowedStrategies: ["protective_put"] }));
     const candidate = result.candidates[0];
 
     expect(result.status).toBe("ranked_candidates");
-    expect(candidate.type).toBe("long_call");
+    expect(candidate.type).toBe("protective_put");
     expect(candidate.legs[0].entryPrice).toBe(candidate.legs[0].ask);
     expect(candidate.maxLoss).toBeGreaterThan(0);
     expect(candidate.maxProfitUnbounded).toBe(true);
@@ -111,7 +111,7 @@ describe("Options strategy and recommendation engine", () => {
   it("enforces the declared max-loss constraint and explains exclusions", () => {
     const result = recommendOptionStrategies(
       makeContracts(),
-      request({ allowedStrategies: ["long_call"], maxPlannedLoss: 1 })
+      request({ allowedStrategies: ["protective_put"], maxPlannedLoss: 1 })
     );
 
     expect(result.status).toBe("no_candidates");
@@ -126,7 +126,7 @@ describe("Options strategy and recommendation engine", () => {
     }));
     const result = recommendOptionStrategies(
       staleContracts,
-      request({ allowedStrategies: ["long_call"] })
+      request({ allowedStrategies: ["protective_put"] })
     );
     const candidate = result.candidates[0];
 

@@ -484,7 +484,7 @@ describe("deriveDiscoveryRequest (R5)", () => {
       snapshot: snapshot([chainContract()]),
       profile: profile({
         expectedIvDirection: "fall",
-        allowedStrategies: ["long_call", "long_put"],
+        allowedStrategies: ["leaps_call", "long_put"],
         optimizationBias: 25,
         minDte: 7,
         maxDte: 60,
@@ -497,7 +497,7 @@ describe("deriveDiscoveryRequest (R5)", () => {
     if (!out.derived) throw new Error("expected derived");
     expect(out.request).toMatchObject({
       expectedIvDirection: "fall",
-      allowedStrategies: ["long_call", "long_put"],
+      allowedStrategies: ["leaps_call", "long_put"],
       optimizationBias: 25,
       minDte: 7,
       maxDte: 60,
@@ -867,7 +867,7 @@ describe("discovery run stores — profile-derived records (R7)", () => {
           expectedIvDirection: "unchanged",
           maxPlannedLoss: 500,
           minRewardRisk: 1,
-          allowedStrategies: ["long_call"],
+          allowedStrategies: ["leaps_call"],
         },
       ],
       outcomes: [
@@ -882,7 +882,7 @@ describe("discovery run stores — profile-derived records (R7)", () => {
             expectedIvDirection: "unchanged",
             maxPlannedLoss: 500,
             minRewardRisk: 1,
-            allowedStrategies: ["long_call"],
+            allowedStrategies: ["leaps_call"],
           },
           ranked: [],
         },
@@ -905,7 +905,7 @@ const FULL_PROFILE_SPEC = {
   minRewardRisk: 1,
   minDte: 1,
   maxDte: 365,
-  allowedStrategies: ["long_call", "long_put"] as any,
+  allowedStrategies: ["leaps_call", "long_put"] as any,
 };
 
 async function makeProfileStore(spec: Record<string, unknown>, name = "Income") {
@@ -991,7 +991,7 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
       expectedIvDirection: "unchanged",
       maxPlannedLoss: 500,
       minRewardRisk: 1,
-      allowedStrategies: ["long_call", "long_put"],
+      allowedStrategies: ["leaps_call", "long_put"],
       minDte: 1,
       maxDte: 365,
     });
@@ -1340,7 +1340,7 @@ describe("POST /api/schedules/create with a profile-derived discovery payload (#
             expectedIvDirection: "unchanged",
             maxPlannedLoss: 500,
             minRewardRisk: 1,
-            allowedStrategies: ["long_call"],
+            allowedStrategies: ["leaps_call"],
           },
         ],
       },

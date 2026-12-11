@@ -528,7 +528,7 @@ describe("NLQ scheduling F1 allow-list (issue #3122)", () => {
                 expectedIvDirection: "rise",
                 maxPlannedLoss: 500,
                 minRewardRisk: 1.5,
-                allowedStrategies: ["long_call"],
+                allowedStrategies: ["leaps_call"],
               },
             ],
           }

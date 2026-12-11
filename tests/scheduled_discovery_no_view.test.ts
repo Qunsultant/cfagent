@@ -291,7 +291,7 @@ const GOOD_SET: NoViewStrategyRequest = {
   symbol: "ACME",
   maxPlannedLoss: 1000,
   minRewardRisk: 0.1,
-  allowedStrategies: ["long_call", "long_put", "call_debit_spread", "put_debit_spread", "long_straddle"],
+  allowedStrategies: ["leaps_call", "long_put", "call_debit_spread", "put_debit_spread", "long_straddle"],
 };
 
 /** Same chain, an unsatisfiable POP floor: the gates abstain. */
