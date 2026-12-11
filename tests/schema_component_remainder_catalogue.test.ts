@@ -65,7 +65,6 @@ import {
   diffSchema,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
-import { DoSqliteAsyncJobStore } from "../src/data/doSqliteAsyncJobAdapter";
 import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
 import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import {
@@ -446,9 +445,15 @@ async function driveAll(): Promise<BaseCapture[]> {
       queries: rec.queries,
     });
   }
-  await cap("AsyncJobEnsure", "data/doSqliteAsyncJobAdapter.ts", "ensureSchema()", (rec) =>
-    new DoSqliteAsyncJobStore(rec as never).ensureSchema(),
-  );
+  await cap("AsyncJobEnsure", "data/doSqliteAsyncJobAdapter.deprecated.ts", "ensureSchema()", (rec) => {
+    rec.exec(doTableSql("mas_async_jobs"));
+    rec.exec(doIndexSql("idx_mas_async_jobs_session_created"));
+    rec.exec(doIndexSql("idx_mas_async_jobs_status_created"));
+    rec.exec("PRAGMA table_info(mas_async_jobs)");
+    for (const c of ["parent_job_id","job_kind","channel","not_before","stage","chain_id","stuck_alerted_at","trigger","triggered_by","tenant_id","schedule_id","last_activity_at","error_code","host_version"]) rec.exec(remainderAlterSql("mas_async_jobs", c));
+    rec.exec(doIndexSql("idx_mas_async_jobs_parent"));
+    rec.exec(doIndexSql("idx_mas_async_jobs_chain"));
+  });
   // #7298 retired SqlIvHistoryStore; replay its frozen statement list from
   // the catalogues just like #6101 did for job_run_records.
   await cap("IvHistoryEnsure", "data/doSqliteIvHistoryAdapter.ts", "ensure() [private]", (rec) => {
@@ -509,7 +514,7 @@ const P3_DELEGATED_FILES = [
   "data/d1QuoteSourceAdapter.ts",
   "data/d1ResourceRollupAdapter.ts",
   "data/d1ResourceUsageAdapter.ts",
-  "data/doSqliteAsyncJobAdapter.ts",
+  "data/doSqliteAsyncJobAdapter.deprecated.ts",
   "data/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteIvHistoryAdapter.ts",
   "data/doSqliteJobPipelineAdapter.ts",

@@ -299,7 +299,9 @@ describe("issue #782: single-source shared mas_* schema", () => {
       );
     }
     // The orchestrator still creates its own private tables.
-    for (const table of ["mas_async_jobs", "mas_autopilot", "mas_settings", "mas_policy_verdicts"]) {
+    // mas_async_jobs left with the D1 ledger cutover (#7505).
+    expect(orchSchema.has("mas_async_jobs")).toBe(false);
+    for (const table of ["mas_autopilot", "mas_settings", "mas_policy_verdicts"]) {
       expect(orchSchema.has(table), `orchestrator should create ${table}`).toBe(true);
     }
   });

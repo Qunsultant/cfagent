@@ -175,10 +175,10 @@ function makeScheduledHarness(opts: { context?: Record<string, unknown> } = {}) 
   return { agent, store, sql, d1, alarms, forwarded, rpcCalls, scheduleCalls, audits };
 }
 
-function listJobs(sql: SqliteTestStorage) {
-  return sql.exec(
-    "SELECT job_id, capability, status, session_id, error FROM mas_async_jobs",
-  ) as Array<Record<string, unknown>>;
+function listJobs(d1: MockD1Database) {
+  return d1.sqlite
+    .prepare("SELECT job_id, capability, status, session_id, error FROM mas_async_jobs")
+    .all() as Array<Record<string, unknown>>;
 }
 
 async function latestLedgerRow(d1: MockD1Database, jobId: string) {
@@ -191,7 +191,7 @@ afterEach(() => {
 
 describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121)", () => {
   it("feed-snapshot mints a feed job on this host and arms its execution here", async () => {
-    const { agent, sql, forwarded, scheduleCalls } = makeScheduledHarness({
+    const { agent, d1, forwarded, scheduleCalls } = makeScheduledHarness({
       context: { userLogin: "owner", environment: "TEST" },
     });
     const res = await agent.onRequest(
@@ -210,7 +210,7 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
     expect(body.status).toBe("queued");
     // The row lives in THIS host's mas_async_jobs, session-scoped
     // to this instance — not on the orchestrator.
-    const rows = listJobs(sql);
+    const rows = listJobs(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       job_id: body.jobId,
@@ -233,7 +233,7 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
   });
 
   it("executeAsyncJob runs locally for a row on this host — and fails closed at the unwired port", async () => {
-    const { agent, sql, d1, rpcCalls } = makeScheduledHarness();
+    const { agent, d1, rpcCalls } = makeScheduledHarness();
     const submitted = await (agent as any).submitAsyncJob({
       capability: "http.request",
       payload: { method: "GET", pathAndQuery: "/api/ping", userLogin: "owner" },
@@ -246,7 +246,7 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
     // The job failed HERE (local execution reached the stub); the
     // orchestrator RPC was never called.
     expect(rpcCalls).toHaveLength(0);
-    const rows = listJobs(sql);
+    const rows = listJobs(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("failed");
     expect(String(rows[0].error)).toContain("routeRequest is not wired on ScheduledAgent");
@@ -273,21 +273,21 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
   });
 
   it("the sweep reaps this host's stale rows locally and adds the orchestrator's counts", async () => {
-    const { agent, sql, rpcCalls } = makeScheduledHarness();
+    const { agent, d1, rpcCalls } = makeScheduledHarness();
     const submitted = await (agent as any).submitAsyncJob({
       capability: "http.request",
       payload: { method: "GET", pathAndQuery: "/api/ping", userLogin: "owner" },
     });
     // Age the row past the 2h reap window with a stale heartbeat.
     const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-    sql.exec("UPDATE mas_async_jobs SET status = 'running', started_at = ?, last_activity_at = ? WHERE job_id = ?", threeHoursAgo, threeHoursAgo, submitted.jobId);
+    d1.sqlite.prepare("UPDATE mas_async_jobs SET status = 'running', started_at = ?, last_activity_at = ? WHERE job_id = ?").run(threeHoursAgo, threeHoursAgo, submitted.jobId);
     const result = await agent.sweepStaleAsyncJobs();
     // Local: 1 examined, 1 reaped. Remote (stub): 2 examined,
     // 1 alerted, 0 reaped. Combined on the one ledger row.
     expect(result).toEqual({ examined: 3, alerted: 1, reaped: 1 });
     expect(rpcCalls).toHaveLength(1);
     expect(rpcCalls[0].callback).toBe("sweepStaleAsyncJobs");
-    expect(listJobs(sql)[0].status).toBe("failed");
+    expect(listJobs(d1)[0].status).toBe("failed");
   });
 
   it("onStart re-arms this host's queued jobs", async () => {
