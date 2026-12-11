@@ -205,7 +205,7 @@ describe("cross-owner replay refused on the replay API (#2860 Factor 15)", () =>
 // ---------------------------------------------------------------------------
 // MCP replay path: the SupraDoc seam (D1 projection + R2, owner-scoped)
 // ---------------------------------------------------------------------------
-// #7214: the retired ReportAssetAgent's per-user instances are gone.
+// #7214: the deprecated ReportAssetAgent's per-user instances are gone.
 // The door now reads the D1 read projection — rows whose body carries
 // the writer's formats array — filtered by the acting login, and get
 // requires the canonical row's userLogin to match the caller. The env

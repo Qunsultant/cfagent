@@ -227,13 +227,13 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     kind: "agent",
     base: "PortThink",
     bindings: ["REPORT_ASSET_AGENT"],
-    sourceFile: "src/agents/reportAssetAgentTombstone.ts",
-    role: "Retired report-asset agent (#7214); inert binding tombstone only. Report assets are generated and served through the SupraDoc seam.",
-    status: "retired",
+    sourceFile: "src/agents/report-asset-agent.deprecated.ts",
+    role: "Deprecated report-asset agent (#7214), frozen per gitops §22; report assets are generated and served through the SupraDoc seam.",
+    status: "live",
     statusReason:
-      "REPORT_ASSET_AGENT remains bound until a separate owner decision removes it; nothing calls the class and its methods throw without touching storage, R2, D1, or the generation pipeline.",
+      "Bound on REPORT_ASSET_AGENT until a separate owner decision removes it; the class is deprecated and frozen with zero callers — no instance is resolved.",
     notes:
-      "Chat/MCP list/get and A2A generate/get/list run in-process through src/supra/supradoc/reportAssets.ts, owner-scoped by the acting or service login. The deprecated agent and dispatch files have zero production importers and inert bodies.",
+      "Chat/MCP list/get and A2A generate/get/list run in-process through src/supra/supradoc/reportAssets.ts, owner-scoped by the acting or service login. The deprecated agent and dispatch files are frozen with zero callers; only the src/server/exports.ts re-export remains so the binding resolves.",
   },
   {
     className: "BrowserAgent",
@@ -461,12 +461,12 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     className: "ReportAssetAgent",
     did: null,
     identitySource:
-      "Retired (#7214): no instance is addressed. The SupraDoc seam carries the acting login for chat/MCP and the configured service login for A2A. No AGENT_DIDS entry is registered for this class.",
+      "Deprecated (#7214): no instance is addressed. The SupraDoc seam carries the acting login for chat/MCP and the configured service login for A2A. No AGENT_DIDS entry is registered for this class.",
     a2aSurfaces: ["report-asset"],
     meshCredentials: ["A2A_TOKEN_REPORT_ASSET"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
-      "Canonical report rows are recorded under their owner login by the SupraDoc writer; the retired class records nothing.",
+      "Canonical report rows are recorded under their owner login by the SupraDoc writer; the deprecated class records nothing.",
   },
   {
     className: "BrowserAgent",
@@ -1711,7 +1711,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     gate: "Acting-login carrier required (fail-closed without one); owner-scoped in the SupraDoc seam.",
     notes:
       "Generation stays with the SupraDoc engine and the A2A door; the chat door is the read side. " +
-      "Retired class (#7214, decides #7153) — operations are served by the SupraDoc seam, never by ReportAssetAgent.",
+      "Deprecated class (#7214, decides #7153), frozen per gitops §22 — operations are served by the SupraDoc seam, never by ReportAssetAgent.",
   },
   {
     className: "ReportAssetAgent",
@@ -1719,7 +1719,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "No HTTP route terminates on this class: report serving reads the canonical mas_reports/R2 store, and no stub caller reaches the retired class.",
+      "No HTTP route terminates on this class: report serving reads the canonical mas_reports/R2 store, and no stub caller reaches the deprecated class.",
   },
   {
     className: "ReportAssetAgent",
@@ -1738,7 +1738,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     gate: A2A_EDGE_GATE,
     notes:
       "Generation, get, and list are scoped to the configured service identity and fail closed without one; list enumerates service-owned asset metadata — bytes never ride a listing. " +
-      "Retired class (#7214, decides #7153) — the edge dispatches in-process to the SupraDoc seam, never to ReportAssetAgent.",
+      "Deprecated class (#7214, decides #7153), frozen per gitops §22 — the edge dispatches in-process to the SupraDoc seam, never to ReportAssetAgent.",
   },
   {
     className: "ReportAssetAgent",
@@ -1746,7 +1746,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "Retired (#7214): no facet definition and no caller reaches the class.",
+      "Deprecated (#7214): no facet definition and no caller reaches the frozen class.",
   },
   // -- BrowserAgent -------------------------------------------------------
   {

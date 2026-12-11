@@ -993,7 +993,7 @@ describe("entrypoint: six names dispatch (#2223 final slice)", () => {
     const { env, idFromNameCalls } = makeEntrypointEnv();
     const res = await postEntrypoint("/a2a/report-asset", env);
     expect(res.status).toBe(200);
-    // #7214: the ReportAssetAgent DO is retired — the entrypoint
+    // #7214: the ReportAssetAgent DO is deprecated — the entrypoint
     // never resolves its namespace, even though the binding is
     // present in env. The unknown operation still fails honestly
     // through the in-process dispatch.

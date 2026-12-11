@@ -354,21 +354,21 @@ const MATRIX: MatrixRow[] = [
   {
     className: "ReportAssetAgent",
     cells: {
-      identity: NA(
-        "Retired (#7214): no instance is addressed and the tombstone acts as nobody; the SupraDoc seam carries the acting or service login.",
+      identity: IMPL(
+        "Identity is carried in the request (AssetRequest.userLogin), never derived from the instance name; the name helper maps the service identity to instance 'default' and users to assets:<login> (reportAssetAgentName). Caller-asserted within capability RPC — attribution is exactly as trustworthy as the caller (survey §2.7).",
       ),
-      state: NA(
-        "Retired (#7214): the inert tombstone holds no state and touches no storage; canonical rows live in D1 and bytes in R2 through SupraDoc.",
+      state: IMPL(
+        "Asset bytes via reportBlobStore (imported at report-asset-agent.deprecated.ts:26): R2 (REPORTS_BUCKET) when bound, DO storage otherwise.",
       ),
       connections: NA("RPC-only; no hooks, no client, no connection surface."),
       scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
       recovery: NA(
-        "Retired (#7214): no in-flight work exists to recover; every tombstone method throws the coded deprecation error.",
+        "Assets live in R2/DO storage outside instance memory and reads are per-call, so eviction loses nothing; generateAsset returns null on failure instead of throwing, and callers translate that into an honest error.",
       ),
-      "sdk-state": NA("Retired (#7214): no agent state to manage through any API."),
+      "sdk-state": SDK_STATE_DIVERGENT,
       sessions: NA("No sessions: an RPC-only asset store with no turn path, so no transcript exists."),
       routing: IMPL(
-        "Binding REPORT_ASSET_AGENT resolves to the inert tombstone only; A2A surface report-asset dispatches in-process to the SupraDoc seam, and chat/MCP list/get use the same seam. No stub caller reaches the class.",
+        "Binding REPORT_ASSET_AGENT; A2A surface report-asset (registry — the survey-era hyphen concern is resolved on current main); stub callers: ScreenerAgent, the report pipeline helpers, and the orchestrator's G1 chat door (#2349: list/get via src/agents/orchestrator/meshDoors.ts, per-user assets:<login> addressing).",
       ),
       websockets: NA("No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts)."),
       "sdk-scheduling": NA("No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin below: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234))."),
@@ -834,12 +834,8 @@ describe("state pins — round 1 (#2339)", () => {
     expect(src).toContain("migrateLegacyLedger");
   });
 
-  it("ReportAssetAgent is an inert tombstone with no outbound calls", () => {
-    const src = agentSource("ReportAssetAgent");
-    expect(src).toContain("REPORT_ASSET_AGENT_DEPRECATED");
-    expect(src).not.toContain("ctx.storage");
-    expect(src).not.toContain("reportBlobStore");
-    expect(src).not.toContain("fetch(");
+  it("ReportAssetAgent stores through the report blob store", () => {
+    expect(agentSource("ReportAssetAgent")).toContain("reportBlobStore");
   });
 
   it("no agent source uses the SDK state API (this.setState) — the sdk-state divergence the matrix records", () => {
