@@ -16,47 +16,80 @@ import { BootstrapProposalsPanel } from "../src/client/BootstrapProposalsPanel";
 
 const posted: Array<{ url: string; body: unknown }> = [];
 
-vi.mock("../src/client/apiFetch", () => ({
-  apiFetch: vi.fn(async (input: string, init?: RequestInit) => {
-    const url = String(input);
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    if (init?.method === "POST") posted.push({ url, body });
-    if (url === "/api/iaaa/bootstrap-proposals") {
-      return Response.json({ ok: true, proposals: [], skippedCorrupt: 0 });
-    }
-    if (url === "/api/iaaa/bootstrap-proposals/current") {
-      return Response.json({
-        ok: true,
-        entries: ["platform:11111111-1111-4111-8111-111111111111"],
-        resolvedInternalUserIds: ["11111111-1111-4111-8111-111111111111"],
-        unresolvedEntries: [],
-        divergence: [
-          {
-            internalUserId: "22222222-2222-4222-8222-222222222222",
-            membershipId: "m9",
-            roles: ["tenant-admin"],
-            grantedVia: "system:bootstrap",
+// #7390 slice 7: the panel's API module now calls the typed client,
+// so the mock moves from `../src/client/apiFetch` to
+// `../src/client/v2/apiClient` (the ui_banner_catalog_2247
+// precedent). The mock answers in the openapi-fetch shape
+// ({data, error, response}); POST bodies arrive parsed, not JSON.
+vi.mock("../src/client/v2/apiClient", () => ({
+  platformApiClient: {
+    GET: vi.fn(async (path: string) => {
+      if (path === "/api/iaaa/bootstrap-proposals") {
+        return {
+          data: { ok: true, proposals: [], skippedCorrupt: 0 },
+          error: undefined,
+          response: Response.json({}),
+        };
+      }
+      if (path === "/api/iaaa/bootstrap-proposals/current") {
+        return {
+          data: {
+            ok: true,
+            entries: ["platform:11111111-1111-4111-8111-111111111111"],
+            resolvedInternalUserIds: ["11111111-1111-4111-8111-111111111111"],
+            unresolvedEntries: [],
+            divergence: [
+              {
+                internalUserId: "22222222-2222-4222-8222-222222222222",
+                membershipId: "m9",
+                roles: ["tenant-admin"],
+                grantedVia: "system:bootstrap",
+              },
+            ],
           },
-        ],
-      });
-    }
-    if (url === "/api/iaaa/bootstrap-proposals/propose") {
-      return Response.json({
-        ok: true,
-        proposal: {
-          proposalId: "prop-1",
-          status: "proposed",
-          action: body.action,
-          identifier: body.identifier,
-          reason: body.reason,
-          proposer: "admin-1",
-          correlationId: "corr-1",
-          createdAtMs: 1000,
-        },
-      });
-    }
-    return new Response("not found", { status: 404 });
-  }),
+          error: undefined,
+          response: Response.json({}),
+        };
+      }
+      return {
+        data: undefined,
+        error: { error: "not found" },
+        response: new Response("not found", { status: 404 }),
+      };
+    }),
+    POST: vi.fn(async (path: string, opts?: { body?: unknown }) => {
+      const body = (opts?.body ?? {}) as {
+        action?: string;
+        identifier?: string;
+        reason?: string;
+      };
+      if (opts?.body !== undefined) posted.push({ url: path, body: opts.body });
+      if (path === "/api/iaaa/bootstrap-proposals/propose") {
+        return {
+          data: {
+            ok: true,
+            proposal: {
+              proposalId: "prop-1",
+              status: "proposed",
+              action: body.action,
+              identifier: body.identifier,
+              reason: body.reason,
+              proposer: "admin-1",
+              correlationId: "corr-1",
+              createdAtMs: 1000,
+            },
+          },
+          error: undefined,
+          response: Response.json({}),
+        };
+      }
+      return {
+        data: undefined,
+        error: { error: "not found" },
+        response: new Response("not found", { status: 404 }),
+      };
+    }),
+  },
 }));
 
 let container: HTMLDivElement;

@@ -9,10 +9,12 @@
  * Platform-admin only server-side (403 otherwise, audited).
  *
  * Nothing here decides authorization: the panel renders whatever the
- * server reports. All calls go through apiFetch (the #71 rule).
+ * server reports. All calls go through the typed
+ * `createPlatformApiClient` client (#7390 slice 7): the path and
+ * response are typed against the generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface PepEnforcementInfo {
   pdpEnabled: boolean;
@@ -103,15 +105,14 @@ function parsePepState(value: unknown): PepState {
 }
 
 export async function fetchPepState(): Promise<PepState> {
-  const res = await apiFetch("/api/security/pep");
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const { data, error, response } = await platformApiClient.GET("/api/security/pep");
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
     const message =
       typeof body?.error === "string" && body.error !== ""
         ? body.error
         : "Failed to load PEP state.";
     throw new Error(message);
   }
-  const body = (await res.json().catch(() => null)) as unknown;
-  return parsePepState(body);
+  return parsePepState(data);
 }
