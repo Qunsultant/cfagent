@@ -135,7 +135,7 @@ import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import type { DoNamespaceLike } from "../data/durableKv";
-import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
+import { readResearchConfigD1, writeResearchConfigD1 } from "../supra/supraset/core/researchConfig/researchConfigDoor";
 import { isLoginShaped } from "../security/serviceIdentity";
 import { sessionStore, wiredMembershipStore } from "../security/session";
 import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
@@ -1403,9 +1403,19 @@ export class OrchestratorAgent extends PortThink {
    * ResearchAgent stub (issue #319) — one agent owns options research.
    * Per-tenant instance id: research:<userLogin>.
    */
-  /** Issue #5976 — the chat/MCP config door (execution in researchConfigDoor.ts). */
+  /**
+   * Issue #5976 — the chat/MCP config door. #7577 (Thin
+   * Orchestrator slice 3): config reads/writes D1 through the
+   * SupraSet door — no ResearchAgent RPC anymore. The config is
+   * global (not per-login), so the login is no longer needed to
+   * resolve an agent instance; it is kept in the signature for
+   * the MCP callers.
+   */
   async researchConfigForMcp(userLogin: string | undefined, patch?: Record<string, unknown>) {
-    return patch === undefined ? readResearchConfig(this.getResearchAgent(userLogin)) : writeResearchConfig(this.getResearchAgent(userLogin), patch);
+    void userLogin;
+    if (patch === undefined) return readResearchConfigD1(this.env);
+    const result = await writeResearchConfigD1(this.env, patch as Partial<import("../services/researchConfig").ResearchConfig>);
+    return { config: result.config as unknown as Record<string, unknown>, errors: result.errors };
   }
 
   private getResearchAgent(userLogin?: string): ResearchAgent | null {

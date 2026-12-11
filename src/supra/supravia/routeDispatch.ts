@@ -89,7 +89,9 @@ import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUse
 import { handleDelegationRoutes } from "../../server/routes/handlers/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
-import { REPORT_CONFIRMATION_TTL_MS } from "../../agents/orchestrator/reportConfirmationTtl";
+import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
+import { getReportConfirmationTtlMsD1 } from "../supraset/core/settings/confirmationTtl";
+import { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "../supraset/core/settings/hitl";
 import { handleAdminTenantQueueRoutes } from "../../server/routes/handlers/adminTenantQueues";
 import { handlePlatformTenantRoutes } from "../../server/routes/handlers/platformTenants";
 import { handlePlatformChannelRoutes } from "../../server/routes/handlers/platformChannels";
@@ -211,6 +213,13 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     deps.notifySettingsChanged ??
     createSettingsChangeNotifier(deps.env, (promise) => deps.ctx.waitUntil(promise));
 
+  // #7577 (Thin Orchestrator slice 3) — HITL + confirmation TTL
+  // come from the D1 settings port (SupraSet), not the Orchestrator's
+  // DO-backed wrappers. AGENT_DB unbound ⇒ the legs are omitted, so
+  // the routes answer 503 with a named reason (the #7131 shape),
+  // never a TypeError, never a silent DO fallback.
+  const supraSetSettings = resolveSettingsD1(deps.env);
+
   // Issue #359-01: reports + HITL routes are handled by
   // src/server/routes/handlers/reports.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.
@@ -223,8 +232,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     getOrm: () => deps.getOrm(),
     getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    getReportDispatchHitl: () => deps.getReportDispatchHitl(),
-    setReportDispatchHitl: (enabled) => deps.setReportDispatchHitl(enabled),
+    getReportDispatchHitl: supraSetSettings
+      ? () => getReportDispatchHitlD1(supraSetSettings)
+      : undefined,
+    setReportDispatchHitl: supraSetSettings
+      ? (enabled) => setReportDispatchHitlD1(supraSetSettings, enabled)
+      : undefined,
     getReportConfirmation: (id) => deps.getReportConfirmation(id),
     decideReportConfirmation: (id, status, decidedBy) =>
       deps.decideReportConfirmation(id, status, decidedBy),
@@ -249,7 +262,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     storeResearchReportCanonicalAsync: (bodyJson, meta) =>
       deps.storeResearchReportCanonicalAsync(bodyJson, meta),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    reportConfirmationTtlMs: () => REPORT_CONFIRMATION_TTL_MS,
+    reportConfirmationTtlMs: supraSetSettings
+      ? () => getReportConfirmationTtlMsD1(supraSetSettings)
+      : undefined,
   }, request, url, path, sessionId);
   if (reportsResponse) return reportsResponse;
 
