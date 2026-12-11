@@ -671,7 +671,7 @@ function selectNonDrop(
     // not added again, so the step cannot fail on real SQLite.
     const column =
       step.params.column ??
-      sql.match(/ADD\s+COLUMN\s+["`]?([\w]+)/i)?.[1];
+      sql.match(/ADD\s+(?:COLUMN\s+)?["`]?([\w]+)/i)?.[1];
     const table = projected.tables[step.table];
     return (
       table === undefined ||

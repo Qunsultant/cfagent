@@ -127,7 +127,7 @@ export interface RouteRequestDeps {
   storeResearchReportCanonicalAsync: NonNullable<ReportsRouteDeps["storeResearchReportCanonicalAsync"]>;
   submitAsyncJob: NonNullable<SchedulesRouteDeps["submitAsyncJob"]>;
   getAsyncJob: McpChatNlqRouteDeps["getAsyncJob"];
-  listAsyncJobs(limit?: number): AsyncJobRecord[];
+  listAsyncJobs(limit?: number): Promise<AsyncJobRecord[]>;
   extractMessageText: McpChatNlqRouteDeps["extractMessageText"];
   getPortMessages(): Promise<UiChatMessage[]>;
   recordMessage: McpChatNlqRouteDeps["recordMessage"];
@@ -272,7 +272,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     submitAsyncJob: (job) => deps.submitAsyncJob(job),
     getAsyncJob: (jobId) => deps.getAsyncJob(jobId),
-    listAsyncJobs: () => deps.listAsyncJobs().map(({ result: _result, ...job }) => job),
+    listAsyncJobs: async () => (await deps.listAsyncJobs()).map(({ result: _result, ...job }) => job),
     extractMessageText: (message) => deps.extractMessageText(message),
     getMessages: () => deps.getPortMessages(),
     recordMessage: (role, content, agent) => deps.recordMessage(role, content, agent),

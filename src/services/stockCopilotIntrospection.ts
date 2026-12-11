@@ -731,11 +731,11 @@ export async function remediatePlatformGaps(params: {
   // to its reporting: success only when the ledger was actually read.)
   let reapedCount = 0;
   let ledgerRead = false;
-  if (params.sql && typeof params.sql.exec === "function") {
+  if (params.env?.AGENT_DB) {
     try {
-      const jobPorts = createAsyncJobPorts(params.sql as never);
+      const jobPorts = createAsyncJobPorts(params.env);
       const sessionKey = params.sessionId ?? params.userLogin ?? "default";
-      const runningRows = jobPorts.read.listRunning(sessionKey, 50);
+      const runningRows = await jobPorts.read.listRunning(sessionKey, 50);
       ledgerRead = true;
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
@@ -743,7 +743,7 @@ export async function remediatePlatformGaps(params: {
         if (row.started_at) {
           const ageMs = nowMs - Date.parse(row.started_at);
           if (ageMs > 5 * 60 * 1000) {
-            const reaped = jobPorts.queue.reapStaleRunning(
+            const reaped = await jobPorts.queue.reapStaleRunning(
               row.job_id,
               "Auto-healed: execution stalled beyond 5-minute threshold",
               nowIso,
