@@ -28,9 +28,7 @@ import type { ScheduleListFilter } from "../config/scheduleListModes";
 // only 400/401/403/404/409/500/502/503), so nothing here needs
 // the poll. The 202 polling stays for the calls that still use
 // `api()`: triggerResearchRun (/api/research/run, slice-2 area,
-// 202 polling), controlJobStage, triggerSystemJob. (Rebase onto
-// slice 6: slice 5 moved listAllRuns to the typed client — the
-// merged ledger read is synchronous, 200 only, no 202 receipt.)
+// 202 polling), listAllRuns, controlJobStage, triggerSystemJob.
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 
@@ -131,7 +129,7 @@ export type PresetGoalResult =
   | { id: string; status: "failed"; error: string };
 
 /** The error `api` throws: the message plus the HTTP status and the parsed body, so a caller can classify the outcome structurally (issue #6293 — the hunt panel renders the catalog message for a 408/500 via `asyncJobErrorCode`, never the raw transport text). Same shape as the dataProvidersApi pattern. */
-export type ApiFailure = Error & { status?: number; data?: unknown };
+export type ApiFailure = Error & { status?: number; data?: unknown; code?: string };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
@@ -167,7 +165,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
  * body is cast to the caller's local type, exactly as `api<T>`
  * already casts its parsed JSON.
  */
-async function apiTyped<T>(
+export async function apiTyped<T>(
   call: Promise<{ data?: unknown; error?: unknown; response: Response }>,
 ): Promise<T> {
   const { data, error, response } = await call;
@@ -187,6 +185,16 @@ async function apiTyped<T>(
     const err = new Error(message) as ApiFailure;
     err.status = response.status;
     err.data = body;
+    // Issue #7523 — carry the server's stable refusal code (the
+    // `send()` contract in dataProvidersApi.ts): callers branch on
+    // it (e.g. `auth_required` → the sign-in affordance).
+    if (
+      body !== null &&
+      typeof body === "object" &&
+      typeof (body as { code?: unknown }).code === "string"
+    ) {
+      err.code = (body as { code: string }).code;
+    }
     throw err;
   }
   return body as T;
@@ -493,17 +501,10 @@ export async function listAllRuns(
   jobId?: string,
   limit = 50,
 ): Promise<{ runs: JobRunRecord[]; partial: boolean }> {
-  // #7390 slice 5: the merged ledger read is synchronous (Worker
-  // + D1, 200 only) — no 202 receipt to poll — so it goes through
-  // the typed client via apiTyped, the same throw contract as api.
-  // Rebase onto slice 6: slice 6 widened apiTyped's call parameter
-  // to `data?: unknown` (generated ok/success flags are optional),
-  // so T no longer infers from the GET call — the caller's local
-  // type is given explicitly, the slice-6 call-site pattern.
-  const data = await apiTyped<{ runs: JobRunRecord[]; partial?: boolean }>(
-    platformApiClient.GET("/api/ledger/runs", {
-      params: { query: { jobId, limit: String(limit) } },
-    }),
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (jobId) params.set("jobId", jobId);
+  const data = await api<{ runs: JobRunRecord[]; partial?: boolean }>(
+    `/api/ledger/runs?${params}`,
   );
   return { runs: data.runs || [], partial: data.partial === true };
 }

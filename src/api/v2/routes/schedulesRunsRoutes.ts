@@ -96,6 +96,7 @@ import {
   type DomainHandlerFn,
   type DomainHonoEnv,
 } from "./domainBridge";
+import { registerWorkflowRunDoorRoutes } from "./workflowRunDoorRoutes";
 
 const TAG = "Schedules, jobs & runs";
 
@@ -472,6 +473,9 @@ export function registerSchedulesRunsRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
   for (const r of routes) {
     registerBridgedDomainRoute(app, { ...r, tag: TAG, responseSchema: r.responseSchema });
   }
+  // #7523 — the Workflows run door: catalogue + run, strict, over
+  // the one dispatch door (workflowRunDoorRoutes.ts).
+  registerWorkflowRunDoorRoutes(app);
 }
 
 const schedulesRunsApp = createDomainOpenApiApp();
