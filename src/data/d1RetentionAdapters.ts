@@ -204,6 +204,94 @@ export function createRetentionSettingsD1(
   };
 }
 
+/**
+ * #7577 (Thin Orchestrator slice 3, #7456) — general async settings
+ * port over D1 mas_settings. The retention-only port above stays
+ * exactly as it was (its #7216 tests pin it); this is the general
+ * twin of the sync SettingsPort (get/has/set/delete), same upsert
+ * shape (onConflictDoUpdate), same fail-closed reads (absent reads
+ * as null). No new table, no new migration: mas_settings exists
+ * since 0000. The port is deliberately dumb — key policy (the
+ * adaptation.killSwitch refusal, login scoping) lives in the
+ * SupraSet service layer, not here.
+ */
+export interface AsyncSettingsPort {
+  /** Stored value, or null when the key is absent. */
+  get(key: string): Promise<string | null>;
+  /** Upsert one key (value + updatedAt). */
+  set(key: string, value: string): Promise<void>;
+  /** Whether a value is stored for key. */
+  has(key: string): Promise<boolean>;
+  /** Delete one key; true only when a row was removed. */
+  delete(key: string): Promise<boolean>;
+}
+
+/** Drizzle D1 database object carrying only mas_settings. */
+export type SettingsD1Db = DrizzleD1Database<{
+  masSettings: typeof masSettings;
+}>;
+
+/** Build the Drizzle D1 database object for the settings table. */
+export function createSettingsD1Db(d1: D1Database): SettingsD1Db {
+  return createDrizzleD1Db(d1, { schema: { masSettings } });
+}
+
+/** General D1 mas_settings port (twin of the SettingsPort). */
+export function createSettingsD1(db: SettingsD1Db): AsyncSettingsPort {
+  const get = async (key: string): Promise<string | null> => {
+    const rows = await db
+      .select({ value: masSettings.value })
+      .from(masSettings)
+      .where(eq(masSettings.key, key))
+      .limit(1);
+    return rows[0]?.value ?? null;
+  };
+  const set = async (key: string, value: string): Promise<void> => {
+    const now = new Date().toISOString();
+    await db
+      .insert(masSettings)
+      .values({ key, value, updatedAt: now })
+      .onConflictDoUpdate({
+        target: masSettings.key,
+        set: { value, updatedAt: now },
+      });
+  };
+  return {
+    get,
+    set,
+    has: async (key: string): Promise<boolean> =>
+      (await get(key)) !== null,
+    delete: async (key: string): Promise<boolean> => {
+      const result = (await db
+        .delete(masSettings)
+        .where(eq(masSettings.key, key))) as unknown as {
+        meta?: { changes?: number };
+      };
+      const changes = result?.meta?.changes;
+      if (typeof changes === "number") return changes > 0;
+      const remaining = await db
+        .select({ value: masSettings.value })
+        .from(masSettings)
+        .where(eq(masSettings.key, key))
+        .limit(1);
+      return remaining.length === 0;
+    },
+  };
+}
+
+/**
+ * Resolve the general D1 settings port from a bound AGENT_DB, or
+ * null when it is unbound — the caller answers 503 with a named
+ * reason (the #7131 shape), never a TypeError, never a silent
+ * fallback to the DO store.
+ */
+export function resolveSettingsD1(
+  env: { AGENT_DB?: unknown } | null | undefined,
+): AsyncSettingsPort | null {
+  if (!env?.AGENT_DB) return null;
+  return createSettingsD1(createSettingsD1Db(env.AGENT_DB as D1Database));
+}
+
 function parseJobOutcomeDays(value: number | string | null | undefined): number {
   const parsed =
     typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);

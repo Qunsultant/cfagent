@@ -37,6 +37,12 @@
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"
       ],
+      "@supra/set": [
+        "./src/supra/supraset/index.ts"
+      ],
+      "@supra/sec": [
+        "./src/supra/suprasec/index.ts"
+      ],
       "@supra/res": ["./src/supra/suprares/index.ts"]
     }
   },
