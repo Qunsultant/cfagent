@@ -136,6 +136,7 @@ import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import type { DoNamespaceLike } from "../data/durableKv";
 import { readResearchConfigD1, writeResearchConfigD1 } from "../supra/supraset/core/researchConfig/researchConfigDoor";
+import { resolveSupraSet } from "../supra/supraset/index";
 import { isLoginShaped } from "../security/serviceIdentity";
 import { sessionStore, wiredMembershipStore } from "../security/session";
 import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
@@ -654,7 +655,8 @@ export class OrchestratorAgent extends PortThink {
       agentCtx: this.ctx,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      // #7577: the cycle resolves its copilot keys from D1 (SupraSet).
+      readSettingRaw: (key) => this.readSettingRawD1(key),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
@@ -1003,6 +1005,11 @@ export class OrchestratorAgent extends PortThink {
           userLogin,
           agent: this.getResearchAgent(userLogin),
           orm: this.getOrm(),
+          // #7577 (named exception): the screening-steps pair stays on
+          // the DO settings store — it serves the screening-flags family
+          // (sync reads, fail-closed) plus the strategy-bank last-run
+          // marker (scheduling state, SupraTik follow-up). It moves
+          // with the screening-flags slice, not with the copilot keys.
           readSetting: (key) => this.readSettingRaw(key),
           writeSetting: (key, value) => this.writeSetting(key, value),
           env: this.env as unknown as Record<string, string | undefined>,
@@ -1231,6 +1238,9 @@ export class OrchestratorAgent extends PortThink {
       engine: this.asyncCapabilityEngine(),
       // Issue #3922: the instance's settings reader, forwarded
       // into mcp.tool executions (the ND gate's stored layer).
+      // #7577 (named exception): the ND gate reads screener_nd_mode,
+      // a sync-read family outside the copilot scope — it stays on
+      // the DO store until its own slice converts the gate.
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
@@ -1321,6 +1331,8 @@ export class OrchestratorAgent extends PortThink {
       env: this.env,
       // Issue #3922: the instance's settings reader, forwarded
       // into the turn's tool context (the ND gate's stored layer).
+      // #7577 (named exception): same screener_nd_mode reason as
+      // asyncJobsContext — the tool context stays on the DO store.
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
@@ -1358,7 +1370,8 @@ export class OrchestratorAgent extends PortThink {
   private researchPublishContext(): ResearchPublishDeps {
     return {
       env: this.env,
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      // #7577: publish resolves its broker/mode selection from D1 (SupraSet).
+      readSettingRaw: (key) => this.readSettingRawD1(key),
       agentCtx: this.ctx,
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
@@ -2705,6 +2718,48 @@ export class OrchestratorAgent extends PortThink {
     return readSettingRaw(undefined, undefined, this.reportDispatchContext(), key);
   }
 
+  /**
+   * #7577 — the D1 settings reader for the stock-copilot keys. Reads the
+   * login-scoped key from D1 mas_settings through the SupraSet service;
+   * the login defaults to this instance's screener execution context
+   * (the acting identity). Fail-soft null when the store is unbound or
+   * no login resolves — the resolvers fall through to env/defaults
+   * exactly as for an absent key.
+   */
+  private async readSettingRawD1(key: string, login?: string): Promise<string | null> {
+    const services = resolveSupraSet(this.env);
+    if (!services) return null;
+    const owner =
+      login ??
+      (await this.getScreenerExecutionContext().catch(() => undefined))?.userLogin;
+    if (!owner) return null;
+    return services.readLoginSetting(owner, key);
+  }
+
+  /**
+   * #7577 — the D1 settings writer for the stock-copilot keys. Throws
+   * when the store is unbound or no login resolves: a settings write
+   * that silently drops is worse than a 500 (the #2482 switch
+   * discipline). The kill-switch key is refused by the service.
+   */
+  private async writeSettingD1(key: string, value: string, login?: string): Promise<void> {
+    const services = resolveSupraSet(this.env);
+    if (!services) {
+      throw new Error(
+        `settings_store_unavailable: AGENT_DB is unbound; cannot write setting ${key}`,
+      );
+    }
+    const owner =
+      login ??
+      (await this.getScreenerExecutionContext().catch(() => undefined))?.userLogin;
+    if (!owner) {
+      throw new Error(
+        `settings_login_unresolved: no acting login; cannot write setting ${key}`,
+      );
+    }
+    await services.writeLoginSetting(owner, key, value);
+  }
+
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
   private writeSetting(key: string, value: string): void {
     return writeSetting(undefined, undefined, this.reportDispatchContext(), key, value);
@@ -3373,6 +3428,9 @@ export class OrchestratorAgent extends PortThink {
             // the one resolver (stored layer included). With
             // nothing stored — production today — the resolution
             // is the pre-#3741 env chain exactly.
+            // #7577 (named exception): the NLQ gate reads
+            // chat_nlq_mode, a family outside the copilot scope —
+            // it stays on the DO store until its own slice.
             className: "OrchestratorAgent",
             registrationId: copilotRegistrationForSourceTab(sourceTab),
             readSettingRaw: (key) => this.readSettingRaw(key),
@@ -3397,7 +3455,12 @@ export class OrchestratorAgent extends PortThink {
         state: stockMcpActivation.state,
       });
     }
-    const chatExecSetting = this.readSettingRaw("stock_copilot:chat_execution_mode");
+    // #7577: the chat-execution mode resolves from D1 (SupraSet), scoped
+    // to the turn's login.
+    const chatExecSetting = await this.readSettingRawD1(
+      "stock_copilot:chat_execution_mode",
+      userLogin,
+    );
     const apState = await this.getAutopilotState();
     const copilotExecutionMode: "autonomous" | "hitl" =
       chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
@@ -3427,7 +3490,7 @@ export class OrchestratorAgent extends PortThink {
     if (copilotRegistration === "stock" || copilotRegistration === "options") {
       const copilotSelection = await resolveCopilotTradingSelection({
         env: this.env,
-        readSettingRaw: (key) => this.readSettingRaw(key),
+        readSettingRaw: (key) => this.readSettingRawD1(key, userLogin),
       });
       if (
         stockMcpActivation.active &&

@@ -150,8 +150,8 @@ class MockSqlExecutor {
 }
 
 describe("Stock Copilot Configuration & Presets (Issue #3514)", () => {
-  it("resolves default universe when unconfigured", () => {
-    const universe = resolveCopilotUniverse();
+  it("resolves default universe when unconfigured", async () => {
+    const universe = await resolveCopilotUniverse();
     expect(universe).toEqual(DEFAULT_COPILOT_UNIVERSE);
   });
 
@@ -168,8 +168,8 @@ describe("Stock Copilot Configuration & Presets (Issue #3514)", () => {
     expect(parsed).toEqual(["AAPL", "TSLA", "NVDA", "MSFT"]);
   });
 
-  it("resolves strategies correctly, including 'all'", () => {
-    expect(resolveCopilotStrategies()).toEqual(DEFAULT_COPILOT_STRATEGIES);
+  it("resolves strategies correctly, including 'all'", async () => {
+    expect(await resolveCopilotStrategies()).toEqual(DEFAULT_COPILOT_STRATEGIES);
     expect(parseStrategiesInput("all")).toEqual([
       "sma_crossover",
       "rsi_reversal",

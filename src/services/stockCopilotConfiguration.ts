@@ -8,6 +8,7 @@
  * their stored membership instead of a hand-written subset.
  */
 
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { Env } from "../types";
 import type { IndexListStore } from "../data/indexListPorts";
 import type { IndexId } from "../trading";
@@ -214,12 +215,12 @@ export function parseStrategiesInput(
   return tokens.length > 0 ? Array.from(new Set(tokens)) : [...DEFAULT_COPILOT_STRATEGIES];
 }
 
-export function resolveCopilotUniverse(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+export async function resolveCopilotUniverse(opts?: {
+  readSettingRaw?: SettingsReader;
   env?: Env;
-}): string[] {
+}): Promise<string[]> {
   if (opts?.readSettingRaw) {
-    const rawSetting = opts.readSettingRaw(COPILOT_UNIVERSE_SETTING_KEY);
+    const rawSetting = await opts.readSettingRaw(COPILOT_UNIVERSE_SETTING_KEY);
     if (rawSetting && rawSetting.trim().length > 0) {
       return parseUniverseInput(rawSetting);
     }
@@ -275,7 +276,7 @@ export interface CopilotUniverseResolution {
 }
 
 export async function resolveCopilotUniverseFull(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: SettingsReader;
   env?: Env;
   /** The stored-list port; absent ⇒ the labelled preset fallback. */
   indexListStore?: IndexListStore | null;
@@ -289,7 +290,7 @@ export async function resolveCopilotUniverseFull(opts?: {
    */
   maxAgeDays?: { wikipedia: number; holdings: number };
 }): Promise<CopilotUniverseResolution> {
-  const symbols = resolveCopilotUniverse(opts);
+  const symbols = await resolveCopilotUniverse(opts);
   const preset = resolveCopilotUniversePreset(symbols);
   // Narrow once into a typed local: `preset` is `string | null`, and the record
   // lookups below need the union key, not the widened string.
@@ -414,12 +415,12 @@ export function resolveCopilotUniversePreset(universe: readonly string[]): strin
   return null;
 }
 
-export function resolveCopilotStrategies(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+export async function resolveCopilotStrategies(opts?: {
+  readSettingRaw?: SettingsReader;
   env?: Env;
-}): SandboxStrategyId[] {
+}): Promise<SandboxStrategyId[]> {
   if (opts?.readSettingRaw) {
-    const rawSetting = opts.readSettingRaw(COPILOT_STRATEGIES_SETTING_KEY);
+    const rawSetting = await opts.readSettingRaw(COPILOT_STRATEGIES_SETTING_KEY);
     if (rawSetting && rawSetting.trim().length > 0) {
       return parseStrategiesInput(rawSetting);
     }

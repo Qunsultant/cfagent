@@ -196,12 +196,12 @@ export async function runStockCopilotAgenticCycle(
 
   // 2. Session Perception
   const enabledSessions =
-    deps.enabledSessions ?? resolveCopilotSessions({ env: deps.env });
+    deps.enabledSessions ?? (await resolveCopilotSessions({ env: deps.env }));
   const aroundTheClock =
     deps.aroundTheClock ??
-    isAroundTheClock({
+    (await isAroundTheClock({
       env: deps.env,
-    });
+    }));
   const session = copilotSessionAt(now, aroundTheClock);
   result.session = session;
   result.enabledSessions = [...enabledSessions];

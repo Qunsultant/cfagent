@@ -35,6 +35,13 @@
  * #CDO-mha7
  */
 
+/**
+ * #7577 — a settings reader that may be sync (tests, legacy callers) or
+ * async (the D1 port). Resolvers await it either way, so a sync reader
+ * keeps working unchanged and a D1 reader is awaited.
+ */
+export type SettingsReader = (key: string) => string | null | Promise<string | null>;
+
 /** Minimal exec-shaped SQL surface the settings adapters run over. */
 export interface SettingsSqlExecutor {
   exec: (query: string, ...args: unknown[]) => Iterable<unknown>;

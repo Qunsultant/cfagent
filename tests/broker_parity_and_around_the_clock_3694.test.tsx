@@ -28,7 +28,7 @@ describe("Issue #3694 — 24/7 continuous trading around the clock", () => {
   const SATURDAY_NOON = new Date("2026-11-07T17:00:00Z"); // Saturday 12:00 PM ET
   const SUNDAY_MORNING = new Date("2026-11-08T15:00:00Z"); // Sunday 10:00 AM ET
 
-  it("copilotSessionAt returns null on weekend by default, but returns exto when aroundTheClock=true", () => {
+  it("copilotSessionAt returns null on weekend by default, but returns exto when aroundTheClock=true", async () => {
     // Default weekend behavior: null
     expect(copilotSessionAt(SATURDAY_NOON)).toBeNull();
     expect(copilotSessionAt(SUNDAY_MORNING)).toBeNull();
@@ -38,7 +38,7 @@ describe("Issue #3694 — 24/7 continuous trading around the clock", () => {
     expect(copilotSessionAt(SUNDAY_MORNING, true)).toBe("exto");
   });
 
-  it("shapeCopilotSessionOrder produces LIMIT order with session terms for exto around-the-clock trading", () => {
+  it("shapeCopilotSessionOrder produces LIMIT order with session terms for exto around-the-clock trading", async () => {
     const shape = shapeCopilotSessionOrder("exto", 225.50);
     expect(shape.orderType).toBe("LIMIT");
     if (shape.orderType === "LIMIT") {
@@ -47,20 +47,20 @@ describe("Issue #3694 — 24/7 continuous trading around the clock", () => {
     }
   });
 
-  it("resolveCopilotSessions parses around_the_clock and 24/7 tokens into all 4 sessions", () => {
-    expect(resolveCopilotSessions({ readSettingRaw: () => "around_the_clock" })).toEqual([
+  it("resolveCopilotSessions parses around_the_clock and 24/7 tokens into all 4 sessions", async () => {
+    expect(await resolveCopilotSessions({ readSettingRaw: () => "around_the_clock" })).toEqual([
       "pre_market",
       "regular",
       "after_hours",
       "exto",
     ]);
-    expect(resolveCopilotSessions({ readSettingRaw: () => "24/7" })).toEqual([
+    expect(await resolveCopilotSessions({ readSettingRaw: () => "24/7" })).toEqual([
       "pre_market",
       "regular",
       "after_hours",
       "exto",
     ]);
-    expect(resolveCopilotSessions({ env: { STOCK_COPILOT_AROUND_THE_CLOCK: "true" } })).toEqual([
+    expect(await resolveCopilotSessions({ env: { STOCK_COPILOT_AROUND_THE_CLOCK: "true" } })).toEqual([
       "pre_market",
       "regular",
       "after_hours",

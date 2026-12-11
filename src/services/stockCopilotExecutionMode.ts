@@ -8,6 +8,7 @@
  * deployment env fallback via `STOCK_COPILOT_EXECUTION_MODE`.
  */
 import type { CopilotExecutionMode } from "../data/stockCopilotStorePorts";
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { Env } from "../types";
 
 export const COPILOT_EXECUTION_MODE_SETTING_KEY = "stock_copilot:execution_mode";
@@ -30,12 +31,12 @@ export function parseCopilotExecutionMode(raw: unknown): CopilotExecutionMode {
   return DEFAULT_COPILOT_EXECUTION_MODE;
 }
 
-export function resolveCopilotExecutionMode(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+export async function resolveCopilotExecutionMode(opts?: {
+  readSettingRaw?: SettingsReader;
   env?: Env;
-}): CopilotExecutionMode {
+}): Promise<CopilotExecutionMode> {
   if (opts?.readSettingRaw) {
-    const rawSetting = opts.readSettingRaw(COPILOT_EXECUTION_MODE_SETTING_KEY);
+    const rawSetting = await opts.readSettingRaw(COPILOT_EXECUTION_MODE_SETTING_KEY);
     if (rawSetting && rawSetting.trim().length > 0) {
       return parseCopilotExecutionMode(rawSetting);
     }

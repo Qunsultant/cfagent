@@ -184,9 +184,12 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
     expect(resolved.reason).toContain("sqlite exploded");
   });
 
-  it("sync and async agree when there is no stored list (one pin, both paths)", async () => {
+  it("the preset path and the full resolution agree when there is no stored list (one pin, both paths)", async () => {
     for (const { preset } of INDEX_PRESET_CASES) {
-      const syncSymbols = resolveCopilotUniverse({
+      // #7577: the preset resolver is async now (its stored read is
+      // the D1 port) — both paths are awaited; the pin still checks
+      // the two resolutions agree.
+      const presetSymbols = await resolveCopilotUniverse({
         readSettingRaw: presetReader(preset),
         env: {} as unknown as Env,
       });
@@ -197,7 +200,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       });
 
       expect(asyncResolution.source).toBe("preset-fallback");
-      expect(asyncResolution.symbols).toEqual(syncSymbols);
+      expect(asyncResolution.symbols).toEqual(presetSymbols);
     }
   });
 

@@ -128,16 +128,16 @@ describe("Issue #3452 Stock Copilot Cadence Resolution", () => {
     expect(formatCadenceString(15)).toBe("every 15 minutes");
   });
 
-  it("resolves default cadence when unset", () => {
-    const res = resolveCopilotCadence({});
+  it("resolves default cadence when unset", async () => {
+    const res = await resolveCopilotCadence({});
     expect(res.configured).toBe("every 30 minutes");
     expect(res.effective).toBe(DEFAULT_STOCK_COPILOT_SCHEDULE);
     expect(res.minutes).toBe(30);
   });
 
-  it("resolves cadence from env and enforces platform floor", () => {
+  it("resolves cadence from env and enforces platform floor", async () => {
     // 1 hour: coarser than 30m, effective is 1 hour
-    const hr = resolveCopilotCadence({
+    const hr = await resolveCopilotCadence({
       env: { STOCK_COPILOT_CADENCE: "every 1 hour" },
     });
     expect(hr.configured).toBe("every 1 hour");
@@ -145,7 +145,7 @@ describe("Issue #3452 Stock Copilot Cadence Resolution", () => {
     expect(hr.minutes).toBe(60);
 
     // 15m: finer than platform floor (30m), effective coarsened to 30m
-    const fine = resolveCopilotCadence({
+    const fine = await resolveCopilotCadence({
       env: { STOCK_COPILOT_CADENCE: "every 15 minutes" },
     });
     expect(fine.configured).toBe("every 15 minutes");
@@ -153,11 +153,11 @@ describe("Issue #3452 Stock Copilot Cadence Resolution", () => {
     expect(fine.minutes).toBe(30);
   });
 
-  it("stored user setting wins over env var", () => {
+  it("stored user setting wins over env var", async () => {
     const settings = new Map<string, string>([
       [COPILOT_CADENCE_SETTING_KEY, "every 2 hours"],
     ]);
-    const res = resolveCopilotCadence({
+    const res = await resolveCopilotCadence({
       env: { STOCK_COPILOT_CADENCE: "every 1 hour" },
       readSettingRaw: (k) => settings.get(k) ?? null,
     });

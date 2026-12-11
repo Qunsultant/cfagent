@@ -156,6 +156,15 @@ export interface RouteRequestDeps {
   }>;
   readSettingRaw(key: string): string | null;
   writeSetting(key: string, value: string): void;
+  /**
+   * #7577 — the D1 settings reader/writer for the stock-copilot keys
+   * (SupraSet, login-scoped). Supplied by the orchestrator; only the
+   * stock-copilot handler is re-pointed at them in this slice — every
+   * other handler keeps the DO reader/writer until its own family's
+   * slice (screening flags, screener ND mode, chat NLQ mode).
+   */
+  readSettingRawD1(key: string, login?: string): Promise<string | null>;
+  writeSettingD1(key: string, value: string, login?: string): Promise<void>;
   /** Issue #3471: settings-change notifier for the selection write
    *  routes (test seam). When omitted, routeRequest builds the
    *  production notifier from env, deferred through the DO
@@ -1006,10 +1015,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // instance's KV storage handle alongside the sql handle.
     storage: deps.ctx.storage,
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #3398: the session-choice write lands in the same settings
-    // store the cycle and the status read resolve from.
-    writeSetting: (key, value) => deps.writeSetting(key, value),
+    // #7577: the stock-copilot handler reads and writes its keys
+    // from D1 (SupraSet) — the same store the cycle and the status
+    // read resolve from. No DO copy: a control write that stayed on
+    // the DO store would be invisible to the D1 reads.
+    readSettingRaw: (key) => deps.readSettingRawD1(key),
+    writeSetting: (key, value) => deps.writeSettingD1(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   }, request, url, path, sessionId);
   if (stockCopilotResponse) return stockCopilotResponse;
