@@ -20,6 +20,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { TEST_TIMEOUTS } from "../config/timeouts";
+import { MockD1Database } from "./mock-sql";
 
 async function gatedService(opts: {
   running?: boolean;
@@ -38,18 +39,19 @@ async function gatedService(opts: {
     MONETIZATION_ENABLED: "false",
     ETRADE_SANDBOX_BASE_URL: "https://apisb.etrade.com",
   } as any;
+  const probeSql = {
+    exec: (query: string) => {
+      if (opts.activeChainThrows) throw new Error("async-job store unavailable");
+      if (String(query).includes("mas_async_jobs")) return opts.activeChainRows ?? [];
+      return [];
+    },
+  };
   const platformDeps =
     opts.activeChainRows === undefined && !opts.activeChainThrows
       ? undefined
-      : ({
-          sql: {
-            exec: (query: string) => {
-              if (opts.activeChainThrows) throw new Error("async-job store unavailable");
-              if (String(query).includes("mas_async_jobs")) return opts.activeChainRows ?? [];
-              return [];
-            },
-          },
-        } as any);
+      : ({ sql: probeSql } as any);
+  // #7505: the active-chain probe reads through env.AGENT_DB ports.
+  if (platformDeps) mockEnv.AGENT_DB = new MockD1Database(probeSql as never);
   const service = new ScheduledTasksService(
     mockEnv,
     new DatabaseORM({ exec: () => [] } as any),

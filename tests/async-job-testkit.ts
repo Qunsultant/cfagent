@@ -10,10 +10,8 @@
  * and the audit spy are the same in every consumer.
  */
 import { vi } from "vitest";
-import {
-  ensureAsyncJobGraphColumns,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { asyncJobTestDb } from "./async-job-test-db";
+import type { AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 export const LEGACY_ASYNC_COLUMNS = [
   "job_id", "session_id", "capability", "display_name", "status",
@@ -28,76 +26,96 @@ export class FakeAsyncSql {
 
   exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const done = (rowsWritten = 0) => Object.assign([...this.project(q, args)], { rowsWritten });
+    const done = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign([...rows], { rowsWritten });
     if (/^CREATE TABLE/i.test(q)) {
-      this.columns = [...LEGACY_ASYNC_COLUMNS];
-      return done();
+      if (this.columns.length === 0) this.columns = [...LEGACY_ASYNC_COLUMNS];
+      return done([]);
     }
     if (/^PRAGMA table_info/i.test(q)) {
-      return Object.assign(this.columns.map((name) => ({ name })), { rowsWritten: 0 });
+      return done(this.columns.map((name) => ({ name })));
     }
-    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
+    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD (?:COLUMN )?[`"]?(\w+)/i);
     if (alter) {
       if (!this.columns.includes(alter[1])) this.columns.push(alter[1]);
-      return done();
+      return done([]);
     }
-    if (/^CREATE INDEX/i.test(q)) return done();
-    if (/^DELETE FROM mas_async_jobs/i.test(q)) return done();
+    if (/^CREATE INDEX/i.test(q)) return done([]);
+    if (/^DELETE FROM mas_async_jobs/i.test(q)) {
+      const before = this.rows.length;
+      const where = q.match(/WHERE (.+)$/i)?.[1];
+      if (where && !/SELECT/i.test(where)) {
+        const conds = parseConditions(where, args);
+        this.rows = this.rows.filter((row) => !conds.every((c) => matchCond(row, c)));
+      } else if (!where) {
+        this.rows = [];
+      }
+      return done([], before - this.rows.length);
+    }
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
       const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const valueTokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const valueTokens = splitTopLevel(q.match(/VALUES \((.+)\)$/i)![1]);
       const row: Record<string, unknown> = {};
       let argIndex = 0;
       cols.forEach((col, i) => {
-        const token = valueTokens[i];
-        row[col] = token === "?" ? (args[argIndex++] ?? null) : token.replace(/^'|'$/g, "");
+        const token = valueTokens[i]?.trim();
+        row[col] = token === "?" ? (args[argIndex++] ?? null) : token?.replace(/^'|'$/g, "");
       });
       this.rows.push(row);
-      return done(1);
+      return done([], 1);
     }
     if (/^UPDATE mas_async_jobs/i.test(q)) {
-      // SET tokens in order (? consumes args sequentially); WHERE job_id = ? consumes the next arg.
       const setClause = q.match(/SET (.+?) WHERE/i)![1];
-      const assignments: Array<{ col: string; value: unknown }> = [];
+      const whereClause = q.match(/WHERE (.+)$/i)![1];
       let argIndex = 0;
-      for (const token of setClause.split(",")) {
-        const m = token.trim().match(/^(\w+) = (\?|'[^']*')$/);
+      const assignments: Array<{ col: string; value: unknown }> = [];
+      for (const token of splitTopLevel(setClause)) {
+        const m = token.trim().match(/^(\w+) = (\?|'[^']*'|NULL)$/i);
         if (!m) throw new Error(`FakeAsyncSql: unsupported SET token: ${token}`);
-        assignments.push({ col: m[1], value: m[2] === "?" ? args[argIndex++] : m[2].replace(/^'|'$/g, "") });
+        assignments.push({ col: m[1], value: m[2] === "?" ? args[argIndex++] : m[2].toUpperCase() === "NULL" ? null : m[2].replace(/^'|'$/g, "") });
       }
-      const whereJobId = args[argIndex];
+      const conds = parseConditions(whereClause, args.slice(argIndex));
       let written = 0;
       for (const row of this.rows) {
-        if (row.job_id !== whereJobId) continue;
-        if (/AND status = 'running'/i.test(q) && row.status !== "running") continue;
-        if (/AND status = 'queued'/i.test(q) && row.status !== "queued") continue;
+        if (!conds.every((c) => matchCond(row, c))) continue;
         for (const a of assignments) row[a.col] = a.value;
         written++;
       }
-      return Object.assign([], { rowsWritten: written });
+      return done([], written);
     }
-    if (/^SELECT/i.test(q)) return done();
+    if (/^SELECT/i.test(q)) return done(this.project(q, args));
+    if (/^(CREATE|DROP|ALTER)/i.test(q)) return done([]);
     throw new Error(`FakeAsyncSql: unsupported query: ${q.slice(0, 80)}`);
   }
 
   private project(query: string, args: unknown[]): Array<Record<string, unknown>> {
-    if (!/^SELECT/i.test(query.trim())) return [];
     const listMatch = query.match(/SELECT (.+?) FROM mas_async_jobs/i);
     if (!listMatch) return [];
-    const cols = listMatch[1].split(",").map((c) => c.trim());
     let rows = [...this.rows];
-    if (/WHERE job_id = \? AND session_id = \?/i.test(query)) {
-      rows = rows.filter((row) => row.job_id === args[0] && row.session_id === args[1]);
-    } else if (/WHERE session_id = \?/i.test(query)) {
-      rows = rows.filter((row) => row.session_id === args[0]);
+    const whereMatch = query.match(/WHERE (.+?)( ORDER BY| GROUP BY| LIMIT|$)/i);
+    if (whereMatch) {
+      const conds = parseConditions(whereMatch[1], args);
+      rows = rows.filter((row) => conds.every((c) => matchCond(row, c)));
     }
-    if (/ORDER BY created_at DESC/i.test(query)) {
-      rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const orderMatch = query.match(/ORDER BY (\w+)( DESC| ASC)?/i);
+    if (orderMatch) {
+      const dir = /DESC/i.test(orderMatch[2] ?? "") ? -1 : 1;
+      rows.sort((a, b) => dir * String(a[orderMatch[1]] ?? "").localeCompare(String(b[orderMatch[1]] ?? "")));
     }
-    if (/LIMIT \?/i.test(query)) {
-      const limit = Number(args[args.length - 1]);
-      if (Number.isFinite(limit)) rows = rows.slice(0, limit);
+    const limitMatch = query.match(/LIMIT (\?|\d+)/i);
+    if (limitMatch) {
+      const limit = limitMatch[1] === "?" ? Number(args[args.length - 1]) : Number(limitMatch[1]);
+      if (Number.isFinite(limit) && limit >= 0) rows = rows.slice(0, limit);
     }
+    const colsPart = listMatch[1].trim();
+    if (/COUNT\(\*\) AS n/i.test(colsPart)) {
+      const groupCol = query.match(/GROUP BY (\w+)/i)?.[1] ?? "status";
+      const counts = new Map<unknown, number>();
+      for (const row of rows) counts.set(row[groupCol], (counts.get(row[groupCol]) ?? 0) + 1);
+      return [...counts.entries()].map(([v, n]) => ({ [groupCol]: v, n }));
+    }
+    if (colsPart === "*") return rows.map((row) => ({ ...row }));
+    const cols = splitTopLevel(colsPart).map((c) => c.trim().split(/\s+/).pop()!);
     return rows.map((row) => {
       const out: Record<string, unknown> = {};
       for (const col of cols) out[col] = row[col] ?? null;
@@ -106,16 +124,72 @@ export class FakeAsyncSql {
   }
 }
 
+function splitTopLevel(s: string): string[] {
+  const parts: string[] = [];
+  let depth = 0; let cur = ""; let inStr = false;
+  for (const ch of s) {
+    if (ch === "'") inStr = !inStr;
+    if (!inStr && ch === "(") depth++;
+    if (!inStr && ch === ")") depth--;
+    if (ch === "," && depth === 0 && !inStr) { parts.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+
+interface Cond { col: string; op: string; values: unknown[] }
+function parseConditions(where: string, args: unknown[]): Cond[] {
+  const conds: Cond[] = [];
+  let argIndex = 0;
+  for (const part of where.split(/ AND /i)) {
+    const c = part.trim().replace(/^\(|\)$/g, "");
+    let m = c.match(/^(\w+) IS NOT NULL$/i);
+    if (m) { conds.push({ col: m[1], op: "notnull", values: [] }); continue; }
+    m = c.match(/^(\w+) IS NULL$/i);
+    if (m) { conds.push({ col: m[1], op: "null", values: [] }); continue; }
+    m = c.match(/^(\w+) IN \(([^)]+)\)$/i);
+    if (m) {
+      const values = splitTopLevel(m[2]).map((t) => t.trim() === "?" ? args[argIndex++] : t.trim().replace(/^'|'$/g, ""));
+      conds.push({ col: m[1], op: "in", values });
+      continue;
+    }
+    m = c.match(/^(\w+)\s*(<>|!=|<=|>=|=|<|>)\s*(\?|'[^']*'|[\w.]+)$/);
+    if (m) {
+      const value = m[3] === "?" ? args[argIndex++] : m[3].replace(/^'|'$/g, "");
+      conds.push({ col: m[1], op: m[2], values: [value] });
+      continue;
+    }
+    // Unrecognized condition: lenient (matches prior fake behavior).
+  }
+  return conds;
+}
+function matchCond(row: Record<string, unknown>, c: Cond): boolean {
+  const cell = row[c.col] ?? null;
+  switch (c.op) {
+    case "null": return cell === null;
+    case "notnull": return cell !== null;
+    case "in": return c.values.includes(cell);
+    case "=": return cell === c.values[0];
+    case "<>": case "!=": return cell !== c.values[0];
+    case "<": return String(cell ?? "") < String(c.values[0] ?? "");
+    case ">": return String(cell ?? "") > String(c.values[0] ?? "");
+    case "<=": return String(cell ?? "") <= String(c.values[0] ?? "");
+    case ">=": return String(cell ?? "") >= String(c.values[0] ?? "");
+    default: return true;
+  }
+}
+
 export function makeAsyncCtx(sql: FakeAsyncSql, session = "session-1") {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   const schedule = vi.fn().mockResolvedValue(undefined);
   const audit = vi.fn();
   const ctx = {
-    env: {},
+    // #7505: D1 ledger only — AGENT_DB fake over the same rows.
+    env: { AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
-      ensureAsyncJobGraphColumns(storage);
       return storage;
     },
     sessionKey: () => session,
