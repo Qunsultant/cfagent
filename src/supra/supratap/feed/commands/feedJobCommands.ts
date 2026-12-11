@@ -49,11 +49,9 @@ export function feedJobDispatchBridgeFromContext(
   context: McpToolContext,
 ): FeedJobDispatchReadBridge | undefined {
   try {
-    const sql = (context.storage as { sql?: unknown } | undefined)?.sql;
-    if (!sql) return undefined;
     if (typeof context.sessionId !== "string" || !context.sessionId) return undefined;
     return {
-      ports: createRunBridgePorts(sql as never),
+      ports: createRunBridgePorts(context.env as never),
       sessionId: context.sessionId,
     };
   } catch {

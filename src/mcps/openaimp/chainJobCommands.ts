@@ -78,21 +78,19 @@ export class RunPipelineChainCommand
 
 /**
  * Issue #3787: the bridge handle for a chain run started from
- * this tool — the orchestrator instance's own store (the
- * context's SQL handle) under its session id, so the #3784
- * sweep reads the row. Best-effort: a context without a SQL
- * handle or session id runs unbridged (the chain still runs;
- * only its stuck coverage is off).
+ * this tool — the D1 ledger (context.env AGENT_DB, #7505)
+ * under its session id, so the #3784 sweep reads the row.
+ * Best-effort: a context without a bound AGENT_DB or session
+ * id runs unbridged (the chain still runs; only its stuck
+ * coverage is off).
  */
 export function chainRunBridgeFromContext(
   context: McpToolContext,
 ): PipelineChainRunBridge | undefined {
   try {
-    const sql = (context.storage as { sql?: unknown } | undefined)?.sql;
-    if (!sql) return undefined;
     if (typeof context.sessionId !== "string" || !context.sessionId) return undefined;
     return {
-      ports: createRunBridgePorts(sql as never),
+      ports: createRunBridgePorts(context.env as never),
       sessionId: context.sessionId,
     };
   } catch {
