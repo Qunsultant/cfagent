@@ -19,9 +19,9 @@ import {
 } from "../../../trading";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import type { SqlStorage } from "../../../orm";
-import type { EtradeOptionsRouteDeps } from "./etradeOptions";
+import type { EtradeOptionsRouteDeps as OptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -33,7 +33,7 @@ export async function handleOptionsProfilesList(request: Request, sessionId: str
   }
 }
 
-export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -56,7 +56,7 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
   }
 }
 
-export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -71,7 +71,7 @@ export async function handleOptionsProfileGet(request: Request, sessionId: strin
   }
 }
 
-export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -100,7 +100,7 @@ export async function handleOptionsProfileUpdate(request: Request, sessionId: st
   }
 }
 
-export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -115,7 +115,7 @@ export async function handleOptionsProfileDelete(request: Request, sessionId: st
   }
 }
 
-export async function handleOptionsStrategyReviewsList(url: URL, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsStrategyReviewsList(url: URL, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const { listStrategyReviews } = await import("../../../services/strategyReviews");
     const decision = url.searchParams.get("decision") || undefined;
@@ -125,7 +125,7 @@ export async function handleOptionsStrategyReviewsList(url: URL, ctx: EtradeOpti
   }
 }
 
-export async function handleOptionsStrategyReviewsDecide(request: Request, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsStrategyReviewsDecide(request: Request, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const { decideStrategyReview } = await import("../../../services/strategyReviews");
     const body = (await request.json().catch(() => ({}))) as any;

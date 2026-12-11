@@ -3141,7 +3141,7 @@ export class ScheduledTasksService {
           return { success: false, taskType: "options_analysis", skipped: true, timestamp, error: "AGENT_DB is not bound" } as any;
         }
         const slot = new Date().toISOString().slice(0, 16);
-        const key = `options:scheduled:last-slot:${userLogin}:${options.environment || "PROD"}:${jobKey}:${slot}`;
+        const key = `${jobKey}:scheduled:last-slot:${userLogin}:${options.environment || "PROD"}:${slot}`;
         const claimed = await createD1DeliveryClaims(d1).claim(key, "scheduled-slot", new Date().toISOString());
         if (!claimed) return { success: true, taskType: "options_analysis", skipped: true, timestamp } as any;
       }
