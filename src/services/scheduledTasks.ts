@@ -188,6 +188,13 @@ import {
 } from "./userEmailDestination";
 import { deliverGatedSlack } from "./gatedSlackDelivery";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
+import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
+import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";
+import { generateOptionsXlsx, optionsXlsxFileName } from "../trading/optionsReportXlsx";
+import { generateOptionsCsv, optionsCsvFileName } from "../trading/screenerReportCsv";
+import { OPTIONS_CSV_KEY_PREFIX } from "../trading/screenerReportCsv";
+
+const OPTIONS_XLSX_KEY_PREFIX = "options:xlsx:";
 
 /** Issue #3515 S3 â€” module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -3129,7 +3136,13 @@ export class ScheduledTasksService {
       }
       if (options.trigger === "scheduled") {
         const jobKey = `options:${options.universe || (options.symbols || []).join(",")}:${targetThesis}:${options.maxItems ?? "all"}`;
-        const claimed = await this.getScreenerAgent(userLogin).claimScheduledExecution(jobKey, options.environment);
+        const d1 = (this.env as { AGENT_DB?: D1Database }).AGENT_DB;
+        if (!d1) {
+          return { success: false, taskType: "options_analysis", skipped: true, timestamp, error: "AGENT_DB is not bound" } as any;
+        }
+        const slot = new Date().toISOString().slice(0, 16);
+        const key = `${jobKey}:scheduled:last-slot:${userLogin}:${options.environment || "PROD"}:${slot}`;
+        const claimed = await createD1DeliveryClaims(d1).claim(key, "scheduled-slot", new Date().toISOString());
         if (!claimed) return { success: true, taskType: "options_analysis", skipped: true, timestamp } as any;
       }
       // Resolve universe to symbols inside the failure boundary so listings
@@ -3674,9 +3687,8 @@ export class ScheduledTasksService {
         );
         if (pipelineResult.pdfStatus === "generated") {
           optionsPdfKey = pipelineResult.pdfKey;
-          // Fetch the bytes for Slack delivery
-          const screenerAgent = this.getScreenerAgent(userLogin);
-          const pdfData = await (screenerAgent as any).getPdfByKey(optionsPdfKey);
+          const storage = this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage;
+          const pdfData = await getReportPdf(this.env, storage as never, optionsPdfKey);
           if (pdfData) {
             optionsPdf = pdfData.bytes;
             optionsPdfFile = pdfData.fileName;
@@ -3700,13 +3712,15 @@ export class ScheduledTasksService {
       // Issue #1195 (#1173 R3b): generate + store the options XLSX
       // (own failure domain; recorded, never fatal).
       try {
-        const screenerAgent = this.getScreenerAgent(userLogin);
-        const stored = await (screenerAgent as any).generateAndStoreOptionsXlsx(
-          adaptOpportunityScanToOptionScreenResult(response.data),
-        );
-        optionsXlsxKey = stored.key;
-        optionsXlsxFile = stored.fileName;
-        const data = await (screenerAgent as any).getOptionsXlsxByKey(stored.key);
+        const result = adaptOpportunityScanToOptionScreenResult(response.data);
+        const bytes = generateOptionsXlsx(result);
+        const fileName = optionsXlsxFileName(result);
+        const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
+        const storage = this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage;
+        await putReportPdf(this.env, storage as never, key, fileName, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        optionsXlsxKey = key;
+        optionsXlsxFile = fileName;
+        const data = await getReportPdf(this.env, storage as never, key);
         if (data) optionsXlsx = data.bytes;
       } catch (xlsxErr) {
         structuredLog.warn("scheduledTasks.options_xlsx_generation_failed", {
@@ -3720,13 +3734,15 @@ export class ScheduledTasksService {
       // the OptionScreenResult the CSV generator reads â€” adapt at
       // this seam with the same #1291 adapter as the XLSX call above.
       try {
-        const screenerAgent = this.getScreenerAgent(userLogin);
-        const stored = await (screenerAgent as any).generateAndStoreOptionsCsv(
-          adaptOpportunityScanToOptionScreenResult(response.data),
-        );
-        optionsCsvKey = stored.key;
-        optionsCsvFile = stored.fileName;
-        const data = await (screenerAgent as any).getOptionsCsvByKey(stored.key);
+        const result = adaptOpportunityScanToOptionScreenResult(response.data);
+        const bytes = new TextEncoder().encode(generateOptionsCsv(result));
+        const fileName = optionsCsvFileName(result);
+        const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
+        const storage = this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage;
+        await putReportPdf(this.env, storage as never, key, fileName, bytes, "text/csv");
+        optionsCsvKey = key;
+        optionsCsvFile = fileName;
+        const data = await getReportPdf(this.env, storage as never, key);
         if (data) optionsCsv = data.bytes;
       } catch (csvErr) {
         structuredLog.warn("scheduledTasks.options_csv_generation_failed", {
@@ -4686,7 +4702,12 @@ export class ScheduledTasksService {
       const port = createFollowupDeliveryPort({
         env: this.env,
         getOrm: () => this.orm as DatabaseORM,
-        getScreenerAgent: (userLogin?: string) => this.getScreenerAgent(userLogin),
+        getScreenerAgent: () => ({
+          getPdfByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
+          getOptionsPdfByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
+          getOptionsXlsxByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
+          getOptionsCsvByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
+        } as never),
       });
       const results = await deliverDiscoveryDirect({
         port,
