@@ -1230,7 +1230,8 @@ export class OrchestratorAgent extends PortThink {
     // never at context build). Submit, queued recovery, the
     // early-fire re-arm, retries and screener followups all arm
     // through this one dep, so no new alarm targets this host; the
-    // deprecated forwarding shims stay until retirement is proven
+    // forwarding shims (superseded by ScheduledAgent's dispatch)
+    // stay until retirement is proven
     // post-deploy (see retireAsyncJobAlarms).
     const schedule = this.scheduledAgentSchedule();
     return {

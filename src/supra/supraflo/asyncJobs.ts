@@ -771,7 +771,8 @@ export async function recoverQueuedAsyncJobs(
  * a stored schedule on ScheduledAgent and the system-schedule
  * retirement already cancels this host's copy. The host is re-listed
  * afterwards, so `remaining` is proof, not an assumption — the
- * deprecated shims stay until a post-deploy inventory shows it
+ * forwarding shims (superseded by ScheduledAgent's dispatch) stay
+ * until a post-deploy inventory shows it
  * empty on every instance (issue #6566: a missing callback crashes
  * the alarm, so deletion before that proof is the failure shape).
  */
