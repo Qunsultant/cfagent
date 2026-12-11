@@ -320,10 +320,11 @@ describe("conformance scanRuns — CUTOVER GATE (#6926)", () => {
       { sql: storage as never, storage: storage as never },
     );
     expect(bound.scanRuns).toBeInstanceOf(D1ScanRunStore);
-    await expect(buildOptionsDiscoveryPorts(
+    const unbound = await buildOptionsDiscoveryPorts(
       {},
       { sql: storage as never, storage: storage as never },
-    )).rejects.toThrow(/no DO fallback/);
+    );
+    await expect(unbound.scanRuns.list({})).rejects.toThrow(/no DO fallback/);
   });
 
   it("cold D1 (the empty start): the read path reports the honest empty state, never the DO rows", async () => {
@@ -419,10 +420,11 @@ describe("conformance discoveryRuns — CUTOVER GATE (#6926)", () => {
       { sql: storage as never, storage: storage as never },
     );
     expect(bound.discoveryRuns).toBeInstanceOf(D1DiscoveryRunStore);
-    await expect(buildOptionsDiscoveryPorts(
+    const unbound = await buildOptionsDiscoveryPorts(
       {},
       { sql: storage as never, storage: storage as never },
-    )).rejects.toThrow(/no DO fallback/);
+    );
+    await expect(unbound.discoveryRuns.list({})).rejects.toThrow(/no DO fallback/);
   });
 
   it("cold D1 (the empty start): the read path reports the honest empty state, never the DO rows", async () => {
@@ -648,10 +650,13 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
       { sql: storage as never, storage: storage as never },
     );
     expect(retiredFlag.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    await expect(buildOptionsDiscoveryPorts(
+    const unbound = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never, storage: storage as never },
-    )).rejects.toThrow(/no DO fallback/);
+    );
+    await expect(unbound.ivHistory.listSymbols()).rejects.toThrow(
+      "IV history requires the D1 AGENT_DB binding",
+    );
     const flagged = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true", AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },

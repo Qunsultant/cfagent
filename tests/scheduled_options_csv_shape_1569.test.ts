@@ -4,11 +4,11 @@
  * reads the OptionScreenResult shape — so scheduled CSVs emitted
  * headers only on good runs.
  *
- * Pins: the scheduled seam passes ADAPTED input to
- * generateAndStoreOptionsCsv (so the stored CSV has data rows, not
- * headers only); a manual-shaped result passes through unchanged;
- * the raw scheduled shape alone yields headers only (the defect);
- * the XLSX seam is untouched (its arg is still adapted, as #1291).
+ * Pins: the scheduled seam adapts input before generating the CSV
+ * in-service (#7217; stored CSV has data rows, not headers only);
+ * a manual-shaped result passes through unchanged; the raw scheduled
+ * shape alone yields headers only (the defect); the XLSX likewise
+ * generates in-service from adapted input.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 // Issue #3460 slice 3: the unified service reads the broker through the
@@ -36,6 +36,7 @@ import {
 } from "../src/trading/screenerReportCsv";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
+import { MockSqlStorage } from "./mock-sql";
 
 vi.mock("../src/services/eventCalendar", async (importOriginal) => {
   const actual =
@@ -295,51 +296,40 @@ describe("scheduled options CSV shape (#1569)", () => {
     const service = new ScheduledTasksService(mockEnv, mockOrm, "test_trader");
     (service as any).publishScreenerEvent = vi.fn(async () => {});
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    let csvArg: unknown;
-    let xlsxArg: unknown;
-    (service as any).getScreenerAgent = () => ({
-      generateAndStoreOptionsXlsx: async (input: unknown) => {
-        xlsxArg = input;
-        return { key: "xlsx-key", fileName: "options-report-x.xlsx" };
+    // #7217: CSV/XLSX generate in-service and store through the report
+    // blob seam (no ScreenerAgent generate/store door). Capture the
+    // stored metas through an in-memory blobStorage.
+    const blobs = new Map<string, { fileName: string; base64?: string }>();
+    (service as any).platformDeps = {
+      sql: new MockSqlStorage(),
+      blobStorage: {
+        get: async (key: string) => blobs.get(key),
+        put: async (key: string, value: { fileName: string; base64?: string }) => {
+          blobs.set(key, value);
+        },
       },
-      getOptionsXlsxByKey: async () => null,
-      generateAndStoreOptionsCsv: async (input: unknown) => {
-        csvArg = input;
-        return { key: "csv-key", fileName: "options-report-x.csv" };
-      },
-      getOptionsCsvByKey: async () => null,
-    });
+    };
     const result = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
       thesis: "bullish",
-      // Issue #6798 (J4): manual runs the monolithic path so the
-      // getScreenerAgent mock is reached; a scheduled run takes the
-      // sharded branch, unbound in this env.
       trigger: "manual",
     });
-    expect(result.success).toBe(true);
-    return { csvArg, xlsxArg };
+    expect(result.success, JSON.stringify(result).slice(0,600)).toBe(true);
+    return { result, blobs };
   }
 
-  it("the scheduled seam passes adapted input to generateAndStoreOptionsCsv, so the CSV has data rows", async () => {
-    // Old pin asserted the hand-built fixture's exact rows (2 contracts,
-    // AAPL 250 / MSFT, 2026-10-24 filename) via the fake execute() seam;
-    // through the real pipeline the rows are engine-derived, so this
-    // pin proves the generic shape instead: adapted contracts exist,
-    // the CSV has a header + data rows naming the scanned symbols, and
-    // the filename date is today (generatedAt = now).
-    const { csvArg } = await runScheduledCsvSeam();
-    const adapted = csvArg as Record<string, unknown>;
-    expect(Array.isArray(adapted.contracts)).toBe(true);
-    expect((adapted.contracts as unknown[]).length).toBeGreaterThanOrEqual(1);
-    const csv = generateOptionsCsv(adapted as never);
+  it("the scheduled seam stores a CSV with data rows (adapted input, #7217 in-service generation)", async () => {
+    const { result, blobs } = await runScheduledCsvSeam();
+    const csvKey = (result.data as any)?.csvKey as string;
+    expect(csvKey).toBeTruthy();
+    const meta = blobs.get(csvKey);
+    expect(meta?.fileName).toBe(
+      `options-report-${new Date().toISOString().slice(0, 10)}.csv`,
+    );
+    const csv = Buffer.from(meta?.base64 ?? "", "base64").toString("utf8");
     const lines = csv.trim().split("\n");
     expect(lines.length).toBeGreaterThanOrEqual(2);
     expect(lines.slice(1).join("\n")).toMatch(/AAPL|MSFT/);
-    // The adapted scannedAt drives the filename date (today, not the fixture's date).
-    expect(optionsCsvFileName(adapted as never)).toBe(
-      `options-report-${new Date().toISOString().slice(0, 10)}.csv`,
-    );
   });
 
   it("the raw scheduled shape alone yields headers only (the defect, before the seam adapts it)", () => {
@@ -371,12 +361,12 @@ describe("scheduled options CSV shape (#1569)", () => {
     expect(generateOptionsCsv(adapted).trim().split("\n").length).toBe(2);
   });
 
-  it("the XLSX seam still receives adapted input (unchanged by this slice)", async () => {
-    // Old pin asserted the hand-built fixture's exact 2 contracts via
-    // the fake execute() seam; through the real pipeline the rows are
-    // engine-derived, so this pin proves the generic shape instead.
-    const { xlsxArg } = await runScheduledCsvSeam();
-    expect(Array.isArray((xlsxArg as Record<string, unknown>).contracts)).toBe(true);
-    expect(((xlsxArg as Record<string, unknown>).contracts as unknown[]).length).toBeGreaterThanOrEqual(1);
+  it("the XLSX is generated in-service from adapted input (#7217)", async () => {
+    const { result, blobs } = await runScheduledCsvSeam();
+    const xlsxKey = (result.data as any)?.xlsxKey as string;
+    expect(xlsxKey).toBeTruthy();
+    const meta = blobs.get(xlsxKey);
+    expect(meta?.fileName).toMatch(/\.xlsx$/);
+    expect(Buffer.from(meta?.base64 ?? "", "base64").length).toBeGreaterThan(0);
   });
 });

@@ -4,8 +4,10 @@
  * triggers.
  *
  * What this pins:
- *  1. The predicate: only the four trigger paths (POST) are delegated
- *     execution paths; the management family (create/list/trigger-screen
+ *  1. The predicate: only trigger-retention (POST) is a delegated
+ *     execution path (#7217 moved the options-analysis/discovery/IV
+ *     triggers' stores to D1, so ScheduledAgent serves them directly);
+ *     the management family (create/list/trigger-screen
  *     /:id/trigger/feed-snapshot) is not.
  *  2. The gate: handleSchedulesRoutes with serveOnlyDelegatedExecutionPaths
  *     returns null for every non-delegated schedules path — the caller
@@ -39,9 +41,6 @@ const src = (rel: string) =>
 describe("isDelegatedScheduleExecutionPath (completion sweep)", () => {
   it.each([
     "/api/schedules/trigger-retention",
-    "/api/schedules/trigger-options-analysis",
-    "/api/schedules/trigger-discovery",
-    "/api/schedules/trigger-iv-collection",
   ])("delegates %s", (path) => {
     expect(isDelegatedScheduleExecutionPath(path)).toBe(true);
   });
@@ -55,6 +54,11 @@ describe("isDelegatedScheduleExecutionPath (completion sweep)", () => {
     "/api/schedules/some-id/trigger",
     "/api/schedules/controls",
     "/api/schedules/runs",
+    // #7217: discovery stores live in D1; ScheduledAgent serves these
+    // triggers directly, no orchestrator delegation.
+    "/api/schedules/trigger-options-analysis",
+    "/api/schedules/trigger-discovery",
+    "/api/schedules/trigger-iv-collection",
   ])("does not delegate %s", (path) => {
     expect(isDelegatedScheduleExecutionPath(path)).toBe(false);
   });

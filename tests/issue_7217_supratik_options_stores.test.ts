@@ -3,10 +3,13 @@ import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPo
 import { isDelegatedScheduleExecutionPath } from "../src/server/routes/handlers/schedules";
 
 describe("issue #7217 — SupraTik options-discovery D1 store move", () => {
-  it("fails closed instead of selecting a DO fallback", async () => {
-    await expect(
-      buildOptionsDiscoveryPorts({}, { sql: {} as never }),
-    ).rejects.toThrow(/no DO fallback/);
+  it("fails closed at point of use instead of selecting a DO fallback", async () => {
+    const ports = await buildOptionsDiscoveryPorts({}, { sql: {} as never });
+    await expect(ports.scanRuns.list({})).rejects.toThrow(/no DO fallback/);
+    await expect(ports.discoveryRuns.list({})).rejects.toThrow(/no DO fallback/);
+    await expect(ports.discoverySetupRuns.list()).rejects.toThrow(/no DO fallback/);
+    await expect(ports.discoveryAlerts.list("scope")).rejects.toThrow(/no DO fallback/);
+    await expect(ports.feedSnapshots.latest("u", "AAPL")).rejects.toThrow(/no DO fallback/);
   });
 
   it("the three options-discovery trigger routes are no longer delegated", () => {

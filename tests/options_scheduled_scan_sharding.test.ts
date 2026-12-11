@@ -21,6 +21,7 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
 import type { ShardChainContext } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 describe("scheduled options scan sharding (#1785, #4780)", () => {
   let mockEnv: Env;
@@ -32,6 +33,9 @@ describe("scheduled options scan sharding (#1785, #4780)", () => {
       ETRADE_SANDBOX_BASE_URL: "https://apisb.etrade.com",
       ETRADE_SANDBOX_CONSUMER_KEY: "mock_consumer_key",
       ETRADE_SANDBOX_CONSUMER_SECRET: "mock_consumer_secret",
+      // #7217: the scheduled-slot claim lives in D1 delivery claims;
+      // bind a working AGENT_DB so the claim succeeds.
+      AGENT_DB: new MockD1Database(),
     } as unknown as Env;
     const mockSql = { exec: vi.fn(() => []) };
     mockOrm = new DatabaseORM(mockSql as any);
