@@ -61,7 +61,6 @@ export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] = [
   "handleOrchestratorMigrationRoutes",
   "handleSchedulesRoutes",
   "handleStockCopilotRoutes",
-  "handleCatalogRoutes",
   "handleCopilotChannelsRoutes"
 ];
 

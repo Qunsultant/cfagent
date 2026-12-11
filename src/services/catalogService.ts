@@ -26,6 +26,7 @@
  * enforced by the UX at entry time and the evaluator at run time.
  */
 import {
+  CatalogError,
   CatalogInvalidDefinitionError,
   CatalogUnknownIdError,
   CatalogUnknownVersionError,
@@ -137,6 +138,38 @@ export function validateCatalogDefinition(
   }
 }
 
+/** Canonical JSON for definition equality across D1 round-trips. */
+export function canonicalCatalogJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalCatalogJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalCatalogJson(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/** Version stamp for a served catalog view; changes when any entry version/status/update changes. */
+export function catalogVersionStamp(entries: readonly CatalogEntry[]): string {
+  const basis = entries
+    .map((e) => `${e.id}@${e.version}:${e.status}:${e.updatedAt}`)
+    .sort()
+    .join("|");
+  let hash = 2166136261;
+  for (let i = 0; i < basis.length; i++) {
+    hash ^= basis.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `catalog-${entries.length}-${(hash >>> 0).toString(16)}`;
+}
+
+export interface CatalogSyncResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  activated: number;
+  entries: CatalogEntry[];
+}
+
 /** The catalog service: `get` / `list` / `resolve`, versioned, over the port. */
 export class CatalogService {
   constructor(private readonly store: CatalogStore) {}
@@ -233,6 +266,78 @@ export class CatalogService {
     updatedAt: string = new Date().toISOString(),
   ): Promise<CatalogEntry> {
     return this.store.setStatus(id, status, updatedAt);
+  }
+
+  /**
+   * Load bundled file definitions into D1 through the service.
+   * Missing entries land as drafts, changed definitions land as a
+   * new draft version, identical definitions skip. Activation is
+   * explicit per kind so stock review flow stays draft-first while
+   * the reviewed canonical options files can activate in slice 2.
+   */
+  async syncFileDefinitions(
+    inputs: Array<Omit<CatalogEntryInput, "createdAt" | "updatedAt">>,
+    opts: { actor: string; activateKinds?: CatalogEntryKind[]; now?: string },
+  ): Promise<CatalogSyncResult> {
+    const now = opts.now ?? new Date().toISOString();
+    const activateKinds = new Set(opts.activateKinds ?? []);
+    let created = 0;
+    let updated = 0;
+    let skipped = 0;
+    let activated = 0;
+    const entries: CatalogEntry[] = [];
+    const retired: string[] = [];
+    for (const input of inputs) {
+      const existing = await this.store.get(input.id);
+      if (existing && (existing.status === "deprecated" || existing.status === "retired")) {
+        retired.push(input.id);
+      }
+    }
+    if (retired.length > 0) {
+      throw new CatalogError(
+        "catalog_load_conflict",
+        `file load would resurrect retired catalog entries: ${retired.join(", ")}`,
+      );
+    }
+    for (const input of inputs) {
+      validateCatalogDefinition(input.id, input.definition);
+      let entry = await this.store.get(input.id);
+      if (!entry) {
+        entry = await this.store.create({
+          ...input,
+          status: "draft",
+          createdAt: now,
+          updatedAt: now,
+          createdBy: opts.actor,
+          changeReason: "load from file",
+        });
+        created++;
+      } else if (
+        canonicalCatalogJson(entry.definition) !== canonicalCatalogJson(input.definition) ||
+        canonicalCatalogJson(entry.gates) !== canonicalCatalogJson(input.gates) ||
+        entry.kind !== input.kind ||
+        entry.name !== input.name ||
+        entry.owner !== input.owner
+      ) {
+        entry = await this.store.updateDefinition(input.id, input.definition, input.gates, {
+          changeReason: "load from file",
+          createdBy: opts.actor,
+          updatedAt: now,
+          status: "draft",
+        });
+        updated++;
+      } else {
+        skipped++;
+      }
+      if (activateKinds.has(input.kind) && entry.status !== "active") {
+        entry = await this.store.setStatus(input.id, "active", now);
+        activated++;
+      } else if (activateKinds.has(input.kind)) {
+        activated++;
+      }
+      entries.push(entry);
+    }
+    return { created, updated, skipped, activated, entries };
   }
 
   /**

@@ -30,6 +30,7 @@
  *
  * Long-only, one position, exactly like the sandbox simulation.
  */
+import { listFileDefinitions } from "../data/catalogDefinitions";
 
 export type SandboxStrategyId =
   | "sma_crossover"
@@ -37,11 +38,21 @@ export type SandboxStrategyId =
   | "mean_reversion"
   | "breakout";
 
-/** Every strategy id the sandbox set accepts. */
+/**
+ * Every strategy id the sandbox set accepts. Canonical ids derive
+ * from the catalog file definitions (#7543) — this taxonomy is
+ * not an answer to "which strategies are active"; the catalog
+ * is. `rsi_reversal` / `breakout` are false labels enumerated in
+ * the census stock remainder; their retirement is slice 3.
+ */
 export const SANDBOX_STRATEGY_IDS: readonly SandboxStrategyId[] = [
-  "sma_crossover",
+  ...listFileDefinitions("strategy", "stock")
+    .map((definition) => definition.id)
+    .filter(
+      (id): id is SandboxStrategyId =>
+        id === "sma_crossover" || id === "mean_reversion",
+    ),
   "rsi_reversal",
-  "mean_reversion",
   "breakout",
 ];
 

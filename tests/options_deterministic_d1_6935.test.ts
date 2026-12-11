@@ -96,6 +96,11 @@ function makeForwardingEnv() {
 describe("deterministic options endpoints, Worker-side (#6935 slice 5)", () => {
   it("catalog GET (api spelling) returns the registered catalog with no agent stub", async () => {
     const env = await makeEnv();
+    const load = await worker.fetch(
+      req("POST", "/api/catalog/definitions/load", { kind: "options", activate: true }, SESSION_ID),
+      env,
+    );
+    expect(load.status).toBe(200);
     const res = await worker.fetch(req("GET", "/api/trading/options/catalog", undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { success: boolean; strategies: unknown[] };
@@ -106,6 +111,11 @@ describe("deterministic options endpoints, Worker-side (#6935 slice 5)", () => {
 
   it("catalog GET (bare spelling) returns the same catalogue", async () => {
     const env = await makeEnv();
+    const load = await worker.fetch(
+      req("POST", "/api/catalog/definitions/load", { kind: "options", activate: true }, SESSION_ID),
+      env,
+    );
+    expect(load.status).toBe(200);
     const res = await worker.fetch(req("GET", "/trading/options/catalog", undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { success: boolean; strategies: unknown[] };

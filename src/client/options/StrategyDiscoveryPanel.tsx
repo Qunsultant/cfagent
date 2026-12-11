@@ -33,9 +33,9 @@ import {
 import { etToUtcCron } from "./cronTime";
 import { buildDiscoveryCaptureSubmission } from "../scheduledOptionsManager/payloadBuilders";
 import {
-  STRATEGY_LIBRARY,
+  useStrategyCatalog,
   type StrategyDefinition,
-} from "./strategyLibrary";
+} from "../catalog";
 import {
   calculateProbabilityDensityPoints,
   calculateProbabilityAboveBelow,
@@ -302,6 +302,9 @@ export function StrategyDiscoveryPanel({
   onBackToFlows,
   initialView,
 }: StrategyDiscoveryPanelProps) {
+  // Canonical catalog definitions from the server cached view (#7543).
+  const { definitions: STRATEGY_LIBRARY, error: strategyCatalogError } =
+    useStrategyCatalog();
   // Navigation View: "discovery" or "builder"
   const [activeView, setActiveView] = useState<"discovery" | "builder">(
     initialView ?? "builder",
@@ -1576,7 +1579,7 @@ export function StrategyDiscoveryPanel({
         legsCount: d.legsCount,
         pnlSvgPath: d.pnlSvgPath,
       })),
-    []
+    [STRATEGY_LIBRARY]
   );
 
   // Autocomplete suggestions for stock search with synchronized live quotes.
