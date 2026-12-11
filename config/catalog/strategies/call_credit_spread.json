@@ -136,6 +136,8 @@
       "researchNames": [
         "bear_call_spread"
       ],
+      "researchOutlooks": ["bearish"],
+      "researchOrder": 2,
       "collections": [
         {
           "id": "defined_risk_spread",

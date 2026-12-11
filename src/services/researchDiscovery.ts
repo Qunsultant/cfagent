@@ -52,7 +52,7 @@ import type { ResearchLeg, StructureEconomics } from "./researchEconomics";
 import {
   catalogIdsForResearchStructure,
   researchStructureForCatalogId,
-} from "../shared/optionsStrategyVocabulary";
+} from "../shared/catalog";
 import {
   buildScenario,
   evaluateScenarioGrid,

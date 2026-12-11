@@ -40,7 +40,7 @@
  */
 
 import { DEFAULT_MAX_DTE, MAX_EXPIRATIONS_PER_SYMBOL } from "../optionsScreener";
-import { defaultRegistry } from "./strategies/catalog";
+import { defaultRegistry } from "./strategies";
 import type { OptionThesis } from "./strategyEngine";
 
 export interface PanelFetchBand {
