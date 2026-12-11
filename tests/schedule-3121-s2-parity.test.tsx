@@ -210,7 +210,7 @@ describe("U-03 redirect — the scheduled-screening mode is gone; its content li
     expect(panel).not.toContain('researchMode === "schedules"');
     expect(panel).not.toContain('id: "schedules"');
     expect(panel).not.toContain("onOpenSchedules");
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       deepLinkSurfaces: Array<{ page: string; values: string[] }>;
     };
     const optionsHub = config.deepLinkSurfaces.find((s) => s.page === "options");
@@ -274,7 +274,7 @@ describe("S2-P03 de-hub — the home renders from the shell, not the hub (#3121)
   });
 
   it("the route description names the home, not the screening hub", () => {
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: Array<Record<string, unknown>>;
     };
     const route = config.routes.find((r) => r.id === "schedules");
@@ -423,7 +423,7 @@ describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3
   });
 
   it("the schedules deep links land on the home; the admin overrides are gone (#4561)", () => {
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       deepLinks: Record<string, unknown>;
     };
     // Issue #4561: the Schedules sub-menu entries resolve through the

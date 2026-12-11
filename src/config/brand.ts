@@ -24,7 +24,7 @@ export type BrandCapabilityStatus = "available" | "partial" | "not-available";
 
 /** One app surface a capability maps to (label verbatim from nav-config.json). */
 export interface BrandSurfaceLink {
-  /** Surface label, copied verbatim from `src/client/nav-config.json`. */
+  /** Surface label, copied verbatim from `src/supra/supraexp/config/nav-config.json`. */
   label: string;
   /** Tab id the surface lives on. */
   tab: string;
@@ -76,7 +76,7 @@ export interface BrandCapability {
 
 /** One nav feature with no capability — rendered in the map's unmapped section. */
 export interface BrandUnmappedFeature {
-  /** Feature label, copied verbatim from `src/client/nav-config.json`. */
+  /** Feature label, copied verbatim from `src/supra/supraexp/config/nav-config.json`. */
   label: string;
   /** Tab id the feature lives on. */
   tab: string;

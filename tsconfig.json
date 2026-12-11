@@ -35,6 +35,9 @@
       ],
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"
+      ],
+      "@supra/exp": [
+        "./src/supra/supraexp/index.ts"
       ]
     }
   },

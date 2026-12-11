@@ -863,7 +863,7 @@ function interiorViolations(checks: InteriorCheck[]): string[] {
 describe("route shell conformance (#3047)", () => {
   it("every nav route is shell-conforming, registered, or excepted", () => {
     const navConfig = JSON.parse(
-      readFileSync(join(HERE, "src", "client", "nav-config.json"), "utf8"),
+      readFileSync(join(HERE, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
     );
     const routeIds: string[] = navConfig.routes.map((r: { id: string }) => r.id);
     expect(routeIds.length).toBeGreaterThan(0);
@@ -952,7 +952,7 @@ describe("route shell conformance (#3047)", () => {
 
   it("register route entries are tracked and live", () => {
     const navConfig = JSON.parse(
-      readFileSync(join(HERE, "src", "client", "nav-config.json"), "utf8"),
+      readFileSync(join(HERE, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
     );
     const routeIds = new Set<string>(
       navConfig.routes.map((r: { id: string }) => r.id),

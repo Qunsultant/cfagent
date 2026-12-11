@@ -1,6 +1,6 @@
 /**
  * Issue #7320 — navigation-registry pins (SW-51, PROPOSED): the
- * registry (`src/client/nav-config.json`) is the one home of every
+ * registry (`src/supra/supraexp/config/nav-config.json`) is the one home of every
  * URL. Every route, sub-menu item, and platform-admin section item
  * carries an explicit `url`; every route carries a `surface`
  * (template | shell | hub | exception) with its reason; the typed
@@ -36,7 +36,7 @@ function readJson(rel: string): any {
   return JSON.parse(readFileSync(join(ROOT, rel), "utf8"));
 }
 
-const navConfig = readJson("src/client/nav-config.json");
+const navConfig = readJson("src/supra/supraexp/config/nav-config.json");
 const routes: any[] = navConfig.routes;
 const routeById = new Map<string, any>(routes.map((r: any) => [r.id, r]));
 const subItems: Array<{ parent: string; item: any }> = Object.entries(navConfig.subMenus).flatMap(

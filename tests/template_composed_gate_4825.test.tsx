@@ -604,7 +604,7 @@ describe("one-inset gate (#7320, corrected #7520)", () => {
   );
   const tokensCss = readFileSync(join(process.cwd(), "src", "client", "tokens.css"), "utf8");
   const navConfig = JSON.parse(
-    readFileSync(join(process.cwd(), "src", "client", "nav-config.json"), "utf8"),
+    readFileSync(join(process.cwd(), "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
   );
 
   /** The Card component always renders one pad-* class (default md) — #7520. */

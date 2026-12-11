@@ -3,7 +3,7 @@
  * Issue #7494 — deep-link action catalog codegen drift gate.
  *
  * The generated catalog (src/client/deepLinks.generated.ts) is derived
- * from the registry (src/client/nav-config.json `deepLinkSurfaces`) by
+ * from the registry (src/supra/supraexp/config/nav-config.json `deepLinkSurfaces`) by
  * `npm run deep-links:gen`. This test fails the build if the checked-in
  * file drifts from the generator — forgetting to regenerate is impossible
  * to ship — and pins the two schedules action ids whose absence was the
@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { generateDeepLinkCatalogSource } from "../scripts/generate-deep-link-catalog.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CONFIG_PATH = path.join(ROOT, "src", "client", "nav-config.json");
+const CONFIG_PATH = path.join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json");
 const GENERATED_PATH = path.join(
   ROOT,
   "src",
