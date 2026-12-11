@@ -109,7 +109,8 @@ jobs:
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
-              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4)
+              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4) and
+              ([.jobs[] | select(.name == "Playwright rendered-page gate" and .conclusion == "success")] | length == 1)
             ' >/dev/null 2>&1
           }
 
@@ -392,6 +393,55 @@ jobs:
           name: coverage-mq-shard-${{ matrix.shard }}
           path: coverage/
           retention-days: 7
+
+  # ── Job: Playwright rendered-page tracking (#3837) ──
+  # Advisory only (Ceos, 2026-12-11): geometry and screenshots are
+  # recorded every PR and diffed against the previous view; the result
+  # is NOT a pass criterion for the required check (see test-and-verify)
+  # and never blocks a PR. Same advisory pattern as coverage-gate (#7096).
+  playwright-gate:
+    name: Playwright rendered-page tracking
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # #3837: rendered-page conformance — runs after the cheap gates, like
+    # the test shards. Skipped when the tree is already verified
+    # (docs-only fast path / 24h dedup), exactly like the shards.
+    needs: [load-environment, fast-gates]
+    if: needs.load-environment.outputs.tree_already_verified != 'true'
+    permissions:
+      contents: read
+    env:
+      APP_ENV: ${{ needs.load-environment.outputs.target_env }}
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: ⚙️ Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: 📦 Install Dependencies
+        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+
+      - name: 🌐 Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 🎭 Rendered-page tracking (#3837)
+        run: npm run test:e2e
+
+      - name: 📤 Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
 
   coverage-gate:
     # #7096: advisory only. The aggregated coverage ratchet still runs and
