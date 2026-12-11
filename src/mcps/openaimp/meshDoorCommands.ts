@@ -715,7 +715,7 @@ export class GetTradeApprovalStatusCommand implements IMcpToolCommand<{
 export class ListReportAssetsCommand implements IMcpToolCommand<{ limit?: number }> {
   readonly name = "list_report_assets";
   readonly description =
-    "List the acting user's report assets through their own ReportAssetAgent instance: storage key, file name, and stored-at for each generated report PDF, newest first. Metadata only — no asset bytes. Read-only. Requires the chat turn's acting identity.";
+    "List the acting user's report assets from the SupraDoc report store (D1 projection, owner-scoped): storage key, file name, and stored-at for each generated report asset, newest first. Metadata only — no asset bytes. Read-only. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     limit: z.number().int().positive().max(200).optional().describe("Assets to list (default 20)"),
   });
@@ -725,7 +725,7 @@ export class ListReportAssetsCommand implements IMcpToolCommand<{ limit?: number
     context: McpToolContext,
   ): Promise<ReportAssetsDoorResult> {
     const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ReportAssetAgent");
+    await recordDoorHop(context, this.name, "SupraDoc");
     const result = await listReportAssetsViaDoor(context.env, actingLogin, input.limit);
     context.audit("list_report_assets", "mcp", {
       actingLogin: actingLogin ?? null,
@@ -742,7 +742,7 @@ export class ListReportAssetsCommand implements IMcpToolCommand<{ limit?: number
 export class GetReportAssetCommand implements IMcpToolCommand<{ key: string }> {
   readonly name = "get_report_asset";
   readonly description =
-    "Fetch one of the acting user's report assets by its storage key through their own ReportAssetAgent instance. Returns the file name, byte length, and the asset bytes base64-encoded (the shape the report-asset A2A door uses). An unknown key is an error, not an empty result. Read-only. Requires the chat turn's acting identity.";
+    "Fetch one of the acting user's report assets by its storage key from the SupraDoc report store (D1 projection + R2, owner-scoped). Returns the file name, byte length, and the asset bytes base64-encoded (the shape the report-asset A2A door uses). An unknown key is an error, not an empty result. Read-only. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     key: z.string().min(1).describe("The asset's storage key"),
   });
@@ -752,7 +752,7 @@ export class GetReportAssetCommand implements IMcpToolCommand<{ key: string }> {
     context: McpToolContext,
   ): Promise<ReportAssetDoorResult> {
     const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ReportAssetAgent");
+    await recordDoorHop(context, this.name, "SupraDoc");
     const result = await getReportAssetViaDoor(context.env, actingLogin, input.key);
     context.audit("get_report_asset", "mcp", {
       actingLogin: actingLogin ?? null,

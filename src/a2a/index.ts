@@ -7,6 +7,11 @@ export * from "./agent-cards";
 import { A2A_CARDS, A2A_CARD_PATHS, getAgentCard } from "./agent-cards";
 import { resolveA2AAgent, resolveA2AInstanceName } from "./resolution";
 import { authenticateA2A } from "./meshCredentials";
+import {
+  dispatchReportAssetA2A,
+  reportAssetA2AOutcome,
+} from "../agents/reportAssetA2aDispatch.deprecated";
+import { createSupraDocReportAssetExecutor } from "../supra/supradoc/reportAssets";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
   formatTraceparent,
@@ -75,27 +80,38 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     const resolution = resolveA2AAgent(match[1]);
     if (!resolution) return new Response(`Unknown agent: ${match[1]}`, { status: 404 });
 
-    const namespace = (env as any)[resolution.binding];
-    if (!namespace) return new Response(`Binding not configured: ${resolution.binding}`, { status: 500 });
+    // #7214: report-asset dispatches in-process through the SupraDoc
+    // seam — the ReportAssetAgent DO is retired and no
+    // REPORT_ASSET_AGENT instance is resolved here. The resolution
+    // entry, credential surface, and agent card stay (removing the
+    // entry would break the foundation pin and the credential
+    // derivation); only the dispatch path changes, and only after
+    // the edge auth above has passed.
+    const isReportAsset = match[1] === "report-asset";
+    let stub: { handleA2A: (body: unknown, origin: string, attribution: unknown, traceparent: string) => Promise<{ text?: string; data?: unknown }> } | null = null;
+    if (!isReportAsset) {
+      const namespace = (env as any)[resolution.binding];
+      if (!namespace) return new Response(`Binding not configured: ${resolution.binding}`, { status: 500 });
 
-    // The instance name comes from the resolution map, not the URL:
-    // some agents' live state sits on a fixed instance (the shared
-    // orchestrator address; ScheduledAgent's "default"), and
-    // dispatching to the bare URL name would start a virgin
-    // instance holding wrong state. A null
-    // resolution means the agent is not configured here — fail
-    // honestly instead of guessing an instance.
-    const instanceName = resolveA2AInstanceName(resolution, match[1], env);
-    if (instanceName === null) {
-      return Response.json(
-        { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
-        { status: 500 },
-      );
-    }
+      // The instance name comes from the resolution map, not the URL:
+      // some agents' live state sits on a fixed instance (the shared
+      // orchestrator address; ScheduledAgent's "default"), and
+      // dispatching to the bare URL name would start a virgin
+      // instance holding wrong state. A null
+      // resolution means the agent is not configured here — fail
+      // honestly instead of guessing an instance.
+      const instanceName = resolveA2AInstanceName(resolution, match[1], env);
+      if (instanceName === null) {
+        return Response.json(
+          { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
+          { status: 500 },
+        );
+      }
 
-    const stub = namespace.get(namespace.idFromName(instanceName));
-    if (typeof stub.handleA2A !== "function") {
-      return new Response("Agent does not expose handleA2A", { status: 500 });
+      stub = namespace.get(namespace.idFromName(instanceName));
+      if (typeof stub?.handleA2A !== "function") {
+        return new Response("Agent does not expose handleA2A", { status: 500 });
+      }
     }
 
     // Agents implement handleA2A(body, origin) and return a collected
@@ -140,10 +156,22 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // caller + the surface served ride into the dispatch as the
     // third argument. Agents whose records carry attribution
     // (PaymentsAgent) declare the parameter; the rest ignore it.
-    const outcome = (await stub.handleA2A(body, url.origin, auth.attribution, traceparent)) as {
-      text?: string;
-      data?: unknown;
-    };
+    // report-asset never reaches a DO stub: it dispatches
+    // in-process through the SupraDoc seam (#7214).
+    let outcome: { text?: string; data?: unknown };
+    if (isReportAsset) {
+      const dispatch = await dispatchReportAssetA2A(
+        env,
+        body,
+        { executor: createSupraDocReportAssetExecutor(env) },
+      );
+      outcome = reportAssetA2AOutcome(dispatch);
+    } else {
+      outcome = (await stub!.handleA2A(body, url.origin, auth.attribution, traceparent)) as {
+        text?: string;
+        data?: unknown;
+      };
+    }
     const id =
       body && typeof body === "object" && "id" in body ? (body as any).id : null;
     return Response.json({

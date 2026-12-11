@@ -3,8 +3,8 @@
  * tests for workflow-tenant mismatch and cross-owner replay, on BOTH
  * surfaces: the replay API (POST /api/reports/replay) and the MCP
  * replay path (get_report_asset / list_report_assets through the
- * per-user ReportAssetAgent door), plus the workflow read-back the
- * mesh screen door replays a run from (readJobHistory).
+ * SupraDoc report-asset door, owner-scoped #7214), plus the workflow
+ * read-back the mesh screen door replays a run from (readJobHistory).
  *
  * What already existed: cross-owner report-read denial is
  * negative-tested (tests/scheduled_report_by_id.test.ts). What was
@@ -17,16 +17,19 @@
  *    #584 EP-003) is the enforcement point; buildReplayFromRecord
  *    itself carries userLogin only as a record field ("owner scoping
  *    is enforced by the row lookup, not here").
- *  - MCP replay path: per-user ReportAssetAgent instances
- *    (assets:<login>); another user's key must resolve on the
- *    CALLER's instance and miss there, never on the owner's.
+ *  - MCP replay path: the SupraDoc seam — the D1 read projection
+ *    (agentdb.reports.list, filtered by the acting login) for list,
+ *    and the one SupraDoc fetch behind a D1-row owner check for get.
+ *    Another user's key must fail the owner check, never serve the
+ *    owner's bytes; the DO is never touched.
  *  - Workflow read-back: readJobHistory(env, tenantId, chainId)
  *    filters by tenant at the D1 adapter (eq tenantId) — a chain
  *    recorded under tenant A must not read back under tenant B.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
+import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import {
   ensureScheduledReportsTable,
   storeReportAtGeneration,
@@ -40,7 +43,6 @@ import {
   getReportAssetViaDoor,
   listReportAssetsViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
-import type { ReportAssetMeta } from "../src/agents/report-asset-agent.deprecated";
 import { readJobHistory } from "../src/data/createShardJobPorts";
 import {
   createD1ShardJobDb,
@@ -201,97 +203,96 @@ describe("cross-owner replay refused on the replay API (#2860 Factor 15)", () =>
 });
 
 // ---------------------------------------------------------------------------
-// MCP replay path: per-user ReportAssetAgent instances
+// MCP replay path: the SupraDoc seam (D1 projection + R2, owner-scoped)
 // ---------------------------------------------------------------------------
+// #7214: the retired ReportAssetAgent's per-user instances are gone.
+// The door now reads the D1 read projection — rows whose body carries
+// the writer's formats array — filtered by the acting login, and get
+// requires the canonical row's userLogin to match the caller. The env
+// below carries no REPORT_ASSET_AGENT binding at all: the DO is never
+// touched, and the pin's assertions are unchanged.
 
 const BOB_KEY = "report:pdf:screener:bob-1";
 const ALICE_KEY = "report:pdf:screener:alice-1";
 const BOB_BYTES = new Uint8Array([37, 80, 68, 70, 45, 66]); // "%PDF-B"
 const ALICE_BYTES = new Uint8Array([37, 80, 68, 70, 45, 65]); // "%PDF-A"
 
-function makePerInstanceReportStub() {
-  const instances = new Map<string, { metas: ReportAssetMeta[]; bytes: Map<string, Uint8Array> }>();
-  const instance = (name: string) => {
-    let inst = instances.get(name);
-    if (!inst) {
-      inst = { metas: [], bytes: new Map() };
-      instances.set(name, inst);
-    }
-    return inst;
-  };
-  const seed = (name: string, key: string, fileName: string, bytes: Uint8Array) => {
-    const inst = instance(name);
-    inst.metas.push({ key, fileName, storedAt: "2026-10-30T10:00:00.000Z" });
-    inst.bytes.set(key, bytes);
-  };
-  seed("assets:bob", BOB_KEY, "bob-report.pdf", BOB_BYTES);
-  seed("assets:alice", ALICE_KEY, "alice-report.pdf", ALICE_BYTES);
+function reportAssetBody(generationId: string, key: string, fileName: string) {
   return {
-    seen: [] as string[],
-    namespace: {
-      idFromName: (name: string) => {
-        return name;
-      },
-      get: (id: unknown) => {
-        const name = String(id);
-        const inst = instance(name);
-        return {
-          async listAssets(limit = 50): Promise<ReportAssetMeta[]> {
-            return inst.metas.slice(0, limit).map((m) => ({ ...m }));
-          },
-          async getAsset(key: string) {
-            const bytes = inst.bytes.get(key);
-            if (!bytes) return null;
-            const meta = inst.metas.find((m) => m.key === key)!;
-            return { bytes, fileName: meta.fileName };
-          },
-        };
-      },
-    },
+    generationId,
+    type: "screener",
+    title: `${generationId} screen`,
+    summary: `${generationId} run`,
+    formats: [{ format: "pdf", status: "generated", key, fileName }],
   };
 }
 
-describe("cross-owner replay refused on the MCP replay path (#2860 Factor 15)", () => {
-  let env: any;
-  let seen: string[];
-
-  beforeEach(() => {
-    const stub = makePerInstanceReportStub();
-    seen = stub.seen;
-    env = {
-      REPORT_ASSET_AGENT: {
-        idFromName: (name: string) => {
-          seen.push(name);
-          return stub.namespace.idFromName(name);
-        },
-        get: stub.namespace.get,
-      },
-      SERVICE_USER_LOGIN: "svc-background",
-    };
+async function seedMcpReportAssets() {
+  const mock = new MockD1Database();
+  const env = {
+    AGENT_DB: mock as unknown as never,
+    SERVICE_USER_LOGIN: "svc-background",
+  };
+  await storeReportAtGeneration(
+    {
+      runId: "screener:alice-1",
+      generationId: "alice-1",
+      title: "Alice screen",
+      source: "screener",
+      summary: "alice run",
+      body: reportAssetBody("alice-1", ALICE_KEY, "alice-report.pdf"),
+      userLogin: "alice",
+      createdAt: "2026-10-30T09:30:00.000Z",
+    } as any,
+    env,
+  );
+  await storeReportAtGeneration(
+    {
+      runId: "screener:bob-1",
+      generationId: "bob-1",
+      title: "Bob screen",
+      source: "screener",
+      summary: "bob run",
+      body: reportAssetBody("bob-1", BOB_KEY, "bob-report.pdf"),
+      userLogin: "bob",
+      createdAt: "2026-10-30T09:31:00.000Z",
+    } as any,
+    env,
+  );
+  const bucket = makeFakeR2Bucket();
+  await bucket.put(ALICE_KEY, ALICE_BYTES, {
+    customMetadata: { fileName: "alice-report.pdf" },
   });
+  await bucket.put(BOB_KEY, BOB_BYTES, {
+    customMetadata: { fileName: "bob-report.pdf" },
+  });
+  return { env: { ...env, REPORTS_BUCKET: bucket as unknown as never } };
+}
 
-  it("refuses another owner's asset by key (asset_not_found — resolved on the caller's instance, never the owner's)", async () => {
+describe("cross-owner replay refused on the MCP replay path (#2860 Factor 15)", () => {
+  it("refuses another owner's asset by key (asset_not_found — the D1 row's owner must match the caller)", async () => {
+    const { env } = await seedMcpReportAssets();
     await expect(getReportAssetViaDoor(env, "alice", BOB_KEY)).rejects.toMatchObject({
       code: "asset_not_found",
     });
-    expect(seen).toEqual(["assets:alice"]);
   });
 
   it("returns the caller's own asset by key", async () => {
+    const { env } = await seedMcpReportAssets();
     const result = await getReportAssetViaDoor(env, "alice", ALICE_KEY);
     expect(result.fileName).toBe("alice-report.pdf");
     expect(result.byteLength).toBe(ALICE_BYTES.length);
-    expect(seen).toEqual(["assets:alice"]);
   });
 
   it("lists only the caller's own assets (no cross-owner keys leak through list)", async () => {
+    const { env } = await seedMcpReportAssets();
     const { assets } = await listReportAssetsViaDoor(env, "alice");
     expect(assets.map((a) => a.key)).toEqual([ALICE_KEY]);
   });
 
-  it("refuses without an acting identity (fail-closed before any stub resolves)", async () => {
+  it("refuses without an acting identity (fail-closed before any store read)", async () => {
+    const { env } = await seedMcpReportAssets();
     await expect(getReportAssetViaDoor(env, undefined, ALICE_KEY)).rejects.toThrow();
-    expect(seen).toEqual([]);
   });
 });
 
