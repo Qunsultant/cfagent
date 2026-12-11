@@ -160,7 +160,7 @@ describe("unified opportunities through the pipeline (#3186 step 3e)", () => {
         // candidate build cheap).
         maxPlannedLoss: 5_000,
         minRewardRisk: 0.1,
-        allowedStrategies: ["long_call"],
+        allowedStrategies: ["protective_put"],
         pushToSlack: false,
       },
     });

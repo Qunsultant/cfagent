@@ -75,6 +75,20 @@ function mockFetch(state: {
     const method = init?.method ?? "GET";
     const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
     calls.push({ url, method, body });
+    if (url === "/api/catalog/definitions/load" && method === "POST") {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          created: 1,
+          updated: 1,
+          skipped: 1,
+          activated: 73,
+          entries: state.entries,
+          catalogVersion: "catalog-test-1",
+        }),
+      } as unknown as Response;
+    }
     if (url === "/api/catalog/definitions" && method === "GET") {
       return {
         ok: true,
@@ -341,17 +355,15 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     await flush();
     clickButton(buttonsByText("Load file definitions")[0]);
     await flush();
-    const posts = calls.filter((c) => c.url === "/api/catalog/entries" && c.method === "POST");
-    expect(posts).toHaveLength(1);
-    expect((posts[0].body as { id: string }).id).toBe("mean_reversion");
-    const puts = calls.filter(
-      (c) => c.url === "/api/catalog/entries/baseBreakout" && c.method === "PUT",
+    const loads = calls.filter(
+      (c) => c.url === "/api/catalog/definitions/load" && c.method === "POST",
     );
-    expect(puts).toHaveLength(1);
-    expect((puts[0].body as { changeReason: string }).changeReason).toBe("load from file");
-    expect(container.textContent).toContain("1 created as drafts");
-    expect(container.textContent).toContain("1 new versions as drafts");
+    expect(loads).toHaveLength(1);
+    expect(loads[0].body).toEqual({ activateKinds: ["options"] });
+    expect(container.textContent).toContain("1 created");
+    expect(container.textContent).toContain("1 new versions");
     expect(container.textContent).toContain("1 already in sync");
+    expect(container.textContent).toContain("73 options entries active");
   });
 
   it("file-backed and UI-test entries are badged; indicators are listed with Activate", async () => {

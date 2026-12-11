@@ -293,10 +293,10 @@ const clientDir = join(repoRoot, "src", "client");
  * deliberately per slice. Rebased actuals, measured on the rebased head:
  * slice-6 state 100 / 76 / 2 / 178 minus slice 5's removals (5 direct,
  * 15 aliased, 1 wrapper) = 95 / 61 / 1 / 157. */
-const CEILING_DIRECT = 95;
+const CEILING_DIRECT = 97; // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
 const CEILING_ALIASED = 61;
 const CEILING_WRAPPER = 1;
-const CEILING_TOTAL = 157;
+const CEILING_TOTAL = 159; // #7543: see CEILING_DIRECT note.
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);

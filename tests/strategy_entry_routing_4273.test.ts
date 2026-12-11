@@ -164,7 +164,7 @@ describe("strategy entry-point routing (#4273)", () => {
           expectedIvDirection: "unchanged",
           maxPlannedLoss: 5_000,
           minRewardRisk: 0.1,
-          allowedStrategies: ["long_call"],
+          allowedStrategies: ["leaps_call"],
           minDte: 14,
           maxDte: 60,
           contractLimit: 500,

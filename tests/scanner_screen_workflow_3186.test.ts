@@ -39,7 +39,7 @@ function baseTemplate(overrides: Partial<ScanRequestTemplate> = {}): ScanRequest
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 5_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call"],
+    allowedStrategies: ["protective_put"],
     minDte: 14,
     maxDte: 60,
     contractLimit: 500,

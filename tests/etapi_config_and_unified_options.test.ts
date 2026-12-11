@@ -360,7 +360,7 @@ describe("ETAPI Externalized Configuration & Unified Options Service", () => {
     expect(result.stocks[2].symbol).toBe("FLAT");
   });
 
-  it("handles unified action: catalog serving 74 registered strategies across omnichannel formats", async () => {
+  it("handles unified action: catalog serving 73 canonical strategies (#7543) across omnichannel formats", async () => {
     const service = new UnifiedOptionsService({} as Env, "test-user");
     const catalogResult = await service.execute({
       action: "catalog",
@@ -368,20 +368,20 @@ describe("ETAPI Externalized Configuration & Unified Options Service", () => {
 
     expect(catalogResult.success).toBe(true);
     expect(catalogResult.action).toBe("catalog");
-    expect(catalogResult.data.count).toBe(74);
-    expect(catalogResult.data.strategies.length).toBe(74);
+    expect(catalogResult.data.count).toBe(73);
+    expect(catalogResult.data.strategies.length).toBe(73);
     expect(catalogResult.data.aliases.length).toBeGreaterThanOrEqual(114);
 
     const uiOutput = catalogResult.toUi();
-    expect(uiOutput.count).toBe(74);
-    expect(uiOutput.strategies.length).toBe(74);
+    expect(uiOutput.count).toBe(73);
+    expect(uiOutput.strategies.length).toBe(73);
 
     const slackOutput = catalogResult.toSlack();
     expect(JSON.stringify(slackOutput.blocks)).toContain("Registered Strategies");
-    expect(JSON.stringify(slackOutput.blocks)).toContain("74");
+    expect(JSON.stringify(slackOutput.blocks)).toContain("73");
 
     const emailOutput = catalogResult.toEmailHtml();
-    expect(emailOutput).toContain("74 Strategies");
+    expect(emailOutput).toContain("73 Strategies");
   });
 
   it("handles unified action: opportunities in strategy_fit mode with per-name overrides (issue #23)", async () => {

@@ -44,7 +44,7 @@ const VALID_REQUEST: StrategyRequest = {
   minRewardRisk: 1,
   minDte: 1,
   maxDte: 365,
-  allowedStrategies: ["long_call", "long_put"],
+  allowedStrategies: ["leaps_call", "long_put"],
   candidateLimit: 5,
 };
 

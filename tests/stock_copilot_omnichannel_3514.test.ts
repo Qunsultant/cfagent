@@ -171,9 +171,9 @@ describe("Stock Copilot Configuration & Presets (Issue #3514)", () => {
   it("resolves strategies correctly, including 'all'", () => {
     expect(resolveCopilotStrategies()).toEqual(DEFAULT_COPILOT_STRATEGIES);
     expect(parseStrategiesInput("all")).toEqual([
+      "mean_reversion",
       "sma_crossover",
       "rsi_reversal",
-      "mean_reversion",
       "breakout",
     ]);
     expect(parseStrategiesInput("sma_crossover, breakout, unknown_strategy")).toEqual([
@@ -232,9 +232,9 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
     expect(controlRes.success).toBe(true);
     expect(controlRes.universe).toEqual(PRESET_UNIVERSES.NASDAQ100);
     expect(controlRes.strategies).toEqual([
+      "mean_reversion",
       "sma_crossover",
       "rsi_reversal",
-      "mean_reversion",
       "breakout",
     ]);
     expect(writeSetting).toHaveBeenCalledWith(
@@ -246,9 +246,9 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
     const statusRes = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader@example.com");
     expect(statusRes.universe).toEqual(PRESET_UNIVERSES.NASDAQ100);
     expect(statusRes.strategies).toEqual([
+      "mean_reversion",
       "sma_crossover",
       "rsi_reversal",
-      "mean_reversion",
       "breakout",
     ]);
   });

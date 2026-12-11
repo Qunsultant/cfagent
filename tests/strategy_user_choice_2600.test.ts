@@ -21,7 +21,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 import {
   deriveFetchBands,
   filterDefinitionsByMode,
@@ -54,12 +54,12 @@ const PANEL_BODY = {
   maxDte: 90,
 };
 
-describe("strategy catalogue pin: 74 ids", () => {
-  it("holds 74 distinct ids and resolves 'all' to exactly those 74", () => {
+describe("strategy catalogue pin: 73 ids", () => {
+  it("holds 73 distinct ids and resolves 'all' to exactly those 73", () => {
     const ids = defaultRegistry.ids();
-    expect(ids).toHaveLength(74);
-    expect(new Set(ids).size).toBe(74);
-    expect(resolveAllowedStrategyIds(["all"]).ids).toHaveLength(74);
+    expect(ids).toHaveLength(73);
+    expect(new Set(ids).size).toBe(73);
+    expect(resolveAllowedStrategyIds(["all"]).ids).toHaveLength(73);
     expect(resolveAllowedStrategyIds(["PMCC"]).ids).toEqual(["poor_mans_covered_call"]);
     expect(resolveAllowedStrategyIds(["nope"]).unknown).toEqual(["nope"]);
   });
@@ -309,7 +309,7 @@ describe("run record carries all four controls, read identically by Run Details"
       farDated: true,
       fetchBands: [{ minDte: 0, maxDte: 90 }, { minDte: 180, maxDte: 365 }],
     });
-    expect((body.input.allowedStrategiesResolved as string[])).toHaveLength(74);
+    expect((body.input.allowedStrategiesResolved as string[])).toHaveLength(73);
     const detail = buildRunDetail({
       kind: "options_scanner",
       id: "rep-nvda",
