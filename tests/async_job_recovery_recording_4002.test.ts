@@ -34,11 +34,11 @@
  *
  * Harness mirrors tests/async_job_recovery_rearm_4002.test.ts.
  */
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import {
-  ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
@@ -63,8 +63,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -81,11 +83,10 @@ function makeHarness(env: Record<string, unknown> = {}): Harness {
   const sql = makeSql(db);
   const audits: Harness["audits"] = [];
   const ctx = {
-    env,
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -100,7 +101,7 @@ function makeHarness(env: Record<string, unknown> = {}): Harness {
   return { db, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -110,8 +111,8 @@ function seedRow(
     capability?: string;
     payloadJson?: string;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -180,7 +181,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
     // 7m ago (its last heartbeat) — runStartedAt precedes
     // lastActivityAt, so the run is this row's orphan.
     const lastActivityAt = isoAgo(7 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-run",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt,
@@ -215,7 +216,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
       ),
     );
     const lastActivityAt = isoAgo(30 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-run",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt,
@@ -237,7 +238,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
   it("a down door still records the feed job id; the pipeline run id is honestly null", async () => {
     const h = makeHarness(doorEnv(null, true));
     const lastActivityAt = isoAgo(30 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-run",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt,
@@ -257,7 +258,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
   it("no door binding at all still records the feed job id (the Public row's shape)", async () => {
     const h = makeHarness({});
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-run",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt: isoAgo(30 * MIN),
@@ -286,7 +287,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
         },
       }),
     );
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-sentiment-run",
       startedAt: isoAgo(23 * 60 * 1000),
       // Run started 23m ago; executor alive 7m ago — the run is
@@ -308,7 +309,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
   it("a non-feed row records nothing extra", async () => {
     const h = makeHarness(doorEnv(orphanView()));
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-generic",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt: isoAgo(30 * MIN),
@@ -328,7 +329,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
   it("an unresolvable provider still reaps, with no invented job id", async () => {
     const h = makeHarness(doorEnv(orphanView()));
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-unknown-provider",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt: isoAgo(30 * MIN),
@@ -359,7 +360,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
         },
       }),
     );
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-jobs-run",
       startedAt: isoAgo(23 * 60 * 1000),
       // Run started 23m ago; executor alive 7m ago — the run is
@@ -388,7 +389,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
   it("a feed-jobs retry row records the same way (it re-dispatches the job)", async () => {
     const h = makeHarness(doorEnv(orphanView()));
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-jobs-retry",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt: isoAgo(7 * MIN),
@@ -413,7 +414,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
   it("a feed-jobs pause row records nothing (a fast control call, not a pipeline execution)", async () => {
     const h = makeHarness(doorEnv(orphanView()));
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-jobs-pause",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt: isoAgo(30 * MIN),
@@ -438,7 +439,7 @@ describe("onStart recovery records the feed job id + pipeline run id (#4002)", (
 
   it("a feed-jobs run for an unregistered job id records nothing (the id is validated, never taken on trust)", async () => {
     const h = makeHarness(doorEnv(orphanView()));
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-jobs-bogus",
       startedAt: isoAgo(23 * 60 * 1000),
       lastActivityAt: isoAgo(30 * MIN),
