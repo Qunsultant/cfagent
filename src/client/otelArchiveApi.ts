@@ -6,13 +6,13 @@
  * otherwise, audited).
  *
  * Nothing here decides authorization: the panel renders whatever
- * the server reports. All calls go through apiFetch (the #71
- * rule). The serve endpoint is never fetched as JSON — the panel
- * links straight to it (view in a new tab, download via the
- * download attribute), so the browser handles the raw JSONL.
+ * the server reports. The list call goes through the typed client
+ * (#7390 slice 5). The serve endpoint is never fetched as JSON —
+ * the panel links straight to it (view in a new tab, download via
+ * the download attribute), so the browser handles the raw JSONL.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export type OtelArchiveListSignal = "logs" | "metrics" | "traces" | "unknown";
 
@@ -83,19 +83,17 @@ function parseOtelArchiveList(value: unknown): OtelArchiveListResponse {
 }
 
 export async function fetchOtelArchiveList(cursor?: string): Promise<OtelArchiveListResponse> {
-  const params = new URLSearchParams();
-  if (cursor) params.set("cursor", cursor);
-  const query = params.toString();
-  const res = await apiFetch(`/api/otel/v1/archive${query ? `?${query}` : ""}`);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const { data, error, response } = await platformApiClient.GET("/api/otel/v1/archive", {
+    params: { query: { cursor } },
+  });
+  if (!response.ok) {
     const message =
-      typeof body?.error === "string" && body.error !== ""
-        ? body.error
+      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string" && (error as { error: string }).error !== ""
+        ? (error as { error: string }).error
         : "Failed to load the OTel archive.";
     throw new Error(message);
   }
-  return parseOtelArchiveList(await res.json().catch(() => null));
+  return parseOtelArchiveList(data);
 }
 
 /** The serve URL for one archived object (view in a new tab, or download). */

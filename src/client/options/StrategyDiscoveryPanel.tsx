@@ -473,19 +473,24 @@ export function StrategyDiscoveryPanel({
   });
 
   useEffect(() => {
-    fetch("/api/trading/options/config", {
-      headers: {
-        "x-environment": activeEnv,
-        ...(userLogin ? { "x-user-login": userLogin } : {}),
-      },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: any) => {
-        if (data?.config?.strategyEngine) {
+    platformApiClient
+      .GET("/api/trading/options/config", {
+        headers: {
+          "x-environment": activeEnv,
+          ...(userLogin ? { "x-user-login": userLogin } : {}),
+        },
+      })
+      .then(({ data, response }) => {
+        if (response.ok && data?.config?.strategyEngine) {
+          const engine = data.config.strategyEngine as {
+            riskFreeRate?: number;
+            feePerContract?: number;
+            maxCombinations?: number;
+          };
           setEngineConfig({
-            riskFreeRate: data.config.strategyEngine.riskFreeRate ?? 0.04,
-            feePerContract: data.config.strategyEngine.feePerContract ?? 0.65,
-            maxCombinations: data.config.strategyEngine.maxCombinations ?? 5000,
+            riskFreeRate: engine.riskFreeRate ?? 0.04,
+            feePerContract: engine.feePerContract ?? 0.65,
+            maxCombinations: engine.maxCombinations ?? 5000,
           });
         }
       })

@@ -268,6 +268,15 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       "/api/adaptation/promotions/promote",
       "/api/adaptation/promotions/rollback",
       "/api/adaptation/weights",
+      // Broker disconnect by dummy id (#7390 slice 5 — NOT a real gap,
+      // no #6957 issue needed): the typed client calls
+      // `/api/broker/disconnect/{broker}` and the collector normalizes
+      // the {broker} segment to test-id; the handler serves alpaca
+      // only, so the dummy-id probe is unmounted. The only real
+      // instantiation, /api/broker/disconnect/alpaca, IS mounted
+      // (it was collected and claimed before the migration, and the
+      // sign-in card always passes broker "alpaca").
+      "/api/broker/disconnect/test-id",
       // Chat activity feed.
       "/api/chat-activity",
       // Data-providers family (provider job/pipeline surfaces).
