@@ -59,6 +59,7 @@ import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { MockSqlStorage } from "./mock-sql";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
+import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import {
   createD1AuditEventDb,
@@ -157,6 +158,7 @@ function makeEnv(): Env {
   // helpers below, which build their own env, can hand it back to
   // the test for the D1 read.
   const d1Mock = new MockD1Database();
+  lastD1Mock = d1Mock;
   lastAuditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
   return {
     ETRADE_ENVIRONMENT: "sandbox",
@@ -171,6 +173,7 @@ function makeEnv(): Env {
 // D1 write, so poll briefly until the row lands instead of
 // asserting a race. Payload reads back as the stored JSON TEXT.
 let lastAuditStore: D1AuditEventStore | null = null;
+let lastD1Mock: MockD1Database | null = null;
 async function waitForAuditEvents(type: string, expected = 1) {
   const store = lastAuditStore!;
   let rows: any[] = [];
@@ -849,7 +852,8 @@ describe("POST /schedules/trigger-discovery with a no-view payload (#534)", () =
     expect(body.data.status).toBe("completed");
     expect(body.data.abstained).toEqual([]);
 
-    const store = new SqlDiscoveryRunStore(sql);
+    // #7217: discovery runs persist in D1, not the DO sql handle.
+    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(lastD1Mock as never));
     const runs = await store.list({ userLogin: USER });
     expect(runs).toHaveLength(1);
     expect(runs[0].trigger).toBe("manual-trigger");
