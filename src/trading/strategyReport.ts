@@ -22,7 +22,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
 import type { RankedStrategy } from "./options/recommendationAgent";
 import type { StrategyLeg } from "./options/strategyEngine";
-import { defaultRegistry } from "./options/strategies/catalog";
+import { defaultRegistry } from "./options/strategies";
 import {
   describeReportScope,
   resolveOptionsReportScope,

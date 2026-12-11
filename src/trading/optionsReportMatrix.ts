@@ -16,7 +16,7 @@
  * evaluated set is the union of cell types — no id/type mapping is needed.
  */
 
-import { defaultRegistry } from "./options/strategies/catalog";
+import { defaultRegistry } from "./options/strategies";
 import type { ScanMatrixRow, ScanTypeRollup } from "./options/opportunityScanner";
 
 export interface PassingStrategy {

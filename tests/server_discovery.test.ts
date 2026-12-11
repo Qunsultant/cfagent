@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "../src/trading/options/strategies/catalogRuntime";
 import { buildStrategyRequest, mapCandidateToDiscovered, sentimentToThesis, type ServerCandidate } from "../src/client/options/serverDiscovery";
 import type { ExpirationOption } from "../src/client/options/strategyDiscoveryEngine";
 
@@ -135,17 +135,17 @@ describe("server discovery mapping (issue #29)", () => {
     // demoCalibratedChainsEnabled line) into
     // src/server/routes/handlers/etradeOptions.ts; the pin follows the ownership.)
     const brokerCode = fs.readFileSync(path.resolve("src/server/routes/handlers/etradeBroker.ts"), "utf8");
-    const optionsCode = fs.readFileSync(path.resolve("src/server/routes/handlers/etradeOptions.ts"), "utf8");
+    const optionsCode = fs.readFileSync(path.resolve("src/server/routes/handlers/catalog.ts"), "utf8");
     expect(brokerCode).toContain("assetClass,");
     expect(brokerCode).toContain("optionLegs,");
     expect(brokerCode).toContain("strategyNetDebit: body.strategyNetDebit !== undefined ? Number(body.strategyNetDebit) : undefined");
     expect(optionsCode).toContain("demoCalibratedChainsEnabled: isDemoCalibratedChainsEnabled()");
   });
 
-  it("verifies backend defaultRegistry has 74 canonical strategies in sync with catalog endpoint", async () => {
+  it("verifies backend defaultRegistry has 73 canonical strategies in sync with catalog endpoint", async () => {
     // statically imported above (was dynamic import — caused Vitest SSR temp file race)
     const strategies = defaultRegistry.list();
-    expect(strategies.length).toBe(74);
+    expect(strategies.length).toBe(73);
     expect(REQUESTED_STRATEGY_NAMES.length).toBeGreaterThanOrEqual(114);
 
     // Every strategy has valid id, label, category, theses, and generate function

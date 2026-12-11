@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScreenedOptionContractItem } from "../src/types";
 import { recommendOptionStrategies, type OptionThesis, type StrategyRequest } from "../src/trading/options/strategyEngine";
-import { REQUESTED_STRATEGY_NAMES, defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { REQUESTED_STRATEGY_NAMES, defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 import { StrategyRegistry } from "../src/trading/options/strategies/registry";
 import { createTemplateStrategy } from "../src/trading/options/strategies/template";
 
