@@ -1,7 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Rendered-page conformance gate (issue #3837).
+ * Rendered-page tracking (issue #3837).
+ *
+ * Tracked, never blocking (Ceos, 2026-12-11): geometry and screenshots
+ * are recorded every PR and diffed against the previous view; an
+ * intentional UI change is reported, not merge-blocking. The CI job
+ * runs outside the merge-blocking aggregator.
  *
  * Runs the app's real dev server and measures real rendered geometry in
  * Chromium — the check jsdom cannot do (jsdom has no layout engine, so
@@ -21,13 +26,15 @@ export default defineConfig({
     // Cold vite compile per route can take a while on the first hit.
     timeout: 30_000,
   },
-  fullyParallel: true,
+  // One worker: the tracking summary is one file per run
+  // (test-results/tracking-summary.json), written in afterAll.
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries: 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://127.0.0.1:5173",
-    trace: "on-first-retry",
+    trace: "off",
     screenshot: "only-on-failure",
   },
   webServer: {

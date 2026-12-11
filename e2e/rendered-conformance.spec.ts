@@ -1,34 +1,76 @@
 /**
- * Rendered-page conformance gate (issue #3837, automation half).
+ * Rendered-page tracking (issue #3837).
+ *
+ * Tracked, never blocking (Ceos, 2026-12-11): every run records each
+ * route's rendered geometry and a full-page screenshot, diffs them
+ * against the previous view (the committed baselines), and reports
+ * what changed — an intentional UI improvement is recorded, not
+ * merge-blocking, and a regression is visible in the report instead
+ * of stopping the PR. The CI job runs outside the merge-blocking
+ * aggregator (advisory, like coverage-gate #7096); this spec records
+ * verdicts and does not fail on a diff. It fails only when capture
+ * itself is impossible (the dev server never comes up).
  *
  * The jsdom composed gate (tests/template_composed_gate_4825.test.tsx)
- * asserts structure and DECLARED styles. This gate asserts the RENDERED
- * page in real Chromium: the one-inset doctrine measured in pixels, no
- * horizontal overflow, exactly one visible h1, and a screenshot
- * baseline per template route. S1 (#7520) shipped a 0px card-text gap
- * past a green jsdom suite — jsdom has no layout engine, so only a
- * real browser can see it.
+ * asserts structure and DECLARED styles; this records the RENDERED
+ * page in real Chromium — jsdom has no layout engine, so only a real
+ * browser can see a 0px card-text gap (S1, #7520).
  *
- * No pixel value is hardcoded here: the inset comes from the live
- * page's own token (--content-inset), so a token change moves the
- * expectation instead of failing the gate. A card keeps its own pad-*
- * padding by design (#7520) — the gate pins the text one pad inside
- * its card's border using that card's own computed padding, not a
- * fixed pad value.
+ * No pixel value is hardcoded: the inset comes from the live page's
+ * own token (--content-inset); a card keeps its own pad-* padding by
+ * design (#7520), so card text is recorded one pad inside its card's
+ * border using that card's own computed padding.
+ *
  * Routes come from the template register; URLs from the one canonical
- * table (tests/template_canonical_urls.ts).
+ * table (tests/template_canonical_urls.ts). Whole-platform,
+ * registry-driven, config-declared tracking is the next slice under
+ * #3837.
  *
  * Run: `npm run test:e2e`. Baselines live in
- * e2e/rendered-conformance.spec.ts-snapshots/; review a diff with the
- * expected/actual/diff images Playwright attaches on failure.
+ * e2e/rendered-conformance.spec.ts-snapshots/; refresh them
+ * deliberately in the PR that changes the UI:
+ * `npx playwright test --update-snapshots` (prerequisite:
+ * `npx playwright install chromium`). Each run writes
+ * test-results/tracking-summary.json (geometry + verdicts per route),
+ * uploaded with the screenshots as the CI artifact.
  */
-import { test, expect } from "@playwright/test";
+import { test } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { templateCanonicalUrls } from "../tests/template_canonical_urls";
 
 const FIRST_RUN_KEY = "cfagent:first-run-complete:local_analyst";
 
 /** Recorded exceptions: route id → owning issue + why (per #3837). */
 const SINGLE_H1_EXCEPTIONS: Record<string, string> = {};
+
+interface RouteRecord {
+  id: string;
+  state: "rendered" | "disabled" | "capture-failed";
+  checks: Record<string, boolean>;
+  geometry: RouteGeometry | null;
+  screenshot: "match" | "diff" | "not-captured";
+  detail: string;
+}
+
+const records: RouteRecord[] = [];
+
+test.afterAll(() => {
+  mkdirSync("test-results", { recursive: true });
+  writeFileSync(
+    "test-results/tracking-summary.json",
+    JSON.stringify({ recordedAt: new Date().toISOString(), routes: records }, null, 2),
+  );
+  for (const r of records) {
+    const failed = Object.entries(r.checks)
+      .filter(([, ok]) => !ok)
+      .map(([name]) => name);
+    console.log(
+      `[tracking] ${r.id}: ${r.state}, screenshot ${r.screenshot}` +
+        (failed.length ? `, checks differing: ${failed.join(", ")}` : ", checks conforming") +
+        (r.detail ? ` — ${r.detail}` : ""),
+    );
+  }
+});
 
 interface RouteGeometry {
   insetPx: number;
@@ -53,7 +95,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const { id, search } of templateCanonicalUrls()) {
-  test(`rendered conformance: ${id}`, async ({ page }) => {
+  test(`rendered tracking: ${id}`, async ({ page }) => {
     await page.goto(search);
     // A capability can be DISABLED by feature flag in this environment
     // (vite dev has no backend flags): the page renders a disabled
@@ -77,13 +119,17 @@ for (const { id, search } of templateCanonicalUrls()) {
       .catch(() => null);
     const isDisabled = await page.evaluate(() => document.body.innerText.includes("is Disabled"));
     if (isDisabled) {
-      const overflow = await page.evaluate(
+      const noOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       );
-      expect(overflow).toBe(true);
-      await expect(page).toHaveScreenshot(`${id}.png`, {
-        fullPage: true,
-        maxDiffPixelRatio: 0.01,
+      const shot = await captureScreenshot(page, id);
+      records.push({
+        id,
+        state: "disabled",
+        checks: { noOverflow },
+        geometry: null,
+        screenshot: shot.state,
+        detail: shot.detail,
       });
       return;
     }
@@ -91,7 +137,21 @@ for (const { id, search } of templateCanonicalUrls()) {
     // `h1:visible` is the ACTIVE page's h1. Plain `.first()` picks
     // the first h1 in DOM order, which can be a retained hidden one.
     const h1 = page.locator("h1:visible").first();
-    await expect(h1).toBeVisible();
+    const h1Visible = await h1
+      .waitFor({ state: "visible", timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!h1Visible) {
+      records.push({
+        id,
+        state: "capture-failed",
+        checks: {},
+        geometry: null,
+        screenshot: "not-captured",
+        detail: "no visible h1 and no disabled notice",
+      });
+      return;
+    }
     await page
       .locator(".ui-page-shell-sections .ui-card")
       .first()
@@ -167,33 +227,65 @@ for (const { id, search } of templateCanonicalUrls()) {
     });
 
     const tol = 1;
-    // The doctrine, measured: the inset aligns containers (H1 and card
+    // The doctrine, recorded: the inset aligns containers (H1 and card
     // border sit at it, relative to the content area's left edge); card
-    // text sits one card pad inside the border.
-    expect(g.contentLeft).not.toBeNull();
-    expect(g.h1Left).not.toBeNull();
-    const contentLeft = g.contentLeft as number;
-    const h1Left = g.h1Left as number;
-    expect(Math.abs(h1Left - contentLeft - g.insetPx)).toBeLessThanOrEqual(tol);
-    if (SINGLE_H1_EXCEPTIONS[id]) {
-      expect(g.visibleH1Count).toBeGreaterThan(1);
-    } else {
-      expect(g.visibleH1Count).toBe(1);
-    }
+    // text sits one card pad inside the border. A differing check is
+    // reported in the summary, never a test failure.
+    const checks: Record<string, boolean> = {};
+    checks.h1AtInset =
+      g.contentLeft !== null &&
+      g.h1Left !== null &&
+      Math.abs(g.h1Left - g.contentLeft - g.insetPx) <= tol;
+    checks.singleH1 = SINGLE_H1_EXCEPTIONS[id]
+      ? g.visibleH1Count > 1
+      : g.visibleH1Count === 1;
     if (g.hasCard) {
-      expect(g.cardBorderLeft).not.toBeNull();
-      expect(Math.abs((g.cardBorderLeft as number) - contentLeft - g.insetPx)).toBeLessThanOrEqual(tol);
-      expect(g.cardPadLeft).not.toBeNull();
-      expect(g.cardTextLeft).not.toBeNull();
-      expect(
-        Math.abs((g.cardTextLeft as number) - ((g.cardBorderLeft as number) + (g.cardPadLeft as number))),
-      ).toBeLessThanOrEqual(tol);
+      checks.cardBorderAtInset =
+        g.contentLeft !== null &&
+        g.cardBorderLeft !== null &&
+        Math.abs(g.cardBorderLeft - g.contentLeft - g.insetPx) <= tol;
+      checks.cardTextOnePadInside =
+        g.cardBorderLeft !== null &&
+        g.cardPadLeft !== null &&
+        g.cardTextLeft !== null &&
+        Math.abs(g.cardTextLeft - (g.cardBorderLeft + g.cardPadLeft)) <= tol;
     }
-    expect(g.docScrollWidth).toBeLessThanOrEqual(g.viewportWidth + tol);
+    checks.noOverflow = g.docScrollWidth <= g.viewportWidth + tol;
 
+    const shot = await captureScreenshot(page, id);
+    records.push({
+      id,
+      state: "rendered",
+      checks,
+      geometry: g,
+      screenshot: shot.state,
+      detail: shot.detail,
+    });
+  });
+}
+
+/**
+ * Screenshot vs the committed baseline. A diff is the tracking signal
+ * (the UI looks different from the previous view), so it is recorded
+ * with Playwright's diff detail instead of failing the test.
+ */
+async function captureScreenshot(
+  page: import("@playwright/test").Page,
+  id: string,
+): Promise<{ state: "match" | "diff" | "not-captured"; detail: string }> {
+  const { expect } = await import("@playwright/test");
+  try {
     await expect(page).toHaveScreenshot(`${id}.png`, {
       fullPage: true,
       maxDiffPixelRatio: 0.01,
     });
-  });
+    return { state: "match", detail: "" };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const ratio = message.match(/ratio ([0-9.]+)/)?.[1];
+    return {
+      state: "diff",
+      detail: ratio ? `screenshot diff ratio ${ratio}` : message.split("\n")[0].slice(0, 160),
+    };
+  }
 }
