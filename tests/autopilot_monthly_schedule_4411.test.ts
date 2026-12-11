@@ -288,20 +288,20 @@ describe("monthly Autopilot evaluation schedule (#4411)", () => {
     expect(goals[0].lastRun).toBeUndefined();
   });
 
-  it("with a service identity but no OrchestratorAgent binding the goal is skipped visibly", async () => {
+  it("with a service identity but no broker selection the goal is skipped visibly", async () => {
     vi.setSystemTime(new Date("2026-11-01T09:00:00Z"));
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [monthlyGoal()]);
     const ctx = makeCtx();
     const env = makeEnv({ SERVICE_USER_LOGIN: "service-user", AGENT_DB: mockD1 });
-    // This test pins the unbound-ORCHESTRATOR_AGENT skip: the
-    // shared makeEnv binds the ledger stub (recordJobRun needs it
-    // to land), so remove it here — the goal must skip visibly
-    // when the binding is absent.
-    delete (env as Record<string, unknown>).ORCHESTRATOR_AGENT;
+    // #7215: autopilot evaluation runs in-process
+    // (runAutopilotMonthlyEvaluationDirect), so the ORCHESTRATOR_AGENT
+    // binding is no longer consulted. The direct path fails closed
+    // on broker selection first — with no broker selection configured
+    // for the tenant, the goal is skipped visibly.
     const agent = new ScheduledAgent(ctx as never, env as never);
     const tick = await agent.onCron(env as never, { halted: false } as never);
-    expect(tick.errors.join(" ")).toMatch(/ORCHESTRATOR_AGENT/);
+    expect(tick.errors.join(" ")).toMatch(/No broker selection is configured for this tenant/);
     expect(tick.jobsSkipped).toBe(1);
     const goals = await agent.listGoals();
     expect(goals[0].lastRun).toBeUndefined();

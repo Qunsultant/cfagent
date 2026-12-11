@@ -602,12 +602,9 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
       actor: "octocat-schedule",
     });
     for (const e of d1) expect(e.agent).toBe("orchestrator");
-    expect(audit.posted).toHaveLength(1);
-    expect(audit.posted[0].body.type).toBe("schedule.goal.triggered");
-    expect(audit.posted[0].url).toBe("https://agent.internal/audit/event");
-    expect(audit.posted[0].body.agent).toBe("orchestrator");
-    expect(audit.posted[0].body.payload.actor).toBe("octocat-schedule");
-    expect(audit.posted[0].body.payload.goalId).toBe("test-goal");
+    expect(d1[2].payload.actor).toBe("octocat-schedule");
+    expect(d1[2].payload.goalId).toBe("g-new");
+    expect(audit.posted).toHaveLength(0);
   });
 
   it("misses are state answers, not events: no audit for an unknown goal", async () => {
@@ -682,9 +679,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
       expect(e.payload.actor).toBe("a2a-credential:scheduled");
     }
     expect(d1[0].payload.goalId).toBe("g-a2a");
-    expect(audit.posted).toHaveLength(1);
-    expect(audit.posted[0].body.type).toBe("schedule.goal.triggered");
-    expect(audit.posted[0].body.payload.actor).toBe("a2a-credential:scheduled");
+    expect(audit.posted).toHaveLength(0);
   });
 
   it("A2A misses emit nothing", async () => {
@@ -855,17 +850,10 @@ describe("S3-P08 the coverage map is seeded and its homeless rows are filed (#31
 describe("S3-P07 one of everything — no second audit system, no second read path (#3121)", () => {
   it("the DO sink posts through the one mas_events funnel, not a second audit system", () => {
     const agent = source("src/agents/scheduled-agent.ts");
-    // One poster call site, inside the one sink.
-    expect(agent.match(/postGoalScheduleAuditEvent\(/g)?.length).toBe(1);
-    expect(agent).toContain("SHARED_ORCHESTRATOR_INSTANCE");
-    // The URL lives in the shared poster (S1-P08 pins it there);
-    // the sink passes its fetch through, it does not re-derive the
-    // funnel address.
-    expect(source("src/services/consolidatedScheduling.ts")).toContain(
-      "https://agent.internal/audit/event",
+    expect(agent.match(/postScheduleAuditEventDirect\(/g)?.length).toBe(1);
+    expect(source("src/supra/supratik/core/audit.ts")).toContain(
+      "auditEventPort",
     );
-    // Not the chain-audit D1 sink (a different table, a different
-    // funnel): goal lifecycle events go to mas_events only.
     const sink = agent.slice(
       agent.indexOf("private async auditGoalLifecycle"),
       agent.indexOf("Add a new scheduled goal"),

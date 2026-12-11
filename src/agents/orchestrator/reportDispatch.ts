@@ -46,8 +46,16 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /**
+ * Issue #7215 — the report-dispatch HITL settings key is one
+ * exported constant now: the module functions take it by value so
+ * the stored key is unchanged, and any host that reads the flag
+ * (OrchestratorAgent, ScheduledAgent's direct research publish)
+ * names the same key instead of carrying its own copy.
+ */
+export const REPORT_DISPATCH_HITL_KEY = "report_dispatch_hitl";
+
+/**
  * Ports the report-dispatch functions receive from the class. The
- * HITL key remains a class static (REPORT_DISPATCH_HITL_KEY) and the
  * confirmation TTL lives in orchestrator/reportConfirmationTtl.ts
  * (REPORT_CONFIRMATION_TTL_MS), passed by value so stored keys and
  * expiry math are unchanged.

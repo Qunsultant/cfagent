@@ -16,8 +16,11 @@
  *     verbatim).
  *  4. Item 2 — the callback methods live on this host now: trigger-screen
  *     / trigger-renew / :id/trigger run the real methods, which record
- *     one D1 run row and RPC the domain execution to the shared
- *     orchestrator instance (no delegation fetch, no double record).
+ *     one D1 run row and run the domain execution DIRECTLY, in process,
+ *     through the SupraTik seam (`@supra/tik`, mocked here) — no
+ *     delegation fetch, no double record, no execute RPC. The RPC mock
+ *     stands only for the executions that still ride it (none of the
+ *     trigger routes).
  *  5. A non-schedules path falls through to 404.
  *
  * Harness: the chain_firing_scheduled_agent / schedule-3121-3311-webhook
@@ -64,6 +67,20 @@ vi.mock("../src/security/etradeOAuth", () => ({
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
 }));
+
+// Issue #7215 — the SupraTik seam is mocked: the trigger tests pin
+// that the routes run the callbacks on this host and dispatch
+// directly, not the domain work itself.
+const mockAutonomousMarketScreen = vi.hoisted(() => vi.fn());
+const mockAutoRenewETradeTokens = vi.hoisted(() => vi.fn());
+vi.mock("@supra/tik", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supratik/index")>();
+  return {
+    ...actual,
+    autonomousMarketScreen: mockAutonomousMarketScreen,
+    autoRenewETradeTokens: mockAutoRenewETradeTokens,
+  };
+});
 
 // Issue #3121 (SupraTik phase 1, item 2) — the binding guard is a
 // module the moved methods call; the trigger tests pin the dispatch,
@@ -153,6 +170,11 @@ function makeAgentHarness() {
     ok: true,
     tuple: { broker: "etrade", mode: "paper", accountType: "cash", accountId: "acct-1" },
   });
+  mockAutonomousMarketScreen.mockResolvedValue({
+    outcome: "success",
+    descriptor: "mocked market screen",
+  });
+  mockAutoRenewETradeTokens.mockResolvedValue(undefined);
   const agent = new ScheduledAgent(ctx as any, env);
   // The mocked Agent base carries no SDK schedule methods; the
   // routes context binds them, so stub them on the instance.
@@ -262,7 +284,7 @@ describe("SupraTik phase 1 item 1 — /api/schedules on ScheduledAgent (#3121)",
     expect(forwarded[0].headers.get("x-user-login")).toBe("octocat");
   });
 
-  it("POST /schedules/:id/trigger runs the callback on this host (item 2) — one record, one execute RPC, no delegation", async () => {
+  it("POST /schedules/:id/trigger runs the callback on this host (item 2) — one record, one direct execution, no delegation", async () => {
     const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness();
     await plantActiveScreen(d1, "sched-item2-trigger");
     // triggerUnifiedSchedule needs the SDK alarm as well as the D1
@@ -280,13 +302,16 @@ describe("SupraTik phase 1 item 1 — /api/schedules on ScheduledAgent (#3121)",
     const body = (await res.json()) as { success: boolean; callback: string };
     expect(body.success).toBe(true);
     expect(body.callback).toBe("autonomousMarketScreen");
-    // No /schedules/* delegation: the trigger runs here. (One fetch
-    // still goes out — the audit post to the orchestrator's audit
-    // funnel, the item-1 adapter — which is not a delegation.)
+    // No /schedules/* delegation: the trigger runs here. (No fetch
+    // goes out at all now — the audit post writes D1 directly, the
+    // #7215 audit move — which is not a delegation.)
     expect(forwarded.filter((r) => new URL(r.url).pathname.startsWith("/schedules/"))).toHaveLength(0);
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
-    expect(executeScheduleCallback).toHaveBeenCalledWith(
-      "autonomousMarketScreen",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockAutonomousMarketScreen).toHaveBeenCalledTimes(1);
+    expect(mockAutonomousMarketScreen).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat" }),
     );
     const rows = await listRunRows(d1);
@@ -308,9 +333,12 @@ describe("SupraTik phase 1 item 1 — /api/schedules on ScheduledAgent (#3121)",
     const body = (await res.json()) as { success: boolean };
     expect(body.success).toBe(true);
     expect(forwarded).toHaveLength(0);
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
-    expect(executeScheduleCallback).toHaveBeenCalledWith(
-      "autonomousMarketScreen",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockAutonomousMarketScreen).toHaveBeenCalledTimes(1);
+    expect(mockAutonomousMarketScreen).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat", trigger: "triggered" }),
     );
     const rows = await listRunRows(d1);
@@ -328,9 +356,12 @@ describe("SupraTik phase 1 item 1 — /api/schedules on ScheduledAgent (#3121)",
     const body = (await res.json()) as { success: boolean };
     expect(body.success).toBe(true);
     expect(forwarded).toHaveLength(0);
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
-    expect(executeScheduleCallback).toHaveBeenCalledWith(
-      "autoRenewETradeTokens",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockAutoRenewETradeTokens).toHaveBeenCalledTimes(1);
+    expect(mockAutoRenewETradeTokens).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat" }),
     );
     const rows = await listRunRows(d1);

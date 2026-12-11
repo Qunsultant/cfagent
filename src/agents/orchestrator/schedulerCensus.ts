@@ -121,9 +121,9 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
   {
     file: "src/agents/scheduled-agent.ts",
     kind: "sdk-schedule",
-    count: 9,
+    count: 10,
     disposition: "supratik-path",
-    what: "The heartbeat arm plus 8 context binding arrows (onStart reconcile, schedules route, maintenance, async jobs, NLQ ports — arming happens in the alarms port, not inline).",
+    what: "The heartbeat arm plus 9 context binding arrows (onStart reconcile, schedules route, maintenance, async jobs, NLQ ports, tick reflection deps — arming happens in the alarms port, not inline).",
     supratikPath: "SupraTik's host: the heartbeat arm is the one recurring alarm, armed with its stamped system source (#6861 slice 1); the arrows only bind the alarms port.",
   },
   {
@@ -205,6 +205,14 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     disposition: "declared-consumer",
     what: "Job-pipeline stage scheduling registers with the platform schedule host (definition registration plus the stage control plane's schedule operations); the engine never touches the SDK directly.",
     supratikPath: "Host-mediated registration: the schedule host arms, the engine only registers — a consumer of the SupraTik scheduling surface, not a second creator.",
+  },
+  {
+    file: "src/supra/supratik/core/tick.ts",
+    kind: "sdk-schedule",
+    count: 1,
+    disposition: "supratik-path",
+    what: "Reflection route deps' schedule binding arrow onto the tick host's SDK schedule method (delegation, not arming — the reflection route's schedule leg is satisfied by the host).",
+    supratikPath: "Bindings only; the tick's riders arm through the SupraTik alarms port, never inline here. Added in #7215, when the reflection rider moved to the direct door.",
   },
   // --- Worker cron triggers: the live cron list. ---
   {
