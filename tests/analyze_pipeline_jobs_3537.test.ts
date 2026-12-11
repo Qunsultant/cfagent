@@ -228,32 +228,24 @@ async function runChain(h: Harness) {
 
 describe("analyze pipeline catalog + resolution (#3537)", () => {
   it("carries one analyze job per enrich job", () => {
+    // #7523 — the feed catalogue collapses 28 → 13 (the 15
+    // fixed-universe quotes jobs retire), so the quotes-derived
+    // analyze jobs collapse 19 → 4: one parameterized job per
+    // (source, dataset), universe per run (it rides the enriched
+    // input artifact).
     expect(ANALYZE_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
       "yahoo-nasdaq100-quotes-enrich-analyze",
-      "yahoo-sp100-quotes-enrich-analyze",
-      "yahoo-sp500-quotes-enrich-analyze",
-      "yahoo-dow-quotes-enrich-analyze",
-      "yahoo-sp400-quotes-enrich-analyze",
-      "yahoo-sector-energy-quotes-enrich-analyze",
-      "yahoo-sector-materials-quotes-enrich-analyze",
-      "yahoo-sector-industrials-quotes-enrich-analyze",
-      "yahoo-sector-consumer-discretionary-quotes-enrich-analyze",
-      "yahoo-sector-consumer-staples-quotes-enrich-analyze",
-      "yahoo-sector-health-care-quotes-enrich-analyze",
-      "yahoo-sector-financials-quotes-enrich-analyze",
-      "yahoo-sector-information-technology-quotes-enrich-analyze",
-      "yahoo-sector-communication-services-quotes-enrich-analyze",
-      "yahoo-sector-utilities-quotes-enrich-analyze",
-      "yahoo-sector-real-estate-quotes-enrich-analyze",
       "alpaca-nasdaq100-quotes-enrich-analyze",
       "etrade-nasdaq100-quotes-enrich-analyze",
       "public-nasdaq100-quotes-enrich-analyze",
     ]);
     expect(resolveAnalyzeJob("yahoo nasdaq100 analyze")?.jobId).toBe(ANALYZE_ID);
     expect(resolveAnalyzeJob("yahoo analyze")?.jobId).toBe(ANALYZE_ID);
-    expect(resolveAnalyzeJob("sp100 analyze")?.jobId).toBe(
-      "yahoo-sp100-quotes-enrich-analyze",
-    );
+    // #7523 — a retired lineage name refuses: the SP100 analyze job
+    // is served by the parameterized Yahoo analyze job, whose
+    // universe rides its enriched input — there is no per-lineage
+    // job for the name to resolve to.
+    expect(resolveAnalyzeJob("sp100 analyze")).toBeNull();
     expect(resolveAnalyzeJob("enrich yahoo analyze")?.jobId).toBe(ANALYZE_ID);
     expect(resolveAnalyzeJob("analyze alpaca")?.jobId).toBe(
       "alpaca-nasdaq100-quotes-enrich-analyze",
@@ -266,7 +258,7 @@ describe("analyze pipeline catalog + resolution (#3537)", () => {
 
   it("every catalog definition resolves as a valid J1 job definition", () => {
     const raws = buildAllAnalyzePipelineJobDefinitions({});
-    expect(raws).toHaveLength(19);
+    expect(raws).toHaveLength(4); // #7523: 19 → 4 (see above).
     for (const raw of raws) {
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("analyze");
@@ -288,7 +280,9 @@ describe("analyze pipeline catalog + resolution (#3537)", () => {
     });
     // #4065 pin update: three options-chains jobs join the plane.
     // #6799: nasdaq universe job -> three group universe jobs (+2).
-    expect(registrations).toHaveLength(66);
+    // #7523: the plane collapses 66 → 21 (feed 13 + enrich 4 +
+    // analyze 4).
+    expect(registrations).toHaveLength(21);
     expect(specs.map((s) => s.jobId)).toContain(ANALYZE_ID);
   });
 });

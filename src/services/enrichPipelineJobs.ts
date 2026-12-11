@@ -96,6 +96,10 @@ import type {
 } from "./jobPipelineEngine";
 import { withSchedulePreserved } from "./jobPipelineEngine";
 import { JobStepRegistry, refuseGoalScreenParam, type JobStepContext, type JobStepResult } from "./jobPipelineSteps";
+import {
+  registerSeedingStep,
+  type SeedingStepDeps,
+} from "@supra/flo";
 
 /** The step name an enrich job's configuration references. */
 export const ENRICH_APPLY_STEP = "enrich.apply";
@@ -640,6 +644,10 @@ export function createPipelineStepRegistry(
   // second wiring; a host may pass explicit deps to bind
   // different store instances.
   storeDeps?: StoreStepDeps,
+  // Issue #7523: the seeding step (`seed.run`) composes into the
+  // same one registry. Absent ⇒ the registry simply lacks it, as
+  // for the screener and options steps.
+  seedingDeps?: SeedingStepDeps,
 ): JobStepRegistry {
   const registry = createFeedStepRegistry(feedDeps);
   registerEnrichStep(registry, enrichDeps);
@@ -678,6 +686,7 @@ export function createPipelineStepRegistry(
   if (optionsDeps) registerOptionsWorkflowSteps(registry, optionsDeps);
   if (optionsChainDeps) registerOptionsChainSteps(registry, optionsChainDeps);
   if (researchDeps) registerResearchSteps(registry, researchDeps);
+  if (seedingDeps) registerSeedingStep(registry, seedingDeps);
   return registry;
 }
 

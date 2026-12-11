@@ -84,6 +84,7 @@ import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
 import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
+import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
 import {
   createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
@@ -101,7 +102,12 @@ import {
 } from "../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
-import { feedFirstPipelineStores } from "@supra/tap";
+import { feedFirstPipelineStores, createFileFeedDefinitionsStore } from "@supra/tap";
+import {
+  buildSeedingJobDefinition,
+  seedingStepDepsForHost,
+} from "@supra/flo";
+import { resolveSeedingCadenceMinutes } from "@supra/set";
 import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import type { JobEventSender } from "../services/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../services/jobPipelineEngine";
@@ -383,13 +389,29 @@ export function createJobPipelineWorkflowDeps(
     );
   }
   const db = env.AGENT_DB;
+  const d1Stores = createJobPipelineStoresFromD1(db);
   const stores =
     opts?.applyDefinitionsSwitch === true && opts?.feedJobConfig
       ? feedFirstPipelineStores(
-          createJobPipelineStoresFromD1(db),
+          d1Stores,
           opts.feedJobConfig.useStoredDefinitions,
+          // Issue #7523 (SW-59) — DB-first with file fallback when
+          // the switch is ON: a missing stored definition resolves
+          // from the file catalogue at read time. The seeding job's
+          // own definition composes here too, so the monthly
+          // SupraTik dispatch resolves from file until the first
+          // seed run writes its D1 row.
+          createFileFeedDefinitionsStore(
+            envStringsFromEnv(env),
+            opts.feedJobConfig,
+            [
+              buildSeedingJobDefinition(
+                resolveSeedingCadenceMinutes(envStringsFromEnv(env)),
+              ),
+            ],
+          ),
         )
-      : createJobPipelineStoresFromD1(db);
+      : d1Stores;
   // #7422 — the switch was applied exactly when the stores above
   // are the file-first composition: OFF composes a fresh
   // in-memory definitions store, ON passes D1 through. The flag
@@ -556,12 +578,20 @@ export function createJobPipelineWorkflowDeps(
       // Issue #5237: research steps (`analyze.ooda` and `evaluate.apply`) compose
       // into the shared registry in the workflow residency.
       createWorkflowResearchStepDeps(env),
+      // Issue #7523: the seeding step composes here too — over the
+      // raw D1 definitions store, so the drift read sees D1 alone.
+      undefined,
+      seedingStepDepsForHost(env, d1Stores.definitions, envStrings, opts?.feedJobConfig),
     ),
     /**
      * Issue #3955 — the delivery half of the event channel: an approval
      * decision (or a webhook, or a sibling stage) reaches the run's own
      * workflow instance through the one instance seam.
      */
+    // #7523 — stage records in this residency too: the workflow
+    // deps never set stageEvents, so R2 runs wrote no stage rows
+    // while host runs did. Same D1 store the research engine wires.
+    stageEvents: createD1JobStageEventStore(db, env),
     sendEvent: createJobPipelineWorkflowEventSender(env),
     terminateRun: createJobPipelineWorkflowTerminator(env),
     restartRun: createJobPipelineWorkflowRestart(env),

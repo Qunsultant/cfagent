@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveCaptureUserLogin } from "../src/data/providerCapturePorts";
-import { doCaptureRowStore } from "../src/data/doSqliteProviderCaptureAdapter";
+import { doCaptureRowStore } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
 
 describe("Require userLogin on mas_data_captures (#4617)", () => {
   it("resolves non-null userLogin from explicit user, tenant fallback, or system", () => {

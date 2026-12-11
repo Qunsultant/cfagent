@@ -779,6 +779,10 @@ export async function handleWorkflowRunsRoutes(
   // window still show (no intermediate widening needed — the
   // canonical read is independent of the job windows).
   const reportsOnly = url.searchParams.get("reports") === "only";
+  // Issue #7523 — family filter (feeds on the one ledger).
+  const familyParam = url.searchParams.get("family");
+  const jobIdParam = url.searchParams.get("jobId");
+  const scheduleIdParam = url.searchParams.get("scheduleId");
   // Issue #5102 (F5 of #5094): the optional binding filter —
   // broker / mode / account-type / accountId / binding-scope —
   // validated against the registry; an invalid value is a 400,
@@ -1252,6 +1256,9 @@ export async function handleWorkflowRunsRoutes(
     binding: bindingFilter,
     nowMs: Date.now(),
     reportsOnly,
+    family: familyParam ?? undefined,
+    jobId: jobIdParam ?? undefined,
+    scheduleId: scheduleIdParam ?? undefined,
     reportDocs,
     extraRuns: [...sagaRuns, ...scheduleRuns, ...jobRunRecordRuns, ...scanRuns],
     // Issue #4359 — the engine's own stages for the grouped runs. A

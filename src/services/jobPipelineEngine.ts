@@ -2117,7 +2117,10 @@ export class JobPipelineControl {
       // A resumed run keeps the schedule id that dispatched it.
       scheduleId: instance.runScheduleId ?? null,
       // ... and the async job id that dispatched it (#4357 join key).
-      asyncJobId: instance.runAsyncJobId ?? null,
+      // #7523 — the chain identity joins the ledger here (plain
+      // column, no FK); the instance FK column stays null below.
+      asyncJobId:
+        instance.stageCheckpoint?.chainId ?? instance.runAsyncJobId ?? null,
       // ... but NOT the workflow instance id: a resume is a new
       // executor, and the dispatching workflow instance settled
       // with the paused outcome — the stamp clears (#4454). A
@@ -4128,7 +4131,12 @@ export class JobPipelineControl {
       // instance's runAsyncJobId when the dispatch supplied
       // one, else the jobId (a dispatch with no chain id is
       // its own run identity).
-      chainId: opts.instance.runAsyncJobId ?? definition.jobId,
+      chainId:
+        opts.runInputs?.chainId ??
+        opts.instance.stageCheckpoint?.chainId ??
+        ledger.chainId ??
+        opts.instance.runAsyncJobId ??
+        definition.jobId,
       scopePath: opts.scopePath,
       runDeadlineMs: opts.runDeadlineMs,
       resuming: opts.resuming,
@@ -4235,6 +4243,21 @@ export class JobPipelineControl {
       }
     }
     const setupRun = async (): Promise<void> => {
+    // #7523 — the instance stamps (job_id, run_definition_version)
+    // as a composite FK. A definition resolved from the file
+    // overlay (emptied/drifted D1) may have no version row in the
+    // primary store, so the first instance write FK-failed. Ensure
+    // the executed definition's version row exists through the
+    // one definition store before stamping; the D1 pointer never
+    // moves backwards, so this cannot revert a newer definition.
+    if (
+      !(await this.deps.stores.definitions.getDefinitionVersion(
+        jobId,
+        definition.version,
+      ))
+    ) {
+      await this.deps.stores.definitions.saveDefinition(definition);
+    }
     instance = await this.requireRunInstance(jobId, opts.runInstanceKey);
     instance = {
       ...instance,
@@ -4262,7 +4285,13 @@ export class JobPipelineControl {
       // Issue #4357 — the join key: the async job that dispatched
       // this run, persisted on the instance so the terminal record
       // (and any settle path) stamps it.
-      runAsyncJobId: opts.asyncJobId,
+      // #7523 — never stamp this FK column: it references the
+      // frozen agent_async_jobs projection, which has no writer
+      // (#7505's ledger is mas_async_jobs), so ANY non-null value
+      // fails the instance insert under FK enforcement. The
+      // dispatch identity lives on the checkpoint chainId and the
+      // ledger's plain async_job_id column.
+      runAsyncJobId: null,
       // Issue #4454 — the replay proof: the workflow instance
       // that dispatched this run, persisted on the instance so
       // a replayed flow can prove it dispatched the run it
@@ -4283,7 +4312,15 @@ export class JobPipelineControl {
               kind: opts.kind,
             }
           : { runId: opts.runId, trigger: opts.trigger, kind: opts.kind, units: [] }
-        : { runId: opts.runId, trigger: opts.trigger, kind: opts.kind, units: [] },
+        : {
+            runId: opts.runId,
+            trigger: opts.trigger,
+            kind: opts.kind,
+            units: [],
+            // #7523 — the chain identity rides the checkpoint, not
+            // the run_async_job_id FK column.
+            ...(opts.runInputs?.chainId ? { chainId: opts.runInputs.chainId } : {}),
+          },
       stageDesired: opts.resuming ? instance.stageDesired : null,
       lastError: null,
     };
@@ -4600,6 +4637,9 @@ export class JobPipelineControl {
       runId: ctx.runId,
       trigger: ctx.trigger,
       kind: ctx.kind,
+      // #7523 — the chain identity survives every persist; the
+      // setup stamp alone was wiped here on first write.
+      chainId: ctx.chainId,
       units: ctx.ledger.units.map((u) => ({ ...u })),
     });
   }

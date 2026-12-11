@@ -261,23 +261,11 @@ describe("pipeline analyze-jobs routes (#3537)", () => {
     const res = await callRoute(ctx, "GET", "/data-providers/yahoo/analyze-jobs");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { jobs: AnalyzeJobSurfaceView[] };
+    // #7523 — 16 → 1: only the parameterized Yahoo analyze job
+    // remains; the retired lineages run through it with the universe
+    // riding the enriched input artifact.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
       "yahoo-nasdaq100-quotes-enrich-analyze",
-      "yahoo-sp100-quotes-enrich-analyze",
-      "yahoo-sp500-quotes-enrich-analyze",
-      "yahoo-dow-quotes-enrich-analyze",
-      "yahoo-sp400-quotes-enrich-analyze",
-      "yahoo-sector-energy-quotes-enrich-analyze",
-      "yahoo-sector-materials-quotes-enrich-analyze",
-      "yahoo-sector-industrials-quotes-enrich-analyze",
-      "yahoo-sector-consumer-discretionary-quotes-enrich-analyze",
-      "yahoo-sector-consumer-staples-quotes-enrich-analyze",
-      "yahoo-sector-health-care-quotes-enrich-analyze",
-      "yahoo-sector-financials-quotes-enrich-analyze",
-      "yahoo-sector-information-technology-quotes-enrich-analyze",
-      "yahoo-sector-communication-services-quotes-enrich-analyze",
-      "yahoo-sector-utilities-quotes-enrich-analyze",
-      "yahoo-sector-real-estate-quotes-enrich-analyze",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/analyze-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: AnalyzeJobSurfaceView[] };
@@ -291,7 +279,7 @@ describe("pipeline analyze-jobs routes (#3537)", () => {
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(Array.isArray(yahoo.analyzeJobs)).toBe(true);
-    expect(yahoo.analyzeJobs).toHaveLength(16);
+    expect(yahoo.analyzeJobs).toHaveLength(1); // #7523: 16 → 1.
     expect(yahoo.analyzeJobs[0]).toMatchObject({ jobId: ANALYZE_ID, analyze: { state: "never-run" } });
   });
 

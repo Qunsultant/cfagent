@@ -49,3 +49,4 @@ export {
   SUPRAREC_REGISTRY_ENTRY,
   type SupraFloAsyncJobsCatalogue,
 } from "./asyncJobCatalogue";
+export * from "./core/seeding/index";

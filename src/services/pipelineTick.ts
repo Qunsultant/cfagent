@@ -34,7 +34,11 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../data/d1JobRunRecordAdapter";
-import { declaredTaskIntervalSeconds, filterUndeclaredTasks } from "../services/unifiedScheduleManagement";
+import {
+  declaredTaskIntervalSeconds,
+  filterUndeclaredTasks,
+  seedDeclaredTaskRecords,
+} from "../services/unifiedScheduleManagement";
 import { isDue } from "../schedule";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -98,6 +102,23 @@ export async function fireDuePipelineSchedules(
   for (const spec of specs) {
     declared[pipelineScheduleTaskId(spec)] = spec;
   }
+  // #7523 — seed one unified_schedules row per declared pipeline
+  // spec before firing, through the existing declared-task seeder.
+  // The dispatch stamps run_schedule_id = pipeline-job:<jobId>, an
+  // FK to unified_schedules; nobody seeded that row, so every
+  // scheduled pipeline firing failed the instance insert under FK
+  // enforcement. Seeding never overwrites an operator row, so a
+  // pause/delete still wins in the filter below.
+  await seedDeclaredTaskRecords(
+    unifiedSchedules,
+    specs
+      .filter((spec) => spec.cron ?? spec.interval)
+      .map((spec) => ({
+        taskId: pipelineScheduleTaskId(spec),
+        schedule: (spec.cron ?? spec.interval) as string,
+      })),
+    now.toISOString(),
+  );
   const eligible = await filterUndeclaredTasks(unifiedSchedules, declared);
   const control = createScheduledAgentPipelineControl(undefined, undefined, ctx);
   const runStore = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never, env));

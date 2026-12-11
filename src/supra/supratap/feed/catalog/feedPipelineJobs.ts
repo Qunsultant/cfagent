@@ -61,6 +61,11 @@ import {
   executeIndexListRefreshJob,
   type IndexListJobResult,
 } from "../../../../services/indexListJob";
+import {
+  FEED_JOB_SEEDS,
+  RETIRED_FEED_JOB_ALIASES,
+  RETIRED_FEED_JOB_SEEDS,
+} from "../../seeds/feedJobs";
 import type { ResolvedFeedJobConfig } from "../config/feedJobConfig";
 import {
   FeedJobTimeoutError,
@@ -69,14 +74,22 @@ import {
   type FeedJobTimeouts,
 } from "../config/feedJobTimeouts";
 import type { IndexListFetchService } from "../../../../services/indexListProducer";
-import type { JobPipelineStores } from "../../../../data/jobPipelinePorts";
+import type {
+  JobDefinition,
+  JobDefinitionStore,
+  JobPipelineStores,
+} from "../../../../data/jobPipelinePorts";
 import { createInMemoryJobPipelineStores } from "../../../../data/inMemoryJobPipelineAdapter";
+import { createLayeredJobDefinitionStore } from "../../../../data/layeredJobDefinitionStore";
 import type {
   JobPipelineControl,
   JobStatusView,
 } from "../../../../services/jobPipelineEngine";
 import { withSchedulePreserved } from "../../../../services/jobPipelineEngine";
-import { JobPipelineError } from "../../../supraflo/config/jobPipelineConfig";
+import {
+  JobPipelineError,
+  resolveJobDefinition,
+} from "../../../supraflo/config/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
@@ -152,295 +165,31 @@ export interface FeedPipelineCatalogEntry {
  * order. The first six are #3530 feed jobs (feedJobs.ts registry);
  * the seventh is the universe job defined below.
  */
-export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] = [
-  {
-    jobId: "yahoo-nasdaq100-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    family: "index100",
-    consumers: ["enrich", "analyze", "research"],
-    label: "Yahoo quotes — Nasdaq-100",
-    aliases: ["yahoo", "yahoo quotes", "yahoo nasdaq100", "nasdaq100 quotes"],
-  },
-  {
-    jobId: "yahoo-nasdaq100-fundamentals",
-    sourceId: "yahoo",
-    dataset: "fundamentals",
-    family: "index100",
-    consumers: ["enrich", "analyze"],
-    // #3930: ONE parameterized fundamentals job — the label
-    // names the DEFAULT universe (nasdaq100); a run's universe
-    // input serves any stored list.
-    label: "Yahoo fundamentals — parameterized (default Nasdaq-100)",
-    aliases: ["fundamentals", "yahoo fundamentals"],
-  },
-  {
-    jobId: "yahoo-nasdaq100-technicals",
-    sourceId: "yahoo",
-    dataset: "technicals",
-    family: "index100",
-    consumers: ["enrich", "screener"],
-    // #3931: ONE parameterized technicals job — the label
-    // names the DEFAULT universe (nasdaq100); a run's universe
-    // input serves any stored list.
-    label: "Yahoo technicals — parameterized (default Nasdaq-100)",
-    aliases: ["technicals", "yahoo technicals"],
-  },
-  {
-    jobId: "yahoo-nasdaq100-sentiment",
-    sourceId: "yahoo",
-    dataset: "sentiment",
-    family: "index100",
-    consumers: ["enrich", "screener"],
-    // #3932: ONE parameterized sentiment job — the label
-    // names the DEFAULT universe (nasdaq100); a run's universe
-    // input serves any stored list.
-    label: "Yahoo sentiment — parameterized (default Nasdaq-100)",
-    aliases: ["sentiment", "yahoo sentiment"],
-  },
-  {
-    jobId: "yahoo-sp100-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — S&P 100",
-    aliases: ["sp100", "s&p 100", "yahoo sp100"],
-  },
-  {
-    jobId: "yahoo-sp500-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — S&P 500",
-    aliases: ["sp500", "s&p 500", "yahoo sp500"],
-  },
-  {
-    jobId: "yahoo-dow-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Dow Jones Industrial Average",
-    aliases: ["dow", "dow jones", "yahoo dow"],
-  },
-  {
-    jobId: "yahoo-sp400-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — S&P MidCap 400",
-    aliases: ["sp400", "s&p 400", "yahoo sp400"],
-  },
-  {
-    jobId: "yahoo-sector-energy-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Energy",
-    aliases: ["sector-energy", "energy", "yahoo sector energy"],
-  },
-  {
-    jobId: "yahoo-sector-materials-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Materials",
-    aliases: ["sector-materials", "materials", "yahoo sector materials"],
-  },
-  {
-    jobId: "yahoo-sector-industrials-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Industrials",
-    aliases: [
-      "sector-industrials",
-      "industrials",
-      "yahoo sector industrials",
-    ],
-  },
-  {
-    jobId: "yahoo-sector-consumer-discretionary-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Consumer Discretionary",
-    aliases: [
-      "sector-consumer-discretionary",
-      "consumer-discretionary",
-      "consumer discretionary",
-      "yahoo sector consumer-discretionary",
-      "yahoo sector consumer discretionary",
-    ],
-  },
-  {
-    jobId: "yahoo-sector-consumer-staples-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Consumer Staples",
-    aliases: [
-      "sector-consumer-staples",
-      "consumer-staples",
-      "consumer staples",
-      "yahoo sector consumer-staples",
-      "yahoo sector consumer staples",
-    ],
-  },
-  {
-    jobId: "yahoo-sector-health-care-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Health Care",
-    aliases: [
-      "sector-health-care",
-      "health-care",
-      "health care",
-      "yahoo sector health-care",
-      "yahoo sector health care",
-    ],
-  },
-  {
-    jobId: "yahoo-sector-financials-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Financials",
-    aliases: ["sector-financials", "financials", "yahoo sector financials"],
-  },
-  {
-    jobId: "yahoo-sector-information-technology-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Information Technology",
-    aliases: [
-      "sector-information-technology",
-      "information-technology",
-      "information technology",
-      "yahoo sector information-technology",
-      "yahoo sector information technology",
-    ],
-  },
-  {
-    jobId: "yahoo-sector-communication-services-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Communication Services",
-    aliases: [
-      "sector-communication-services",
-      "communication-services",
-      "communication services",
-      "yahoo sector communication-services",
-      "yahoo sector communication services",
-    ],
-  },
-  {
-    jobId: "yahoo-sector-utilities-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Utilities",
-    aliases: ["sector-utilities", "utilities", "yahoo sector utilities"],
-  },
-  {
-    jobId: "yahoo-sector-real-estate-quotes",
-    sourceId: "yahoo",
-    dataset: "quotes",
-    label: "Yahoo quotes — Real Estate",
-    aliases: [
-      "sector-real-estate",
-      "real-estate",
-      "real estate",
-      "yahoo sector real-estate",
-      "yahoo sector real estate",
-    ],
-  },
-  {
-    jobId: "alpaca-nasdaq100-quotes",
-    sourceId: "alpaca",
-    dataset: "quotes",
-    family: "index100",
-    consumers: ["enrich", "analyze", "research"],
-    label: "Alpaca quotes — Nasdaq-100",
-    aliases: ["alpaca"],
-  },
-  {
-    jobId: "etrade-nasdaq100-quotes",
-    sourceId: "etrade",
-    dataset: "quotes",
-    family: "index100",
-    consumers: ["enrich", "analyze", "research"],
-    label: "E*TRADE quotes — Nasdaq-100",
-    aliases: ["etrade", "e*trade", "e-trade"],
-  },
-  {
-    jobId: "public-nasdaq100-quotes",
-    sourceId: "public",
-    dataset: "quotes",
-    family: "index100",
-    consumers: ["enrich", "analyze", "research"],
-    label: "Public.com quotes — Nasdaq-100",
-    aliases: ["public", "public.com"],
-  },
-  {
-    jobId: "etrade-options-chains",
-    sourceId: "etrade",
-    dataset: "options-chains",
-    consumers: ["options screens"],
-    // #4065: ONE chains job per optionsChains-serving source —
-    // the label names the source; a run's universe/symbols
-    // input names what it actually pulls.
-    label: "E*TRADE options chains — parameterized (default Nasdaq-100)",
-    aliases: ["options chains", "etrade options chains"],
-  },
-  {
-    jobId: "alpaca-options-chains",
-    sourceId: "alpaca",
-    dataset: "options-chains",
-    consumers: ["options screens"],
-    label: "Alpaca options chains — parameterized (default Nasdaq-100)",
-    aliases: ["alpaca options chains"],
-  },
-  {
-    jobId: "public-options-chains",
-    sourceId: "public",
-    dataset: "options-chains",
-    consumers: ["options screens"],
-    label: "Public.com options chains — parameterized (default Nasdaq-100)",
-    aliases: ["public options chains"],
-  },
-  {
-    jobId: "wikipedia-universe",
-    sourceId: "nasdaq",
-    dataset: "universe",
-    family: "index",
-    consumers: ["feed jobs"],
-    label: "Wikipedia index universes (stored index lists)",
-    aliases: ["wikipedia", "wikipedia universe", "index universe"],
-    // #6799 — the Wikipedia refresh group (dow, sp500, sp100,
-    // nasdaq100, sp400 + 11 sectors), weekly. sourceId stays
-    // "nasdaq": the catalog's sourceId is the closed 5-provider
-    // taxonomy (DataProviderId) and the universe step's lineage
-    // already names "nasdaq" for every universe run.
-    indices: INDEX_REFRESH_INDICES.wikipedia,
-    cadenceMinutes: 10080,
-  },
-  {
-    jobId: "holdings-universe",
-    sourceId: "nasdaq",
-    dataset: "universe",
-    family: "index",
-    consumers: ["feed jobs"],
-    label: "iShares holdings universes (stored index lists)",
-    aliases: ["ishares", "holdings", "holdings universe"],
-    // #6799 — the ETF holdings refresh group (russell2000,
-    // russell1000, russell3000), daily. The holdings fetcher
-    // (§4) is the source; the job is the schedule.
-    indices: INDEX_REFRESH_INDICES.holdings,
-    cadenceMinutes: 1440,
-  },
-  {
-    jobId: "listings-universe",
-    sourceId: "nasdaq",
-    dataset: "universe",
-    family: "index",
-    consumers: ["feed jobs"],
-    label: "Listings universes (stored index lists)",
-    aliases: ["listings", "listings universe"],
-    // #6799 — the listings-derived refresh group (tech, etf,
-    // lev_etf), weekly.
-    indices: INDEX_REFRESH_INDICES.listings,
-    cadenceMinutes: 10080,
-  },
-];
+/**
+ * The feed-job catalog — every pipeline feed job, in surface
+ * order. Derived from the ONE seed list (`FEED_JOB_SEEDS`,
+ * `src/supra/supratap/seeds/feedJobs.ts`, SW-59, #7523): the seed
+ * file lists which feed jobs exist, and this catalogue is that
+ * list in surface shape — no second catalogue, no drift between
+ * the two. The 15 fixed-universe Yahoo quotes jobs retired in
+ * #7523 are absent here by construction; their names still
+ * resolve through `RETIRED_FEED_JOB_ALIASES` (see
+ * `resolveFeedJobWithUniverse`).
+ */
+export const FEED_PIPELINE_CATALOG: readonly FeedPipelineCatalogEntry[] =
+  FEED_JOB_SEEDS.map((seed) => ({
+    jobId: seed.jobId,
+    sourceId: seed.sourceId,
+    dataset: seed.dataset,
+    ...(seed.family ? { family: seed.family } : {}),
+    ...(seed.consumers ? { consumers: seed.consumers } : {}),
+    label: seed.label,
+    aliases: seed.aliases,
+    ...(seed.indices ? { indices: seed.indices } : {}),
+    ...(seed.cadenceMinutes !== undefined
+      ? { cadenceMinutes: seed.cadenceMinutes }
+      : {}),
+  }));
 
 /**
  * Resolve a surface's name for a feed job ("Yahoo", "Alpaca",
@@ -466,6 +215,37 @@ export function resolveFeedJob(
     e.aliases.some((a) => q.includes(a)),
   );
   return containing.length === 1 ? containing[0] : null;
+}
+
+/**
+ * Issue #7523 — resolve a feed-job name to its catalog entry AND
+ * the universe a run of it must pull. A retired fixed-universe
+ * name (a retired job id, or any alias it answered to) resolves to
+ * the ONE parameterized Yahoo quotes job with the universe the
+ * retired job used to name — so `sp500` still pulls the S&P 500
+ * list, through the parameterized job, never a second definition.
+ *
+ * The retired map is checked FIRST: `resolveFeedJob`'s
+ * containing-rule would otherwise match a retired query against a
+ * kept alias it contains ("yahoo sp500" contains "yahoo") and
+ * return the parameterized job WITHOUT the universe — a silent
+ * wrong-universe run. A caller that names a universe explicitly
+ * in its run inputs wins over the retired map's universe (the
+ * door applies that precedence, not this resolver).
+ */
+export function resolveFeedJobWithUniverse(
+  query: string,
+): { entry: FeedPipelineCatalogEntry; universe?: string; label?: string } | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const retired = RETIRED_FEED_JOB_ALIASES[q];
+  if (retired) {
+    const entry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === retired.jobId);
+    if (!entry) return null;
+    return { entry, universe: retired.universe, label: retired.label };
+  }
+  const entry = resolveFeedJob(query);
+  return entry ? { entry } : null;
 }
 
 /** The raw J1 definition (configuration alone) for one #3530 feed job. */
@@ -669,10 +449,77 @@ export function buildAllFeedPipelineJobDefinitions(
 export function feedFirstPipelineStores(
   stores: JobPipelineStores,
   useStoredDefinitions: boolean,
+  // Issue #7523 — the file-composed fallback store, when the caller
+  // built one (createFileFeedDefinitionsStore): switch ON then reads
+  // DB-first with file fallback (the layered store), so an emptied
+  // D1 never fails a run. Absent ⇒ today's behavior exactly
+  // (D1 as-is), so a caller that never builds the fallback is
+  // undisturbed.
+  fileDefinitions?: JobDefinitionStore,
 ): JobPipelineStores {
-  if (useStoredDefinitions) return stores;
+  if (useStoredDefinitions) {
+    if (!fileDefinitions) return stores;
+    return {
+      ...stores,
+      definitions: createLayeredJobDefinitionStore(
+        stores.definitions,
+        fileDefinitions,
+      ),
+    };
+  }
   const memory = createInMemoryJobPipelineStores();
   return { ...stores, definitions: memory.definitions };
+}
+
+/**
+ * Issue #7523 (SW-59) — the file-composed definitions store: every
+ * feed job from the ONE seed list, resolved once into `JobDefinition`
+ * objects over a plain map. Synchronous construction, async seam —
+ * the store is built at host composition, before any run, so no
+ * control or define call is involved. Version 1, no history: the
+ * file overlay has no versions (the D1 primary owns history), and
+ * `saveDefinition` writes into the overlay only when a caller
+ * explicitly defines against it — the runtime never does (the
+ * seeding job defines into D1 through its own D1-backed control).
+ */
+export function createFileFeedDefinitionsStore(
+  env: Record<string, string | undefined>,
+  feedJobConfig?: ResolvedFeedJobConfig,
+  // Issue #7523 — extra raw definitions to compose alongside the
+  // feed jobs (the seeding job's own definition, built by SupraFlo):
+  // the fallback store is the host's file-composed definitions
+  // store, and a job the host must resolve from file belongs in
+  // it, never in a second store.
+  extraRawDefinitions?: readonly unknown[],
+): JobDefinitionStore {
+  const byId = new Map<string, JobDefinition>();
+  const nowIso = new Date().toISOString();
+  for (const raw of [
+    ...buildAllFeedPipelineJobDefinitions(env, feedJobConfig),
+    ...(extraRawDefinitions ?? []),
+  ]) {
+    const resolved = resolveJobDefinition(raw);
+    const definition: JobDefinition = {
+      jobId: resolved.jobId,
+      name: resolved.name,
+      root: resolved.root,
+      rawConfig: raw,
+      config: resolved.config,
+      version: 1,
+      updatedAt: nowIso,
+    };
+    byId.set(definition.jobId, definition);
+  }
+  return {
+    saveDefinition: async (definition: JobDefinition): Promise<void> => {
+      byId.set(definition.jobId, definition);
+    },
+    getDefinition: async (jobId: string): Promise<JobDefinition | null> => {
+      return byId.get(jobId) ?? null;
+    },
+    getDefinitionVersion: async (): Promise<JobDefinition | null> => null,
+    listDefinitions: async (): Promise<JobDefinition[]> => [...byId.values()],
+  };
 }
 
 /**
@@ -702,18 +549,34 @@ function withUniverseTriggerRepaired<T>(
   const catalogEntry = FEED_PIPELINE_CATALOG.find((e) => e.jobId === jobId);
   if (catalogEntry?.dataset !== "universe") return effective;
   const rawSchedule = (
-    raw as { root?: { schedule?: { enabled?: boolean } } }
+    raw as { root?: { schedule?: { enabled?: boolean; interval?: string } } }
   ).root?.schedule;
   const effectiveRoot = (effective as { root?: Record<string, unknown> }).root;
   const effectiveSchedule = effectiveRoot?.schedule as
-    | { enabled?: boolean }
+    | { enabled?: boolean; interval?: string }
     | undefined;
-  if (rawSchedule?.enabled === true && effectiveSchedule?.enabled === false) {
+  // Owner 2026-12-10: no default schedule shorter than monthly.
+  // The pre-#7523 universe defaults (weekly Wikipedia/listings,
+  // daily holdings) are repaired to the file default by drift
+  // repair; any other stored interval is operator configuration
+  // and is preserved exactly.
+  const retiredDefaultInterval =
+    jobId === "holdings-universe" ? "every 1440 minutes" : "every 10080 minutes";
+  const repairInterval =
+    effectiveSchedule?.interval === retiredDefaultInterval &&
+    rawSchedule?.interval !== retiredDefaultInterval;
+  const repairEnabled =
+    rawSchedule?.enabled === true && effectiveSchedule?.enabled === false;
+  if (repairInterval || repairEnabled) {
     return {
       ...(effective as Record<string, unknown>),
       root: {
         ...(effectiveRoot ?? {}),
-        schedule: { ...effectiveSchedule, enabled: true },
+        schedule: {
+          ...effectiveSchedule,
+          ...(repairEnabled ? { enabled: true } : {}),
+          ...(repairInterval ? { interval: rawSchedule?.interval } : {}),
+        },
       },
     } as T;
   }
@@ -721,10 +584,21 @@ function withUniverseTriggerRepaired<T>(
 }
 
 /**
- * Define every feed job on a control plane, skipping definitions
- * whose stored raw configuration already matches (re-declaring on
- * every host boot must not churn definition versions). Returns
- * the job ids ensured, in catalog order.
+ * Ensure every feed job is resolvable on a control plane, skipping
+ * definitions whose stored raw configuration already matches
+ * (re-declaring on every host boot must not churn definition
+ * versions). Returns the job ids ensured, in catalog order.
+ *
+ * Issue #7523 (SW-59) — the two branches have different meanings
+ * now. File-first (switch OFF): the definitions are composed into
+ * the control's in-memory store from the file catalogue (read-only
+ * composition — the D1 `stores` are never touched). Stored
+ * (switch ON): nothing is written — the seeding job owns every D1
+ * definition write, and the layered store resolves a missing
+ * stored definition from the file catalogue at read time — so
+ * "ensured" on that branch means "resolvable for a run", and the
+ * seeding drift is the seed job's own read
+ * (listFeedPipelineSeedDrift), not this function's.
  */
 export async function ensureFeedPipelineJobs(
   control: JobPipelineControl,
@@ -807,64 +681,101 @@ export async function ensureFeedPipelineJobs(
     }
     return ensured;
   }
+  // Issue #7523 (SW-59) — the stored branch (switch ON) is
+  // READ-ONLY: no runtime code writes D1 definition rows. The
+  // seeding job owns every D1 write (deploy / SupraTik monthly /
+  // on-demand) and reads the drift itself
+  // (listFeedPipelineSeedDrift, against the D1 stores — never
+  // against this layered composition, whose file fallback would
+  // hide every gap). This branch defines nothing: the layered
+  // store (feedFirstPipelineStores) resolves a missing stored
+  // definition from the file catalogue at read time, so an emptied
+  // D1 never fails a run, and every catalogue id is resolvable —
+  // that is what "ensured" means on this branch now.
+  for (const entry of FEED_PIPELINE_CATALOG) ensured.push(entry.jobId);
+  return ensured;
+}
+
+/**
+ * Issue #7523 — the effective file definition for a stored row:
+ * the stored schedule is operator configuration, preserved
+ * (withSchedulePreserved, #3530), and a disabled universe trigger
+ * is a stale artifact, repaired (#7358). Shared by the drift read
+ * below and the seeding job's write, so the two can never
+ * disagree about what "stale" means.
+ */
+export function effectiveFeedJobDefinition<T>(
+  raw: unknown,
+  existing: JobDefinition | null,
+  jobId: string,
+): T {
+  let effective = withSchedulePreserved(raw, existing);
+  effective = withUniverseTriggerRepaired(raw, effective, jobId);
+  return effective as T;
+}
+
+/** The seeding drift: what the seeding job still has to write. */
+export interface FeedPipelineSeedDrift {
+  /** Catalogue ids with no stored row (the fallback serves the run; the seed job writes the row). */
+  missing: string[];
+  /** Stored rows whose raw config differs from the effective file definition. */
+  stale: string[];
+  /** Retired ids whose stored copy still has its schedule enabled (the seed job disables it). */
+  retiredLive: string[];
+}
+
+/**
+ * Issue #7523 (SW-59) — read the seeding drift for the feed jobs:
+ * one listDefinitions read, no writes. The seeding job calls this
+ * against the D1 definitions store to decide what to write. The
+ * store MUST be the D1 primary, never a layered composition: the
+ * file fallback would hide every gap and report no drift.
+ */
+export async function listFeedPipelineSeedDrift(
+  definitions: JobDefinitionStore,
+  env: Record<string, string | undefined>,
+  feedJobConfig?: ResolvedFeedJobConfig,
+): Promise<FeedPipelineSeedDrift> {
   // #7245 — one list read, not one read per job: the Data Providers
   // panel builds a fresh pipeline control per job per door list, so
   // one GET issues ~700 ensure calls on one binding and the per-job
   // getDefinition was 16,400 SELECTs (~40s of CPU) per request.
-  // The compare/define logic is unchanged — the map is just the
-  // same rows read once. A concurrent define landing mid-loop is
-  // missed by this snapshot and re-defined, exactly as today's
-  // racing ensures already do.
   const storedById = new Map(
-    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
+    (await definitions.listDefinitions()).map((d) => [d.jobId, d]),
   );
+  const missing: string[] = [];
+  const stale: string[] = [];
   for (const raw of buildAllFeedPipelineJobDefinitions(env, feedJobConfig)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
-    // #3530: the stored schedule is operator configuration — a
-    // re-definition for other drift must not revert it.
-    let effective = withSchedulePreserved(raw, existing);
-    // #7358 — repair a disabled universe trigger (see
-    // withUniverseTriggerRepaired): the stored branch and the
-    // file-first branch both apply it.
-    effective = withUniverseTriggerRepaired(raw, effective, jobId);
-    if (
-      existing &&
-      JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-    ) {
-      ensured.push(jobId);
+    if (!existing) {
+      missing.push(jobId);
       continue;
     }
-    await control.defineJob(effective);
-    ensured.push(jobId);
+    const effective = effectiveFeedJobDefinition(raw, existing, jobId);
+    if (JSON.stringify(existing.rawConfig) !== JSON.stringify(effective)) {
+      stale.push(jobId);
+    }
   }
-  // #6799 — retire the stored nasdaq100 universe definition
-  // (subsumed by the wikipedia group job): a stored definition
-  // outlives its catalog entry, and registerSchedules enumerates
-  // STORED definitions — so the stored copy is redefined once
-  // with its schedule disabled. Without this the orphaned
-  // definition would keep firing on its 30-day interval. The
-  // check is idempotent: an already-disabled copy is left alone.
-  const retiredNasdaq = await stores.definitions.getDefinition(
+  // #6799 + #7523 — a stored definition outlives its catalog entry,
+  // and registerSchedules enumerates STORED definitions — so a live
+  // retired copy would keep firing on its 30-day interval until
+  // the seeding job disables its schedule. The check is idempotent:
+  // an already-disabled copy is not drift.
+  const retiredLive: string[] = [];
+  for (const retiredId of [
     NASDAQ100_UNIVERSE_JOB_ID,
-  );
-  if (retiredNasdaq) {
-    const raw = retiredNasdaq.rawConfig as {
+    ...RETIRED_FEED_JOB_SEEDS.map((r) => r.jobId),
+  ]) {
+    const stored = storedById.get(retiredId);
+    if (!stored) continue;
+    const raw = stored.rawConfig as {
       root?: { schedule?: Record<string, unknown> };
     } | null;
     const schedule = raw?.root?.schedule;
-    if (schedule && schedule.enabled !== false) {
-      const disabled = {
-        ...((retiredNasdaq.rawConfig as Record<string, unknown>) ?? {}),
-        root: {
-          ...((raw?.root as Record<string, unknown>) ?? {}),
-          schedule: { ...schedule, enabled: false },
-        },
-      };
-      await control.defineJob(disabled);
-    }
+    if (schedule && schedule.enabled !== false) retiredLive.push(retiredId);
   }
-  return ensured;
+  return { missing, stale, retiredLive };
 }
 
 /* ------------------------------------------------------------------ */
@@ -947,7 +858,7 @@ export interface FeedStepDeps {
 /** The coded refusal every unwired feed step fails its run with. */
 export function feedNotConfigured(jobId: string, missing: string): Error {
   return new Error(
-    `FEED_JOB_NOT_CONFIGURED: feed job "${jobId}" cannot run on this host — ${missing} is not wired. The run was refused rather than fetching through an unwired path.`,
+    `${FEED_JOB_CODES.jobNotConfigured}: feed job "${jobId}" cannot run on this host — ${missing} is not wired. The run was refused rather than fetching through an unwired path.`,
   );
 }
 
