@@ -710,16 +710,25 @@ export async function submitAsyncJob(
   return { jobId, status: "queued", statusUrl: `/api/jobs/${jobId}` };
 }
 
+/** Issue #7506 (slice 2c) — what one queued-job recovery actually
+ *  re-armed, so alarm retirement can keep the local wakeup of a job
+ *  whose remote re-arm failed instead of cancelling it blind. */
+export interface AsyncJobRecoveryResult {
+  rearmedJobIds: string[];
+  failedJobIds: string[];
+}
+
 export async function recoverQueuedAsyncJobs(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
-): Promise<void> {
+): Promise<AsyncJobRecoveryResult> {
   void execution;
   void universal;
   deps.ensureTables();
   const pending = await ports(execution, universal, deps).read.listQueued(deps.sessionKey());
+  const result: AsyncJobRecoveryResult = { rearmedJobIds: [], failedJobIds: [] };
   for (const row of pending) {
     const jobId = row.job_id;
     try {
@@ -736,7 +745,9 @@ export async function recoverQueuedAsyncJobs(
           retry: { maxAttempts: 1 },
         },
       );
+      result.rearmedJobIds.push(jobId);
     } catch (error) {
+      result.failedJobIds.push(jobId);
       structuredLog.error("asyncJobs.recover_queued_async_job_reschedule_failed", {
         message: `[OrchestratorAgent] Could not reschedule queued async job ${jobId}:`,
         jobId,
@@ -744,6 +755,71 @@ export async function recoverQueuedAsyncJobs(
       });
     }
   }
+  return result;
+}
+
+/**
+ * Issue #7506 (slice 2c) — retire the async-job alarms still armed
+ * on a host that no longer arms them (the Orchestrator, after arming
+ * moved to ScheduledAgent/SupraTik). Called only after
+ * recoverQueuedAsyncJobs re-armed this session's queued rows on the
+ * scheduler host: an `executeAsyncJob` alarm is cancelled when its
+ * job re-armed remotely or is no longer queued, and KEPT when its
+ * remote re-arm failed (the forwarding shim is still its wakeup —
+ * a kept alarm is reported, never silently dropped).
+ * `sweepStaleAsyncJobs` alarms cancel unconditionally: the sweep is
+ * a stored schedule on ScheduledAgent and the system-schedule
+ * retirement already cancels this host's copy. The host is re-listed
+ * afterwards, so `remaining` is proof, not an assumption — the
+ * deprecated shims stay until a post-deploy inventory shows it
+ * empty on every instance (issue #6566: a missing callback crashes
+ * the alarm, so deletion before that proof is the failure shape).
+ */
+export const ASYNC_JOB_ALARM_CALLBACKS: readonly string[] = [
+  "executeAsyncJob",
+  "sweepStaleAsyncJobs",
+];
+
+export interface AsyncJobAlarmRetirement {
+  cancelled: string[];
+  remaining: string[];
+}
+
+export async function retireAsyncJobAlarms(
+  host: {
+    listSchedules: () => Promise<unknown[]>;
+    cancelSchedule: (id: string) => Promise<boolean>;
+  },
+  recovery: AsyncJobRecoveryResult,
+): Promise<AsyncJobAlarmRetirement> {
+  const failed = new Set(recovery.failedJobIds);
+  const alarmsOf = (rows: unknown[]) =>
+    rows
+      .map((row) => (row ?? {}) as { id?: unknown; callback?: unknown; payload?: unknown })
+      .filter(
+        (row): row is { id: string; callback: string; payload?: unknown } =>
+          typeof row.id === "string" &&
+          typeof row.callback === "string" &&
+          ASYNC_JOB_ALARM_CALLBACKS.includes(row.callback),
+      );
+  const cancelled: string[] = [];
+  for (const alarm of alarmsOf(await host.listSchedules())) {
+    const payload = (alarm.payload ?? {}) as { jobId?: unknown };
+    if (
+      alarm.callback === "executeAsyncJob" &&
+      typeof payload.jobId === "string" &&
+      failed.has(payload.jobId)
+    ) {
+      continue;
+    }
+    try {
+      if (await host.cancelSchedule(alarm.id)) cancelled.push(alarm.id);
+    } catch {
+      // Best-effort: the re-list below reports it remaining and the
+      // next onStart retries.
+    }
+  }
+  return { cancelled, remaining: alarmsOf(await host.listSchedules()).map((a) => a.id) };
 }
 
 /** Issue #6167: the host version the platform reports for THIS

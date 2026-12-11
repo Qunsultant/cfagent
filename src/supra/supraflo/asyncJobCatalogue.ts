@@ -18,6 +18,7 @@ export const SUPRAFLO_ASYNC_JOB_OPERATIONS: readonly string[] = [
   "scheduleScreenerFollowups",
   "retryAsyncJob",
   "retryFailedChainJobs",
+  "retireAsyncJobAlarms",
 ];
 
 export const SupraFloAsyncJobsCatalogueSchema = z.object({

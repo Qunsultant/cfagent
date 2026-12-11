@@ -144,7 +144,7 @@ import {
   resolvePlatformId,
   type AttributionEnvelopeOverride,
 } from "../security/attributionEnvelope";
-import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
+import { submitAsyncJob, recoverQueuedAsyncJobs, retireAsyncJobAlarms, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
@@ -1223,6 +1223,16 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private asyncJobsContext(): AsyncJobsDeps {
+    // Issue #7506 (slice 2c) — async-job arming lives on
+    // ScheduledAgent/SupraTik, the alarm host where executeAsyncJob
+    // and sweepStaleAsyncJobs resolve (the item-7 NLQ precedent,
+    // same lazy stub: a missing binding fails closed at first arm,
+    // never at context build). Submit, queued recovery, the
+    // early-fire re-arm, retries and screener followups all arm
+    // through this one dep, so no new alarm targets this host; the
+    // deprecated forwarding shims stay until retirement is proven
+    // post-deploy (see retireAsyncJobAlarms).
+    const schedule = this.scheduledAgentSchedule();
     return {
       env: this.env,
       agentCtx: this.ctx,
@@ -1234,7 +1244,8 @@ export class OrchestratorAgent extends PortThink {
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
-      schedule: (when, callback, payload, options) => this.schedule(when, callback as keyof this, payload, options),
+      schedule: (when, callback, payload, options) =>
+        schedule.schedule(when, callback, payload, options),
       // Issue #6100: forward the caller's resolved envelope.
       audit: (type, agent, payload, envelope) => this.audit(type, agent, payload, envelope),
       getOrm: () => this.getOrm(),
@@ -1771,7 +1782,25 @@ export class OrchestratorAgent extends PortThink {
     this.ensureTables();
 
     try {
-      await this.recoverQueuedAsyncJobs();
+      const recovery = await this.recoverQueuedAsyncJobs();
+      // Issue #7506 (slice 2c) — queued rows just re-armed on
+      // ScheduledAgent; retire this instance's leftover async-job
+      // alarms (a job whose remote re-arm failed keeps its local
+      // wakeup) and log the re-listed remainder as the retirement
+      // proof trail. Best-effort inside the same guard: a retirement
+      // failure cancels nothing further and the next start retries.
+      const retired = await retireAsyncJobAlarms(
+        {
+          listSchedules: () => this.listSchedules(),
+          cancelSchedule: (id) => this.cancelSchedule(id),
+        },
+        recovery,
+      );
+      structuredLog.info("orchestrator.on_start_async_job_alarms_retired", {
+        message: "[OrchestratorAgent][onStart] Async-job alarms retired to ScheduledAgent.",
+        cancelled: retired.cancelled,
+        remaining: retired.remaining,
+      });
     } catch (error) {
       structuredLog.error("orchestrator.on_start_queued_async_jobs_reschedule_failed", {
         message: "[OrchestratorAgent][onStart] Could not reschedule queued async jobs:",
@@ -2487,7 +2516,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (recoverQueuedAsyncJobs);
-  private async recoverQueuedAsyncJobs(): Promise<void> {
+  private async recoverQueuedAsyncJobs() {
     return recoverQueuedAsyncJobs(undefined, undefined, this.asyncJobsContext());
   }
 
@@ -2535,7 +2564,7 @@ export class OrchestratorAgent extends PortThink {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
     // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
-    // on ScheduledAgent. The arming moves in item 5.
+    // on ScheduledAgent. Arming moved there in #7506; this shim stays until a post-deploy alarm inventory proves no armed alarm targets this host.
     return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
   }
 

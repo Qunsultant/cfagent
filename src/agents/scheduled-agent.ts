@@ -1716,7 +1716,9 @@ export class ScheduledAgent extends PortThink {
 
   /** Issue #3121 (SupraTik phase 1, item 5) — re-arm this host's queued async jobs (onStart recovery, same leg as the orchestrator's). */
   private async recoverQueuedAsyncJobs(): Promise<void> {
-    return recoverQueuedAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
+    // #7506: the recovery result feeds Orchestrator alarm retirement;
+    // this host IS the alarm host, so nothing retires here.
+    await recoverQueuedAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   }
 
   /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (onStart recovery, same leg as the orchestrator's). */
