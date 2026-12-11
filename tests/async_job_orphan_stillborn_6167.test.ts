@@ -40,16 +40,16 @@
  * controlled ages. The test DDL carries host_version (the
  * production ensureSchema adds it via remainder-alter).
  */
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 import {
-  createAsyncJobPorts,
-  ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts as createPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#4002). */
 function makeSql(db: DatabaseSync) {
@@ -71,8 +71,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT, host_version TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -91,11 +93,10 @@ function makeHarness(): Harness {
   const audits: Harness["audits"] = [];
   const ctx = {
     // The host version at REAP time (what CF_VERSION_METADATA reports now).
-    env: { CF_VERSION_METADATA: { id: "v-1" } },
+    env: { CF_VERSION_METADATA: { id: "v-1" }, AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -113,7 +114,7 @@ function makeHarness(): Harness {
   return { db, sql, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -124,8 +125,8 @@ function seedRow(
     payloadJson?: string;
     hostVersion?: string | null;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at, host_version) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -168,7 +169,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     const startedAt = isoAgo(20 * MIN);
     // Stillborn: last activity 2s after the claim — never progressed.
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-same",
       startedAt,
       lastActivityAt,
@@ -195,7 +196,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     const h = makeHarness();
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-deploy",
       startedAt,
       lastActivityAt,
@@ -217,7 +218,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
 
   it("a PROGRESSED feed row on the same version is still re-armed", async () => {
     const h = makeHarness();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-progressed-same",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt: isoAgo(10 * MIN),
@@ -235,7 +236,7 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     const h = makeHarness();
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-unknown",
       startedAt,
       lastActivityAt,
@@ -254,12 +255,12 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
     expect(row.error).not.toContain("deploy restart");
   });
 
-  it("the claim stamps the host version on the row", () => {
+  it("the claim stamps the host version on the row", async () => {
     const h = makeHarness();
     h.ctx.ensureTables();
-    const ports = createPorts(h.sql as never);
+    const ports = createAsyncJobPorts({ AGENT_DB: new MockD1Database(h.sql as never) });
     const now = new Date().toISOString();
-    ports.queue.insertQueued({
+    await ports.queue.insertQueued({
       jobId: "job-claim-stamp",
       sessionId: "owner-login-1",
       capability: "http.request",
@@ -267,9 +268,9 @@ describe("stillborn orphan on an unchanged version is not re-armed (#6167)", () 
       payloadJson: feedRunPayload(),
       nowIso: now,
     });
-    const claimed = ports.queue.claim("job-claim-stamp", "owner-login-1", now, "v-9");
+    const claimed = await ports.queue.claim("job-claim-stamp", "owner-login-1", now, "v-9");
     expect(claimed).toBe(true);
-    const row = ports.read.getRow("job-claim-stamp", "owner-login-1");
+    const row = await ports.read.getRow("job-claim-stamp", "owner-login-1");
     expect(row?.host_version).toBe("v-9");
   });
 });

@@ -1,4 +1,13 @@
 /**
+ * @deprecated Issue #7505 — retired by deprecation rename only
+ * (gitops §22: never deleted). Superseded by
+ * `src/data/d1AsyncJobAdapter.ts`. Successor:
+ * `src/data/d1AsyncJobAdapter.ts`. This file is FROZEN:
+ * no new features, no new consumers; delete only when it has zero
+ * consumers and the owner decides (see
+ * `docs/architecture/transition/deprecations.md`).
+ *
+
  * Issue #2358 (#1976 step 4a) — the DO-SQLite implementation
  * of the async-job ports: every statement of the legacy family
  * (src/supra/supraflo/asyncJobs.ts' queue statements,
@@ -22,16 +31,13 @@ import {
   LIST_RUNNING_SQL,
   type AsyncJobChainRow,
   type AsyncJobListRow,
-  type AsyncJobMaintenancePort,
-  type AsyncJobQueuePort,
-  type AsyncJobReadPort,
   type AsyncJobRunningRow,
-  type AsyncJobSqlExecutor,
   type AsyncJobStoredRow,
   type AsyncJobWorkflowRow,
   type InsertQueuedJobInput,
   type InsertTerminalJobInput,
 } from "./asyncJobPorts";
+import type { SqlStorage } from "../orm";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
 import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
 
@@ -51,10 +57,8 @@ function attemptsRecordedIn(attemptsJson: unknown): number {
   }
 }
 
-export class DoSqliteAsyncJobStore
-  implements AsyncJobQueuePort, AsyncJobReadPort, AsyncJobMaintenancePort
-{
-  constructor(private readonly sql: AsyncJobSqlExecutor) {}
+export class DoSqliteAsyncJobStore {
+  constructor(private readonly sql: SqlStorage) {}
 
   // ------------------------------------------------------------------
   // Queue: DDL — the family's ONE schema home (audit §4.1: the

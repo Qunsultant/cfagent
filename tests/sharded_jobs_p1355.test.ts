@@ -47,6 +47,7 @@ import {
 } from "../src/services/shardJobs";
 import { buildOptionsChainJobDefinition } from "../src/services/optionsChainJobDefinition";
 import { executeShardJob } from "../src/services/shardExecutors";
+import { MockD1Database } from "./mock-sql";
 import { collateOpportunityScanShards } from "../src/trading/options/opportunityScanner";
 import { marketScreenScheduleCriteriaSchema, optionsAnalysisScheduleCriteriaSchema } from "../src/trading/screeningSchemas";
 import {
@@ -700,7 +701,7 @@ describe("assemble gate enforced at execution (issue #1355 job2.1)", () => {
     };
     await expect(
       executeShardJob(
-        { sql, env: {}, orm: {} as any, storage: {}, createETradeService: (() => { throw new Error("unused"); }) as any, sessionId: "s1" },
+        { sql, env: { AGENT_DB: new MockD1Database(sql as never) }, orm: {} as any, storage: {}, createETradeService: (() => { throw new Error("unused"); }) as any, sessionId: "s1" },
         { shard: { stage: "generate", key: "assemble" }, chain: chain() }
       )
     ).rejects.toThrow("Assembly blocked by feed shard(s): etrade (broker 429)");
@@ -716,7 +717,7 @@ describe("assemble gate enforced at execution (issue #1355 job2.1)", () => {
       }],
     };
     await expect(executeShardJob(
-      { sql, env: {}, orm: {} as any, storage: {}, createETradeService: (() => { throw new Error("unused"); }) as any, sessionId: "s1" },
+      { sql, env: { AGENT_DB: new MockD1Database(sql as never) }, orm: {} as any, storage: {}, createETradeService: (() => { throw new Error("unused"); }) as any, sessionId: "s1" },
       { shard: { stage: "generate", key: "assemble" }, chain: chain({ screenType: "options", options: { symbols: ["AAPL"] } } as any) }
     )).rejects.toThrow("Options chain shards produced no evaluable symbols. AAPL: chain rate limited");
   });

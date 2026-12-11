@@ -1414,13 +1414,13 @@ export class ScheduledTasksService {
     if (lockHeld) {
       return { success: true, taskType: "market_screen", skipped: true, skippedReason: "already-running", sharded: true, timestamp } as any;
     }
-    if (this.platformDeps?.sql) {
+    if ((this.env as {AGENT_DB?:unknown})?.AGENT_DB) {
       let activeChain = false;
       try {
         // #2358 (#1976 step 4a): the gate's payload scan serves
         // through the async-job read port (activeJobPayloads in
         // src/data/asyncJobPorts.ts executes the same statement).
-        const rows = createAsyncJobPorts(this.platformDeps.sql as never).read.activeJobPayloads() as unknown as Array<Record<string, unknown>>;
+        const rows = await createAsyncJobPorts(this.env).read.activeJobPayloads() as unknown as Array<Record<string, unknown>>;
         activeChain = hasActiveChain(rows, userLogin, universe);
       } catch (err) {
         // Fail-closed (#2860 Factor 8): a gate read failure

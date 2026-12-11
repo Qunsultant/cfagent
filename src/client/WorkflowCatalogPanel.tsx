@@ -22,6 +22,7 @@ import {
   type WorkflowFamily,
 } from "../workflows/workflowCatalog";
 import type { WorkflowRun, WorkflowRunStage } from "../services/workflowRuns";
+import { platformApiClient } from "./v2/apiClient";
 
 const MODE_AXES: ReadonlyArray<{ key: keyof StageDeclaration["modes"]; label: string }> = [
   { key: "delivery", label: "Delivery" },
@@ -273,10 +274,6 @@ function WorkflowCard({
   );
 }
 
-interface RunsPayload {
-  runs?: WorkflowRun[];
-}
-
 export function WorkflowCatalogPanel() {
   const workflows = listWorkflows();
   const [runs, setRuns] = useState<WorkflowRun[] | null>(null);
@@ -286,12 +283,17 @@ export function WorkflowCatalogPanel() {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch("/api/workflow-runs?limit=50", {
-          headers: { Accept: "application/json" },
+        const { data, response } = await platformApiClient.GET("/api/workflow-runs", {
+          params: { query: { limit: "50" } },
         });
-        if (!res.ok) throw new Error(`status ${res.status}`);
-        const payload = (await res.json()) as RunsPayload;
-        if (!cancelled) setRuns(Array.isArray(payload.runs) ? payload.runs : []);
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        // The generated rows carry the response schema's catch-all
+        // (`{ [key: string]: unknown }`), which is not assignable to
+        // the local WorkflowRun — the cast is the same one the old
+        // raw-JSON parse carried (`as RunsPayload`).
+        if (!cancelled) {
+          setRuns(Array.isArray(data?.runs) ? (data.runs as unknown as WorkflowRun[]) : []);
+        }
       } catch {
         if (!cancelled) {
           setLoadFailed(true);

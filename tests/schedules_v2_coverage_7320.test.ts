@@ -81,7 +81,13 @@ describe("schedules UI consumes the v2 schedules routes (#7320 slice 2)", () => 
 
   it("the Schedules UI reads the list through jobsApi, not a legacy route", () => {
     const jobsApi = readFileSync("src/client/jobsApi.ts", "utf8");
-    expect(jobsApi).toContain('fetch("/api/schedules"');
+    // Issue #7390 slice 6: `listSchedules` no longer uses the
+    // aliased `fetch("/api/schedules"` — it goes through the typed
+    // client (`platformApiClient.GET("/api/schedules"`, same path,
+    // same identity headers). The pin's intent is unchanged: the
+    // panels read through jobsApi, never the route directly.
+    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
+    expect(jobsApi).not.toContain('fetch("/api/schedules"');
     for (const file of ["src/client/SchedulesPanel.tsx", "src/client/ScheduledOptionsManager.tsx"]) {
       const text = readFileSync(file, "utf8");
       expect(text).toContain("listSchedules");

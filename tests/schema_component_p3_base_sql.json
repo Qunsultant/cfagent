@@ -250,7 +250,7 @@
     },
     {
       "adapter": "AsyncJobEnsure",
-      "file": "data/doSqliteAsyncJobAdapter.ts",
+      "file": "data/doSqliteAsyncJobAdapter.deprecated.ts",
       "trigger": "ensureSchema()",
       "queries": [
         "\n      CREATE TABLE IF NOT EXISTS mas_async_jobs (\n        job_id TEXT PRIMARY KEY,\n        session_id TEXT NOT NULL,\n        capability TEXT NOT NULL,\n        display_name TEXT NOT NULL,\n        status TEXT NOT NULL,\n        payload_json TEXT NOT NULL,\n        result_json TEXT,\n        response_status INTEGER,\n        error TEXT,\n        created_at TEXT NOT NULL,\n        updated_at TEXT NOT NULL,\n        started_at TEXT,\n        completed_at TEXT,\n        tenant_id TEXT\n      )\n    ",

@@ -9,8 +9,8 @@
  *
  * Two facts shape this fix, both verified by EXPLAIN QUERY PLAN on the
  * exact statements against the real table shape:
- * - The status domain is CLOSED: every `mas_async_jobs` writer lives in
- *   `src/supra/supraflo/asyncJobs.ts` and writes only `queued` (submit),
+ * - The status domain is CLOSED: the `mas_async_jobs` writer (D1 adapter
+ *   behind the queue port, #7505) writes only `queued` (submit),
  *   `running` (start), `completed` (finish), or `failed` (fail / stale
  *   reaping). So `status IN ('queued', 'running')` is exactly equivalent
  *   to `status NOT IN ('completed', 'failed')` — no behavior change.
@@ -19,15 +19,13 @@
  *   plus that index plans two bounded seeks (`status=?`). Both halves of
  *   item 5 are required; either alone leaves the scan.
  *
- * The index is created here (called from `OrchestratorAgent.ensureTables`,
- * right after the table's own creation, so no lazy-creation ordering
- * issue like the framework queue's). The gate keeps its fail-open shape:
+ * The index is created behind the async-job queue port
+ * (`ensureGateIndexes()`, D1 adapter; in-memory twin is a no-op) —
+ * this module holds zero storage-exec / writer sites (#7505). The
+ * gate keeps its fail-open shape:
  * a read failure still proceeds, and the screen-run lock probe above the
  * gate remains the primary guard.
  */
-
-import type { SqlStorage } from "../orm";
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 
 /**
  * Non-terminal job payloads, read by the already-running gate.
@@ -41,19 +39,10 @@ import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 export { ACTIVE_JOB_PAYLOADS_SQL } from "../data/asyncJobPorts";
 
 /**
- * Create the gate's seek index. Idempotent (IF NOT EXISTS). Throws when
- * the table does not exist yet; the caller (ensureTables) creates the
- * table first, so that cannot happen in production order.
- *
- * @deprecated Superseded by the queue port's ensureGateIndexes
- * (src/data/asyncJobPorts.ts, composed by
- * src/data/createAsyncJobPorts.ts) — #2358 (#1976 step 4a). Kept
- * as a delegation shim for the existing call sites and pins.
+ * Gate index creation lives behind the queue port:
+ * `createAsyncJobPorts(env).queue.ensureGateIndexes()` (#7505).
+ * No direct storage exec or writer statement remains here.
  */
-export function ensureAsyncJobGateIndexes(sql: SqlStorage): void {
-  createAsyncJobPorts(sql as never).queue.ensureGateIndexes();
-}
-
 /**
  * True when any payload belongs to an active chain for this
  * (userLogin, universe). Unparseable payloads and payloads without a

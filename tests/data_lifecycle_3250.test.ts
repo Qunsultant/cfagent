@@ -41,6 +41,7 @@
  * row, mirroring the shared-D1 semantics both production adapters
  * read (see inMemoryTenantDirectoryAdapter.ts header).
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -126,8 +127,10 @@ function makeSql(db: DatabaseSync): SqlStorage {
       if (/^\s*(SELECT|EXPLAIN|PRAGMA|WITH)\b/i.test(query)) {
         return stmt.all(...(args as any[])) as unknown[];
       }
-      stmt.run(...(args as any[]));
-      return [];
+      const info = stmt.run(...(args as any[]));
+      const out = [] as unknown[] & { rowsWritten?: number };
+      out.rowsWritten = Number(info.changes);
+      return out;
     },
   } as unknown as SqlStorage;
 }
@@ -210,6 +213,7 @@ function makeInstance(kv: KvLike, membershipStore: MembershipStore): FakeInstanc
       }
       if (path.endsWith("/maintenance/clear-table")) {
         const res = await handleMaintenanceRoutes(undefined, undefined, {
+            env: { AGENT_DB: asyncJobTestDb(makeSql(db) as never) },
             agentCtx: { storage: { sql: makeSql(db) } } as any,
             audit: inst.audit,
             auditStore: instanceAuditStore,

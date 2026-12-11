@@ -1028,10 +1028,10 @@ async function feedJobsFromList(
   // a failed read) serves the views unjoined; catalog-fallback rows
   // (pipeline null) are returned unchanged by the join.
   const bridge: FeedJobDispatchReadBridge | undefined =
-    deps.sessionId && deps.sql
-      ? { ports: createAsyncJobPorts(deps.sql as never), sessionId: deps.sessionId }
+    deps.sessionId && deps.env?.AGENT_DB
+      ? { ports: createAsyncJobPorts(deps.env), sessionId: deps.sessionId }
       : undefined;
-  return rows.map((view) => attachFeedJobDispatch(deps.env, view, bridge));
+  return Promise.all(rows.map((view) => attachFeedJobDispatch(deps.env, view, bridge)));
 }
 
 async function catalogFeedJobSurfaceViews(

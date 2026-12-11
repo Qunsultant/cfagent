@@ -31,6 +31,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { controlJobStage } from "./jobsApi";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, Disclosure, SmallHeader, EmptyState, Grid, Modal, Notice, PageSection, PageShell, PillGroup, Stack, Table, type TableColumn, TextInput } from "./components/ui";
 import type {
   ShardStrategyEvidence,
@@ -485,19 +486,46 @@ export function WorkflowRunsPanel() {
       else setLoadingMore(true);
       setError(null);
       try {
-        const params = new URLSearchParams({ limit: "50" });
-        if (offsetValue > 0) params.set("offset", String(offsetValue));
-        if (showTraces) params.set("traces", "all");
-        if (triggerFilter !== "all") params.set("trigger", triggerFilter);
-        if (statusFilter !== "all") params.set("status", statusFilter);
-        if (lifecycleFilter !== "all") params.set("lifecycle", lifecycleFilter);
-        if (scheduleFilter !== "all") params.set("schedule", scheduleFilter);
+        // The query is built as a typed object (not a query string):
+        // the spec declares every filter as an optional string, so
+        // an absent key is an absent filter, exactly as the
+        // URLSearchParams build behaved.
+        const query: {
+          limit: string;
+          offset?: string;
+          traces?: string;
+          trigger?: string;
+          status?: string;
+          lifecycle?: string;
+          schedule?: string;
+          search?: string;
+          reports?: string;
+        } = { limit: "50" };
+        if (offsetValue > 0) query.offset = String(offsetValue);
+        if (showTraces) query.traces = "all";
+        if (triggerFilter !== "all") query.trigger = triggerFilter;
+        if (statusFilter !== "all") query.status = statusFilter;
+        if (lifecycleFilter !== "all") query.lifecycle = lifecycleFilter;
+        if (scheduleFilter !== "all") query.schedule = scheduleFilter;
         const search = debouncedQuery.trim();
-        if (search) params.set("search", search);
-        if (reportsFilter === "reports") params.set("reports", "only");
-        const res = await fetch(`/api/workflow-runs?${params.toString()}`);
-        const data = (await res.json().catch(() => null)) as WorkflowRunsResponse | null;
-        if (!res.ok) throw new Error(`Could not load workflow runs (HTTP ${res.status})${data?.error ? `: ${data.error}` : "."}`);
+        if (search) query.search = search;
+        if (reportsFilter === "reports") query.reports = "only";
+        const { data: rawData, error, response } = await platformApiClient.GET(
+          "/api/workflow-runs",
+          { params: { query } },
+        );
+        // The local response shape is the panel's own view of the
+        // ledger (its `storeErrors` is Record<string, string> while
+        // the spec carries string | string[] values); the request
+        // stays fully typed and the body is cast as the old raw-JSON
+        // parse was.
+        const data = (response.ok ? rawData : null) as unknown as WorkflowRunsResponse | null;
+        if (!response.ok) {
+          const serviceError = (error as { error?: string } | undefined)?.error;
+          throw new Error(
+            `Could not load workflow runs (HTTP ${response.status})${serviceError ? `: ${serviceError}` : "."}`,
+          );
+        }
         const next = Array.isArray(data?.runs) ? data.runs : [];
         if (mode === "replace") {
           setRuns(next);

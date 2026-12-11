@@ -1173,3 +1173,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/data/d1AgentScheduleLoopSettingsAdapter.ts` + `resolveAgentConfigAsync` / `writeAgentConfigValueAsync` in `src/services/agentConfigResolver.ts` (entry `storedBackend: "d1"` in `src/services/agentScheduleLoopSettings.ts`); the Worker config door in `src/server/routes/copilotSchedulesWorkerApi.ts` and the DO route in `src/agents/orchestrator/routeRequest.ts` both serve the door from D1 now.
 - Consumers at deprecation: none — both read paths (`OrchestratorAgent.getAgentScheduleLoopSettings(login)`, `ScheduledAgent.getAgentScheduleLoopSettingsForLogin(login)`) and both door mounts read/write D1. The DO key is unread and unwritten.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-10 — #7505 moves the async-job ledger off the DO into D1
+
+- File deprecated by rename: `src/data/doSqliteAsyncJobAdapter.ts` → `src/data/doSqliteAsyncJobAdapter.deprecated.ts`
+- Date: 2026-12-10
+- Reason: Issue #7505 (slice 2b, under #7503/#7456) moves the async-job ledger to D1 `mas_async_jobs` only; the DO-SQLite adapter is retired by deprecation rename (gitops §22), never deleted.
+- Replacement: `src/data/d1AsyncJobAdapter.ts` (composition root `src/data/createAsyncJobPorts.ts`, fail-closed when `AGENT_DB` is unbound).
+- Consumers at deprecation: none — all consumers serve through the async D1 ports.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.

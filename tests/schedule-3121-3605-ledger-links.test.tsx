@@ -197,7 +197,12 @@ describe("3605-P04 One job-detail view — the shared viewer, used by both panel
     expect(ledger).not.toContain("fetch(`/api/jobs/");
     expect(ledger).not.toContain('fetch("/api/jobs/');
     const viewer = read("src/client/AsyncJobResultViewer.tsx");
-    expect(viewer).toContain("/api/jobs/${jobId}");
+    // Issue #7390 slice 6: the viewer no longer fetches the
+    // template literal `/api/jobs/${jobId}` — it reads the same path
+    // through the typed client (`/api/jobs/{jobId}` with a path
+    // parameter). The pin's intent is unchanged: the detail fetch
+    // lives in the viewer only.
+    expect(viewer).toContain('platformApiClient.GET("/api/jobs/{jobId}"');
   });
 });
 
@@ -212,7 +217,13 @@ describe("3605-P05 Shared viewer — fetches the job by id and shows its result 
     });
     await render(<AsyncJobResultViewer jobId="job-9" variant="standalone" />);
     await settle(6);
-    expect(fetchMock).toHaveBeenCalledWith("/api/jobs/job-9");
+    // Issue #7390 slice 6: the viewer calls the same URL through
+    // the typed client, which passes the request init (method GET,
+    // headers) as the second fetch argument — the URL is unchanged.
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/jobs/job-9",
+      expect.objectContaining({ method: "GET" }),
+    );
     const text = container.textContent ?? "";
     expect(text).toContain("matchedCount");
   });

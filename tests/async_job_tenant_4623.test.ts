@@ -20,13 +20,13 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import {
-  AsyncJobTenantUnresolvedError,
-  ensureAsyncJobGraphColumns,
   getAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { MockD1Database } from "./mock-sql";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import type { AsyncJobSubmission } from "../src/types";
 
 function makeSql(db: DatabaseSync) {
@@ -48,8 +48,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 function makeHarness(options: { env?: Record<string, unknown>; session?: string } = {}) {
@@ -57,12 +59,11 @@ function makeHarness(options: { env?: Record<string, unknown>; session?: string 
   const sql = makeSql(db);
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const ctx = {
-    env: options.env ?? {},
+    env: options.env ?? { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGateIndexes(sql as never);
-      ensureAsyncJobGraphColumns(sql as never);
+      void createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureGateIndexes();
       return sql;
     },
     sessionKey: () => options.session ?? "sess-4623",
@@ -106,9 +107,16 @@ function tenantOf(db: DatabaseSync, jobId: string): string | null {
 }
 
 describe("the queue has a tenant column (#4623)", () => {
-  it("adds tenant_id to a legacy table through the probed migration", () => {
-    const { db, ctx } = makeHarness();
-    ctx.ensureTables();
+  it("adds tenant_id to a legacy table through the pre-deployment migration", async () => {
+    const { db, sql } = makeHarness();
+    sql.exec(`CREATE TABLE mas_async_jobs (
+      job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
+      display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
+      result_json TEXT, response_status INTEGER, error TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT
+    )`);
+    expect(columns(db)).not.toContain("tenant_id");
+    ensureAsyncJobTestSchema(sql as never);
     expect(columns(db)).toContain("tenant_id");
   });
 
@@ -121,7 +129,7 @@ describe("the queue has a tenant column (#4623)", () => {
     } as AsyncJobSubmission);
 
     expect(tenantOf(db, submitted.jobId)).toBe("tenant-a");
-    expect(getAsyncJob(undefined, undefined, ctx, submitted.jobId)?.tenantId).toBe("tenant-a");
+    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))?.tenantId).toBe("tenant-a");
   });
 
   it("carries the tenant for every submission kind", async () => {
@@ -172,29 +180,28 @@ describe("the queue has a tenant column (#4623)", () => {
     expect(tenantOf(db, b.jobId)).toBe("tenant-b");
   });
 
-  it("records null honestly and audits it when the deployment has no account store", async () => {
+  it("stamps the deployment-default tenant when the submission carries none (#7505: AGENT_DB is the ledger home)", async () => {
     const { db, ctx, audits } = makeHarness();
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: { toolName: "watchlists.list", arguments: {} },
     } as AsyncJobSubmission);
 
-    expect(tenantOf(db, submitted.jobId)).toBeNull();
-    expect(getAsyncJob(undefined, undefined, ctx, submitted.jobId)?.tenantId).toBeNull();
-    expect(audits.some((a) => a.type === "async_job.tenant_unresolved")).toBe(true);
+    expect(tenantOf(db, submitted.jobId)).toBe("primary");
+    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))?.tenantId).toBe("primary");
+    expect(audits.some((a) => a.type === "async_job.tenant_unresolved")).toBe(false);
   });
 
   it("refuses a submission it cannot attribute when the deployment CAN attribute", async () => {
-    // A deployment with an account binding: createCommercialAdapter cannot
-    // produce a store from this bogus handle, so the tenant stays unknown —
-    // and the queue refuses rather than inventing one.
+    // A bogus AGENT_DB handle: the D1 ledger binding is unusable, so
+    // the queue refuses rather than inventing a tenant or a home.
     const { db, ctx } = makeHarness({ env: { AGENT_DB: {} } });
     await expect(
       submitAsyncJob(undefined, undefined, ctx, {
         capability: "mcp.tool",
         payload: { toolName: "watchlists.list", arguments: {} },
       } as AsyncJobSubmission),
-    ).rejects.toBeInstanceOf(AsyncJobTenantUnresolvedError);
+    ).rejects.toThrow(/AGENT_DB/);
 
     const count = (db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs").get() as { n: number }).n;
     expect(count).toBe(0);

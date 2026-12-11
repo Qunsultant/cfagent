@@ -13,6 +13,7 @@
  * retry, and recovery re-arm instance preservation.
  * TDD: written before the implementation.
  */
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 
@@ -51,7 +52,6 @@ vi.mock("@cloudflare/ai-chat", () => {
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import {
-  ensureAsyncJobGraphColumns,
   executeAsyncJob,
   recoverStaleRunningAsyncJobs,
   retryAsyncJob,
@@ -64,7 +64,7 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
-import { MockSqlStorage } from "./mock-sql";
+import { MockSqlStorage, MockD1Database } from "./mock-sql";
 
 const SESSION_KEY = "feed-dispatch-stillborn-6715";
 const MIN = 60 * 1000;
@@ -294,8 +294,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 interface AsyncHarness {
@@ -309,11 +311,10 @@ function makeAsyncHarness(): AsyncHarness {
   const sql = makeSql(db);
   const routeRequest = vi.fn(async () => new Response("ok", { status: 200 }));
   const ctx = {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -327,14 +328,14 @@ function makeAsyncHarness(): AsyncHarness {
   return { db, ctx, routeRequest };
 }
 
-function insertQueued(
+async function insertQueued(
   h: AsyncHarness,
   jobId: string,
   payload: Record<string, unknown>,
-): void {
+): Promise<void> {
   const sql = makeSql(h.db);
   h.ctx.ensureTables();
-  createAsyncJobPorts(sql as never).queue.insertQueued({
+  await createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.insertQueued({
     jobId,
     sessionId: "owner-login-1",
     capability: "http.request",
@@ -344,7 +345,7 @@ function insertQueued(
   });
 }
 
-function seedRow(
+async function seedRow(
   h: AsyncHarness,
   row: {
     jobId: string;
@@ -353,8 +354,9 @@ function seedRow(
     startedAt?: string;
     lastActivityAt?: string;
   },
-): void {
+): Promise<void> {
   h.ctx.ensureTables();
+  ensureAsyncJobTestSchema(makeSql(h.db) as never);
   h.db
     .prepare(
       "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at) VALUES (?, 'owner-login-1', 'http.request', 'Seeded feed dispatch', ?, ?, ?, ?, ?, ?)",
@@ -394,7 +396,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
       seen.push(request);
       return Response.json({ run: { runId: "run-exec", status: "completed" }, feed: {} });
     });
-    insertQueued(h, "job-feed-exec", feedPayload({ feedDispatchId: "wf-exec-6715", feedResidency: "host" }));
+    await insertQueued(h, "job-feed-exec", feedPayload({ feedDispatchId: "wf-exec-6715", feedResidency: "host" }));
     await executeAsyncJob(undefined, undefined, h.ctx, { jobId: "job-feed-exec" });
     expect(readRow(h, "job-feed-exec").status).toBe("completed");
     expect(seen).toHaveLength(1);
@@ -416,7 +418,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
         { status: 202 },
       );
     });
-    seedRow(h, { jobId: "job-feed-failed", status: "failed", payload: feedPayload() });
+    await seedRow(h, { jobId: "job-feed-failed", status: "failed", payload: feedPayload() });
     const retried = await retryAsyncJob(undefined, undefined, h.ctx, "job-feed-failed");
     expect(starts).toHaveLength(1);
     expect(starts[0].headers.get("x-feed-dispatch-id")).toBeNull();
@@ -429,7 +431,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
 
   it("recovery re-arm preserves the stamped feed dispatch id", async () => {
     const h = makeAsyncHarness();
-    seedRow(h, {
+    await seedRow(h, {
       jobId: "job-feed-stale",
       status: "running",
       payload: feedPayload({ feedDispatchId: "wf-stale-6715", feedResidency: "host" }),

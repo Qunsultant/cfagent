@@ -43,6 +43,7 @@
  *   schedule/workflow records nulls, never a missing field.
  * - S4-P10 `mas_async_jobs` gains no columns in S4.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -177,7 +178,7 @@ function makeCtx(
   return {
     // #6102: the followup.deliver blocking audit writes to D1 now —
     // bind a fresh mock per ctx (a null port fails the job).
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: new MockD1Database() },
+    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -257,7 +258,7 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     workflowId: "wf-1",
   };
 
-  it("restampLedgerLinkageAsyncJobId swaps only asyncJobId, to the minted id", () => {
+  it("restampLedgerLinkageAsyncJobId swaps only asyncJobId, to the minted id", async () => {
     const payload = { outcome: { kind: "stock" }, userLogin: "alice", ledgerLinkage: plannerLinkage };
     const stamped = restampLedgerLinkageAsyncJobId(payload, "own-9") as Record<string, unknown>;
     expect(stamped).not.toBe(payload);
@@ -272,7 +273,7 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     expect(stamped.outcome).toBe(payload.outcome);
   });
 
-  it("a payload without ledgerLinkage is returned unchanged — never coerced", () => {
+  it("a payload without ledgerLinkage is returned unchanged — never coerced", async () => {
     const payload = { pathAndQuery: "/api/etrade/screen", method: "POST" };
     expect(restampLedgerLinkageAsyncJobId(payload, "own-9")).toBe(payload);
     expect(restampLedgerLinkageAsyncJobId(null, "own-9")).toBeNull();
@@ -280,7 +281,7 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     expect(restampLedgerLinkageAsyncJobId({ ledgerLinkage: "junk" }, "own-9")).toEqual({ ledgerLinkage: "junk" });
   });
 
-  it("stampLedgerLinkageIntoResult carries the four fields flat on the run record", () => {
+  it("stampLedgerLinkageIntoResult carries the four fields flat on the run record", async () => {
     const payload = { outcome: {}, ledgerLinkage: plannerLinkage };
     const result = { status: "ready", artifacts: [{ key: "k1", fileName: "screen.pdf" }] };
     expect(stampLedgerLinkageIntoResult(payload, result, "own-9")).toEqual({
@@ -298,7 +299,7 @@ describe("S4-P01 restamp helpers — pure, fail closed (#3121)", () => {
     ).toBe("own-9");
   });
 
-  it("the result stamp leaves non-object results, unlinked payloads, and malformed linkage alone", () => {
+  it("the result stamp leaves non-object results, unlinked payloads, and malformed linkage alone", async () => {
     const linked = { ledgerLinkage: plannerLinkage };
     expect(stampLedgerLinkageIntoResult(linked, "plain-text", "own-9")).toBe("plain-text");
     expect(stampLedgerLinkageIntoResult(linked, null, "own-9")).toBeNull();
@@ -577,7 +578,7 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
       asyncJobId: String(reportRow.job_id),
       workflowId: "wf-1",
     });
-    expect(getAsyncJob(undefined, undefined, ctx, String(reportRow.job_id))?.result).toMatchObject({
+    expect((await getAsyncJob(undefined, undefined, ctx, String(reportRow.job_id)))?.result).toMatchObject({
       trigger: "async-chain",
       asyncJobId: String(reportRow.job_id),
     });
@@ -636,7 +637,7 @@ describe("S4-P07 an executed follow-up step's run record carries the four fields
 });
 
 describe("S4-P08 the recordJobOutcome sink check — trigger only, no chain path (#3121)", () => {
-  it("the bridged-run path stamps trigger and the sink contract carries no linkage fields", () => {
+  it("the bridged-run path stamps trigger and the sink contract carries no linkage fields", async () => {
     const asyncJobsSrc = readFileSync("src/supra/supraflo/asyncJobs.ts", "utf8");
     // #6101 retired recordJobOutcome from the chain module: the bridge
     // folds the outcome directly onto D1 (ledgerStore.foldJobOutcome)
@@ -708,12 +709,13 @@ describe("S4-P09 explicit nulls on a chain with no originating schedule/workflow
 });
 
 describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
-  it("the queue adapter's probed migration adds the graph/stage columns plus #3810's provenance columns", () => {
+  it("the queue adapter's probed migration adds the graph/stage columns plus #3810's provenance columns", async () => {
     // #4282 P3: the 12 reconciliation ALTERs moved from the adapter
     // into the remainder catalogue (src/data/schemaComponent/
     // remainderCatalogue.ts) — asserted at their new home. The adapter
     // still executes them, through remainderAlterSql.
-    const src = readFileSync("src/data/doSqliteAsyncJobAdapter.ts", "utf8");
+    // #7505: columns land via migration 0008; the DO adapter is deprecated.
+    const src = readFileSync("src/data/migrations/0008_async_jobs_d1_ledger_7505.sql", "utf8");
     const alters = [
       "parent_job_id",
       "job_kind",
@@ -728,14 +730,14 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
       .map((column) => remainderAlterSql("mas_async_jobs", column))
       .join("\n");
     for (const column of ["parent_job_id", "job_kind", "channel", "not_before", "stage", "chain_id"]) {
-      expect(src).toContain(`remainderAlterSql("mas_async_jobs", "${column}")`);
+      expect(src).toContain(`ADD \`${column}\``);
       expect(alters).toContain(`ADD COLUMN ${column}`);
     }
     // #3810: the adapter additionally gains the three provenance columns
     // (trigger, triggered_by, schedule_id) — the row shape changes by
     // design; workflow_id is still never added.
     for (const column of ["trigger", "triggered_by", "schedule_id"]) {
-      expect(src).toContain(`remainderAlterSql("mas_async_jobs", "${column}")`);
+      expect(src).toContain(`ADD \`${column}\``);
       expect(alters).toContain(`ADD COLUMN ${column}`);
     }
     expect(alters).not.toMatch(/ADD COLUMN workflow_id/);
@@ -744,7 +746,7 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     expect(readFileSync("src/services/screenerFollowups.ts", "utf8")).toContain("followupLedgerLinkage");
   });
 
-  it("planDeliveryFollowups still stamps the same linkage (S1-P13 preserved)", () => {
+  it("planDeliveryFollowups still stamps the same linkage (S1-P13 preserved)", async () => {
     const config = followupConfig();
     const specs = planDeliveryFollowups(
       linkedOutcome,

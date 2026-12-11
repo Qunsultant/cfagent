@@ -123,7 +123,7 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     const mock = new MockD1Database(true);
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const again = await applyMigrations(db as unknown as MigrationDb);
     expect(again).toEqual([]);
     const tables = mock.sqlite
@@ -289,7 +289,7 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     const rows = mock.sqlite
       .prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations")
       .all() as Array<{ n: number }>;
-    expect(rows[0].n).toBe(8); // The fixture is fully migrated through 0007; 0006 is recorded without running its upgrade-only rebuild, and 0007 is recorded without populating the 52 definition rows.
+    expect(rows[0].n).toBe(9); // The fixture is fully migrated through 0008 (#7505 async-jobs ledger, run in the baseline); 0006 is recorded without running its upgrade-only rebuild, and 0007 is recorded without populating the 52 definition rows.
   });
 
   it("ensureUnifiedScheduleSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {

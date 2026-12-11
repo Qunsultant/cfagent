@@ -22,6 +22,8 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
+import { MockD1Database } from "./mock-sql";
+import { ensureAsyncJobTestSchema } from "./async-job-test-db";
 
 import {
   createAsyncJobPorts,
@@ -57,8 +59,8 @@ const T1 = "2026-10-29T10:01:00.000Z";
 const T2 = "2026-10-29T10:02:00.000Z";
 const T3 = "2026-10-29T10:03:00.000Z";
 
-function queued(p: AsyncJobPorts, jobId: string, sessionId = "s1", nowIso = T0, extra: Record<string, unknown> = {}): void {
-  p.queue.insertQueued({
+async function queued(p: AsyncJobPorts, jobId: string, sessionId = "s1", nowIso = T0, extra: Record<string, unknown> = {}): Promise<void> {
+  await p.queue.insertQueued({
     jobId,
     sessionId,
     capability: "http.request",
@@ -70,109 +72,113 @@ function queued(p: AsyncJobPorts, jobId: string, sessionId = "s1", nowIso = T0, 
 }
 
 const ADAPTERS: Array<[string, () => AsyncJobPorts]> = [
-  ["DO-SQLite", () => createAsyncJobPorts(new SqliteTestStorage() as never)],
+  ["D1", () => {
+    const storage = new SqliteTestStorage();
+    ensureAsyncJobTestSchema(storage as never);
+    return createAsyncJobPorts({ AGENT_DB: new MockD1Database(storage as never) });
+  }],
   ["in-memory", () => createInMemoryAsyncJobPorts()],
 ];
 
 for (const [name, make] of ADAPTERS) {
   describe(`conformance 4a [${name}]: AsyncJobQueuePort`, () => {
-    it("ensureSchema is idempotent and insert/get round-trips with graph defaults", () => {
+    it("ensureSchema is idempotent and insert/get round-trips with graph defaults", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      p.queue.ensureSchema();
-      queued(p, "j1");
-      const row = p.read.getRow("j1", "s1");
+      await p.queue.ensureSchema();
+      await p.queue.ensureSchema();
+      await queued(p, "j1");
+      const row = await p.read.getRow("j1", "s1");
       expect(row?.status).toBe("queued");
       expect(row?.job_kind).toBe("main");
       expect(row?.parent_job_id).toBeNull();
       expect(row?.response_status).toBeNull();
-      expect(p.read.getRow("j1", "other-session")).toBeUndefined();
+      expect(await p.read.getRow("j1", "other-session")).toBeUndefined();
     });
 
-    it("insertQueued refuses a duplicate job_id (insert-or-throw, D-E.1)", () => {
+    it("insertQueued refuses a duplicate job_id (insert-or-throw, D-E.1)", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "j1");
-      expect(() => queued(p, "j1")).toThrow();
+      await p.queue.ensureSchema();
+      await queued(p, "j1");
+      await expect(queued(p, "j1")).rejects.toThrow();
     });
 
-    it("THE CLAIM (R-7): two competing claims, exactly one wins; the loser writes nothing", () => {
+    it("THE CLAIM (R-7): two competing claims, exactly one wins; the loser writes nothing", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "j1");
-      const first = p.queue.claim("j1", "s1", T1);
-      const second = p.queue.claim("j1", "s1", T2);
+      await p.queue.ensureSchema();
+      await queued(p, "j1");
+      const first = await p.queue.claim("j1", "s1", T1);
+      const second = await p.queue.claim("j1", "s1", T2);
       expect(first).toBe(true);
       expect(second).toBe(false);
-      const row = p.read.getRow("j1", "s1");
+      const row = await p.read.getRow("j1", "s1");
       expect(row?.status).toBe("running");
       expect(row?.started_at).toBe(T1);
     });
 
-    it("claim refuses wrong-session and terminal jobs", () => {
+    it("claim refuses wrong-session and terminal jobs", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "j1");
-      expect(p.queue.claim("j1", "other", T1)).toBe(false);
-      expect(p.queue.claim("j1", "s1", T1)).toBe(true);
-      p.queue.complete("j1", "{}", 200, T2);
-      expect(p.queue.claim("j1", "s1", T3)).toBe(false);
+      await p.queue.ensureSchema();
+      await queued(p, "j1");
+      expect(await p.queue.claim("j1", "other", T1)).toBe(false);
+      expect(await p.queue.claim("j1", "s1", T1)).toBe(true);
+      await p.queue.complete("j1", "{}", 200, T2);
+      expect(await p.queue.claim("j1", "s1", T3)).toBe(false);
     });
 
-    it("complete is guarded on running and stores result + response status", () => {
+    it("complete is guarded on running and stores result + response status", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "j1");
-      expect(p.queue.complete("j1", "{}", 200, T1)).toBe(0);
-      p.queue.claim("j1", "s1", T1);
-      expect(p.queue.complete("j1", "{\"ok\":true}", 201, T2)).toBe(1);
-      expect(p.queue.complete("j1", "{}", 200, T3)).toBe(0);
-      const row = p.read.getRow("j1", "s1");
+      await p.queue.ensureSchema();
+      await queued(p, "j1");
+      expect(await p.queue.complete("j1", "{}", 200, T1)).toBe(0);
+      await p.queue.claim("j1", "s1", T1);
+      expect(await p.queue.complete("j1", "{\"ok\":true}", 201, T2)).toBe(1);
+      expect(await p.queue.complete("j1", "{}", 200, T3)).toBe(0);
+      const row = await p.read.getRow("j1", "s1");
       expect(row?.status).toBe("completed");
       expect(row?.result_json).toBe("{\"ok\":true}");
       expect(row?.response_status).toBe(201);
       expect(row?.completed_at).toBe(T2);
     });
 
-    it("failRunning / failQueued / reapStaleRunning are each guarded on their source status", () => {
+    it("failRunning / failQueued / reapStaleRunning are each guarded on their source status", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "jq");
-      queued(p, "jr");
-      queued(p, "jreap");
-      expect(p.queue.failRunning("jq", "boom", T1)).toBe(0);
-      expect(p.queue.failQueued("jq", "arm failed", T1)).toBe(1);
-      expect(p.read.getRow("jq", "s1")?.status).toBe("failed");
-      expect(p.read.getRow("jq", "s1")?.error).toBe("arm failed");
-      expect(p.queue.failQueued("jq", "again", T2)).toBe(0);
-      p.queue.claim("jr", "s1", T1);
-      expect(p.queue.failQueued("jr", "nope", T2)).toBe(0);
-      expect(p.queue.failRunning("jr", "exploded", T2)).toBe(1);
-      expect(p.read.getRow("jr", "s1")?.error).toBe("exploded");
-      p.queue.claim("jreap", "s1", T1);
-      expect(p.queue.reapStaleRunning("jreap", "unknown outcome", T3)).toBe(1);
-      expect(p.read.getRow("jreap", "s1")?.status).toBe("failed");
-      expect(p.queue.reapStaleRunning("jreap", "again", T3)).toBe(0);
+      await p.queue.ensureSchema();
+      await queued(p, "jq");
+      await queued(p, "jr");
+      await queued(p, "jreap");
+      expect(await p.queue.failRunning("jq", "boom", T1)).toBe(0);
+      expect(await p.queue.failQueued("jq", "arm failed", T1)).toBe(1);
+      expect((await p.read.getRow("jq", "s1"))?.status).toBe("failed");
+      expect((await p.read.getRow("jq", "s1"))?.error).toBe("arm failed");
+      expect(await p.queue.failQueued("jq", "again", T2)).toBe(0);
+      await p.queue.claim("jr", "s1", T1);
+      expect(await p.queue.failQueued("jr", "nope", T2)).toBe(0);
+      expect(await p.queue.failRunning("jr", "exploded", T2)).toBe(1);
+      expect((await p.read.getRow("jr", "s1"))?.error).toBe("exploded");
+      await p.queue.claim("jreap", "s1", T1);
+      expect(await p.queue.reapStaleRunning("jreap", "unknown outcome", T3)).toBe(1);
+      expect((await p.read.getRow("jreap", "s1"))?.status).toBe("failed");
+      expect(await p.queue.reapStaleRunning("jreap", "again", T3)).toBe(0);
     });
 
-    it("markStuckAlerted (#2567) claims exactly once, guarded on running + unclaimed, and is not a lifecycle transition", () => {
+    it("markStuckAlerted (#2567) claims exactly once, guarded on running + unclaimed, and is not a lifecycle transition", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "jstuck");
-      expect(p.queue.markStuckAlerted("jstuck", T1)).toBe(0);
-      p.queue.claim("jstuck", "s1", T1);
-      expect(p.queue.markStuckAlerted("jstuck", T2)).toBe(1);
-      expect(p.queue.markStuckAlerted("jstuck", T3)).toBe(0);
-      const row = p.read.getRow("jstuck", "s1");
+      await p.queue.ensureSchema();
+      await queued(p, "jstuck");
+      expect(await p.queue.markStuckAlerted("jstuck", T1)).toBe(0);
+      await p.queue.claim("jstuck", "s1", T1);
+      expect(await p.queue.markStuckAlerted("jstuck", T2)).toBe(1);
+      expect(await p.queue.markStuckAlerted("jstuck", T3)).toBe(0);
+      const row = await p.read.getRow("jstuck", "s1");
       expect(row?.status).toBe("running");
       expect(row?.stuck_alerted_at).toBe(T2);
       expect(row?.updated_at).toBe(T1);
     });
 
-    it("insertTerminal lands a row directly at its terminal status", () => {
+    it("insertTerminal lands a row directly at its terminal status", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      p.queue.insertTerminal({
+      await p.queue.ensureSchema();
+      await p.queue.insertTerminal({
         jobId: "bridge1",
         sessionId: "s1",
         capability: "screener.run",
@@ -186,99 +192,99 @@ for (const [name, make] of ADAPTERS) {
         stage: "generate",
         chainId: "chain-1",
       });
-      const row = p.read.getRow("bridge1", "s1");
+      const row = await p.read.getRow("bridge1", "s1");
       expect(row?.status).toBe("completed");
       expect(row?.completed_at).toBe(T0);
       expect(row?.chain_id).toBe("chain-1");
     });
 
-    it("pruneTerminalBefore deletes only old terminal rows", () => {
+    it("pruneTerminalBefore deletes only old terminal rows", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "old-queued", "s1", "2026-09-01T00:00:00.000Z");
-      p.queue.insertTerminal({
+      await p.queue.ensureSchema();
+      await queued(p, "old-queued", "s1", "2026-09-01T00:00:00.000Z");
+      await p.queue.insertTerminal({
         jobId: "old-done", sessionId: "s1", capability: "x", displayName: "x",
         status: "failed", payloadJson: "{}", resultJson: "{}", error: "e",
         nowIso: "2026-09-01T00:00:00.000Z",
       });
-      p.queue.insertTerminal({
+      await p.queue.insertTerminal({
         jobId: "new-done", sessionId: "s1", capability: "x", displayName: "x",
         status: "completed", payloadJson: "{}", resultJson: "{}", error: null,
         nowIso: T0,
       });
-      p.queue.pruneTerminalBefore("s1", "2026-09-15T00:00:00.000Z");
-      expect(p.read.getRow("old-done", "s1")).toBeUndefined();
-      expect(p.read.getRow("old-queued", "s1")?.status).toBe("queued");
-      expect(p.read.getRow("new-done", "s1")?.status).toBe("completed");
+      await p.queue.pruneTerminalBefore("s1", "2026-09-15T00:00:00.000Z");
+      expect(await p.read.getRow("old-done", "s1")).toBeUndefined();
+      expect((await p.read.getRow("old-queued", "s1"))?.status).toBe("queued");
+      expect((await p.read.getRow("new-done", "s1"))?.status).toBe("completed");
     });
 
-    it("pruneTerminalToCap keeps exactly the newest N terminal rows", () => {
+    it("pruneTerminalToCap keeps exactly the newest N terminal rows", async () => {
       const p = make();
-      p.queue.ensureSchema();
+      await p.queue.ensureSchema();
       for (let i = 0; i < 4; i++) {
-        p.queue.insertTerminal({
+        await p.queue.insertTerminal({
           jobId: `t${i}`, sessionId: "s1", capability: "x", displayName: "x",
           status: "completed", payloadJson: "{}", resultJson: "{}", error: null,
           nowIso: `2026-10-29T10:0${i}:00.000Z`,
         });
       }
-      queued(p, "still-queued", "s1", "2026-10-29T09:00:00.000Z");
-      p.queue.pruneTerminalToCap("s1", 2);
-      expect(p.read.getRow("t0", "s1")).toBeUndefined();
-      expect(p.read.getRow("t1", "s1")).toBeUndefined();
-      expect(p.read.getRow("t2", "s1")?.status).toBe("completed");
-      expect(p.read.getRow("t3", "s1")?.status).toBe("completed");
-      expect(p.read.getRow("still-queued", "s1")?.status).toBe("queued");
+      await queued(p, "still-queued", "s1", "2026-10-29T09:00:00.000Z");
+      await p.queue.pruneTerminalToCap("s1", 2);
+      expect(await p.read.getRow("t0", "s1")).toBeUndefined();
+      expect(await p.read.getRow("t1", "s1")).toBeUndefined();
+      expect((await p.read.getRow("t2", "s1"))?.status).toBe("completed");
+      expect((await p.read.getRow("t3", "s1"))?.status).toBe("completed");
+      expect((await p.read.getRow("still-queued", "s1"))?.status).toBe("queued");
     });
   });
 
   describe(`conformance 4a [${name}]: AsyncJobReadPort`, () => {
-    it("listRows is newest-first, limited, session-scoped, and carries no response_status", () => {
+    it("listRows is newest-first, limited, session-scoped, and carries no response_status", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "a", "s1", T0);
-      queued(p, "b", "s1", T1);
-      queued(p, "c", "s2", T2);
-      const rows = p.read.listRows("s1", 10);
+      await p.queue.ensureSchema();
+      await queued(p, "a", "s1", T0);
+      await queued(p, "b", "s1", T1);
+      await queued(p, "c", "s2", T2);
+      const rows = await p.read.listRows("s1", 10);
       expect(rows.map((r) => r.job_id)).toEqual(["b", "a"]);
       expect("response_status" in rows[0]).toBe(false);
-      expect(p.read.listRows("s1", 1).map((r) => r.job_id)).toEqual(["b"]);
+      expect((await p.read.listRows("s1", 1)).map((r) => r.job_id)).toEqual(["b"]);
     });
 
-    it("listQueued returns queued rows oldest-first with not_before", () => {
+    it("listQueued returns queued rows oldest-first with not_before", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "later", "s1", T1, { notBefore: "2026-10-29T11:00:00.000Z" });
-      queued(p, "earlier", "s1", T0);
-      p.queue.claim("earlier", "s1", T2);
-      expect(p.read.listQueued("s1")).toEqual([
+      await p.queue.ensureSchema();
+      await queued(p, "later", "s1", T1, { notBefore: "2026-10-29T11:00:00.000Z" });
+      await queued(p, "earlier", "s1", T0);
+      await p.queue.claim("earlier", "s1", T2);
+      expect(await p.read.listQueued("s1")).toEqual([
         { job_id: "later", not_before: "2026-10-29T11:00:00.000Z" },
       ]);
     });
 
-    it("execution-state and claimed projections read the claimed row", () => {
+    it("execution-state and claimed projections read the claimed row", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "j1", "s1", T0, { stage: "feed", chainId: "chain-9" });
-      expect(p.read.getExecutionState("j1", "s1")).toEqual({ status: "queued", not_before: null });
-      p.queue.claim("j1", "s1", T1);
-      expect(p.read.getExecutionState("j1", "s1")?.status).toBe("running");
-      const claimed = p.read.getClaimed("j1", "s1");
+      await p.queue.ensureSchema();
+      await queued(p, "j1", "s1", T0, { stage: "feed", chainId: "chain-9" });
+      expect(await p.read.getExecutionState("j1", "s1")).toEqual({ status: "queued", not_before: null });
+      await p.queue.claim("j1", "s1", T1);
+      expect((await p.read.getExecutionState("j1", "s1"))?.status).toBe("running");
+      const claimed = await p.read.getClaimed("j1", "s1");
       expect(claimed?.capability).toBe("http.request");
       expect(claimed?.stage).toBe("feed");
       expect(claimed?.chain_id).toBe("chain-9");
-      expect(p.read.getClaimed("j1", "other")).toBeUndefined();
+      expect(await p.read.getClaimed("j1", "other")).toBeUndefined();
     });
 
-    it("retry source + session payload scan", () => {
+    it("retry source + session payload scan", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "src", "s1", T0, { parentJobId: "root", jobKind: "report", channel: "slack", stage: "serve", chainId: "c1" });
-      const source = p.read.getRetrySource("src", "s1");
+      await p.queue.ensureSchema();
+      await queued(p, "src", "s1", T0, { parentJobId: "root", jobKind: "report", channel: "slack", stage: "serve", chainId: "c1" });
+      const source = await p.read.getRetrySource("src", "s1");
       expect(source?.parent_job_id).toBe("root");
       expect(source?.job_kind).toBe("report");
       expect(source?.channel).toBe("slack");
-      expect(p.read.listSessionPayloads("s1")).toEqual([
+      expect(await p.read.listSessionPayloads("s1")).toEqual([
         {
           job_id: "src",
           status: "queued",
@@ -288,92 +294,92 @@ for (const [name, make] of ADAPTERS) {
           capability: "http.request",
         },
       ]);
-      expect(p.read.listSessionPayloads("nobody")).toEqual([]);
+      expect(await p.read.listSessionPayloads("nobody")).toEqual([]);
     });
 
-    it("chainRows returns the chain's rows in creation order, session-scoped", () => {
+    it("chainRows returns the chain's rows in creation order, session-scoped", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "second", "s1", T1, { chainId: "c1", stage: "serve" });
-      queued(p, "first", "s1", T0, { chainId: "c1", stage: "feed" });
-      queued(p, "other-chain", "s1", T2, { chainId: "c2" });
-      queued(p, "other-session", "s2", T0, { chainId: "c1" });
-      const rows = p.read.chainRows("c1", "s1");
+      await p.queue.ensureSchema();
+      await queued(p, "second", "s1", T1, { chainId: "c1", stage: "serve" });
+      await queued(p, "first", "s1", T0, { chainId: "c1", stage: "feed" });
+      await queued(p, "other-chain", "s1", T2, { chainId: "c2" });
+      await queued(p, "other-session", "s2", T0, { chainId: "c1" });
+      const rows = await p.read.chainRows("c1", "s1");
       expect(rows.map((r) => r.job_id)).toEqual(["first", "second"]);
       expect(rows[0].stage).toBe("feed");
     });
 
-    it("workflowRunRows is newest-first with payload included", () => {
+    it("workflowRunRows is newest-first with payload included", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "a", "s1", T0);
-      queued(p, "b", "s1", T1);
-      const rows = p.read.workflowRunRows("s1", 10);
+      await p.queue.ensureSchema();
+      await queued(p, "a", "s1", T0);
+      await queued(p, "b", "s1", T1);
+      const rows = await p.read.workflowRunRows("s1", 10);
       expect(rows.map((r) => r.job_id)).toEqual(["b", "a"]);
       expect(rows[0].payload_json).toBe(JSON.stringify({ jobId: "b" }));
-      expect(p.read.workflowRunRows("s1", 1)).toHaveLength(1);
+      expect(await p.read.workflowRunRows("s1", 1)).toHaveLength(1);
     });
 
-    it("activeJobPayloads returns only queued + running payloads", () => {
+    it("activeJobPayloads returns only queued + running payloads", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "q1");
-      queued(p, "r1");
-      p.queue.claim("r1", "s1", T1);
-      p.queue.insertTerminal({
+      await p.queue.ensureSchema();
+      await queued(p, "q1");
+      await queued(p, "r1");
+      await p.queue.claim("r1", "s1", T1);
+      await p.queue.insertTerminal({
         jobId: "done1", sessionId: "s1", capability: "x", displayName: "x",
         status: "completed", payloadJson: "{\"done\":true}", resultJson: "{}", error: null, nowIso: T0,
       });
-      const payloads = p.read.activeJobPayloads().map((r) => r.payload_json).sort();
+      const payloads = (await p.read.activeJobPayloads()).map((r) => r.payload_json).sort();
       expect(payloads).toEqual([JSON.stringify({ jobId: "q1" }), JSON.stringify({ jobId: "r1" })].sort());
     });
   });
 
   describe(`conformance 4a [${name}]: AsyncJobMaintenancePort`, () => {
-    it("countByStatus breaks down the caller's session only", () => {
+    it("countByStatus breaks down the caller's session only", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "a");
-      queued(p, "b");
-      p.queue.claim("b", "s1", T1);
-      queued(p, "c", "s2");
-      const counts = Object.fromEntries(p.maintenance.countByStatus("s1").map((r) => [r.status, r.n]));
+      await p.queue.ensureSchema();
+      await queued(p, "a");
+      await queued(p, "b");
+      await p.queue.claim("b", "s1", T1);
+      await queued(p, "c", "s2");
+      const counts = Object.fromEntries((await p.maintenance.countByStatus("s1")).map((r) => [r.status, r.n]));
       expect(counts).toEqual({ queued: 1, running: 1 });
     });
 
-    it("deleteByStatuses removes only the listed statuses, in the caller's session", () => {
+    it("deleteByStatuses removes only the listed statuses, in the caller's session", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "q1");
-      queued(p, "r1");
-      p.queue.claim("r1", "s1", T1);
-      p.queue.insertTerminal({
+      await p.queue.ensureSchema();
+      await queued(p, "q1");
+      await queued(p, "r1");
+      await p.queue.claim("r1", "s1", T1);
+      await p.queue.insertTerminal({
         jobId: "d1", sessionId: "s1", capability: "x", displayName: "x",
         status: "completed", payloadJson: "{}", resultJson: "{}", error: null, nowIso: T0,
       });
-      queued(p, "other", "s2");
-      p.maintenance.deleteByStatuses("s1", ["queued", "completed"]);
-      expect(p.read.getRow("q1", "s1")).toBeUndefined();
-      expect(p.read.getRow("d1", "s1")).toBeUndefined();
-      expect(p.read.getRow("r1", "s1")?.status).toBe("running");
-      expect(p.read.getRow("other", "s2")?.status).toBe("queued");
+      await queued(p, "other", "s2");
+      await p.maintenance.deleteByStatuses("s1", ["queued", "completed"]);
+      expect(await p.read.getRow("q1", "s1")).toBeUndefined();
+      expect(await p.read.getRow("d1", "s1")).toBeUndefined();
+      expect((await p.read.getRow("r1", "s1"))?.status).toBe("running");
+      expect((await p.read.getRow("other", "s2"))?.status).toBe("queued");
     });
 
-    it("deleteAllNonRunning never deletes a running row", () => {
+    it("deleteAllNonRunning never deletes a running row", async () => {
       const p = make();
-      p.queue.ensureSchema();
-      queued(p, "q1");
-      queued(p, "r1");
-      p.queue.claim("r1", "s1", T1);
-      p.maintenance.deleteAllNonRunning("s1");
-      expect(p.read.getRow("q1", "s1")).toBeUndefined();
-      expect(p.read.getRow("r1", "s1")?.status).toBe("running");
+      await p.queue.ensureSchema();
+      await queued(p, "q1");
+      await queued(p, "r1");
+      await p.queue.claim("r1", "s1", T1);
+      await p.maintenance.deleteAllNonRunning("s1");
+      expect(await p.read.getRow("q1", "s1")).toBeUndefined();
+      expect((await p.read.getRow("r1", "s1"))?.status).toBe("running");
     });
   });
 }
 
 describe("conformance 4a: job-outcome maintenance surface (the watermark pin)", () => {
-  it("DO-SQLite: countRows/clearRows clear outcomes and preserve the pruned_at watermark exactly", () => {
+  it("DO-SQLite: countRows/clearRows clear outcomes and preserve the pruned_at watermark exactly", async () => {
     // Clock pin (#2451): list() self-prunes via maybePrune() on the
     // real clock, so with wall-clock time free-running the 24h prune
     // guard flips once real-now passes seed + 24h and the prune
@@ -409,7 +415,7 @@ describe("conformance 4a: job-outcome maintenance surface (the watermark pin)", 
     }
   });
 
-  it("in-memory: clearRows empties outcomes and preserves the prune watermark", () => {
+  it("in-memory: clearRows empties outcomes and preserves the prune watermark", async () => {
     const ports = createInMemoryEvidenceSatellitePorts();
     ports.jobOutcomes.record({ id: "o1", kind: "stock", trigger: "manual", status: "completed", origin: "test" });
     const t0 = Date.parse("2026-10-29T12:00:00.000Z");

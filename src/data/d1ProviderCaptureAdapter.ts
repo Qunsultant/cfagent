@@ -178,7 +178,13 @@ export class D1ProviderCaptureAdapter implements ProviderCaptureStore {
       .where(
         and(eq(agentDataCaptures.tenantId, tenantId), eq(field, value)),
       )
-      .orderBy(asc(agentDataCaptures.fetchedAt));
+      // fetchedAt ties (same-ms parallel fetches) break by content
+      // size then id, so list order is deterministic across runs.
+      .orderBy(
+        asc(agentDataCaptures.fetchedAt),
+        asc(agentDataCaptures.rawByteSize),
+        asc(agentDataCaptures.id),
+      );
     return rows.map(toRecord);
   }
 

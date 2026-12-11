@@ -22,6 +22,7 @@
  * miniature: generic INSERT/UPDATE/SELECT over mas_async_jobs +
  * mas_screening_activity, status-guard honoring on UPDATE.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it, vi } from "vitest";
 import {
   executeAsyncJob,
@@ -145,8 +146,9 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
   it("revoked owner: denies, audits, runs nothing, preserves the schedule", async () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     let removed = 0;
+    const sql = new FakeSql();
     const ctx = {
-      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
+      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
       waitUntilStable: async () => true,
       getScreenerExecutionContext: async () => undefined,
       audit: (type: string, _agent: string, payload: Record<string, unknown>) => {
@@ -203,7 +205,7 @@ describe("async-job execution seam (#3154)", () => {
     const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
     const routeRequest = vi.fn(async () => new Response("{}", { status: 200 }));
     const ctx = {
-      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" },
+      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
       agentCtx: { storage: { sql: storage } },
       ensureTables: () => storage,
       sessionKey: () => "owner",
@@ -237,7 +239,7 @@ describe("async-job execution seam (#3154)", () => {
 
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
 
-    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.status).toBe("failed");
     const denial = audits.find((a) => a.type === "async_job.dispatch_denied");
     expect(denial).toBeDefined();
     expect(denial!.payload.reason).toBe("OWNER_MEMBERSHIP_REVOKED");
@@ -260,7 +262,7 @@ describe("async-job execution seam (#3154)", () => {
 
     await executeAsyncJob(undefined, undefined, ctx, { jobId });
 
-    expect(getAsyncJob(undefined, undefined, ctx, jobId)?.status).toBe("completed");
+    expect((await getAsyncJob(undefined, undefined, ctx, jobId))?.status).toBe("completed");
     expect(routeRequest).toHaveBeenCalledTimes(1);
   });
 });

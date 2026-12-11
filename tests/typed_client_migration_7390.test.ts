@@ -115,7 +115,62 @@
  * for 202 reasons — unlike slice 2's ResearchRunsPanel runNow,
  * which stays because POST /api/research/run can answer a 202
  * async-job receipt. *
- * Verified OUT in slice 2 (named in the PR body, not migrated):
+ * Slice 6 (schedules + runs) removes 25 census sites (2 direct +
+ * 4 aliased + 19 wrapper): the direct `ScheduleRunLedgerPanel`
+ * `/api/workflow-runs?limit=100` and `adminQueueApi`
+ * `/api/schedules` list; the aliased `jobsApi` `listSchedules` +
+ * `getSchedule`, `StockHub` `/api/schedules/create`, and
+ * `StrategyDiscoveryPanel` `/api/schedules/create`; and 19 of the
+ * 21 `api<T>` wrapper sites in `jobsApi` (listGoals,
+ * getTickHistory, addGoal, listOperations, listBuiltinGoals,
+ * setGoalEnabled, triggerGoal, removeGoal, listSystems,
+ * listPendingScheduleApprovals, listPendingGoalScheduleApprovals,
+ * listScheduleCallbacks, triggerSchedule, bulkScheduleAction,
+ * deleteSchedule, cancelSchedule, createSchedule,
+ * createStageSchedule, updateSchedule) plus the two bare-`api()`
+ * decide calls (which move no ceiling — they branch on `decision`
+ * to literal approve/reject typed POSTs). The 2 remaining wrapper
+ * sites stay on `api<T>`: `triggerResearchRun`
+ * (`/api/research/run`, slice-2 area — it can answer a 202
+ * async-job receipt and only apiFetch polls it through) and
+ * `listAllRuns` (`/api/ledger/runs`, slice-5 tradingRoutes area).
+ * `controlJobStage` (`/api/jobs/{jobId}/stages/...`, not in the
+ * slice-6 spec) and `triggerSystemJob` (dynamic route, not in the
+ * spec) also stay on bare `api()`. Ceilings after slice 6:
+ * 100 / 76 / 2 / 178.
+ * The 7 literal global-fetch sites ARE migrated in slice 6
+ * (outside the census, named in the PR body):
+ * `AsyncJobResultViewer` GET `/api/jobs/{jobId}`,
+ * `AsyncJobsPanel` GET `/api/jobs?limit=30` (its retry POST
+ * `/api/jobs/{jobId}/retry` stays: not in the spec),
+ * `WorkflowCatalogPanel` GET `/api/workflow-runs?limit=50`,
+ * `WorkflowDefinitionFlow` POST `/api/schedules/create`,
+ * `WorkflowRunsPanel` GET `/api/workflow-runs` (dynamic query
+ * rebuilt as a typed `query` object),
+ * `ScheduleChannelFlagsPanel` POST `/api/schedules/flags` and
+ * `ScheduleControlsPanel` POST `/api/schedules/controls` (their
+ * GETs stay on the injected `fetchImpl` seam — exported
+ * `fetchScheduleChannelFlags` / `fetchScheduleControls`, tests
+ * inject a mock — the serverDiscovery precedent). The 3
+ * helper-wrapped `adminQueueApi` `postJson` sites (cancel-all x2,
+ * create x1) move to a local `postTyped` helper; `postJson`
+ * itself stays (it also serves slice-5 maintenance sites).
+ * The 202 question was checked, not assumed: no slice-6 handler
+ * answers 202 (all `Response.json` default 200; explicit statuses
+ * only 400/401/403/404/409/500/502/503); no test pins a 202 for
+ * these routes; the only `submitAsyncJob` use in `schedules.ts`
+ * is feed-snapshot (not in the spec). No caller stays on
+ * `apiFetch` for 202 reasons.
+ *
+ * Verified OUT in slice 6 (named in the PR body, not migrated):
+ * `scheduleApi.deprecated.ts` (dead deprecated copy, no
+ * importers); `/api/runs` + `/api/runs/details` callers
+ * (marketData slice-2 area); `WorkflowRunsPanel`
+ * `/api/jobs/{id}/retry` + `/runs/{workflowId}/replay` (not in
+ * the spec); `SchedulesPanel` / `ScheduledGoalsPanel` /
+ * `ScheduledOptionsManager` / `AdminQueueWipePanel` (call
+ * `jobsApi` helpers only, no direct fetch).
+ * * Verified OUT in slice 2 (named in the PR body, not migrated):
  * `ResearchRunsPanel` `runNow` POST `/api/research/run` (it can
  * answer a 202 async-job receipt under the #3309 contract and only
  * apiFetch polls it through — #5721; the typed client does not
@@ -172,12 +227,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slice 4 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 102;
-const CEILING_ALIASED = 80;
-const CEILING_WRAPPER = 21;
-const CEILING_TOTAL = 203;
-
+/** Ceilings after slice 6 (#7390). Lower them deliberately per slice. */
+const CEILING_DIRECT = 100;
+const CEILING_ALIASED = 76;
+const CEILING_WRAPPER = 2;
+const CEILING_TOTAL = 178;
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -216,6 +270,11 @@ function countOccurrences(haystack: string, needle: string): number {
     idx = haystack.indexOf(needle, idx + needle.length);
   }
   return count;
+}
+
+/** Escape every regex special character (including backslash) for `new RegExp` — hand-rolled partial escapes trip CodeQL js/incomplete-string-escaping. Same helper shape as tests/ux_landing_fonts_2752.test.ts. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function countDirectApiFetch(files: string[]): number {
@@ -560,5 +619,129 @@ describe("typed-client migration #7390 — slice 4 agentsChat", () => {
     expect(read(join("search", "tabs", "CorpusTab.tsx"))).toContain(
       'apiFetch("/api/knowledge/corpus"',
     );
+  });
+});
+
+describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 6: jobsApi keeps exactly 2 api<T> wrapper sites (research run + ledger runs)", () => {
+    const jobsApi = read("jobsApi.ts");
+    const wrapperSites = jobsApi.split("\n").filter((line) => {
+      if (/function\s+api</.test(line)) return false;
+      // Same exclusions as the pin's countWrapperCalls: comment-leading
+      // lines (//, *, /*) do not count — the apiTyped doc comment
+      // names `api<T>` in prose.
+      const trimmed = line.trimStart();
+      if (
+        trimmed.startsWith("//") ||
+        trimmed.startsWith("*") ||
+        trimmed.startsWith("/*")
+      ) {
+        return false;
+      }
+      return line.includes("api<");
+    });
+    expect(wrapperSites.length).toBe(2);
+    expect(jobsApi).toContain('"/api/research/run"');
+    expect(jobsApi).toContain("/api/ledger/runs");
+    for (const path of [
+      "/api/schedule/goals",
+      "/api/schedule/operations",
+      "/api/schedule/builtin-goals",
+      "/api/schedule/systems",
+      "/api/schedules",
+      "/api/schedules/callbacks",
+      "/api/schedules/cancel",
+      "/api/schedules/create",
+      "/api/schedules/workflow-stages",
+    ]) {
+      expect(jobsApi).not.toMatch(new RegExp(`api<[^;]*${escapeRegExp(path)}`));
+    }
+    expect(jobsApi).toContain("platformApiClient");
+  });
+
+  it("slice 6: jobsApi decide calls branch on decision to literal approve/reject typed POSTs", () => {
+    const jobsApi = read("jobsApi.ts");
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/reject"');
+    expect(jobsApi).not.toContain("approvals/${encodeURIComponent(id)}/${decision}");
+  });
+
+  it("slice 6: jobsApi bulk action uses explicit pause/resume/trigger typed POSTs (no dynamic verb path)", () => {
+    const jobsApi = read("jobsApi.ts");
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/pause"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/resume"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/trigger"');
+    expect(jobsApi).not.toContain("`/api/schedules/${verb}`");
+  });
+
+  it("slice 6: jobsApi list/get schedules go through the typed client (aliased fetch sites gone)", () => {
+    const jobsApi = read("jobsApi.ts");
+    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules/{id}"');
+    expect(jobsApi).not.toContain('fetch("/api/schedules"');
+    expect(jobsApi).not.toContain("fetch(`/api/schedules/${encodeURIComponent(id)}`");
+  });
+
+  it("slice 6: ScheduleRunLedgerPanel + adminQueueApi list calls go through the typed client", () => {
+    const ledger = read("ScheduleRunLedgerPanel.tsx");
+    expect(ledger).not.toContain('apiFetch("/api/workflow-runs?limit=100")');
+    expect(ledger).toContain("platformApiClient");
+    const queue = read("adminQueueApi.ts");
+    expect(queue).not.toContain('apiFetch("/api/schedules")');
+    expect(queue).toContain("platformApiClient");
+  });
+
+  it("slice 6: adminQueueApi cancel-all + create go through the local postTyped helper (postJson stays for maintenance sites)", () => {
+    const queue = read("adminQueueApi.ts");
+    expect(queue).not.toContain('postJson("/api/schedules/cancel-all"');
+    expect(queue).not.toContain('postJson("/api/schedules/create"');
+    expect(queue).toContain("postTyped");
+    expect(queue).toContain("platformApiClient");
+  });
+
+  it("slice 6: StockHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
+    const stockHub = read("StockHub.tsx");
+    expect(stockHub).not.toContain('fetch("/api/schedules/create"');
+    expect(stockHub).toContain("platformApiClient");
+    const discovery = read(join("options", "StrategyDiscoveryPanel.tsx"));
+    expect(discovery).not.toContain('fetch("/api/schedules/create"');
+    expect(discovery).toContain("platformApiClient");
+  });
+
+  it("slice 6: literal global-fetch calls go through the typed client (retry + replay stay: not in the spec)", () => {
+    const viewer = read("AsyncJobResultViewer.tsx");
+    expect(viewer).not.toContain("globalThis.fetch(`/api/jobs/${jobId}`)");
+    expect(viewer).toContain("platformApiClient");
+    const jobsPanel = read("AsyncJobsPanel.tsx");
+    expect(jobsPanel).not.toContain('globalThis.fetch("/api/jobs?limit=30")');
+    // The retry POST stays on globalThis.fetch: /api/jobs/{id}/retry
+    // is not in the slice-6 spec.
+    expect(jobsPanel).toContain("globalThis.fetch(`/api/jobs/${jobId}/retry`");
+    expect(jobsPanel).toContain("platformApiClient");
+    const catalog = read("WorkflowCatalogPanel.tsx");
+    expect(catalog).not.toContain('fetch("/api/workflow-runs?limit=50"');
+    expect(catalog).toContain("platformApiClient");
+    const flow = read("WorkflowDefinitionFlow.tsx");
+    expect(flow).not.toContain('fetch("/api/schedules/create"');
+    expect(flow).toContain("platformApiClient");
+    const runsPanel = read("WorkflowRunsPanel.tsx");
+    expect(runsPanel).not.toContain("fetch(`/api/workflow-runs?");
+    expect(runsPanel).toContain("platformApiClient");
+  });
+
+  it("slice 6: flags + controls POSTs go through the typed client (GETs stay on the injected fetchImpl seam)", () => {
+    const flags = read("ScheduleChannelFlagsPanel.tsx");
+    expect(flags).not.toContain('fetch("/api/schedules/flags",');
+    expect(flags).toContain("fetchScheduleChannelFlags");
+    expect(flags).toContain("platformApiClient");
+    const controls = read("ScheduleControlsPanel.tsx");
+    expect(controls).not.toContain('fetch("/api/schedules/controls",');
+    expect(controls).toContain("fetchScheduleControls");
+    expect(controls).toContain("platformApiClient");
   });
 });
