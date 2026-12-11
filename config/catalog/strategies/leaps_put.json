@@ -59,8 +59,25 @@
       "theses": [
         "bearish"
       ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
       "usesStock": false,
       "multiExpiry": false,
+      "legsCount": 1,
+      "riskType": "Defined",
       "legs": [
         {
           "strikes": 1,
@@ -76,6 +93,8 @@
           "searchMaxDte": 550
         }
       ],
+      "clientForms": [],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
       "source": "src/trading/options/strategies/catalog.ts leaps_put"
     }
   },

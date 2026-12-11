@@ -48,15 +48,37 @@
       "entryKind": "strategy",
       "category": "vertical",
       "aliases": [
-        "Bull Call Spread",
         "Bull Call Debit Spread",
+        "Bull Call Spread",
         "Long Call Vertical Spread"
       ],
       "theses": [
         "bullish"
       ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "thesisIntensity": [
+        "very_bullish"
+      ],
       "usesStock": false,
       "multiExpiry": false,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Buy Lower Call + Sell Higher Call",
+      "thumbnail": "M 0 38 L 30 38 L 65 10 L 90 10",
       "legs": [
         {
           "strikes": 2,
@@ -77,6 +99,112 @@
           "preferFibLevels": true
         }
       ],
+      "clientForms": [
+        {
+          "source": "bull_call_spread",
+          "name": "Bull Call Spread",
+          "category": "Bullish",
+          "subtitle": "Buy Lower Call + Sell Higher Call",
+          "description": "Debit vertical spread. Selling higher call reduces entry cost of long call while capping maximum profit at higher strike.",
+          "theses": [
+            "bullish",
+            "very_bullish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 38 L 30 38 L 65 10 L 90 10",
+          "strikeRules": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.98
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.06
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "researchNames": [
+        "bull_call_spread"
+      ],
+      "collections": [
+        {
+          "id": "trend_breakout",
+          "label": "Stock Trend / Breakout",
+          "description": "Price and volume moving with the prevailing trend — new highs on expanding volume.",
+          "assetClass": "stock",
+          "signature": {
+            "description": "Price above rising 50-day SMA with volume above its 20-day average.",
+            "indicators": [
+              "sma50",
+              "volume_ratio",
+              "high_52w_distance"
+            ],
+            "guardrails": {
+              "volumeRatioMin": 1.2
+            }
+          },
+          "pairedStrategies": [
+            "leaps_call",
+            "call_debit_spread"
+          ],
+          "riskNotes": [
+            "Breakouts fail — size for the false-breakout case, not the continuation.",
+            "Check earnings and catalysts inside the holding window before entry."
+          ]
+        },
+        {
+          "id": "defined_risk_spread",
+          "label": "Defined-Risk Options Spreads",
+          "description": "Call spreads for bullish setups and put spreads for bearish ones — defined max loss, net credit or small debit.",
+          "assetClass": "options",
+          "signature": {
+            "description": "Liquid options chain, IV rank elevated enough to sell premium, trend-aligned outlook.",
+            "indicators": [
+              "iv_rank",
+              "option_volume",
+              "bid_ask_spread"
+            ],
+            "guardrails": {
+              "ivRankMin": 30
+            }
+          },
+          "pairedStrategies": [
+            "call_debit_spread",
+            "put_debit_spread",
+            "call_credit_spread",
+            "put_credit_spread"
+          ],
+          "riskNotes": [
+            "Defined risk is not low risk — the max loss is real and reachable.",
+            "Wide bid/ask spreads erase the edge; check liquidity before pricing."
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Bear Call Debit Spread",
+          "note": "Contradictory name: a call debit spread is bullish. Evaluated as Call Debit Spread under its real (bullish) thesis."
+        },
+        {
+          "name": "Vertical Spread",
+          "note": "Generic name: expands to all four vertical spreads (call/put, debit/credit)."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
       "source": "src/trading/options/strategies/catalog.ts call_debit_spread"
     }
   },

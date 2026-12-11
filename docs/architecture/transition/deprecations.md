@@ -1182,3 +1182,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/data/d1AsyncJobAdapter.ts` (composition root `src/data/createAsyncJobPorts.ts`, fail-closed when `AGENT_DB` is unbound).
 - Consumers at deprecation: none — all consumers serve through the async D1 ports.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-11 — #7542 merges the options catalog to 73 canonical definitions
+
+- Files deprecated by rename: `config/catalog/strategies/long_call.json` → `config/catalog/strategies/long_call.deprecated.json`; `config/catalog/strategies/short_put.json` → `config/catalog/strategies/short_put.deprecated.json`
+- Date: 2026-12-11
+- Reason: Issue #7542 (slice 1 of #6606) completes the 73 canonical options JSON definitions. Owner decisions 2026-12-10: `leaps_call` survives `long_call` and `cash_secured_put` survives `short_put`, losing ids gone with no alias maps; losing content merges losslessly into the survivors. The losing files retire by deprecation rename (gitops §22), never deletion; the tombstones keep the original content, marked `status: "deprecated"` with a `successor` field, and are not loaded by `src/data/catalogDefinitions.ts`.
+- Replacement: `config/catalog/strategies/leaps_call.json` (DTE parameters cover short-dated long calls) and `config/catalog/strategies/cash_secured_put.json` (`marginOrCollateral` parameter carries the cash-vs-margin distinction).
+- Consumers at deprecation: the catalog loader and pattern `pairedStrategies` reference canonical ids only. Remaining non-catalog references to the losing ids are out of this slice and migrate with their consumers (slices 7–10): NLQ mapping `src/agents/nlqOptionsStrategy.ts`, `src/client/portfolioRiskApi.ts`, `config/options-reports.json`.
+- Deletion condition: zero consumers of the losing ids plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.

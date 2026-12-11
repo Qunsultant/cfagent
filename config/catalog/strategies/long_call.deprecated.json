@@ -2,7 +2,7 @@
   "id": "long_call",
   "kind": "options",
   "name": "Long Call",
-  "status": "draft",
+  "status": "deprecated",
   "owner": "cio",
   "definition": {
     "parameters": [
@@ -63,5 +63,7 @@
       "source": "src/trading/options/strategies/catalog.ts long_call"
     }
   },
-  "gates": {}
+  "gates": {},
+  "successor": "leaps_call",
+  "note": "Deprecated 2026-12-11 (#7542, slice 1 of #6606): merged into leaps_call per the 2026-12-10 owner decision — losing id gone, no alias; content preserved losslessly in the survivor entry. Tombstone retained per gitops §22 (no deletions in a PR); deletion needs zero consumers plus an owner decision plus a gate amendment."
 }

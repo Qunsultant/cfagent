@@ -68,17 +68,14 @@
       ],
       "pairedStrategies": [
         {
-          "id": "long_call",
-          "status": "active"
+          "id": "leaps_call",
+          "status": "active",
+          "note": "Canonical survivor of long_call since #7542 (2026-12-10 decision); DTE parameters cover short-dated long calls."
         },
         {
           "id": "call_debit_spread",
-          "status": "active"
-        },
-        {
-          "id": "bull_call_spread",
-          "status": "pending_p2",
-          "note": "Client-only id in setupCatalog.ts; maps to server call_debit_spread in P2 — do not invent an options id in P0 (D7)."
+          "status": "active",
+          "note": "Canonical id for the client bull_call_spread form since #7542; was pending_p2 as bull_call_spread in P0."
         }
       ],
       "riskNotes": [
