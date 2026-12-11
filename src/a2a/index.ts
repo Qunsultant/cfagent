@@ -10,7 +10,7 @@ import { authenticateA2A } from "./meshCredentials";
 import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
-} from "../agents/reportAssetA2aDispatch.deprecated";
+} from "./reportAssetDispatch";
 import { createSupraDocReportAssetExecutor } from "../supra/supradoc/reportAssets";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {

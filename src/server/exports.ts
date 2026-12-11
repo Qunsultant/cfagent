@@ -75,7 +75,9 @@ export { CrossDomainSagaWorkflow } from "../workflows/sagaWorkflow";
 export { JobPipelineWorkflow } from "../workflows/jobPipelineWorkflow";
 export { DiscreteJobWorkflow } from "../workflows/discreteJobWorkflow";
 
-export { ReportAssetAgent } from "../agents/report-asset-agent.deprecated";
+// #7214: inert tombstone only, so the REPORT_ASSET_AGENT binding
+// still resolves. Nothing calls it; doors use the SupraDoc seam.
+export { ReportAssetAgent } from "../agents/reportAssetAgentTombstone";
 
 export { SessionStore } from "../security/sessionStore";
 

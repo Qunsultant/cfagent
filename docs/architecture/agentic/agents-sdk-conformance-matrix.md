@@ -109,19 +109,19 @@ recovery column reads as it does.
 
 | Aspect | IMPLEMENTED | NOT-APPLICABLE | GAP |
 |---|---|---|---|
-| `identity` | 12 | 2 | 0 |
-| `state` | 10 | 4 | 0 |
+| `identity` | 11 | 3 | 0 |
+| `state` | 9 | 5 | 0 |
 | `connections` | 2 | 12 | 0 |
 | `scheduling` | 2 | 12 | 0 |
 | `recovery` | 6 | 8 | 0 |
-| `sdk-state` | 7 | 7 | 0 |
+| `sdk-state` | 6 | 8 | 0 |
 | `sessions` | 3 | 10 | 1 |
 | `routing` | 14 | 0 | 0 |
 | `websockets` | 1 | 13 | 0 |
 | `sdk-scheduling` | 2 | 12 | 0 |
 | `fibers` | 0 | 2 | 12 |
 | `skills` | 1 | 2 | 11 |
-| Total | 60 | 84 | 24 |
+| Total | 57 | 87 | 24 |
 
 168 cells (14 roster entries × 12 aspects), zero unclassified. The
 two honest headlines: **recovery has its first IMPLEMENTED cells** —
@@ -285,12 +285,12 @@ is recorded) — dispositions in their cells.
 
 | Aspect | State | Evidence |
 |---|---|---|
-| `identity` | IMPLEMENTED | Identity is carried in the request (AssetRequest.userLogin), never derived from the instance name; the name helper maps the service identity to instance "default" and users to assets:<login> (reportAssetAgentName). Caller-asserted within capability RPC — attribution is exactly as trustworthy as the caller (survey §2.7). |
-| `state` | IMPLEMENTED | Asset bytes via reportBlobStore (imported at report-asset-agent.ts:26): R2 (REPORTS_BUCKET) when bound, DO storage otherwise. |
+| `identity` | NOT-APPLICABLE | Retired (#7214): no instance is addressed and the tombstone acts as nobody; the SupraDoc seam carries the acting or service login. |
+| `state` | NOT-APPLICABLE | Retired (#7214): the inert tombstone holds no state and touches no storage; canonical rows live in D1 and bytes in R2 through SupraDoc. |
 | `connections` | NOT-APPLICABLE | RPC-only; no hooks, no client, no connection surface. |
 | `scheduling` | NOT-APPLICABLE | No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row. |
-| `recovery` | NOT-APPLICABLE | Assets live in R2/DO storage outside instance memory and reads are per-call, so eviction loses nothing; generateAsset returns null on failure instead of throwing, and callers translate that into an honest error. |
-| `sdk-state` | IMPLEMENTED | Deliberate divergence, classified explicitly per the reference set (#2225 comment 6491152513): durable state is held through the actor-port state facet (createCfActorState over ctx.storage, src/actors/cfAgentsAdapter.ts:29-40) and Think's own storage use; the SDK setState API is unused (fleet pin: zero this.setState in agent sources). |
+| `recovery` | NOT-APPLICABLE | Retired (#7214): no in-flight work exists to recover; every tombstone method throws the coded deprecation error. |
+| `sdk-state` | NOT-APPLICABLE | Retired (#7214): no agent state to manage through any API. |
 | `sessions` | NOT-APPLICABLE | No sessions: an RPC-only asset store with no turn path, so no transcript exists. |
 | `routing` | IMPLEMENTED | Binding REPORT_ASSET_AGENT; A2A surface report-asset (registry — the survey-era hyphen concern is resolved on current main); stub callers: ScreenerAgent, the report pipeline helpers, and the orchestrator's G1 chat door (#2349: list/get via src/agents/orchestrator/meshDoors.ts, per-user assets:<login> addressing). |
 | `websockets` | NOT-APPLICABLE | No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin: no agent defines onConnect; the WS loop lives once in marketStream.ts). |

@@ -3,9 +3,9 @@
  *
  * The one access point for report assets after the ReportAssetAgent
  * retirement: the mesh door (list/get) and the A2A door (list/get/
- * generate) read and generate through here. The deprecated agent
- * class no longer serves any door; its files stay frozen until the
- * deletion slice.
+ * generate) read and generate through here. Nothing calls the
+ * deprecated agent or dispatch files, and their bodies are inert;
+ * the files stay frozen until the deletion slice.
  *
  * Sources, in SupraDoc order:
  * - list: the D1 read projection (agentdb.reports.list) — rows whose
@@ -48,14 +48,45 @@ import { ensureAuditReportSchema } from "../../data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import type { Env } from "../../types";
-import type {
-  AssetRequest,
-  AssetResult,
-  ReportAssetMeta,
-} from "../../agents/report-asset-agent.deprecated";
-import type { ReportAssetA2AExecutor } from "../../agents/reportAssetA2aDispatch.deprecated";
+import type { ScreenerPdfOptions } from "../../trading/screenerReportPdf";
 
-export type { ReportAssetMeta } from "../../agents/report-asset-agent.deprecated";
+/** Report families the report-asset door can generate. */
+export type AssetType = "research" | "screener" | "options" | "opportunity-hunt";
+
+/** One report-asset generation request, owned by this seam. */
+export interface AssetRequest {
+  type: AssetType;
+  /** Canonical data the renderer consumes (never a second copy). */
+  data: unknown;
+  /** Accepted for door compatibility; the engine assigns the key. */
+  key?: string;
+  /** Accepted for door compatibility; the artifact assigns the name. */
+  fileName?: string;
+  /** Owner scope for the canonical row and owner-scoped reads. */
+  userLogin?: string;
+  /** PDF options, threaded to the screener generator. */
+  pdfOptions?: ScreenerPdfOptions;
+}
+
+/** A generated report asset's storage identity. */
+export interface AssetResult {
+  key: string;
+  fileName: string;
+}
+
+/** Metadata for one generated report asset; bytes never ride a listing. */
+export interface ReportAssetMeta {
+  key: string;
+  fileName: string;
+  storedAt: string;
+}
+
+/** The executor surface the A2A report-asset dispatch delegates to. */
+export interface ReportAssetA2AExecutor {
+  generateAsset(request: AssetRequest): Promise<AssetResult | null>;
+  getAsset(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
+  listAssets(limit?: number): Promise<ReportAssetMeta[]>;
+}
 
 /** Thrown when AGENT_DB is not bound — the door maps it to door_unavailable. */
 export class SupraDocReportAssetUnavailableError extends Error {

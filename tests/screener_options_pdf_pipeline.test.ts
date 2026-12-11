@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
 import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
-import { getPdfAsset } from "../src/agents/report-asset-agent.deprecated";
+import { fetchSupraDocArtifact } from "../src/supra/supradoc/fetch";
 import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
 import { deliverScreenerToSlackA2A } from "../src/services/screenerSlackDelivery";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
@@ -11,7 +11,7 @@ vi.mock("agents", () => ({
   Agent: class {},
 }));
 
-// #1958: ReportAssetAgent now extends PortThink, whose @cloudflare/think
+// #1958: agent classes extend PortThink, whose @cloudflare/think
 // base needs workerd schemes the node vitest harness cannot load. Stub
 // the base (same idiom as the "agents" mock above); this file's
 // assertions are about the PDF pipeline, not the Think runtime.
@@ -168,14 +168,14 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
     });
   });
 
-  describe("3. Store: ReportAssetAgent and getPdfAsset", () => {
-    it("getPdfAsset returns null safely when binding is missing", async () => {
-      const res = await getPdfAsset({}, "trader1", "some-key");
+  describe("3. Store: the one SupraDoc fetch", () => {
+    it("fetchSupraDocArtifact returns null safely when binding is missing", async () => {
+      const res = await fetchSupraDocArtifact({ env: {} as never }, "some-key");
       expect(res).toBeNull();
     });
 
-    it("getPdfAsset retrieves stored asset when binding is present", async () => {
-      // SupraDoc (#7152): getPdfAsset reads R2 directly through the one
+    it("fetchSupraDocArtifact retrieves stored asset when binding is present", async () => {
+      // SupraDoc (#7152/#7214): reads go R2-direct through the one
       // SupraDoc fetch — no ReportAssetAgent DO. The stub bucket holds
       // the object under the R2 key the blob store derives from the
       // storage key; the R2-only meta shim returns no meta, so the
@@ -194,7 +194,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
         },
       };
 
-      const asset = await getPdfAsset(env, "trader1", "report:pdf:options:123");
+      const asset = await fetchSupraDocArtifact({ env: env as never }, "report:pdf:options:123");
       expect(asset).not.toBeNull();
       expect(asset?.fileName).toBe("test.pdf");
       expect(asset?.bytes).toEqual(mockBytes);
