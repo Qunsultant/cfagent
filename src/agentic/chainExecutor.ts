@@ -81,7 +81,6 @@ import {
   executeShardJob,
   type ShardExecutorDeps,
 } from "../services/shardExecutors";
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 
 /** The DO/SQL runtime a production caller supplies. Same shape as
  *  `ShardExecutorDeps` — the shard executors' own dependency shape
@@ -263,24 +262,10 @@ export function createChainLegExecutor(
   // their own modules.
   const overlayRows: Array<Record<string, unknown>> = [];
   const runtimeExec = runtime.sql.exec.bind(runtime.sql);
-  const overlaySql = {
-    exec: (query: string, ...params: unknown[]) => {
-      if (
-        typeof query === "string" &&
-        query.includes("FROM mas_async_jobs") &&
-        query.includes("chain_id")
-      ) {
-        const base = createAsyncJobPorts(runtime.sql as never).read.chainRows(
-          String(params[0] ?? ""),
-          String(params[1] ?? ""),
-        ) as unknown as Array<Record<string, unknown>>;
-        return [...base, ...overlayRows];
-      }
-      return Array.from(runtimeExec(query, ...params) as Iterable<Record<string, unknown>>);
-    },
-  };
+  const overlaySql = runtime.sql;
   const shardDeps: ShardExecutorDeps = {
     sql: overlaySql as any,
+    chainOverlayRows: overlayRows,
     env: runtime.env,
     orm: runtime.orm,
     storage: runtime.storage,
@@ -296,8 +281,8 @@ export function createChainLegExecutor(
   const generateResults = new Map<string, unknown>();
   const storeResults = new Map<string, unknown>();
 
-  function chainRows(): ShardRow[] {
-    return chainRowsFromSql(overlaySql as any, ctx.chainId, runtime.sessionId);
+  async function chainRows(): Promise<ShardRow[]> {
+    return chainRowsFromSql(runtime.env, ctx.chainId, runtime.sessionId, overlayRows);
   }
 
   async function runShard(
@@ -376,7 +361,7 @@ export function createChainLegExecutor(
       // Completeness gate, enforced at execution too (not only at
       // planning): a partial feed refuses assembly, naming every
       // blocker — the same gate `executeShardJob` enforces.
-      const gate = assessFeedGate(chainRows(), shardChain);
+      const gate = assessFeedGate(await chainRows(), shardChain);
       if (!gate.ready) {
         const names = gate.blockedBy
           .map((b) => `${b.shardKey} (${b.reason})`)
@@ -405,7 +390,7 @@ export function createChainLegExecutor(
     // Store reads generated artifacts from chain rows (own run's
     // overlay rows, or a prior run's durable rows) — never from
     // memory alone, so a store-only run still finds its inputs.
-    const generated = generateResultsFromRows(chainRows());
+    const generated = generateResultsFromRows(await chainRows());
     if (generated.length === 0) {
       throw new Error(
         `Store leg ${step.capabilityId} has no generated artifacts to store: no completed generate shard result for chain ${ctx.chainId}.`,
@@ -435,7 +420,7 @@ export function createChainLegExecutor(
         `Serve executes through the followup.report async job, and no async-job submitter was supplied to this executor — the MCP command context carries neither a DO/SQL runtime nor a submitter, so this leg cannot execute here.`,
       );
     }
-    const rows = chainRows();
+    const rows = await chainRows();
     const assembleJobId =
       provenance.find((id) => id.includes(":generate:assemble")) ??
       `chain-exec:${ctx.chainId}:root`;
