@@ -199,8 +199,10 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     // Guardrail shown, unmapped guardrail named — never converted.
     expect(container.textContent).toContain("volumeRatioMin = 1.2");
     expect(container.textContent).toContain("not mappable to a screen filter");
-    // Pending-P2 paired strategy is flagged, not hidden.
-    expect(container.textContent).toContain("paired strategy pending P2: bull_call_spread");
+    // #7542: paired strategies reference canonical ids only — the
+    // bull_call_spread pending-P2 entry merged into call_debit_spread,
+    // so no pending-P2 badge renders.
+    expect(container.textContent).not.toContain("paired strategy pending P2");
   });
 
   it("Apply hands the catalog-derived filter to the hub", async () => {

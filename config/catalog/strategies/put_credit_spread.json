@@ -48,15 +48,34 @@
       "entryKind": "strategy",
       "category": "vertical",
       "aliases": [
-        "Bull Put Spread",
         "Bull Put Credit Spread",
+        "Bull Put Spread",
         "Short Put Vertical Spread"
       ],
       "theses": [
         "bullish"
       ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
       "usesStock": false,
       "multiExpiry": false,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Sell Higher Put + Buy Lower Put",
+      "thumbnail": "M 0 40 L 30 40 L 60 12 L 90 12",
       "legs": [
         {
           "strikes": 2,
@@ -77,6 +96,112 @@
           "preferFibLevels": true
         }
       ],
+      "clientForms": [
+        {
+          "source": "bull_put_spread",
+          "name": "Bull Put Spread",
+          "category": "Bullish",
+          "subtitle": "Sell Higher Put + Buy Lower Put",
+          "description": "Credit vertical spread. Earns upfront credit if stock stays above short put. Defined risk protected by long put wing.",
+          "theses": [
+            "bullish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 40 L 30 40 L 60 12 L 90 12",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.97
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.9
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "researchNames": [
+        "bull_put_spread"
+      ],
+      "collections": [
+        {
+          "id": "pullback_reversion",
+          "label": "Stock Pullback / Mean Reversion",
+          "description": "A possible reversal or rebound after a sharp move — price stretched from its mean.",
+          "assetClass": "stock",
+          "signature": {
+            "description": "Price below a falling short-term average but above long-term support; RSI washed out.",
+            "indicators": [
+              "rsi",
+              "sma20_distance",
+              "sma50"
+            ],
+            "guardrails": {
+              "rsiMax": 30
+            }
+          },
+          "pairedStrategies": [
+            "cash_secured_put",
+            "put_credit_spread",
+            "leaps_call"
+          ],
+          "riskNotes": [
+            "Catching a falling knife — the trend is down until it isn't; define the invalidation first.",
+            "Mean reversion needs a catalyst or support level, not just an oversold reading."
+          ]
+        },
+        {
+          "id": "defined_risk_spread",
+          "label": "Defined-Risk Options Spreads",
+          "description": "Call spreads for bullish setups and put spreads for bearish ones — defined max loss, net credit or small debit.",
+          "assetClass": "options",
+          "signature": {
+            "description": "Liquid options chain, IV rank elevated enough to sell premium, trend-aligned outlook.",
+            "indicators": [
+              "iv_rank",
+              "option_volume",
+              "bid_ask_spread"
+            ],
+            "guardrails": {
+              "ivRankMin": 30
+            }
+          },
+          "pairedStrategies": [
+            "call_debit_spread",
+            "put_debit_spread",
+            "call_credit_spread",
+            "put_credit_spread"
+          ],
+          "riskNotes": [
+            "Defined risk is not low risk — the max loss is real and reachable.",
+            "Wide bid/ask spreads erase the edge; check liquidity before pricing."
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Bear Put Credit Spread",
+          "note": "Contradictory name: a put credit spread is bullish. Evaluated as Put Credit Spread under its real (bullish) thesis."
+        },
+        {
+          "name": "Vertical Spread",
+          "note": "Generic name: expands to all four vertical spreads (call/put, debit/credit)."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
       "source": "src/trading/options/strategies/catalog.ts put_credit_spread"
     }
   },

@@ -38,15 +38,79 @@ import pullbackReversion from "../../config/catalog/patterns/pullback_reversion.
 import baseBreakout from "../../config/catalog/patterns/baseBreakout.json";
 import smaCrossover from "../../config/catalog/strategies/sma_crossover.json";
 import meanReversion from "../../config/catalog/strategies/mean_reversion.json";
-import longCall from "../../config/catalog/strategies/long_call.json";
-import longPut from "../../config/catalog/strategies/long_put.json";
-import shortCall from "../../config/catalog/strategies/short_call.json";
-import shortPut from "../../config/catalog/strategies/short_put.json";
+import bearCallLadder from "../../config/catalog/strategies/bear_call_ladder.json";
+import bigLizard from "../../config/catalog/strategies/big_lizard.json";
+import boxSpread from "../../config/catalog/strategies/box_spread.json";
+import brokenWingButterfly from "../../config/catalog/strategies/broken_wing_butterfly.json";
+import bullPutLadder from "../../config/catalog/strategies/bull_put_ladder.json";
+import callBackspread from "../../config/catalog/strategies/call_backspread.json";
+import callCalendar from "../../config/catalog/strategies/call_calendar.json";
+import callCreditSpread from "../../config/catalog/strategies/call_credit_spread.json";
+import callDebitSpread from "../../config/catalog/strategies/call_debit_spread.json";
+import callDiagonal from "../../config/catalog/strategies/call_diagonal.json";
+import callLadder from "../../config/catalog/strategies/call_ladder.json";
+import callRatioSpread from "../../config/catalog/strategies/call_ratio_spread.json";
+import callRatioWrite from "../../config/catalog/strategies/call_ratio_write.json";
 import cashSecuredPut from "../../config/catalog/strategies/cash_secured_put.json";
+import conversion from "../../config/catalog/strategies/conversion.json";
+import coveredCall from "../../config/catalog/strategies/covered_call.json";
+import coveredPut from "../../config/catalog/strategies/covered_put.json";
+import coveredShortStraddle from "../../config/catalog/strategies/covered_short_straddle.json";
+import coveredStrangle from "../../config/catalog/strategies/covered_strangle.json";
+import doubleCalendar from "../../config/catalog/strategies/double_calendar.json";
+import doubleDiagonal from "../../config/catalog/strategies/double_diagonal.json";
+import inverseCallBrokenWing from "../../config/catalog/strategies/inverse_call_broken_wing.json";
+import inversePutBrokenWing from "../../config/catalog/strategies/inverse_put_broken_wing.json";
+import ironButterfly from "../../config/catalog/strategies/iron_butterfly.json";
+import ironCondor from "../../config/catalog/strategies/iron_condor.json";
+import ironCondorUnbalanced from "../../config/catalog/strategies/iron_condor_unbalanced.json";
+import jadeLizard from "../../config/catalog/strategies/jade_lizard.json";
+import jellyRoll from "../../config/catalog/strategies/jelly_roll.json";
 import leapsCall from "../../config/catalog/strategies/leaps_call.json";
 import leapsPut from "../../config/catalog/strategies/leaps_put.json";
-import callDebitSpread from "../../config/catalog/strategies/call_debit_spread.json";
+import longCallButterfly from "../../config/catalog/strategies/long_call_butterfly.json";
+import longCallCondor from "../../config/catalog/strategies/long_call_condor.json";
+import longGuts from "../../config/catalog/strategies/long_guts.json";
+import longPut from "../../config/catalog/strategies/long_put.json";
+import longPutButterfly from "../../config/catalog/strategies/long_put_butterfly.json";
+import longPutCondor from "../../config/catalog/strategies/long_put_condor.json";
+import longStraddle from "../../config/catalog/strategies/long_straddle.json";
+import longStrangle from "../../config/catalog/strategies/long_strangle.json";
+import poorMansCoveredCall from "../../config/catalog/strategies/poor_mans_covered_call.json";
+import poorMansCoveredPut from "../../config/catalog/strategies/poor_mans_covered_put.json";
+import protectiveCall from "../../config/catalog/strategies/protective_call.json";
+import protectiveCollar from "../../config/catalog/strategies/protective_collar.json";
+import protectivePut from "../../config/catalog/strategies/protective_put.json";
+import putBackspread from "../../config/catalog/strategies/put_backspread.json";
+import putCalendar from "../../config/catalog/strategies/put_calendar.json";
 import putCreditSpread from "../../config/catalog/strategies/put_credit_spread.json";
+import putDebitSpread from "../../config/catalog/strategies/put_debit_spread.json";
+import putDiagonal from "../../config/catalog/strategies/put_diagonal.json";
+import putLadder from "../../config/catalog/strategies/put_ladder.json";
+import putRatioSpread from "../../config/catalog/strategies/put_ratio_spread.json";
+import putRatioWrite from "../../config/catalog/strategies/put_ratio_write.json";
+import reverseConversion from "../../config/catalog/strategies/reverse_conversion.json";
+import reverseIronButterfly from "../../config/catalog/strategies/reverse_iron_butterfly.json";
+import reverseIronCondor from "../../config/catalog/strategies/reverse_iron_condor.json";
+import reverseJadeLizard from "../../config/catalog/strategies/reverse_jade_lizard.json";
+import riskReversal from "../../config/catalog/strategies/risk_reversal.json";
+import seagull from "../../config/catalog/strategies/seagull.json";
+import shortBoxSpread from "../../config/catalog/strategies/short_box_spread.json";
+import shortCall from "../../config/catalog/strategies/short_call.json";
+import shortCallButterfly from "../../config/catalog/strategies/short_call_butterfly.json";
+import shortCallCondor from "../../config/catalog/strategies/short_call_condor.json";
+import shortGuts from "../../config/catalog/strategies/short_guts.json";
+import shortPutButterfly from "../../config/catalog/strategies/short_put_butterfly.json";
+import shortPutCondor from "../../config/catalog/strategies/short_put_condor.json";
+import shortStraddle from "../../config/catalog/strategies/short_straddle.json";
+import shortStrangle from "../../config/catalog/strategies/short_strangle.json";
+import skipStrikeButterfly from "../../config/catalog/strategies/skip_strike_butterfly.json";
+import strap from "../../config/catalog/strategies/strap.json";
+import strip from "../../config/catalog/strategies/strip.json";
+import syntheticLongStock from "../../config/catalog/strategies/synthetic_long_stock.json";
+import syntheticShortStock from "../../config/catalog/strategies/synthetic_short_stock.json";
+import unbalancedButterfly from "../../config/catalog/strategies/unbalanced_butterfly.json";
+import unbalancedCondor from "../../config/catalog/strategies/unbalanced_condor.json";
 import rsi from "../../config/catalog/indicators/rsi.json";
 import macd from "../../config/catalog/indicators/macd.json";
 import atr from "../../config/catalog/indicators/atr.json";
@@ -91,15 +155,79 @@ const RAW_DEFINITIONS: unknown[] = [
   baseBreakout,
   smaCrossover,
   meanReversion,
-  longCall,
-  longPut,
-  shortCall,
-  shortPut,
+  bearCallLadder,
+  bigLizard,
+  boxSpread,
+  brokenWingButterfly,
+  bullPutLadder,
+  callBackspread,
+  callCalendar,
+  callCreditSpread,
+  callDebitSpread,
+  callDiagonal,
+  callLadder,
+  callRatioSpread,
+  callRatioWrite,
   cashSecuredPut,
+  conversion,
+  coveredCall,
+  coveredPut,
+  coveredShortStraddle,
+  coveredStrangle,
+  doubleCalendar,
+  doubleDiagonal,
+  inverseCallBrokenWing,
+  inversePutBrokenWing,
+  ironButterfly,
+  ironCondor,
+  ironCondorUnbalanced,
+  jadeLizard,
+  jellyRoll,
   leapsCall,
   leapsPut,
-  callDebitSpread,
+  longCallButterfly,
+  longCallCondor,
+  longGuts,
+  longPut,
+  longPutButterfly,
+  longPutCondor,
+  longStraddle,
+  longStrangle,
+  poorMansCoveredCall,
+  poorMansCoveredPut,
+  protectiveCall,
+  protectiveCollar,
+  protectivePut,
+  putBackspread,
+  putCalendar,
   putCreditSpread,
+  putDebitSpread,
+  putDiagonal,
+  putLadder,
+  putRatioSpread,
+  putRatioWrite,
+  reverseConversion,
+  reverseIronButterfly,
+  reverseIronCondor,
+  reverseJadeLizard,
+  riskReversal,
+  seagull,
+  shortBoxSpread,
+  shortCall,
+  shortCallButterfly,
+  shortCallCondor,
+  shortGuts,
+  shortPutButterfly,
+  shortPutCondor,
+  shortStraddle,
+  shortStrangle,
+  skipStrikeButterfly,
+  strap,
+  strip,
+  syntheticLongStock,
+  syntheticShortStock,
+  unbalancedButterfly,
+  unbalancedCondor,
   rsi,
   macd,
   atr,

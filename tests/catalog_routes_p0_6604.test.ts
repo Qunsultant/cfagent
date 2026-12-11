@@ -225,7 +225,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     expect(await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess")).toBeNull();
   });
 
-  it("GET /catalog/definitions lists the 35 file definitions with sync state", async () => {
+  it("GET /catalog/definitions lists the 99 file definitions with sync state", async () => {
     const { ctx } = routeCtx();
     const { request, url } = req("GET", "/catalog/definitions");
     const res = await handleCatalogRoutes(undefined, undefined, ctx, request, url, url.pathname, "sess");
@@ -239,15 +239,18 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
         currentVersion: number | null;
       }>;
     };
-    expect(body.definitions).toHaveLength(35);
+    expect(body.definitions).toHaveLength(99);
     const trend = body.definitions.find((d) => d.id === "trend_breakout");
     expect(trend).toMatchObject({ layer: "pattern", inDb: false, definitionMatches: null, currentVersion: null });
     const rsi = body.definitions.find((d) => d.id === "rsi");
     expect(rsi).toMatchObject({ layer: "indicator", inDb: false });
     const overbought = body.definitions.find((d) => d.id === "screener_overbought");
     expect(overbought).toMatchObject({ layer: "signal", inDb: false });
-    const longCall = body.definitions.find((d) => d.id === "long_call");
-    expect(longCall).toMatchObject({ layer: "strategy", inDb: false });
+    // #7542: long_call merged into leaps_call (no alias); the loser
+    // tombstone is not a loaded definition.
+    expect(body.definitions.find((d) => d.id === "long_call")).toBeUndefined();
+    const leapsCall = body.definitions.find((d) => d.id === "leaps_call");
+    expect(leapsCall).toMatchObject({ layer: "strategy", inDb: false });
   });
 
   it("GET /catalog/definitions marks seeded files inDb + matching; a UI edit breaks the match", async () => {

@@ -28,25 +28,36 @@ function readFile(layer: string, id: string): Record<string, unknown> {
 }
 
 describe("catalog file definitions (JSON first)", () => {
-  it("loads 35 files: 3 patterns, 11 strategies, 9 indicators, 12 signals", () => {
-    expect(CATALOG_FILE_DEFINITIONS).toHaveLength(35);
+  it("loads 99 files: 3 patterns, 75 strategies, 9 indicators, 12 signals", () => {
+    expect(CATALOG_FILE_DEFINITIONS).toHaveLength(99);
     expect(listFileDefinitions("pattern")).toHaveLength(3);
-    expect(listFileDefinitions("strategy")).toHaveLength(11);
+    expect(listFileDefinitions("strategy")).toHaveLength(75);
     expect(listFileDefinitions("indicator")).toHaveLength(9);
     expect(listFileDefinitions("signal")).toHaveLength(12);
     expect(listFileDefinitions("pattern", "stock")).toHaveLength(3);
-    expect(listFileDefinitions("strategy", "options")).toHaveLength(9);
+    expect(listFileDefinitions("strategy", "options")).toHaveLength(73);
     expect(listFileDefinitions("strategy", "stock")).toHaveLength(2);
   });
 
   it("every file on disk is loaded, and filename === id (no stray files)", () => {
     const onDisk: string[] = [];
+    const tombstones: string[] = [];
     for (const layer of LAYERS) {
       for (const file of readdirSync(`config/catalog/${layer}`)) {
         expect(file.endsWith(".json")).toBe(true);
+        // #7542: merge-loser tombstones are renamed in place
+        // (gitops §22) and are not loaded definitions.
+        if (file.endsWith(".deprecated.json")) {
+          tombstones.push(file);
+          continue;
+        }
         onDisk.push(file.replace(/\.json$/, ""));
       }
     }
+    expect(tombstones.sort()).toEqual([
+      "long_call.deprecated.json",
+      "short_put.deprecated.json",
+    ]);
     expect(onDisk.sort()).toEqual([...FILE_DEFINITION_IDS].sort());
     for (const id of FILE_DEFINITION_IDS) {
       expect(getFileDefinition(id)?.id).toBe(id);
@@ -144,18 +155,19 @@ describe("catalog file definitions (JSON first)", () => {
     expect(() => validateFileDefinitions()).not.toThrow();
   });
 
-  it("the 9 options files match the registry (mechanical conversion)", () => {
-    const slice = [
-      "long_call",
-      "long_put",
-      "short_call",
-      "short_put",
-      "cash_secured_put",
-      "leaps_call",
-      "leaps_put",
-      "call_debit_spread",
-      "put_credit_spread",
-    ];
+  it("the 72 server-backed options files match the registry (mechanical conversion)", () => {
+    // #7542: all 73 canonical ids have files; 72 come from the server
+    // registry (74 minus merge losers long_call/short_put, whose
+    // tombstones are not loaded) and iron_condor_unbalanced is the
+    // one client-only structure. Full union checks live in
+    // tests/options_catalog_json_7542.test.ts.
+    const slice = defaultRegistry
+      .ids()
+      .filter((id) => id !== "long_call" && id !== "short_put");
+    expect(slice).toHaveLength(72);
+    expect(getFileDefinition("long_call")).toBeUndefined();
+    expect(getFileDefinition("short_put")).toBeUndefined();
+    expect(getFileDefinition("iron_condor_unbalanced")).toBeDefined();
     for (const id of slice) {
       const file = getFileDefinition(id);
       const reg = defaultRegistry.get(id);
@@ -166,7 +178,7 @@ describe("catalog file definitions (JSON first)", () => {
       expect(file?.definition.outputContract.outputs).toEqual(reg?.theses);
       const details = file?.definition.details as Record<string, unknown>;
       expect(details.category).toBe(reg?.category);
-      expect(details.aliases).toEqual(reg?.aliases);
+      expect(details.aliases).toEqual(expect.arrayContaining(reg?.aliases ?? []));
       expect(details.usesStock).toBe(reg?.usesStock);
       expect(details.multiExpiry).toBe(reg?.multiExpiry);
       expect(Array.isArray(details.legs)).toBe(true);

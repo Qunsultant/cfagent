@@ -1,0 +1,141 @@
+{
+  "id": "put_diagonal",
+  "kind": "options",
+  "name": "Put Diagonal Spread",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 365,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy far put at higher strike, sell near put at lower strike.",
+      "outputs": [
+        "bearish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "time",
+      "aliases": [
+        "Diagonal Put Spread"
+      ],
+      "theses": [
+        "bearish"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": true,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Buy Far ITM Put + Sell Near OTM Put",
+      "thumbnail": "M 0 15 L 45 15 L 90 40",
+      "legs": [
+        {
+          "strikes": 2,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 1,
+              "qty": 1,
+              "expiry": "far"
+            },
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1,
+              "expiry": "near"
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "bear_diagonal_spread",
+          "name": "Diagonal Put Spread",
+          "category": "Bearish",
+          "subtitle": "Buy Far ITM Put + Sell Near OTM Put",
+          "description": "Poor Man's Covered Put. Deep ITM long-dated put acts as synthetic short stock, selling monthly puts against it.",
+          "theses": [
+            "bearish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 15 L 45 15 L 90 40",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.15
+              },
+              "expiry": "far"
+            },
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.96
+              },
+              "expiry": "near",
+              "nearDteFactor": 0.3
+            }
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Diagonal Spread",
+          "note": "Generic name: expands to call and put diagonal spreads (bullish call form, bearish put form)."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts put_diagonal"
+    }
+  },
+  "gates": {}
+}

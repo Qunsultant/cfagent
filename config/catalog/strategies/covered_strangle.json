@@ -1,0 +1,150 @@
+{
+  "id": "covered_strangle",
+  "kind": "options",
+  "name": "Covered Strangle",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Long 100 shares, short put below, short call above.",
+      "outputs": [
+        "range_bound",
+        "bullish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "stock",
+      "aliases": [
+        "Covered Combination",
+        "Covered Short Strangle"
+      ],
+      "theses": [
+        "range_bound",
+        "bullish"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": true,
+      "multiExpiry": false,
+      "legsCount": 3,
+      "riskType": "Covered",
+      "subtitle": "Long 100 Shares + Sell OTM Call + Sell OTM Put",
+      "thumbnail": "M 0 45 L 35 25 L 70 10 L 90 10",
+      "legs": [
+        {
+          "strikes": 2,
+          "legs": [
+            {
+              "type": "STOCK",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 1,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "covered_strangle",
+          "name": "Covered Strangle",
+          "category": "Bullish",
+          "subtitle": "Long 100 Shares + Sell OTM Call + Sell OTM Put",
+          "description": "Harvests dual premium against long stock holdings. Generates elevated cash yield with willingness to buy more shares.",
+          "theses": [
+            "bullish"
+          ],
+          "riskType": "Covered",
+          "legsCount": 3,
+          "thumbnail": "M 0 45 L 35 25 L 70 10 L 90 10",
+          "strikeRules": [
+            {
+              "type": "STOCK",
+              "side": "BUY",
+              "qty": 100,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.92
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.08
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts covered_strangle"
+    }
+  },
+  "gates": {}
+}
