@@ -272,6 +272,11 @@ function countOccurrences(haystack: string, needle: string): number {
   return count;
 }
 
+/** Escape every regex special character (including backslash) for `new RegExp` — hand-rolled partial escapes trip CodeQL js/incomplete-string-escaping. Same helper shape as tests/ux_landing_fonts_2752.test.ts. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function countDirectApiFetch(files: string[]): number {
   let total = 0;
   for (const file of files) {
@@ -652,7 +657,7 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
       "/api/schedules/create",
       "/api/schedules/workflow-stages",
     ]) {
-      expect(jobsApi).not.toMatch(new RegExp(`api<[^;]*${path.replace(/\//g, "\\/")}`));
+      expect(jobsApi).not.toMatch(new RegExp(`api<[^;]*${escapeRegExp(path)}`));
     }
     expect(jobsApi).toContain("platformApiClient");
   });
