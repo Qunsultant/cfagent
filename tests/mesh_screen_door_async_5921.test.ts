@@ -34,6 +34,7 @@ import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { workflowRunUrl } from "../src/services/providerUxLinks";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb } from "./async-job-test-db";
 
 const LOGIN = "alice";
 const PAID_EMAIL = "alice@example.com";
@@ -89,7 +90,7 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
     // path; a test that needs the paid path overrides via
     // ctx.monetizationOn (as the paid-async test does) or passes
     // MONETIZATION_ENABLED explicitly.
-    env: { MONETIZATION_ENABLED: "false", ...env } as MeshScreenDoorDeps["env"],
+    env: { MONETIZATION_ENABLED: "false", AGENT_DB: asyncJobTestDb(sql as never), ...env } as MeshScreenDoorDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: port,
     readWorkflowJobHistory: async (_tenantId, chainId) => {

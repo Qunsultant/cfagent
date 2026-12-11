@@ -121,7 +121,9 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its DDL creates agent_schedule_loop_settings.
     // Issue #7146 — version 8 (0007 job definition seeds) runs too;
     // its INSERTs seed the job-definition rows the definition FKs need.
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    // Issue #7505 — version 9 (0008 async-jobs ledger) runs too;
+    // its column-adds complete mas_async_jobs.
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });
