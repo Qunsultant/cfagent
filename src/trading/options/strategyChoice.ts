@@ -31,7 +31,7 @@
  */
 
 import { DEFAULT_MAX_DTE } from "../optionsScreener";
-import { defaultRegistry } from "./strategies/catalog";
+import { defaultRegistry } from "./strategies";
 import type { StrategyDefinition } from "./strategies/types";
 import type { OptionThesis, StrategyRequest } from "./strategyEngine";
 

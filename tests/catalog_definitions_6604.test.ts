@@ -17,7 +17,7 @@ import {
   type CatalogFileDefinition,
 } from "../src/data/catalogDefinitions";
 import { CATALOG_UNKNOWN_ID } from "../src/data/catalogPorts";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 
 const LAYERS = ["patterns", "strategies", "indicators", "signals"] as const;
 
@@ -155,7 +155,7 @@ describe("catalog file definitions (JSON first)", () => {
     expect(() => validateFileDefinitions()).not.toThrow();
   });
 
-  it("the 72 server-backed options files match the registry (mechanical conversion)", () => {
+  it("the 73 canonical options files match the runtime registry", () => {
     // #7542: all 73 canonical ids have files; 72 come from the server
     // registry (74 minus merge losers long_call/short_put, whose
     // tombstones are not loaded) and iron_condor_unbalanced is the
@@ -164,7 +164,7 @@ describe("catalog file definitions (JSON first)", () => {
     const slice = defaultRegistry
       .ids()
       .filter((id) => id !== "long_call" && id !== "short_put");
-    expect(slice).toHaveLength(72);
+    expect(slice).toHaveLength(73);
     expect(getFileDefinition("long_call")).toBeUndefined();
     expect(getFileDefinition("short_put")).toBeUndefined();
     expect(getFileDefinition("iron_condor_unbalanced")).toBeDefined();

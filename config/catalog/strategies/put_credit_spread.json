@@ -136,6 +136,8 @@
       "researchNames": [
         "bull_put_spread"
       ],
+      "researchOutlooks": ["bullish"],
+      "researchOrder": 2,
       "collections": [
         {
           "id": "pullback_reversion",

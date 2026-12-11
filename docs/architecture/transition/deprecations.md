@@ -1191,3 +1191,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `config/catalog/strategies/leaps_call.json` (DTE parameters cover short-dated long calls) and `config/catalog/strategies/cash_secured_put.json` (`marginOrCollateral` parameter carries the cash-vs-margin distinction).
 - Consumers at deprecation: the catalog loader and pattern `pairedStrategies` reference canonical ids only. Remaining non-catalog references to the losing ids are out of this slice and migrate with their consumers (slices 7–10): NLQ mapping `src/agents/nlqOptionsStrategy.ts`, `src/client/portfolioRiskApi.ts`, `config/options-reports.json`.
 - Deletion condition: zero consumers of the losing ids plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-11 — #7543 one live options catalog source (slice 2 of #6606)
+
+- Files deprecated by rename: `src/client/options/strategyLibrary.ts` → `strategyLibrary.deprecated.ts`; `src/trading/options/strategies/catalog.ts` → `catalog.deprecated.ts`; `src/shared/optionsStrategyVocabulary.ts` → `optionsStrategyVocabulary.deprecated.ts`; setup-catalog options families extracted to `src/trading/setupCatalogOptionsFamilies.deprecated.ts`; OODA arms extracted to `src/services/researchStructureArms.deprecated.ts`; `scripts/generate-options-catalog.ts` → `generate-options-catalog.deprecated.ts`; generated pages `public/strategies/long_call.html` / `short_put.html` → `.deprecated.html`.
+- Date: 2026-12-11
+- Reason: Issue #7543 makes the 73 canonical JSON definitions (D1 via CatalogService, Worker-native API) the one live source; every former representation retires in the same slice, no shims, no alias maps.
+- Replacement: `src/client/catalog` barrel (cached view), `src/trading/options/strategies` barrel (runtime registry), `src/shared/catalog` barrel (derived vocabulary), `src/server/catalog` barrel (Worker handler).
+- Consumers at deprecation: none — census pin `tests/options_catalog_census_7543.test.ts` proves zero importers and barrel-only imports.
+- Deletion condition: owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.

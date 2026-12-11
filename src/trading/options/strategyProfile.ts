@@ -23,7 +23,7 @@
  * module's concern (issue #28 scope note).
  */
 
-import { defaultRegistry } from "./strategies/catalog";
+import { defaultRegistry } from "./strategies";
 import type { ExpectedIvDirection, OptionStrategyType, OptionThesis, StrategyRequest } from "./strategyEngine";
 import type { RiskProfile } from "./recommendationAgent";
 import type { FitGateParams, ScanMode } from "./opportunityScanner";

@@ -99,7 +99,7 @@ const compareBody = {
   expectedIvDirection: "unchanged",
   maxPlannedLoss: 5000,
   minRewardRisk: 0.1,
-  allowedStrategies: ["long_call"],
+  allowedStrategies: ["call_debit_spread"],
   riskProfile: "balanced",
   alternatives: 3,
 };
@@ -143,7 +143,7 @@ describe("compare route through the pipeline (#3186 step 3e)", () => {
       candidateCount: number;
     };
     expect(quant.candidateCount).toBeGreaterThan(0);
-    expect(quant.ranked[0].candidate).toMatchObject({ type: "long_call", symbol: "AAPL" });
+    expect(quant.ranked[0].candidate).toMatchObject({ type: "call_debit_spread", symbol: "AAPL" });
     expect(quant.scoreWeights).toBeDefined();
     expect(Array.isArray(body.quantStrategyPool)).toBe(true);
     expect((body.quantStrategyPool as unknown[]).length).toBeGreaterThan(0);
