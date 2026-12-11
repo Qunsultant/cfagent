@@ -1070,10 +1070,9 @@ export function Chat({ user }: { user: User }) {
   const fetchTables = async () => {
     setTablesLoading(true);
     try {
-      const resp = await fetch("/api/schema/tables");
-      const data = (await resp.json()) as { tables?: TableMetadataItem[] };
-      if (data.tables) {
-        setTables(data.tables);
+      const { data } = await platformApiClient.GET("/api/schema/tables");
+      if (data?.tables) {
+        setTables(data.tables as TableMetadataItem[]);
       }
     } catch {
       // Ignore
@@ -1085,13 +1084,11 @@ export function Chat({ user }: { user: User }) {
   const browseTable = async (tableName: string, search?: string) => {
     setBrowsingLoading(true);
     try {
-      const resp = await fetch("/api/schema/query", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ table: tableName, search: search || "" }),
+      const { data, error, response } = await platformApiClient.POST("/api/schema/query", {
+        body: { table: tableName, search: search || "" },
       });
-      const data = (await resp.json()) as { tableName: string; total: number; rows: any[] };
-      setBrowsedData(data);
+      // The old call set whatever JSON came back, even an error body.
+      setBrowsedData((response.ok ? data : error) as { tableName: string; total: number; rows: any[] });
     } catch {
       setBrowsedData(null);
     } finally {

@@ -252,6 +252,13 @@ function installFetch(schedules: any[]) {
     if (url.includes("/api/etrade/options/profiles")) {
       return { ok: true, status: 200, json: async () => ({ count: PROFILES.length, profiles: PROFILES }) };
     }
+    // Issue #7402 (S3): listProfiles follows the one broker routing
+    // rule — the default (Alpaca) tenant reads profiles from the
+    // neutral alias, not the legacy E*TRADE path. Stub it too, or the
+    // profile-derived row falls back to the stored profile id.
+    if (url.includes("/api/broker/options/profiles")) {
+      return { ok: true, status: 200, json: async () => ({ count: PROFILES.length, profiles: PROFILES }) };
+    }
     const byId = url.match(/^\/api\/schedules\/([^/?]+)$/);
     if (byId && method === "GET") {
       if (detailStatus !== 200) {

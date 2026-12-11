@@ -237,6 +237,23 @@ export default [
     },
   },
   {
+    // #7412 — the feed-boundary block below matches tests/** but sets no
+    // parser, so flat-config falls back to espree and every .ts test file
+    // fails to parse (main regression from the feed-registry move). Give
+    // tests the TypeScript parser; no rules here, so only the boundary
+    // blocks' rules apply to tests. linterOptions mirrors the src block.
+    files: ["tests/**/*.ts", "tests/**/*.tsx"],
+    languageOptions: {
+      parser: tsParser,
+      ecmaVersion: 2023,
+      sourceType: "module",
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+    },
+    linterOptions: { reportUnusedDisableDirectives: "off" },
+  },
+  {
     // Issue #7146 — the drizzle rules, scoped to the D1 adapters.
     files: ["src/data/d1*.ts"],
     plugins: { drizzle: drizzlePlugin },

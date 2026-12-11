@@ -316,7 +316,10 @@ describe("#3883 — the tool and the route share one implementation", () => {
 
   it("the order-history row only refreshes after the broker confirms", () => {
     const panel = readFileSync("src/client/BrokerPanel.tsx", "utf8");
-    expect(panel).toContain("if (res.ok) setOrderHistoryNonce");
+    // #7390 slice 5: the cancel call goes through the typed client, so
+    // the response variable is `response`, not `res` — the rule is
+    // unchanged: refresh only when the broker confirms.
+    expect(panel).toContain("if (response.ok) setOrderHistoryNonce");
     expect(panel).toContain("body.message");
     expect(panel).toContain("The order may still be open");
   });

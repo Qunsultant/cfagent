@@ -22,6 +22,7 @@
  * `usePlatformContext()`.
  */
 import { useEffect, useSyncExternalStore } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import type { StoreTier, UserClass } from "../data/commercialPorts";
 
 export interface PlatformContextResponse {
@@ -93,10 +94,10 @@ function isPlatformContextResponse(value: unknown): value is PlatformContextResp
 export async function fetchPlatformContext(force = false): Promise<PlatformContext> {
   if (cachedContext && !force) return cachedContext;
   if (loadPromise) return loadPromise;
-  loadPromise = fetch("/api/platform/nav-availability")
-    .then(async (res) => {
-      if (!res.ok) return cachedContext;
-      const data: unknown = await res.json().catch(() => null);
+  loadPromise = platformApiClient
+    .GET("/api/platform/nav-availability")
+    .then(({ data, response }) => {
+      if (!response.ok) return cachedContext;
       if (!isPlatformContextResponse(data)) return cachedContext;
       // Emit-only-on-change: an identical payload keeps the same
       // snapshot reference, so subscribers do not re-render.

@@ -34,7 +34,7 @@ vi.mock("../src/services/unifiedReportPipeline", () => ({
 
 describe("#680 report asset agent", () => {
   it("namespaces agent names per user", async () => {
-    const { reportAssetAgentName } = await import("../src/agents/report-asset-agent");
+    const { reportAssetAgentName } = await import("../src/agents/report-asset-agent.deprecated");
     // Issue #1185: the bare "default" name belongs to the configured
     // service identity only — never to a literal login.
     expect(reportAssetAgentName("svc-reports", "svc-reports")).toBe("default");
@@ -44,19 +44,19 @@ describe("#680 report asset agent", () => {
   });
 
   it("generatePdfAsset returns null without the binding (no throw)", async () => {
-    const { generatePdfAsset } = await import("../src/agents/report-asset-agent");
+    const { generatePdfAsset } = await import("../src/agents/report-asset-agent.deprecated");
     const result = await generatePdfAsset({}, "alice", "research", {});
     expect(result).toBeNull();
   });
 
   it("generatePdfAssetWithBytes returns null without the binding", async () => {
-    const { generatePdfAssetWithBytes } = await import("../src/agents/report-asset-agent");
+    const { generatePdfAssetWithBytes } = await import("../src/agents/report-asset-agent.deprecated");
     const result = await generatePdfAssetWithBytes({}, "alice", "options", {});
     expect(result).toBeNull();
   });
 
   it("getPdfAsset returns null without the binding", async () => {
-    const { getPdfAsset } = await import("../src/agents/report-asset-agent");
+    const { getPdfAsset } = await import("../src/agents/report-asset-agent.deprecated");
     const result = await getPdfAsset({}, "alice", "some-key");
     expect(result).toBeNull();
   });
@@ -64,7 +64,7 @@ describe("#680 report asset agent", () => {
 
 describe("#1958 report asset agent migrates to PortThink", () => {
   const src = () =>
-    readFileSync(join(__dirname, "../src/agents/report-asset-agent.ts"), "utf8");
+    readFileSync(join(__dirname, "../src/agents/report-asset-agent.deprecated.ts"), "utf8");
 
   it("extends PortThink from the adapter, never raw Think or Agent", () => {
     const text = src();
@@ -78,7 +78,7 @@ describe("#1958 report asset agent migrates to PortThink", () => {
   });
 
   it("inherits PortThink statically (prototype chain, no DO runtime needed)", async () => {
-    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent");
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     const { PortThink } = await import("../src/actors/thinkAdapter");
     expect(Object.getPrototypeOf(ReportAssetAgent)).toBe(PortThink);
     expect(Object.create(ReportAssetAgent.prototype)).toBeInstanceOf(PortThink);
@@ -88,7 +88,7 @@ describe("#1958 report asset agent migrates to PortThink", () => {
 
   /** Constructor-free instance: the DO constructor needs workerd ctx. */
   async function bareInstance() {
-    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent");
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     const inst = Object.create(ReportAssetAgent.prototype) as any;
     const store = new Map<string, unknown>();
     inst.ctx = {
@@ -217,7 +217,7 @@ describe("#1958 report asset agent migrates to PortThink", () => {
 describe("#2349 report asset agent listAssets (mesh G1 batch B door support)", () => {
   /** Constructor-free instance with a Map-backed storage incl. list(). */
   async function bareListInstance() {
-    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent");
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     const inst = Object.create(ReportAssetAgent.prototype) as any;
     const store = new Map<string, unknown>();
     inst.ctx = {
@@ -234,7 +234,7 @@ describe("#2349 report asset agent listAssets (mesh G1 batch B door support)", (
   }
 
   it("is part of the class RPC surface", async () => {
-    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent");
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     expect(typeof ReportAssetAgent.prototype.listAssets).toBe("function");
   });
 

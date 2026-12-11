@@ -2,13 +2,14 @@
  * Issue #2337 (#1976 step 2, ADR 0022 D-I step 2) — RE-EXPORT
  * SHIM. The strategy-profile store moved behind its port in
  * the data layer:
- *   - port + options: src/data/strategyProfilePorts.ts
+ *   - port + options + D1 adapter + cutover + doors:
+ *     src/supra/suprares/ (the SupraRes barrel, @supra/res)
  *   - DO-SQLite adapter: src/data/doSqliteStrategyProfileAdapter.ts
  *   - in-memory adapter: src/data/inMemoryStrategyProfileAdapter.ts
  * This module re-exports the layer so every existing import
  * path and call signature is preserved (ADR 0022 §22 shim
- * rule). New code should import from src/data directly or
- * compose via src/data/createOptionsDiscoveryPorts.ts.
+ * rule). New code imports the capability barrel (@supra/res)
+ * or composes via src/data/createOptionsDiscoveryPorts.ts.
  *
  * ---
  *
@@ -29,6 +30,6 @@
  * capable storage (R-3 ruling on #2337), with affected-row
  * verification by read-back (ADR D-E.2).
  */
-export * from "../../data/strategyProfilePorts";
+export * from "@supra/res";
 export { SqlStrategyProfileStore } from "../../data/doSqliteStrategyProfileAdapter";
 export { InMemoryStrategyProfileStore } from "../../data/inMemoryStrategyProfileAdapter";

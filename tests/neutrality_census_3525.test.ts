@@ -1210,6 +1210,12 @@ function measure(): Map<string, number> {
  * the seed exists to create, dispositioned INTEGRATION.
  * 4 new rows (0007_job_definition_seeds.sql etrade 10, alpaca 10,
  * yahoo 44, nasdaq 26). Totals move 1622/12936 -> 1626/13026.
+ * Baseline update (#7146, 2026-12-11): the job-definition seed record
+ * names the same file-based feed job ids verbatim, plus the live
+ * inventory snapshot grouped by those ids — data-bearing identifiers,
+ * dispositioned INTEGRATION for the same reason as the seed migration.
+ * 3 new rows (job-definition-seeds.md etrade 9, alpaca 10, yahoo 32).
+ * Totals move 1626/13026 -> 1629/13077.
  */
 const BASELINE: Array<[string, string, number]> = [
   // ---- PLATFORM (188 rows / 989 lines) ----
@@ -3480,6 +3486,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/migrations/0007_job_definition_seeds.sql", "alpaca", 10],
   ["src/data/migrations/0007_job_definition_seeds.sql", "yahoo", 44],
   ["src/data/migrations/0007_job_definition_seeds.sql", "nasdaq", 26],
+  // #7146 INTEGRATION: the seed record names the same file-based feed
+  // job ids verbatim and inventories the live definitions by those ids.
+  ["docs/architecture/data/job-definition-seeds.md", "etrade", 9],
+  ["docs/architecture/data/job-definition-seeds.md", "alpaca", 10],
+  ["docs/architecture/data/job-definition-seeds.md", "yahoo", 32],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

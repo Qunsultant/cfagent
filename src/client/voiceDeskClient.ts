@@ -13,7 +13,7 @@
  * same helpers; its behavior is unchanged.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 /** The desk turn's response shape, as consumed by the voice surfaces. */
 export interface VoiceDeskTurnResult {
@@ -39,18 +39,20 @@ export async function submitVoiceTurn(
   transcript: string,
   opts?: { sourceTab?: string; environment?: string },
 ): Promise<VoiceDeskTurnResult> {
-  const resp = await apiFetch("/api/trading/voice/turn", {
-    method: "POST",
+  const { data, error, response } = await platformApiClient.POST("/api/trading/voice/turn", {
     headers: {
-      "Content-Type": "application/json",
       ...(opts?.environment ? { "x-environment": opts.environment } : {}),
     },
-    body: JSON.stringify({
+    body: {
       transcript,
       ...(opts?.sourceTab ? { sourceTab: opts.sourceTab } : {}),
-    }),
+    },
   });
-  return (await resp.json()) as VoiceDeskTurnResult;
+  // The old call returned whatever JSON came back, even an error
+  // body, cast as the turn result — the surfaces render the error
+  // shape from it. The typed call keeps that: the error body is
+  // returned the same way.
+  return (response.ok ? data : error) as unknown as VoiceDeskTurnResult;
 }
 
 /**

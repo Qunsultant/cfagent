@@ -39,13 +39,10 @@ vi.mock("agents", () => ({
   },
 }));
 
-vi.mock("../src/agents/report-asset-agent", () => ({
-  generatePdfAsset: vi.fn(async () => {
-    hoisted.assetCalls++;
-    return hoisted.assetQueue.length > 0 ? hoisted.assetQueue.shift() : null;
-  }),
-  getPdfAsset: vi.fn(async (_env: any, _login: string, key: string) => {
-    return hoisted.blobStore.get(key) ?? null;
+vi.mock("../src/supra/supradoc/fetch", () => ({
+  fetchSupraDocArtifact: vi.fn(async (_ctx: any, key: string) => {
+    const found = hoisted.blobStore.get(key);
+    return found ? { ...found, sha256: "0".repeat(64) } : null;
   }),
 }));
 

@@ -157,6 +157,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // (agent_price_catalogue_product_segment_version_idx,
     // idx_job_pipeline_artifacts_run): tables unchanged at 227,
     // indexes 194 → 192.
+    // #7402 S3 adds migration 0008 (broker ALTER only, no new
+    // table — no data migration; the broker ALTER reconciles into
+    // the profile table): tables unchanged at 227, indexes
+    // unchanged at 192.
     expect(Object.keys(model.tables).length).toBe(227);
     expect(Object.keys(model.indexes).length).toBe(192);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
@@ -250,6 +254,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // by the new composite PKs); do indexes 41 → 40 (the artifacts
       // run index is dropped from the DO plane too, so the union drops
       // it — the actual D1 execution no longer has it).
+      // #7402 S3 adds migration 0008 (broker column on mas_strategy_profiles only, no new table): d1 tables unchanged at 226, d1 indexes unchanged at 156.
       d1: [226, 156],
       do: [70, 40],
       orm: [13, 14],
@@ -465,8 +470,8 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7298 adds 0115 (+1) and retires 105 DO/ORM/remainder entries: 881 → 777.
     // #7380 adds migration 0116 (iaaa_mail_suppressions: 1 table, one statement).
     // #7381 adds migration 0117 (iaaa_privacy_preferences: 1 table, one statement).
-    // Live executedStatements is 631 after this slice (630 before it, +1 for the
-    // table; #7353's 0002 seed is the +1 before that). The 777 ledger total above
+    // #7402 S3 adds migration 0008 (broker ALTER, one statement; no new table). Live executedStatements is 638 after this slice (637 without the migration).
+    // The 777 ledger total above
     // predates the #7279 catalogue consolidation and is stale — re-baselined
     // here, not extended.
     expect(executedStatements).toBeGreaterThan(500);

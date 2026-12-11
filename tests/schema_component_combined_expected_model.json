@@ -10225,6 +10225,11 @@
           "name": "updated_at",
           "type": "TEXT",
           "pk": 0
+        },
+        {
+          "name": "broker",
+          "type": "TEXT",
+          "pk": 0
         }
       ],
       "constraints": {}

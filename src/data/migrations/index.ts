@@ -8,6 +8,7 @@ import m0005 from "./0005_useful_princess_powerful.sql";
 import m0006 from "./0006_key_atomization_6117.sql";
 import m0007 from "./0007_job_definition_seeds.sql";
 import m0008 from "./0008_async_jobs_d1_ledger_7505.sql";
+import m0009 from "./0009_strategy_profiles_broker.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -46,6 +47,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "0006_key_atomization_6117": m0006,
   "0007_job_definition_seeds": m0007,
   "0008_async_jobs_d1_ledger_7505": m0008,
+    "0009_strategy_profiles_broker": m0009,
 };
 
 export const DRIZZLE_JOURNAL: {

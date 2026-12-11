@@ -3,7 +3,8 @@
  * the strategy-profile port: the legacy
  * SqlStrategyProfileStore (issue #28), moved into the data
  * layer. src/trading/options/strategyProfileStore.ts is now a
- * re-export shim over this module and strategyProfilePorts.ts.
+ * re-export shim over this module and the SupraRes barrel
+ * (@supra/res).
  *
  * R-3 (ruling on #2337): the per-user name-uniqueness check and
  * the write it guards run INSIDE the transaction aspect when
@@ -24,14 +25,21 @@ import type {
   StrategyProfile,
   StrategyProfileSpec,
 } from "../trading";
+import type { BrokerId } from "../trading";
 import type { ScanSqlExecutor } from "./scanRunPorts";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
+import {
+  compareByName,
+  duplicateNameError,
+  nameKey,
+  newStrategyProfileId,
+} from "@supra/res";
 import type {
   StrategyProfileStore,
   StrategyProfileStoreOptions,
-} from "./strategyProfilePorts";
+} from "@supra/res";
 
 const CREATE_TABLE_SQL = doTableSql("mas_strategy_profiles");
 const CREATE_INDEX_SQL = doIndexSql("idx_mas_strategy_profiles_user_name");
@@ -44,22 +52,6 @@ interface ProfileRow {
   spec_json: string;
   created_at: string;
   updated_at: string;
-}
-
-function nameKey(name: string): string {
-  return name.trim().toLowerCase();
-}
-
-function duplicateNameError(name: string): Error {
-  return new Error(`A profile named "${name.trim()}" already exists`);
-}
-
-function compareByName(a: StrategyProfile, b: StrategyProfile): number {
-  const keyA = a.name.toLowerCase();
-  const keyB = b.name.toLowerCase();
-  if (keyA !== keyB) return keyA < keyB ? -1 : 1;
-  if (a.name !== b.name) return a.name < b.name ? -1 : 1;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 function rowToProfile(row: ProfileRow): StrategyProfile {
@@ -90,7 +82,7 @@ export class SqlStrategyProfileStore implements StrategyProfileStore {
     private readonly storage?: DoTransactionStorage,
   ) {
     this.sql = sql;
-    this.idFactory = options.idFactory ?? (() => `profile_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`);
+    this.idFactory = options.idFactory ?? newStrategyProfileId;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -158,7 +150,11 @@ export class SqlStrategyProfileStore implements StrategyProfileStore {
     );
   }
 
-  async create(userLogin: string, name: string, spec: StrategyProfileSpec): Promise<StrategyProfile> {
+  async create(userLogin: string, name: string, spec: StrategyProfileSpec, options?: { broker?: BrokerId }): Promise<StrategyProfile> {
+    // Issue #7402 (S3): the DO rows carry no broker column — the broker
+    // option is accepted and ignored here; provenance is stamped only
+    // by the D1 adapter.
+    void options;
     const trimmed = name.trim();
     const key = nameKey(trimmed);
     // R-3: the uniqueness check and the INSERT are one unit.
@@ -183,11 +179,15 @@ export class SqlStrategyProfileStore implements StrategyProfileStore {
     });
   }
 
-  async list(userLogin: string): Promise<StrategyProfile[]> {
+  async list(userLogin: string, options?: { broker?: BrokerId }): Promise<StrategyProfile[]> {
+    // Issue #7402 (S3): no broker column on the DO rows — the filter is
+    // accepted and ignored here; broker scoping lives on the D1 adapter.
+    void options;
     return this.listRows(userLogin).map(rowToProfile).sort(compareByName);
   }
 
-  async get(userLogin: string, id: string): Promise<StrategyProfile | null> {
+  async get(userLogin: string, id: string, options?: { broker?: BrokerId }): Promise<StrategyProfile | null> {
+    void options;
     const row = this.getRow(userLogin, id);
     return row ? rowToProfile(row) : null;
   }
