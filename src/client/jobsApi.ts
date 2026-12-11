@@ -13,14 +13,22 @@ import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
 import type { ScheduleProvenance } from "../schedule";
 import type { ScheduleSource } from "../config/scheduleSourceModes";
 import type { PendingScheduleApproval } from "../services/agentScheduleCapability";
-// The one transport for this module: apiFetch polls the 202
-// async-job contract (#3309) — a queued list/create/detail call
-// answers 202 with a statusUrl and the caller gets the completed
-// body, never the receipt. The schedule panels relied on that
-// through the old direct fetch (apiFetch as fetch); routing the
-// converged wrappers through raw fetch dropped it (the 202 receipt
-// came back as the "list" and the panel rendered nothing — caught
-// by the #71 transport test).
+import type { ScheduleListFilter } from "../config/scheduleListModes";
+// The one transport for the calls that still use `api()` below:
+// apiFetch polls the 202 async-job contract (#3309) — a queued
+// list/create/detail call answers 202 with a statusUrl and the
+// caller gets the completed body, never the receipt. The schedule
+// panels relied on that through the old direct fetch (apiFetch as
+// fetch); routing the converged wrappers through raw fetch dropped
+// it (the 202 receipt came back as the "list" and the panel
+// rendered nothing — caught by the #71 transport test).
+// Issue #7390 slice 6: the schedule wrappers themselves now go
+// through `apiTyped` + `platformApiClient` — no slice-6 handler
+// answers 202 (all Response.json default 200; explicit statuses
+// only 400/401/403/404/409/500/502/503), so nothing here needs
+// the poll. The 202 polling stays for the calls that still use
+// `api()`: triggerResearchRun (/api/research/run, slice-2 area,
+// 202 polling), listAllRuns, controlJobStage, triggerSystemJob.
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 
@@ -146,9 +154,19 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
  * typed client does not poll, and the hunt routes answer
  * synchronously (async is refused 501) — a 202 from a migrated route
  * would surface as an `ApiFailure`, never a silent wait.
+ *
+ * Slice 6 widens the parameter to `data?: unknown` (the slice-3
+ * `callTyped` precedent in firstRunApi.ts): the generated response
+ * types mark the `ok` / `success` flags optional — the handlers
+ * omit them on some paths — while this module's local contracts
+ * require them, so the generated data is not assignable to `T`
+ * as-is. The path, body, query and path parameters stay fully
+ * typed at the `platformApiClient` call site; only the response
+ * body is cast to the caller's local type, exactly as `api<T>`
+ * already casts its parsed JSON.
  */
 async function apiTyped<T>(
-  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+  call: Promise<{ data?: unknown; error?: unknown; response: Response }>,
 ): Promise<T> {
   const { data, error, response } = await call;
   const body: unknown = response.ok ? (data ?? {}) : error;
@@ -209,12 +227,16 @@ export const SERVICE_UNREACHABLE_MESSAGE = "The service could not be reached. Tr
  * ================================================================= */
 
 export function listGoals() {
-  return api<{ ok: boolean; goals: ScheduledGoal[] }>("/api/schedule/goals");
+  return apiTyped<{ ok: boolean; goals: ScheduledGoal[] }>(
+    platformApiClient.GET("/api/schedule/goals"),
+  );
 }
 
 export function getTickHistory(limit = 20) {
-  return api<{ ok: boolean; ticks: ScheduleTick[] }>(
-    `/api/schedule/ticks?limit=${limit}`
+  return apiTyped<{ ok: boolean; ticks: ScheduleTick[] }>(
+    platformApiClient.GET("/api/schedule/ticks", {
+      params: { query: { limit: String(limit) } },
+    }),
   );
 }
 
@@ -227,15 +249,18 @@ export function addGoal(goal: {
   enabled?: boolean;
   timeZone?: string;
 }) {
-  return api<{ ok: boolean; goal: ScheduledGoal }>("/api/schedule/goals", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(goal),
-  });
+  return apiTyped<{ ok: boolean; goal: ScheduledGoal }>(
+    platformApiClient.POST("/api/schedule/goals", {
+      headers: { "Content-Type": "application/json" },
+      body: goal,
+    }),
+  );
 }
 
 export function listOperations() {
-  return api<{ ok: boolean; operations: CatalogOperation[] }>("/api/schedule/operations");
+  return apiTyped<{ ok: boolean; operations: CatalogOperation[] }>(
+    platformApiClient.GET("/api/schedule/operations"),
+  );
 }
 
 /**
@@ -249,11 +274,11 @@ export function listOperations() {
  * skipped.
  */
 export function listBuiltinGoals() {
-  return api<{
+  return apiTyped<{
     ok: boolean;
     goals: ScheduledGoal[];
     removedBuiltinGoalIds: string[];
-  }>("/api/schedule/builtin-goals");
+  }>(platformApiClient.GET("/api/schedule/builtin-goals"));
 }
 
 /**
@@ -368,17 +393,20 @@ export async function addResourceGoals(): Promise<PresetGoalResult[]> {
 }
 
 export function setGoalEnabled(id: string, enabled: boolean) {
-  return api<{ ok: boolean }>(`/api/schedule/goals/${encodeURIComponent(id)}/enabled`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enabled }),
-  });
+  return apiTyped<{ ok: boolean }>(
+    platformApiClient.POST("/api/schedule/goals/{id}/enabled", {
+      params: { path: { id } },
+      headers: { "Content-Type": "application/json" },
+      body: { enabled },
+    }),
+  );
 }
 
 export function triggerGoal(id: string) {
-  return api<{ ok: boolean; tick: ScheduleTick }>(
-    `/api/schedule/goals/${encodeURIComponent(id)}/trigger`,
-    { method: "POST" }
+  return apiTyped<{ ok: boolean; tick: ScheduleTick }>(
+    platformApiClient.POST("/api/schedule/goals/{id}/trigger", {
+      params: { path: { id } },
+    }),
   );
 }
 
@@ -444,9 +472,11 @@ export function generateOpportunityHuntReport(result: OpportunityHuntResult) {
 }
 
 export function removeGoal(id: string) {
-  return api<{ ok: boolean }>(`/api/schedule/goals/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-  });
+  return apiTyped<{ ok: boolean }>(
+    platformApiClient.DELETE("/api/schedule/goals/{id}", {
+      params: { path: { id } },
+    }),
+  );
 }
 
 /* =================================================================
@@ -475,23 +505,25 @@ export async function listAllRuns(
 
 /** The schedule-systems inventory + Worker cron triggers (read-only). */
 export async function listSystems(): Promise<SystemsResponse> {
-  return api<SystemsResponse>("/api/schedule/systems");
+  return apiTyped<SystemsResponse>(
+    platformApiClient.GET("/api/schedule/systems"),
+  );
 }
 
 /** Orchestrator durable schedules (existing list endpoint). */
 export async function listSchedules(
   headers?: Record<string, string>,
 ): Promise<ScheduleListItem[]> {
-  const res = await fetch("/api/schedules", { headers });
-  const data = (await res.json().catch(() => ({}))) as any;
-  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-  // Issue #3837 — the rendered-page gate caught this: in vite dev the
-  // SPA fallback answers /api/schedules with index.html (200), so the
-  // JSON parse fails to {} and the old `data.schedules || data || []`
-  // returned that {} as the "list". SchedulesPanel then crashed on
-  // `schedules.filter` instead of showing its error state. A payload
-  // that is not an array (and carries no schedules array) is a
-  // malformed response: throw, so the caller renders its error state.
+  const data = await apiTyped<{ schedules?: ScheduleListItem[] }>(
+    platformApiClient.GET("/api/schedules", { headers }),
+  );
+  // #3837: a payload that is not an array (and carries no schedules
+  // array) is malformed — the vite SPA fallback answers /api/schedules
+  // with index.html (200), the JSON parse fails to {}, and returning
+  // that as the "list" crashed SchedulesPanel on `schedules.filter`
+  // instead of showing its error state. Throw, so the caller renders
+  // its error state. apiTyped casts the parsed JSON; it does not
+  // validate the shape (SW-58: the wrapper validates).
   const list = (data as { schedules?: unknown } | null)?.schedules ?? data;
   if (!Array.isArray(list)) throw new Error("malformed schedules response");
   return list as ScheduleListItem[];
@@ -501,19 +533,20 @@ export async function listSchedules(
 export async function listPendingScheduleApprovals(
   userLogin: string,
 ): Promise<PendingScheduleApproval[]> {
-  const data = await api<{ approvals: PendingScheduleApproval[] }>(
-    "/api/schedules/approvals",
-    { headers: { "x-user-login": userLogin } },
+  const data = await apiTyped<{ approvals?: PendingScheduleApproval[] }>(
+    platformApiClient.GET("/api/schedules/approvals", {
+      headers: { "x-user-login": userLogin },
+    }),
   );
-  return data.approvals || [];
+  return data.approvals ?? [];
 }
 
 /** Pending goal approvals owned by the current ScheduledAgent instance. */
 export async function listPendingGoalScheduleApprovals(): Promise<PendingScheduleApproval[]> {
-  const data = await api<{ approvals: PendingScheduleApproval[] }>(
-    "/api/schedule/goals/approvals",
+  const data = await apiTyped<{ approvals?: PendingScheduleApproval[] }>(
+    platformApiClient.GET("/api/schedule/goals/approvals"),
   );
-  return data.approvals || [];
+  return data.approvals ?? [];
 }
 
 export async function decideScheduleApproval(
@@ -521,19 +554,47 @@ export async function decideScheduleApproval(
   decision: "approve" | "reject",
   userLogin: string,
 ): Promise<void> {
-  await api(`/api/schedules/approvals/${encodeURIComponent(id)}/${decision}`, {
-    method: "POST",
-    headers: { "x-user-login": userLogin },
-  });
+  // The decision selects the literal route — the typed client cannot
+  // express a dynamic `/${decision}` path, and the two operations
+  // are distinct in the spec.
+  const headers = { "x-user-login": userLogin };
+  if (decision === "approve") {
+    await apiTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
+      platformApiClient.POST("/api/schedules/approvals/{id}/approve", {
+        params: { path: { id } },
+        headers,
+      }),
+    );
+  } else {
+    await apiTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
+      platformApiClient.POST("/api/schedules/approvals/{id}/reject", {
+        params: { path: { id } },
+        headers,
+      }),
+    );
+  }
 }
 
 export async function decideGoalScheduleApproval(
   id: string,
   decision: "approve" | "reject",
 ): Promise<void> {
-  await api(`/api/schedule/goals/approvals/${encodeURIComponent(id)}/${decision}`, {
-    method: "POST",
-  });
+  // The decision selects the literal route — the typed client cannot
+  // express a dynamic `/${decision}` path, and the two operations
+  // are distinct in the spec.
+  if (decision === "approve") {
+    await apiTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
+      platformApiClient.POST("/api/schedule/goals/approvals/{id}/approve", {
+        params: { path: { id } },
+      }),
+    );
+  } else {
+    await apiTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
+      platformApiClient.POST("/api/schedule/goals/approvals/{id}/reject", {
+        params: { path: { id } },
+      }),
+    );
+  }
 }
 
 /** One schedule's detail (the raw SDK schedule, or a paused list item). */
@@ -541,18 +602,32 @@ export async function getSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<ScheduleDetail> {
-  const res = await fetch(`/api/schedules/${encodeURIComponent(id)}`, { headers });
-  const data = (await res.json().catch(() => ({}))) as any;
-  if (!res.ok || !data || typeof data.id !== "string") {
-    throw new Error(data?.error || `HTTP ${res.status}`);
+  const data = await apiTyped<ScheduleDetail>(
+    platformApiClient.GET("/api/schedules/{id}", {
+      params: { path: { id } },
+      headers,
+    }),
+  );
+  if (!data || typeof data.id !== "string") {
+    // A 200 without a schedule id carries the service's error when
+    // it has one (as the old fetch branch surfaced it), else the
+    // fixed not-found sentence — never a fabricated id.
+    const serviceError = (data as { error?: unknown } | null)?.error;
+    throw new Error(
+      typeof serviceError === "string" && serviceError
+        ? serviceError
+        : "Schedule not found.",
+    );
   }
-  return data as ScheduleDetail;
+  return data;
 }
 
 /** The gated creatable-callback allow-list for the create form. */
 export async function listScheduleCallbacks(): Promise<string[]> {
-  const data = await api<{ callbacks: string[] }>("/api/schedules/callbacks");
-  return data.callbacks || [];
+  const data = await apiTyped<{ callbacks?: string[] }>(
+    platformApiClient.GET("/api/schedules/callbacks"),
+  );
+  return data.callbacks ?? [];
 }
 
 /**
@@ -573,30 +648,36 @@ export async function triggerSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<TriggerScheduleResult> {
-  return api<TriggerScheduleResult>(`/api/schedules/${encodeURIComponent(id)}/trigger`, {
-    method: "POST",
-    headers,
-  });
+  return apiTyped<TriggerScheduleResult>(
+    platformApiClient.POST("/api/schedules/{id}/trigger", {
+      params: { path: { id } },
+      headers,
+    }),
+  );
 }
 
 export async function pauseSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<void> {
-  await api(`/api/schedules/${encodeURIComponent(id)}/pause`, {
-    method: "POST",
-    headers,
-  });
+  await apiTyped<{ success?: boolean; schedule?: ScheduleListItem }>(
+    platformApiClient.POST("/api/schedules/{id}/pause", {
+      params: { path: { id } },
+      headers,
+    }),
+  );
 }
 
 export async function resumeSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<void> {
-  await api(`/api/schedules/${encodeURIComponent(id)}/resume`, {
-    method: "POST",
-    headers,
-  });
+  await apiTyped<{ success?: boolean; previousId?: string; schedule?: ScheduleListItem }>(
+    platformApiClient.POST("/api/schedules/{id}/resume", {
+      params: { path: { id } },
+      headers,
+    }),
+  );
 }
 
 /** One row's outcome in a bulk pause / resume / run-now summary. */
@@ -635,14 +716,28 @@ export interface BulkScheduleResult {
  */
 export async function bulkScheduleAction(
   verb: "pause" | "resume" | "trigger",
-  scope: string,
+  scope: ScheduleListFilter,
   headers?: Record<string, string>,
 ): Promise<BulkScheduleResult> {
-  return api<BulkScheduleResult>(`/api/schedules/${verb}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ scope }),
-  });
+  // The verb selects the literal route — the typed client cannot
+  // express a dynamic `/${verb}` path, and the three operations are
+  // distinct in the spec. `scope` is the shared list-filter
+  // vocabulary (src/config/scheduleListModes.ts), which is exactly
+  // the spec's bulk-scope enum.
+  const body = { scope };
+  if (verb === "pause") {
+    return apiTyped<BulkScheduleResult>(
+      platformApiClient.POST("/api/schedules/pause", { headers, body }),
+    );
+  }
+  if (verb === "resume") {
+    return apiTyped<BulkScheduleResult>(
+      platformApiClient.POST("/api/schedules/resume", { headers, body }),
+    );
+  }
+  return apiTyped<BulkScheduleResult>(
+    platformApiClient.POST("/api/schedules/trigger", { headers, body }),
+  );
 }
 
 /**
@@ -655,12 +750,11 @@ export async function deleteSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<{ scheduleId: string; cancelled: boolean }> {
-  const res = await api<{ scheduleId: string; cancelled: boolean }>(
-    `/api/schedules/${encodeURIComponent(id)}`,
-    {
-      method: "DELETE",
+  const res = await apiTyped<{ scheduleId: string; cancelled: boolean }>(
+    platformApiClient.DELETE("/api/schedules/{id}", {
+      params: { path: { id } },
       headers,
-    },
+    }),
   );
   if (!res.cancelled) {
     throw new Error(`Schedule '${id}' was not deleted.`);
@@ -690,13 +784,11 @@ export async function cancelSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<{ scheduleId: string; cancelled: boolean }> {
-  return api<{ scheduleId: string; cancelled: boolean }>(
-    "/api/schedules/cancel",
-    {
-      method: "POST",
+  return apiTyped<{ scheduleId: string; cancelled: boolean }>(
+    platformApiClient.POST("/api/schedules/cancel", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    },
+      body: { id },
+    }),
   );
 }
 
@@ -713,13 +805,11 @@ export async function createSchedule(
   body: CreateScheduleBody,
   headers?: Record<string, string>,
 ): Promise<{ success?: boolean; schedule?: ScheduleListItem; error?: string }> {
-  return api<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
-    "/api/schedules/create",
-    {
-      method: "POST",
+  return apiTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
+    platformApiClient.POST("/api/schedules/create", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
+      body,
+    }),
   );
 }
 
@@ -735,20 +825,32 @@ export async function createStageSchedule(
   body: { jobId: string; nodePath: string; scheduleType: "cron" | "interval"; cron?: string; intervalSeconds?: number; reason?: string },
   headers?: Record<string, string>,
 ): Promise<{ success?: boolean; schedule?: ScheduleListItem; error?: string }> {
-  return api<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
-    "/api/schedules/workflow-stages",
-    {
-      method: "POST",
+  return apiTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
+    platformApiClient.POST("/api/schedules/workflow-stages", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
+      body,
+    }),
   );
 }
 
 /** Update a schedule's timing and/or payload (PUT /api/schedules/:id). */
 export async function updateSchedule(
   id: string,
-  body: Record<string, unknown>,
+  // Slice 6: the body is the spec's update shape, not an open
+  // record — the typed client cannot accept a Record<string,
+  // unknown> where the spec declares per-field optionals. The one
+  // caller passes exactly this shape (the cadence body).
+  body: {
+    scheduleType?: "cron" | "interval";
+    cron?: string;
+    intervalSeconds?: number;
+    delayInSeconds?: number;
+    date?: string;
+    payload?: Record<string, unknown>;
+    callback?: string;
+    idempotent?: boolean;
+    subDailyOptIn?: boolean;
+  },
   headers?: Record<string, string>,
 ): Promise<{
     success?: boolean;
@@ -758,13 +860,18 @@ export async function updateSchedule(
     code?: string;
     message?: string;
   }> {
-  return api<{ success?: boolean; schedule?: ScheduleDetail; error?: string }>(
-    `/api/schedules/${encodeURIComponent(id)}`,
-    {
-      method: "PUT",
+  return apiTyped<{
+    success?: boolean;
+    schedule?: ScheduleDetail;
+    error?: string;
+    code?: string;
+    message?: string;
+  }>(
+    platformApiClient.PUT("/api/schedules/{id}", {
+      params: { path: { id } },
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
+      body,
+    }),
   );
 }
 
