@@ -11,7 +11,7 @@ const outDir = path.join(root, "public", "strategies");
 const bundle = path.join(os.tmpdir(), `strategy-catalog-${process.pid}.mjs`);
 
 await build({
-  entryPoints: [path.join(root, "src", "trading", "options", "strategies", "catalog.ts")],
+  entryPoints: [path.join(root, "src", "trading", "options", "strategies", "catalogRuntime.ts")],
   bundle: true,
   format: "esm",
   platform: "node",
