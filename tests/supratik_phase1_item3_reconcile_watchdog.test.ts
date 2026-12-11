@@ -289,12 +289,14 @@ describe("SupraTik phase 1 item 3 — onStart reconcile + watchdog on ScheduledA
       const heartbeat = await latestLedgerRow(d1, "schedule-watchdog-heartbeat");
       expect(heartbeat?.outcome).toBe("success");
       expect(heartbeat?.detail).toContain("examined=1");
-      // The detection audit posts through this host's audit funnel.
+      // Issue #7215 — the detection audit lands in D1 mas_events
+      // through this host's audit funnel now (direct D1 write, no
+      // stub fetch to the orchestrator's audit route).
       await vi.advanceTimersByTimeAsync(0);
-      const auditPosts = await Promise.all(
-        forwarded.map(async (req) => JSON.parse(await req.clone().text()) as { type: string }),
-      );
-      expect(auditPosts.some((e) => e.type === "schedule.missed_fire")).toBe(true);
+      const auditRows = d1.sqlite
+        .prepare("SELECT type FROM mas_events WHERE type = 'schedule.missed_fire'")
+        .all() as Array<{ type: string }>;
+      expect(auditRows.length).toBeGreaterThanOrEqual(1);
 
       const second = await agent.watchdogMissedSchedules();
       expect(second.missed).toBe(0);
