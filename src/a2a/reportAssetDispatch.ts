@@ -7,7 +7,7 @@
  * reads through the one SupraDoc fetch behind the seam's owner
  * check, and listing through the D1 read projection. No
  * ReportAssetAgent instance is resolved and no deprecated module is
- * called.
+ * called. Superseded by this dispatch: the retired in-agent dispatch.
  *
  * Identity: generation is scoped to the configured service identity
  * (any body-supplied login is overridden) and fails closed without
