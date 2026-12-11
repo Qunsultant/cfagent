@@ -53,8 +53,12 @@ export function ensureAsyncJobTestSchema(sql: {
   // Columns the initial creation carries but no ALTER adds
   // (tenant_id) are missing on a legacy-shaped harness table:
   // add each create-shape column; duplicates are the no-op above.
+  // The catalogue create statement ends with ");" — strip the
+  // trailing semicolon first, or the body regex (which anchors
+  // ")" at end-of-string) matches nothing and no column is added.
   const create = entries.find((e) => e.code.endsWith(".create_table"));
-  const body = create?.statement.match(/\(([\s\S]*)\)\s*$/)?.[1] ?? "";
+  const createStatement = (create?.statement ?? "").trim().replace(/;+$/, "");
+  const body = createStatement.match(/\(([\s\S]*)\)\s*$/)?.[1] ?? "";
   for (const def of body.split(",")) {
     const trimmed = def.trim();
     const name = trimmed.match(/^[`"]?(\w+)[`"]?/)?.[1];

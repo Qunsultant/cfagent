@@ -135,13 +135,35 @@ interface Harness {
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
+/**
+ * Issue #4623 — this harness models a deployment WITHOUT an
+ * account store: the commercial account lookup fails with
+ * "no such table", so submissions record null honestly and audit
+ * it, never a guessed tenant. Only the account lookup fails;
+ * every other table still resolves on the fully-migrated mock D1.
+ */
+function noAccountStoreD1(): MockD1Database {
+  const full = new MockD1Database();
+  const prepare = full.prepare.bind(full);
+  return {
+    prepare(query: string) {
+      if (/agent_commercial_accounts/.test(query)) {
+        throw new Error(
+          "no such table: agent_commercial_accounts (characterization harness: no account store)",
+        );
+      }
+      return prepare(query);
+    },
+  } as unknown as MockD1Database;
+}
+
 function makeHarness(session = "sess-1"): Harness {
   const db = new DatabaseSync(":memory:");
   const sql = makeSql(db);
   const scheduled: Harness["scheduled"] = [];
   const audits: Harness["audits"] = [];
   const ctx = {
-    env: { AGENT_DB: asyncJobTestDb(sql) },
+    env: { AGENT_DB: asyncJobTestDb(sql, noAccountStoreD1()) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
@@ -496,10 +518,13 @@ describe("characterization 4a: screener-run bridge", () => {
       "alice",
       { chainReport: false },
     );
-    const row = rawJob(h.db, jobId)!;
-    expect(row.capability).toBe("screener.run");
-    expect(row.status).toBe("completed");
-    expect(row.job_kind).toBe("main");
+    // #7505: the bridge writes through the D1 queue port, so the
+    // row lives on the bound D1 (d1), not the harness sqlite —
+    // read it back through the port over the same D1.
+    const row = await createAsyncJobPorts({ AGENT_DB: d1 }).read.getRow(jobId, "sess-1");
+    expect(row?.capability).toBe("screener.run");
+    expect(row?.status).toBe("completed");
+    expect(row?.job_kind).toBe("main");
     // #6101: the outcome folds onto D1 (the DO mas_job_outcomes
     // table receives no new writes).
     const outcome = await createJobRunRecordAdapter({ AGENT_DB: d1 } as never)!.latestByJob(jobId);

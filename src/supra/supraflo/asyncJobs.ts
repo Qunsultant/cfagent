@@ -480,13 +480,46 @@ function recordStageTransition(
  * one that cannot).
  */
 const SUBMISSION_TENANT_TTL_MS = 60_000;
-const submissionTenantCache = new Map<string, { tenantId: string | null; atMs: number }>();
+const submissionTenantCache = new Map<
+  string,
+  { tenantId: string | null; accountStoreAbsent: boolean; atMs: number }
+>();
 
-async function resolveSubmissionTenant(env: Env, userLogin: string): Promise<string | null> {
+/**
+ * Whether a failed commercial lookup means the account store is
+ * ABSENT (no such table) rather than merely broken: a missing
+ * commercial table is the "deployment without an account store"
+ * signal (#4623); any other failure is a present-but-broken store
+ * and stays fail-closed. Walks the cause chain (Drizzle wraps the
+ * driver error).
+ */
+function isMissingTableError(err: unknown): boolean {
+  let cur: unknown = err;
+  const seen = new Set<unknown>();
+  while (cur !== undefined && cur !== null) {
+    if (typeof cur === "object") {
+      if (seen.has(cur)) break;
+      seen.add(cur);
+    }
+    const message = cur instanceof Error ? cur.message : String(cur);
+    if (/no such table/i.test(message)) return true;
+    if (typeof cur !== "object") break;
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+async function resolveSubmissionTenant(
+  env: Env,
+  userLogin: string,
+): Promise<{ tenantId: string | null; accountStoreAbsent: boolean }> {
   const now = Date.now();
   const cached = submissionTenantCache.get(userLogin);
-  if (cached && now - cached.atMs < SUBMISSION_TENANT_TTL_MS) return cached.tenantId;
+  if (cached && now - cached.atMs < SUBMISSION_TENANT_TTL_MS) {
+    return { tenantId: cached.tenantId, accountStoreAbsent: cached.accountStoreAbsent };
+  }
   let tenantId: string | null = null;
+  let accountStoreAbsent = false;
   try {
     const { createCommercialAdapter, ensureCommercialSchema } = await import(
       "../../data/createCommercialPorts"
@@ -497,12 +530,19 @@ async function resolveSubmissionTenant(env: Env, userLogin: string): Promise<str
       await ensureCommercialSchema(commercial.db);
       const tenant = await resolveTickTenant(commercial, { userId: userLogin, env });
       tenantId = tenant.tenantId ?? null;
+    } else {
+      accountStoreAbsent = true;
     }
-  } catch {
+  } catch (error) {
+    // A missing commercial table means this deployment has no
+    // account store at all (#4623: record null honestly, audit
+    // it); any other lookup failure leaves the store present,
+    // so the caller refuses rather than queueing unattributed.
+    accountStoreAbsent = isMissingTableError(error);
     tenantId = null;
   }
-  submissionTenantCache.set(userLogin, { tenantId, atMs: now });
-  return tenantId;
+  submissionTenantCache.set(userLogin, { tenantId, accountStoreAbsent, atMs: now });
+  return { tenantId, accountStoreAbsent };
 }
 
 /** Issue #4623: a submission this deployment cannot attribute to a tenant. */
@@ -579,15 +619,23 @@ export async function submitAsyncJob(
   const provenance = resolveJobProvenance(job);
   // Issue #4623: every queued job carries its tenant. An explicit tenant on
   // the submission wins; otherwise it resolves from the submitting login. In
-  // a deployment that HAS an account store (AGENT_DB), a job we cannot
+  // a deployment that HAS an account store, a job we cannot
   // attribute is refused rather than queued under an invented tenant — the
   // queue's one tenant rule, enforced at the door. A deployment without the
   // store records null honestly and audits it.
   const explicitTenant = (job as { tenantId?: string | null }).tenantId ?? null;
-  const tenantId =
-    explicitTenant ?? (await resolveSubmissionTenant(deps.env, deps.sessionKey()));
+  const resolved =
+    explicitTenant !== null
+      ? { tenantId: explicitTenant, accountStoreAbsent: false }
+      : await resolveSubmissionTenant(deps.env, deps.sessionKey());
+  const tenantId = resolved.tenantId;
   if (!tenantId) {
-    if (deps.env && (deps.env as { AGENT_DB?: unknown }).AGENT_DB) {
+    // Issue #4623: the deployment's account store decides the
+    // direction. A deployment WITH a store that cannot attribute
+    // this submission refuses it (fail closed). A deployment
+    // WITHOUT a store (no commercial table at all) records null
+    // honestly and audits it, never a guessed tenant.
+    if (!resolved.accountStoreAbsent) {
       throw new AsyncJobTenantUnresolvedError(deps.sessionKey());
     }
     // Issue #6100: the envelope carries what this path knows — the

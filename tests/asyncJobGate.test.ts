@@ -18,8 +18,10 @@ import { ensureAsyncJobTestSchema } from "./async-job-test-db";
 /**
  * Gate index via pre-deployment provisioning (#7331: runtime
  * ensure is a no-op; the catalogue create_index entry owns it).
+ * Async: the port's ensureGateIndexes is async, and the
+ * idempotence assertion awaits a Promise.
  */
-function ensureGateIndexes(db: DatabaseSync): void {
+async function ensureGateIndexes(db: DatabaseSync): Promise<void> {
   ensureAsyncJobTestSchema(makeSql(db) as never);
 }
 
