@@ -77,6 +77,17 @@ describe("gitleaks allowlist is rule-scoped, not global (#1762)", () => {
     expect(gitleaksToml).toContain('regexTarget = "line"');
   });
 
+  it("scopes the dev-only Gateway password default to the exact compose line (#7146)", () => {
+    expect(gitleaksToml).toContain(
+      "dev-only Drizzle Gateway MASTERPASS default in docker-compose.yml"
+    );
+    expect(gitleaksToml).toContain("'''docker-compose\\.yml'''");
+    expect(gitleaksToml).toContain(
+      "'''MASTERPASS:\\s*\"\\$\\{DRIZZLE_GATEWAY_MASTERPASS:-dev-only-change-me\\}\"'''"
+    );
+    expect(gitleaksToml).toContain("overridden by DRIZZLE_GATEWAY_MASTERPASS");
+  });
+
   it("carries only real, generic-api-key-only commits — dead entries removed", () => {
     for (const sha of RULE_SCOPED_COMMITS) {
       expect(gitleaksToml).toContain(`"${sha}"`);
