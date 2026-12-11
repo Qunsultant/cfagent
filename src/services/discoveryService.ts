@@ -100,6 +100,7 @@ import {
 import {
   buildOptionsDiscoveryPorts,
   createOptionsDiscoveryPorts,
+  type OptionsDiscoveryPorts,
 } from "../data/createOptionsDiscoveryPorts";
 import type { IvHistoryStore } from "../data/ivHistoryPorts";
 import type { DoTransactionStorage } from "../aspects/transactionAspect";
@@ -653,31 +654,47 @@ export function createDiscoveryService(args: {
     typeof (args.blobStorage as { transactionSync?: unknown }).transactionSync === "function"
       ? (args.blobStorage as unknown as DoTransactionStorage)
       : undefined;
-  const optionsPortsPromise = buildOptionsDiscoveryPorts(args.env, {
-    sql: args.sql,
-    ...(txStorage ? { storage: txStorage } : {}),
-  });
+  // #7217: resolve the D1-backed ports lazily on first use, the
+  // ensureIvHistory shape below. Building eagerly here created a
+  // rejected promise at construction whenever AGENT_DB is unbound;
+  // callers that construct the service inline but never run
+  // discovery never awaited it, so the fail-closed throw surfaced
+  // as an unhandled rejection instead of at the point of use. A
+  // rejected resolution clears the cache so a later call retries.
+  let optionsPortsPromise: Promise<OptionsDiscoveryPorts> | null = null;
+  function ensureOptionsPorts(): Promise<OptionsDiscoveryPorts> {
+    if (!optionsPortsPromise) {
+      optionsPortsPromise = buildOptionsDiscoveryPorts(args.env, {
+        sql: args.sql,
+        ...(txStorage ? { storage: txStorage } : {}),
+      });
+      optionsPortsPromise.catch(() => {
+        optionsPortsPromise = null;
+      });
+    }
+    return optionsPortsPromise;
+  }
   const ports = {
     discoverySetupRuns: {
       save: async (input: import("../data/discoverySetupPorts").DiscoverySetupRunInput) =>
-        (await optionsPortsPromise).discoverySetupRuns.save(input),
+        (await ensureOptionsPorts()).discoverySetupRuns.save(input),
       list: async (options?: { limit?: number; offset?: number; scopeKey?: string; userLogin?: string }) =>
-        (await optionsPortsPromise).discoverySetupRuns.list(options),
+        (await ensureOptionsPorts()).discoverySetupRuns.list(options),
       get: async (id: string, options?: { userLogin?: string }) =>
-        (await optionsPortsPromise).discoverySetupRuns.get(id, options),
+        (await ensureOptionsPorts()).discoverySetupRuns.get(id, options),
       latestForScope: async (scopeKey: string, options?: { userLogin?: string }) =>
-        (await optionsPortsPromise).discoverySetupRuns.latestForScope(scopeKey, options),
-      prune: async (now: Date) => (await optionsPortsPromise).discoverySetupRuns.prune(now),
+        (await ensureOptionsPorts()).discoverySetupRuns.latestForScope(scopeKey, options),
+      prune: async (now: Date) => (await ensureOptionsPorts()).discoverySetupRuns.prune(now),
     },
     discoveryAlerts: {
       hasAlerted: async (...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["hasAlerted"]>) =>
-        (await optionsPortsPromise).discoveryAlerts.hasAlerted(...a),
+        (await ensureOptionsPorts()).discoveryAlerts.hasAlerted(...a),
       countForDay: async (...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["countForDay"]>) =>
-        (await optionsPortsPromise).discoveryAlerts.countForDay(...a),
+        (await ensureOptionsPorts()).discoveryAlerts.countForDay(...a),
       record: async (input: import("../data/discoveryAlertPorts").DiscoveryAlertRecordInput) =>
-        (await optionsPortsPromise).discoveryAlerts.record(input),
+        (await ensureOptionsPorts()).discoveryAlerts.record(input),
       list: async (scopeKey: string, options?: { limit?: number }) =>
-        (await optionsPortsPromise).discoveryAlerts.list(scopeKey, options),
+        (await ensureOptionsPorts()).discoveryAlerts.list(scopeKey, options),
     },
   };
   // #2337 cutover (R-2): IV stats read through the env-aware
