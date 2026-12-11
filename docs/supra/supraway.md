@@ -3,14 +3,14 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-54. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot.
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-60. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered SW-43 by #7266 (2026-12-06).
-**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-54.
+**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-60.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -605,6 +605,24 @@ Every failure in the platform is a coded outcome from the one catalog, never a r
 
 The way is defined by #7402; its mechanism lands when this PR merges and the pin is green on main. Added 2026-12-08 by #7402.
 
+### The seeding way (SW-59)
+
+<!-- #7523 compose: SW-55..SW-58 are claimed by open PR #7526 (data-layer, resolution, identity, client-to-server ways); seeding takes SW-59/SW-60 so the two PRs compose in either order. -->
+
+Seed data lives in seed FILES, one per seed area, under the owning capability; one permanent SupraFlo job reads those files and writes the rows into D1 idempotently; runtime reads are DB-first with a read-only file fallback, so an emptied DB never fails a run. The seed job runs on exactly three triggers — at deploy as a post-deploy step before serving traffic, on schedule via SupraTik (monthly) for drift repair, and on demand from UX — and records one SupraRec ledger row per run. Runtime code never writes seed data into the DB: no ensure-branch, no bootstrap seeder, no migration-time data load beyond the deploy-time DDL path for the same rows. The seed files are the single source: the door, the MCP commands, and the UX dropdowns all read the same seeded list, and a drift read (missing / stale / retired-live) is the job's input, never a second catalogue shape.
+
+**Intent:** one seeding place, so the platform never serves an empty state for data that exists in code. **Determinism:** deterministic — the same seed files always produce the same rows; a second run writes zero rows. **Dispatch:** deploy post-deploy step, SupraTik schedule, on-demand trigger. **Residency:** R2 workflow. **Exec mode:** one `seed.run` step; idempotent writes, counted per area. **Attendance:** unattended. **Evidence:** the SupraRec ledger row per run carrying the per-area counts, plus the drift pin proving the seeded rows match the deploy-time DDL rows.
+
+The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
+
+### The permanent-job way (SW-60)
+
+There are no one-time jobs. A job that must run once is a permanent job with a trigger: the deploy step, the SupraTik schedule, or the on-demand trigger dispatches the same permanent definition every time. A migration is DDL, never a job; a bootstrap seeder is a seeding job, never a one-off script; a manual fix is a run of the permanent job, never a throwaway invocation. Deleting a job's definition is a retirement with a named successor, never a silent removal.
+
+**Intent:** every execution is repeatable, observable, and recorded — nothing runs outside the ledger. **Determinism:** deterministic — the same definition and inputs always produce the same run record. **Dispatch:** as the permanent job's triggers. **Residency:** as the job's. **Exec mode:** as the job's. **Attendance:** as the job's. **Evidence:** the SupraRec ledger row for every run, including the first; the absence of one-time job definitions in the catalogue.
+
+The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -622,7 +640,7 @@ The way is defined by #7402; its mechanism lands when this PR merges and the pin
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (SW-54) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), and the coded-failure way (SW-54). |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), the coded-failure way (SW-54), the seeding way (SW-59), and the permanent-job way (SW-60). |
 
 ## 4. Proposed vs landed
 
