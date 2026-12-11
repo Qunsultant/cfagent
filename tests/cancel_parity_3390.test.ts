@@ -103,7 +103,8 @@ describe("there is one cancel path (#3390)", () => {
   it("the Alpaca order history offers cancel only for an OPEN order", () => {
     const source = readFileSync("src/client/BrokerPanel.tsx", "utf8");
     expect(source).toContain('row.status === "OPEN"');
-    expect(source).toContain('fetch("/api/broker/order/cancel"');
+    // #7390 slice 5: the cancel call goes through the typed client.
+    expect(source).toContain('platformApiClient.POST("/api/broker/order/cancel"');
     expect(source).toContain("Cancel");
   });
 });

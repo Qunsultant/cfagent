@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch as fetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { createResearchWorkbook, encodeBase64, type ResearchReportSheet } from "./researchReports";
 import { Button, CardHeader, TextInput } from "./components/ui";
 import "./researchReports.css";
@@ -20,6 +21,28 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   const data = await response.json() as T & { error?: string };
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
+}
+
+/**
+ * #7390 slice 5 — the typed-call twin of `postJson`: the same throw
+ * contract (the error body's message, else `Request failed (status)`),
+ * but the request goes through `createPlatformApiClient`, so the path,
+ * body and response are typed against the generated OpenAPI spec. Only
+ * the in-spec calls use it; the reports calls stay on `postJson`
+ * (their paths are not declared in the spec).
+ */
+async function postTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok) {
+    const message =
+      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string"
+        ? (error as { error: string }).error
+        : `Request failed (${response.status})`;
+    throw new Error(message);
+  }
+  return data as T;
 }
 
 function safeFilePart(value: string): string {
@@ -86,27 +109,35 @@ export function ResearchReportActions({ title, query, sheets, userLogin }: Resea
 
   const sendSlack = () => runAction("slack", async () => {
     if (!nlq.trim()) throw new Error("Enter an NLQ to send to Slack.");
-    const response = await postJson<{ handled?: boolean; error?: string }>("/api/trading/slack/test", {
-      type: "event_callback",
-      event: {
-        type: "app_mention",
-        text: nlq.trim(),
-        channel: slackChannel.trim(),
-        user: userLogin || "research_report",
-        ts: String(Date.now() / 1000),
-        ...(email.trim() ? { email_to: email.trim() } : {}),
-      },
-    });
+    const response = await postTyped<{ handled?: boolean; error?: string }>(
+      platformApiClient.POST("/api/trading/slack/test", {
+        body: {
+          type: "event_callback",
+          event: {
+            type: "app_mention",
+            text: nlq.trim(),
+            channel: slackChannel.trim(),
+            user: userLogin || "research_report",
+            ts: String(Date.now() / 1000),
+            ...(email.trim() ? { email_to: email.trim() } : {}),
+          },
+        },
+      }),
+    );
     if (!response.handled) throw new Error("Slack did not handle the research query.");
     return "Research query submitted to the Slack agent.";
   });
 
   const askVoice = () => runAction("voice", async () => {
     if (!nlq.trim()) throw new Error("Enter an NLQ to send to the voice agent.");
-    const response = await postJson<{ spokenText?: string }>("/api/trading/voice/turn", {
-      transcript: nlq.trim(),
-      userLogin,
-    });
+    const response = await postTyped<{ spokenText?: string }>(
+      platformApiClient.POST("/api/trading/voice/turn", {
+        body: {
+          transcript: nlq.trim(),
+          userLogin,
+        },
+      }),
+    );
     return response.spokenText || "Research query submitted to the voice agent.";
   });
 

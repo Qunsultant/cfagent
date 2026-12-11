@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardHeader, Flex, Notice, PageSection, Spinner, Stack, TextInput, useToast } from "./components/ui";
 import { useBrokerEnvironment } from "./brokerEnvironment";
+import { platformApiClient } from "./v2/apiClient";
 
 /**
  * Issue #3351 — Alpaca sign-in.
@@ -88,10 +89,11 @@ export function AlpacaSignInCard({ activeEnv, collapsedWhenConfigured = false }:
 
   const readStatus = useCallback(async () => {
     try {
-      const url = `/api/broker/connect/alpaca?environment=${encodeURIComponent(effectiveEnv)}`;
-      const res = await fetch(url, { headers: { Accept: "application/json" } });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const { data, error, response } = await platformApiClient.GET("/api/broker/connect/{broker}", {
+        params: { path: { broker: "alpaca" }, query: { environment: effectiveEnv } },
+      });
+      const body = (response.ok ? data : error) ?? {};
+      if (!response.ok) {
         const detail = failure(body);
         setLoad({ state: "error", code: detail.code, message: detail.message });
         return;
@@ -115,17 +117,12 @@ export function AlpacaSignInCard({ activeEnv, collapsedWhenConfigured = false }:
     setFormError(null);
     setSubmitting(true);
     try {
-      const url = `/api/broker/connect/alpaca?environment=${encodeURIComponent(effectiveEnv)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ apiKey, secretKey, environment: effectiveEnv }),
+      const { data, error, response } = await platformApiClient.POST("/api/broker/connect/{broker}", {
+        params: { path: { broker: "alpaca" }, query: { environment: effectiveEnv } },
+        body: { apiKey, secretKey, environment: effectiveEnv },
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const body = (response.ok ? data : error) ?? {};
+      if (!response.ok) {
         const detail = failure(body);
         setFormError(detail.code ? `${detail.message} (${detail.code})` : detail.message);
         return;
@@ -144,15 +141,11 @@ export function AlpacaSignInCard({ activeEnv, collapsedWhenConfigured = false }:
     setFormError(null);
     setSubmitting(true);
     try {
-      const url = `/api/broker/disconnect/alpaca?environment=${encodeURIComponent(effectiveEnv)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-        },
+      const { data, error, response } = await platformApiClient.POST("/api/broker/disconnect/{broker}", {
+        params: { path: { broker: "alpaca" }, query: { environment: effectiveEnv } },
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const body = (response.ok ? data : error) ?? {};
+      if (!response.ok) {
         const detail = failure(body);
         setFormError(detail.code ? `${detail.message} (${detail.code})` : detail.message);
         return;

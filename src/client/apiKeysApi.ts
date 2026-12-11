@@ -8,6 +8,7 @@
  */
 
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface ApiKeyInfo {
   id: string;
@@ -26,17 +27,32 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function fetchApiKeys(): Promise<ApiKeyInfo[]> {
-  const data = await send<{ keys: ApiKeyInfo[] }>("/api/api-keys");
+  // #7390 slice 5: the typed client; `send` stays for the DELETE
+  // (its path is not declared in the spec).
+  const { data, error, response } = await platformApiClient.GET("/api/api-keys");
+  if (!response.ok) {
+    const message =
+      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string"
+        ? (error as { error: string }).error
+        : `Request failed (${response.status})`;
+    throw new Error(message);
+  }
   // Shape guard (issue #71): never hand the renderer a non-array.
-  return Array.isArray(data?.keys) ? data.keys : [];
+  return Array.isArray(data?.keys) ? (data.keys as ApiKeyInfo[]) : [];
 }
 
 export async function mintApiKey(label: string): Promise<{ key: ApiKeyInfo; secret: string }> {
-  return send<{ key: ApiKeyInfo; secret: string }>("/api/api-keys", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ label }),
+  const { data, error, response } = await platformApiClient.POST("/api/api-keys", {
+    body: { label },
   });
+  if (!response.ok) {
+    const message =
+      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string"
+        ? (error as { error: string }).error
+        : `Request failed (${response.status})`;
+    throw new Error(message);
+  }
+  return data as unknown as { key: ApiKeyInfo; secret: string };
 }
 
 export async function revokeApiKey(id: string): Promise<void> {

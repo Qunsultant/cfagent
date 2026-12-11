@@ -25,6 +25,7 @@
  * never a new failure mode.
  */
 import { useEffect, useSyncExternalStore } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import {
   resolveEffectiveAccountBinding,
   type AccountBinding,
@@ -180,12 +181,8 @@ export function useActiveAccountBinding(query: ActiveBindingQuery): ActiveBindin
  */
 export async function fetchBrokerAccounts(): Promise<{ broker: string; accounts: BrokerAccountOption[] } | null> {
   try {
-    const res = await fetch("/api/broker/accounts");
-    if (!res.ok) return null;
-    const data = (await res.json().catch(() => null)) as {
-      broker?: unknown;
-      result?: unknown;
-    } | null;
+    const { data, response } = await platformApiClient.GET("/api/broker/accounts");
+    if (!response.ok) return null;
     if (!data || !Array.isArray(data.result)) return null;
     const broker = typeof data.broker === "string" ? data.broker : "";
     const accounts = (data.result as Record<string, unknown>[])

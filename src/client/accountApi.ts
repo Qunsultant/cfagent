@@ -9,17 +9,18 @@ import type {
   BrokerTransaction,
   ETradeAlert,
   ETradeAlertDetails,
-  ETradeCancelOrderResult,
+  ETradeCancelOrderResult as CancelOrderResult,
   ETradeRemoteOrder,
   ETradeTransaction,
   ETradeTransactionDetails,
   ETradeWatchlist,
 } from "../types";
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { alertsEndpoint, alertDetailsEndpoint, createWatchlistEndpoint, deleteWatchlistEndpoint, positionsEndpoint, remoteOrdersEndpoint, saveWatchlistEndpoint, transactionsEndpoint, transactionDetailsEndpoint, watchlistsEndpoint } from "./brokerEndpoints";
 import { activitiesFromPayload, alertDetailsFromPayload, alertsFromPayload, positionsFromPayload, remoteOrdersFromPayload, transactionDetailsFromPayload, transactionsFromPayload, watchlistsFromPayload } from "./brokerPortfolio";
 
-export type { ETradeAlert, ETradeAlertDetails, ETradeCancelOrderResult, ETradeRemoteOrder, ETradeTransaction, ETradeTransactionDetails, ETradeWatchlist };
+export type { ETradeAlert, ETradeAlertDetails, CancelOrderResult as ETradeCancelOrderResult, ETradeRemoteOrder, ETradeTransaction, ETradeTransactionDetails, ETradeWatchlist };
 
 /**
  * Issue #2573: the client-side end of the coded broker-error contract.
@@ -288,8 +289,17 @@ export async function fetchRemoteOrders(env: string): Promise<{ count: number; o
   return { count: orders.length, orders };
 }
 
-export function cancelRemoteOrder(env: string, orderId: string | number): Promise<ETradeCancelOrderResult> {
-  return sendJson("/api/broker/order/cancel", env, "POST", { orderId });
+export async function cancelRemoteOrder(env: string, orderId: string | number): Promise<CancelOrderResult> {
+  // #7390 slice 5: the typed client; `sendJson` stays for the
+  // dynamic endpoint-builder legs (their URLs depend on the selected
+  // broker at runtime).
+  const { data, error, response } = await platformApiClient.POST("/api/broker/order/cancel", {
+    headers: { "x-environment": env },
+    // The ticket passes a string or a number; the wire field is a string.
+    body: { orderId: String(orderId) },
+  });
+  if (!response.ok) throw codedErrorFromBody((error ?? {}) as CodedErrorBody);
+  return data as CancelOrderResult;
 }
 
 // Helpers (unit-tested) ---------------------------------------------------------
