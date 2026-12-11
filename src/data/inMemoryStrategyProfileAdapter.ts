@@ -10,7 +10,7 @@ import type {
   StrategyProfile,
   StrategyProfileSpec,
 } from "../trading";
-import type { BrokerId } from "../trading/brokerCatalog";
+import type { BrokerId } from "../trading";
 import type {
   StrategyProfileStore,
   StrategyProfileStoreOptions,

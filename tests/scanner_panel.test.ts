@@ -262,7 +262,7 @@ function installFetch(state: StubState) {
     // own order: list → diff → by-id (the diff route must win over the
     // by-id pattern). A run id the state no longer holds is the
     // route's 404, exactly like a pruned run server-side.
-    if (url.includes("/api/etrade/options/scans/diff")) {
+    if (url.includes("/api/broker/options/scans/diff")) {
       const params = new URL(url, "http://stub").searchParams;
       const from = state.scanRuns.find((r) => r.id === params.get("from"));
       const to = state.scanRuns.find((r) => r.id === params.get("to"));
@@ -276,8 +276,8 @@ function installFetch(state: StubState) {
         diff: state.scanDiffs[`${from.id}|${to.id}`] ?? EMPTY_SCAN_DIFF,
       });
     }
-    if (url.includes("/api/etrade/options/scans")) {
-      const scanIdMatch = url.match(/\/api\/etrade\/options\/scans\/([^/?]+)/);
+    if (url.includes("/api/broker/options/scans")) {
+      const scanIdMatch = url.match(/\/api\/broker\/options\/scans\/([^/?]+)/);
       if (scanIdMatch) {
         const run = state.scanRuns.find((r) => r.id === decodeURIComponent(scanIdMatch[1]));
         if (!run) return Response.json({ error: "scan run not found" }, { status: 404 });
@@ -290,8 +290,14 @@ function installFetch(state: StubState) {
         scans: limitParam ? summaries.slice(0, Number(limitParam)) : summaries,
       });
     }
-    if (url.endsWith("/api/etrade/options/profiles")) {
+    // Issue #7402 (S3): profile reads go through the neutral alias,
+    // profile writes still go to the legacy path — the neutral alias
+    // is GET-only (see PROFILES_PATH in src/client/scannerApi.ts).
+    // Stub each side where the code actually calls it.
+    if (url.endsWith("/api/broker/options/profiles")) {
       if (method === "GET") return Response.json({ count: state.profiles.length, profiles: state.profiles });
+    }
+    if (url.endsWith("/api/etrade/options/profiles")) {
       if (method === "POST") {
         if (state.createError) return Response.json({ error: state.createError }, { status: 400 });
         const { name, ...spec } = body;
@@ -308,7 +314,7 @@ function installFetch(state: StubState) {
         return Response.json(created, { status: 201 });
       }
     }
-    const profileMatch = url.match(/\/api\/etrade\/options\/profiles\/([^/]+)$/);
+    const profileMatch = url.match(/\/api\/(?:broker|etrade)\/options\/profiles\/([^/]+)$/);
     if (profileMatch) {
       const id = decodeURIComponent(profileMatch[1]);
       const existing = state.profiles.find((p) => p.id === id);
@@ -1514,7 +1520,7 @@ describe("slice 5 — scan history client (issue #27 read API)", () => {
     expect(summaries.map((s) => s.id)).toEqual([newerRun.id, olderRun.id]);
     expect(summaries[0]).not.toHaveProperty("result");
     expect(summaries[0].modelVersion).toBe("1.1.2");
-    const get = calls.find((c) => c.url.includes("/api/etrade/options/scans"));
+    const get = calls.find((c) => c.url.includes("/api/broker/options/scans"));
     expect(get?.method).toBe("GET");
     expect(get?.headers?.["x-environment"]).toBe("PROD");
     expect(get?.headers?.["x-user-login"]).toBe("trader1");
@@ -1524,7 +1530,7 @@ describe("slice 5 — scan history client (issue #27 read API)", () => {
     const calls = installFetch(historyState());
     const summaries = await listScanRuns("TEST", "trader1", 1);
     expect(summaries).toHaveLength(1);
-    const get = calls.find((c) => c.url.includes("/api/etrade/options/scans"));
+    const get = calls.find((c) => c.url.includes("/api/broker/options/scans"));
     expect(get?.url).toContain("limit=1");
   });
 
@@ -1546,7 +1552,7 @@ describe("slice 5 — scan history client (issue #27 read API)", () => {
   it("getScanRunDiff calls the diff route with from/to params and returns the server diff verbatim", async () => {
     const calls = installFetch(historyState());
     const result = await getScanRunDiff("TEST", "trader1", olderRun.id, newerRun.id);
-    const call = calls.find((c) => c.url.includes("/api/etrade/options/scans/diff"));
+    const call = calls.find((c) => c.url.includes("/api/broker/options/scans/diff"));
     expect(call?.url).toContain(`from=${olderRun.id}`);
     expect(call?.url).toContain(`to=${newerRun.id}`);
     expect(result.from).toEqual({ id: olderRun.id, generatedAt: olderRun.generatedAt });
@@ -1739,7 +1745,7 @@ describe("slice 5 — scan history (surface 5)", () => {
     expect(diff.textContent).toContain("OLDCO");
     expect(diff.textContent).toContain("Still fitting (1):");
     expect(diff.textContent).toContain("Bucket changes:");
-    const call = calls.find((c) => c.url.includes("/api/etrade/options/scans/diff"));
+    const call = calls.find((c) => c.url.includes("/api/broker/options/scans/diff"));
     expect(call?.url).toContain(`from=${olderRun.id}`);
     expect(call?.url).toContain(`to=${newerRun.id}`);
   });
@@ -1768,7 +1774,7 @@ describe("slice 5 — scan history (surface 5)", () => {
     await click(buttonByText(container, "Show diff"));
     await waitForText("Scan diff");
     expect(diffRoot().textContent).toContain("New fits:");
-    const call = calls.find((c) => c.url.includes("/api/etrade/options/scans/diff"));
+    const call = calls.find((c) => c.url.includes("/api/broker/options/scans/diff"));
     expect(call?.url).toContain(`from=${olderRun.id}`);
     expect(call?.url).toContain(`to=${newerRun.id}`);
   });

@@ -157,7 +157,7 @@ function installFetch(state: StubState) {
       }
       return Response.json({ success: true, schedule: { id: "sched-new-1", ...body } });
     }
-    if (url.includes("/api/etrade/options/profiles") && method === "GET") {
+    if (url.includes("/api/broker/options/profiles") && method === "GET") {
       return Response.json({ count: PROFILE_FIXTURES.length, profiles: PROFILE_FIXTURES });
     }
     if (url === "/api/schedules/trigger-discovery" && method === "POST") {

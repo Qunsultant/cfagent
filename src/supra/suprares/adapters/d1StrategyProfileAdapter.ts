@@ -26,7 +26,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { and, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type { BrokerId } from "../../../trading/brokerCatalog";
+import type { BrokerId } from "../../../trading";
 import type { StrategyProfile, StrategyProfileSpec } from "../../../trading";
 import {
   createDrizzleD1Db,

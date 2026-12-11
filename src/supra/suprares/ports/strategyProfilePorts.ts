@@ -44,7 +44,7 @@
  * (src/supra/suprares/index.ts) is the only importable entry.
  */
 
-import type { BrokerId } from "../../../trading/brokerCatalog";
+import type { BrokerId } from "../../../trading";
 import type { StrategyProfile, StrategyProfileSpec } from "../../../trading";
 import type { ScanSqlExecutor } from "../../../data/scanRunPorts";
 

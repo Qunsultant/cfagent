@@ -18,7 +18,7 @@
  * <key> }`, with the stored row spread after the envelope keys on
  * the by-id read.
  */
-import type { BrokerId } from "../../../trading/brokerCatalog";
+import type { BrokerId } from "../../../trading";
 import { unauthenticatedResponse } from "../../../server/routes/handlers/routeIdentity";
 import type { StrategyProfileStore } from "../ports/strategyProfilePorts";
 

@@ -25,7 +25,7 @@ import type {
   StrategyProfile,
   StrategyProfileSpec,
 } from "../trading";
-import type { BrokerId } from "../trading/brokerCatalog";
+import type { BrokerId } from "../trading";
 import type { ScanSqlExecutor } from "./scanRunPorts";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
