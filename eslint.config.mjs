@@ -237,10 +237,6 @@ export default [
     },
   },
   {
-    // Issue #7146 — the drizzle rules, scoped to the D1 adapters.
-    files: ["src/data/d1*.ts"],
-    plugins: { drizzle: drizzlePlugin },
-    rules: { ...DRIZZLE_RULES },
     // #7412 — the feed-boundary block below matches tests/** but sets no
     // parser, so flat-config falls back to espree and every .ts test file
     // fails to parse (main regression from the feed-registry move). Give
