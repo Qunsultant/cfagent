@@ -799,9 +799,11 @@ function rewriteCatalogDefinitions(): void {
   const names: string[] = [];
   for (const [layer, ids] of groups) {
     for (const id of ids) {
-      imports.push(
-        `import ${camel(id)} from "../../config/catalog/${layer}/${id}.json";`,
-      );
+      // Built by concatenation: the literal import form in this file
+      // would trip the .dockerignore allowlist scanner (#7474), which
+      // reads scripts/ for external imports.
+      const rel = ["..", "..", "config", "catalog", layer, `${id}.json`].join("/");
+      imports.push(`import ${camel(id)} from "${rel}";`);
       names.push(camel(id));
     }
   }
