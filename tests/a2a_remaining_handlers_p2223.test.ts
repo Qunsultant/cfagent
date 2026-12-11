@@ -73,7 +73,7 @@ import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
   type ReportAssetA2AExecutor,
-} from "../src/agents/reportAssetA2aDispatch.deprecated";
+} from "../src/a2a/reportAssetDispatch";
 import {
   BROWSER_A2A_OPERATIONS,
   dispatchBrowserA2A,

@@ -321,12 +321,15 @@ describe("C4 pipeline stage split (#1329)", () => {
     expect(res.verified).toBe(false);
   });
 
-  it("ReportAssetAgent dispatches through generateReportPdf (source pin)", () => {
+  it("the deprecated ReportAssetAgent generates nothing; the SupraDoc seam owns generation (source pin)", () => {
     const src = readFileSync(join(__dirname, "../src/agents/report-asset-agent.deprecated.ts"), "utf8");
-    expect(src).toContain("generateReportPdf");
+    expect(src).not.toContain("generateReportPdf");
     expect(src).not.toContain("generateOptionsPdf(");
     expect(src).not.toContain("generateScreenerPdf(");
     expect(src).not.toContain("generateResearchPdf(");
+    const seam = readFileSync(join(__dirname, "../src/supra/supradoc/reportAssets.ts"), "utf8");
+    expect(seam).toContain("generateReport");
+    expect(seam).toContain("writeSupraDocReport");
   });
 });
 
