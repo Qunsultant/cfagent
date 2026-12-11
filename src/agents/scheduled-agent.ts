@@ -2683,7 +2683,7 @@ export class ScheduledAgent extends PortThink {
         // and the R2 workflow executor cannot read the orchestrator
         // DO async-job store — dispatch is blocked on the
         // async-job store move to D1 (#7216/#7217 family).
-        if (isAsyncJobLocal(this.asyncJobsContext(), payload.jobId)) {
+        if (await isAsyncJobLocal(this.asyncJobsContext(), payload.jobId)) {
           await executeAsyncJobOnHost(this.asyncJobsContext(), payload);
         } else {
           await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);
