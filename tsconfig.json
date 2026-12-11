@@ -31,13 +31,34 @@
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
       ],
+      "@supra/tap/seeds": [
+        "./src/supra/supratap/seeds/index.ts"
+      ],
       "@supra/tap": [
-        "./src/supra/supratap/feed/index.ts"
+        "./src/supra/supratap/index.ts"
       ],
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"
       ],
-      "@supra/res": ["./src/supra/suprares/index.ts"]
+      "@supra/res": ["./src/supra/suprares/index.ts"],
+      "@supra/tik": [
+        "./src/supra/supratik/index.ts"
+      ],
+      "@supra/rec": [
+        "./src/supra/suprarec/index.ts"
+      ],
+      "@supra/reg": [
+        "./src/supra/suprareg/index.ts"
+      ],
+      "@supra/set": [
+        "./src/supra/supraset/index.ts"
+      ],
+      "@supra/who": [
+        "./src/supra/suprawho/index.ts"
+      ],
+      "@supra/sec": [
+        "./src/supra/suprasec/index.ts"
+      ]
     }
   },
   "include": [

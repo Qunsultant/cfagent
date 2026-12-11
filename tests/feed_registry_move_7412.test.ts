@@ -91,6 +91,9 @@ const OLD_HOME = [
 ];
 
 const FEED_HOME = "src/supra/supratap/feed/";
+/** #7523: the capability home — Tap internals (root barrel, seeds/) may
+ * address feed/ relatively; SW-45 bans deep imports from OUTSIDE. */
+const TAP_HOME = "src/supra/supratap/";
 
 function walk(dir: string, out: string[]): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -113,13 +116,18 @@ describe("feed registry move (#7412)", () => {
     for (const file of OLD_HOME) expect(existsSync(file), file).toBe(false);
   });
 
-  it("one barrel: the alias map points @supra/tap at the feed barrel, plus the two server-only entries", () => {
+  it("one barrel: the alias map points @supra/tap at the capability barrel (#7523), plus the two server-only entries", () => {
     const tsconfig = JSON.parse(readFileSync("tsconfig.json", "utf8")) as {
       compilerOptions: { paths: Record<string, string[]> };
     };
     expect(tsconfig.compilerOptions.paths["@supra/tap"]).toEqual([
-      "./src/supra/supratap/feed/index.ts",
+      "./src/supra/supratap/index.ts",
     ]);
+    // #7523: the capability barrel re-exports the client-safe feed
+    // surface unchanged; #7553 folds feed/ in behind this same barrel.
+    expect(readFileSync("src/supra/supratap/index.ts", "utf8")).toContain(
+      'export * from "./feed/index";',
+    );
     expect(tsconfig.compilerOptions.paths["@supra/tap/commands"]).toEqual([
       "./src/supra/supratap/feed/commands/feedJobCommands.ts",
     ]);
@@ -131,7 +139,7 @@ describe("feed registry move (#7412)", () => {
     for (const alias of ["@supra/tap", "@supra/tap/commands", "@supra/tap/registry"]) {
       expect(vite.split(`"${alias}"`).length - 1).toBe(2);
     }
-    expect(vite).toContain('"@supra/tap": configPath("./src/supra/supratap/feed/index.ts")');
+    expect(vite).toContain('"@supra/tap": configPath("./src/supra/supratap/index.ts")');
     expect(vite).toContain(
       '"@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts")',
     );
@@ -142,7 +150,8 @@ describe("feed registry move (#7412)", () => {
 
   it("one barrel: the public surface is importable through @supra/tap", () => {
     expect(Array.isArray(FEED_PIPELINE_CATALOG)).toBe(true);
-    expect(FEED_PIPELINE_CATALOG).toHaveLength(28);
+    // #7523: 15 fixed-universe quotes jobs retired, 13 parameterized remain.
+    expect(FEED_PIPELINE_CATALOG).toHaveLength(13);
     expect(typeof FeedJobRegistry).toBe("function");
     expect(typeof resolveFeedJobConfig).toBe("function");
     expect(typeof resolveFeedQuotesFromArtifact).toBe("function");
@@ -168,7 +177,7 @@ describe("feed registry move (#7412)", () => {
     ]);
     const catalog = FEED_REGISTRY["feed.catalog" satisfies FeedRegistryName];
     expect(Array.isArray(catalog.FEED_PIPELINE_CATALOG)).toBe(true);
-    expect(catalog.FEED_PIPELINE_CATALOG).toHaveLength(28);
+    expect(catalog.FEED_PIPELINE_CATALOG).toHaveLength(13); // #7523 collapse
     expect(typeof FEED_REGISTRY["feed.pipeline"].FeedJobRegistry).toBe("function");
     expect(typeof FEED_REGISTRY["feed.config"].resolveFeedJobConfig).toBe("function");
     expect(typeof FEED_REGISTRY["feed.datasetStore"].resolveFeedQuotesFromArtifact).toBe("function");
@@ -181,7 +190,7 @@ describe("feed registry move (#7412)", () => {
     walk("tests", files);
     const violations: string[] = [];
     for (const file of files) {
-      if (file.startsWith(FEED_HOME)) continue;
+      if (file.startsWith(TAP_HOME)) continue;
       const text = readFileSync(file, "utf8");
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
@@ -205,12 +214,17 @@ describe("feed registry move (#7412)", () => {
     walk("tests", files);
     const violations: string[] = [];
     for (const file of files) {
-      if (file.startsWith(FEED_HOME)) continue;
+      if (file.startsWith(TAP_HOME)) continue;
       const text = readFileSync(file, "utf8");
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
         if (!spec.startsWith("@supra/tap/")) continue;
         if (spec === "@supra/tap/commands" || spec === "@supra/tap/registry") continue;
+        // #7523: @supra/tap/seeds is the third sanctioned entry, with
+        // cycle evidence (supratik/core/feedSchedules.ts header): the
+        // barrel graph cycles through the schedule services, the seed
+        // files are leaves.
+        if (spec === "@supra/tap/seeds") continue;
         violations.push(`${file}: deep alias import ${spec}`);
       }
     }
@@ -223,7 +237,7 @@ describe("feed registry move (#7412)", () => {
     walk("tests", files);
     let tapImports = 0;
     for (const file of files) {
-      if (file.startsWith(FEED_HOME)) continue;
+      if (file.startsWith(TAP_HOME)) continue;
       const text = readFileSync(file, "utf8");
       tapImports += (text.match(/["']@supra\/tap["']/g) ?? []).length;
       tapImports += (text.match(/["']@supra\/tap\/commands["']/g) ?? []).length;

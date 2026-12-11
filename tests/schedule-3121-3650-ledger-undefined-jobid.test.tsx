@@ -55,7 +55,7 @@ import {
   ScheduleRunLedgerPanel,
   ledgerLinkageCell,
   ledgerLinkageTitle,
-} from "../src/client/ScheduleRunLedgerPanel";
+} from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,

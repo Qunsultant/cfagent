@@ -25,7 +25,7 @@
  * - S2-P06 ledger helpers: merge (newest-first, legacy normalized),
  *   filter (schedule / run), null linkage renders as "—".
  * - S2-P07 queue gate probe: the 403/Forbidden refusal test.
- * - S2-P08 wiring pins: the home renders the nine views, the queue
+ * - S2-P08 wiring pins: the home renders the eight views, the queue
  *   view probes before mounting, the focus prop exists, the redirect
  *   runs in the shell, the admin deep links land on the home.
  * - S2-P09 ledger panel: a legacy row (no linkage) and a linked row
@@ -33,7 +33,7 @@
  *   as "—" and its trigger as "unknown".
  * - S2-P10 queue view: a 403 overview probe shows the denied state
  *   and never mounts the wipe panel; a passing probe mounts it.
- * - S2-P11 home: the nine tabs render, list is the default, the run
+ * - S2-P11 home: the eight tabs render, list is the default, the run
  *   ledger view loads over the S1 ledger.
  * - S2-P12 schedule deep link: `focusScheduleId` opens the detail
  *   dialog for a listed schedule and reports a missing id.
@@ -70,7 +70,7 @@ import {
   ledgerLinkageCell,
   ledgerLinkageTitle,
   ScheduleRunLedgerPanel,
-} from "../src/client/ScheduleRunLedgerPanel";
+} from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import { isOverviewGateRefusal, ScheduleQueueView } from "../src/client/ScheduleQueueView";
 import { SchedulesHome } from "../src/client/SchedulesHome";
 import { SchedulesPanel } from "../src/client/SchedulesPanel";
@@ -108,8 +108,9 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       scope: null,
       unknownView: null,
     });
-    expect(parseSchedulesDeepLink("?tab=schedules&view=runs").view).toBe("runs");
-    expect(parseSchedulesDeepLink("?tab=schedules&view=ledger").view).toBe("runs");
+    // #7523: runs/ledger left the home — the redirect sends them to Workflows before render.
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs")).toEqual({ tab: "workflow-runs", params: {} });
+    expect(legacySchedulesRedirect("?tab=schedules&view=ledger")).toEqual({ tab: "workflow-runs", params: {} });
     expect(parseSchedulesDeepLink("?tab=schedules&view=goals").view).toBe("goals");
     expect(parseSchedulesDeepLink("?tab=schedules&view=queue").view).toBe("queue");
     expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now").view).toBe("trigger-now");
@@ -126,7 +127,7 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
       unknownView: null,
     });
     expect(parseSchedulesDeepLink("?tab=schedules&run=job-9")).toEqual({
-      view: "runs",
+      view: "list",
       scheduleId: null,
       runId: "job-9",
       kind: "all",
@@ -135,7 +136,7 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
     });
     expect(
       parseSchedulesDeepLink("?tab=schedules&view=runs&schedule=sched-1&run=job-9"),
-    ).toEqual({ view: "runs", scheduleId: "sched-1", runId: "job-9", kind: "all", scope: null, unknownView: null });
+    ).toMatchObject({ scheduleId: "sched-1", runId: "job-9" }); // #7523 redirect maps these to Workflows job=/scheduleId=
     expect(parseSchedulesDeepLink("?tab=schedules&schedule=  ").scheduleId).toBeNull();
     // Issue #7494: the trigger-now view carries its schedule + scope.
     expect(
@@ -144,12 +145,12 @@ describe("S2-P01 sub-route parsing — view ids, ledger alias, deep links (#3121
     expect(parseSchedulesDeepLink("?tab=schedules&view=trigger-now&scope=bogus").scope).toBeNull();
   });
 
-  it("the view vocabulary is exactly the nine home views", () => {
-    expect([...SCHEDULES_HOME_VIEWS]).toEqual(["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]);
+  it("the view vocabulary is exactly the eight home views", () => {
+    expect([...SCHEDULES_HOME_VIEWS]).toEqual(["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]);
     expect(SCHEDULES_HOME_TAB).toBe("schedules");
     expect(isSchedulesHomeView("ledger")).toBe(false);
-    expect(normalizeSchedulesHomeView("ledger")).toBe("runs");
-    expect(normalizeSchedulesHomeView("bogus", true)).toBe("runs");
+    expect(normalizeSchedulesHomeView("ledger")).toBe("list");
+    expect(normalizeSchedulesHomeView("bogus", true)).toBe("list");
     expect(normalizeSchedulesHomeView("bogus", false)).toBe("list");
   });
 });
@@ -163,10 +164,7 @@ describe("S2-P02 retired addresses — six redirects, including U-03 (#3121)", (
       tab: "schedules",
       view: "goals",
     });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({
-      tab: "schedules",
-      view: "runs",
-    });
+    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({ tab: "workflow-runs" }); // #7523
     expect(
       legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin&iaaaTab=queue"),
     ).toEqual({ tab: "schedules", view: "queue" });
@@ -187,7 +185,7 @@ describe("S2-P02 retired addresses — six redirects, including U-03 (#3121)", (
 
   it("leaves every other address alone — including iaaa-admin without queue", () => {
     expect(legacySchedulesRedirect("?tab=schedules")).toBeNull();
-    expect(legacySchedulesRedirect("?tab=schedules&view=runs")).toBeNull();
+    expect(legacySchedulesRedirect("?tab=schedules&view=list")).toBeNull();
     expect(legacySchedulesRedirect("?tab=platform-admin&view=ads")).toBeNull();
     expect(legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin")).toBeNull();
     expect(
@@ -389,14 +387,15 @@ describe("S2-P07 queue gate probe — the 403/Forbidden refusal test (#3121)", (
 });
 
 describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3121)", () => {
-  it("the home renders all nine views through the ui primitives", () => {
+  it("the home renders all eight views through the ui primitives", () => {
     const home = read("src/client/SchedulesHome.tsx");
     expect(home).toContain("<SchedulesPanel");
     // Issue #7320 S2: creation is its own view.
     expect(home).toContain("<ScheduleCreatePanel");
     // Issue #7494: triggering is its own view.
     expect(home).toContain("<ScheduleTriggerPanel");
-    expect(home).toContain("<ScheduleRunLedgerPanel");
+    expect(home).not.toContain("ScheduleRunLedgerPanel"); // #7523 one ledger on Workflows
+    expect(home).toContain("<ScheduleAuditTrailPanel");
     expect(home).toContain("<ScheduledGoalsPanel embedded />");
     expect(home).toContain("<ScheduleQueueView />");
     expect(home).toContain("<AsyncJobsPanel embedded />");
@@ -430,7 +429,7 @@ describe("S2-P08 wiring pins — the home, the gate, the focus, the redirect (#3
     // catalog — one per home view. #7320 S1: the links live on the
     // sub-menu items' registry `url`s; the override table holds orphans
     // only, so no `schedules:<view>` key remains there.
-    for (const view of ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue"]) {
+    for (const view of ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue"]) {
       expect(config.deepLinks[`schedules:${view}`]).toBeUndefined();
     }
     // The platform-admin shortcuts are removed with the sub-menu
@@ -614,8 +613,8 @@ describe("S2-P10 queue view — denied without the probe, mounted with it (#3121
   });
 });
 
-describe("S2-P11 home — nine tabs, list default, ledger view loads (#3121)", () => {
-  it("renders the nine view tabs and the list view by default", async () => {
+describe("S2-P11 home — eight tabs, list default, ledger view loads (#3121)", () => {
+  it("renders the eight view tabs and the list view by default", async () => {
     fetchStub((url) => {
       if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
       return null;
@@ -629,33 +628,14 @@ describe("S2-P11 home — nine tabs, list default, ledger view loads (#3121)", (
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["Schedules", "New schedule", "Trigger now", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"]);
+    expect(tabs).toEqual(["Schedules", "New schedule", "Trigger now", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"]);
     expect(container.textContent).toContain("The one scheduling surface");
   });
 
-  it("switching to Run ledger loads the consolidated ledger", async () => {
-    fetchStub((url) => {
-      if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
-      // The one merged read (#3123): both halves on the one endpoint.
-      if (url.includes("/api/ledger/runs")) return { status: 200, body: { runs: [LINKED_RUN] } };
-      return null;
+  it("the ledger address redirects to Workflows, the one ledger (#7523)", () => {
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs&schedule=sched-1&run=job-1")).toEqual({
+      tab: "workflow-runs", params: { job: "job-1", scheduleId: "sched-1" },
     });
-    await render(
-      <ToastProvider>
-        <SchedulesHome />
-      </ToastProvider>,
-    );
-    await settle();
-    const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
-    const ledgerTab = tabs.find((t) => t.textContent?.includes("Run ledger")) as HTMLElement;
-    await act(async () => {
-      ledgerTab.click();
-    });
-    await settle();
-    const text = container.textContent ?? "";
-    expect(window.location.search).toContain("view=runs");
-    expect(text).toContain("sched-1");
-    expect(text).toContain("job-1");
   });
 });
 
@@ -707,7 +687,7 @@ describe("S2-P12 schedule deep link — focus opens the detail, a missing id rep
 
 describe("S2-P13 one of everything — one UX, one ledger read path, pure core (#3121)", () => {
   it("the ledger view reuses the JobsPanel reads instead of a second read path", () => {
-    const ledger = read("src/client/ScheduleRunLedgerPanel.tsx");
+    const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
     expect(ledger).toContain('from "./jobsApi"');
     // Issue #3121 Phase 2 (#3123) — the one merged ledger read.
     expect(ledger).toContain("listAllRuns");

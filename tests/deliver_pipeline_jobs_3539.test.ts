@@ -276,32 +276,19 @@ async function runChain(h: Harness) {
 
 describe("deliver pipeline catalog + resolution (#3539)", () => {
   it("carries one deliver job per generate job", () => {
+    // #7523 — 19 → 4: one parameterized deliver job per (source,
+    // dataset); the retired lineages run through the parameterized
+    // job with the universe riding the generate input artifact.
     expect(DELIVER_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
       "yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sp100-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sp500-quotes-enrich-analyze-generate-deliver",
-      "yahoo-dow-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sp400-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-energy-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-materials-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-industrials-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-consumer-discretionary-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-consumer-staples-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-health-care-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-financials-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-information-technology-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-communication-services-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-utilities-quotes-enrich-analyze-generate-deliver",
-      "yahoo-sector-real-estate-quotes-enrich-analyze-generate-deliver",
       "alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver",
       "etrade-nasdaq100-quotes-enrich-analyze-generate-deliver",
       "public-nasdaq100-quotes-enrich-analyze-generate-deliver",
     ]);
     expect(resolveDeliverJob("yahoo nasdaq100 deliver")?.jobId).toBe(DELIVER_ID);
     expect(resolveDeliverJob("yahoo deliver")?.jobId).toBe(DELIVER_ID);
-    expect(resolveDeliverJob("sp100 deliver")?.jobId).toBe(
-      "yahoo-sp100-quotes-enrich-analyze-generate-deliver",
-    );
+    // #7523 — a retired lineage name refuses (see the enrich note).
+    expect(resolveDeliverJob("sp100 deliver")).toBeNull();
     expect(resolveDeliverJob("deliver alpaca")?.jobId).toBe(
       "alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver",
     );
@@ -312,7 +299,7 @@ describe("deliver pipeline catalog + resolution (#3539)", () => {
 
   it("every catalog definition resolves as a valid J1 job definition", () => {
     const raws = buildAllDeliverPipelineJobDefinitions({});
-    expect(raws).toHaveLength(19);
+    expect(raws).toHaveLength(4); // #7523: 19 → 4.
     for (const raw of raws) {
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("deliver");
@@ -323,7 +310,7 @@ describe("deliver pipeline catalog + resolution (#3539)", () => {
     }
   });
 
-  it("registerSchedules registers the full plane incl. deliver (102 declarations)", async () => {
+  it("registerSchedules registers the full plane incl. deliver (29 declarations)", async () => {
     const h = await makeHarness();
     const specs: Array<{ jobId: string }> = [];
     const registrations = await h.control.registerSchedules({
@@ -334,7 +321,9 @@ describe("deliver pipeline catalog + resolution (#3539)", () => {
     });
     // #4065 pin update: three options-chains jobs join the plane.
     // #6799: nasdaq universe job -> three group universe jobs (+2).
-    expect(registrations).toHaveLength(104);
+    // #7523: the plane collapses 104 → 29 (feed 13 + enrich 4 +
+    // analyze 4 + generate 4 + deliver 4).
+    expect(registrations).toHaveLength(29);
     expect(specs.map((s) => s.jobId)).toContain(DELIVER_ID);
   });
 });

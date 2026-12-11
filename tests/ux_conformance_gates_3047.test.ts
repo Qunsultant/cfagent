@@ -543,7 +543,6 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/TenantAdminPanel.tsx",
   "src/client/UserAdminPanel.tsx",
   "src/client/ChannelsAdminPanel.tsx",
-  "src/client/ScheduleRunLedgerPanel.tsx",
   "src/client/ScheduledGoalsPanel.tsx",
   // Issue #5174 (tail slice 4): the last seven registered interiors —
   // Checkout, Search Hub, Risk Analysis, Account Admin, Alpaca Sign-in,
@@ -650,7 +649,6 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/UserAdminPanel.tsx",
   // Schedules views.
   "src/client/ScheduleQueueView.tsx",
-  "src/client/ScheduleRunLedgerPanel.tsx",
   "src/client/ScheduledGoalsPanel.tsx",
   "src/client/SchedulesPanel.tsx",
   // Non-nav surface + hub host.
