@@ -137,7 +137,7 @@ export function classifyDdlStatement(stmt: string): {
   return { kind: "other" };
 }
 
-/** The column an `ALTER TABLE … ADD COLUMN <column> …` statement adds, or undefined for other ALTER forms. */
+/** The column an `ALTER … ADD COLUMN <column> …` statement adds, or undefined for other ALTER forms. */
 function alterTableAddColumnName(stmt: string): string | undefined {
   const words = stmt.trim().split(/\s+/);
   const addIdx = words.findIndex((w) => w.toUpperCase() === "ADD");
@@ -505,7 +505,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
       });
     } else if (info.kind === "alter_table" && info.targetTable) {
       // Issue #7402 S3 — the first externalized D1 migration with an
-      // ALTER (0005 adds the broker column to mas_strategy_profiles):
+      // ALTER (0007 adds the broker column to mas_strategy_profiles):
       // an ADD COLUMN is a schema entry, not a seed, so the catalogue
       // reproduces the migration SQL, the recreate runner executes it
       // in phase 1 (after the table's creation), and the equality pin

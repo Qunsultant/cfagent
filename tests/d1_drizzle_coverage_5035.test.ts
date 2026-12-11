@@ -99,19 +99,29 @@ describe("#5035 D1 Drizzle coverage and table map", () => {
     const entries = D1_CATALOGUE_ENTRIES.filter(
       (entry) => entry.kind === "schema" && entry.code.endsWith(".create_table") && entry.table,
     );
+    // Issue #7402 (S3): migration 0007 is the first externalized D1
+    // migration with an ALTER TABLE ADD COLUMN — the live table carries
+    // the added column appended after the created columns, and so must
+    // the Drizzle definition. The catalogue models the ALTER as
+    // `alter_table_add_column_<column>`; apply it here, in catalogue
+    // order, or the pin compares Drizzle against the stale initial
+    // CREATE TABLE.
+    const addedColumns = new Map<string, string[]>();
+    for (const entry of D1_CATALOGUE_ENTRIES) {
+      const m = entry.code.match(/\.alter_table_add_column_([a-zA-Z0-9_]+)$/);
+      if (!m || entry.kind !== "schema" || !entry.table) continue;
+      const cols = addedColumns.get(entry.table) ?? [];
+      cols.push(m[1]);
+      addedColumns.set(entry.table, cols);
+    }
 
     for (const entry of entries) {
       const table = drizzleByTable.get(entry.table!);
       expect(table, `Drizzle mapping for ${entry.table}`).toBeDefined();
       const mappedColumns = getTableConfig(table as never).columns.map((column) => column.name);
-      // Later DDL migrations add columns by ALTER (0008 mas_async_jobs):
-      // the table's full shape is creation + catalogue column-adds.
-      const addedColumns = D1_CATALOGUE_ENTRIES.filter(
-        (e) => e.table === entry.table && e.code.includes(".alter_table_add_column_"),
-      ).map((e) => e.code.split(".alter_table_add_column_")[1]);
       expect(mappedColumns, `columns for ${entry.table}`).toEqual([
         ...getCreateTableColumns(entry.statement),
-        ...addedColumns.filter((c) => !getCreateTableColumns(entry.statement).includes(c)),
+        ...(addedColumns.get(entry.table!) ?? []),
       ]);
     }
   });
