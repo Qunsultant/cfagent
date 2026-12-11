@@ -97,7 +97,7 @@
       "crumb": "Autopilot",
       "category": "Execution",
       "icon": "Autopilot",
-      "description": "Autonomous policy execution within limits, E*TRADE broker desk & real-time kill switch",
+      "description": "Autonomous policy execution within limits, broker desk & real-time kill switch",
       "navEntry": {
         "label": "Autopilot Control",
         "shortLabel": "Autopilot",
@@ -772,7 +772,7 @@
       "crumb": "Autopilot",
       "category": "Execution",
       "icon": "Autopilot",
-      "description": "Autonomous policy execution within limits, E*TRADE broker desk & real-time kill switch",
+      "description": "Autonomous policy execution within limits, broker desk & real-time kill switch",
       "url": "?tab=trading",
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the trading sub-tab migrates in S-U6.",
