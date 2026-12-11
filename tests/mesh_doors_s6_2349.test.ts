@@ -3,13 +3,17 @@
  * outbound doors from the orchestrator chat turn to TradingAgent
  * and ReportAssetAgent.
  *
- * Pins, at the binding seam (fake DO namespaces — the door itself is
- * never mocked away):
- * - dispatch reaches the acting user's OWN instance for both agents
- *   (trading:<login> / assets:<login>; the bare "trading" /
- *   "default" instances only for the configured service identity),
- *   with the acting identity threaded as the trading call's identity
- *   — never inside tool arguments;
+ * Pins, at the binding seam (fake DO namespaces for TradingAgent —
+ * the door itself is never mocked away; the report side reads a
+ * fake D1 + fake R2 through the SupraDoc seam, #7214, and never
+ * touches a DO namespace at all):
+ * - dispatch reaches the acting user's OWN instance for TradingAgent
+ *   (trading:<login>; the bare "trading" instance only for the
+ *   configured service identity), with the acting identity threaded
+ *   as the trading call's identity — never inside tool arguments;
+ *   the report door lists/gets only the acting login's own rows
+ *   from the D1 projection, and the service identity's rows only
+ *   for a turn acting as that identity;
  * - a proposal created through the door is the service's own
  *   pending_approval envelope, attributed to the acting user;
  * - no acting identity (absent, blank, or the retired "default"
@@ -68,7 +72,9 @@ import {
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import type { ReportAssetMeta } from "../src/agents/report-asset-agent";
+import { MockD1Database } from "./mock-d1";
+import { makeFakeR2Bucket } from "./helpers/fakeR2";
+import { storeReportAtGeneration } from "../src/services/scheduledReports";
 import type { McpToolContext } from "../src/patterns/interfaces";
 
 // ---------------------------------------------------------------------------
@@ -148,23 +154,116 @@ function makeTradingStub() {
   };
 }
 
-const ASSET_METAS: ReportAssetMeta[] = [
+const ASSET_METAS = [
   { key: "report:pdf:screener:bbb", fileName: "screener-report.pdf", storedAt: "2026-10-29T10:00:00.000Z" },
   { key: "report:pdf:research:aaa", fileName: "research-report.pdf", storedAt: "2026-10-28T09:00:00.000Z" },
 ];
 const KNOWN_ASSET_KEY = "report:pdf:research:aaa";
 const ASSET_BYTES = new Uint8Array([37, 80, 68, 70, 45]); // "%PDF-"
 
+/**
+ * #7214: the report door no longer resolves a ReportAssetAgent DO
+ * instance. The env carries a fake D1 (canonical rows whose body
+ * carries the writer's formats array) + a fake R2 bucket holding
+ * the bytes under the asset keys — the same seam production reads.
+ * Two rows belong to alice (bbb stored later than aaa, so the list
+ * returns bbb first) and one to the service identity.
+ */
+async function makeReportAssetEnv() {
+  const mock = new MockD1Database();
+  const env = {
+    AGENT_DB: mock as unknown as never,
+    SERVICE_USER_LOGIN: "svc-background",
+  };
+  const seed = async (
+    runId: string,
+    generationId: string,
+    type: string,
+    key: string,
+    fileName: string,
+    userLogin: string,
+    createdAt: string,
+  ) => {
+    await storeReportAtGeneration(
+      {
+        runId,
+        generationId,
+        title: `${type} ${generationId}`,
+        source: type,
+        summary: `${generationId} run`,
+        body: {
+          generationId,
+          type,
+          title: `${type} ${generationId}`,
+          summary: `${generationId} run`,
+          formats: [{ format: "pdf", status: "generated", key, fileName }],
+        },
+        userLogin,
+        createdAt,
+      } as any,
+      env,
+    );
+  };
+  // Oldest first with a gap between writes: the projection's
+  // latestPerReport re-sorts by updatedAtMs desc (write time, not
+  // createdAt), so bbb must be written strictly after aaa — two
+  // writes in the same millisecond tie and fall back to the
+  // reportId tie-break, which would flip the order.
+  await seed(
+    "research:aaa",
+    "aaa",
+    "research",
+    "report:pdf:research:aaa",
+    "research-report.pdf",
+    "alice",
+    "2026-10-28T09:00:00.000Z",
+  );
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await seed(
+    "screener:bbb",
+    "bbb",
+    "screener",
+    "report:pdf:screener:bbb",
+    "screener-report.pdf",
+    "alice",
+    "2026-10-29T10:00:00.000Z",
+  );
+  await seed(
+    "screener:svc-1",
+    "svc-1",
+    "screener",
+    "report:pdf:screener:svc-1",
+    "svc-report.pdf",
+    "svc-background",
+    "2026-10-30T11:00:00.000Z",
+  );
+  const bucket = makeFakeR2Bucket();
+  await bucket.put(KNOWN_ASSET_KEY, ASSET_BYTES, {
+    customMetadata: { fileName: "research-report.pdf" },
+  });
+  await bucket.put("report:pdf:screener:bbb", new Uint8Array([37, 80, 68, 70, 45, 66]), {
+    customMetadata: { fileName: "screener-report.pdf" },
+  });
+  await bucket.put("report:pdf:screener:svc-1", new Uint8Array([37, 80, 68, 70, 45, 83]), {
+    customMetadata: { fileName: "svc-report.pdf" },
+  });
+  return { env: { ...env, REPORTS_BUCKET: bucket as unknown as never } };
+}
+
+/**
+ * The identity section's proof that the report door never touches
+ * the DO (#7214): the stub records any call, and the door makes
+ * none — the report door reads D1 + R2 through the SupraDoc seam.
+ */
 function makeReportAssetStub() {
   return {
     calls: [] as Array<{ method: string; args: unknown[] }>,
-    async listAssets(limit = 50): Promise<ReportAssetMeta[]> {
+    async listAssets(limit = 50): Promise<never[]> {
       this.calls.push({ method: "listAssets", args: [limit] });
-      return ASSET_METAS.slice(0, limit).map((m) => ({ ...m }));
+      return [];
     },
     async getAsset(key: string) {
       this.calls.push({ method: "getAsset", args: [key] });
-      if (key === KNOWN_ASSET_KEY) return { bytes: ASSET_BYTES, fileName: "research-report.pdf" };
       return null;
     },
   };
@@ -303,25 +402,20 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
 // ---------------------------------------------------------------------------
 
 describe("mesh doors: ReportAssetAgent door (#2349)", () => {
-  it("lists the acting user's assets from their own assets:<login> instance", async () => {
-    const { env, reports, reportSeen } = makeDoorEnv();
+  it("lists the acting user's assets from the D1 projection, newest first", async () => {
+    const { env } = await makeReportAssetEnv();
     const result = await listReportAssetsViaDoor(env, "alice", 10);
-    expect(reportSeen).toEqual(["assets:alice"]);
-    expect(reports.calls).toEqual([{ method: "listAssets", args: [10] }]);
-    expect(result.assets.map((a) => a.key)).toEqual([
-      "report:pdf:screener:bbb",
-      "report:pdf:research:aaa",
-    ]);
+    expect(result.assets.map((a) => a.key)).toEqual(ASSET_METAS.map((m) => m.key));
   });
 
-  it("addresses the service identity to the 'default' instance", async () => {
-    const { env, reportSeen } = makeDoorEnv();
-    await listReportAssetsViaDoor(env, "svc-background");
-    expect(reportSeen).toEqual(["default"]);
+  it("lists only the service identity's own rows for a turn acting as the service identity", async () => {
+    const { env } = await makeReportAssetEnv();
+    const result = await listReportAssetsViaDoor(env, "svc-background");
+    expect(result.assets.map((a) => a.key)).toEqual(["report:pdf:screener:svc-1"]);
   });
 
   it("gets one asset shaped as the A2A door shapes it (key, fileName, byteLength, bytesBase64)", async () => {
-    const { env } = makeDoorEnv();
+    const { env } = await makeReportAssetEnv();
     const result = await getReportAssetViaDoor(env, "alice", KNOWN_ASSET_KEY);
     expect(result.key).toBe(KNOWN_ASSET_KEY);
     expect(result.fileName).toBe("research-report.pdf");
@@ -330,13 +424,20 @@ describe("mesh doors: ReportAssetAgent door (#2349)", () => {
   });
 
   it("an unknown key is an honest typed error (asset_not_found), never an empty success", async () => {
-    const { env } = makeDoorEnv();
+    const { env } = await makeReportAssetEnv();
     const err = await getReportAssetViaDoor(env, "alice", "report:pdf:nope").catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("asset_not_found");
   });
 
-  it("an unbound namespace fails honestly (door_unavailable)", async () => {
+  it("another owner's key reads as asset_not_found (no existence oracle)", async () => {
+    const { env } = await makeReportAssetEnv();
+    const err = await getReportAssetViaDoor(env, "alice", "report:pdf:screener:svc-1").catch((e) => e);
+    expect(err).toBeInstanceOf(MeshDoorError);
+    expect(err.code).toBe("asset_not_found");
+  });
+
+  it("an unbound store fails honestly (door_unavailable)", async () => {
     const err = await listReportAssetsViaDoor({ SERVICE_USER_LOGIN: "svc-background" } as any, "alice").catch(
       (e) => e,
     );
@@ -483,8 +584,13 @@ describe("mesh door commands batch B (#2349)", () => {
   });
 
   it("all seven commands reach their door operations", async () => {
-    const { env, trading, reports } = makeDoorEnv();
+    const { env, trading } = makeDoorEnv();
+    // The report commands read D1 + R2 through the SupraDoc seam
+    // (#7214) — no REPORT_ASSET_AGENT stub exists to record calls,
+    // so the list/get results themselves are the proof the door ran.
+    const { env: reportEnv } = await makeReportAssetEnv();
     const ctx = makeCommandContext(env, () => "alice");
+    const reportCtx = makeCommandContext(reportEnv, () => "alice");
     await new ProposeStockTradeCommand().execute({ symbol: "AAPL", action: "BUY", quantity: 10 }, ctx);
     await new ProposeOptionsTradeCommand().execute(
       {
@@ -498,8 +604,9 @@ describe("mesh door commands batch B (#2349)", () => {
     await new GetTradingAccountsCommand().execute({}, ctx);
     await new GetTradingPositionsCommand().execute({}, ctx);
     await new GetTradingQuoteCommand().execute({ symbol: "AAPL" }, ctx);
-    await new ListReportAssetsCommand().execute({}, ctx);
-    const asset = await new GetReportAssetCommand().execute({ key: KNOWN_ASSET_KEY }, ctx);
+    const listed = await new ListReportAssetsCommand().execute({}, reportCtx);
+    expect(listed.assets.map((a) => a.key)).toEqual(ASSET_METAS.map((m) => m.key));
+    const asset = await new GetReportAssetCommand().execute({ key: KNOWN_ASSET_KEY }, reportCtx);
     expect(asset.fileName).toBe("research-report.pdf");
     expect(trading.calls.map((c) => c.method)).toEqual([
       "executeService",
@@ -508,7 +615,6 @@ describe("mesh door commands batch B (#2349)", () => {
       "getPositions",
       "getQuote",
     ]);
-    expect(reports.calls.map((c) => c.method)).toEqual(["listAssets", "getAsset"]);
   });
 
   it("all seven commands are factory-registered, each with exactly one declared scope", () => {

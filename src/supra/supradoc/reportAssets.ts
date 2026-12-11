@@ -1,0 +1,270 @@
+/**
+ * SupraDoc report-asset seam (issue #7214).
+ *
+ * The one access point for report assets after the ReportAssetAgent
+ * deprecation: the mesh door (list/get) and the A2A door (list/get/
+ * generate) read and generate through here. Superseded by this seam:
+ * the deprecated agent surface. Nothing calls the deprecated agent
+ * or dispatch files; they stay frozen per gitops §22 until the
+ * deletion condition is met.
+ *
+ * Sources, in SupraDoc order:
+ * - list: the D1 read projection (agentdb.reports.list) — rows whose
+ *   body carries the writer's { formats: [...] } outcomes.
+ * - get: the one SupraDoc fetch (R2-direct by key, D1 fallback).
+ * - generate: the SupraDoc engine (generate.apply) + writer.
+ *
+ * Owner scoping (authorized in this slice, issue #7214):
+ * - list filters by the acting login through the D1 adapter's native
+ *   userLogin filter — a caller only ever sees their own rows.
+ * - get finds the canonical row for the key's generation id and
+ *   requires row.userLogin === actingLogin. A row with no owner, a
+ *   row owned by someone else, and a missing row all read the same
+ *   way: not found. Fail closed.
+ *
+ * Behavior changes vs the deprecated agent (documented):
+ * - generate drops caller-supplied key/fileName overrides: the engine
+ *   assigns keys from the generation id, and the file name comes from
+ *   the generated artifact. The generate surface had zero production
+ *   callers.
+ * - generate returns null when the canonical row cannot be stored
+ *   (the A2A dispatch reports generation_failed), when the pdf
+ *   outcome carries no key (for example a family-run-result guard
+ *   refused the input, or REPORTS_BUCKET is unbound), or when no
+ *   owner login is threaded (an ownerless row could never be served).
+ * - get serves only assets with a canonical D1 row. Legacy blobs
+ *   with no row — the deprecated agent's DO-only base64 blobs, and
+ *   unattributed R2 objects — stay unservable through the door.
+ *   That is the fail-closed side of the owner check, not a gap.
+ * - list skips rows whose body carries no formats array (reports
+ *   written outside the SupraDoc writer are canonical reports, not
+ *   generated assets, and have no format keys to list).
+ */
+
+import { generateReport } from "./engine";
+import { fetchSupraDocArtifact } from "./fetch";
+import { writeSupraDocReport } from "./writer";
+import { createAuditReportAdapter } from "../../data/createAuditReportPorts";
+import { ensureAuditReportSchema } from "../../data/d1AuditReportAdapter";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { getServiceUserLogin } from "../../security/serviceIdentity";
+import type { Env } from "../../types";
+import type { ScreenerPdfOptions } from "../../trading";
+
+/** Report families the report-asset door can generate. */
+export type AssetType = "research" | "screener" | "options" | "opportunity-hunt";
+
+/** One report-asset generation request, owned by this seam. */
+export interface AssetRequest {
+  type: AssetType;
+  /** Canonical data the renderer consumes (never a second copy). */
+  data: unknown;
+  /** Accepted for door compatibility; the engine assigns the key. */
+  key?: string;
+  /** Accepted for door compatibility; the artifact assigns the name. */
+  fileName?: string;
+  /** Owner scope for the canonical row and owner-scoped reads. */
+  userLogin?: string;
+  /** PDF options, threaded to the screener generator. */
+  pdfOptions?: ScreenerPdfOptions;
+}
+
+/** A generated report asset's storage identity. */
+export interface AssetResult {
+  key: string;
+  fileName: string;
+}
+
+/** Metadata for one generated report asset; bytes never ride a listing. */
+export interface ReportAssetMeta {
+  key: string;
+  fileName: string;
+  storedAt: string;
+}
+
+/** The executor surface the A2A report-asset dispatch delegates to. */
+export interface ReportAssetA2AExecutor {
+  generateAsset(request: AssetRequest): Promise<AssetResult | null>;
+  getAsset(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
+  listAssets(limit?: number): Promise<ReportAssetMeta[]>;
+}
+
+/** Thrown when AGENT_DB is not bound — the door maps it to door_unavailable. */
+export class SupraDocReportAssetUnavailableError extends Error {
+  constructor(message = "AGENT_DB is not bound on this deployment") {
+    super(message);
+    this.name = "SupraDocReportAssetUnavailableError";
+  }
+}
+
+/** Hard cap on the assets one list call returns. */
+const MAX_LIST_LIMIT = 200;
+
+interface WriterFormatOutcome {
+  format?: unknown;
+  status?: unknown;
+  key?: unknown;
+  fileName?: unknown;
+}
+
+function generatedAssetMetas(
+  body: string,
+  storedAtMs: number,
+): ReportAssetMeta[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const formats = (parsed as { formats?: unknown } | null)?.formats;
+  if (!Array.isArray(formats)) return [];
+  const storedAt = new Date(storedAtMs).toISOString();
+  const metas: ReportAssetMeta[] = [];
+  for (const outcome of formats as WriterFormatOutcome[]) {
+    if (!outcome || typeof outcome !== "object") continue;
+    if (outcome.status !== "generated") continue;
+    if (typeof outcome.key !== "string") continue;
+    if (typeof outcome.fileName !== "string") continue;
+    metas.push({ key: outcome.key, fileName: outcome.fileName, storedAt });
+  }
+  return metas;
+}
+
+/**
+ * List the acting login's generated report assets, newest first.
+ * Owner-scoped through the D1 adapter's native userLogin filter.
+ */
+export async function listSupraDocReportAssets(
+  env: Env,
+  actingLogin: string,
+  limit = 20,
+): Promise<ReportAssetMeta[]> {
+  const adapter = createAuditReportAdapter(env);
+  if (!adapter) {
+    throw new SupraDocReportAssetUnavailableError();
+  }
+  await ensureAuditReportSchema(adapter.db);
+  const tenantId = resolveIaaaTenant(env);
+  const cap = Math.max(1, Math.min(Math.trunc(limit) || 20, MAX_LIST_LIMIT));
+  const rows = await adapter.listReports(tenantId, {
+    userLogin: actingLogin,
+    limit: cap,
+  });
+  const assets: ReportAssetMeta[] = [];
+  for (const row of rows) {
+    assets.push(...generatedAssetMetas(row.body, row.createdAtMs));
+  }
+  return assets.slice(0, cap);
+}
+
+/** The generation id carried by an engine-assigned asset key, or null. */
+function generationIdFromAssetKey(key: string): string | null {
+  // Engine keys are report:<format>:<type>:<generationId>; neither the
+  // format nor the type carries a colon, so everything after the third
+  // segment is the generation id.
+  const parts = key.split(":");
+  if (parts.length < 4 || parts[0] !== "report") return null;
+  return parts.slice(3).join(":");
+}
+
+/**
+ * Fetch one asset for the acting login. Returns null when the key is
+ * unknown, unparseable, owned by someone else, or ownerless — the
+ * door reports all of those as asset_not_found.
+ */
+export async function getSupraDocReportAsset(
+  env: Env,
+  actingLogin: string,
+  key: string,
+): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+  const generationId = generationIdFromAssetKey(key);
+  if (!generationId) return null;
+  const adapter = createAuditReportAdapter(env);
+  if (!adapter) {
+    throw new SupraDocReportAssetUnavailableError();
+  }
+  await ensureAuditReportSchema(adapter.db);
+  const tenantId = resolveIaaaTenant(env);
+  const row = await adapter.latestReportByGeneration(tenantId, generationId);
+  // Owner check: a missing row, an ownerless row (userLogin null), and
+  // a row owned by someone else all fail the same way — not found.
+  if (!row || row.userLogin !== actingLogin) return null;
+  const found = await fetchSupraDocArtifact({ env }, key);
+  return found ? { bytes: found.bytes, fileName: found.fileName } : null;
+}
+
+/**
+ * Generate one report PDF through the SupraDoc engine + writer.
+ * Returns null when the canonical row cannot be stored or the pdf
+ * outcome carries no key; never throws, so the A2A dispatch can
+ * report generation_failed instead of surfacing an engine error.
+ * Caller-supplied key/fileName overrides are dropped: the engine
+ * assigns keys from the generation id.
+ */
+export async function generateSupraDocReportAsset(
+  env: Env,
+  request: AssetRequest,
+): Promise<AssetResult | null> {
+  // No owner threaded, no asset: the canonical row would be
+  // ownerless and the door could never serve it. Fail closed.
+  // (The A2A dispatch already refuses this case as not_configured
+  // before it reaches the executor; the seam does not trust that.)
+  if (!request.userLogin) return null;
+  try {
+    const generationId = crypto.randomUUID();
+    const generateRequest = {
+      type: request.type,
+      formats: ["pdf"] as const,
+      analyzedArtifact: request.data,
+      result: request.data,
+      ...(request.pdfOptions
+        ? { config: { pdfOptions: request.pdfOptions } }
+        : {}),
+      generationId,
+      userLogin: request.userLogin,
+    };
+    const result = await generateReport(generateRequest);
+    const { canonical, outcomes } = await writeSupraDocReport(
+      { env },
+      { request: generateRequest, result },
+    );
+    if (!canonical) return null;
+    const pdf = outcomes.find(
+      (outcome) =>
+        outcome.format === "pdf" &&
+        outcome.status === "generated" &&
+        typeof outcome.key === "string" &&
+        outcome.key.length > 0,
+    );
+    if (!pdf?.key) return null;
+    return { key: pdf.key, fileName: pdf.fileName ?? `${request.type}.pdf` };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The A2A dispatch's executor, backed by the SupraDoc seam. The
+ * acting identity for the A2A door is the service identity: the
+ * dispatch threads request.userLogin (the service login, resolved
+ * at auth) into generate, and get/list read through that login, so
+ * A2A callers only ever reach service-owned assets.
+ */
+export function createSupraDocReportAssetExecutor(
+  env: Env,
+): ReportAssetA2AExecutor {
+  return {
+    generateAsset: (request) => generateSupraDocReportAsset(env, request),
+    getAsset: async (key) => {
+      const serviceLogin = getServiceUserLogin(env);
+      if (!serviceLogin) return null;
+      return getSupraDocReportAsset(env, serviceLogin, key);
+    },
+    listAssets: async (limit) => {
+      const serviceLogin = getServiceUserLogin(env);
+      if (!serviceLogin) return [];
+      return listSupraDocReportAssets(env, serviceLogin, limit);
+    },
+  };
+}

@@ -1,53 +1,33 @@
 /**
- * Issue #2223 (final slice) — ReportAssetAgent A2A dispatch.
+ * Report-asset A2A dispatch (#7214).
  *
- * Serves the report-asset card's operations for real, following
- * the TradingAgent template and the payments dispatch shape:
- * extract the operation from the body, dispatch (never throws),
- * wrap the result in an outcome with a mandatory human-readable
- * text part.
+ * The live A2A door for report assets. It validates the operation
+ * envelope and delegates to the SupraDoc report-asset seam executor
+ * injected by the A2A edge: generation through the SupraDoc engine,
+ * reads through the one SupraDoc fetch behind the seam's owner
+ * check, and listing through the D1 read projection. No
+ * ReportAssetAgent instance is resolved and no deprecated module is
+ * called. Superseded by this dispatch: the deprecated in-agent dispatch, frozen per gitops §22.
  *
- * Naming (SURVEY §6.1): the A2A name is the hyphenated card name
- * "report-asset" — the dispatcher's path regex accepts hyphens
- * since slice 1, so the name now reaches resolution (which lands
- * on the service instance "default", src/a2a/resolution.ts) instead
- * of dying at the route. The OPERATIONS keep the class's own
- * report_asset.* spelling.
+ * Identity: generation is scoped to the configured service identity
+ * (any body-supplied login is overridden) and fails closed without
+ * one. Get/list use that same service identity through the seam, so
+ * A2A callers only reach service-owned assets.
  *
- * Identity (SURVEY §1.6): the class carries identity in the REQUEST
- * (AssetRequest.userLogin), never in the instance name. This
- * dispatch threads getServiceUserLogin(env) as the request's user
- * scope for generation (overriding any body-supplied login) and
- * fails closed (not_configured) without one. Assets live in the
- * shared report store (R2 when bound), so get is key-addressed and
- * needs no identity.
- *
- * Honesty: generateAsset NEVER throws — it returns null on any
- * failure (SURVEY §1.6(d)). A null here is translated into a
- * generation_failed failure result, never a success. getAsset's
- * null (missing key or store failure — the method conflates them)
- * surfaces as not_found. report_asset.get returns the asset's
- * metadata plus its bytes base64-encoded — the explicit design for
- * carrying bytes in the JSON { text, data } outcome (SURVEY §1.6
- * names generate + a base64 get as the two honest options).
- * report_asset.list (#2421, Agent Mesh S15) enumerates the service
- * instance's asset metadata through the class's listAssets — the
- * list the chat door has had since #2349 — metadata only: asset
- * bytes never ride a listing.
- *
- * The executor has no module-local default: the methods are
- * ReportAssetAgent-bound, so the class injects its bound methods
- * and the dispatch fails honestly when no executor is configured.
+ * Honesty: a null generate result is generation_failed, never a
+ * success; a null get result is not_found. Get returns metadata plus
+ * base64 bytes; list returns metadata only.
  */
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
 import { getServiceUserLogin } from "../security/serviceIdentity";
 import type { Env } from "../types";
 import type {
   AssetRequest,
-  AssetResult,
   AssetType,
-  ReportAssetMeta,
-} from "./report-asset-agent";
+  ReportAssetA2AExecutor,
+} from "../supra/supradoc/reportAssets";
+
+export type { ReportAssetA2AExecutor } from "../supra/supradoc/reportAssets";
 
 /**
  * The operations this dispatch serves. This constant is the
@@ -109,16 +89,9 @@ export interface ReportAssetA2ADataResult {
   error?: string;
 }
 
-/** The ReportAssetAgent method surface the dispatch delegates to. */
-export interface ReportAssetA2AExecutor {
-  generateAsset(request: AssetRequest): Promise<AssetResult | null>;
-  getAsset(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
-  listAssets(limit?: number): Promise<ReportAssetMeta[]>;
-}
-
 export interface ReportAssetA2ADeps {
   /**
-   * The bound ReportAssetAgent methods, injected by the class. No
+   * The SupraDoc seam executor, injected by the A2A edge. No
    * module-local default exists; without one the dispatch fails
    * honestly instead of fabricating a result.
    */
@@ -229,7 +202,7 @@ async function executeOperation(
           result: null,
           failure: {
             code: "generation_failed",
-            error: "ReportAssetAgent generateAsset returned no asset (generation or storage failed; the method logs the cause).",
+            error: "SupraDoc report-asset generation returned no asset (generation or storage failed).",
           },
         };
       }
@@ -309,8 +282,8 @@ export async function dispatchReportAssetA2A(
   const op = operation as ReportAssetA2AOperation;
   try {
     if (!deps.executor) {
-      // The methods live on ReportAssetAgent; without the class's
-      // injected executor there is no honest way to serve this.
+      // Without the edge-injected SupraDoc executor there is no
+      // honest way to serve this.
       throw new Error("Report asset executor is not configured for this dispatch context.");
     }
     const { result, failure } = await executeOperation(op, args, env, deps.executor);
@@ -370,7 +343,7 @@ function successText(data: ReportAssetA2ADataResult): string {
     case "report_asset.get":
       return `report_asset.get completed: "${String(result?.fileName ?? "")}" (${typeof result?.byteLength === "number" ? result.byteLength : 0} bytes, base64 in the data part).`;
     case "report_asset.list":
-      return `report_asset.list completed: ${Array.isArray(data.result) ? data.result.length : 0} asset(s) on the service instance (metadata only — no bytes in a listing).`;
+      return `report_asset.list completed: ${Array.isArray(data.result) ? data.result.length : 0} asset(s) for the service identity (metadata only — no bytes in a listing).`;
     default:
       return `${data.operation ?? "report-asset operation"} completed.`;
   }

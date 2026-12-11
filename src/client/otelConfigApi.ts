@@ -7,13 +7,16 @@
  * (401 unauthenticated, 403 otherwise, audited).
  *
  * Nothing here decides authorization: the panel renders
- * whatever the server reports. All calls go through apiFetch
- * (the #71 rule). Every write carries a reason — the server
- * rejects a reason-less change (400), because every change
+ * whatever the server reports. The GET + POST calls go through
+ * the typed client (#7390 slice 5); the DELETE stays on apiFetch
+ * — its path is not declared in the spec (only GET + POST
+ * /api/otel/v1/config are). Every write carries a reason — the
+ * server rejects a reason-less change (400), because every change
  * is audited with its reason.
  */
 
 import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export type OtelCatalogSeverity = "info" | "warning" | "error" | "critical";
 
@@ -162,17 +165,18 @@ export function parseOtelConfig(value: unknown): OtelConfigResponse {
   return { catalog, keys, overrides, effective };
 }
 
-async function readError(res: Response, fallback: string): Promise<Error> {
-  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
-  const message =
-    typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
-  return new Error(message);
+function errorMessage(error: unknown, fallback: string): string {
+  if (typeof error === "object" && error !== null) {
+    const message = (error as { error?: unknown }).error;
+    if (typeof message === "string" && message !== "") return message;
+  }
+  return fallback;
 }
 
 export async function fetchOtelConfig(): Promise<OtelConfigResponse> {
-  const res = await apiFetch("/api/otel/v1/config");
-  if (!res.ok) throw await readError(res, "Failed to load the OTel config.");
-  return parseOtelConfig(await res.json().catch(() => null));
+  const { data, error, response } = await platformApiClient.GET("/api/otel/v1/config");
+  if (!response.ok) throw new Error(errorMessage(error, "Failed to load the OTel config."));
+  return parseOtelConfig(data);
 }
 
 export async function applyOtelConfigOverride(
@@ -180,13 +184,11 @@ export async function applyOtelConfigOverride(
   value: unknown,
   reason: string,
 ): Promise<OtelConfigApplyResponse> {
-  const res = await apiFetch("/api/otel/v1/config", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key, value, reason }),
+  const { data, error, response } = await platformApiClient.POST("/api/otel/v1/config", {
+    body: { key, value, reason },
   });
-  if (!res.ok) throw await readError(res, "Failed to apply the OTel config override.");
-  const body = (await res.json().catch(() => null)) as { record?: unknown } | null;
+  if (!response.ok) throw new Error(errorMessage(error, "Failed to apply the OTel config override."));
+  const body = data as { record?: unknown } | null;
   if (!isRecord(body?.record)) throw new Error("OTel config apply response was malformed.");
   const record = body.record;
   if (
@@ -216,5 +218,8 @@ export async function clearOtelConfigOverride(key: string, reason: string): Prom
   const res = await apiFetch(`/api/otel/v1/config?${params.toString()}`, {
     method: "DELETE",
   });
-  if (!res.ok) throw await readError(res, "Failed to clear the OTel config override.");
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    throw new Error(errorMessage(body, "Failed to clear the OTel config override."));
+  }
 }

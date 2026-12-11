@@ -49,6 +49,7 @@
  *   #7402 (S3) extends the set with one rename: the strategy-profile
  *   port's old path retires by §22 deprecation rename, superseded by
  *   the SupraRes port; the ledger carries the entry.
+ *   #7214 extends the set with the two ReportAssetAgent renames.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
@@ -361,7 +362,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -378,6 +379,8 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
       "src/agents/orchestrator/meshResearchDoor.deprecated.ts",
+      "src/agents/report-asset-agent.deprecated.ts",
+      "src/agents/reportAssetA2aDispatch.deprecated.ts",
       "src/client/accountPanels.deprecated.css",
       "src/client/agenticWalletPanel.deprecated.css",
       "src/client/agentsPanel.deprecated.css",

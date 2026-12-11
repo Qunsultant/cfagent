@@ -157,12 +157,10 @@ export function AuditVaultPage({ isBusy = false, onAsk }: AuditVaultPageProps) {
   const browseTable = async (tableName: string, search?: string) => {
     setBrowsingLoading(true);
     try {
-      const resp = await fetch("/api/schema/query", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ table: tableName, search: search || "" }),
+      const { data, error, response } = await platformApiClient.POST("/api/schema/query", {
+        body: { table: tableName, search: search || "" },
       });
-      setBrowsedData((await resp.json()) as BrowsedTable);
+      setBrowsedData((response.ok ? data : error) as BrowsedTable);
     } catch {
       setBrowsedData(null);
     } finally {
