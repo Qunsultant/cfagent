@@ -203,7 +203,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  the merged fixture file (sha256 of the file bytes,
  *  CRLF-normalized). */
 export const COMBINED_FIXTURE_SHA256 =
-  "2f999adb4e369ebb4876f19c474fb7267ae570ad840c3081403343cef54f5545";
+  "b1804654c4d23b69498db6e1269eeb5d088f870cfa57062f42cc9377ed20280d";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,
