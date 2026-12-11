@@ -1,0 +1,3 @@
+### Fixed
+
+- **Local Drizzle Gateway and R2 telemetry archive are usable from the documented surfaces (Qunsultant/cfagent#7146):** Docker Compose no longer blocks a plain `docker compose up` on the profile-gated Gateway password variable, and the Gateway shares the local D1 state read-write so it can open the SQLite database. The example environment file now documents the Google, Grafana Cloud, OTel ingest, and Gateway variables with placeholders only. R2 OTel archiving is enabled in `config/otel.json`, and the observability Config panel exposes `destinations.r2` as a dedicated audited on/off switch. The job-definition seed record and the historical #7146 schema survey now live under `docs/architecture/`.

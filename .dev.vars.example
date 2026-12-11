@@ -9,6 +9,12 @@ GITHUB_CLIENT_ID="your-github-oauth-client-id"
 GITHUB_CLIENT_SECRET="your-github-oauth-client-secret"
 APP_BASE_URL="http://localhost:8787"
 
+# --- Google Sign-In (OAuth) ---
+# Google OAuth client from https://console.cloud.google.com/apis/credentials
+# Sign-in with Google works live; without these, Google sign-in is unavailable.
+GOOGLE_CLIENT_ID="your-google-oauth-client-id"
+GOOGLE_CLIENT_SECRET="your-google-oauth-client-secret"
+
 # --- Market Data Research & Trading (Alpaca) ---
 # Free paper trading keys available instantly at https://alpaca.markets
 ALPACA_API_KEY="your-alpaca-api-key-id"
@@ -105,3 +111,29 @@ MEMORY_CONSOLIDATION_MIN_AGE_HOURS="24"
 MEMORY_CONSOLIDATION_SCAN_LIMIT="50"
 MEMORY_CONSOLIDATION_VECTORIZE="true"
 MEMORY_CONSOLIDATION_INTERVAL_HOURS="24"
+
+# --- Observability (Grafana Cloud, #5164) ---
+# The Grafana Cloud OTLP backend is already switched on in config/otel.json
+# (backend.enabled: true). It exports logs, metrics, and traces to the
+# Grafana Cloud stack (redparsnip2500) — but only once this API key is set.
+# Without it the export fails closed and nothing flows. Create the key in
+# the Grafana Cloud portal (Access Policies, scopes metrics:write,
+# logs:write, traces:write). For the Worker it is a GitHub secret
+# (GRAFANA_CLOUD_API_KEY) synced by the deploy workflow; for local Docker
+# set it here.
+GRAFANA_CLOUD_API_KEY="glc_your_grafana_cloud_api_key"
+
+# OTel ingest token — gates the external HTTP surface of
+# /api/otel/v1/logs|metrics|traces and /api/otel/v1/alerts. In-process
+# logging/metrics/spans/alerting work without it. Set the same value as a
+# Worker secret AND as a GitHub secret.
+OTEL_INGEST_TOKEN="your-otel-ingest-token"
+
+# --- Drizzle Gateway (docker-compose, #7146) ---
+# NOTE: this var is NOT read from .dev.vars. It is a compose-level var,
+# set in the shell before bringing up the gateway:
+#   DRIZZLE_GATEWAY_MASTERPASS=<password> docker compose --profile tools up -d drizzle-gateway
+# It is listed here so the full set of secrets lives in one place. Never
+# commit a real value; compose uses a clearly dev-only default when the
+# shell variable is unset so plain `docker compose up` still works.
+# DRIZZLE_GATEWAY_MASTERPASS="your-gateway-master-password"

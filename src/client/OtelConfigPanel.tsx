@@ -17,14 +17,17 @@
  * Composed from ui/ primitives (ADR-0004): Stack for layout,
  * Spinner for loading, Notice for the propagation note,
  * EmptyState for honest error states, Table for the rows,
- * Select / TextInput / Button for the per-key editor,
- * CardHeader for the section titles (no hand-rolled h3, #4913).
+ * Select / Checkbox / TextInput / Button for the per-key editor,
+ * Card + CardHeader for the dedicated R2 destination switch and
+ * section titles (no hand-rolled h3, #4913).
  * No bespoke className tokens, no inline styles, no CSS imports.
  */
 import { useEffect, useState } from "react";
 import {
   Button,
+  Card,
   CardHeader,
+  Checkbox,
   EmptyState,
   Notice,
   Select,
@@ -57,6 +60,7 @@ type LoadState =
   | { status: "error"; message: string }
   | { status: "ready"; config: OtelConfigResponse };
 
+const R2_DESTINATION_KEY = "destinations.r2";
 const BOOLEAN_OPTIONS = ["true", "false"];
 const EXPORTER_OPTIONS = ["otlp", "console", "none"];
 const LEVEL_OPTIONS = ["ALL", "ERROR", "DEBUG", "INFO", "WARN", "TRACE", "OFF"];
@@ -134,7 +138,17 @@ function OtelConfigKeyEditor({
   };
 
   const valueControl =
-    def.kind === "boolean" ||
+    def.key === R2_DESTINATION_KEY ? (
+      <Checkbox
+        role="switch"
+        aria-label="R2 archive destination on/off"
+        aria-checked={draft === "true"}
+        label={`R2 archive destination: ${draft === "true" ? "on" : "off"}`}
+        checked={draft === "true"}
+        onChange={(event) => setDraft(event.target.checked ? "true" : "false")}
+        disabled={saving}
+      />
+    ) : def.kind === "boolean" ||
     def.kind === "exporter" ||
     def.kind === "level" ||
     def.kind === "severity" ? (
@@ -269,13 +283,15 @@ export function OtelConfigPanel() {
 
   const { config } = state;
   const overrideByKey = new Map(config.overrides.map((o) => [o.key, o]));
-  const keyRows: ConfigKeyRow[] = config.keys
+  const allKeyRows: ConfigKeyRow[] = config.keys
     .filter((def) => !def.key.startsWith("catalog."))
     .map((def) => ({
       def,
       effective: config.effective[def.key],
       override: overrideByKey.get(def.key),
     }));
+  const r2DestinationRow = allKeyRows.find((row) => row.def.key === R2_DESTINATION_KEY);
+  const keyRows = allKeyRows.filter((row) => row.def.key !== R2_DESTINATION_KEY);
   const catalogDefByCode = new Map(
     config.keys
       .filter((def) => def.key.startsWith("catalog."))
@@ -401,6 +417,33 @@ export function OtelConfigPanel() {
         operation for sink destinations and the archive list, and at the next provider
         init for transport switches (master, exporters, batch, metrics/traces settings).
       </Notice>
+      {r2DestinationRow ? (
+        <Card id="otel-r2-destination">
+          <Stack gap="1">
+            <CardHeader title="R2 archive destination" />
+            <p>
+              Archive raw OTel telemetry to R2. This switch edits{" "}
+              <strong>{r2DestinationRow.def.key}</strong>
+              {r2DestinationRow.def.envName ? <> ({r2DestinationRow.def.envName})</> : null};
+              effective value {formatEffectiveValue(r2DestinationRow.effective?.value)} from{" "}
+              {r2DestinationRow.effective?.source ?? "—"}.
+            </p>
+            {r2DestinationRow.override ? (
+              <p>
+                Override v{r2DestinationRow.override.version} ·{" "}
+                {r2DestinationRow.override.updatedBy} — {r2DestinationRow.override.reason}
+              </p>
+            ) : null}
+            <OtelConfigKeyEditor
+              key={`${r2DestinationRow.def.key}:${r2DestinationRow.override?.version ?? 0}`}
+              def={r2DestinationRow.def}
+              effective={r2DestinationRow.effective}
+              override={r2DestinationRow.override}
+              onChanged={load}
+            />
+          </Stack>
+        </Card>
+      ) : null}
       <CardHeader title="Switches, thresholds & sampling" />
       <Table<ConfigKeyRow>
         columns={keyColumns}
