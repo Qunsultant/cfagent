@@ -271,6 +271,7 @@ import { resolveAiModelName } from "../src/agents/model";
 import { EXPECTED_PROMPTS } from "./orchestrator-prompt-fixtures";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
+import { asyncJobTestDb } from "./async-job-test-db";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -327,7 +328,7 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
     d1Mock !== undefined
       ? new D1AuditEventStore(createD1AuditEventDb(d1Mock as never))
       : undefined;
-  if (d1Mock !== undefined) env.AGENT_DB = d1Mock;
+  if (d1Mock !== undefined) env.AGENT_DB = asyncJobTestDb(sql as never, d1Mock);
   const ctx = {
     id: { toString: () => "cutover-session-1" },
     storage: {
