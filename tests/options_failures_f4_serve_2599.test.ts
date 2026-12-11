@@ -10,6 +10,7 @@
  * Executor-level pins through executeAsyncJob with a fake-SQL
  * context (same idiom as tests/consolidation_c3_stage_chain.test.ts).
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import {
   executeAsyncJob,
@@ -133,7 +134,7 @@ function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsDeps {
   const canonicalRows = captures?.canonical ?? [];
   return {
     // #6101: the serve record folds its outcome onto D1.
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: new MockD1Database() },
+    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: {
       storage: {
         sql: storage,
@@ -198,7 +199,7 @@ async function runServe(outcome: ScreenerRunOutcome): Promise<{
   } as never);
   await executeAsyncJob(undefined, undefined, ctx, { jobId });
   return {
-    serve: getAsyncJob(undefined, undefined, ctx, jobId),
+    serve: (await getAsyncJob(undefined, undefined, ctx, jobId)),
     deliveries: sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver"),
     canonical: captures.canonical,
     // #6101: the outcome row lives in D1 now (the same d1 the
