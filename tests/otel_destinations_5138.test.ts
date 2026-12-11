@@ -73,25 +73,25 @@ afterEach(() => {
 });
 
 describe("resolveOtelDestinationEnabled — the destination resolver", () => {
-  it("resolves the file defaults when env is empty (r2 OFF, Analytics Engine OFF, console ON)", () => {
+  it("resolves the file defaults when env is empty (r2 ON, Analytics Engine OFF, console ON)", () => {
     for (const destination of OTEL_DESTINATIONS) {
       const r = resolveOtelDestinationEnabled(destination, {
         file: OTEL_FILE_CONFIG.destinations[destination],
       });
-      expect(r.enabled).toBe(destination === "console" ? true : false);
+      expect(r.enabled).toBe(destination === "console" || destination === "r2" ? true : false);
       expect(r.invalid).toBe(false);
       expect(r.source).toBe("file");
     }
   });
 
-  it("the config file carries r2 OFF, Analytics Engine OFF, console ON", () => {
+  it("the config file carries r2 ON, Analytics Engine OFF, console ON", () => {
     expect(OTEL_FILE_CONFIG.destinations).toEqual({
       analyticsEngine: false,
-      r2: false,
+      r2: true,
       console: true,
     });
     expect(otelDestinationEnabledDefault("analyticsEngine")).toBe(false);
-    expect(otelDestinationEnabledDefault("r2")).toBe(false);
+    expect(otelDestinationEnabledDefault("r2")).toBe(true);
     expect(otelDestinationEnabledDefault("console")).toBe(true);
   });
 
@@ -275,11 +275,11 @@ describe("createObservabilitySink — destination switches", () => {
 });
 
 describe("resolveOtelLoggingConfig — destinations", () => {
-  it("resolves the file defaults (r2 OFF, Analytics Engine OFF) when env is empty", () => {
+  it("resolves the file defaults (r2 ON, Analytics Engine OFF) when env is empty", () => {
     const config = resolveOtelLoggingConfig({});
     expect(config.destinations).toEqual({
       analyticsEngine: false,
-      r2: false,
+      r2: true,
       console: true,
     });
   });
