@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
 import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
-import { getPdfAsset } from "../src/agents/report-asset-agent";
+import { getPdfAsset } from "../src/agents/report-asset-agent.deprecated";
 import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
 import { deliverScreenerToSlackA2A } from "../src/services/screenerSlackDelivery";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";

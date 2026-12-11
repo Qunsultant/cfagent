@@ -33,7 +33,7 @@ describe("#5040 one store per family", () => {
   });
 
   it("H-6: report assets store through reportBlobStore (REPORTS_BUCKET primary)", () => {
-    const assetAgent = read("src/agents/report-asset-agent.ts");
+    const assetAgent = read("src/agents/report-asset-agent.deprecated.ts");
     expect(assetAgent).toContain("putReportPdf");
   });
 });

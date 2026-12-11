@@ -40,7 +40,7 @@ import {
   getReportAssetViaDoor,
   listReportAssetsViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
-import type { ReportAssetMeta } from "../src/agents/report-asset-agent";
+import type { ReportAssetMeta } from "../src/agents/report-asset-agent.deprecated";
 import { readJobHistory } from "../src/data/createShardJobPorts";
 import {
   createD1ShardJobDb,

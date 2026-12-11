@@ -39,7 +39,7 @@ vi.mock("agents", () => ({
   },
 }));
 
-vi.mock("../src/agents/report-asset-agent", () => ({
+vi.mock("../src/agents/report-asset-agent.deprecated", () => ({
   generatePdfAsset: vi.fn(async () => {
     hoisted.assetCalls++;
     return hoisted.assetQueue.length > 0 ? hoisted.assetQueue.shift() : null;

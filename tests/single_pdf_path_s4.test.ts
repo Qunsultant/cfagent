@@ -471,7 +471,7 @@ describe("#1023 one PDF path — source pins", () => {
     expect(pipeline).toMatch(/generateOptionsPdf\s*\(/);
     expect(pipeline).toMatch(/generateScreenerPdf\s*\(/);
     expect(pipeline).toMatch(/generateResearchPdf\s*\(/);
-    const owner = readFileSync(join(SRC_ROOT, "agents/report-asset-agent.ts"), "utf8");
+    const owner = readFileSync(join(SRC_ROOT, "agents/report-asset-agent.deprecated.ts"), "utf8");
     expect(owner).toMatch(/generateReportPdf\s*\(/);
     expect(owner).not.toMatch(/generateOptionsPdf\s*\(/);
     expect(owner).not.toMatch(/generateScreenerPdf\s*\(/);
