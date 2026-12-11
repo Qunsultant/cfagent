@@ -178,10 +178,15 @@ describe("S8 one construction path (source pins)", () => {
     // migration — through the direct fetch the slices did not move.
     // Either way all three files build through the S7 payload builders.
     // Issue #4432 (S4c) adds the third poster: the Stock Hub capture.
+    // Issue #7390 slice 6: the two panels no longer post through the
+    // direct fetch — they post the same builder body through the typed
+    // client (`platformApiClient.POST("/api/schedules/create"`, same
+    // URL, same headers). The pin's intent is unchanged: exactly
+    // three posters, all through the S7 builders.
     const posters: Array<[string, string, string]> = [
       ["src/client/ScheduledOptionsManager.tsx", "buildScheduleSubmission", "createSchedule("],
-      ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'fetch("/api/schedules/create"'],
-      ["src/client/StockHub.tsx", "buildMarketScreenCaptureSubmission", 'fetch("/api/schedules/create"'],
+      ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
+      ["src/client/StockHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
     ];
     for (const [rel, builder, transport] of posters) {
       const src = read(rel);
