@@ -80,6 +80,10 @@ import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
 import { SqlFeedSnapshotStore } from "./doSqliteFeedSnapshotAdapter";
 import { SqlScanRunStore } from "./doSqliteScanRunAdapter";
 import { SqlStrategyProfileStore } from "./doSqliteStrategyProfileAdapter";
+import { createD1StrategyProfileDb, D1StrategyProfileStore } from "./d1StrategyProfileAdapter";
+import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "./d1FeedSnapshotAdapter";
+import { createD1DiscoverySetupDb, D1DiscoverySetupStore } from "./d1DiscoverySetupAdapter";
+import { createD1DiscoveryAlertDb, D1DiscoveryAlertStore } from "./d1DiscoveryAlertAdapter";
 import type { DiscoveryAlertStore } from "./discoveryAlertPorts";
 import type { DiscoveryRunStore } from "./discoveryRunPorts";
 import type { DiscoverySetupStore } from "./discoverySetupPorts";
@@ -161,6 +165,9 @@ export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown },
   inputs: OptionsDiscoveryPortInputs,
 ): Promise<OptionsDiscoveryPorts> {
+  if (!env.AGENT_DB) {
+    throw new Error("AGENT_DB is not bound: options-discovery stores require D1 and have no DO fallback");
+  }
   const ports = createOptionsDiscoveryPorts(inputs);
   if (env.AGENT_DB) {
     const db = createD1IvHistoryDb(env.AGENT_DB as D1Database);
@@ -171,6 +178,12 @@ export async function buildOptionsDiscoveryPorts(
     ports.scanRuns = new D1ScanRunStore(db);
     const discoveryDb = createD1DiscoveryRunDb(env.AGENT_DB as D1Database);
     ports.discoveryRuns = new D1DiscoveryRunStore(discoveryDb);
+    const profileDb = createD1StrategyProfileDb(env.AGENT_DB as D1Database);
+    ports.strategyProfiles = new D1StrategyProfileStore(profileDb);
+    const feedDb = createD1FeedSnapshotDb(env.AGENT_DB as D1Database);
+    ports.feedSnapshots = new D1FeedSnapshotStore(feedDb) as unknown as FeedSnapshotStore;
+    ports.discoverySetupRuns = new D1DiscoverySetupStore(createD1DiscoverySetupDb(env.AGENT_DB as D1Database));
+    ports.discoveryAlerts = new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(env.AGENT_DB as D1Database));
   }
   return ports;
 }

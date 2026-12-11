@@ -313,18 +313,17 @@ describe("conformance scanRuns — CUTOVER GATE (#6926)", () => {
     expect(ports.scanRuns).toBeInstanceOf(SqlScanRunStore);
   });
 
-  it("the env builder selects D1 when AGENT_DB is bound, DO when it is absent (no rollback flag)", async () => {
+  it("the env builder selects D1 and fails closed when AGENT_DB is absent", async () => {
     const storage = new SqliteTestStorage();
     const bound = await buildOptionsDiscoveryPorts(
       { AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },
     );
     expect(bound.scanRuns).toBeInstanceOf(D1ScanRunStore);
-    const unbound = await buildOptionsDiscoveryPorts(
+    await expect(buildOptionsDiscoveryPorts(
       {},
       { sql: storage as never, storage: storage as never },
-    );
-    expect(unbound.scanRuns).toBeInstanceOf(SqlScanRunStore);
+    )).rejects.toThrow(/no DO fallback/);
   });
 
   it("cold D1 (the empty start): the read path reports the honest empty state, never the DO rows", async () => {
@@ -413,18 +412,17 @@ describe("conformance discoveryRuns — CUTOVER GATE (#6926)", () => {
     expect(ports.discoveryRuns).toBeInstanceOf(SqlDiscoveryRunStore);
   });
 
-  it("the env builder selects D1 when AGENT_DB is bound, DO when it is absent (no rollback flag)", async () => {
+  it("the env builder selects D1 and fails closed when AGENT_DB is absent", async () => {
     const storage = new SqliteTestStorage();
     const bound = await buildOptionsDiscoveryPorts(
       { AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },
     );
     expect(bound.discoveryRuns).toBeInstanceOf(D1DiscoveryRunStore);
-    const unbound = await buildOptionsDiscoveryPorts(
+    await expect(buildOptionsDiscoveryPorts(
       {},
       { sql: storage as never, storage: storage as never },
-    );
-    expect(unbound.discoveryRuns).toBeInstanceOf(SqlDiscoveryRunStore);
+    )).rejects.toThrow(/no DO fallback/);
   });
 
   it("cold D1 (the empty start): the read path reports the honest empty state, never the DO rows", async () => {
@@ -650,13 +648,10 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
       { sql: storage as never, storage: storage as never },
     );
     expect(retiredFlag.ivHistory).toBeInstanceOf(D1IvHistoryStore);
-    const flaggedNoDb = await buildOptionsDiscoveryPorts(
+    await expect(buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true" },
       { sql: storage as never, storage: storage as never },
-    );
-    await expect(flaggedNoDb.ivHistory.listSymbols()).rejects.toThrow(
-      "IV history requires the D1 AGENT_DB binding",
-    );
+    )).rejects.toThrow(/no DO fallback/);
     const flagged = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true", AGENT_DB: new MockD1Database() },
       { sql: storage as never, storage: storage as never },

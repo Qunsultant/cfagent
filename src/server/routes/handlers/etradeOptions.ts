@@ -405,22 +405,22 @@ export async function handleEtradeOptionsRoutes(
 
     // Saved strategy profiles (issue #28)
     if (path.endsWith("/etrade/options/profiles") && request.method === "GET") {
-      return handleOptionsProfilesList(request, sessionId, sql);
+      return handleOptionsProfilesList(request, sessionId, sql, deps);
     }
 
     if (path.endsWith("/etrade/options/profiles") && request.method === "POST") {
-      return handleOptionsProfilesCreate(request, sessionId, sql);
+      return handleOptionsProfilesCreate(request, sessionId, sql, deps);
     }
 
     const profileIdMatch = path.match(/\/etrade\/options\/profiles\/([^/]+)$/);
     if (profileIdMatch && request.method === "GET") {
-      return handleOptionsProfileGet(request, sessionId, sql, profileIdMatch);
+      return handleOptionsProfileGet(request, sessionId, sql, profileIdMatch, deps);
     }
     if (profileIdMatch && request.method === "PUT") {
-      return handleOptionsProfileUpdate(request, sessionId, sql, profileIdMatch);
+      return handleOptionsProfileUpdate(request, sessionId, sql, profileIdMatch, deps);
     }
     if (profileIdMatch && request.method === "DELETE") {
-      return handleOptionsProfileDelete(request, sessionId, sql, profileIdMatch);
+      return handleOptionsProfileDelete(request, sessionId, sql, profileIdMatch, deps);
     }
 
     // ==========================================

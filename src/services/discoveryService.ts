@@ -653,10 +653,33 @@ export function createDiscoveryService(args: {
     typeof (args.blobStorage as { transactionSync?: unknown }).transactionSync === "function"
       ? (args.blobStorage as unknown as DoTransactionStorage)
       : undefined;
-  const ports = createOptionsDiscoveryPorts({
+  const optionsPortsPromise = buildOptionsDiscoveryPorts(args.env, {
     sql: args.sql,
     ...(txStorage ? { storage: txStorage } : {}),
   });
+  const ports = {
+    discoverySetupRuns: {
+      save: async (input: import("../data/discoverySetupPorts").DiscoverySetupRunInput) =>
+        (await optionsPortsPromise).discoverySetupRuns.save(input),
+      list: async (options?: { limit?: number; offset?: number; scopeKey?: string; userLogin?: string }) =>
+        (await optionsPortsPromise).discoverySetupRuns.list(options),
+      get: async (id: string, options?: { userLogin?: string }) =>
+        (await optionsPortsPromise).discoverySetupRuns.get(id, options),
+      latestForScope: async (scopeKey: string, options?: { userLogin?: string }) =>
+        (await optionsPortsPromise).discoverySetupRuns.latestForScope(scopeKey, options),
+      prune: async (now: Date) => (await optionsPortsPromise).discoverySetupRuns.prune(now),
+    },
+    discoveryAlerts: {
+      hasAlerted: async (...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["hasAlerted"]>) =>
+        (await optionsPortsPromise).discoveryAlerts.hasAlerted(...a),
+      countForDay: async (...a: Parameters<import("../data/discoveryAlertPorts").DiscoveryAlertStore["countForDay"]>) =>
+        (await optionsPortsPromise).discoveryAlerts.countForDay(...a),
+      record: async (input: import("../data/discoveryAlertPorts").DiscoveryAlertRecordInput) =>
+        (await optionsPortsPromise).discoveryAlerts.record(input),
+      list: async (scopeKey: string, options?: { limit?: number }) =>
+        (await optionsPortsPromise).discoveryAlerts.list(scopeKey, options),
+    },
+  };
   // #2337 cutover (R-2): IV stats read through the env-aware
   // build's IV store — D1 when AGENT_DB is bound — not the
   // sync root's DO store. createDiscoveryService is sync (its

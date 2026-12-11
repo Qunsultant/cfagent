@@ -17,15 +17,15 @@ import {
   validateStrategyProfile,
   type StrategyProfileSpec,
 } from "../../../trading";
-import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import type { SqlStorage } from "../../../orm";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage): Promise<Response> {
+export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql, storage: ctx.agentCtx?.storage })).strategyProfiles;
     const profiles = await store.list(userLogin);
     return Response.json({ count: profiles.length, profiles });
   } catch (err) {
@@ -33,7 +33,7 @@ export async function handleOptionsProfilesList(request: Request, sessionId: str
   }
 }
 
-export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage): Promise<Response> {
+export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -44,7 +44,7 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
     if (validationError) {
       return Response.json({ error: validationError }, { status: 400 });
     }
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql, storage: ctx.agentCtx?.storage })).strategyProfiles;
     try {
       const profile = await store.create(userLogin, profileName, spec as StrategyProfileSpec);
       return Response.json(profile, { status: 201 });
@@ -56,11 +56,11 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
   }
 }
 
-export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray): Promise<Response> {
+export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql, storage: ctx.agentCtx?.storage })).strategyProfiles;
     const profile = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!profile) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -71,11 +71,11 @@ export async function handleOptionsProfileGet(request: Request, sessionId: strin
   }
 }
 
-export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray): Promise<Response> {
+export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql, storage: ctx.agentCtx?.storage })).strategyProfiles;
     const existing = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!existing) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -100,11 +100,11 @@ export async function handleOptionsProfileUpdate(request: Request, sessionId: st
   }
 }
 
-export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray): Promise<Response> {
+export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = createOptionsDiscoveryPorts({ sql }).strategyProfiles;
+    const store = (await buildOptionsDiscoveryPorts(ctx.env, { sql, storage: ctx.agentCtx?.storage })).strategyProfiles;
     const deleted = await store.delete(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!deleted) {
       return Response.json({ error: "profile not found" }, { status: 404 });

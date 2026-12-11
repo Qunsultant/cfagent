@@ -1447,8 +1447,8 @@ export class ScheduledAgent extends PortThink {
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1
   // unified store and this host's settings/alarms. The execution
-  // branches whose data still lives on the orchestrator (retention,
-  // options analysis/discovery/IV, feed snapshot) delegate to the
+  // branches whose data still lives on the orchestrator (retention)
+  // delegate to the
   // shared orchestrator instance instead — see
   // isDelegatedScheduleExecutionPath below — until their data moves
   // (item 5, or P5/#4239 for retention). The manual callback triggers
