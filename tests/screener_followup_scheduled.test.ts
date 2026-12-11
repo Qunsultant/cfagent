@@ -7,6 +7,7 @@
  * #223 direct path — no double-send). Per-task channel overrides on
  * the bus events ride the outcome into the delivery planner/port.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -228,7 +229,7 @@ describe("bridge with chainReport off (scheduled options)", () => {
     const sql = new StatefulAsyncSql();
     const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
     const ctx = {
-      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" },
+      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", AGENT_DB: asyncJobTestDb(sql) },
       agentCtx: { storage: { sql: storage } },
       ensureTables: () => storage,
       sessionKey: () => "session-1",

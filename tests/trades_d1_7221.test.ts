@@ -310,7 +310,7 @@ describe("trade drafts D1 home (#7221)", () => {
     const mock = new MockD1Database(true);
     const db = makeD1TradeDb(mock);
     const applied = await applyMigrations(db as any);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const columns = mock.sqlite
       .prepare("PRAGMA table_info(mas_trades)")
       .all()
