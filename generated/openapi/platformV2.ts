@@ -5330,7 +5330,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -5431,7 +5431,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -5532,7 +5532,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -8090,6 +8090,9 @@ export interface paths {
                     schedule?: string;
                     search?: string;
                     reports?: string;
+                    family?: string;
+                    jobId?: string;
+                    scheduleId?: string;
                     broker?: string;
                     mode?: string;
                     accountType?: string;
@@ -8271,6 +8274,287 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-runs/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every runnable seeded definition (the Workflows run catalogue)
+         * @description Every definition the one pipeline control holds, ensured from the file catalogues first — feeds are the family filter value "feed", the seeding job is an ordinary entry. Run inputs are declared per job from the seed file; a job that declares none carries none.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The run catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            jobs: {
+                                jobId: string;
+                                name: string;
+                                family: string;
+                                providerId: string | null;
+                                dataset: string | null;
+                                runInputs: {
+                                    /** @enum {string} */
+                                    name: "universe" | "symbols" | "minDte" | "maxDte";
+                                    label: string;
+                                    /** @enum {string} */
+                                    type: "select" | "text" | "number";
+                                    options: string[];
+                                }[];
+                                consumers: string[];
+                                universeLabel: string | null;
+                                state: string;
+                                stuck: boolean;
+                                runStartedAt: string | null;
+                                currentRunId: string | null;
+                                lastRun: {
+                                    status: string;
+                                    finishedAt: string | null;
+                                    requested: number | null;
+                                    received: number | null;
+                                    codedError: string | null;
+                                    descriptor: string | null;
+                                } | null;
+                                output: {
+                                    rowsPersisted: number | null;
+                                    asOf: string | null;
+                                    ageSeconds: number | null;
+                                    stale: boolean | null;
+                                } | null;
+                                schedule: {
+                                    enabled: boolean;
+                                    interval: string | null;
+                                    cron: string | null;
+                                } | null;
+                                nextScheduledRun: string | null;
+                                chain: {
+                                    label: string;
+                                    stages: {
+                                        stage: string;
+                                        jobId: string;
+                                        status: string;
+                                        error: string | null;
+                                    }[];
+                                    frontier: string | null;
+                                    lastError: string | null;
+                                    lastRunTrigger: string | null;
+                                    lastRunKind: string | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-runs/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one catalogue definition through the one dispatch door
+         * @description Dispatches the named seeded definition through runPipelineJob — the same door MCP/chat, the per-family API routes, and SupraTik use — with run inputs bound by the one run-input carrier. The settled outcome returns; the run's ledger row is read on the same page. The seeding job is admin-only (its access policy travels with the job).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        jobId: string;
+                        runInputs?: {
+                            universe?: string;
+                            symbols?: string[];
+                            minDte?: number;
+                            maxDte?: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Run settled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            runId: string;
+                            state: string;
+                            error: string | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden — the seeding job is admin-only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description The door refused the dispatch by name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-runs/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause / resume / cancel / retry one catalogue job, or one feedsrc chain stage
+         * @description The control-plane verbs of the same pipeline dispatcher the run door uses — row controls for every job, not per-family routes. The stage verbs (stage_pause / stage_resume / stage_cancel, stage named in the body) stop, resume, or cancel ONE stage inside a feedsrc chain run through the dispatcher stage operations the retired chain card used (#3540, re-homed #7523); unknown chains and stages refuse by name. Schedule controls are NOT here: SupraTik is the one scheduler.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        jobId: string;
+                        /** @enum {string} */
+                        action: "pause" | "resume" | "cancel" | "retry" | "stage_pause" | "stage_resume" | "stage_cancel";
+                        stage?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Control applied */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            action: string;
+                            state: string;
+                            runId: string | null;
+                        };
+                    };
+                };
+                /** @description A stage verb without its stage */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Refused by name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -24258,6 +24542,1378 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List data providers with their feed-job surfaces
+         * @description The one read the Data Providers / Feeds pages use: provider configs + routes + servability, with each provider's feed jobs as pipeline surface views. Falls back to the feed catalog when the pipeline host is unbound (#6046).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List data providers with their feed-job surfaces response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            providers: ({
+                                id: string;
+                                name?: string | null;
+                                adapterKind: string;
+                                lifecycleState: string;
+                                enabled: boolean;
+                                precedence: number;
+                                credentialRef: string | null;
+                                config: {
+                                    [key: string]: unknown;
+                                };
+                                createdAt: string;
+                                updatedAt: string;
+                                declaredCapabilities: string[];
+                                verification: ({
+                                    verifiedAt: string;
+                                    summary: string;
+                                    verifiedBy: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                serving: boolean;
+                                health: {
+                                    /** @enum {string} */
+                                    status: "healthy" | "degraded" | "down" | "no-data";
+                                    totalCaptures: number;
+                                    capturedCount: number;
+                                    failedCount: number;
+                                    failureRate: number;
+                                    lastSuccessAt: string | null;
+                                    lastFailureAt: string | null;
+                                    consecutiveFailures: number;
+                                    totalRawBytes: number;
+                                    capturesLast24h: number;
+                                    failuresLast24h: number;
+                                    byCapability: {
+                                        [key: string]: {
+                                            totalCaptures: number;
+                                            capturedCount: number;
+                                            failedCount: number;
+                                            failureRate: number;
+                                            lastSuccessAt: string | null;
+                                            lastFailureAt: string | null;
+                                            consecutiveFailures: number;
+                                            totalRawBytes: number;
+                                            capturesLast24h: number;
+                                            failuresLast24h: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                feedJobs?: ({
+                                    jobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    family?: string;
+                                    consumers?: string[];
+                                    feed: ({
+                                        jobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        elements: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready" | "not-configured";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            rowsPersisted: number;
+                                            stale: boolean;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                    schedule?: ({
+                                        enabled: boolean;
+                                        interval: string | null;
+                                        cron: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                enrichJobs?: ({
+                                    jobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    enrich: ({
+                                        jobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        elements: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            rowsPersisted: number;
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            elements: string[];
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                analyzeJobs?: ({
+                                    jobId: string;
+                                    enrichJobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    analyze: ({
+                                        jobId: string;
+                                        enrichJobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        ruleSets: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            rowsPersisted: number;
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            ruleSets: string[];
+                                            summary: {
+                                                symbols: number;
+                                                advancers: number;
+                                                decliners: number;
+                                                flat: number;
+                                                meanMomentum: number | null;
+                                                meanCompositeScore: number | null;
+                                                topByComposite: {
+                                                    symbol: string;
+                                                    score: number;
+                                                }[];
+                                                bottomByComposite: {
+                                                    symbol: string;
+                                                    score: number;
+                                                }[];
+                                            } & {
+                                                [key: string]: unknown;
+                                            };
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                generateJobs?: ({
+                                    jobId: string;
+                                    analyzeJobId: string;
+                                    enrichJobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    generate: ({
+                                        jobId: string;
+                                        analyzeJobId: string;
+                                        enrichJobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        reports: string[];
+                                        formats: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            reportsPersisted: number;
+                                            formatsPersisted: number;
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            reports: ({
+                                                kind: string;
+                                                title: string;
+                                                formatsGenerated: string[];
+                                                formatsFailed: string[];
+                                                /** @enum {string} */
+                                                canonicalStatus: "stored" | "deduped" | "not_wired" | "failed";
+                                                canonicalReportId: string | null;
+                                            } & {
+                                                [key: string]: unknown;
+                                            })[];
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                deliverJobs?: ({
+                                    jobId: string;
+                                    generateJobId: string;
+                                    analyzeJobId: string;
+                                    enrichJobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    deliver: ({
+                                        jobId: string;
+                                        generateJobId: string;
+                                        analyzeJobId: string;
+                                        enrichJobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        channels: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            pairsDelivered: number;
+                                            channelsDelivered: string[];
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            reports: ({
+                                                kind: string;
+                                                title: string;
+                                                channels: ({
+                                                    channel: string;
+                                                    /** @enum {string} */
+                                                    status: "delivered" | "failed" | "not_configured" | "already_delivered";
+                                                    target: string | null;
+                                                } & {
+                                                    [key: string]: unknown;
+                                                })[];
+                                            } & {
+                                                [key: string]: unknown;
+                                            })[];
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                pipelineChains?: ({
+                                    jobId: string;
+                                    feedJobId: string;
+                                    enrichJobId: string;
+                                    analyzeJobId: string;
+                                    generateJobId: string;
+                                    deliverJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    stages: ({
+                                        /** @enum {string} */
+                                        stage: "feed" | "enrich" | "analyze" | "generate" | "deliver";
+                                        jobId: string;
+                                        nodePath: string;
+                                        /** @enum {string} */
+                                        status: "completed" | "running" | "failed" | "stopped" | "cancelled" | "pending" | "not-run";
+                                        units: number;
+                                        completedUnits: number;
+                                        error: string | null;
+                                        jobState: string | null;
+                                        jobLastRunStatus: string | null;
+                                        jobLastRunAt: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                    /** @enum {string|null} */
+                                    frontier: "feed" | "enrich" | "analyze" | "generate" | "deliver" | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastRunTrigger: string | null;
+                                        lastRunKind: string | null;
+                                        lastError: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            routes: ({
+                                capability: string;
+                                primaryProviderId: string;
+                                gapFillProviderId: string | null;
+                                /** @enum {string} */
+                                minTier: "freemium" | "premium";
+                                resolves: boolean;
+                                resolvedPrimaryId: string | null;
+                                resolvedGapFillId: string | null;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/feed-jobs/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the feed-job config view
+         * @description The merged feed-job config (env > D1 > file) with each value's source, plus the per-job cadence / freshness / shards rows. Operator-only, server-side.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read the feed-job config view response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            config: {
+                                [key: string]: {
+                                    value?: unknown;
+                                    /** @enum {string} */
+                                    source: "env" | "d1" | "file";
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            jobs: ({
+                                id: string;
+                                sourceId: string;
+                                dataset: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                cadenceSource: "env" | "d1" | "file";
+                                /** @enum {string} */
+                                staleSource: "env" | "d1" | "file";
+                                optionsChainsShards: number;
+                                /** @enum {string} */
+                                optionsChainsShardsSource: "env" | "d1" | "file";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Write feed-job config overrides
+         * @description Writes only the values the caller passes; the handler validates each entry fail-closed (400 naming the key). A null value deletes the D1 row, returning it to env / file.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        values: {
+                            "feedJob:timeouts:refreshMs"?: number;
+                            "feedJob:timeouts:fetchMs"?: number;
+                            "feedJob:timeouts:captureMs"?: number;
+                            "feedJob:timeouts:executionMs"?: number;
+                            "feedJob:timeouts:verifyMs"?: number;
+                            "feedJob:maxAgeDays:wikipedia"?: number;
+                            "feedJob:maxAgeDays:holdings"?: number;
+                            "feedJob:holdings:urlTemplate"?: string;
+                            "feedJob:holdings:products"?: {
+                                [key: string]: unknown;
+                            };
+                            "feedJob:userAgent"?: string;
+                            "feedJob:indexLists:keepPerIndex"?: number;
+                            "feedJob:indexLists:etfExcludeSymbols"?: string[];
+                            "feedJob:useStoredDefinitions"?: boolean;
+                            "feedJob:optionsChains:contractPageCap"?: number;
+                            "feedJob:optionsChains:contractLimit"?: number;
+                            "feedJob:optionsChains:snapshotSymbolLimit"?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Write feed-job config overrides response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            config: {
+                                [key: string]: {
+                                    value?: unknown;
+                                    /** @enum {string} */
+                                    source: "env" | "d1" | "file";
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            jobs: ({
+                                id: string;
+                                sourceId: string;
+                                dataset: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                cadenceSource: "env" | "d1" | "file";
+                                /** @enum {string} */
+                                staleSource: "env" | "d1" | "file";
+                                optionsChainsShards: number;
+                                /** @enum {string} */
+                                optionsChainsShardsSource: "env" | "d1" | "file";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/{id}/feed-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one provider's feed job now
+         * @description Dispatches the provider's feed job through the pipeline host door and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Run one provider's feed job now response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            run: {
+                                jobId: string;
+                                runId: string;
+                                /** @enum {string} */
+                                status: "completed" | "partial" | "failed";
+                                artifactId: string;
+                                requested: number;
+                                received: number;
+                                failed: number;
+                                missingSymbols: string[];
+                                codedError: string | null;
+                                errorMessage?: string | null;
+                                startedAt: string;
+                                finishedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            feed: {
+                                jobId: string;
+                                sourceId: string;
+                                dataset: string;
+                                elements: string[];
+                                universeLabel: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                state: "never-run" | "ready" | "not-configured";
+                                lastRun: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                history: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                snapshot: ({
+                                    artifactId: string;
+                                    asOf: string;
+                                    ageSeconds: number;
+                                    rowsPersisted: number;
+                                    stale: boolean;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/{id}/feed-jobs/{jobId}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run / manage one feed job
+         * @description run | pause | resume | cancel | retry a feed job through the pipeline host. run / resume / retry start a dispatch (start-only by default, returning the queued dispatch); the settled run is read back through the feed-run route.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    jobId: string;
+                    action: "run" | "pause" | "resume" | "cancel" | "retry";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Run / manage one feed job response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            /** @enum {string} */
+                            action: "run" | "pause" | "resume" | "cancel" | "retry";
+                            status: string;
+                            dispatchId?: string;
+                            residency?: string;
+                            run?: {
+                                jobId: string;
+                                runId: string;
+                                /** @enum {string} */
+                                status: "completed" | "partial" | "failed";
+                                artifactId: string;
+                                requested: number;
+                                received: number;
+                                failed: number;
+                                missingSymbols: string[];
+                                codedError: string | null;
+                                errorMessage?: string | null;
+                                startedAt: string;
+                                finishedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            feed?: {
+                                jobId: string;
+                                sourceId: string;
+                                dataset: string;
+                                elements: string[];
+                                universeLabel: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                state: "never-run" | "ready" | "not-configured";
+                                lastRun: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                history: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                snapshot: ({
+                                    artifactId: string;
+                                    asOf: string;
+                                    ageSeconds: number;
+                                    rowsPersisted: number;
+                                    stale: boolean;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/{id}/feed-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the latest persisted feed artifact preview
+         * @description The bounded preview of the provider's persisted dataset copy. Never fetches from a provider.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read the latest persisted feed artifact preview response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            dataset: string;
+                            artifactId: string;
+                            asOf: string;
+                            universe: ({
+                                /** @enum {string} */
+                                kind: "index";
+                                index: string;
+                                label: string;
+                                snapshotDate: string | null;
+                                sourceLabel: string | null;
+                                size: number;
+                            } & {
+                                [key: string]: unknown;
+                            }) | ({
+                                /** @enum {string} */
+                                kind: "symbols";
+                                symbols: string[];
+                                label: string;
+                                snapshotDate: null;
+                                sourceLabel: null;
+                                size: number;
+                            } & {
+                                [key: string]: unknown;
+                            });
+                            run: {
+                                runId: string;
+                                trigger: string;
+                                kind?: string | null;
+                                /** @enum {string} */
+                                status: "completed" | "partial" | "failed";
+                                requested: number;
+                                received: number;
+                                failed: number;
+                                missingSymbols: string[];
+                                codedError: string | null;
+                                errorMessage: string | null;
+                                startedAt: string;
+                                finishedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            preview: {
+                                dataset: string;
+                                rows: number;
+                                sample: unknown[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger a re-seed of providers, routes, and feed job definitions
+         * @description Runs the one SupraFlo seeding job on demand (providers + capability routes + the 13 parameterized feed definitions + the seeding job's own definition, idempotent D1 writes, one SupraRec ledger row per run). Platform admins and tenant admins only; the dispatch carries the caller's authenticated identity. The run dispatches through the one pipeline door (runPipelineJob) — file-first when the D1 definition is absent, DB-first otherwise.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Seeding run settled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            runId: string;
+                            /** @enum {string} */
+                            jobId: "supraflo-seeding";
+                            /** @enum {string} */
+                            state: "idle" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+                            descriptor: string | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden — not a platform or tenant admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/broker/gate": {
         parameters: {
             query?: never;
@@ -24359,12 +26015,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            environment: string;
-                            status: {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -24439,12 +26089,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            environment: string;
-                            result: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -24519,12 +26163,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            environment: string;
-                            result: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -24585,9 +26223,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    symbol?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -24601,13 +26237,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            environment: string;
-                            symbol: string;
-                            quote: {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -24682,14 +26311,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            count: number;
-                            trades: {
-                                [key: string]: unknown;
-                            }[];
-                            orders?: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -24764,66 +26385,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            environment: string;
-                            asOf: string;
-                            nav: number;
-                            spyPrice: number | null;
-                            totals: {
-                                deltaShares: number;
-                                deltaDollars: number;
-                                betaWeightedDeltaDollars: number | null;
-                                betaWeightedSpyShares: number | null;
-                                gammaSharesPerDollar: number;
-                                thetaDollarsPerDay: number;
-                                vegaDollarsPerVolPoint: number;
-                                rhoDollarsPerRatePoint: number;
-                                definedMaxLoss: number;
-                                definedMaxLossPctOfNav: number | null;
-                                betaCoverage: {
-                                    covered: number;
-                                    total: number;
-                                    computedLive: number;
-                                    unavailable: number;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            rows: ({
-                                symbol: string;
-                                /** @enum {string} */
-                                kind: "equity" | "option";
-                                signedQuantity: number;
-                                deltaShares: number | null;
-                                deltaDollars: number | null;
-                                betaWeightedDeltaDollars: number | null;
-                                betaWeightedSpyShares: number | null;
-                                gammaSharesPerDollar: number | null;
-                                thetaDollarsPerDay: number | null;
-                                vegaDollarsPerVolPoint: number | null;
-                                rhoDollarsPerRatePoint: number | null;
-                                beta: number | null;
-                                betaSource: string;
-                                definedMaxLoss: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            excluded: ({
-                                symbol: string;
-                                reason: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            partial: ({
-                                symbol: string;
-                                reason: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            undefinedRiskPositions: string[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -24878,85 +26439,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Read broker connection status
-         * @description Read broker connection status
-         */
-        get: {
-            parameters: {
-                query?: {
-                    environment?: string;
-                    side?: string;
-                };
-                header?: never;
-                path: {
-                    broker: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read broker connection status response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            broker: string;
-                            side?: string;
-                            configured: boolean;
-                            signedIn: boolean;
-                            source: string;
-                            keyIdLast4?: string | null;
-                            storedAt?: string | null;
-                            method?: string;
-                            tokenHint?: string;
-                            mcpUrl?: string;
-                            verified?: boolean;
-                            verifiedAt?: string;
-                            toolCount?: number;
-                            tools?: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get?: never;
         put?: never;
         /**
          * Connect brokerage account
@@ -24964,23 +26447,15 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: {
-                    environment?: string;
-                    side?: string;
-                };
+                query?: never;
                 header?: never;
-                path: {
-                    broker: string;
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody?: {
                 content: {
                     "application/json": {
-                        apiKey?: string;
-                        secretKey?: string;
-                        environment?: string;
-                        side?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -24992,15 +26467,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            side: string;
-                            configured: boolean;
-                            signedIn: boolean;
-                            source: string;
-                            keyIdLast4: string;
-                            storedAt: string;
-                            accountId?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25061,14 +26527,9 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: {
-                    environment?: string;
-                    side?: string;
-                };
+                query?: never;
                 header?: never;
-                path: {
-                    broker: string;
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
@@ -25080,14 +26541,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            broker: string;
-                            side: string;
-                            disconnected: boolean;
-                            configured: boolean;
-                            signedIn: boolean;
-                            source: string;
-                            keyIdLast4?: string | null;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25156,27 +26609,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        broker?: string;
-                        mode?: string;
-                        symbol?: string;
-                        quantity?: number;
-                        orderAction?: string;
-                        action?: string;
-                        orderType?: string;
-                        limitPrice?: string | number;
-                        stopPrice?: string | number;
-                        timeInForce?: string;
-                        optionLegs?: ({
-                            securityType: string;
-                        } & {
-                            [key: string]: unknown;
-                        })[];
-                        assetClass?: string;
-                        strategyNetDebit?: number;
-                        accountId?: string;
-                        accountKey?: string;
-                        accountType?: string;
-                        bindingScope?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -25188,27 +26621,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            orderId: string;
-                            symbol: string;
-                            orderAction: string;
-                            quantity: number;
-                            orderType: string;
-                            estimatedPrice?: number;
-                            estimatedTotal?: number;
-                            proposerDid?: string;
-                            broker?: string;
-                            optionLegs?: ({
-                                securityType: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            strategyNetDebit?: number;
-                            policyVerdict?: {
-                                [key: string]: unknown;
-                            };
-                            expirationScheduleId?: string;
-                            expiresAt?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25277,17 +26689,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        orderId?: string;
-                        draftId?: string;
-                        /** @description approved | rejected */
-                        decision?: string;
-                        broker?: string;
-                        action?: string;
-                        symbol?: string;
-                        quantity?: number;
-                        orderType?: string;
-                        limitPrice?: string | number;
-                        previewId?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -25299,29 +26701,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            orderId: string;
-                            executionId?: string;
-                            brokerOrderRef?: string;
-                            authorizerDid?: string;
-                            /** @enum {string} */
-                            status?: "executed" | "submitted" | "rejected" | "failed";
-                            symbol?: string;
-                            action?: string;
-                            quantity?: number;
-                            executionPrice?: number;
-                            totalSettled?: number;
-                            didAttestation?: {
-                                proposerDid: string;
-                                authorizerDid: string;
-                                signature: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            message?: string;
-                            timestamp?: string;
-                            broker?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25390,9 +26769,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        orderId?: string;
-                        id?: string;
-                        reason?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -25404,14 +26781,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            orderId: string;
-                            timestamp: string;
-                            target?: {
-                                [key: string]: unknown;
-                            };
-                            message?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25609,7 +26978,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Create or update watchlist response */
                 200: {
@@ -25690,9 +27065,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            error: string;
-                            code: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -25892,7 +27264,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Update trading environment mode response */
                 200: {
@@ -26105,66 +27483,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            summary: {
-                                provenance: {
-                                    provenances: string[];
-                                    counts: {
-                                        [key: string]: number;
-                                    };
-                                    isModelled: boolean;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                totalTrades: number;
-                                totalPremium: number;
-                                callPremium: number;
-                                putPremium: number;
-                                bullishSentimentRatio: number;
-                                sweepCount: number;
-                                blockCount: number;
-                                topBullishSymbols: ({
-                                    symbol: string;
-                                    callPremium: number;
-                                    tradeCount: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                topBearishSymbols: ({
-                                    symbol: string;
-                                    putPremium: number;
-                                    tradeCount: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                bullishLeaderboard: ({
-                                    symbol: string;
-                                    tradeCount: number;
-                                    premiumFormatted: string;
-                                    premiumRaw: number;
-                                    pctWidth: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                bearishLeaderboard: ({
-                                    symbol: string;
-                                    tradeCount: number;
-                                    premiumFormatted: string;
-                                    premiumRaw: number;
-                                    pctWidth: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                largestTrades: {
-                                    [key: string]: unknown;
-                                }[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            dataUnavailable?: boolean;
-                            unavailableReason?: string;
-                            isDynamic: boolean;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26235,48 +27553,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        symbol?: string;
-                        /** @description bullish | bearish | range_bound | large_move */
-                        thesis?: string;
-                        targetPrice?: number;
-                        targetDate?: string;
-                        /** @description rise | unchanged | fall */
-                        expectedIvDirection?: string;
-                        maxPlannedLoss?: number;
-                        minRewardRisk?: number;
-                        optimizationBias?: number;
-                        /** @description live | calibrated-demo */
-                        dataMode?: string;
-                        minDte?: number;
-                        maxDte?: number;
-                        minVolume?: number;
-                        minOpenInterest?: number;
-                        maxSpreadPct?: number;
-                        maxQuoteAgeSeconds?: number;
-                        contractLimit?: number;
-                        candidateLimit?: number;
-                        maxStrikesPerSide?: number;
-                        maxIronCondors?: number;
-                        allowedStrategies?: string[];
-                        evaluateAllStrategies?: boolean;
-                        /** @description thesis | all | no-view */
-                        strategyMode?: string;
-                        farDated?: boolean;
-                        expirationDteBands?: ({
-                            minDte: number;
-                            maxDte: number;
-                            maxExpirations?: number;
-                        } & {
-                            [key: string]: unknown;
-                        })[];
-                        /** @description warn | exclude */
-                        eventPolicy?: string;
-                        eventCalendar?: {
-                            [key: string]: unknown;
-                        };
-                        riskFreeRate?: number;
-                        dividendYield?: number;
-                        feesPerContract?: number;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -26288,100 +27565,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @enum {string} */
-                            status: "ranked_candidates" | "no_candidates";
-                            request: {
-                                [key: string]: unknown;
-                            };
-                            generatedAt: string;
-                            modelVersion: string;
-                            dataSource: string;
-                            assumptions: string[];
-                            scoreWeights: {
-                                [key: string]: unknown;
-                            };
-                            candidates: ({
-                                id: string;
-                                rank: number;
-                                type: string;
-                                label: string;
-                                symbol: string;
-                                underlyingPrice: number;
-                                expirationDate: string;
-                                /** @enum {string} */
-                                dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
-                                legs: {
-                                    [key: string]: unknown;
-                                }[];
-                                netDebit: number;
-                                estimatedFees: number;
-                                maxProfit: number | null;
-                                maxProfitUnbounded: boolean;
-                                maxLoss: number;
-                                breakevens: number[];
-                                targetPnl: number;
-                                targetRewardRisk: number;
-                                modelImpliedProbabilityOfProfit: number;
-                                netGreeks: {
-                                    delta: number;
-                                    gamma: number;
-                                    theta: number;
-                                    vega: number;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                liquidityScore: number;
-                                score: number;
-                                scoreBreakdown: {
-                                    [key: string]: unknown;
-                                };
-                                payoffCurve: ({
-                                    underlyingPrice: number;
-                                    pnl: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                scenarios: {
-                                    [key: string]: unknown;
-                                }[];
-                                explanations: string[];
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            excluded: ({
-                                reason: string;
-                                count: number;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            evaluations: {
-                                [key: string]: unknown;
-                            }[];
-                            nameLedger: {
-                                [key: string]: unknown;
-                            }[];
-                            contracts: {
-                                [key: string]: unknown;
-                            }[];
-                            screen: {
-                                scannedAt: string;
-                                underlyingsScanned: number;
-                                contractsEvaluated: number;
-                                contractsMatched: number;
-                                quoteQuality: {
-                                    [key: string]: unknown;
-                                };
-                                fetchErrors: string[];
-                                warnings: string[];
-                                validationError?: string | null;
-                                status: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            contractRejections: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26440,10 +27623,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    jobId?: string;
-                    limit?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26457,12 +27637,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            ok: boolean;
-                            runs: {
-                                [key: string]: unknown;
-                            }[];
-                            partial: boolean;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26530,19 +27704,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        from?: string;
-                        to?: string;
-                        subject?: string;
-                        text?: string;
-                        html?: string;
-                        messageId?: string;
-                        authenticationResults?: string;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Ingest signed inbound trading email reply response */
                 200: {
@@ -26551,20 +27713,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            /** @enum {string} */
-                            actionType: "quote" | "screener" | "preview" | "approval" | "rejection" | "portfolio" | "general" | "error" | "refusal";
-                            from: string;
-                            to: string;
-                            responseSubject: string;
-                            responseHtml: string;
-                            responseText: string;
-                            orderId?: string;
-                            orderStatus?: string;
-                            proposerDid: string;
-                            authorizerDid?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26707,10 +27855,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        type?: string;
-                        event?: {
-                            [key: string]: unknown;
-                        };
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -26722,18 +27867,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            handled: boolean;
-                            /** @enum {string} */
-                            actionType: "quote" | "screener" | "options_research" | "preview" | "approval" | "rejection" | "portfolio" | "general" | "challenge" | "ignored" | "snap" | "refusal" | "link";
-                            response?: {
-                                [key: string]: unknown;
-                            };
-                            orderId?: string;
-                            challenge?: string;
-                            proposerDid?: string;
-                            authorizerDid?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26802,7 +27935,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        code?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -26814,13 +27947,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            ok: boolean;
-                            teamId?: string;
-                            userId?: string;
-                            login?: string;
-                            tier?: string;
-                            error?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -26889,16 +28015,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        transcript?: string;
-                        rawTranscript?: string;
-                        audioBase64?: string;
-                        /** @description pcm16 | wav | mp3 | opus */
-                        audioFormat?: string;
-                        sampleRate?: number;
-                        sessionId?: string;
-                        userLogin?: string;
-                        sourceTab?: string;
-                        broker?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -26910,37 +28027,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            spokenText: string;
-                            displayMarkdown: string;
-                            /** @enum {string} */
-                            actionType: "quote" | "screener" | "options_screener" | "options_research" | "watchlist" | "preview" | "approval" | "rejection" | "portfolio" | "schedule" | "agentic_payment" | "capabilities" | "general" | "error";
-                            orderId?: string;
-                            orderDraft?: {
-                                [key: string]: unknown;
-                            };
-                            /** @enum {string} */
-                            orderStatus?: "previewed" | "executed" | "rejected" | "not_found";
-                            brokerOrderRef?: string;
-                            marketQuote?: {
-                                [key: string]: unknown;
-                            };
-                            screenedStocks?: {
-                                [key: string]: unknown;
-                            }[];
-                            audioBase64?: string;
-                            audioFormat?: string;
-                            metrics?: {
-                                sttMs?: number;
-                                llmMs?: number;
-                                ttsMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            proposerDid: string;
-                            authorizerDid?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27009,16 +28095,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        transcript?: string;
-                        rawTranscript?: string;
-                        audioBase64?: string;
-                        /** @description pcm16 | wav | mp3 | opus */
-                        audioFormat?: string;
-                        sampleRate?: number;
-                        sessionId?: string;
-                        userLogin?: string;
-                        sourceTab?: string;
-                        broker?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -27030,37 +28107,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            spokenText: string;
-                            displayMarkdown: string;
-                            /** @enum {string} */
-                            actionType: "quote" | "screener" | "options_screener" | "options_research" | "watchlist" | "preview" | "approval" | "rejection" | "portfolio" | "schedule" | "agentic_payment" | "capabilities" | "general" | "error";
-                            orderId?: string;
-                            orderDraft?: {
-                                [key: string]: unknown;
-                            };
-                            /** @enum {string} */
-                            orderStatus?: "previewed" | "executed" | "rejected" | "not_found";
-                            brokerOrderRef?: string;
-                            marketQuote?: {
-                                [key: string]: unknown;
-                            };
-                            screenedStocks?: {
-                                [key: string]: unknown;
-                            }[];
-                            audioBase64?: string;
-                            audioFormat?: string;
-                            metrics?: {
-                                sttMs?: number;
-                                llmMs?: number;
-                                ttsMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            proposerDid: string;
-                            authorizerDid?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27133,9 +28179,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            spokenText: string;
-                            displayMarkdown: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27210,25 +28253,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            count: number;
-                            total: number;
-                            strategies: ({
-                                id: string;
-                                name: string;
-                                label: string;
-                                category: string;
-                                description: string;
-                                aliases: string[];
-                                theses: string[];
-                                usesStock: boolean;
-                                multiExpiry: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            aliases: string[];
-                            demoCalibratedChainsEnabled: boolean;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27303,25 +28327,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            count: number;
-                            total: number;
-                            strategies: ({
-                                id: string;
-                                name: string;
-                                label: string;
-                                category: string;
-                                description: string;
-                                aliases: string[];
-                                theses: string[];
-                                usesStock: boolean;
-                                multiExpiry: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            aliases: string[];
-                            demoCalibratedChainsEnabled: boolean;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27396,46 +28401,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            environment: string;
-                            config: {
-                                screener: {
-                                    [key: string]: unknown;
-                                };
-                                strategyEngine: {
-                                    [key: string]: unknown;
-                                };
-                                opportunityScanner: {
-                                    [key: string]: unknown;
-                                };
-                                discovery: {
-                                    [key: string]: unknown;
-                                };
-                                llmIdeas: {
-                                    [key: string]: unknown;
-                                };
-                                client: {
-                                    [key: string]: unknown;
-                                };
-                                cache: {
-                                    [key: string]: unknown;
-                                };
-                                ai: {
-                                    [key: string]: unknown;
-                                };
-                                voice: {
-                                    [key: string]: unknown;
-                                };
-                                tradingConstraints: {
-                                    [key: string]: unknown;
-                                };
-                                externalApis: {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27490,44 +28455,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        reset?: boolean;
-                        overrides?: {
-                            screener?: {
-                                [key: string]: unknown;
-                            };
-                            strategyEngine?: {
-                                [key: string]: unknown;
-                            };
-                            opportunityScanner?: {
-                                [key: string]: unknown;
-                            };
-                            discovery?: {
-                                [key: string]: unknown;
-                            };
-                            llmIdeas?: {
-                                [key: string]: unknown;
-                            };
-                            client?: {
-                                [key: string]: unknown;
-                            };
-                            cache?: {
-                                [key: string]: unknown;
-                            };
-                            ai?: {
-                                [key: string]: unknown;
-                            };
-                            voice?: {
-                                [key: string]: unknown;
-                            };
-                            tradingConstraints?: {
-                                [key: string]: unknown;
-                            };
-                            externalApis?: {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -27539,47 +28467,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            environment: string;
-                            config: {
-                                screener: {
-                                    [key: string]: unknown;
-                                };
-                                strategyEngine: {
-                                    [key: string]: unknown;
-                                };
-                                opportunityScanner: {
-                                    [key: string]: unknown;
-                                };
-                                discovery: {
-                                    [key: string]: unknown;
-                                };
-                                llmIdeas: {
-                                    [key: string]: unknown;
-                                };
-                                client: {
-                                    [key: string]: unknown;
-                                };
-                                cache: {
-                                    [key: string]: unknown;
-                                };
-                                ai: {
-                                    [key: string]: unknown;
-                                };
-                                voice: {
-                                    [key: string]: unknown;
-                                };
-                                tradingConstraints: {
-                                    [key: string]: unknown;
-                                };
-                                externalApis: {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            message?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27652,46 +28539,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            environment: string;
-                            config: {
-                                screener: {
-                                    [key: string]: unknown;
-                                };
-                                strategyEngine: {
-                                    [key: string]: unknown;
-                                };
-                                opportunityScanner: {
-                                    [key: string]: unknown;
-                                };
-                                discovery: {
-                                    [key: string]: unknown;
-                                };
-                                llmIdeas: {
-                                    [key: string]: unknown;
-                                };
-                                client: {
-                                    [key: string]: unknown;
-                                };
-                                cache: {
-                                    [key: string]: unknown;
-                                };
-                                ai: {
-                                    [key: string]: unknown;
-                                };
-                                voice: {
-                                    [key: string]: unknown;
-                                };
-                                tradingConstraints: {
-                                    [key: string]: unknown;
-                                };
-                                externalApis: {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -27746,44 +28593,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        reset?: boolean;
-                        overrides?: {
-                            screener?: {
-                                [key: string]: unknown;
-                            };
-                            strategyEngine?: {
-                                [key: string]: unknown;
-                            };
-                            opportunityScanner?: {
-                                [key: string]: unknown;
-                            };
-                            discovery?: {
-                                [key: string]: unknown;
-                            };
-                            llmIdeas?: {
-                                [key: string]: unknown;
-                            };
-                            client?: {
-                                [key: string]: unknown;
-                            };
-                            cache?: {
-                                [key: string]: unknown;
-                            };
-                            ai?: {
-                                [key: string]: unknown;
-                            };
-                            voice?: {
-                                [key: string]: unknown;
-                            };
-                            tradingConstraints?: {
-                                [key: string]: unknown;
-                            };
-                            externalApis?: {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -27795,47 +28605,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            environment: string;
-                            config: {
-                                screener: {
-                                    [key: string]: unknown;
-                                };
-                                strategyEngine: {
-                                    [key: string]: unknown;
-                                };
-                                opportunityScanner: {
-                                    [key: string]: unknown;
-                                };
-                                discovery: {
-                                    [key: string]: unknown;
-                                };
-                                llmIdeas: {
-                                    [key: string]: unknown;
-                                };
-                                client: {
-                                    [key: string]: unknown;
-                                };
-                                cache: {
-                                    [key: string]: unknown;
-                                };
-                                ai: {
-                                    [key: string]: unknown;
-                                };
-                                voice: {
-                                    [key: string]: unknown;
-                                };
-                                tradingConstraints: {
-                                    [key: string]: unknown;
-                                };
-                                externalApis: {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            message?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33052,17 +33821,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            visibleTabs: {
-                                [key: string]: boolean;
-                            };
-                            availablePresets: string[];
-                            personaDefault: string;
-                            persona: string;
-                            tier: string;
-                            userClass: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33137,128 +33895,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            tenantId: string;
-                            realizations: {
-                                total: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            metrics: {
-                                byThesis: ({
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                byAgent: ({
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                byStructure: ({
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                byRegime: ({
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                byMonth: ({
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            activeCalibrations: ({
-                                actorKey: string;
-                                promptKey: string;
-                                note: string;
-                                appliedAtMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            breakerHealth: ({
-                                providerId: string;
-                                /** @enum {string} */
-                                state: "closed" | "open" | "half-open";
-                                consecutiveFailures: number;
-                                totalCalls: number;
-                                totalSuccesses: number;
-                                totalFailures: number;
-                                totalTrips: number;
-                                totalFallbacks: number;
-                                totalRejected: number;
-                                openedAtMs: number | null;
-                                lastFailureAtMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            retrieval: {
-                                totalRetrievals: number;
-                                totalDense: number;
-                                totalGraph: number;
-                                degradedCount: number;
-                                lastCompletedAtMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            gateway?: {
-                                requests: number;
-                                cacheHits: number;
-                                fallbacks: number;
-                                failures: number;
-                                rateLimited: number;
-                                attemptsByModel: {
-                                    [key: string]: number;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            enrichment?: {
-                                runs: number;
-                                symbolsRequested: number;
-                                symbolsServed: number;
-                                barsFetched: number;
-                                fallbacks: number;
-                                partialRuns: number;
-                                stoppedRuns: number;
-                                coveragePct: number;
-                                byProvider: {
-                                    [key: string]: {
-                                        runs: number;
-                                        successes: number;
-                                        failures: number;
-                                        barsFetched: number;
-                                        coveragePct: number;
-                                    };
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33319,11 +33955,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    status?: string;
-                    actorKey?: string;
-                    promptKey?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -33337,39 +33969,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            count: number;
-                            decisions: ({
-                                id: string;
-                                tenantId: string;
-                                actorKey: string;
-                                promptKey: string;
-                                /** @enum {string} */
-                                dimension: "thesis" | "agent" | "structure" | "regime" | "month";
-                                sliceKey: string;
-                                snapshot: {
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                falsifyingOutcomeIds: string[];
-                                calibrationNote: string;
-                                proposedBy: string;
-                                proposedAtMs: number;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
-                                decidedBy?: string | null;
-                                decidedAtMs?: number | null;
-                                appliedBy?: string | null;
-                                appliedAtMs?: number | null;
-                                priorNote?: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33437,7 +34036,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Reconcile track-record telemetry response */
                 200: {
@@ -33446,15 +34051,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            userLogin: string;
-                            total: number;
-                            alreadyRecorded: number;
-                            imported: number;
-                            deferred: number;
-                            pendingSkipped: number;
-                            calibrationsCreated?: number;
-                            calibrationError?: string | null;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33517,16 +34113,13 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path: {
-                    id: string;
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody?: {
                 content: {
                     "application/json": {
-                        /** @description approved | rejected */
-                        verdict?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -33538,38 +34131,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            decision: {
-                                id: string;
-                                tenantId: string;
-                                actorKey: string;
-                                promptKey: string;
-                                /** @enum {string} */
-                                dimension: "thesis" | "agent" | "structure" | "regime" | "month";
-                                sliceKey: string;
-                                snapshot: {
-                                    key: string;
-                                    evaluated: number;
-                                    hits: number;
-                                    hitRate: number | null;
-                                    falsificationRate: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                falsifyingOutcomeIds: string[];
-                                calibrationNote: string;
-                                proposedBy: string;
-                                proposedAtMs: number;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
-                                decidedBy?: string | null;
-                                decidedAtMs?: number | null;
-                                appliedBy?: string | null;
-                                appliedAtMs?: number | null;
-                                priorNote?: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33628,10 +34189,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    cursor?: string;
-                    limit?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -33645,21 +34203,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            archivingEnabled: boolean;
-                            objects: ({
-                                key: string;
-                                date: string;
-                                signal: string;
-                                sizeBytes: number;
-                                lines: number;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            truncated: boolean;
-                            cursor?: string;
-                            pageSize: number;
-                            maxObjects: number;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33720,9 +34263,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    key?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -33806,9 +34347,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        resourceLogs?: {
-                            [key: string]: unknown;
-                        }[];
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -33820,13 +34359,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            received: boolean;
-                            stored: boolean;
-                            key?: string;
-                            fallback?: string;
-                            error?: string;
-                            code?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33899,43 +34431,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            catalog: ({
-                                code: string;
-                                name: string;
-                                template: string;
-                                /** @enum {string} */
-                                severity: "info" | "warning" | "error" | "critical";
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            keys: ({
-                                key: string;
-                                /** @enum {string} */
-                                kind: "boolean" | "exporter" | "level" | "sampling" | "positiveInt" | "nonNegativeInt" | "ratio" | "severity";
-                                description: string;
-                                envName?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            overrides: ({
-                                key: string;
-                                value?: unknown;
-                                version: number;
-                                updatedBy: string;
-                                updatedAtMs: number;
-                                reason: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            effective: {
-                                [key: string]: {
-                                    value?: unknown;
-                                    source: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -33990,9 +34485,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        key?: string;
-                        value?: unknown;
-                        reason?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -34004,17 +34497,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            record: {
-                                key: string;
-                                value?: unknown;
-                                version: number;
-                                updatedBy: string;
-                                updatedAtMs: number;
-                                reason: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34073,9 +34555,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    tenantId?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -34089,32 +34569,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            tenantId: string;
-                            evaluatedAtMs: number;
-                            sample: {
-                                totalRequests: number;
-                                failedRequests: number;
-                                latencySamples: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            uptime: {
-                                /** @enum {string} */
-                                status: "within" | "breached" | "unconfigured" | "no-data";
-                                value: number | null;
-                                target: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            p95Latency: {
-                                /** @enum {string} */
-                                status: "within" | "breached" | "unconfigured" | "no-data";
-                                valueMs: number | null;
-                                targetMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34175,9 +34629,7 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: {
-                    chainId?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -34191,18 +34643,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            chainId: string;
-                            events: ({
-                                eventKind: string;
-                                subjectType: string;
-                                subjectId: string;
-                                actor: string;
-                                detailJson: string;
-                                occurredAtMs: number;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34257,20 +34697,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Resolve canonical SupraHub entity ID
          * @description Resolve canonical SupraHub entity ID
          */
-        get: {
+        post: {
             parameters: {
-                query?: {
-                    id?: string;
-                };
+                query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             responses: {
                 /** @description Resolve canonical SupraHub entity ID response */
                 200: {
@@ -34279,20 +34725,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            found: boolean;
-                            /** @enum {string} */
-                            kind: "unknown" | "alias" | "derived" | "run";
-                            id: string;
-                            canonicalId?: string;
-                            runId?: string;
-                            level?: string;
-                            type?: string | null;
-                            family?: string;
-                            jobKind?: string;
-                            trigger?: string;
-                            createdAt?: string;
-                            alias?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34332,8 +34764,6 @@ export interface paths {
                 };
             };
         };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -34367,22 +34797,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            count: number;
-                            tables: ({
-                                name: string;
-                                description: string;
-                                rowCount: number;
-                                columns: ({
-                                    name: string;
-                                    type: string;
-                                    isPrimary: boolean;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34453,10 +34867,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        table?: string;
-                        search?: string;
-                        limit?: number;
-                        offset?: number;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -34468,12 +34879,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            tableName: string;
-                            total: number;
-                            rows: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34546,13 +34951,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            tenants: ({
-                                tenantId: string;
-                                memberCount: number;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34623,8 +35021,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        rows?: string[];
-                        confirm?: boolean;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -34636,17 +35033,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            confirmed: boolean;
-                            confirmRequired?: boolean;
-                            rows: ({
-                                row: string;
-                                count: number;
-                                coupled?: boolean;
-                                error?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34715,8 +35101,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        instance?: string;
-                        limit?: number;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -34728,22 +35113,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            checked: number;
-                            reconciled: number;
-                            alreadyCurrent: number;
-                            tenantDeterministic: number;
-                            tenantApproximate: number;
-                            tenantUnattributed: number;
-                            prunedDo: number;
-                            prunedMirror: number;
-                            errors: ({
-                                id: string;
-                                error: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            refused?: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34812,10 +35181,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        url?: string;
-                        webhookUrl?: string;
-                        caption?: string;
-                        channel?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -34827,11 +35193,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            url: string;
-                            error?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34900,10 +35261,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        url?: string;
-                        webhookUrl?: string;
-                        caption?: string;
-                        channel?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -34915,11 +35273,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            url: string;
-                            error?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -34988,39 +35341,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        transaction?: {
-                            transactionId?: string;
-                            symbol?: string;
-                            action?: string;
-                            quantity?: number;
-                            price?: number;
-                            orderType?: string;
-                            status?: string;
-                            totalValue?: number;
-                            environment?: string;
-                            accountKey?: string;
-                            commission?: number;
-                            timestamp?: string;
-                            humanApproved?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        transactionId?: string;
-                        symbol?: string;
-                        action?: string;
-                        quantity?: number;
-                        price?: number;
-                        orderType?: string;
-                        status?: string;
-                        totalValue?: number;
-                        environment?: string;
-                        accountKey?: string;
-                        commission?: number;
-                        timestamp?: string;
-                        humanApproved?: boolean;
-                        webhookUrl?: string;
-                        channel?: string;
-                        caption?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -35032,17 +35353,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            transactionId?: string;
-                            symbol?: string;
-                            url?: string;
-                            slackWebhookUrl?: string;
-                            channel?: string;
-                            caption?: string;
-                            screenshotBase64?: string;
-                            error?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -35111,39 +35421,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        transaction?: {
-                            transactionId?: string;
-                            symbol?: string;
-                            action?: string;
-                            quantity?: number;
-                            price?: number;
-                            orderType?: string;
-                            status?: string;
-                            totalValue?: number;
-                            environment?: string;
-                            accountKey?: string;
-                            commission?: number;
-                            timestamp?: string;
-                            humanApproved?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        transactionId?: string;
-                        symbol?: string;
-                        action?: string;
-                        quantity?: number;
-                        price?: number;
-                        orderType?: string;
-                        status?: string;
-                        totalValue?: number;
-                        environment?: string;
-                        accountKey?: string;
-                        commission?: number;
-                        timestamp?: string;
-                        humanApproved?: boolean;
-                        webhookUrl?: string;
-                        channel?: string;
-                        caption?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -35155,17 +35433,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            transactionId?: string;
-                            symbol?: string;
-                            url?: string;
-                            slackWebhookUrl?: string;
-                            channel?: string;
-                            caption?: string;
-                            screenshotBase64?: string;
-                            error?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -35234,39 +35501,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        transaction?: {
-                            transactionId?: string;
-                            symbol?: string;
-                            action?: string;
-                            quantity?: number;
-                            price?: number;
-                            orderType?: string;
-                            status?: string;
-                            totalValue?: number;
-                            environment?: string;
-                            accountKey?: string;
-                            commission?: number;
-                            timestamp?: string;
-                            humanApproved?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        transactionId?: string;
-                        symbol?: string;
-                        action?: string;
-                        quantity?: number;
-                        price?: number;
-                        orderType?: string;
-                        status?: string;
-                        totalValue?: number;
-                        environment?: string;
-                        accountKey?: string;
-                        commission?: number;
-                        timestamp?: string;
-                        humanApproved?: boolean;
-                        webhookUrl?: string;
-                        channel?: string;
-                        caption?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -35278,17 +35513,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            success: boolean;
-                            transactionId?: string;
-                            symbol?: string;
-                            url?: string;
-                            slackWebhookUrl?: string;
-                            channel?: string;
-                            caption?: string;
-                            screenshotBase64?: string;
-                            error?: string;
-                            timestamp: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -35361,16 +35585,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            keys: ({
-                                id: string;
-                                label: string;
-                                prefix: string;
-                                createdAt: string;
-                                lastUsedAt: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -35425,7 +35639,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        label?: string;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -35437,9 +35651,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            key: string;
-                            secret: string;
-                        } & {
                             [key: string]: unknown;
                         };
                     };
