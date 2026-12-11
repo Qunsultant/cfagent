@@ -26,7 +26,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { TAB_PARAM_OWNERS } from "../src/client/router";
 import { DEEP_LINK_OVERRIDES, SURFACE_TAB_DEFS, deepLinkForNavNode } from "../src/client/deepLinks";
 import { useUrlSyncedTabs } from "../src/client/useUrlSyncedTabs";

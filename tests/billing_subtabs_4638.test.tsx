@@ -22,7 +22,7 @@ import {
   BILLING_TABS,
 } from "../src/client/BillingServicingPanel";
 import { deepLinkForNavNode, deepLinkHref } from "../src/client/deepLinks";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

@@ -26,7 +26,7 @@ import {
   type OrderTicketModel,
 } from "../src/client/OrderTicketPanel";
 import { invalidateAccountBindings } from "../src/client/accountBindingStore";
-import navConfigData from "../src/client/nav-config.json";
+import { navConfigData } from "@supra/exp";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -23,7 +23,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { buildSearchWithTab, TAB_PARAM_OWNERS } from "../src/client/router";
 import {
   buildSurfaceTabCatalog,

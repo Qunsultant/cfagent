@@ -1403,7 +1403,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/landing.ts", "interactive brokers / ibkr", 3],
   ["src/client/landing.ts", "schwab", 3],
   ["src/client/landing.ts", "tradier", 1],
-  ["src/client/nav-config.json", "etrade", 2],
+  ["src/supra/supraexp/config/nav-config.json", "etrade", 2],
   ["src/client/options/LlmOptionsIdeasPanel.tsx", "etrade", 2],
   ["src/client/options/LlmStrategyEvalModal.tsx", "etrade", 4],
   ["src/client/options/OptionsDataDownloadDropdown.tsx", "etrade", 3],

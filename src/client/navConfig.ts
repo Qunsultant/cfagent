@@ -1,6 +1,6 @@
 import { ROUTES, hasNavEntry, getNavGroup, type RouteCategory, type RouteBadgeType, type NavEntryMeta } from "./routes";
 import { PLATFORM_ADMIN_NAV_ITEMS } from "./platformAdminConfig";
-import navConfigData from "./nav-config.json";
+import { navConfigData } from "@supra/exp";
 
 export interface NavSubMenuItemConfig {
   id: string;

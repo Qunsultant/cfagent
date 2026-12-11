@@ -28,7 +28,7 @@ import {
   type AdminMembershipView,
 } from "../src/client/iaaaAdminApi";
 import { TAB_PARAM_OWNERS, legacyPlatformAdminHubRedirect, buildSearchWithTab } from "../src/client/router";
-import navConfigData from "../src/client/nav-config.json";
+import { navConfigData } from "@supra/exp";
 import { IaaaAdminPanel } from "../src/client/IaaaAdminPanel";
 import { SecurityHubHome } from "../src/client/SecurityHubHome";
 import { ToastProvider } from "../src/client/components/ui/Toast";

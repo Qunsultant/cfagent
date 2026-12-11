@@ -66,7 +66,7 @@ import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
-import navConfigData from "../src/client/nav-config.json";
+import { navConfigData } from "@supra/exp";
 
 const here = join(process.cwd());
 function read(rel: string): string {

@@ -683,7 +683,7 @@ describe("S0-P27 drift D6: the #2366 hung-timeout claim is not locatable under s
 
 describe("U-P01 URL inventory (§8 U-01): nav-config.json schedules route is de-hubbed in S2", () => {
   it("pins no retain flag, no navEntry, and the schedules-home description", () => {
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: Array<Record<string, unknown>>;
     };
     const route = config.routes.find((r) => r.id === "schedules");
@@ -717,7 +717,7 @@ describe("U-P02 URL inventory (§8 U-01/U-02): navConfig.ts #2974 synthesizes th
 
 describe("U-P03 URL inventory (§8 U-03/U-04/U-05): deep links and deep-link surfaces for schedules", () => {
   it("pins the retired options deep link as gone and the platform-admin view values", () => {
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       deepLinks: Record<string, unknown>;
       deepLinkSurfaces: Array<{ page: string; values: string[] }>;
     };
