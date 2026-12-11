@@ -802,7 +802,7 @@ interface ScreenBridge {
  * and the run proceeds without stuck coverage — never failing
  * the screen.
  */
-function startScreenBridge(
+async function startScreenBridge(
   // #6983: the composed pair leads every handler signature (see runStockScreenViaDoor).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -816,14 +816,14 @@ function startScreenBridge(
   },
   asyncJobSessionId?: string | undefined,
   asyncJobId?: string | undefined,
-): ScreenBridge | null {
+): Promise<ScreenBridge | null> {
   void execution;
   void universal;
   const sessionId = asyncJobSessionId;
   if (!sessionId) return null;
   try {
-    const ports = createRunBridgePorts(deps.ensureTables());
-    const started = bridgeRunStart(ports, {
+    const ports = createRunBridgePorts(deps.env);
+    const started = await bridgeRunStart(ports, {
       jobId: input.jobId,
       sessionId,
       capability: "screener.run",
@@ -854,14 +854,14 @@ function startScreenBridge(
  * settles, so a still-running run keeps its `running` row for
  * the sweep. Best-effort, never throwing.
  */
-function settleScreenBridge(
+async function settleScreenBridge(
   bridge: ScreenBridge | null,
   result: MeshScreenRunResult,
-): void {
+): Promise<void> {
   if (!bridge) return;
   try {
     if (result.success) {
-      bridgeRunComplete(
+      await bridgeRunComplete(
         bridge.ports,
         bridge.jobId,
         JSON.stringify({
@@ -872,7 +872,7 @@ function settleScreenBridge(
         }),
       );
     } else {
-      bridgeRunFail(
+      await bridgeRunFail(
         bridge.ports,
         bridge.jobId,
         result.error ?? `Screen workflow run ${bridge.jobId} ended without a readable result.`,
@@ -975,7 +975,7 @@ async function runFreeScreen(
   // Issue #3787: bridge the run into mas_async_jobs BEFORE
   // awaiting it — a run that stalls mid-await must already
   // have its `running` row when the sweep next ticks.
-  const bridge = startScreenBridge(execution, universal, deps, {
+  const bridge = await startScreenBridge(execution, universal, deps, {
     jobId: parts.jobId,
     displayName: `Stock screen — ${req.universeId}`,
     workflowId: handle.workflowId,
@@ -1060,7 +1060,7 @@ async function awaitScreenOutcome(
       jobId: args.jobId,
       terminalNote: assembleArgs.terminalNote,
     });
-    settleScreenBridge(args.bridge, result);
+    await settleScreenBridge(args.bridge, result);
     return result;
   };
   for (;;) {
@@ -1375,7 +1375,7 @@ async function runPaidScreen(
   // same job id once coverage/payment lands. Issue #3787: the
   // bridge row tracks the awaited payment run (its workflow
   // id), so a payment run that stalls is sweep-visible too.
-  const bridge = startScreenBridge(execution, universal, deps, {
+  const bridge = await startScreenBridge(execution, universal, deps, {
     jobId,
     displayName: `Stock screen — ${req.universeId}`,
     workflowId: started.workflowId,
@@ -1505,7 +1505,7 @@ async function awaitPaidScreenOutcome(
         terminalNote: assembleArgs.terminalNote,
       }),
     );
-    settleScreenBridge(args.bridge, result);
+    await settleScreenBridge(args.bridge, result);
     return result;
   };
   for (;;) {

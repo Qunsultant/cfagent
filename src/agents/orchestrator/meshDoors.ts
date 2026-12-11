@@ -664,17 +664,17 @@ export interface FeedJobDispatchReadBridge {
  * of the join (no bridge, no store, no row, no match) returns the
  * view unchanged — the panel must never fail because the join did.
  */
-export function attachFeedJobDispatch(
+export async function attachFeedJobDispatch(
   env: Env,
   view: FeedJobSurfaceView,
   bridge: FeedJobDispatchReadBridge | undefined,
   nowMs: number = Date.now(),
-): FeedJobSurfaceView {
+): Promise<FeedJobSurfaceView> {
   if (!bridge || !view.pipeline) return view;
   try {
     // Oldest first (the sweep's order), so a re-run's fresh row
     // never shadows the stuck one; the cap is the sweep's default.
-    const rows = bridge.ports.read.listRunning(bridge.sessionId, 100) as unknown as Array<
+    const rows = await bridge.ports.read.listRunning(bridge.sessionId, 100) as unknown as Array<
       Record<string, unknown>
     >;
     for (const row of rows) {
@@ -736,7 +736,7 @@ export async function listFeedJobsViaDoor(
   requireActingLogin(actingLogin);
   const dispatcher = getPipelineDispatcher(env);
   const views = await dispatcher.listFeedJobSurfaceStatuses();
-  return { jobs: views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge)) };
+  return { jobs: await Promise.all(views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge))) };
 }
 
 export type FeedJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -1418,7 +1418,7 @@ export async function runPipelineChainViaDoor(
   const bridgeJobId = `chain:${entry.jobId}:${nowIso}:${crypto.randomUUID().slice(0, 8)}`;
   let bridged = false;
   if (bridge) {
-    bridged = bridgeRunStart(bridge.ports, {
+    bridged = await bridgeRunStart(bridge.ports, {
       jobId: bridgeJobId,
       sessionId: bridge.sessionId,
       capability: "pipeline.chain",
@@ -1437,7 +1437,7 @@ export async function runPipelineChainViaDoor(
     run = await dispatcher.runPipelineChain(entry.jobId, { userLogin: login });
   } catch (err) {
     if (bridged && bridge) {
-      bridgeRunFail(
+      await bridgeRunFail(
         bridge.ports,
         bridgeJobId,
         err instanceof Error ? err.message : String(err),
@@ -1447,13 +1447,13 @@ export async function runPipelineChainViaDoor(
   }
   if (bridged && bridge) {
     if (run.state === "completed") {
-      bridgeRunComplete(
+      await bridgeRunComplete(
         bridge.ports,
         bridgeJobId,
         JSON.stringify({ status: "completed", runId: run.runId, state: run.state }),
       );
     } else if (run.state === "failed" || run.state === "cancelled") {
-      bridgeRunFail(
+      await bridgeRunFail(
         bridge.ports,
         bridgeJobId,
         run.error ??
