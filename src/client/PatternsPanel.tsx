@@ -40,13 +40,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, CardHeader, FieldShell, Flex, Notice, PageSection, Stack, TextInput } from "./components/ui";
 import {
   createCatalogEntry,
-  listCatalogDefinitions,
+  loadCatalogFileDefinitions,
   listCatalogEntries,
   setCatalogEntryStatus,
   updateCatalogEntry,
   type CatalogEntry,
-} from "./catalogApi";
-import type { CatalogFileDefinition } from "../data/catalogDefinitions";
+} from "./catalog";
+import type { CatalogFileDefinition } from "./catalog";
 import { downloadTextFile } from "./runExport";
 import type { StockPattern } from "../workflows/stockPatternCatalog";
 import type { StockScreenerFilter } from "../types";
@@ -346,47 +346,19 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
   };
 
   /**
-   * One-click load of the stock file definitions into D1, following
-   * the server-computed sync state: missing → create as draft,
-   * different → new version as draft, identical → skip. Loads every
-   * stock-kind file (patterns, strategies, indicators, signals);
-   * this panel displays every stock layer.
+   * One-click load of every bundled file definition into D1 through
+   * CatalogService. Stock entries remain drafts for review here;
+   * the reviewed canonical options definitions activate explicitly
+   * (slice 2, #7543), so options are no longer filtered out.
    */
   const loadFromFiles = async () => {
     setFormError(null);
     setFormNotice(null);
     setLoadingFiles(true);
     try {
-      const defs = await listCatalogDefinitions();
-      const stock = defs.filter((d) => d.kind === "stock");
-      let created = 0;
-      let updated = 0;
-      let skipped = 0;
-      for (const def of stock) {
-        if (!def.inDb) {
-          await createCatalogEntry({
-            id: def.id,
-            kind: def.kind,
-            name: def.name,
-            status: "draft",
-            definition: def.definition,
-            gates: def.gates,
-            owner: "cio",
-          });
-          created++;
-        } else if (def.definitionMatches === false) {
-          await updateCatalogEntry(def.id, {
-            definition: def.definition,
-            gates: def.gates,
-            changeReason: "load from file",
-          });
-          updated++;
-        } else {
-          skipped++;
-        }
-      }
+      const result = await loadCatalogFileDefinitions({ activateKinds: ["options"] });
       setFormNotice(
-        `Loaded the stock file definitions: ${created} created as drafts, ${updated} new versions as drafts, ${skipped} already in sync. Review drafts below, then activate.`,
+        `Loaded the file definitions: ${result.created} created, ${result.updated} new versions, ${result.skipped} already in sync, ${result.activated} options entries active. Review stock drafts below, then activate.`,
       );
       await refresh();
     } catch (err) {

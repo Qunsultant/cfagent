@@ -82,7 +82,6 @@ import { handleScreenerResearchRoutes } from "../../server/routes/handlers/scree
 import { handleOpportunityHuntRoutes } from "../../server/routes/handlers/opportunityHunt";
 import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/routes/handlers/schedules";
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
-import { handleCatalogRoutes } from "../../server/routes/handlers/catalog";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
 import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUser";
@@ -998,17 +997,6 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   }, request, url, path, sessionId);
   if (stockCopilotResponse) return stockCopilotResponse;
-
-  // Issue #6604 (P0): catalog routes (routes/catalog.ts) run after
-  // the Stock Copilot routes, before the Not-found fallthrough; a
-  // non-null return matched. The context is the instance's env +
-  // acting identity, so the Patterns view's create-entry form reads
-  // and seeds only the signed-in user's own catalog.
-  const catalogResponse = await handleCatalogRoutes(execution, universal, {
-    env: deps.env,
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-  }, request, url, path, sessionId);
-  if (catalogResponse) return catalogResponse;
 
   // Issue #3773: the chat surface's per-registration channel
   // projection read (routes/copilotChannels.ts) runs after the

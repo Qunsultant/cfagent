@@ -140,6 +140,8 @@
       "researchNames": [
         "bear_put_spread"
       ],
+      "researchOutlooks": ["bearish"],
+      "researchOrder": 1,
       "collections": [
         {
           "id": "defined_risk_spread",

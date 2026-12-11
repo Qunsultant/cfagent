@@ -6,10 +6,10 @@ import { listSetups, getSetup } from "../src/trading/setupCatalog";
  */
 
 describe("#435 setup catalog", () => {
-  it("ships the four initial families", () => {
+  it("ships the stock families (options families dissolved into the catalog, #7543)", () => {
     const setups = listSetups();
     expect(setups.map((s) => s.id).sort()).toEqual(
-      ["defined_risk_spread", "pmcc", "pullback_reversion", "trend_breakout"].sort()
+      ["pullback_reversion", "trend_breakout"].sort()
     );
   });
 
@@ -24,6 +24,6 @@ describe("#435 setup catalog", () => {
 
   it("getSetup returns null for unknown ids", () => {
     expect(getSetup("nope" as any)).toBeNull();
-    expect(getSetup("pmcc")?.label).toContain("PMCC");
+    expect(getSetup("trend_breakout")?.label).toContain("Trend");
   });
 });
