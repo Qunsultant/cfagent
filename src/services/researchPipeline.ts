@@ -14,7 +14,11 @@
  */
 
 import type { ResearchConfig } from "./researchConfig";
-import { researchStructureForCatalogId } from "../shared/optionsStrategyVocabulary";
+import {
+  OPTIONS_STRATEGY_VOCABULARY,
+  strategyVocabularyByResearchName,
+  type OptionsStrategyVocabularyEntry,
+} from "../shared/catalog";
 import type {
   ResearchLeg,
   StructureEconomics,
@@ -475,54 +479,24 @@ function draftThesis(
  */
 
 /**
- * Issue #6507: the OODA structure names now come from the one shared
- * vocabulary catalog, keyed by the canonical screen-registry id. A missing
- * catalog row fails loudly here rather than silently dropping a structure.
+ * Structure selection is catalog data (#7543): entries declare
+ * details.researchOutlooks / researchOrder / researchGate in
+ * config/catalog/strategies/*.json; this filters and orders them.
+ * Ownership/PMCC gates remain explicit run configuration.
  */
-function researchStructure(catalogId: string): string {
-  const name = researchStructureForCatalogId(catalogId);
-  if (!name) {
-    throw new Error(`No OODA structure is catalogued for screen strategy ${catalogId}`);
-  }
-  return name;
-}
-
 export function structuresForOutlook(
   outlook: Outlook,
   ownershipAllowed: boolean,
   pmccEnabled: boolean
 ): string[] {
-  switch (outlook) {
-    case "bullish": {
-      const list = [
-        researchStructure("call_debit_spread"),
-        researchStructure("put_credit_spread"),
-      ];
-      if (ownershipAllowed) list.push(researchStructure("cash_secured_put"));
-      if (pmccEnabled) list.push(researchStructure("poor_mans_covered_call"));
-      return list;
-    }
-    case "bearish":
-      return [
-        researchStructure("put_debit_spread"),
-        researchStructure("call_credit_spread"),
-      ];
-    case "range_bound": {
-      const list = [
-        researchStructure("iron_condor"),
-        researchStructure("long_call_butterfly"),
-      ];
-      if (pmccEnabled) list.push(researchStructure("poor_mans_covered_call"));
-      return list;
-    }
-    case "volatile":
-      return [
-        researchStructure("long_straddle"),
-        researchStructure("long_strangle"),
-      ];
-    default:
-      return [];
-  }
+  return OPTIONS_STRATEGY_VOCABULARY.filter(
+    (entry) =>
+      entry.researchOutlooks.includes(outlook) &&
+      (entry.researchGate !== "ownership" || ownershipAllowed) &&
+      (entry.researchGate !== "pmcc" || pmccEnabled),
+  )
+    .sort((a, b) => a.researchOrder - b.researchOrder)
+    .map((entry) => entry.researchNames[0]);
 }
 
 interface BuiltStructure {
@@ -580,11 +554,9 @@ export function toResearchLeg(leg: ProviderChainLeg, quantity: number, quoteTs: 
 }
 
 /**
- * #926: does building `name` fail ONLY because a required leg lacks chain
- * IV? Used to classify a null build as a counted missing-IV exclusion
- * instead of a silent skip. Mirrors buildStructure's leg selection for the
- * IV-dependent structures (straddle, strangle, PMCC); all other structures
- * return false here.
+ * #926: does building `name` fail ONLY because a required leg lacks
+ * chain IV? IV-dependent structures are the volatility category
+ * and the multi-expiry (PMCC) form, per the catalog entry.
  */
 export function missingIvForStructure(
   name: string,
@@ -592,10 +564,12 @@ export function missingIvForStructure(
   spot: number,
   config: ResearchConfig
 ): boolean {
+  const entry = strategyVocabularyByResearchName(name);
+  if (!entry) return false;
   const rules = resolveResearchRules(config.rules);
   const hasIv = (leg: ProviderChainLeg | null | undefined): boolean =>
     leg != null && leg.iv != null && leg.iv > 0;
-  if (name === "long_straddle" || name === "long_strangle") {
+  if (entry.category === "volatility") {
     const expiry = pickExpiry(
       chain.expiries,
       config.minDte,
@@ -606,7 +580,10 @@ export function missingIvForStructure(
     const call = findLeg(expiry, "call", () => true, spot);
     return call != null && !hasIv(call);
   }
-  if (name === "pmcc") {
+  if (entry.specs.some((spec) =>
+    Array.isArray(spec.legs) &&
+    spec.legs.some((leg) => (leg as Record<string, unknown>).expiry === "far")
+  )) {
     const leaps = chain.expiries
       .filter((e) => e.dte >= rules.pmccLongLegMinDte)
       .sort((a, b) => a.dte - b.dte)[0];
@@ -617,12 +594,44 @@ export function missingIvForStructure(
   return false;
 }
 
+interface CatalogSpecLeg {
+  type: "CALL" | "PUT" | "STOCK";
+  side: "BUY" | "SELL";
+  k: number;
+  qty: number;
+  expiry?: string;
+}
+
+function specLegs(entry: OptionsStrategyVocabularyEntry): CatalogSpecLeg[] {
+  const spec = entry.specs[0] ?? {};
+  const legs = Array.isArray(spec.legs) ? spec.legs : [];
+  return legs.map((raw) => {
+    const leg = raw as Record<string, unknown>;
+    return {
+      type: leg.type as CatalogSpecLeg["type"],
+      side: leg.side as CatalogSpecLeg["side"],
+      k: typeof leg.k === "number" ? leg.k : 0,
+      qty: typeof leg.qty === "number" ? leg.qty : 1,
+      expiry: typeof leg.expiry === "string" ? leg.expiry : undefined,
+    };
+  });
+}
+
+/**
+ * Generic catalog-driven structure builder (#7543). The entry's
+ * canonical leg specs (details.legs) define the structure; strike
+ * selection follows the same spot-relative rules the ten
+ * hand-written arms used, dispatched by catalog category/shape —
+ * never by a per-name arm. Unknown names return null.
+ */
 export function buildStructure(
   name: string,
   chain: ChainSnapshot,
   spot: number,
   config: ResearchConfig
 ): BuiltStructure | null {
+  const entry = strategyVocabularyByResearchName(name);
+  if (!entry) return null;
   const rules = resolveResearchRules(config.rules);
   const expiry = pickExpiry(
     chain.expiries,
@@ -633,210 +642,177 @@ export function buildStructure(
   if (!expiry) return null;
   const qt = chain.asOf;
   const widthPct = rules.verticalWidthPct;
+  const legsSpec = specLegs(entry);
 
-  const legOrNull = (
-    type: "call" | "put",
+  const pick = (
+    leg: CatalogSpecLeg,
     filter: (s: number, spot: number) => boolean,
-    qty: number
+    from: ProviderChainExpiry = expiry
   ): ResearchLeg | null => {
-    const found = findLeg(expiry, type, filter, spot);
-    return found ? toResearchLeg(found, qty, qt) : null;
+    const found = findLeg(from, leg.type === "CALL" ? "call" : "put", filter, spot);
+    return found
+      ? toResearchLeg(found, (leg.side === "BUY" ? 1 : -1) * leg.qty, qt)
+      : null;
   };
 
   let legs: ResearchLeg[] | null = null;
   let economics: StructureEconomics | null = null;
   let pmcc: TradeCard["pmcc"] = null;
 
-  switch (name) {
-    case "bull_call_spread": {
-      const long = legOrNull("call", (s) => s >= spot, 1);
-      const short = long ? legOrNull("call", (s) => s > long.strike, -1) : null;
-      if (long && short) {
-        legs = [long, short];
-        economics = verticalSpreadEconomics(legs, spot);
-      }
-      break;
+  if (entry.category === "vertical" && legsSpec.length === 2) {
+    const [anchorSpec, otherSpec] = legsSpec;
+    const anchor = pick(
+      anchorSpec,
+      anchorSpec.type === "CALL" ? (s) => s >= spot : (s) => s <= spot
+    );
+    const other = anchor
+      ? pick(
+          otherSpec,
+          otherSpec.k > anchorSpec.k
+            ? (s) => s > anchor.strike
+            : (s) => s < anchor.strike
+        )
+      : null;
+    if (anchor && other) {
+      legs = [anchor, other];
+      economics = verticalSpreadEconomics(legs, spot);
     }
-    case "bull_put_spread": {
-      const short = legOrNull("put", (s) => s <= spot, -1);
-      const long = short ? legOrNull("put", (s) => s < short.strike, 1) : null;
-      if (long && short) {
-        legs = [short, long];
-        economics = verticalSpreadEconomics(legs, spot);
-      }
-      break;
+  } else if (entry.category === "single" && legsSpec.length === 1) {
+    const short = pick(legsSpec[0], (s) => s < spot);
+    if (short) {
+      legs = [short];
+      const priced = [{ ...short, mid: (short.bid + short.ask) / 2 }];
+      const credit = priced[0].mid;
+      economics = {
+        structure: name,
+        legs: priced,
+        netDebit: 0,
+        netCredit: Number(credit.toFixed(2)),
+        maxLoss: Number((short.strike - credit).toFixed(2)),
+        maxGain: Number(credit.toFixed(2)),
+        breakevens: [Number((short.strike - credit).toFixed(2))],
+        derivationNotes: [
+          "Ownership-dependent strategy: only built when explicitly permitted. Max loss assumes stock to zero.",
+        ],
+      };
     }
-    case "bear_put_spread": {
-      const long = legOrNull("put", (s) => s <= spot, 1);
-      const short = long ? legOrNull("put", (s) => s < long.strike, -1) : null;
-      if (long && short) {
-        legs = [long, short];
-        economics = verticalSpreadEconomics(legs, spot);
-      }
-      break;
+  } else if (entry.category === "condor" && legsSpec.length === 4) {
+    const byK = [...legsSpec].sort((a, b) => a.k - b.k);
+    const putShort = pick(byK[1], (s) => s < spot * (1 - widthPct / 2));
+    const putLong = putShort ? pick(byK[0], (s) => s < putShort.strike) : null;
+    const callShort = pick(byK[2], (s) => s > spot * (1 + widthPct / 2));
+    const callLong = callShort ? pick(byK[3], (s) => s > callShort.strike) : null;
+    if (putShort && putLong && callShort && callLong) {
+      legs = [putLong, putShort, callShort, callLong];
+      economics = ironCondorEconomics(legs, spot);
     }
-    case "bear_call_spread": {
-      const short = legOrNull("call", (s) => s >= spot, -1);
-      const long = short ? legOrNull("call", (s) => s > short.strike, 1) : null;
-      if (long && short) {
-        legs = [short, long];
-        economics = verticalSpreadEconomics(legs, spot);
+  } else if (entry.category === "butterfly" && legsSpec.length === 3) {
+    const byK = [...legsSpec].sort((a, b) => a.k - b.k);
+    const body = pick(
+      byK[1],
+      (s) => Math.abs(s - spot) / spot < rules.butterflyBodyTolerancePct
+    );
+    if (body) {
+      const wingLow = pick(byK[0], (s) => s < body.strike);
+      const wingHigh = pick(byK[2], (s) => s > body.strike);
+      if (wingLow && wingHigh) {
+        legs = [wingLow, body, wingHigh];
+        economics = butterflyEconomics(legs, spot);
       }
-      break;
     }
-    case "cash_secured_put": {
-      const short = legOrNull("put", (s) => s < spot, -1);
-      if (short) {
-        legs = [short];
-        // Single short put: max loss = strike - credit (stock to zero).
-        const priced = [{ ...short, mid: (short.bid + short.ask) / 2 }];
-        const credit = priced[0].mid;
-        economics = {
-          structure: "cash_secured_put",
-          legs: priced,
-          netDebit: 0,
-          netCredit: Number(credit.toFixed(2)),
-          maxLoss: Number((short.strike - credit).toFixed(2)),
-          maxGain: Number(credit.toFixed(2)),
-          breakevens: [Number((short.strike - credit).toFixed(2))],
-          derivationNotes: [
-            "Ownership-dependent strategy: only built when explicitly permitted. Max loss assumes stock to zero.",
-          ],
-        };
-      }
-      break;
+  } else if (entry.category === "volatility" && legsSpec.length === 2) {
+    const callSpec = legsSpec.find((leg) => leg.type === "CALL")!;
+    const putSpec = legsSpec.find((leg) => leg.type === "PUT")!;
+    const sameStrike = callSpec.k === putSpec.k;
+    const call = pick(callSpec, sameStrike ? () => true : (s) => s > spot);
+    const put = call
+      ? pick(putSpec, sameStrike ? (s) => s === call.strike : (s) => s < spot)
+      : null;
+    // #926: chain IV required — without it the structure is not built.
+    if (call && put && call.iv != null && call.iv > 0) {
+      legs = [call, put];
+      const priced = legs.map((l) => ({ ...l, mid: (l.bid + l.ask) / 2 }));
+      const premium = priced.reduce((s, l) => s + l.mid, 0);
+      const assess = straddleEconomics(legs, spot, call.iv, call.dte);
+      economics = {
+        structure: name,
+        legs: priced,
+        netDebit: Number(premium.toFixed(2)),
+        netCredit: 0,
+        maxLoss: Number(premium.toFixed(2)),
+        maxGain: null,
+        breakevens: assess.breakevens,
+        derivationNotes: sameStrike
+          ? assess.derivationNotes.concat([
+              `Premium/expected-move ${assess.premiumToExpectedMove}.`,
+            ])
+          : assess.derivationNotes,
+      };
     }
-    case "iron_condor": {
-      const putShort = legOrNull("put", (s) => s < spot * (1 - widthPct / 2), -1);
-      const putLong = putShort ? legOrNull("put", (s) => s < putShort.strike, 1) : null;
-      const callShort = legOrNull("call", (s) => s > spot * (1 + widthPct / 2), -1);
-      const callLong = callShort ? legOrNull("call", (s) => s > callShort.strike, 1) : null;
-      if (putShort && putLong && callShort && callLong) {
-        legs = [putLong, putShort, callShort, callLong];
-        economics = ironCondorEconomics(legs, spot);
-      }
-      break;
-    }
-    case "butterfly": {
-      const body = findLeg(
-        expiry,
+  } else if (legsSpec.some((leg) => leg.expiry === "far")) {
+    // Multi-expiry (PMCC): far long leg in a LEAPS expiry, near
+    // short leg in the target window; long-leg IV required (#926).
+    const farSpec = legsSpec.find((leg) => leg.expiry === "far")!;
+    const nearSpec = legsSpec.find((leg) => leg.expiry !== "far")!;
+    const leaps = chain.expiries
+      .filter((e) => e.dte >= rules.pmccLongLegMinDte)
+      .sort((a, b) => a.dte - b.dte)[0];
+    if (leaps) {
+      const longFound = findLeg(
+        leaps,
         "call",
-        (s) => Math.abs(s - spot) / spot < rules.butterflyBodyTolerancePct,
+        (s) => s < spot * rules.pmccMoneyness,
         spot
       );
-      if (body) {
-        const wingLow = legOrNull("call", (s) => s < body.strike, 1);
-        const wingHigh = legOrNull("call", (s) => s > body.strike, 1);
-        if (wingLow && wingHigh) {
-          const bodyLeg = toResearchLeg(body, -2, qt);
-          legs = [wingLow, bodyLeg, wingHigh];
-          economics = butterflyEconomics(legs, spot);
-        }
-      }
-      break;
-    }
-    case "long_straddle": {
-      const call = legOrNull("call", () => true, 1);
-      const put = call ? legOrNull("put", (s) => s === call.strike, 1) : null;
-      // #926: chain IV required — without it the structure is not built.
-      if (call && put && call.iv != null && call.iv > 0) {
-        legs = [call, put];
+      const shortExp = pickExpiry(
+        chain.expiries,
+        config.minDte,
+        rules.structureTargetDteMin,
+        rules.structureTargetDteMax
+      );
+      const short = shortExp ? pick(nearSpec, (s) => s > spot, shortExp) : null;
+      if (
+        longFound &&
+        short &&
+        short.strike > longFound.strike &&
+        longFound.iv != null &&
+        longFound.iv > 0
+      ) {
+        const longLeg = toResearchLeg(longFound, farSpec.qty, qt);
+        legs = [longLeg, short];
+        const model = pmccEconomics({
+          longCall: longLeg,
+          shortCall: short,
+          spot,
+          rate: config.riskFreeRate,
+          dividendYield: config.dividendYield,
+          longIv: longFound.iv,
+        });
         const priced = legs.map((l) => ({ ...l, mid: (l.bid + l.ask) / 2 }));
-        const premium = priced.reduce((s, l) => s + l.mid, 0);
-        const assess = straddleEconomics(legs, spot, call.iv, call.dte);
         economics = {
-          structure: "long_straddle",
+          structure: name,
           legs: priced,
-          netDebit: Number(premium.toFixed(2)),
+          netDebit: model.netDebit,
           netCredit: 0,
-          maxLoss: Number(premium.toFixed(2)),
-          maxGain: null,
-          breakevens: assess.breakevens,
-          derivationNotes: assess.derivationNotes.concat([
-            `Premium/expected-move ${assess.premiumToExpectedMove}.`,
-          ]),
+          maxLoss: model.maxLoss,
+          maxGain: model.maxProfit,
+          breakevens: [],
+          derivationNotes: model.derivationNotes,
+        };
+        pmcc = {
+          maxProfit: model.maxProfit,
+          maxLoss: model.maxLoss,
+          netDebit: model.netDebit,
+          maxProfitSpot: model.maxProfitSpot,
         };
       }
-      break;
     }
-    case "long_strangle": {
-      const call = legOrNull("call", (s) => s > spot, 1);
-      const put = call ? legOrNull("put", (s) => s < spot, 1) : null;
-      // #926: chain IV required — without it the structure is not built.
-      if (call && put && call.iv != null && call.iv > 0) {
-        legs = [call, put];
-        const priced = legs.map((l) => ({ ...l, mid: (l.bid + l.ask) / 2 }));
-        const premium = priced.reduce((s, l) => s + l.mid, 0);
-        const assess = straddleEconomics(legs, spot, call.iv, call.dte);
-        economics = {
-          structure: "long_strangle",
-          legs: priced,
-          netDebit: Number(premium.toFixed(2)),
-          netCredit: 0,
-          maxLoss: Number(premium.toFixed(2)),
-          maxGain: null,
-          breakevens: assess.breakevens,
-          derivationNotes: assess.derivationNotes,
-        };
-      }
-      break;
-    }
-    case "pmcc": {
-      // Issue #353 — the long leg needs a LEAPS expiry; the catalog's
-      // poor_mans_covered_call declares farMinDte: 180, so >= 180 here
-      // (was >= 300, which no loaded expiry could satisfy).
-      const leaps = chain.expiries
-        .filter((e) => e.dte >= rules.pmccLongLegMinDte)
-        .sort((a, b) => a.dte - b.dte)[0];
-      if (leaps) {
-        const long = findLeg(leaps, "call", (s) => s < spot * rules.pmccMoneyness, spot);
-        const shortExp = pickExpiry(
-          chain.expiries,
-          config.minDte,
-          rules.structureTargetDteMin,
-          rules.structureTargetDteMax
-        );
-        const short = shortExp ? findLeg(shortExp, "call", (s) => s > spot, spot) : null;
-        // #926: the long leg's chain IV is required to price the PMCC.
-        if (long && short && short.strike > long.strike && long.iv != null && long.iv > 0) {
-          const longLeg = toResearchLeg(long, 1, qt);
-          const shortLeg = toResearchLeg(short, -1, qt);
-          legs = [longLeg, shortLeg];
-          const model = pmccEconomics({
-            longCall: longLeg,
-            shortCall: shortLeg,
-            spot,
-            rate: config.riskFreeRate,
-            dividendYield: config.dividendYield,
-            longIv: long.iv,
-          });
-          const priced = legs.map((l) => ({ ...l, mid: (l.bid + l.ask) / 2 }));
-          economics = {
-            structure: "pmcc",
-            legs: priced,
-            netDebit: model.netDebit,
-            netCredit: 0,
-            maxLoss: model.maxLoss,
-            maxGain: model.maxProfit,
-            breakevens: [],
-            derivationNotes: model.derivationNotes,
-          };
-          pmcc = {
-            maxProfit: model.maxProfit,
-            maxLoss: model.maxLoss,
-            netDebit: model.netDebit,
-            maxProfitSpot: model.maxProfitSpot,
-          };
-        }
-      }
-      break;
-    }
-    default:
-      return null;
   }
+
   if (!legs || !economics) return null;
   return { name, legs, economics, pmcc };
 }
+
 
 function scoreCandidate(
   thesisStrength: number,

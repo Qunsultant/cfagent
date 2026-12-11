@@ -11,7 +11,7 @@ import { RecommendationAgent, type BestTradePick, type RankedStrategy, type Risk
 import type { EventCalendarInfo, StrategyCandidate, StrategyRequest } from "./strategyEngine";
 import { DEFAULT_MAX_DTE, MAX_EXPIRATIONS_PER_SYMBOL, MAX_SCAN_SYMBOLS as DEFAULT_MAX_SCAN_SYMBOLS, type DynamicOptionsScreener } from "../optionsScreener";
 import { getOpportunityScannerConfig, type EtapiFitGateConfig } from "../../config/etapiConfig";
-import { defaultRegistry } from "./strategies/catalog";
+import { defaultRegistry } from "./strategies";
 import { buildStrategyCoverage } from "../optionsReportMatrix";
 import { deriveFetchBands, resolveStrategyMode } from "./strategyChoice";
 import { applyProfileFields, profileDisclosure, toProfileRef, type ProfileRef, type StrategyProfile } from "./strategyProfile";

@@ -23,7 +23,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { RESEARCH_RULES_DEFAULTS } from "../src/config/researchRules";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 
 describe("#6037 (b) — the structure-selection rules are data", () => {
   it("B1: every default equals the literal the pipeline used", () => {

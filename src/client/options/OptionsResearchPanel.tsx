@@ -14,7 +14,8 @@ import type {
   StrategyRecommendationResult,
   StrategyEvaluation,
 } from "../../trading";
-import { contractKey, defaultRegistry, reviseCandidate, toLeg } from "../../trading";
+import { contractKey, reviseCandidate, toLeg } from "../../trading";
+import { useStrategyCatalog } from "../catalog";
 import type { ScreenedOptionContractItem } from "../../types";
 import { ResearchReportActions } from "../ResearchReportActions";
 import { stageBundleCandidate } from "../portfolioRiskApi";
@@ -138,10 +139,6 @@ function LlmInputPanel({ input }: { input?: LlmInputPreview }) {
   );
 }
 
-const strategyGroups = defaultRegistry.list().reduce<Record<string, Array<{ id: OptionStrategyType; label: string }>>>((groups, def) => {
-  (groups[def.category] ||= []).push({ id: def.id, label: def.label });
-  return groups;
-}, {});
 
 type RiskProfile = "conservative" | "balanced" | "aggressive";
 
@@ -747,6 +744,17 @@ type NlqResultView = {
 export type ResearchMode = "discovery" | "contracts" | "custom" | "nlq" | "llm-ideas";
 
 export function OptionsResearchPanel({ activeEnv, userLogin, onPreviewTrade, onJobStateChange, onSendPrompt, mode, onModeChange, hideModeNav, initialDiscoveryView }: OptionsResearchPanelProps) {
+  const { definitions: strategyCatalogDefinitions } = useStrategyCatalog();
+  const strategyGroups = useMemo(
+    () =>
+      strategyCatalogDefinitions.reduce<
+        Record<string, Array<{ id: OptionStrategyType; label: string }>>
+      >((groups, def) => {
+        (groups[def.category] ||= []).push({ id: def.id, label: def.name });
+        return groups;
+      }, {}),
+    [strategyCatalogDefinitions],
+  );
   const [internalMode, setInternalMode] = useState<ResearchMode>("discovery");
   // Issue #2954: controlled when the host passes mode, uncontrolled
   // otherwise — existing hosts keep their exact behavior.
@@ -1438,7 +1446,7 @@ export function OptionsResearchPanel({ activeEnv, userLogin, onPreviewTrade, onJ
 
         <fieldset>
           <legend>Allowed strategy templates</legend>
-          <Checkbox label={<span><strong>All strategies ({defaultRegistry.ids().length})</strong></span>} checked={allowedStrategies.includes("all")} onChange={() => setAllowedStrategies(allowedStrategies.includes("all") ? [] : ["all"])} />
+          <Checkbox label={<span><strong>All strategies ({strategyCatalogDefinitions.length})</strong></span>} checked={allowedStrategies.includes("all")} onChange={() => setAllowedStrategies(allowedStrategies.includes("all") ? [] : ["all"])} />
           {!allowedStrategies.includes("all") && Object.entries(strategyGroups).map(([category, choices]) => (
             <details key={category}>
               <summary>{category.replace(/_/g, " ")} ({choices.length})</summary>

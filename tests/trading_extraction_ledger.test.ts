@@ -162,7 +162,7 @@ const PINNED_STAR_REEXPORTS = [
   "./options/llmComparison",
   "./options/recommendationAgent",
   "./options/strategyRiskAgent",
-  "./options/strategies/catalog",
+  "./options/strategies",
   "./options/strategies/ledger",
   "./email/agent",
   "./slack/agent",

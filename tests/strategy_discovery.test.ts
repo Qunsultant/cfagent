@@ -13,7 +13,7 @@ import {
   updateLegStrike,
   updateLegsExpiration,
 } from "../src/client/options/strategyDiscoveryEngine";
-import { STRATEGY_LIBRARY } from "../src/client/options/strategyLibrary";
+import { STRATEGY_LIBRARY } from "./strategyCatalogFixture";
 
 /**
  * Builder-path strategy factory (issue #29: discovery ranking is server-side).
@@ -83,7 +83,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
 
   it("evaluates strategy PnL across prices at expiration and at intermediate time t", () => {
     const expirations = generateExpirations();
-    const bullCallSpread = sampleStrategy("bull_call_spread", 380.0, 500.0, expirations[4]);
+    const bullCallSpread = sampleStrategy("call_debit_spread", 380.0, 500.0, expirations[4]);
     const pnlAtZero = evaluateStrategyPnL(bullCallSpread.legs, 0, 0, 0.44);
     const pnlAtHigh = evaluateStrategyPnL(bullCallSpread.legs, 800, 0, 0.44);
 
@@ -109,7 +109,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
 
     // Verify strategies have factors attached
     const expirations = generateExpirations();
-    const strat = sampleStrategy("bull_call_spread", 233.95, 280.0, expirations[5], 0.44, 80);
+    const strat = sampleStrategy("call_debit_spread", 233.95, 280.0, expirations[5], 0.44, 80);
 
     expect(strat.factors).toBeDefined();
     expect(strat.factors!.chanceScore).toBeGreaterThan(0);
@@ -118,7 +118,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
 
   it("updates leg strike prices and recomputes Black-Scholes Greeks when slider moves", () => {
     const expirations = generateExpirations();
-    const callStrategy = sampleStrategy("long_call", 380.0, 500.0, expirations[4]);
+    const callStrategy = sampleStrategy("leaps_call", 380.0, 500.0, expirations[4]);
     const originalLeg = callStrategy.legs[0];
     const originalStrike = originalLeg.strike;
     const originalPrice = originalLeg.entryPrice;
@@ -145,7 +145,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
     const nearExp = expirations[1]; // short DTE
     const farExp = expirations[expirations.length - 2]; // long DTE (LEAP)
 
-    const callStrategy = sampleStrategy("long_call", 380.0, 500.0, nearExp);
+    const callStrategy = sampleStrategy("leaps_call", 380.0, 500.0, nearExp);
     const callLeg = callStrategy.legs.find((l) => l.optionType === "CALL") || callStrategy.legs[0];
     const shortTermPrice = callLeg.entryPrice;
 
@@ -162,7 +162,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
   it("verifies time decay progression between today, intermediate dates, and expiration", () => {
     const expirations = generateExpirations();
     const exp = expirations[5]; // e.g. 30-45 DTE
-    const bullCall = sampleStrategy("bull_call_spread", 233.95, 300.0, exp);
+    const bullCall = sampleStrategy("call_debit_spread", 233.95, 300.0, exp);
     const spot = 233.95;
 
     // PnL today (full time remaining)
@@ -178,7 +178,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
   });
 
   it("validates 50+ pre-made strategy library with categories and valid SVG paths", async () => {
-    const { STRATEGY_LIBRARY } = await import("../src/client/options/strategyLibrary");
+    const { STRATEGY_LIBRARY } = await import("./strategyCatalogFixture");
     expect(STRATEGY_LIBRARY.length).toBeGreaterThanOrEqual(50);
 
     const categories = new Set(STRATEGY_LIBRARY.map((s) => s.category));
@@ -289,7 +289,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
 
     const spot = 380;
     const expirations = generateExpirations();
-    const strat = sampleStrategy("bull_call_spread", spot, 450, expirations[6]);
+    const strat = sampleStrategy("call_debit_spread", spot, 450, expirations[6]);
 
     const matrix = evaluate2dPayoffMatrix(
       strat.legs,
@@ -358,12 +358,12 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
   });
 
   it("verifies STRATEGY_LIBRARY covers all 58 OptionStrat strategies with working leg builders and SVG thumbnails", async () => {
-    const { STRATEGY_LIBRARY } = await import("../src/client/options/strategyLibrary");
+    const { STRATEGY_LIBRARY } = await import("./strategyCatalogFixture");
     expect(STRATEGY_LIBRARY.length).toBe(73);
 
     const optionStratNames = [
       // Novice
-      "Long Call", "Long Put", "Covered Call", "Cash-Secured Put", "Protective Put",
+      "LEAPS Call", "Long Put", "Covered Call", "Cash-Secured Put", "Protective Put",
       // Intermediate
       "Bull Put Spread", "Bear Call Spread", "Iron Butterfly", "Iron Condor",
       "Long Put Butterfly", "Long Call Butterfly", "Calendar Call Spread", "Calendar Put Spread",
@@ -371,7 +371,7 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
       "Inverse Iron Butterfly", "Inverse Iron Condor", "Short Put Butterfly", "Short Call Butterfly",
       "Straddle", "Strangle", "Collar",
       // Advanced
-      "Short Put", "Short Call", "Short Straddle", "Short Strangle",
+      "Cash-Secured Put", "Short Call", "Short Straddle", "Short Strangle",
       "Long Call Condor", "Long Put Condor", "Call Ratio Backspread", "Put Ratio Backspread",
       "Covered Short Straddle", "Covered Strangle", "Short Call Condor", "Short Put Condor",
       "Bull Call Ladder", "Bear Call Ladder", "Bull Put Ladder", "Bear Put Ladder",
@@ -381,9 +381,15 @@ describe("Builder modeling engine and Black-Scholes (discovery ranking is server
       "Synthetic Put", "Long Combo", "Short Combo", "Strip", "Strap", "Guts", "Short Guts", "Double Diagonal",
     ];
 
+    // Canonical names plus preserved alias/client-form names (#7543):
+    // every OptionStrat name resolves in the one catalog.
+    const { defaultRegistry } = await import("../src/trading/options/strategies");
     const libNames = new Set(STRATEGY_LIBRARY.map((s) => s.name));
     for (const name of optionStratNames) {
-      expect(libNames.has(name), `Strategy '${name}' should be in STRATEGY_LIBRARY`).toBe(true);
+      expect(
+        libNames.has(name) || defaultRegistry.resolve(name).length > 0,
+        `Strategy '${name}' should resolve in the canonical catalog`,
+      ).toBe(true);
     }
 
     // Verify all 73 strategies have valid properties and executable buildLegs

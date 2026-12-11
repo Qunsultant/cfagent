@@ -34,6 +34,7 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
+import { handleCatalogRoutes } from "../catalog";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
 import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
@@ -524,10 +525,8 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     }
 
     // --- Omnichannel Options Intelligence: Worker-side deterministic endpoints ---
-    // Issue #6935 slice 5 — catalog + config GET run in the Worker,
-    // directly through handleEtradeOptionsRoutes with Worker-side deps.
-    // Both are zero-DO-dep reads: the catalog is a pure registry read,
-    // config is a pure config read (`getEtapiConfig`). The Worker
+    // Issue #7543 — catalog GET is Worker-native over D1 through
+    // CatalogService; config GET remains the pure config read. The Worker
     // resolves the requested environment from the D1 MCP settings map
     // (`loadWorkerSettingsMap` — which holds only the MCP flags, never
     // the broker-environment key, so the resolution is "paper" today);
@@ -558,12 +557,17 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         env,
       );
       const subPath = path.replace(/^\/api/, "");
+      if (subPath === "/trading/options/catalog") {
+        const catalogRes = await handleCatalogRoutes({ env, userLogin }, request, url, subPath);
+        if (catalogRes) return catalogRes;
+        return Response.json({ error: "catalog_unavailable", message: "Options catalog unavailable." }, { status: 503 });
+      }
       const optionsRes = await handleEtradeOptionsRoutes(undefined, undefined, {
         env,
         requestedEnv,
         getScreenerAgent: () => {
           throw new Error(
-            "Options catalog/config is served Worker-side: no ScreenerAgent is available on this path.",
+            "Options config is served Worker-side: no ScreenerAgent is available on this path.",
           );
         },
       }, request, url, subPath, userLogin);

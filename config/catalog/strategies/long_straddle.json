@@ -125,6 +125,8 @@
       "researchNames": [
         "long_straddle"
       ],
+      "researchOutlooks": ["volatile"],
+      "researchOrder": 1,
       "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
       "source": "src/trading/options/strategies/catalog.ts long_straddle"
     }
