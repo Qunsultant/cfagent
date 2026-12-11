@@ -49,7 +49,7 @@ import { ensureAuditReportSchema } from "../../data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import type { Env } from "../../types";
-import type { ScreenerPdfOptions } from "../../trading/screenerReportPdf";
+import type { ScreenerPdfOptions } from "../../trading";
 
 /** Report families the report-asset door can generate. */
 export type AssetType = "research" | "screener" | "options" | "opportunity-hunt";
