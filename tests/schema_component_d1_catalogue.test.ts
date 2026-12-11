@@ -40,7 +40,7 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, 0005_useful_princess_powerful.sql, 0006_key_atomization_6117.sql, 0007_strategy_profiles_broker.sql, and recreate_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, 0005_useful_princess_powerful.sql, 0006_key_atomization_6117.sql, 0007_job_definition_seeds.sql, 0008_strategy_profiles_broker.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
     // Post-0001 migrations, classified the same way the catalogue
     // classifies them: CREATE TABLE/INDEX and ALTER TABLE statements are schema
@@ -51,8 +51,9 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     // contributes two seed statements; version 6 (0005 loop settings, DDL)
     // contributes one schema statement. Version 7 (0006 atomic keys)
     // is upgrade-only and excluded below: the fresh schema already
-    // has atomic keys. Version 8 (0007 profile broker) contributes
-    // one ALTER schema entry (the broker ADD COLUMN) only — no new
+    // has atomic keys. Version 8 (0007 job definition seeds, data-only)
+    // contributes 104 seed statements. Version 9 (0008 profile broker)
+    // contributes one ALTER schema entry (the broker ADD COLUMN) only — no new
     // table, no data migration. (Issue #7353, #7320 slice 2, #7146, #7481, #6117, #7402 S3.)
     const laterStatements = GENERATED_SQL_MIGRATIONS
       .filter(
@@ -72,11 +73,14 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
       DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
     const spineParentsStatements =
       DRIZZLE_MIGRATIONS.find((m) => m.version === 5)?.statements ?? [];
+    const jobDefinitionSeedStatements =
+      DRIZZLE_MIGRATIONS.find((m) => m.version === 8)?.statements ?? [];
     const expectedSeedCount =
       splitSqlBreakpoints(SEEDS_SQL).length +
       splitSqlBreakpoints(RECREATE_SEEDS_SQL).length +
       restoreStatements.length +
-      spineParentsStatements.length;
+      spineParentsStatements.length +
+      jobDefinitionSeedStatements.length;
     const expectedTotal = expectedSchemaCount + expectedSeedCount;
 
     expect(D1_CATALOGUE_ENTRIES.length).toBe(expectedTotal);
@@ -94,11 +98,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -115,7 +119,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(allCodes).toEqual(runtimeCodes);
   });
 
-  it("seed entries match 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0004_spine_default_parents.sql, and recreate_seeds.sql statements", () => {
+  it("seed entries match 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0004_spine_default_parents.sql, 0007_job_definition_seeds.sql, and recreate_seeds.sql statements", () => {
     const catalogue = buildD1Catalogue();
     const seedStatements = catalogue
       .byKind("seed")
@@ -125,12 +129,15 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
       DRIZZLE_MIGRATIONS.find((m) => m.version === 3)?.statements ?? [];
     const spineParentsStatements =
       DRIZZLE_MIGRATIONS.find((m) => m.version === 5)?.statements ?? [];
+    const jobDefinitionSeedStatements =
+      DRIZZLE_MIGRATIONS.find((m) => m.version === 8)?.statements ?? [];
     expect(seedStatements).toEqual(
       [
         ...splitSqlBreakpoints(SEEDS_SQL),
         ...splitSqlBreakpoints(RECREATE_SEEDS_SQL),
         ...restoreStatements,
         ...spineParentsStatements,
+        ...jobDefinitionSeedStatements,
       ]
         .map((s) => s.trim().replace(/;+$/, ""))
         .sort(),
@@ -143,7 +150,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       if (migration.tag === "0006_key_atomization_6117") {
         continue;

@@ -297,7 +297,7 @@ export interface BrokerOptionsStoredReads {
  * this slice): observations are recorded per broker from that broker's
  * chain, so no platform `getIvHistory` method is needed — the store is the
  * source. The saved strategy profiles read from their D1 home
- * (mas_strategy_profiles + the broker provenance column, migration 0007)
+ * (mas_strategy_profiles + the broker provenance column, migration 0008)
  * through the SupraRes door (src/supra/suprares/doors/). No data
  * migration: the D1 table starts empty — live DO profiles do not
  * carry over (ADR 0044) — not by a proxy hop, not at all.

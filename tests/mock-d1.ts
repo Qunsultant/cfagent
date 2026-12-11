@@ -57,12 +57,18 @@ function getCachedInitSql(): string {
   ).replaceAll("--> statement-breakpoint", ";");
   // Issue #6117 — 0006 is upgrade-only; the fresh schema already has atomic
   // keys, so the fixture records the migration without running its table rebuild.
-  // Issue #7402 (S3) — version 8 (0007_strategy_profiles_broker.sql)
+  // Issue #7146 — version 8 (0007_job_definition_seeds.sql) is recorded the
+  // same way: the seed rows are definition data, not schema, so the fixture
+  // records the migration tag (applyMigrations is a no-op, exactly like
+  // production after deploy) without populating the 52 definition rows in
+  // every test DB. Tests that need definition rows seed them explicitly
+  // (seed generator, or applyMigrations on an empty DB).
+  // Issue #7402 (S3) — version 9 (0008_strategy_profiles_broker.sql)
   // is part of the pre-deployed baseline too: the fixture carries the
-  // profile broker column and the cutover marker table and the
-  // version-8 tag, exactly like production after deploy.
+  // profile broker column and the version-9 tag, exactly like
+  // production after deploy.
   const profilesBrokerSql = readFileSync(
-    path.join(MIGRATIONS_DIR, "0007_strategy_profiles_broker.sql"),
+    path.join(MIGRATIONS_DIR, "0008_strategy_profiles_broker.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
@@ -80,8 +86,8 @@ function getCachedInitSql(): string {
     `${profilesBrokerSql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_strategy_profiles_broker.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_strategy_profiles_broker', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_strategy_profiles_broker.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_strategy_profiles_broker', 1);\n`;
   return cachedInitSql;
 }
 

@@ -11,7 +11,7 @@
  *   core/      Reserved: the lazy DO → D1 cutover lived here; removed
  *              2026-12-10 — no data migration, ever (ADR 0044).
  *   ports/     The store contract + shared helpers (the one minter).
- *   adapters/  The D1 store (the profiles D1 home, migration 0007).
+ *   adapters/  The D1 store (the profiles D1 home, migration 0008).
  *   doors/     The neutral profiles reads (list + by-id).
  *   config/    Reserved: the capability has no configuration as data
  *              today (table names live in the D1 schema; the legacy

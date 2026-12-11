@@ -55,7 +55,7 @@
  * "Cannot read properties of undefined (reading 'exec')".
  * The D1 store needs no DO sql handle at all.
  *
- * STRATEGY PROFILES (#7402 S3, migration 0007): the same
+ * STRATEGY PROFILES (#7402 S3, migration 0008): the same
  * env-aware build selects the D1 adapter for strategyProfiles
  * whenever AGENT_DB is bound, same rule, no rollback flag. The
  * D1 table starts EMPTY, same discipline as the three cutovers
