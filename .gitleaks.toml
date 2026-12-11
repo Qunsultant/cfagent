@@ -66,3 +66,19 @@ id = "generic-api-key"
     '''sandbox\.paypal\.com''',
     '''0x1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D7E8F9A0B''',
   ]
+
+  # (4) Local-dev Gateway default (#7146): the Drizzle Gateway compose
+  # service carries a clearly dev-only MASTERPASS default so plain
+  # `docker compose up` interpolation does not block. It is overridden by
+  # DRIZZLE_GATEWAY_MASTERPASS from the shell and is not a real credential.
+  # Scoped to both docker-compose.yml and the exact MASTERPASS line, so no
+  # other line or file is suppressed.
+  [[rules.allowlists]]
+  description = "generic-api-key only: dev-only Drizzle Gateway MASTERPASS default in docker-compose.yml, overridden by DRIZZLE_GATEWAY_MASTERPASS"
+  paths = [
+    '''docker-compose\.yml''',
+  ]
+  regexTarget = "line"
+  regexes = [
+    '''MASTERPASS:\s*"\$\{DRIZZLE_GATEWAY_MASTERPASS:-dev-only-change-me\}"''',
+  ]
