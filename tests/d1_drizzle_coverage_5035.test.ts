@@ -99,7 +99,7 @@ describe("#5035 D1 Drizzle coverage and table map", () => {
     const entries = D1_CATALOGUE_ENTRIES.filter(
       (entry) => entry.kind === "schema" && entry.code.endsWith(".create_table") && entry.table,
     );
-    // Issue #7402 (S3): migration 0007 is the first externalized D1
+    // Issue #7402 (S3): migration 0008 is the first externalized D1
     // migration with an ALTER TABLE ADD COLUMN — the live table carries
     // the added column appended after the created columns, and so must
     // the Drizzle definition. The catalogue models the ALTER as

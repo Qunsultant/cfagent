@@ -4758,7 +4758,7 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
-  /** Issue #7402 (S3): broker provenance — the tenant's selected broker at write time. Added by migration 0007 (ADD COLUMN appends it last — the physical column order the D-12 pin checks). */
+  /** Issue #7402 (S3): broker provenance — the tenant's selected broker at write time. Added by migration 0008 (ADD COLUMN appends it last — the physical column order the D-12 pin checks). */
   broker: text("broker").notNull().default("etrade"),
 },
   (table) => [

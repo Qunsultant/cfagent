@@ -121,9 +121,11 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its DDL creates agent_schedule_loop_settings.
     // Issue #6117 — version 7 (0006 atomic keys) runs too;
     // its DDL atomizes keys into composite PKs.
-    // #7402 S3 — version 8 (0007 profile broker) runs too;
+    // Issue #7146 — version 8 (0007 job definition seeds) runs too;
+    // its INSERTs seed the job-definition rows the definition FKs need.
+    // #7402 S3 — version 9 (0008 profile broker) runs too;
     // its DDL adds the broker column only (no new table; no data migration).
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

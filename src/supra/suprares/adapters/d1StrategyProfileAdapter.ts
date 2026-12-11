@@ -11,7 +11,7 @@
  * (`GET /api/broker/options/profiles[/:id]`, served by
  * `handleBrokerOptionsStoredReads`) reads from this adapter instead.
  * The D1 table `mas_strategy_profiles` has existed since the initial
- * schema; migration 0007 adds the `broker` provenance column (the
+ * schema; migration 0008 adds the `broker` provenance column (the
  * table was never written through D1 before, so the NOT NULL DEFAULT
  * is safe). No data migration: the D1 table starts empty — live DO
  * profiles do not carry over (ADR 0044).

@@ -258,6 +258,12 @@ export default [
     linterOptions: { reportUnusedDisableDirectives: "off" },
   },
   {
+    // Issue #7146 — the drizzle rules, scoped to the D1 adapters.
+    files: ["src/data/d1*.ts"],
+    plugins: { drizzle: drizzlePlugin },
+    rules: { ...DRIZZLE_RULES },
+  },
+  {
     files: ["scripts/**/*.mjs", "scripts/**/*.js"],
     languageOptions: {
       ecmaVersion: 2023,
