@@ -19,8 +19,9 @@
  *   throws on a virgin instance, SURVEY §1.3); research lands on
  *   research:<service-login> and fails closed rather than falling
  *   back to the methods' literal "default" login (SURVEY §1.5);
- *   report-asset lands on "default"; browser/slack are stateless /
- *   env-driven and keep URL-name parity;
+ *   report-asset dispatches in-process via the SupraDoc seam and
+ *   never resolves a DO instance (#7214); browser/slack are
+ *   stateless / env-driven and keep URL-name parity;
  * - browser/slack delivery targets are NEVER taken from A2A args:
  *   a caller-supplied webhookUrl is stripped, so delivery goes only
  *   to the env-configured webhook (SURVEY §1.7 caution).
@@ -987,12 +988,19 @@ const postEntrypoint = (path: string, env: Record<string, unknown>) =>
     env,
   );
 
-describe("entrypoint: six names reach their stubs (#2223 final slice)", () => {
-  it("report-asset reaches REPORT_ASSET_AGENT on \"default\" (hyphenated name, end to end)", async () => {
+describe("entrypoint: six names dispatch (#2223 final slice)", () => {
+  it("report-asset dispatches in-process via SupraDoc (no REPORT_ASSET_AGENT touch, hyphenated name, end to end)", async () => {
     const { env, idFromNameCalls } = makeEntrypointEnv();
     const res = await postEntrypoint("/a2a/report-asset", env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "REPORT_ASSET_AGENT", name: "default" }]);
+    // #7214: the ReportAssetAgent DO is retired — the entrypoint
+    // never resolves its namespace, even though the binding is
+    // present in env. The unknown operation still fails honestly
+    // through the in-process dispatch.
+    expect(idFromNameCalls).toEqual([]);
+    const body = (await res.json()) as any;
+    const parts = body.result.artifacts[0].parts;
+    expect(parts[1].data.code).toBe("unknown_operation");
   });
 
   it("screener reaches SCREENER_AGENT on \"default\" when a service identity is configured", async () => {
