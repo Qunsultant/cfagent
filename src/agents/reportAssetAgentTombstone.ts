@@ -6,6 +6,8 @@
  * bound class to be exported from the Worker entrypoint. This class
  * exists only so that binding resolves.
  *
+ * Superseded by the SupraDoc engine for generation, the one
+ * SupraDoc fetch for reads, and the D1 read projection for listing.
  * Nothing calls it: every door reads and generates through the
  * SupraDoc report-asset seam. It calls nothing: every method below
  * throws the coded deprecation error without touching storage, R2,

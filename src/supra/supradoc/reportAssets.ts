@@ -3,7 +3,8 @@
  *
  * The one access point for report assets after the ReportAssetAgent
  * retirement: the mesh door (list/get) and the A2A door (list/get/
- * generate) read and generate through here. Nothing calls the
+ * generate) read and generate through here. Superseded by this seam:
+ * the retired agent surface. Nothing calls the
  * deprecated agent or dispatch files, and their bodies are inert;
  * the files stay frozen until the deletion slice.
  *
