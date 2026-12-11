@@ -34,6 +34,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import {
   getProviderConfig,
   seedProviderConfigs,
@@ -58,7 +59,6 @@ import {
   resolveFeedJobTimeouts,
 } from "@supra/tap";
 import {
-  ensureAsyncJobGraphColumns,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
@@ -188,20 +188,20 @@ describe("verify timeout: a never-resolving probe settles with the stable code (
 });
 
 describe("verify timeout: the bound is a named env knob (#4304, #4312 idiom)", () => {
-  it("default is 120s: the conformance kit probes each declared capability in sequence (up to 4 for Yahoo), each one provider round-trip seconds-scale like the fetch leg (60s for one batch request); 120s is 2x the fetch bound and half the 240s execution bound — far above the normal multi-probe duration, far below the 90-minute executor backstop", () => {
+  it("default is 120s: the conformance kit probes each declared capability in sequence (up to 4 for Yahoo), each one provider round-trip seconds-scale like the fetch leg (60s for one batch request); 120s is 2x the fetch bound and half the 240s execution bound — far above the normal multi-probe duration, far below the 90-minute executor backstop", async () => {
     expect(FEED_JOB_TIMEOUTS.verifyMs).toBe(120_000);
     expect(resolveFeedJobTimeouts({}).verifyMs).toBe(120_000);
     expect(FEED_JOB_TIMEOUT_KNOBS.verifyMs).toBe("FEED_JOB_VERIFY_MS");
   });
 
-  it("the knob overrides only the verify bound", () => {
+  it("the knob overrides only the verify bound", async () => {
     const resolved = resolveFeedJobTimeouts({ FEED_JOB_VERIFY_MS: "30000" });
     expect(resolved.verifyMs).toBe(30_000);
     expect(resolved.fetchMs).toBe(60_000);
     expect(resolved.executionMs).toBe(240_000);
   });
 
-  it("a present invalid knob is refused by name, never silently fallen back", () => {
+  it("a present invalid knob is refused by name, never silently fallen back", async () => {
     expect(() =>
       resolveFeedJobTimeoutMs({}, FEED_JOB_TIMEOUT_KNOBS.verifyMs, FEED_JOB_TIMEOUTS.verifyMs),
     ).not.toThrow();
@@ -215,7 +215,7 @@ describe("verify timeout: the bound is a named env knob (#4304, #4312 idiom)", (
     ).toThrow("Invalid FEED_JOB_VERIFY_MS value");
   });
 
-  it("the stable code is FEED_VERIFY_TIMEOUT", () => {
+  it("the stable code is FEED_VERIFY_TIMEOUT", async () => {
     expect(FEED_JOB_CODES.verifyTimeout).toBe("FEED_VERIFY_TIMEOUT");
   });
 });
@@ -297,8 +297,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -315,11 +317,10 @@ function makeRecoveryHarness(): RecoveryHarness {
   const sql = makeSql(db);
   const audits: RecoveryHarness["audits"] = [];
   const ctx = {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -334,7 +335,7 @@ function makeRecoveryHarness(): RecoveryHarness {
   return { db, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -344,8 +345,8 @@ function seedRow(
     capability?: string;
     payloadJson?: string;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -391,14 +392,14 @@ describe("host-death orphan semantics: the deadline covers hangs, settlement cov
   it("a stale verify row is settled as orphaned and NOT re-armed, while a stale feed-run row beside it IS re-armed", async () => {
     const h = makeRecoveryHarness();
     const lastActivityAt = isoAgo(30 * MIN);
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-verify-1788aafa",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt,
       capability: "http.request",
       payloadJson: verifyPayload(),
     });
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-feed-run-b80f278d",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt,

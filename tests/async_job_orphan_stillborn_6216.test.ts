@@ -44,17 +44,17 @@
  * controlled ages. The test DDL carries host_version (the
  * production ensureSchema adds it via remainder-alter).
  */
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { MockD1Database } from "./mock-sql";
 
 import {
-  createAsyncJobPorts,
-  ensureAsyncJobGraphColumns,
   hostVersionFromEnv,
   recoverStaleRunningAsyncJobs,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { createAsyncJobPorts as createPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#4002). */
 function makeSql(db: DatabaseSync) {
@@ -76,8 +76,10 @@ const BASE_DDL = `CREATE TABLE IF NOT EXISTS mas_async_jobs (
   job_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, capability TEXT NOT NULL,
   display_name TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
   result_json TEXT, response_status INTEGER, error TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-  started_at TEXT, completed_at TEXT, host_version TEXT
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT,
+  tenant_id TEXT, parent_job_id TEXT, job_kind TEXT, channel TEXT, not_before TEXT,
+  stage TEXT, chain_id TEXT, stuck_alerted_at TEXT, trigger TEXT, attempts_json TEXT,
+  triggered_by TEXT, schedule_id TEXT, last_activity_at TEXT, error_code TEXT, host_version TEXT
 )`;
 
 const MIN = 60 * 1000;
@@ -99,11 +101,10 @@ function makeHarness(env: Record<string, unknown>): Harness {
   const sql = makeSql(db);
   const audits: Harness["audits"] = [];
   const ctx = {
-    env,
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql as never) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      ensureAsyncJobGraphColumns(sql as never);
       return sql;
     },
     sessionKey: () => "owner-login-1",
@@ -119,7 +120,7 @@ function makeHarness(env: Record<string, unknown>): Harness {
   return { db, sql, ctx, audits };
 }
 
-function seedRow(
+async function seedRow(
   db: DatabaseSync,
   row: {
     jobId: string;
@@ -130,8 +131,8 @@ function seedRow(
     payloadJson?: string;
     hostVersion?: string | null;
   },
-): void {
-  ensureAsyncJobGraphColumns(makeSql(db) as never);
+): Promise<void> {
+  ensureAsyncJobTestSchema(makeSql(db) as never);
   db.prepare(
     "INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, started_at, last_activity_at, host_version) VALUES (?, 'owner-login-1', ?, 'Seeded run', ?, ?, ?, ?, ?, ?, ?)",
   ).run(
@@ -169,22 +170,22 @@ const feedRunPayload = () =>
   });
 
 describe("hostVersionFromEnv prefers the deploy SHA (#6216)", () => {
-  it("prefers CF_DEPLOY_VERSION over CF_VERSION_METADATA.id when both are set", () => {
+  it("prefers CF_DEPLOY_VERSION over CF_VERSION_METADATA.id when both are set", async () => {
     expect(
       hostVersionFromEnv({ CF_DEPLOY_VERSION: SHA_A, CF_VERSION_METADATA: { id: "v-1" } }),
     ).toBe(SHA_A);
   });
 
-  it("returns CF_VERSION_METADATA.id when the deploy var is absent", () => {
+  it("returns CF_VERSION_METADATA.id when the deploy var is absent", async () => {
     expect(hostVersionFromEnv({ CF_VERSION_METADATA: { id: "v-1" } })).toBe("v-1");
   });
 
-  it("returns null when neither source is set", () => {
+  it("returns null when neither source is set", async () => {
     expect(hostVersionFromEnv({})).toBeNull();
     expect(hostVersionFromEnv(undefined)).toBeNull();
   });
 
-  it("rejects a non-SHA deploy var (the wrangler.jsonc placeholder) and falls back", () => {
+  it("rejects a non-SHA deploy var (the wrangler.jsonc placeholder) and falls back", async () => {
     expect(
       hostVersionFromEnv({
         CF_DEPLOY_VERSION: "<DEPLOY_VERSION>",
@@ -193,7 +194,7 @@ describe("hostVersionFromEnv prefers the deploy SHA (#6216)", () => {
     ).toBe("v-1");
   });
 
-  it("rejects a short SHA deploy var and falls back", () => {
+  it("rejects a short SHA deploy var and falls back", async () => {
     expect(
       hostVersionFromEnv({
         CF_DEPLOY_VERSION: "abc1234",
@@ -202,7 +203,7 @@ describe("hostVersionFromEnv prefers the deploy SHA (#6216)", () => {
     ).toBe("v-1");
   });
 
-  it("returns null when the deploy var is a placeholder and no fallback exists", () => {
+  it("returns null when the deploy var is a placeholder and no fallback exists", async () => {
     expect(hostVersionFromEnv({ CF_DEPLOY_VERSION: "<DEPLOY_VERSION>" })).toBeNull();
   });
 });
@@ -212,7 +213,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({});
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-unknown-both",
       startedAt,
       lastActivityAt,
@@ -241,7 +242,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({});
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-claim-known",
       startedAt,
       lastActivityAt,
@@ -261,7 +262,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_B });
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-reap-known",
       startedAt,
       lastActivityAt,
@@ -281,7 +282,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_A });
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-same-sha",
       startedAt,
       lastActivityAt,
@@ -302,7 +303,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_B });
     const startedAt = isoAgo(20 * MIN);
     const lastActivityAt = new Date(Date.parse(startedAt) + 2000).toISOString();
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-stillborn-changed-sha",
       startedAt,
       lastActivityAt,
@@ -324,7 +325,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
 
   it("a PROGRESSED feed row with an unknown version is still re-armed (the gate is stillborn-only)", async () => {
     const h = makeHarness({});
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-progressed-unknown",
       startedAt: isoAgo(23 * MIN),
       lastActivityAt: isoAgo(10 * MIN),
@@ -345,7 +346,7 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     // (`diff <= bound`) misread it as stillborn, and the #6216
     // gate would have refused the re-arm. The stillborn window
     // is symmetric — only within 10s of the claim, either side.
-    seedRow(h.db, {
+    await seedRow(h.db, {
       jobId: "job-inconsistent-stamps",
       startedAt: isoAgo(20 * MIN),
       lastActivityAt: isoAgo(30 * MIN),
@@ -359,12 +360,12 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
     expect(allRows(h.db).filter((r) => r.job_id !== "job-inconsistent-stamps")).toHaveLength(1);
   });
 
-  it("the claim stamps the deploy SHA on the row (the resolver's value reaches the port)", () => {
+  it("the claim stamps the deploy SHA on the row (the resolver's value reaches the port)", async () => {
     const h = makeHarness({ CF_DEPLOY_VERSION: SHA_A });
     h.ctx.ensureTables();
-    const ports = createPorts(h.sql as never);
+    const ports = createAsyncJobPorts({ AGENT_DB: new MockD1Database(h.sql as never) });
     const now = new Date().toISOString();
-    ports.queue.insertQueued({
+    await ports.queue.insertQueued({
       jobId: "job-claim-stamp-sha",
       sessionId: "owner-login-1",
       capability: "http.request",
@@ -372,14 +373,14 @@ describe("stillborn orphan on an unknown version is not re-armed (#6216)", () =>
       payloadJson: feedRunPayload(),
       nowIso: now,
     });
-    const claimed = ports.queue.claim(
+    const claimed = await ports.queue.claim(
       "job-claim-stamp-sha",
       "owner-login-1",
       now,
       hostVersionFromEnv(h.ctx.env),
     );
     expect(claimed).toBe(true);
-    const row = ports.read.getRow("job-claim-stamp-sha", "owner-login-1");
+    const row = await ports.read.getRow("job-claim-stamp-sha", "owner-login-1");
     expect(row?.host_version).toBe(SHA_A);
   });
 });

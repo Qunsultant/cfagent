@@ -75,8 +75,8 @@ permissions:
   pull-requests: write
 
 concurrency:
-  # Per head branch: a main-branch completion must not supersede and cancel a
-  # PR's pending evaluation (#4495). A sweep is one subject of its own.
+  # Keep events scoped per head; a global group can replace a pending PR run.
+  # Sweeps recheck draft state before flipping; concurrent flips are no-ops.
   group: auto-ready-${{ github.event.workflow_run.head_branch || 'sweep' }}
   cancel-in-progress: false
 

@@ -52,8 +52,9 @@
           "status": "active"
         },
         {
-          "id": "long_call",
-          "status": "active"
+          "id": "leaps_call",
+          "status": "active",
+          "note": "Canonical survivor of long_call since #7542 (2026-12-10 decision)."
         }
       ],
       "riskNotes": [

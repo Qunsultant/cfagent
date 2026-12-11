@@ -404,7 +404,7 @@ describe("runs-pack drafts (in-memory)", () => {
 describe("migration 0063 — runs packs (#3246 slice 3)", () => {
   it("is registered in DRIZZLE_MIGRATIONS, in order, with the three pack tables", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
     expect(externalTableSql("agent_runs_pack_versions")).toContain("agent_runs_pack_versions");
     expect(externalTableSql("agent_runs_pack_balances")).toContain("agent_runs_pack_balances");
     expect(externalTableSql("agent_runs_pack_drafts")).toContain("agent_runs_pack_drafts");

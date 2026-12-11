@@ -515,7 +515,7 @@ describe("per-charge recording (#3289 §3.9)", () => {
 
 describe("migration 0058 — product versions (#3289)", () => {
   it("is consolidated in DRIZZLE_MIGRATIONS with product version tables", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(externalTableSql("agent_products")).toContain("agent_products");
     expect(externalTableSql("agent_version_moves")).toContain("agent_version_moves");
     expect(externalTableSql("agent_bulk_moves")).toContain("agent_bulk_moves");

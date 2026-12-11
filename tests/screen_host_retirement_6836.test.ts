@@ -95,7 +95,7 @@ function captureBinding() {
 }
 
 describe("#6836 dispatch through the generic host", () => {
-  it("defines the per-run job in D1 stores and starts JOB_PIPELINE_WORKFLOW with an ids-only payload", async () => {
+  it("defines NO per-run job in D1 stores and starts JOB_PIPELINE_WORKFLOW with an ids-only payload", async () => {
     const { deps, stores } = dispatchDeps();
     const { binding, creates } = captureBinding();
     const adapter = new CfWorkflowAdapter(binding as never, async (command) =>
@@ -104,9 +104,12 @@ describe("#6836 dispatch through the generic host", () => {
     const handle = await adapter.start(marketCommand());
 
     expect(handle.jobId).toBe("screen-6836");
-    // The per-run screener job definition lives in the stores.
+    // Issue #7146 — dispatch defines no per-run job: the stable
+    // definition (`screener`) comes from the seed, so the chain
+    // id has no definition row. The run's shards/mode/params
+    // ride the dispatch as run inputs instead.
     const definition = await stores.definitions.getDefinition("screen-6836");
-    expect(definition).not.toBeNull();
+    expect(definition).toBeNull();
     // The command rides a D1 artifact keyed by jobId (claim-check).
     const artifact = await stores.artifacts.getArtifact(
       "screen-6836",

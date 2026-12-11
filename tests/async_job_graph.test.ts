@@ -11,10 +11,10 @@
  * fake projects SELECT column lists faithfully, so a missing column in
  * a query fails the test like it would fail in production.
  */
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  ensureAsyncJobGraphColumns,
   getAsyncJob,
   listAsyncJobs,
   submitAsyncJob,
@@ -43,7 +43,7 @@ class FakeAsyncSql {
       const cols = this.columns.map((name) => ({ name }));
       return Object.assign(cols, { rowsWritten: 0 });
     }
-    const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
+    const alter = q.match(/^ALTER TABLE [`"]?mas_async_jobs[`"]? ADD (?:COLUMN )?[`"]?(\w+)/i);
     if (alter) {
       if (!this.columns.includes(alter[1])) this.columns.push(alter[1]);
       return done();
@@ -100,11 +100,10 @@ class FakeAsyncSql {
 function makeCtx(sql: FakeAsyncSql): AsyncJobsDeps {
   const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
   return {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => {
       sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
-      ensureAsyncJobGraphColumns(storage);
       return storage;
     },
     sessionKey: () => "session-1",
@@ -124,15 +123,15 @@ function makeCtx(sql: FakeAsyncSql): AsyncJobsDeps {
 }
 
 describe("ensureAsyncJobGraphColumns", () => {
-  it("adds parent_job_id, job_kind and channel to a legacy table, idempotently", () => {
+  it("adds parent_job_id, job_kind and channel to a legacy table, idempotently", async () => {
     const sql = new FakeAsyncSql();
     sql.exec("CREATE TABLE IF NOT EXISTS mas_async_jobs (job_id TEXT PRIMARY KEY)");
     expect(sql.columns).not.toContain("parent_job_id");
-    ensureAsyncJobGraphColumns(sql as never);
+    ensureAsyncJobTestSchema(sql as never);
     expect(sql.columns).toContain("parent_job_id");
     expect(sql.columns).toContain("job_kind");
     expect(sql.columns).toContain("channel");
-    ensureAsyncJobGraphColumns(sql as never);
+    ensureAsyncJobTestSchema(sql as never);
     expect(sql.columns.filter((c) => c === "parent_job_id")).toHaveLength(1);
   });
 });
@@ -155,7 +154,7 @@ describe("job graph submissions", () => {
       displayName: "Deliver by Slack",
     });
 
-    const jobs = listAsyncJobs(undefined, undefined, ctx);
+    const jobs = (await listAsyncJobs(undefined, undefined, ctx));
     const mainRec = jobs.find((j) => j.jobId === main.jobId);
     const childRec = jobs.find((j) => j.jobId === child.jobId);
     expect(mainRec?.jobKind).toBe("main");
@@ -167,7 +166,7 @@ describe("job graph submissions", () => {
     expect(childRec?.channel).toBe("slack");
     expect(childRec?.label).toBe("Deliver by Slack");
 
-    const fetched = getAsyncJob(undefined, undefined, ctx, child.jobId);
+    const fetched = (await getAsyncJob(undefined, undefined, ctx, child.jobId));
     expect(fetched?.parentJobId).toBe(main.jobId);
     expect(fetched?.jobKind).toBe("delivery");
     expect(fetched?.channel).toBe("slack");
@@ -189,7 +188,7 @@ describe("buildJobTree (jobs panel)", () => {
     ...extra,
   });
 
-  it("nests sub-jobs under their main job in creation order and keeps orphans as roots", () => {
+  it("nests sub-jobs under their main job in creation order and keeps orphans as roots", async () => {
     const tree = buildJobTree([
       job("notif", "2026-10-23T03:00:03Z", { parentJobId: "main", jobKind: "notification" }),
       job("report", "2026-10-23T03:00:01Z", { parentJobId: "main", jobKind: "report" }),
@@ -204,7 +203,7 @@ describe("buildJobTree (jobs panel)", () => {
 });
 
 describe("wiring pins", () => {
-  it("orchestrator.ensureTables runs the graph migration", () => {
+  it("orchestrator.ensureTables runs the graph migration", async () => {
     // #2942: ensureTables moved into orchestrator/tableSchema.ts; the pin follows it.
     const src = readFileSync("src/agents/orchestrator/tableSchema.ts", "utf8");
     // #2358 (#1976 step 4a): the graph migration moved into the
@@ -213,7 +212,7 @@ describe("wiring pins", () => {
     // graph migration in one ensure).
     expect(src).toContain("ensureAsyncJobTables");
   });
-  it("types expose the job-kind and channel unions", () => {
+  it("types expose the job-kind and channel unions", async () => {
     const src = readFileSync("src/types.ts", "utf8");
     expect(src).toContain('"main" | "report" | "delivery" | "notification"');
     expect(src).toContain('"email" | "slack" | "webhook"');

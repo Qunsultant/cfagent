@@ -126,9 +126,14 @@ type ClearableTable = (typeof CLEARABLE_TABLES)[number];
 const EVENTS_EXPORT_LIMIT = 5000;
 
 function isMissingTable(err: unknown): boolean {
-  return (
-    err instanceof Error && /no such table/i.test(err.message)
-  );
+  // Catalogue executor wraps failures (SchemaComponentError) with
+  // the raw sqlite message on the cause chain, not the message.
+  let cur: unknown = err;
+  for (let depth = 0; depth < 5 && cur instanceof Error; depth++) {
+    if (/no such table/i.test(cur.message)) return true;
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return false;
 }
 
 function countRows(sql: unknown, query: string): number {
@@ -449,13 +454,13 @@ export async function handleMaintenanceRoutes(
       // async-job Maintenance port (src/data/asyncJobPorts.ts).
       // The running-row protection and the missing-table tolerance
       // stay here, exactly as before.
-      const maintenance = createAsyncJobPorts(sql as never).maintenance;
+      const maintenance = createAsyncJobPorts(deps.env).maintenance;
       const requested: string[] | undefined = Array.isArray(body.statuses)
         ? body.statuses.filter((s: unknown) => typeof s === "string")
         : undefined;
       let rows: Array<{ status: string; n: number }> = [];
       try {
-        rows = maintenance.countByStatus(sessionId);
+        rows = await maintenance.countByStatus(sessionId);
       } catch (err) {
         if (!isMissingTable(err)) throw err;
       }
@@ -471,12 +476,12 @@ export async function handleMaintenanceRoutes(
       const statuses = requested
         ? requested.filter((s) => s !== "running")
         : undefined;
-      runDelete = () => {
+      runDelete = async () => {
         try {
           if (statuses && statuses.length > 0) {
-            maintenance.deleteByStatuses(sessionId, statuses);
+            await maintenance.deleteByStatuses(sessionId, statuses);
           } else if (!statuses) {
-            maintenance.deleteAllNonRunning(sessionId);
+            await maintenance.deleteAllNonRunning(sessionId);
           }
           // Requested statuses all running (or empty): nothing to delete.
         } catch (err) {

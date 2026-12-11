@@ -140,10 +140,19 @@ describe("schedule seeds agree with their automatic paths (#6503)", () => {
   });
 
   it("there is no seed entry for the per-user ledger sweep", () => {
-    const codes = D1_CATALOGUE_ENTRIES.map((e) => e.code);
+    // The guard is about SCHEDULE seeds (unified_schedules rows): the
+    // ledger sweep row is per-user, so a payload-less catalogue
+    // schedule row would be dead and would block the reconcile's
+    // per-user seeding. Job-definition seeds (#7146 migration 0007)
+    // are a different table — the definition rows the instance /
+    // run-record FKs require — so they are out of this guard's scope.
+    const scheduleSeeds = D1_CATALOGUE_ENTRIES.filter(
+      (e) => e.kind === "seed" && e.statement.includes("unified_schedules"),
+    );
+    const codes = scheduleSeeds.map((e) => e.code);
     expect(codes.filter((c) => c.includes("sweep-stale-ledger"))).toEqual([]);
     expect(
-      D1_CATALOGUE_ENTRIES.filter((e) =>
+      scheduleSeeds.filter((e) =>
         e.statement.includes("sweep-stale-ledger-tasks"),
       ),
     ).toEqual([]);

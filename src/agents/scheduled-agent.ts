@@ -1311,6 +1311,7 @@ export class ScheduledAgent extends PortThink {
         armed: reconciled.armed,
         adopted: reconciled.adopted,
         cancelledStaleAlarms: reconciled.cancelledStaleAlarms,
+        cancelledByConfig: reconciled.cancelledByConfig,
         skippedLedgerSweepNoUser: reconciled.skippedLedgerSweepNoUser,
       });
     } catch (error) {
@@ -2331,7 +2332,7 @@ export class ScheduledAgent extends PortThink {
         // inside the module fn makes the branch safe under duplicate
         // firings. (The presence read may fail a stale running row
         // on read — the #3784 read-path reap, by design.)
-        if (getAsyncJob(undefined, undefined, this.asyncJobsContext(), payload.jobId)) {
+        if (await getAsyncJob(undefined, undefined, this.asyncJobsContext(), payload.jobId)) {
           await executeAsyncJobModule(undefined, undefined, this.asyncJobsContext(), payload);
         } else {
           await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);

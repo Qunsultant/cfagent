@@ -1,0 +1,141 @@
+{
+  "id": "call_diagonal",
+  "kind": "options",
+  "name": "Call Diagonal Spread",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 365,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy far call at lower strike, sell near call at higher strike.",
+      "outputs": [
+        "bullish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "time",
+      "aliases": [
+        "Diagonal Call Spread"
+      ],
+      "theses": [
+        "bullish"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": true,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Buy Far ITM Call + Sell Near OTM Call",
+      "thumbnail": "M 0 40 L 50 15 L 90 15",
+      "legs": [
+        {
+          "strikes": 2,
+          "legs": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1,
+              "expiry": "far"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 1,
+              "qty": 1,
+              "expiry": "near"
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "bull_diagonal_spread",
+          "name": "Diagonal Call Spread",
+          "category": "Bullish",
+          "subtitle": "Buy Far ITM Call + Sell Near OTM Call",
+          "description": "Poor Man's Covered Call. Deep ITM long-dated LEAPS call acts as synthetic stock, selling near-term monthly calls for income.",
+          "theses": [
+            "bullish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 40 L 50 15 L 90 15",
+          "strikeRules": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.85
+              },
+              "expiry": "far"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.04
+              },
+              "expiry": "near",
+              "nearDteFactor": 0.3
+            }
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Diagonal Spread",
+          "note": "Generic name: expands to call and put diagonal spreads (bullish call form, bearish put form)."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts call_diagonal"
+    }
+  },
+  "gates": {}
+}

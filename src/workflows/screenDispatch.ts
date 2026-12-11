@@ -22,7 +22,6 @@ import { createJobPipelineControl } from "../services/jobPipelineControlFactory"
 import type { JobPipelineDeps } from "../services/jobPipelineEngine";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
 import type { ShardJobStore } from "../data/shardJobPorts";
-import { ensureScreenerJob } from "../services/screenerPipelineJobs";
 import {
   resolveScreenerNdGate,
   SCREENER_ND_MODE_SWITCH,
@@ -39,6 +38,7 @@ import {
   createScreenCollationTailDeps,
 } from "./jobPipelineWorkflow";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
+import { ensureStableScreenerJob } from "../services/screenerPipelineJobs";
 import { runJobPipelineWorkflowFlow } from "./jobPipelineWorkflowFlow";
 import {
   finalizeScreenerCollation,
@@ -315,11 +315,14 @@ export async function prepareScreenDispatch(
     runCommand = head.command;
   }
 
-  // Define the per-run job on the engine (skip re-define
-  // when the raw config already matches) and persist the
-  // command claim-check style: the generic host reads it
-  // back from D1 at run start.
-  await ensureScreenerJob(deps.control, deps.stores, runCommand);
+  // Issue #7146 — the engine job is the seeded stable definition
+  // (`screener` / `goalScreen`, migration 0007), so the dispatch
+  // defines nothing: the FKs depend on the seed, never on a
+  // dispatch-time per-run definition save. The command is
+  // persisted claim-check style (the generic host reads it back
+  // from D1 at run start) and its job id stays the run identity
+  // (the chain id / idempotency key); the workflow resolves the
+  // stable definition id and the run's inputs from it.
   await deps.stores.artifacts.putArtifact(
     runCommand.jobId,
     SCREENER_COMMAND_ARTIFACT_KEY,
@@ -347,6 +350,14 @@ export async function runScreenOnGenericHost(
 ): Promise<WorkflowCollation> {
   const prepared = await prepareScreenDispatch(deps, command);
   if (prepared.kind === "refused") return prepared.collation;
+  // Issue #7146 — the generic host defines the STABLE screener
+  // definition (the seeded spec id) from the command before the
+  // flow runs: the flow dispatches a screen run under the stable
+  // id, and the in-memory stores carry no seed. This is the
+  // generic host's fixture setup (the host is the test /
+  // in-memory path — no production caller); it is not the seed,
+  // and the production dispatch path never calls it.
+  await ensureStableScreenerJob(deps.control, deps.stores, prepared.command);
   const outcome = await runJobPipelineWorkflowFlow(
     flowDeps,
     {

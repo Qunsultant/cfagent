@@ -342,15 +342,20 @@ export class MockSqlStorage implements SqlStorage {
 
       const idCol = cols[0];
       const existsIndex = existing.findIndex((r) => r[idCol] === record[idCol]);
+      let written = 0;
       if (existsIndex >= 0) {
         if ((insertMatch[1] || "").toUpperCase() === "REPLACE" || /ON\s+CONFLICT[\s\S]*DO\s+UPDATE/i.test(q)) {
           existing[existsIndex] = { ...existing[existsIndex], ...record };
+          written = 1;
         }
         // else IGNORE: keep the existing row
       } else {
         existing.push(record);
+        written = 1;
       }
-      return [];
+      const out = [] as unknown[] & { rowsWritten?: number };
+      out.rowsWritten = written;
+      return out;
     }
 
     // UPDATE table SET col = ?, ... WHERE id = ?
@@ -398,7 +403,9 @@ export class MockSqlStorage implements SqlStorage {
           }
         }
       }
-      return [];
+      const out = [] as unknown[] & { rowsWritten?: number };
+      out.rowsWritten = targetRows.length;
+      return out;
     }
 
     // DELETE FROM table [WHERE id = ?]
@@ -407,15 +414,18 @@ export class MockSqlStorage implements SqlStorage {
       const tbl = deleteMatch[1];
       const wherePart = deleteMatch[2];
 
+      const out = [] as unknown[] & { rowsWritten?: number };
       if (!wherePart) {
+        out.rowsWritten = (this.tables.get(tbl) || []).length;
         this.tables.set(tbl, []);
-        return [];
+        return out;
       }
 
       const rows = this.tables.get(tbl) || [];
       const toKeep = rows.filter((r) => !this.matchesWhere(r, wherePart, args));
       this.tables.set(tbl, toKeep);
-      return [];
+      out.rowsWritten = rows.length - toKeep.length;
+      return out;
     }
 
     return [];
@@ -562,5 +572,46 @@ export class MockSqlStorage implements SqlStorage {
     }
     // Unrecognized condition: preserve the old lenient behavior.
     return { matched: true, consumed: 0 };
+  }
+}
+
+/** D1-shaped fake over an exec-shaped sql double (#7505 tests). */
+export class MockD1Database {
+  constructor(private readonly sql: { exec(query: string, ...params: unknown[]): unknown }) {}
+  prepare(query: string) {
+    const sql = this.sql as { exec?: (q: string, ...p: unknown[]) => unknown; prepare?: (q: string) => any };
+    return {
+      bind(...params: unknown[]) {
+        const execRows = (): unknown[] => {
+          if (typeof sql.exec === "function") {
+            const r = sql.exec(query, ...params);
+            return r && typeof (r as Iterable<unknown>)[Symbol.iterator] === "function"
+              ? Array.from(r as Iterable<unknown>)
+              : [];
+          }
+          const stmt = sql.prepare!(query);
+          return /^\s*(SELECT|PRAGMA)/i.test(query) ? stmt.all(...params) : (stmt.run(...params), []);
+        };
+        return {
+          async run() {
+            if (typeof sql.exec === "function") {
+              const r = sql.exec(query, ...params) as { rowsWritten?: number };
+              return { success: true, meta: { changes: r?.rowsWritten ?? 0 }, results: [] };
+            }
+            const info = sql.prepare!(query).run(...params);
+            return { success: true, meta: { changes: Number(info.changes ?? 0) }, results: [] };
+          },
+          async all() {
+            return { success: true, results: execRows() };
+          },
+          async first() {
+            return execRows()[0] ?? null;
+          },
+          async raw() {
+            return execRows().map((row: any) => Object.values(row));
+          },
+        };
+      },
+    };
   }
 }

@@ -740,20 +740,25 @@ export function planShardAdvance(input: {
  * The row->ShardRow projection (shard-key + result parsing,
  * corrupt-tolerant) stays here: it is planner domain logic.
  */
-export function chainRowsFromSql(
-  sql: {
-    exec: (query: string, ...params: unknown[]) => Iterable<Record<string, unknown>>;
-  },
+function attemptsRecordedIn(v: unknown): number {
+  if (typeof v !== "string" || !v) return 0;
+  try { const p = JSON.parse(v); return Array.isArray(p) ? p.length : 0; } catch { return 0; }
+}
+
+export async function chainRowsFromSql(
+  env: { AGENT_DB?: unknown },
   chainId: string,
-  sessionId: string
-): ShardRow[] {
+  sessionId: string,
+  overlayRows: Array<Record<string, unknown>> = []
+): Promise<ShardRow[]> {
   const out: ShardRow[] = [];
-  const rows = createAsyncJobPorts(sql as never).read.chainRows(chainId, sessionId) as unknown as Array<Record<string, unknown>>;
+  const durableRows = await createAsyncJobPorts(env).read.chainRows(chainId, sessionId) as unknown as Array<Record<string, unknown>>;
+  const rows = [...durableRows, ...overlayRows];
   // Issue #4423 — the retry history comes from the port too (this service
   // holds zero storage-exec sites, #2358 step 4a). The port answers an empty
   // map when the store predates the attempts column (#4417), so an unmigrated
   // table reads as "no recorded attempts" instead of failing the chain read.
-  const attemptsByJob = createAsyncJobPorts(sql as never).read.chainAttemptCounts(
+  const attemptsByJob = await createAsyncJobPorts(env).read.chainAttemptCounts(
     chainId,
     sessionId,
   );
@@ -791,7 +796,9 @@ export function chainRowsFromSql(
           ? row.parent_job_id
           : undefined,
       ...(retryOf ? { retryOf } : {}),
-      attempts: attemptsByJob.get(String(row.job_id)) ?? 0,
+      attempts:
+        attemptsByJob.get(String(row.job_id)) ??
+        attemptsRecordedIn(row.attempts_json),
     });
   }
   return out;

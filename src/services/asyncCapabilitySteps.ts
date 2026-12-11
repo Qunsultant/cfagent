@@ -57,7 +57,7 @@ export function asyncCapabilityStepName(capability: AsyncCapability): string {
 
 /** The claimed queue row a capability leg executes for. */
 export type AsyncCapabilityJob = NonNullable<
-  ReturnType<AsyncJobPorts["read"]["getClaimed"]>
+  Awaited<ReturnType<AsyncJobPorts["read"]["getClaimed"]>>
 >;
 
 /**

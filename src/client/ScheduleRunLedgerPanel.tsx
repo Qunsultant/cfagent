@@ -350,10 +350,15 @@ export function ScheduleRunLedgerPanel({
       const { runs } = await listAllRuns(undefined, 200);
       let attached: WorkflowLedgerEntry[] = [];
       try {
-        const res = await apiFetch("/api/workflow-runs?limit=100");
-        if (res.ok) {
-          const body = (await res.json()) as { runs?: WorkflowRun[] };
-          attached = attachWorkflowRuns(runs, body.runs ?? []);
+        const { data, response } = await platformApiClient.GET("/api/workflow-runs", {
+          params: { query: { limit: "100" } },
+        });
+        if (response.ok) {
+          // The generated rows carry the response schema's catch-all
+          // (`{ [key: string]: unknown }`), which is not assignable
+          // to the local WorkflowRun — the cast is the same one the
+          // old raw-JSON parse carried (`as { runs?: WorkflowRun[] }`).
+          attached = attachWorkflowRuns(runs, (data?.runs ?? []) as unknown as WorkflowRun[]);
         }
       } catch {
         // The workflow-runs read is additive: a failed store must not empty

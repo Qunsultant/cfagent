@@ -17,5 +17,30 @@ services:
       - suprahub_wrangler_state:/app/.wrangler/state
     restart: unless-stopped
 
+  # Drizzle Gateway (#7146) — a self-hosted, web-based database browser for
+  # the local D1, so the definition/ledger rows can be inspected live instead
+  # of inferred from logs. Free; not a Cloudflare service and does not run
+  # on Workers — it runs here, in Docker, beside the app. Opt-in via the
+  # `tools` profile so `docker compose up` alone never starts it:
+  #   DRIZZLE_GATEWAY_MASTERPASS=<password> docker compose --profile tools up -d drizzle-gateway
+  # then open http://localhost:4983 and sign in with the master password.
+  # The live D1 file is shared read-only from the suprahub volume; add it
+  # in the Gateway UI as a SQLite connection (under .wrangler/state/v3/d1).
+  drizzle-gateway:
+    image: ghcr.io/drizzle-team/gateway:latest
+    container_name: drizzle-gateway
+    profiles:
+      - tools
+    ports:
+      - "4983:4983"
+    environment:
+      PORT: 4983
+      MASTERPASS: "${DRIZZLE_GATEWAY_MASTERPASS:?DRIZZLE_GATEWAY_MASTERPASS must be set}"
+    volumes:
+      - drizzle-gateway:/app
+      - suprahub_wrangler_state:/app/.wrangler/state:ro
+    restart: unless-stopped
+
 volumes:
   suprahub_wrangler_state:
+  drizzle-gateway:

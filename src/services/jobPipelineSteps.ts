@@ -30,6 +30,18 @@ import type { StageUnitRefs } from "../workflows/stageRunnerPorts";
 export interface JobStepContext {
   jobId: string;
   runId: string;
+  /**
+   * Issue #7146 — the run's chain identity: the dispatch's
+   * asyncJobId when it supplied one (the run-scoped chain id a
+   * screen run is keyed by), else the jobId. The definition id
+   * is `jobId`; the chain id is what the run's command,
+   * delivery, and collation are keyed by. A step that needs the
+   * run identity (not the definition) reads this, never
+   * `jobId`: after the seed fix a screen run's `jobId` is the
+   * seeded stable definition (`screener` / `goalScreen`) while
+   * the chain id stays the per-run identity.
+   */
+  chainId: string;
   /** Child-index path of the executing node ("" = root). */
   nodePath: string;
   kind: string;

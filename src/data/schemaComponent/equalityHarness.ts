@@ -144,7 +144,7 @@ const CREATE_TABLE_HEAD =
 const CREATE_INDEX_HEAD =
   /CREATE\s+(UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w]+)["`]?\s+ON\s+["`]?([\w]+)["`]?\s*\(([^)]*)\)/i;
 const ALTER_ADD_COLUMN =
-  /ALTER\s+TABLE\s+["`]?([\w]+)["`]?\s+ADD\s+COLUMN\s+["`]?([\w]+)["`]?\s*(.*)$/is;
+  /ALTER\s+TABLE\s+["`]?([\w]+)["`]?\s+ADD\s+(?:COLUMN\s+)?["`]?([\w]+)["`]?\s*(.*)$/is;
 const DROP_TABLE = /DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?["`]?([\w]+)["`]?/i;
 const DROP_INDEX = /DROP\s+INDEX\s+(?:IF\s+EXISTS\s+)?["`]?([\w]+)["`]?/i;
 

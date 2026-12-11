@@ -1,3 +1,4 @@
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -63,8 +64,10 @@ function makeSql(db: DatabaseSync): SqlStorage {
       if (/^\s*(SELECT|EXPLAIN|PRAGMA|WITH)\b/i.test(query)) {
         return stmt.all(...(args as any[])) as unknown[];
       }
-      stmt.run(...(args as any[]));
-      return [];
+      const info = stmt.run(...(args as any[]));
+      const out = [] as unknown[] & { rowsWritten?: number };
+      out.rowsWritten = Number(info.changes);
+      return out;
     },
   } as unknown as SqlStorage;
 }
@@ -157,7 +160,7 @@ function makeCtx(db: DatabaseSync, mockD1?: MockD1Database) {
     getScreenerExecutionContext: async () => undefined,
     flagAliasKv: stubKv({ [ADMIN_LOGIN]: ADMIN_USER_ID }),
     flagMembershipStore: stubMembershipStore(),
-    ...(mockD1 ? { env: { AGENT_DB: mockD1 } } : {}),
+    env: { AGENT_DB: asyncJobTestDb(makeSql(db) as never, mockD1) },
   } as unknown as MaintenanceRouteDeps;
   return ctx;
 }

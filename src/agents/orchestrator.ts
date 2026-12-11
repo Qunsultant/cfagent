@@ -206,7 +206,6 @@ import {
   type CanonicalStoreResult,
   type ScheduledReportInput,
 } from "../services/scheduledReports";
-import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
 import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import {
@@ -2498,12 +2497,12 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (getAsyncJob);
-  private getAsyncJob(jobId: string): AsyncJobRecord | undefined {
+  private getAsyncJob(jobId: string): Promise<AsyncJobRecord | undefined> {
     return getAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
   }
 
   // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (listAsyncJobs);
-  private listAsyncJobs(limit = 50): AsyncJobRecord[] {
+  private listAsyncJobs(limit = 50): Promise<AsyncJobRecord[]> {
     return listAsyncJobs(undefined, undefined, this.asyncJobsContext(), limit);
   }
 
@@ -3800,7 +3799,7 @@ export class OrchestratorAgent extends PortThink {
     }
 
     if (/(?:^|\/api)\/jobs$/.test(path) && request.method === "GET") {
-      const jobs = this.listAsyncJobs(Number(url.searchParams.get("limit")) || 50).map((job) => {
+      const jobs = (await this.listAsyncJobs(Number(url.searchParams.get("limit")) || 50)).map((job) => {
         const { result: _result, ...summary } = job;
         return summary;
       });
@@ -3858,7 +3857,7 @@ export class OrchestratorAgent extends PortThink {
 
     const jobMatch = path.match(/(?:^|\/api)\/jobs\/((?:job(?::|%3A))?[0-9a-f-]{36})$/i);
     if (jobMatch && request.method === "GET") {
-      const job = this.getAsyncJob(decodeURIComponent(jobMatch[1]));
+      const job = await this.getAsyncJob(decodeURIComponent(jobMatch[1]));
       return job
         ? Response.json(job)
         : Response.json({ error: "Async job not found." }, { status: 404 });

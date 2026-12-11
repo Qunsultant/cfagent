@@ -67,7 +67,7 @@ import {
 
 describe("migration 0050 — user profiles (#3261)", () => {
   it("carries CREATE TABLEs for agent_user_profiles + idempotency keys in externalized DDL and drizzle schema", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const profilesSql = externalTableSql("agent_user_profiles");
     const keysSql = externalTableSql("agent_profile_idempotency_keys");
     expect(profilesSql).toContain("`agent_user_profiles`");

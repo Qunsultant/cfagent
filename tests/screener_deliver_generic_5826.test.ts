@@ -259,6 +259,10 @@ function stepCtx(over: Partial<JobStepContext> = {}): JobStepContext {
   return {
     jobId: "screen-parity-5826",
     runId: "run-1",
+    // Issue #7146 — the direct deliver step's chain id is its
+    // own job id (this fixture invokes the step directly, with
+    // no dispatch to supply a chain id).
+    chainId: "screen-parity-5826",
     nodePath: "0.0.0.0.0.0",
     kind: "deliver",
     stepIndex: 0,
