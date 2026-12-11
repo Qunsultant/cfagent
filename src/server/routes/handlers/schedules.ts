@@ -165,7 +165,6 @@ import {
 } from "../../../trading";
 import {
   buildOptionsDiscoveryPorts,
-  createOptionsDiscoveryPorts,
 } from "../../../data/createOptionsDiscoveryPorts";
 import { ScheduledTasksService } from "../../../services/scheduledTasks";
 import { pickFeedLoadParams } from "../../../services/feedSnapshotStore";
@@ -424,10 +423,7 @@ export interface SchedulesRouteDeps {
  */
 export function isDelegatedScheduleExecutionPath(path: string): boolean {
   return (
-    path.endsWith("/schedules/trigger-retention") ||
-    path.endsWith("/schedules/trigger-options-analysis") ||
-    path.endsWith("/schedules/trigger-discovery") ||
-    path.endsWith("/schedules/trigger-iv-collection")
+    path.endsWith("/schedules/trigger-retention")
   );
 }
 
@@ -3681,7 +3677,8 @@ export async function handleSchedulesRoutes(
         const environment = rawEnvironment === "paper" || rawEnvironment === "live"
           ? rawEnvironment
           : context?.environment;
-        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
+        const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage });
+        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, optionsPorts.scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -4283,7 +4280,7 @@ export async function handleSchedulesRoutes(
           deps.env,
           (deps.getOrm?.() as any),
           userLogin,
-          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
+          (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage })).scanRuns,
           (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage })).ivHistory,
           undefined,
           undefined,
@@ -4323,17 +4320,18 @@ export async function handleSchedulesRoutes(
         // Issue #1661: platformDeps threads the DO storage handle so
         // trigger-discovery listings fetch live + capture (behavior change
         // from the missing-seam throw — disclosed, Q3).
+        const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage });
         const service = new ScheduledTasksService(
           deps.env,
           (deps.getOrm?.() as any),
           userLogin,
-          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns,
+          optionsPorts.scanRuns,
           undefined,
-          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).discoveryRuns,
-          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).strategyProfiles,
+          optionsPorts.discoveryRuns,
+          optionsPorts.strategyProfiles,
           deps.scheduleScreenerFollowups,
           { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env },
-          createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).feedSnapshots, deps.env.SCREENER_EVENTS ?? null,
+          optionsPorts.feedSnapshots, deps.env.SCREENER_EVENTS ?? null,
           // Issue #4275: the firer's engine run record is durable
           // in the host DO (runStockScreenViaEngine seam: none).
           undefined, deps.agentCtx.storage.sql,
