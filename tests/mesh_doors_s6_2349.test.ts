@@ -68,7 +68,7 @@ import {
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import type { ReportAssetMeta } from "../src/agents/report-asset-agent";
+import type { ReportAssetMeta } from "../src/agents/report-asset-agent.deprecated";
 import type { McpToolContext } from "../src/patterns/interfaces";
 
 // ---------------------------------------------------------------------------

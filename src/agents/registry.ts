@@ -227,7 +227,7 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
     kind: "agent",
     base: "PortThink",
     bindings: ["REPORT_ASSET_AGENT"],
-    sourceFile: "src/agents/report-asset-agent.ts",
+    sourceFile: "src/agents/report-asset-agent.deprecated.ts",
     role: "Report asset storage and serving; blobs in R2 (REPORTS_BUCKET) when bound, metadata in DO storage.",
     status: "live",
     statusReason:

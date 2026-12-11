@@ -38,7 +38,7 @@ vi.mock("../src/services/unifiedReportPipeline", () => ({
   runReportPipeline: vi.fn(),
 }));
 
-vi.mock("../src/agents/report-asset-agent", () => ({
+vi.mock("../src/agents/report-asset-agent.deprecated", () => ({
   getPdfAsset: vi.fn(),
 }));
 

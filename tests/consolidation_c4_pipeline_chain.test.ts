@@ -322,7 +322,7 @@ describe("C4 pipeline stage split (#1329)", () => {
   });
 
   it("ReportAssetAgent dispatches through generateReportPdf (source pin)", () => {
-    const src = readFileSync(join(__dirname, "../src/agents/report-asset-agent.ts"), "utf8");
+    const src = readFileSync(join(__dirname, "../src/agents/report-asset-agent.deprecated.ts"), "utf8");
     expect(src).toContain("generateReportPdf");
     expect(src).not.toContain("generateOptionsPdf(");
     expect(src).not.toContain("generateScreenerPdf(");

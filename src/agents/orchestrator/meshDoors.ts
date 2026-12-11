@@ -116,7 +116,7 @@ import { getUserDid } from "../did";
 import {
   reportAssetAgentName,
   type ReportAssetMeta,
-} from "../report-asset-agent";
+} from "../report-asset-agent.deprecated";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
 import type {
   JobDefinition,

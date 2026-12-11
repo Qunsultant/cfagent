@@ -1,0 +1,3 @@
+### Changed
+
+- **ReportAssetAgent deprecated by rename (Qunsultant/cfagent#7214):** `src/agents/report-asset-agent.ts` → `src/agents/report-asset-agent.deprecated.ts` and `src/agents/reportAssetA2aDispatch.ts` → `src/agents/reportAssetA2aDispatch.deprecated.ts`, per gitops §22. Both files are frozen with a "Superseded by …" header naming the SupraDoc engine for generation, the one SupraDoc fetch for reads, and the D1 read projection for listing; all imports updated in the same slice and the #7214 ledger entry records the rename. No behavior change, no consumer removed, the `REPORT_ASSET_AGENT` DO binding stays.

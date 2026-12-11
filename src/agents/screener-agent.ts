@@ -3844,7 +3844,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, PDF_LATEST_KEY);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
+    const { getPdfAsset } = await import("./report-asset-agent.deprecated");
     return await getPdfAsset(this.env, await this.userLogin(), PDF_LATEST_KEY);
   }
 
@@ -3855,7 +3855,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, pdfKey);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
+    const { getPdfAsset } = await import("./report-asset-agent.deprecated");
     return await getPdfAsset(this.env, await this.userLogin(), pdfKey);
   }
 
@@ -3916,7 +3916,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, OPTIONS_PDF_LATEST_KEY);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
+    const { getPdfAsset } = await import("./report-asset-agent.deprecated");
     return await getPdfAsset(this.env, await this.userLogin(), OPTIONS_PDF_LATEST_KEY);
   }
 
@@ -3936,7 +3936,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, pdfKey);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
+    const { getPdfAsset } = await import("./report-asset-agent.deprecated");
     return await getPdfAsset(this.env, await this.userLogin(), pdfKey);
   }
 
@@ -4393,7 +4393,7 @@ export class ScreenerAgent extends PortThink {
       // Keep the "latest" pointer for backward compatibility.
       let stored = await getReportPdf(this.env, this.ctx.storage as any, pdf.key);
       if (!stored) {
-        const { getPdfAsset } = await import("./report-asset-agent");
+        const { getPdfAsset } = await import("./report-asset-agent.deprecated");
         stored = await getPdfAsset(this.env, await this.userLogin(), pdf.key);
       }
       if (stored) {
