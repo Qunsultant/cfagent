@@ -14,7 +14,7 @@
  * that is lost cannot be recovered, only revoked and replaced.
  * Rotation invalidates the old secret immediately.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through src/client/serviceTokensApi.ts (typed client, #7390 slice 7).
  */
 
 import { useCallback, useEffect, useState } from "react";

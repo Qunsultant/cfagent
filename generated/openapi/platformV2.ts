@@ -8369,13 +8369,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Seed governance halt cutover state response */
                 200: {
@@ -8384,8 +8378,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            halted?: boolean;
-                            reason?: string;
+                            seeded?: boolean;
+                            /** @enum {string} */
+                            state?: "halted" | "clear";
                         } & {
                             [key: string]: unknown;
                         };
@@ -8455,7 +8450,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        requestedRole?: string;
                     };
                 };
             };
@@ -8467,6 +8462,28 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            request?: {
+                                requestId: string;
+                                requesterInternalUserId: string;
+                                requesterLogin?: string | null;
+                                requestedRole: string;
+                                scope?: string;
+                                tenantId?: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "denied";
+                                createdAtMs: number;
+                                decidedAtMs?: number;
+                                decidedBy?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            pendingSecondApproval?: boolean;
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -8539,9 +8556,22 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            requests?: {
+                            ok?: boolean;
+                            requests?: ({
+                                requestId: string;
+                                requesterInternalUserId: string;
+                                requesterLogin?: string | null;
+                                requestedRole: string;
+                                scope?: string;
+                                tenantId?: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "denied";
+                                createdAtMs: number;
+                                decidedAtMs?: number;
+                                decidedBy?: string;
+                            } & {
                                 [key: string]: unknown;
-                            }[];
+                            })[];
                         } & {
                             [key: string]: unknown;
                         };
@@ -8613,7 +8643,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        requestId?: string;
+                        /** @description approve | deny */
+                        decision?: string;
                     };
                 };
             };
@@ -8625,6 +8657,28 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            request?: {
+                                requestId: string;
+                                requesterInternalUserId: string;
+                                requesterLogin?: string | null;
+                                requestedRole: string;
+                                scope?: string;
+                                tenantId?: string;
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "denied";
+                                createdAtMs: number;
+                                decidedAtMs?: number;
+                                decidedBy?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            pendingSecondApproval?: boolean;
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -8697,6 +8751,32 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            memberships?: ({
+                                membershipId: string;
+                                internalUserId: string;
+                                login?: string | null;
+                                tenantId: string;
+                                workspaceId?: string;
+                                roleBindings: {
+                                    /** @enum {string} */
+                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                    /** @enum {string} */
+                                    scope: "platform" | "tenant" | "workspace" | "resource";
+                                    workspaceId?: string;
+                                    resourceId?: string;
+                                    grantedBy: string;
+                                    grantedByLogin?: string | null;
+                                    expiresAtMs?: number;
+                                }[];
+                                createdBy: string;
+                                createdAtMs: number;
+                                revokedAtMs?: number;
+                                email?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -8769,9 +8849,19 @@ export interface paths {
                     "application/json": {
                         membershipId?: string;
                         internalUserId?: string;
+                        login?: string;
+                        email?: string;
                         tenantId?: string;
                         role?: string;
                         scope?: string;
+                        roleBindings?: {
+                            role?: string;
+                            scope?: string;
+                            workspaceId?: string;
+                            resourceId?: string;
+                            grantedBy?: string;
+                            expiresAtMs?: number;
+                        }[];
                     } & {
                         [key: string]: unknown;
                     };
@@ -8785,6 +8875,46 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            membership?: {
+                                membershipId: string;
+                                internalUserId: string;
+                                login?: string | null;
+                                tenantId: string;
+                                workspaceId?: string;
+                                roleBindings: {
+                                    /** @enum {string} */
+                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                    /** @enum {string} */
+                                    scope: "platform" | "tenant" | "workspace" | "resource";
+                                    workspaceId?: string;
+                                    resourceId?: string;
+                                    grantedBy: string;
+                                    grantedByLogin?: string | null;
+                                    expiresAtMs?: number;
+                                }[];
+                                createdBy: string;
+                                createdAtMs: number;
+                                revokedAtMs?: number;
+                                email?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            welcome?: {
+                                sent: boolean;
+                                reason?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            pending?: boolean;
+                            proposalId?: string;
+                            approvers?: string[];
+                            alreadyProvisioned?: boolean;
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -8855,9 +8985,19 @@ export interface paths {
                     "application/json": {
                         membershipId?: string;
                         internalUserId?: string;
+                        login?: string;
+                        email?: string;
                         tenantId?: string;
                         role?: string;
                         scope?: string;
+                        roleBindings?: {
+                            role?: string;
+                            scope?: string;
+                            workspaceId?: string;
+                            resourceId?: string;
+                            grantedBy?: string;
+                            expiresAtMs?: number;
+                        }[];
                     } & {
                         [key: string]: unknown;
                     };
@@ -8871,6 +9011,20 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            membershipId?: string;
+                            revoked?: boolean;
+                            granterRevocationPass?: {
+                                reviewed: number;
+                                revokedBindings: number;
+                                revokedMemberships: string[];
+                                skipped: boolean;
+                            };
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -8941,9 +9095,19 @@ export interface paths {
                     "application/json": {
                         membershipId?: string;
                         internalUserId?: string;
+                        login?: string;
+                        email?: string;
                         tenantId?: string;
                         role?: string;
                         scope?: string;
+                        roleBindings?: {
+                            role?: string;
+                            scope?: string;
+                            workspaceId?: string;
+                            resourceId?: string;
+                            grantedBy?: string;
+                            expiresAtMs?: number;
+                        }[];
                     } & {
                         [key: string]: unknown;
                     };
@@ -8957,6 +9121,41 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            membership?: {
+                                membershipId: string;
+                                internalUserId: string;
+                                login?: string | null;
+                                tenantId: string;
+                                workspaceId?: string;
+                                roleBindings: {
+                                    /** @enum {string} */
+                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                    /** @enum {string} */
+                                    scope: "platform" | "tenant" | "workspace" | "resource";
+                                    workspaceId?: string;
+                                    resourceId?: string;
+                                    grantedBy: string;
+                                    grantedByLogin?: string | null;
+                                    expiresAtMs?: number;
+                                }[];
+                                createdBy: string;
+                                createdAtMs: number;
+                                revokedAtMs?: number;
+                                email?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            oldRevoked?: boolean;
+                            warning?: string;
+                            pending?: boolean;
+                            proposalId?: string;
+                            approvers?: string[];
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9025,7 +9224,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        internalUserId?: string;
+                        permission?: string;
+                        tenantId?: string;
                     };
                 };
             };
@@ -9037,6 +9238,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            denial?: {
+                                denialId: string;
+                                internalUserId: string;
+                                tenantId: string;
+                                permission: string;
+                                deniedBy: string;
+                                deniedByLogin?: string | null;
+                                deniedAtMs: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            alreadyDenied?: boolean;
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9105,7 +9324,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        internalUserId?: string;
+                        permission?: string;
+                        tenantId?: string;
                     };
                 };
             };
@@ -9117,6 +9338,14 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            cleared?: boolean;
+                            denialId?: string;
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9175,7 +9404,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    review?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -9189,6 +9420,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            grants?: ({
+                                grantId: string;
+                                membershipId: string;
+                                bindingIndex: number;
+                                internalUserId: string;
+                                login?: string | null;
+                                identity?: string | null;
+                                email?: string | null;
+                                tenantId: string;
+                                role: string;
+                                scope: string;
+                                grantedBy: string;
+                                grantedByLogin?: string | null;
+                                grantedAtMs: number;
+                                revoked?: boolean;
+                                expiresAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reviewQueue?: ({
+                                membershipId: string;
+                                internalUserId: string;
+                                tenantId: string;
+                                roleBindings: {
+                                    /** @enum {string} */
+                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                    /** @enum {string} */
+                                    scope: "platform" | "tenant" | "workspace" | "resource";
+                                    workspaceId?: string;
+                                    resourceId?: string;
+                                    grantedBy: string;
+                                    grantedByLogin?: string | null;
+                                    expiresAtMs?: number;
+                                }[];
+                                createdBy: string;
+                                createdAtMs: number;
+                                reason: string;
+                                login?: string | null;
+                                createdByLogin?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9259,7 +9534,11 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        internalUserId?: string;
+                        login?: string;
+                        role?: string;
+                        tenantId?: string;
+                        email?: string;
                     };
                 };
             };
@@ -9271,6 +9550,35 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            grant?: {
+                                grantId: string;
+                                membershipId: string;
+                                bindingIndex: number;
+                                internalUserId: string;
+                                login?: string | null;
+                                identity?: string | null;
+                                email?: string | null;
+                                tenantId: string;
+                                role: string;
+                                scope: string;
+                                grantedBy: string;
+                                grantedByLogin?: string | null;
+                                grantedAtMs: number;
+                                revoked?: boolean;
+                                expiresAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            alreadyGranted?: boolean;
+                            pending?: boolean;
+                            proposalId?: string;
+                            approvers?: string[];
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9339,7 +9647,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        membershipId?: string;
+                        bindingIndex?: number;
                     };
                 };
             };
@@ -9351,6 +9660,22 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            grantId?: string;
+                            alreadyRevoked?: boolean;
+                            emptied?: boolean;
+                            revoked?: boolean;
+                            granterRevocationPass?: {
+                                reviewed: number;
+                                revokedBindings: number;
+                                revokedMemberships: string[];
+                                skipped: boolean;
+                            };
+                            sessionRotation?: {
+                                rotatedCount: number;
+                                unavailable: boolean;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9423,6 +9748,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            scope?: string;
+                            tenantId?: string;
+                            users?: ({
+                                internalUserId?: string | null;
+                                displayLogin: string;
+                                identity?: string | null;
+                                tenantIds: string[];
+                                membershipIds?: string[];
+                                loginCount?: number | null;
+                                totalLogins?: number | null;
+                                totalSessions?: number | null;
+                                activeSessions?: number | null;
+                                firstLoginMs?: number | null;
+                                mostRecentLoginMs?: number | null;
+                                recentLoginMs: number[];
+                                firstSeenMs?: number | null;
+                                sessions: ({
+                                    sessionId: string;
+                                    internalUserId?: string;
+                                    displayLogin: string;
+                                    displayName: string;
+                                    identity?: string | null;
+                                    provider?: string | null;
+                                    providerId?: string | null;
+                                    providerIssuer?: string | null;
+                                    createdMs: number;
+                                    firstCreatedMs: number;
+                                    lastSeenMs: number;
+                                    expiresMs: number;
+                                    authTimeMs?: number;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            coverage?: {
+                                loginCountBasis: string;
+                                loginCountNote: string;
+                                lastSeenNote: string;
+                                firstSeenNote: string;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9493,7 +9862,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        sessionId?: string;
                     };
                 };
             };
@@ -9505,6 +9874,12 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            revokedSessionId?: string;
+                            audited?: boolean;
+                            revokeBoundMs?: number;
+                            revokeBoundNote?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9563,7 +9938,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    userLogin?: string;
+                    tenantId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -9577,6 +9955,101 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            scope?: string;
+                            userLogin?: string;
+                            tenantPartition?: string;
+                            usage?: {
+                                daily?: {
+                                    window: string;
+                                    limit: number;
+                                    usage: number;
+                                    remaining: number;
+                                    resetAtMs: number;
+                                    resetAtIso: string;
+                                    overrides: ({
+                                        id: string;
+                                        tenantId: string;
+                                        userLogin: string;
+                                        windowKind: string;
+                                        windowKey: string;
+                                        extraRuns: number;
+                                        grantedBy: string;
+                                        reason: string;
+                                        createdMs: number;
+                                        expiresMs: number | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                weekly?: {
+                                    window: string;
+                                    limit: number;
+                                    usage: number;
+                                    remaining: number;
+                                    resetAtMs: number;
+                                    resetAtIso: string;
+                                    overrides: ({
+                                        id: string;
+                                        tenantId: string;
+                                        userLogin: string;
+                                        windowKind: string;
+                                        windowKey: string;
+                                        extraRuns: number;
+                                        grantedBy: string;
+                                        reason: string;
+                                        createdMs: number;
+                                        expiresMs: number | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                monthly?: {
+                                    window: string;
+                                    limit: number;
+                                    usage: number;
+                                    remaining: number;
+                                    resetAtMs: number;
+                                    resetAtIso: string;
+                                    overrides: ({
+                                        id: string;
+                                        tenantId: string;
+                                        userLogin: string;
+                                        windowKind: string;
+                                        windowKey: string;
+                                        extraRuns: number;
+                                        grantedBy: string;
+                                        reason: string;
+                                        createdMs: number;
+                                        expiresMs: number | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            overrides?: ({
+                                id: string;
+                                tenantId: string;
+                                userLogin: string;
+                                windowKind: string;
+                                windowKey: string;
+                                extraRuns: number;
+                                grantedBy: string;
+                                reason: string;
+                                createdMs: number;
+                                expiresMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9647,7 +10120,12 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        userLogin?: string;
+                        /** @description daily | weekly | monthly */
+                        windowKind?: string;
+                        extraRuns?: number;
+                        reason?: string;
+                        tenantId?: string;
                     };
                 };
             };
@@ -9659,6 +10137,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            override?: {
+                                id: string;
+                                tenantId: string;
+                                userLogin: string;
+                                windowKind: string;
+                                windowKey: string;
+                                extraRuns: number;
+                                grantedBy: string;
+                                reason: string;
+                                createdMs: number;
+                                expiresMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            audited?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9731,6 +10226,37 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposals?: ({
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "promoted";
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                proposedSnapshot: {
+                                    version: string;
+                                    permissions: string[];
+                                    roleGrants: {
+                                        [key: string]: string[];
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                beforeRef: string;
+                                afterRef: string;
+                                tenantScope: string;
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                promotedAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            skippedCorrupt?: number;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9805,6 +10331,18 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            active?: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            source?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9875,7 +10413,16 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        snapshot?: {
+                            version?: string;
+                            permissions?: string[];
+                            roleGrants?: {
+                                [key: string]: string[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        correlationId?: string;
                     };
                 };
             };
@@ -9887,6 +10434,23 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            beforeRef?: string;
+                            afterRef?: string;
+                            diff?: {
+                                role: string;
+                                permission: string;
+                                /** @enum {string} */
+                                change: "added" | "removed";
+                            }[];
+                            changedDecisions?: {
+                                role: string;
+                                permission: string;
+                                before: string;
+                                after: string;
+                                changed: boolean;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -9955,7 +10519,16 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        snapshot?: {
+                            version?: string;
+                            permissions?: string[];
+                            roleGrants?: {
+                                [key: string]: string[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        correlationId?: string;
                     };
                 };
             };
@@ -9967,6 +10540,36 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "promoted";
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                proposedSnapshot: {
+                                    version: string;
+                                    permissions: string[];
+                                    roleGrants: {
+                                        [key: string]: string[];
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                beforeRef: string;
+                                afterRef: string;
+                                tenantScope: string;
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                promotedAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10035,7 +10638,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        proposalId?: string;
+                        exceptionReason?: string;
                     };
                 };
             };
@@ -10047,6 +10651,36 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "promoted";
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                proposedSnapshot: {
+                                    version: string;
+                                    permissions: string[];
+                                    roleGrants: {
+                                        [key: string]: string[];
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                beforeRef: string;
+                                afterRef: string;
+                                tenantScope: string;
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                promotedAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10115,7 +10749,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        proposalId?: string;
+                        exceptionReason?: string;
                     };
                 };
             };
@@ -10127,6 +10762,36 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "promoted";
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                proposedSnapshot: {
+                                    version: string;
+                                    permissions: string[];
+                                    roleGrants: {
+                                        [key: string]: string[];
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                beforeRef: string;
+                                afterRef: string;
+                                tenantScope: string;
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                promotedAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10195,7 +10860,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        proposalId?: string;
+                        exceptionReason?: string;
                     };
                 };
             };
@@ -10207,6 +10873,45 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "promoted";
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                proposedSnapshot: {
+                                    version: string;
+                                    permissions: string[];
+                                    roleGrants: {
+                                        [key: string]: string[];
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                beforeRef: string;
+                                afterRef: string;
+                                tenantScope: string;
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                promotedAtMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            active?: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10279,6 +10984,39 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposals?: ({
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied";
+                                /** @enum {string} */
+                                action: "add" | "remove";
+                                identifier: string;
+                                reason: string;
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                retained?: {
+                                    internalUserId: string;
+                                    membershipId: string;
+                                    login?: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                appliedAtMs?: number;
+                                appliedBy?: string;
+                                appliedByLogin?: string | null;
+                                applicationNote?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            skippedCorrupt?: number;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10353,6 +11091,25 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            entries?: string[];
+                            resolvedInternalUserIds?: string[];
+                            resolvedLogins?: (string | null)[];
+                            unresolvedEntries?: string[];
+                            forwardResolved?: {
+                                from: string;
+                                to: string;
+                            }[];
+                            divergence?: ({
+                                internalUserId: string;
+                                login?: string | null;
+                                membershipId: string;
+                                roles: string[];
+                                grantedVia: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10423,7 +11180,11 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description add | remove */
+                        action?: string;
+                        identifier?: string;
+                        reason?: string;
+                        correlationId?: string;
                     };
                 };
             };
@@ -10435,6 +11196,38 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied";
+                                /** @enum {string} */
+                                action: "add" | "remove";
+                                identifier: string;
+                                reason: string;
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                retained?: {
+                                    internalUserId: string;
+                                    membershipId: string;
+                                    login?: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                appliedAtMs?: number;
+                                appliedBy?: string;
+                                appliedByLogin?: string | null;
+                                applicationNote?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10503,7 +11296,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        proposalId?: string;
+                        exceptionReason?: string;
+                        applicationNote?: string;
                     };
                 };
             };
@@ -10515,6 +11310,38 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied";
+                                /** @enum {string} */
+                                action: "add" | "remove";
+                                identifier: string;
+                                reason: string;
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                retained?: {
+                                    internalUserId: string;
+                                    membershipId: string;
+                                    login?: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                appliedAtMs?: number;
+                                appliedBy?: string;
+                                appliedByLogin?: string | null;
+                                applicationNote?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10583,7 +11410,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        proposalId?: string;
+                        exceptionReason?: string;
+                        applicationNote?: string;
                     };
                 };
             };
@@ -10595,6 +11424,38 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied";
+                                /** @enum {string} */
+                                action: "add" | "remove";
+                                identifier: string;
+                                reason: string;
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                retained?: {
+                                    internalUserId: string;
+                                    membershipId: string;
+                                    login?: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                appliedAtMs?: number;
+                                appliedBy?: string;
+                                appliedByLogin?: string | null;
+                                applicationNote?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10663,7 +11524,9 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        proposalId?: string;
+                        exceptionReason?: string;
+                        applicationNote?: string;
                     };
                 };
             };
@@ -10675,6 +11538,38 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            proposal?: {
+                                proposalId: string;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied";
+                                /** @enum {string} */
+                                action: "add" | "remove";
+                                identifier: string;
+                                reason: string;
+                                proposer: string;
+                                proposerLogin?: string | null;
+                                approver?: string;
+                                approverLogin?: string | null;
+                                exceptionReason?: string;
+                                retained?: {
+                                    internalUserId: string;
+                                    membershipId: string;
+                                    login?: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                correlationId: string;
+                                createdAtMs: number;
+                                reviewedAtMs?: number;
+                                appliedAtMs?: number;
+                                appliedBy?: string;
+                                appliedByLogin?: string | null;
+                                applicationNote?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10747,6 +11642,48 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            mode?: string;
+                            dryRun?: boolean;
+                            report?: {
+                                /** @enum {string} */
+                                mode: "dry-run" | "execute";
+                                dryRun: boolean;
+                                scanned: {
+                                    aliasRows: number;
+                                    reverseIndexEntries: number;
+                                    memberships: number;
+                                };
+                                items: ({
+                                    /** @enum {string} */
+                                    kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
+                                    key: string;
+                                    internalUserId: string | null;
+                                    detail: string;
+                                    /** @enum {string} */
+                                    disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                deletedCount: number;
+                                retainedCount: number;
+                                reportedOnlyCount: number;
+                                auditFailures: string[];
+                                errors: string[];
+                                ranAtMs: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            bootstrapForwardResolved?: {
+                                from: string;
+                                to: string;
+                            }[];
+                            verifiedLive?: {
+                                internalUserId: string;
+                                platformAdmin: boolean;
+                                tenantAdmin: boolean;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10814,13 +11751,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Clean up stale identity records response */
                 200: {
@@ -10829,6 +11760,48 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            mode?: string;
+                            dryRun?: boolean;
+                            report?: {
+                                /** @enum {string} */
+                                mode: "dry-run" | "execute";
+                                dryRun: boolean;
+                                scanned: {
+                                    aliasRows: number;
+                                    reverseIndexEntries: number;
+                                    memberships: number;
+                                };
+                                items: ({
+                                    /** @enum {string} */
+                                    kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
+                                    key: string;
+                                    internalUserId: string | null;
+                                    detail: string;
+                                    /** @enum {string} */
+                                    disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                deletedCount: number;
+                                retainedCount: number;
+                                reportedOnlyCount: number;
+                                auditFailures: string[];
+                                errors: string[];
+                                ranAtMs: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            bootstrapForwardResolved?: {
+                                from: string;
+                                to: string;
+                            }[];
+                            verifiedLive?: {
+                                internalUserId: string;
+                                platformAdmin: boolean;
+                                tenantAdmin: boolean;
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10894,13 +11867,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Repair membership index response */
                 200: {
@@ -10909,6 +11876,21 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            mode?: string;
+                            dryRun?: boolean;
+                            scannedMemberships?: number;
+                            scannedIndexKeys?: number;
+                            users?: {
+                                [key: string]: unknown;
+                            }[];
+                            addedCount?: number;
+                            removedCount?: number;
+                            indexesDeleted?: number;
+                            errors?: string[];
+                            ranAtMs?: number;
+                            note?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -10967,7 +11949,11 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    attribute?: string;
+                    value?: string;
+                    tenantId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -10981,6 +11967,17 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            code?: string;
+                            matches?: ({
+                                internalUserId: string;
+                                tenantId: string;
+                                source: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            ambiguous?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11041,7 +12038,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    internalUserId?: string;
+                    tenantId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -11055,6 +12055,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            profile?: ({
+                                userLogin: string;
+                                displayName?: string | null;
+                                phone?: string | null;
+                                email?: string | null;
+                                updatedAtMs?: number | null;
+                                tenantId?: string | null;
+                                idpDisplayName?: string | null;
+                                idpPhone?: string | null;
+                                idpEmail?: string | null;
+                                diverged?: string[];
+                                provenance?: {
+                                    [key: string]: unknown;
+                                };
+                                internalUserId?: string;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11129,6 +12149,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            code?: string;
+                            config?: {
+                                storeAll: boolean;
+                                excludedAttributes: string[];
+                                retentionDays: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11183,6 +12213,10 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        storeAll?: boolean;
+                        excludedAttributes?: string[];
+                        retentionDays?: number;
+                    } & {
                         [key: string]: unknown;
                     };
                 };
@@ -11195,6 +12229,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            code?: string;
+                            config?: {
+                                storeAll: boolean;
+                                excludedAttributes: string[];
+                                retentionDays: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11263,7 +12307,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @description "deactivate" */
+                        confirm?: string;
                     };
                 };
             };
@@ -11275,6 +12320,46 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            principalId?: string;
+                            actorInternalUserId?: string;
+                            offboarded?: boolean;
+                            verified?: boolean;
+                            steps?: {
+                                action: string;
+                                /** @enum {string} */
+                                status: "done" | "failed" | "not-applicable";
+                                detail: string;
+                            }[];
+                            residuals?: string[];
+                            sessionsRevoked?: string[];
+                            membershipsRevoked?: string[];
+                            delegationsRevoked?: string[];
+                            apiKeysRevoked?: string[];
+                            etradeLogins?: string[];
+                            mailSuppressed?: boolean;
+                            auditEmitted?: boolean;
+                            ok?: boolean;
+                            subscriptionGate?: {
+                                checked: boolean;
+                                loginsWithActive: string[];
+                                unverified: {
+                                    login?: string;
+                                    reason: string;
+                                }[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            commercialSuppression?: {
+                                suppressed: string[];
+                                noRow: string[];
+                                failed: {
+                                    login: string;
+                                    error: string;
+                                }[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11343,7 +12428,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        internalUserId?: string;
+                        login?: string;
                     };
                 };
             };
@@ -11355,6 +12441,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            principalId?: string;
+                            actorInternalUserId?: string;
+                            offboarded?: boolean;
+                            verified?: boolean;
+                            steps?: {
+                                action: string;
+                                /** @enum {string} */
+                                status: "done" | "failed" | "not-applicable";
+                                detail: string;
+                            }[];
+                            residuals?: string[];
+                            sessionsRevoked?: string[];
+                            membershipsRevoked?: string[];
+                            delegationsRevoked?: string[];
+                            apiKeysRevoked?: string[];
+                            etradeLogins?: string[];
+                            mailSuppressed?: boolean;
+                            auditEmitted?: boolean;
+                            ok?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11427,6 +12533,29 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            policySource?: {
+                                /** @enum {string} */
+                                source: "code" | "snapshot";
+                                invalid: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            obligations?: {
+                                permission: string;
+                                obligations: string[];
+                                advice: {
+                                    kind: string;
+                                    message: string;
+                                }[];
+                            }[];
+                            coverage?: {
+                                permission: string;
+                                /** @enum {string} */
+                                status: "enforced" | "residual";
+                                enforcementPoints: string[];
+                            }[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11501,6 +12630,30 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            enforcement?: {
+                                pdpEnabled: boolean;
+                                enforced: boolean;
+                                graceExpired: boolean;
+                                /** @enum {string} */
+                                sessionKind: "wired" | "legacy";
+                                legacyGraceWindowSeconds: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            gates?: {
+                                route: string;
+                                /** @enum {string} */
+                                method: "GET" | "POST";
+                                permission: string;
+                                /** @enum {string} */
+                                gateway: "evaluateRoutePep" | "evaluateAgentSchedulePdp";
+                                source: string;
+                                denied: string;
+                            }[];
+                            decisions?: null;
+                            decisionsAvailable?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11575,6 +12728,67 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            schema?: {
+                                membership: {
+                                    fields: string[];
+                                };
+                                roleBinding: {
+                                    fields: string[];
+                                };
+                                permissionDenial: {
+                                    fields: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            sources?: {
+                                id: string;
+                                name: string;
+                                via: string;
+                                available: boolean;
+                            }[];
+                            attributes?: {
+                                memberships: ({
+                                    membershipId: string;
+                                    internalUserId: string;
+                                    login?: string | null;
+                                    tenantId: string;
+                                    workspaceId?: string;
+                                    roleBindings: {
+                                        /** @enum {string} */
+                                        role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                        /** @enum {string} */
+                                        scope: "platform" | "tenant" | "workspace" | "resource";
+                                        workspaceId?: string;
+                                        resourceId?: string;
+                                        grantedBy: string;
+                                        grantedByLogin?: string | null;
+                                        expiresAtMs?: number;
+                                    }[];
+                                    createdBy: string;
+                                    createdAtMs: number;
+                                    revokedAtMs?: number;
+                                    email?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                denials: ({
+                                    denialId: string;
+                                    internalUserId: string;
+                                    tenantId: string;
+                                    permission: string;
+                                    deniedBy: string;
+                                    deniedByLogin?: string | null;
+                                    deniedAtMs: number;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                denialsAvailable: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11649,6 +12863,29 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            delegations?: ({
+                                id: string;
+                                delegatorInternalUserId: string;
+                                delegateAgentId: string;
+                                tenantId: string;
+                                allowedActions: string[];
+                                resourceScope: string[];
+                                expiresAtMs: number;
+                                budget?: {
+                                    maxActions?: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                usedActions: number;
+                                reDelegationAllowed: boolean;
+                                revoked: boolean;
+                                revokedAtMs?: number;
+                                createdAtMs: number;
+                                taskId?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11689,6 +12926,22 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/iaaa/delegations/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         /**
          * Create an IAAA delegation
          * @description Create an IAAA delegation
@@ -11703,7 +12956,18 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        delegateAgentId?: string;
+                        tenantId?: string;
+                        allowedActions?: string[];
+                        resourceScope?: string[];
+                        budget?: {
+                            maxActions?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        expiresAtMs?: number;
+                        reDelegationAllowed?: boolean;
+                        taskId?: string;
                     };
                 };
             };
@@ -11715,6 +12979,116 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            delegation?: {
+                                id: string;
+                                delegatorInternalUserId: string;
+                                delegateAgentId: string;
+                                tenantId: string;
+                                allowedActions: string[];
+                                resourceScope: string[];
+                                expiresAtMs: number;
+                                budget?: {
+                                    maxActions?: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                usedActions: number;
+                                reDelegationAllowed: boolean;
+                                revoked: boolean;
+                                revokedAtMs?: number;
+                                createdAtMs: number;
+                                taskId?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/iaaa/delegations/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an IAAA delegation
+         * @description Revoke an IAAA delegation
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        delegationId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Revoke an IAAA delegation response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            alreadyRevoked?: boolean;
+                            revoked?: boolean;
+                            delegationId?: string;
+                            grantsRevoked?: number;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -11838,13 +13212,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Create or update service user response */
                 200: {
@@ -11853,6 +13221,813 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read service-user status and provisioning checklist
+         * @description Read service-user status and provisioning checklist
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read service-user status and provisioning checklist response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            serviceUser?: string;
+                            serviceInternalUserId?: string;
+                            platform?: ({
+                                membershipId: string;
+                                roles: string[];
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
+                            tenants?: string[];
+                            provisioning?: {
+                                complete: boolean;
+                                checklist: {
+                                    id: string;
+                                    label: string;
+                                    /** @enum {string} */
+                                    status: "pass" | "fail" | "unknown";
+                                    detail?: string;
+                                }[];
+                                ownerActions: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Provision the service-user tier
+         * @description Provision the service-user tier
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description platform | tenant */
+                        tier?: string;
+                        tenantId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Provision the service-user tier response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            membershipId?: string;
+                            alreadyProvisioned?: boolean;
+                            serviceUser?: string;
+                            serviceInternalUserId?: string;
+                            tier?: string;
+                            tenantId?: string;
+                            jobId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List service tokens
+         * @description List service tokens
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List service tokens response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            tokens?: ({
+                                id: string;
+                                label: string;
+                                prefix: string;
+                                serviceLogin: string;
+                                serviceInternalUserId: string;
+                                /** @enum {string} */
+                                tier: "platform" | "tenant";
+                                tenantId: string | null;
+                                roles: string[];
+                                expiresAtMs: number;
+                                revokedAtMs: number | null;
+                                createdBy: string;
+                                createdByLogin?: string | null;
+                                createdAtMs: number;
+                                lastUsedAtMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Mint a service token
+         * @description Mint a service token
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        label?: string;
+                        /** @description platform | tenant */
+                        tier?: string;
+                        tenantId?: string;
+                        roles?: string[];
+                        expiresAtMs?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Mint a service token response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            token?: {
+                                id: string;
+                                label: string;
+                                prefix: string;
+                                serviceLogin: string;
+                                serviceInternalUserId: string;
+                                /** @enum {string} */
+                                tier: "platform" | "tenant";
+                                tenantId: string | null;
+                                roles: string[];
+                                expiresAtMs: number;
+                                revokedAtMs: number | null;
+                                createdBy: string;
+                                createdByLogin?: string | null;
+                                createdAtMs: number;
+                                lastUsedAtMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            secret?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/tokens/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a service token
+         * @description Rotate a service token
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        tokenId?: string;
+                        expiresAtMs?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Rotate a service token response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            token?: {
+                                id: string;
+                                label: string;
+                                prefix: string;
+                                serviceLogin: string;
+                                serviceInternalUserId: string;
+                                /** @enum {string} */
+                                tier: "platform" | "tenant";
+                                tenantId: string | null;
+                                roles: string[];
+                                expiresAtMs: number;
+                                revokedAtMs: number | null;
+                                createdBy: string;
+                                createdByLogin?: string | null;
+                                createdAtMs: number;
+                                lastUsedAtMs: number | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            secret?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/tokens/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a service token
+         * @description Revoke a service token
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        tokenId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Revoke a service token response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            revoked?: boolean;
+                            tokenId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/etrade/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start service-login E*TRADE authorization
+         * @description Start service-login E*TRADE authorization
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Start service-login E*TRADE authorization response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            authorizeUrl?: string;
+                            serviceUser?: string;
+                            serviceInternalUserId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/etrade/verifier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete service-login E*TRADE authorization with verifier PIN
+         * @description Complete service-login E*TRADE authorization with verifier PIN
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        verifier?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Complete service-login E*TRADE authorization with verifier PIN response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            serviceUser?: string;
+                            serviceInternalUserId?: string;
+                            environment?: string;
+                            storedAt?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/service-user/etrade/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke the service login's stored E*TRADE token
+         * @description Revoke the service login's stored E*TRADE token
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoke the service login's stored E*TRADE token response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            deleted?: boolean;
+                            serviceUser?: string;
+                            serviceInternalUserId?: string;
+                            message?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -35035,10 +37210,19 @@ export interface components {
                 platformGenesisOccurred: boolean;
             };
             recentAuditEvents: components["schemas"]["AdminAuditEventView"][];
+            adminCounts?: {
+                platformAdmins: number;
+                tenantAdminsTotal: number;
+                tenantAdminsByTenant: {
+                    tenantId: string;
+                    count: number;
+                }[];
+            };
         };
         Membership: {
             membershipId: string;
             internalUserId: string;
+            login?: string | null;
             tenantId: string;
             workspaceId?: string;
             roleBindings: components["schemas"]["RoleBinding"][];
@@ -35062,7 +37246,9 @@ export interface components {
             timestamp: number;
             type: string;
             actorPrincipalId: string;
+            actorLogin?: string | null;
             initiatingPrincipalId: string;
+            initiatingLogin?: string | null;
             action: string;
             decision: string;
             outcome: string;

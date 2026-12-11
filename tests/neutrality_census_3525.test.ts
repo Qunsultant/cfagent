@@ -3424,7 +3424,17 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 19],
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
-  ["src/api/v2/domainSchemas.ts", "etrade", 14],
+  // #7388 slice 7 INTEGRATION: the service-user E*TRADE schemas
+  // (IaaaEtrade* start/verifier/revoke) name the provider the
+  // handler-served routes document; the route paths themselves carry
+  // the provider segment, so neutralizing the names would falsify
+  // the contract. Rows move 14 -> 24.
+  ["src/api/v2/domainSchemas.ts", "etrade", 24],
+  // #7388 slice 7 INTEGRATION: the iaaa route file declares the
+  // service-user E*TRADE routes (paths, summaries, response schemas)
+  // the handlers serve; the provider segment is the route's own
+  // name, not brand copy.
+  ["src/api/v2/routes/iaaaRoutes.ts", "etrade", 15],
   // #7388 slice 2 INTEGRATION: the quote-source schemas name the
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and

@@ -89,22 +89,9 @@ export const ScheduleMutationBodySchema = z.object({
 // chain status carries projected/chain/schedule, the jobs list carries
 // projected D1 rows).
 
-export const IaaaAccessRequestsResponseSchema = z.object({
-  requests: z.array(z.record(z.string(), z.unknown())).optional(),
-}).catchall(z.unknown());
-
-export const IaaaMembershipMutationBodySchema = z.object({
-  membershipId: z.string().optional(),
-  internalUserId: z.string().optional(),
-  tenantId: z.string().optional(),
-  role: z.string().optional(),
-  scope: z.string().optional(),
-}).catchall(z.unknown());
-
-export const GovernanceSeedHaltResponseSchema = z.object({
-  halted: z.boolean().optional(),
-  reason: z.string().optional(),
-}).catchall(z.unknown());
+// (Slice-7 reshapes live in the slice-7 section at the end of this
+// file: IaaaAccessRequestsResponseSchema, IaaaMembershipMutationBodySchema,
+// GovernanceSeedHaltResponseSchema — moved, not duplicated.)
 
 // ---------------------------------------------------------------------------
 // #7388 slice 1 — strict per-field schemas for the saga, auth & public,
@@ -3182,3 +3169,1211 @@ export const WorkflowRunsQuerySchema = z.object({
   accountId: z.string().optional(),
   bindingScope: z.string().optional(),
 });
+
+// ---------------------------------------------------------------------------
+// #7388 slice 7 — strict per-field schemas for the iaaa bridged routes
+// (the LAST slice). Every schema is derived from the handler it documents
+// (see src/api/v2/routes/iaaaRoutes.ts); fields the handler only
+// sometimes emits are optional. Responses carry `.catchall(z.unknown())`
+// transitionally so undocumented handler fields still render; requests
+// are strict `z.object({...})`.
+//
+// Auth-first rule (slice 1, recorded in #7388): on routes whose handler
+// authenticates first and enforces presence with its own statuses and
+// messages, the route schema documents field names/types but does NOT
+// enforce presence — presence stays with the handler. That is done
+// here with `.partial()` at the ROUTE site (the NLQ slice-1 pattern),
+// never by weakening the schema itself, and each such route carries a
+// comment naming the handler enforcement. Nested objects in auth-first
+// bodies are presence-free too (the slice-5 transaction-snap lesson):
+// the snapshot input is `.partial().optional()`, the role-binding
+// input items carry optional fields, and the delegation budget input
+// is optional. Where a handler enforces a VALUE with its own 400
+// message (decision approve|deny, windowKind, action add|remove,
+// tier, confirm "deactivate"), the request field is a plain
+// `z.string()` with the valid values in `.describe()` — an enum would
+// pre-empt the handler's message with a ZodError body at the same
+// status. Enums are used only in RESPONSE schemas, where the handler
+// can only ever emit those values.
+//
+// Verified corrections in this slice (handler code, not docs):
+// - GovernanceSeedHaltResponseSchema reshaped: the old {halted,
+//   reason} matched nothing the handler emits — the handler answers
+//   {seeded, state: "halted" | "clear"} (src/data/seedGovernanceRoute.ts).
+// - POST /api/iaaa/delegations as declared is wrong: the handler
+//   treats the bare path as list-only and 405s POST. It becomes POST
+//   /api/iaaa/delegations/create, with POST /api/iaaa/delegations/revoke
+//   added as its pair.
+// - Nine handler-served + UI-called service-user sub-paths are added
+//   (status, provision, tokens, tokens/rotate, tokens/revoke,
+//   etrade/start, etrade/verifier, etrade/revoke).
+// - GET + POST /api/admin/service-user are dead declarations — no
+//   handler branch serves the bare path anywhere in src/
+//   (handleServiceUserRoutes returns null for it; the sub-paths carry
+//   the real surface). Kept declared with PassthroughResponseSchema
+//   and no requestBody, the slice-2 dead-route precedent; deletion is
+//   Phase C.
+//
+// The 202 question was checked, not assumed: three handlers answer
+// 202 with {ok, pending, proposalId, approvers} and NO jobId/statusUrl
+// (role-grants/grant, membership/grant, membership/edit), so apiFetch's
+// #3309 polling never engages for them — and openapi-fetch returns any
+// 2xx body as `data`, so the typed client surfaces the pending receipt
+// identically. The provision 202 is dead: provisionServiceUser never
+// answers 202 anywhere in its chain, so the client's raw-fetch comment
+// claiming otherwise was stale; provision migrates and keeps its
+// `response.status === 202` branch as a guard for the #3309 receipt
+// contract (the jobId field below documents that contract).
+//
+// DO inventory (verified from live code; two legs flagged for Venus's
+// ruling, nothing moved): POST /api/governance/seed-halt threads the
+// ORCHESTRATOR_AGENT DO stub (seedGovernanceHalt — writes the halt
+// mirror row only, never the DO setting); GET|POST
+// /api/iaaa/identity-profile/config threads the same stub
+// (get/setIdpProfileConfig — values live in the shared orchestrator
+// instance's mas_settings). Everything else in this area is Worker +
+// D1/KV: platformAdminApi + serviceUser + delegations handlers,
+// iaaaAdminOverview, iaaaLifecycleWiring, grantRules, stale cleanup,
+// membership-index repair (explicitly D1-only per #7036), the D1 quota
+// port, and PDP/PEP/PIP (frozen tables + D1/KV stores).
+// ---------------------------------------------------------------------------
+
+// --- Shared shapes (handler: src/server/routes/auth.ts) ---
+
+/** The session-rotation report every privilege-change response carries. */
+export const IaaaSessionRotationSchema = z.object({
+  rotatedCount: z.number(),
+  unavailable: z.boolean(),
+});
+
+/** One role binding as the handlers emit it (see RoleBinding in routeSchemas). */
+export const IaaaRoleBindingSchema = z.object({
+  role: z.enum([
+    "platform-admin",
+    "tenant-admin",
+    "store-operator",
+    "workspace-admin",
+    "member",
+    "approver",
+    "auditor",
+  ]),
+  scope: z.enum(["platform", "tenant", "workspace", "resource"]),
+  workspaceId: z.string().optional(),
+  resourceId: z.string().optional(),
+  grantedBy: z.string(),
+  // #6164 (F6) — granter login resolved server-side; emitted by the PIP
+  // attribute read, not by the membership list.
+  grantedByLogin: z.string().nullable().optional(),
+  expiresAtMs: z.number().optional(),
+});
+
+/**
+ * One role binding as a mutation INPUT. All fields optional (the
+ * slice-5 nested-object lesson): the handler validates roles/scopes
+ * and enforces the no-self-grant rule with its own statuses.
+ */
+export const IaaaRoleBindingInputSchema = z.object({
+  role: z.string().optional(),
+  scope: z.string().optional(),
+  workspaceId: z.string().optional(),
+  resourceId: z.string().optional(),
+  grantedBy: z.string().optional(),
+  expiresAtMs: z.number().optional(),
+});
+
+/** The granter-revocation pass report (src/security/grantRules.ts). */
+export const IaaaGranterRevocationPassSchema = z.object({
+  reviewed: z.number(),
+  revokedBindings: z.number(),
+  revokedMemberships: z.array(z.string()),
+  skipped: z.boolean(),
+});
+
+/** One membership record as the handlers emit it. */
+export const IaaaMembershipSchema = z.object({
+  membershipId: z.string(),
+  internalUserId: z.string(),
+  // #6164 — login resolved server-side via the alias record, or null
+  // when no alias exists.
+  login: z.string().nullable().optional(),
+  tenantId: z.string(),
+  workspaceId: z.string().optional(),
+  roleBindings: z.array(IaaaRoleBindingSchema),
+  createdBy: z.string(),
+  createdAtMs: z.number(),
+  revokedAtMs: z.number().optional(),
+  // Captured at grant time (#2661); the list handler spreads the record.
+  email: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- Access requests (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** One access-request record, field-for-field the store record. */
+export const IaaaAccessRequestSchema = z.object({
+  requestId: z.string(),
+  requesterInternalUserId: z.string(),
+  // #6164 (F4) — requester login resolved server-side, null when no alias exists.
+  requesterLogin: z.string().nullable().optional(),
+  requestedRole: z.string(),
+  scope: z.string().optional(),
+  tenantId: z.string().optional(),
+  status: z.enum(["pending", "approved", "denied"]),
+  createdAtMs: z.number(),
+  decidedAtMs: z.number().optional(),
+  decidedBy: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/access-request body. The handler 400s a non-tenant-admin role with its own message. */
+export const IaaaAccessRequestBodySchema = z.object({
+  requestedRole: z.string().optional(),
+});
+
+/** POST /api/iaaa/access-request + decision response. */
+export const IaaaAccessRequestResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  request: IaaaAccessRequestSchema.optional(),
+  // #3155 (Q9): the first approve records the approver and leaves the
+  // request pending — a 202 with no grant, not an error.
+  pendingSecondApproval: z.boolean().optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/access-request/decision body. The handler 400s a missing requestId/decision with its own message. */
+export const IaaaAccessRequestDecisionBodySchema = z.object({
+  requestId: z.string().optional(),
+  decision: z.string().describe("approve | deny").optional(),
+});
+
+/** GET /api/iaaa/access-requests response (reshaped slice 7: the record list, not free-form records). */
+export const IaaaAccessRequestsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  requests: z.array(IaaaAccessRequestSchema).optional(),
+}).catchall(z.unknown());
+
+// --- Memberships (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** GET /api/iaaa/memberships response. */
+export const IaaaMembershipsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  memberships: z.array(IaaaMembershipSchema).optional(),
+}).catchall(z.unknown());
+
+/**
+ * Membership mutation body (grant / revoke / edit), reshaped slice 7:
+ * the old {membershipId, internalUserId, tenantId, role, scope} never
+ * named the login/email/roleBindings the handlers read. All fields
+ * optional — the handlers enforce presence with their own statuses.
+ */
+export const IaaaMembershipMutationBodySchema = z.object({
+  membershipId: z.string().optional(),
+  internalUserId: z.string().optional(),
+  // #6164 (A2) — a login target resolves server-side via the alias record.
+  login: z.string().optional(),
+  email: z.string().optional(),
+  tenantId: z.string().optional(),
+  role: z.string().optional(),
+  scope: z.string().optional(),
+  roleBindings: z.array(IaaaRoleBindingInputSchema).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/membership/grant response (201, or 202 pending — see the header note). */
+export const IaaaMembershipGrantResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  membership: IaaaMembershipSchema.optional(),
+  welcome: z.object({
+    sent: z.boolean(),
+    reason: z.string().optional(),
+  }).catchall(z.unknown()).optional(),
+  pending: z.boolean().optional(),
+  proposalId: z.string().optional(),
+  approvers: z.array(z.string()).optional(),
+  alreadyProvisioned: z.boolean().optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/membership/revoke response. */
+export const IaaaMembershipRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  membershipId: z.string().optional(),
+  revoked: z.boolean().optional(),
+  granterRevocationPass: IaaaGranterRevocationPassSchema.optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/membership/edit response (or 202 pending — see the header note). */
+export const IaaaMembershipEditResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  membership: IaaaMembershipSchema.optional(),
+  oldRevoked: z.boolean().optional(),
+  warning: z.string().optional(),
+  pending: z.boolean().optional(),
+  proposalId: z.string().optional(),
+  approvers: z.array(z.string()).optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+// --- Permission denials (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** POST /api/iaaa/permission/deny + /clear body. */
+export const IaaaPermissionDenialBodySchema = z.object({
+  internalUserId: z.string().optional(),
+  permission: z.string().optional(),
+  tenantId: z.string().optional(),
+});
+
+/** One permission denial as the handlers emit it. */
+export const IaaaPermissionDenialSchema = z.object({
+  denialId: z.string(),
+  internalUserId: z.string(),
+  tenantId: z.string(),
+  permission: z.string(),
+  deniedBy: z.string(),
+  // #6164 (F6) — denier login resolved server-side, null when no alias exists.
+  deniedByLogin: z.string().nullable().optional(),
+  deniedAtMs: z.number(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/permission/deny response. */
+export const IaaaPermissionDenyResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  denial: IaaaPermissionDenialSchema.optional(),
+  alreadyDenied: z.boolean().optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/permission/clear response. */
+export const IaaaPermissionClearResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  cleared: z.boolean().optional(),
+  denialId: z.string().optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+// --- Governance seed halt (handler: src/data/seedGovernanceRoute.ts) ---
+
+/**
+ * POST /api/governance/seed-halt response, reshaped slice 7: the old
+ * {halted, reason} matched nothing the handler emits — the handler
+ * answers {seeded, state}. The route declares no requestBody: the
+ * handler reads no body.
+ */
+export const GovernanceSeedHaltResponseSchema = z.object({
+  seeded: z.boolean().optional(),
+  state: z.enum(["halted", "clear"]).optional(),
+}).catchall(z.unknown());
+
+// --- Role grants (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** GET /api/iaaa/role-grants query (?review=true returns the review queue instead). */
+export const IaaaRoleGrantsQuerySchema = z.object({
+  review: z.string().optional(),
+});
+
+/** One flattened role grant, field-for-field the client parser. */
+export const IaaaRoleGrantSchema = z.object({
+  grantId: z.string(),
+  membershipId: z.string(),
+  bindingIndex: z.number(),
+  internalUserId: z.string(),
+  // #6164 — grantee login resolved server-side, null when no alias exists.
+  login: z.string().nullable().optional(),
+  // issuer:subject from the identity binding, or null when unbound.
+  identity: z.string().nullable().optional(),
+  // Grantee email captured at grant time, or null.
+  email: z.string().nullable().optional(),
+  tenantId: z.string(),
+  role: z.string(),
+  scope: z.string(),
+  grantedBy: z.string(),
+  // #6164 — granter login resolved server-side, null when no alias exists.
+  grantedByLogin: z.string().nullable().optional(),
+  grantedAtMs: z.number(),
+  revoked: z.boolean().optional(),
+  expiresAtMs: z.number().optional(),
+}).catchall(z.unknown());
+
+/** One granter-review queue item (src/security/grantRules.ts listGrantsForReview). */
+export const IaaaReviewQueueItemSchema = z.object({
+  membershipId: z.string(),
+  internalUserId: z.string(),
+  tenantId: z.string(),
+  roleBindings: z.array(IaaaRoleBindingSchema),
+  createdBy: z.string(),
+  createdAtMs: z.number(),
+  reason: z.string(),
+  // #6164 (F8) — grantee + granter logins resolved server-side.
+  login: z.string().nullable().optional(),
+  createdByLogin: z.string().nullable().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/role-grants response (grants, or the review queue when ?review=true). */
+export const IaaaRoleGrantsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  grants: z.array(IaaaRoleGrantSchema).optional(),
+  reviewQueue: z.array(IaaaReviewQueueItemSchema).optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/iaaa/role-grants/grant body. Deprecated alias (#6165 — one
+ * admin-creation path, superseded by POST /api/iaaa/membership/grant);
+ * kept functional, so it keeps its strict schema.
+ */
+export const IaaaRoleGrantBodySchema = z.object({
+  internalUserId: z.string().optional(),
+  // #6164 (A2) — a login target resolves server-side via the alias record.
+  login: z.string().optional(),
+  role: z.string().optional(),
+  tenantId: z.string().optional(),
+  email: z.string().optional(),
+});
+
+/** POST /api/iaaa/role-grants/grant response (201, or 202 pending — see the header note). */
+export const IaaaRoleGrantGrantResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  grant: IaaaRoleGrantSchema.optional(),
+  alreadyGranted: z.boolean().optional(),
+  pending: z.boolean().optional(),
+  proposalId: z.string().optional(),
+  approvers: z.array(z.string()).optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/role-grants/revoke body (deprecated alias, #6165). */
+export const IaaaRoleGrantRevokeBodySchema = z.object({
+  membershipId: z.string().optional(),
+  bindingIndex: z.number().optional(),
+});
+
+/** POST /api/iaaa/role-grants/revoke response. */
+export const IaaaRoleGrantRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  grantId: z.string().optional(),
+  alreadyRevoked: z.boolean().optional(),
+  emptied: z.boolean().optional(),
+  revoked: z.boolean().optional(),
+  granterRevocationPass: IaaaGranterRevocationPassSchema.optional(),
+  sessionRotation: IaaaSessionRotationSchema.optional(),
+}).catchall(z.unknown());
+
+// --- Logged-in users (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** One session row in the logged-in-users listing. */
+export const IaaaLoggedInSessionSchema = z.object({
+  sessionId: z.string(),
+  internalUserId: z.string().optional(),
+  displayLogin: z.string(),
+  displayName: z.string(),
+  identity: z.string().nullable().optional(),
+  provider: z.string().nullable().optional(),
+  providerId: z.string().nullable().optional(),
+  providerIssuer: z.string().nullable().optional(),
+  createdMs: z.number(),
+  firstCreatedMs: z.number(),
+  lastSeenMs: z.number(),
+  expiresMs: z.number(),
+  authTimeMs: z.number().optional(),
+}).catchall(z.unknown());
+
+/** One user row in the logged-in-users listing. */
+export const IaaaLoggedInUserSchema = z.object({
+  internalUserId: z.string().nullable().optional(),
+  displayLogin: z.string(),
+  identity: z.string().nullable().optional(),
+  tenantIds: z.array(z.string()),
+  // #6164 (F9) — active-membership ids, sorted; [] when the user holds none.
+  membershipIds: z.array(z.string()).optional(),
+  // Null for legacy sessions, which cannot be attributed to login events.
+  loginCount: z.number().nullable().optional(),
+  // #6837 / #6812 — D1 lifetime counts (iaaa_user_login_counts).
+  totalLogins: z.number().nullable().optional(),
+  totalSessions: z.number().nullable().optional(),
+  activeSessions: z.number().nullable().optional(),
+  firstLoginMs: z.number().nullable().optional(),
+  mostRecentLoginMs: z.number().nullable().optional(),
+  recentLoginMs: z.array(z.number()),
+  firstSeenMs: z.number().nullable().optional(),
+  sessions: z.array(IaaaLoggedInSessionSchema),
+}).catchall(z.unknown());
+
+/** The coverage note block — the count's basis, stated in the payload. */
+export const IaaaLoggedInUsersCoverageSchema = z.object({
+  loginCountBasis: z.string(),
+  loginCountNote: z.string(),
+  lastSeenNote: z.string(),
+  firstSeenNote: z.string(),
+});
+
+/** GET /api/iaaa/logged-in-users response. */
+export const IaaaLoggedInUsersResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  scope: z.string().optional(),
+  tenantId: z.string().optional(),
+  users: z.array(IaaaLoggedInUserSchema).optional(),
+  coverage: IaaaLoggedInUsersCoverageSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/logged-in-users/revoke body. */
+export const IaaaLoggedInUsersRevokeBodySchema = z.object({
+  sessionId: z.string().optional(),
+});
+
+/** POST /api/iaaa/logged-in-users/revoke response. */
+export const IaaaLoggedInUsersRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  revokedSessionId: z.string().optional(),
+  audited: z.boolean().optional(),
+  revokeBoundMs: z.number().optional(),
+  revokeBoundNote: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- Quota usage (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** GET /api/iaaa/quota-usage query. */
+export const IaaaQuotaUsageQuerySchema = z.object({
+  userLogin: z.string().optional(),
+  tenantId: z.string().optional(),
+});
+
+/** One quota override grant. */
+export const IaaaQuotaOverrideSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  userLogin: z.string(),
+  windowKind: z.string(),
+  windowKey: z.string(),
+  extraRuns: z.number(),
+  grantedBy: z.string(),
+  reason: z.string(),
+  createdMs: z.number(),
+  expiresMs: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** One quota window (daily / weekly / monthly). */
+export const IaaaQuotaWindowSchema = z.object({
+  window: z.string(),
+  limit: z.number(),
+  usage: z.number(),
+  remaining: z.number(),
+  resetAtMs: z.number(),
+  resetAtIso: z.string(),
+  overrides: z.array(IaaaQuotaOverrideSchema),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/quota-usage response. */
+export const IaaaQuotaUsageResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  scope: z.string().optional(),
+  userLogin: z.string().optional(),
+  tenantPartition: z.string().optional(),
+  usage: z.object({
+    daily: IaaaQuotaWindowSchema.optional(),
+    weekly: IaaaQuotaWindowSchema.optional(),
+    monthly: IaaaQuotaWindowSchema.optional(),
+  }).catchall(z.unknown()).optional(),
+  overrides: z.array(IaaaQuotaOverrideSchema).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/quota-usage/override body. The handler 400s a missing userLogin/windowKind/extraRuns/reason with its own messages. */
+export const IaaaQuotaOverrideBodySchema = z.object({
+  userLogin: z.string().optional(),
+  windowKind: z.string().describe("daily | weekly | monthly").optional(),
+  extraRuns: z.number().optional(),
+  reason: z.string().optional(),
+  tenantId: z.string().optional(),
+});
+
+/** POST /api/iaaa/quota-usage/override response. */
+export const IaaaQuotaOverrideResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  override: IaaaQuotaOverrideSchema.optional(),
+  audited: z.boolean().optional(),
+}).catchall(z.unknown());
+
+// --- Policy proposals (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** One policy snapshot (version + permissions + role grants). */
+export const IaaaPolicySnapshotSchema = z.object({
+  version: z.string(),
+  permissions: z.array(z.string()),
+  roleGrants: z.record(z.string(), z.array(z.string())),
+}).catchall(z.unknown());
+
+/**
+ * One policy snapshot as a proposal INPUT. All fields optional (the
+ * slice-5 nested-object lesson): createProposal validates the snapshot
+ * structurally with its own 400.
+ */
+export const IaaaPolicySnapshotInputSchema = IaaaPolicySnapshotSchema.partial();
+
+/** One policy proposal, field-for-field the store record. */
+export const IaaaPolicyProposalSchema = z.object({
+  proposalId: z.string(),
+  status: z.enum(["proposed", "approved", "rejected", "promoted"]),
+  proposer: z.string(),
+  // #6164 (F10) — proposer login resolved server-side, null when no alias exists.
+  proposerLogin: z.string().nullable().optional(),
+  approver: z.string().optional(),
+  // #6164 (F10) — approver login resolved server-side, null when no alias exists.
+  approverLogin: z.string().nullable().optional(),
+  exceptionReason: z.string().optional(),
+  proposedSnapshot: IaaaPolicySnapshotSchema,
+  beforeRef: z.string(),
+  afterRef: z.string(),
+  tenantScope: z.string(),
+  correlationId: z.string(),
+  createdAtMs: z.number(),
+  reviewedAtMs: z.number().optional(),
+  promotedAtMs: z.number().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/policy-proposals response. */
+export const IaaaPolicyProposalsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  proposals: z.array(IaaaPolicyProposalSchema).optional(),
+  skippedCorrupt: z.number().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/policy-proposals/active response. */
+export const IaaaActivePolicyResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  active: IaaaPolicySnapshotSchema.optional(),
+  source: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/policy-proposals/propose + /preview body. */
+export const IaaaPolicyProposeBodySchema = z.object({
+  snapshot: IaaaPolicySnapshotInputSchema.optional(),
+  correlationId: z.string().optional(),
+});
+
+/** POST /api/iaaa/policy-proposals/approve + /reject + /promote body. */
+export const IaaaPolicyDecisionBodySchema = z.object({
+  proposalId: z.string().optional(),
+  exceptionReason: z.string().optional(),
+});
+
+/** POST /api/iaaa/policy-proposals/propose + /approve + /reject response (201 on propose). */
+export const IaaaPolicyProposalResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  proposal: IaaaPolicyProposalSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/policy-proposals/promote response. */
+export const IaaaPolicyPromoteResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  proposal: IaaaPolicyProposalSchema.optional(),
+  active: IaaaPolicySnapshotSchema.optional(),
+}).catchall(z.unknown());
+
+/** One grant change in a policy-preview diff. */
+export const IaaaPolicyGrantChangeSchema = z.object({
+  role: z.string(),
+  permission: z.string(),
+  change: z.enum(["added", "removed"]),
+});
+
+/** One changed decision in a policy-preview diff. */
+export const IaaaPolicyDecisionChangeSchema = z.object({
+  role: z.string(),
+  permission: z.string(),
+  before: z.string(),
+  after: z.string(),
+  changed: z.boolean(),
+});
+
+/** POST /api/iaaa/policy-proposals/preview response. */
+export const IaaaPolicyPreviewResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  beforeRef: z.string().optional(),
+  afterRef: z.string().optional(),
+  diff: z.array(IaaaPolicyGrantChangeSchema).optional(),
+  changedDecisions: z.array(IaaaPolicyDecisionChangeSchema).optional(),
+}).catchall(z.unknown());
+
+// --- Bootstrap proposals (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** One bootstrap proposal, field-for-field the store record. */
+export const IaaaBootstrapProposalSchema = z.object({
+  proposalId: z.string(),
+  status: z.enum(["proposed", "approved", "rejected", "applied"]),
+  action: z.enum(["add", "remove"]),
+  identifier: z.string(),
+  reason: z.string(),
+  proposer: z.string(),
+  // #6164 (F5) — proposer login resolved server-side, null when no alias exists.
+  proposerLogin: z.string().nullable().optional(),
+  approver: z.string().optional(),
+  // #6164 (F5) — approver login resolved server-side, null when no alias exists.
+  approverLogin: z.string().nullable().optional(),
+  exceptionReason: z.string().optional(),
+  retained: z.object({
+    internalUserId: z.string(),
+    membershipId: z.string(),
+    login: z.string().nullable().optional(),
+  }).catchall(z.unknown()).optional(),
+  correlationId: z.string(),
+  createdAtMs: z.number(),
+  reviewedAtMs: z.number().optional(),
+  appliedAtMs: z.number().optional(),
+  appliedBy: z.string().optional(),
+  // #6164 (F5) — applier login resolved server-side, null when no alias exists.
+  appliedByLogin: z.string().nullable().optional(),
+  applicationNote: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/bootstrap-proposals response. */
+export const IaaaBootstrapProposalsResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  proposals: z.array(IaaaBootstrapProposalSchema).optional(),
+  skippedCorrupt: z.number().optional(),
+}).catchall(z.unknown());
+
+/** One divergence row in the current-bootstrap report. */
+export const IaaaBootstrapDivergenceSchema = z.object({
+  internalUserId: z.string(),
+  // #6164 (F5) — login resolved server-side, null when no alias exists.
+  login: z.string().nullable().optional(),
+  membershipId: z.string(),
+  roles: z.array(z.string()),
+  grantedVia: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/bootstrap-proposals/current response. */
+export const IaaaBootstrapCurrentResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  entries: z.array(z.string()).optional(),
+  resolvedInternalUserIds: z.array(z.string()).optional(),
+  // #6164 (F5) — logins parallel to resolvedInternalUserIds, null when no alias exists.
+  resolvedLogins: z.array(z.string().nullable()).optional(),
+  unresolvedEntries: z.array(z.string()).optional(),
+  forwardResolved: z.array(z.object({
+    from: z.string(),
+    to: z.string(),
+  })).optional(),
+  divergence: z.array(IaaaBootstrapDivergenceSchema).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/bootstrap-proposals/propose body. */
+export const IaaaBootstrapProposeBodySchema = z.object({
+  action: z.string().describe("add | remove").optional(),
+  identifier: z.string().optional(),
+  reason: z.string().optional(),
+  correlationId: z.string().optional(),
+});
+
+/** POST /api/iaaa/bootstrap-proposals/approve + /reject + /confirm-applied body. */
+export const IaaaBootstrapDecisionBodySchema = z.object({
+  proposalId: z.string().optional(),
+  exceptionReason: z.string().optional(),
+  applicationNote: z.string().optional(),
+});
+
+/** Bootstrap mutation response (201 on propose). */
+export const IaaaBootstrapProposalResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  proposal: IaaaBootstrapProposalSchema.optional(),
+}).catchall(z.unknown());
+
+// --- Stale identities + membership-index repair (handler: src/server/routes/auth.ts) ---
+
+/** One stale-cleanup item (src/security/iaaaStaleCleanup.ts). */
+export const IaaaStaleCleanupItemSchema = z.object({
+  kind: z.enum([
+    "stale-alias-row",
+    "stale-reverse-index",
+    "revoked-membership-retained",
+    "active-grant-under-retired-id",
+    "orphan-alias-row",
+    "orphan-reverse-index",
+    "corrupt-alias-row",
+    "corrupt-reverse-index",
+  ]),
+  key: z.string(),
+  internalUserId: z.string().nullable(),
+  detail: z.string(),
+  disposition: z.enum([
+    "deleted",
+    "retained-audit-history",
+    "retained-forward-pointer",
+    "reported-only",
+  ]),
+}).catchall(z.unknown());
+
+/** The stale-cleanup report. */
+export const IaaaStaleCleanupReportSchema = z.object({
+  mode: z.enum(["dry-run", "execute"]),
+  dryRun: z.boolean(),
+  scanned: z.object({
+    aliasRows: z.number(),
+    reverseIndexEntries: z.number(),
+    memberships: z.number(),
+  }),
+  items: z.array(IaaaStaleCleanupItemSchema),
+  deletedCount: z.number(),
+  retainedCount: z.number(),
+  reportedOnlyCount: z.number(),
+  auditFailures: z.array(z.string()),
+  errors: z.array(z.string()),
+  ranAtMs: z.number(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/stale-identities + POST /api/iaaa/stale-identities/cleanup response. */
+export const IaaaStaleIdentitiesResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  mode: z.string().optional(),
+  dryRun: z.boolean().optional(),
+  report: IaaaStaleCleanupReportSchema.optional(),
+  bootstrapForwardResolved: z.array(z.object({
+    from: z.string(),
+    to: z.string(),
+  })).optional(),
+  verifiedLive: z.array(z.object({
+    internalUserId: z.string(),
+    platformAdmin: z.boolean(),
+    tenantAdmin: z.boolean(),
+  })).optional(),
+}).catchall(z.unknown());
+
+/**
+ * POST /api/iaaa/membership-index/repair response. The route declares no
+ * requestBody: the mode never comes from the request body (GET is always
+ * a dry-run report; POST runs in the configured mode). Memberships live
+ * on D1 (#7036), so the report scans memberships and repairs nothing.
+ */
+export const IaaaMembershipIndexRepairResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  mode: z.string().optional(),
+  dryRun: z.boolean().optional(),
+  scannedMemberships: z.number().optional(),
+  scannedIndexKeys: z.number().optional(),
+  users: z.array(z.record(z.string(), z.unknown())).optional(),
+  addedCount: z.number().optional(),
+  removedCount: z.number().optional(),
+  indexesDeleted: z.number().optional(),
+  errors: z.array(z.string()).optional(),
+  ranAtMs: z.number().optional(),
+  note: z.string().optional(),
+}).catchall(z.unknown());
+
+// --- Identity lookup + profile (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** GET /api/iaaa/identity/lookup query. */
+export const IaaaIdentityLookupQuerySchema = z.object({
+  attribute: z.string().optional(),
+  value: z.string().optional(),
+  tenantId: z.string().optional(),
+});
+
+/** One identity matching an attribute lookup. */
+export const IaaaIdentityLookupMatchSchema = z.object({
+  internalUserId: z.string(),
+  tenantId: z.string(),
+  source: z.string(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/identity/lookup response. */
+export const IaaaIdentityLookupResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  code: z.string().optional(),
+  matches: z.array(IaaaIdentityLookupMatchSchema).optional(),
+  ambiguous: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/identity/profile query. */
+export const IaaaIdentityProfileQuerySchema = z.object({
+  internalUserId: z.string().optional(),
+  tenantId: z.string().optional(),
+});
+
+/** One identity profile view (src/services/userProfile.ts toUserProfileView). */
+export const IaaaUserProfileViewSchema = z.object({
+  userLogin: z.string(),
+  displayName: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  updatedAtMs: z.number().nullable().optional(),
+  tenantId: z.string().nullable().optional(),
+  idpDisplayName: z.string().nullable().optional(),
+  idpPhone: z.string().nullable().optional(),
+  idpEmail: z.string().nullable().optional(),
+  diverged: z.array(z.string()).optional(),
+  provenance: z.record(z.string(), z.unknown()).optional(),
+  internalUserId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/iaaa/identity/profile response. */
+export const IaaaIdentityProfileResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  profile: IaaaUserProfileViewSchema.nullable().optional(),
+}).catchall(z.unknown());
+
+// --- Identity profile config (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/**
+ * The IDP profile config. GET returns the effective config; POST
+ * validates structurally first (a bad value is a coded 400, never
+ * stored). The route site applies `.partial()` so presence stays
+ * with the handler. Values live in the shared orchestrator
+ * instance's mas_settings; the worker reaches them through the
+ * orchestrator RPC (DO leg — flagged for Venus's ruling, see the
+ * header note).
+ */
+export const IaaaIdpProfileConfigSchema = z.object({
+  storeAll: z.boolean(),
+  excludedAttributes: z.array(z.string()),
+  retentionDays: z.number(),
+}).catchall(z.unknown());
+
+/** GET|POST /api/iaaa/identity-profile/config response. */
+export const IaaaIdentityProfileConfigResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  code: z.string().optional(),
+  config: IaaaIdpProfileConfigSchema.optional(),
+}).catchall(z.unknown());
+
+// --- Deactivate + offboard (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** POST /api/iaaa/deactivate body. The handler 400s anything but { confirm: "deactivate" }. */
+export const IaaaDeactivateBodySchema = z.object({
+  confirm: z.string().describe('"deactivate"').optional(),
+});
+
+/** One offboard step (src/security/iaaaLifecycleWiring.ts OffboardReport). */
+export const IaaaOffboardStepSchema = z.object({
+  action: z.string(),
+  status: z.enum(["done", "failed", "not-applicable"]),
+  detail: z.string(),
+});
+
+/** The offboard report — the deactivation/offboard response body, spread. */
+export const IaaaOffboardReportSchema = z.object({
+  principalId: z.string().optional(),
+  actorInternalUserId: z.string().optional(),
+  offboarded: z.boolean().optional(),
+  verified: z.boolean().optional(),
+  steps: z.array(IaaaOffboardStepSchema).optional(),
+  residuals: z.array(z.string()).optional(),
+  sessionsRevoked: z.array(z.string()).optional(),
+  membershipsRevoked: z.array(z.string()).optional(),
+  delegationsRevoked: z.array(z.string()).optional(),
+  apiKeysRevoked: z.array(z.string()).optional(),
+  etradeLogins: z.array(z.string()).optional(),
+  mailSuppressed: z.boolean().optional(),
+  auditEmitted: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/deactivate response (200 with the full report even when verification fails). */
+export const IaaaDeactivateResponseSchema = IaaaOffboardReportSchema.extend({
+  ok: z.boolean().optional(),
+  subscriptionGate: z.object({
+    checked: z.boolean(),
+    loginsWithActive: z.array(z.string()),
+    unverified: z.array(z.object({
+      login: z.string().optional(),
+      reason: z.string(),
+    })),
+  }).catchall(z.unknown()).optional(),
+  commercialSuppression: z.object({
+    suppressed: z.array(z.string()),
+    noRow: z.array(z.string()),
+    failed: z.array(z.object({
+      login: z.string(),
+      error: z.string(),
+    })),
+  }).catchall(z.unknown()).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/offboard body. */
+export const IaaaOffboardBodySchema = z.object({
+  internalUserId: z.string().optional(),
+  login: z.string().optional(),
+});
+
+/** POST /api/iaaa/offboard response (200 with the full report even when verification fails). */
+export const IaaaOffboardResponseSchema = IaaaOffboardReportSchema.extend({
+  ok: z.boolean().optional(),
+}).catchall(z.unknown());
+
+// --- Security PDP / PEP / PIP (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+
+/** GET /api/security/pdp response. */
+export const IaaaPdpResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  policySource: z.object({
+    source: z.enum(["code", "snapshot"]),
+    invalid: z.boolean(),
+  }).catchall(z.unknown()).optional(),
+  obligations: z.array(z.object({
+    permission: z.string(),
+    obligations: z.array(z.string()),
+    advice: z.array(z.object({
+      kind: z.string(),
+      message: z.string(),
+    })),
+  })).optional(),
+  coverage: z.array(z.object({
+    permission: z.string(),
+    status: z.enum(["enforced", "residual"]),
+    enforcementPoints: z.array(z.string()),
+  })).optional(),
+}).catchall(z.unknown());
+
+/** GET /api/security/pep response. */
+export const IaaaPepResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  enforcement: z.object({
+    pdpEnabled: z.boolean(),
+    enforced: z.boolean(),
+    graceExpired: z.boolean(),
+    sessionKind: z.enum(["wired", "legacy"]),
+    legacyGraceWindowSeconds: z.number(),
+  }).catchall(z.unknown()).optional(),
+  gates: z.array(z.object({
+    route: z.string(),
+    method: z.enum(["GET", "POST"]),
+    permission: z.string(),
+    gateway: z.enum(["evaluateRoutePep", "evaluateAgentSchedulePdp"]),
+    source: z.string(),
+    denied: z.string(),
+  })).optional(),
+  // No decisions record exists yet — the endpoint reports null, never invented rows.
+  decisions: z.null().optional(),
+  decisionsAvailable: z.boolean().optional(),
+}).catchall(z.unknown());
+
+/** GET /api/security/pip response. */
+export const IaaaPipResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  schema: z.object({
+    membership: z.object({ fields: z.array(z.string()) }),
+    roleBinding: z.object({ fields: z.array(z.string()) }),
+    permissionDenial: z.object({ fields: z.array(z.string()) }),
+  }).catchall(z.unknown()).optional(),
+  sources: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    via: z.string(),
+    available: z.boolean(),
+  })).optional(),
+  attributes: z.object({
+    memberships: z.array(z.object({
+      membershipId: z.string(),
+      internalUserId: z.string(),
+      // #6164 (F6) — login resolved server-side, null when no alias exists.
+      login: z.string().nullable().optional(),
+      tenantId: z.string(),
+      workspaceId: z.string().optional(),
+      roleBindings: z.array(IaaaRoleBindingSchema),
+      createdBy: z.string(),
+      createdAtMs: z.number(),
+      revokedAtMs: z.number().optional(),
+      email: z.string().optional(),
+    }).catchall(z.unknown())),
+    denials: z.array(IaaaPermissionDenialSchema),
+    denialsAvailable: z.boolean(),
+  }).catchall(z.unknown()).optional(),
+}).catchall(z.unknown());
+
+// --- Delegations (handler: src/server/routes/handlers/delegations.ts) ---
+
+/** One delegation, field-for-field the store record (src/security/delegation.ts). */
+export const IaaaDelegationSchema = z.object({
+  id: z.string(),
+  delegatorInternalUserId: z.string(),
+  delegateAgentId: z.string(),
+  tenantId: z.string(),
+  allowedActions: z.array(z.string()),
+  // Empty = not resource-restricted within the tenant.
+  resourceScope: z.array(z.string()),
+  expiresAtMs: z.number(),
+  budget: z.object({
+    maxActions: z.number().optional(),
+  }).catchall(z.unknown()).optional(),
+  usedActions: z.number(),
+  reDelegationAllowed: z.boolean(),
+  revoked: z.boolean(),
+  revokedAtMs: z.number().optional(),
+  createdAtMs: z.number(),
+  taskId: z.string().optional(),
+}).catchall(z.unknown());
+
+/**
+ * GET /api/iaaa/delegations response. Note: the list handler answers
+ * {delegations} with NO ok flag — the schema documents that exactly.
+ */
+export const IaaaDelegationsResponseSchema = z.object({
+  delegations: z.array(IaaaDelegationSchema).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/delegations/create body. */
+export const IaaaDelegationCreateBodySchema = z.object({
+  delegateAgentId: z.string().optional(),
+  tenantId: z.string().optional(),
+  allowedActions: z.array(z.string()).optional(),
+  resourceScope: z.array(z.string()).optional(),
+  budget: z.object({
+    maxActions: z.number().optional(),
+  }).catchall(z.unknown()).optional(),
+  expiresAtMs: z.number().optional(),
+  reDelegationAllowed: z.boolean().optional(),
+  taskId: z.string().optional(),
+});
+
+/** POST /api/iaaa/delegations/create response (201). */
+export const IaaaDelegationCreateResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  delegation: IaaaDelegationSchema.optional(),
+}).catchall(z.unknown());
+
+/** POST /api/iaaa/delegations/revoke body. */
+export const IaaaDelegationRevokeBodySchema = z.object({
+  delegationId: z.string().optional(),
+});
+
+/** POST /api/iaaa/delegations/revoke response. */
+export const IaaaDelegationRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  alreadyRevoked: z.boolean().optional(),
+  revoked: z.boolean().optional(),
+  delegationId: z.string().optional(),
+  grantsRevoked: z.number().optional(),
+}).catchall(z.unknown());
+
+// --- Service user (handler: src/server/routes/handlers/serviceUser.ts) ---
+
+/** GET /api/admin/service-user/status response. */
+export const IaaaServiceUserStatusResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  serviceUser: z.string().optional(),
+  serviceInternalUserId: z.string().optional(),
+  platform: z.object({
+    membershipId: z.string(),
+    roles: z.array(z.string()),
+  }).catchall(z.unknown()).nullable().optional(),
+  tenants: z.array(z.string()).optional(),
+  provisioning: z.object({
+    complete: z.boolean(),
+    checklist: z.array(z.object({
+      id: z.string(),
+      label: z.string(),
+      status: z.enum(["pass", "fail", "unknown"]),
+      detail: z.string().optional(),
+    })),
+    ownerActions: z.array(z.string()),
+  }).catchall(z.unknown()).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/admin/service-user/provision body. */
+export const IaaaServiceUserProvisionBodySchema = z.object({
+  tier: z.string().describe("platform | tenant").optional(),
+  tenantId: z.string().optional(),
+});
+
+/**
+ * POST /api/admin/service-user/provision response. The jobId field
+ * documents the #3309 async receipt contract the client guards for
+ * (response.status === 202); the handler is synchronous today and
+ * never emits it — the provision mints the membership inline.
+ */
+export const IaaaServiceUserProvisionResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  membershipId: z.string().optional(),
+  alreadyProvisioned: z.boolean().optional(),
+  serviceUser: z.string().optional(),
+  serviceInternalUserId: z.string().optional(),
+  tier: z.string().optional(),
+  tenantId: z.string().optional(),
+  jobId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** One service token, field-for-field the store record. */
+export const IaaaServiceTokenSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  // Non-secret display prefix, e.g. "svc_Ab3dEf7h".
+  prefix: z.string(),
+  serviceLogin: z.string(),
+  serviceInternalUserId: z.string(),
+  tier: z.enum(["platform", "tenant"]),
+  tenantId: z.string().nullable(),
+  roles: z.array(z.string()),
+  expiresAtMs: z.number(),
+  revokedAtMs: z.number().nullable(),
+  createdBy: z.string(),
+  // #6164 (F7) — minter login resolved server-side, null when no alias exists.
+  createdByLogin: z.string().nullable().optional(),
+  createdAtMs: z.number(),
+  lastUsedAtMs: z.number().nullable(),
+}).catchall(z.unknown());
+
+/** GET /api/admin/service-user/tokens response. */
+export const IaaaServiceTokensResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  tokens: z.array(IaaaServiceTokenSchema).optional(),
+}).catchall(z.unknown());
+
+/** POST /api/admin/service-user/tokens body. */
+export const IaaaServiceTokenMintBodySchema = z.object({
+  label: z.string().optional(),
+  tier: z.string().describe("platform | tenant").optional(),
+  tenantId: z.string().optional(),
+  roles: z.array(z.string()).optional(),
+  expiresAtMs: z.number().optional(),
+});
+
+/** POST /api/admin/service-user/tokens + /tokens/rotate response (201 on mint). */
+export const IaaaServiceTokenSecretResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  token: IaaaServiceTokenSchema.optional(),
+  // The plaintext secret, returned exactly once.
+  secret: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/admin/service-user/tokens/rotate body. */
+export const IaaaServiceTokenRotateBodySchema = z.object({
+  tokenId: z.string().optional(),
+  expiresAtMs: z.number().optional(),
+});
+
+/** POST /api/admin/service-user/tokens/revoke body. */
+export const IaaaServiceTokenRevokeBodySchema = z.object({
+  tokenId: z.string().optional(),
+});
+
+/** POST /api/admin/service-user/tokens/revoke response. */
+export const IaaaServiceTokenRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  revoked: z.boolean().optional(),
+  tokenId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/admin/service-user/etrade/start response. */
+export const IaaaEtradeStartResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  authorizeUrl: z.string().optional(),
+  serviceUser: z.string().optional(),
+  serviceInternalUserId: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/admin/service-user/etrade/verifier body. */
+export const IaaaEtradeVerifierBodySchema = z.object({
+  verifier: z.string().optional(),
+});
+
+/** POST /api/admin/service-user/etrade/verifier response. */
+export const IaaaEtradeVerifierResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  serviceUser: z.string().optional(),
+  serviceInternalUserId: z.string().optional(),
+  environment: z.string().optional(),
+  storedAt: z.string().optional(),
+}).catchall(z.unknown());
+
+/** POST /api/admin/service-user/etrade/revoke response. */
+export const IaaaEtradeRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  deleted: z.boolean().optional(),
+  serviceUser: z.string().optional(),
+  serviceInternalUserId: z.string().optional(),
+  message: z.string().optional(),
+}).catchall(z.unknown());

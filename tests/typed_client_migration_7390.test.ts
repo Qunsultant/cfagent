@@ -137,7 +137,6 @@
  * `controlJobStage` (`/api/jobs/{jobId}/stages/...`, not in the
  * slice-6 spec) and `triggerSystemJob` (dynamic route, not in the
  * spec) also stay on bare `api()`. Ceilings after slice 6:
- * 100 / 76 / 2 / 178.
  * The 7 literal global-fetch sites ARE migrated in slice 6
  * (outside the census, named in the PR body):
  * `AsyncJobResultViewer` GET `/api/jobs/{jobId}`,
@@ -217,6 +216,29 @@
  *   one call site.
  * - Scope: `src/client/**` only. `src/components/**` does not exist
  *   on this main; if it appears, this pin must grow to cover it.
+ *
+ * Slice 7 (iaaa — the LAST slice) removes 24 census sites (24
+ * direct): the eleven `*Api.ts` helper modules' apiFetch( sites
+ * (iaaaAdminApi 3, bootstrapProposalsApi 3, loggedInUsersApi 4,
+ * pdpApi 1, pepApi 1, pipApi 1, policyProposalsApi 3,
+ * roleGrantsApi 3, serviceUserApi 1, serviceTokensApi 1,
+ * idpProfileAdminApi 3). Five literal global-fetch sites outside
+ * the census migrate in the same slice (SecurityHubHome
+ * /api/iaaa/access-request; serviceUserApi etrade start/verifier/
+ * revoke + provision). Ceilings after slice 7: 76 / 76 / 2 / 154.
+ *
+ * The 202 question was checked, not assumed: three slice-7 handlers
+ * answer 202 with `{ok, pending, proposalId, approvers}` and NO
+ * jobId/statusUrl (role-grants/grant, membership/grant,
+ * membership/edit), so apiFetch's #3309 polling never engages for
+ * them — and openapi-fetch returns any 2xx body as `data`, so the
+ * typed client surfaces the pending receipt identically. The
+ * provision 202 is dead: provisionServiceUser never answers 202
+ * (no 202/jobId/statusUrl anywhere in the handler chain), so the
+ * raw-fetch comment claiming otherwise was stale; provision
+ * migrates and keeps its `response.status === 202` branch as a
+ * guard for the #3309 receipt contract.
+ *
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -227,11 +249,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slice 6 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 100;
+/** Ceilings after slice 7 (#7390): slice 6 was 100 / 76 / 2 / 178; slice 7 removes 24 direct (100 → 76). Lower them deliberately per slice. */
+const CEILING_DIRECT = 76;
 const CEILING_ALIASED = 76;
 const CEILING_WRAPPER = 2;
-const CEILING_TOTAL = 178;
+const CEILING_TOTAL = 154;
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -743,5 +765,145 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(controls).not.toContain('fetch("/api/schedules/controls",');
     expect(controls).toContain("fetchScheduleControls");
     expect(controls).toContain("platformApiClient");
+  });
+});
+
+
+describe("typed-client migration #7390 — slice 7 iaaa", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 7: fully-migrated direct callers no longer use apiFetch", () => {
+    for (const file of [
+      "iaaaAdminApi.ts",
+      "bootstrapProposalsApi.ts",
+      "loggedInUsersApi.ts",
+      "pdpApi.ts",
+      "pepApi.ts",
+      "pipApi.ts",
+      "policyProposalsApi.ts",
+      "roleGrantsApi.ts",
+      "serviceUserApi.ts",
+      "serviceTokensApi.ts",
+      "idpProfileAdminApi.ts",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
+  it("slice 7: iaaaAdminApi calls the typed client for its routes", () => {
+    const src = read("iaaaAdminApi.ts");
+    expect(src).toContain('platformApiClient.GET("/api/iaaa/overview"');
+    expect(src).toContain('platformApiClient.GET("/api/iaaa/access-requests"');
+    expect(src).toContain('platformApiClient.GET("/api/iaaa/memberships"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/grant"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/revoke"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/edit"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/deactivate"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/offboard"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/access-request/decision"');
+  });
+
+  it("slice 7: proposal + grants + quota callers go through the typed client", () => {
+    expect(read("bootstrapProposalsApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/bootstrap-proposals"',
+    );
+    expect(read("bootstrapProposalsApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/bootstrap-proposals/propose"',
+    );
+    expect(read("policyProposalsApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/policy-proposals"',
+    );
+    expect(read("policyProposalsApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/policy-proposals/propose"',
+    );
+    expect(read("roleGrantsApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/role-grants"',
+    );
+    expect(read("roleGrantsApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/role-grants/grant"',
+    );
+    expect(read("loggedInUsersApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/logged-in-users"',
+    );
+    expect(read("loggedInUsersApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/quota-usage"',
+    );
+    expect(read("loggedInUsersApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/quota-usage/override"',
+    );
+  });
+
+  it("slice 7: security + identity callers go through the typed client", () => {
+    expect(read("pdpApi.ts")).toContain('platformApiClient.GET("/api/security/pdp"');
+    expect(read("pepApi.ts")).toContain('platformApiClient.GET("/api/security/pep"');
+    expect(read("pipApi.ts")).toContain('platformApiClient.GET("/api/security/pip"');
+    // The config GET spans two lines (path on its own line), so the
+    // pin checks the call and the path separately.
+    expect(read("idpProfileAdminApi.ts")).toContain("platformApiClient.GET(");
+    expect(read("idpProfileAdminApi.ts")).toContain(
+      '"/api/iaaa/identity-profile/config"',
+    );
+    expect(read("idpProfileAdminApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/identity/lookup"',
+    );
+  });
+
+  it("slice 7: service-user + tokens callers go through the typed client", () => {
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.GET("/api/admin/service-user/status"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/etrade/start"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/etrade/verifier"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/etrade/revoke"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/provision"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.GET("/api/admin/service-user/tokens"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/tokens"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/tokens/rotate"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/tokens/revoke"',
+    );
+  });
+
+  it("slice 7: SecurityHubHome access-request goes through the typed client (outside the census)", () => {
+    const src = read("SecurityHubHome.tsx");
+    expect(src).not.toContain('globalThis.fetch("/api/iaaa/access-request"');
+    // The POST spans two lines (path on its own line), so the pin
+    // checks the call and the path separately.
+    expect(src).toContain("platformApiClient.POST(");
+    expect(src).toContain('"/api/iaaa/access-request"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 7: no slice-7 caller stays on apiFetch for 202 polling", () => {
+    // Three slice-7 handlers answer 202 with {ok, pending,
+    // proposalId, approvers} and NO jobId/statusUrl, so apiFetch's
+    // #3309 polling never engages for them — and openapi-fetch
+    // returns any 2xx body as data, so the typed client surfaces
+    // the pending receipt identically. The provision 202 is dead:
+    // provisionServiceUser never answers 202 anywhere in its chain.
+    for (const file of [
+      "iaaaAdminApi.ts",
+      "roleGrantsApi.ts",
+      "serviceUserApi.ts",
+    ]) {
+      expect(read(file)).not.toContain("apiFetch(");
+    }
   });
 });

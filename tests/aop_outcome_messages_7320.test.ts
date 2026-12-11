@@ -163,8 +163,11 @@ describe("schedules handler carries the service outcome (#7320)", () => {
 describe("iaaaAdminApi failure carries status + body (#7320)", () => {
   const api = read("../src/client/iaaaAdminApi.ts");
 
-  it("send() attaches the HTTP status and the parsed body, so callers classify structurally", () => {
-    expect(api).toContain("err.status = resp.status;");
-    expect(api).toContain("err.data = data;");
+  // #7390 slice 7: `send()` became `apiTyped()` when the module moved
+  // to the typed client — same ApiFailure contract (status + parsed
+  // body on the thrown error), new variable names.
+  it("apiTyped() attaches the HTTP status and the parsed body, so callers classify structurally", () => {
+    expect(api).toContain("err.status = response.status;");
+    expect(api).toContain("err.data = body;");
   });
 });

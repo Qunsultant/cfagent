@@ -4,18 +4,18 @@
  * service-login E*TRADE authorization client (#4988): start (returns
  * the E*TRADE authorize URL), verifier-PIN completion, token revoke.
  *
- * Status reads go through src/client/apiFetch.ts (the #71 rule).
- * The provision POST deliberately uses raw fetch instead: apiFetch
- * follows 202 responses with up-to-10-minute job polling, which
- * would hide the queued state this UI must render (a 202 means
- * queued-not-done, never success). Raw fetch sends the same
- * same-origin request; apiFetch adds no headers beyond fetch
- * defaults, so nothing is lost by bypassing it here. The server is
- * the gate: a 401 means not signed in, a 403 means the caller is
- * not a platform admin, and this module never decides
- * authorization.
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec. The provision 202 branch is kept as a guard
+ * for the #3309 async receipt contract — the handler is synchronous
+ * today and never answers 202 (verified from
+ * src/server/routes/handlers/serviceUser.ts), and the typed client
+ * does not poll: a 202 receipt is read from `response.status` and
+ * returned as queued-not-done, never hidden. The server is the gate:
+ * a 401 means not signed in, a 403 means the caller is not a
+ * platform admin, and this module never decides authorization.
  */
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface ServiceUserPlatformStatus {
   membershipId: string;
@@ -108,29 +108,22 @@ export function isServiceUserStatus(value: unknown): value is ServiceUserStatus 
   return true;
 }
 
-async function readBody(resp: Response): Promise<Record<string, unknown>> {
-  try {
-    const data: unknown = await resp.json();
-    return isRecord(data) ? data : {};
-  } catch {
-    return {};
-  }
-}
-
-function errorMessage(data: Record<string, unknown>, status: number): string {
-  return typeof data.error === "string" ? data.error : `Request failed (${status})`;
+function errorMessage(error: unknown, status: number): string {
+  return typeof (error as { error?: unknown } | undefined)?.error === "string"
+    ? (error as { error: string }).error
+    : `Request failed (${status})`;
 }
 
 /** Fetch the status; throws ServiceUserApiError with the HTTP status on failure. */
 export async function fetchServiceUserStatus(): Promise<ServiceUserStatus> {
-  let resp: Response;
+  let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    resp = await apiFetch("/api/admin/service-user/status");
+    result = await platformApiClient.GET("/api/admin/service-user/status");
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
-  const data = await readBody(resp);
-  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(data, resp.status));
+  const { data, error, response: resp } = result;
+  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(error, resp.status));
   if (!isServiceUserStatus(data)) {
     throw new ServiceUserApiError(resp.status, "Unexpected service-user status response.");
   }
@@ -146,103 +139,97 @@ export type ProvisionOutcome =
  * Issue #4988 — start the service-login E*TRADE authorization.
  * Returns the E*TRADE authorize URL the owner opens in a new tab
  * (logging in at E*TRADE as the service login); E*TRADE then shows
- * a verifier PIN, completed via completeServiceEtradeAuth. Raw
- * fetch, like provisionPlatformTier: the server is the gate, and a
- * 401 means not signed in, a 403 means not a platform admin, a
- * stale step-up session, or a PDP denial — all surfaced, never
- * silently retried.
+ * a verifier PIN, completed via completeServiceEtradeAuth. The
+ * server is the gate, and a 401 means not signed in, a 403 means
+ * not a platform admin, a stale step-up session, or a PDP denial —
+ * all surfaced, never silently retried.
  */
 export async function startServiceEtradeAuth(): Promise<{
   authorizeUrl: string;
   serviceUser: string;
 }> {
-  let resp: Response;
+  let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    resp = await globalThis.fetch("/api/admin/service-user/etrade/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
+    result = await platformApiClient.POST("/api/admin/service-user/etrade/start", {});
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
-  const data = await readBody(resp);
-  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(data, resp.status));
-  if (typeof data.authorizeUrl !== "string" || typeof data.serviceUser !== "string") {
+  const { data, error, response: resp } = result;
+  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(error, resp.status));
+  const body = (data ?? {}) as Record<string, unknown>;
+  if (typeof body.authorizeUrl !== "string" || typeof body.serviceUser !== "string") {
     throw new ServiceUserApiError(resp.status, "Unexpected authorization response.");
   }
-  return { authorizeUrl: data.authorizeUrl, serviceUser: data.serviceUser };
+  return { authorizeUrl: body.authorizeUrl, serviceUser: body.serviceUser };
 }
 
 /** Complete the service-login authorization with the E*TRADE verifier PIN. */
 export async function completeServiceEtradeAuth(verifier: string): Promise<void> {
-  let resp: Response;
+  let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    resp = await globalThis.fetch("/api/admin/service-user/etrade/verifier", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ verifier }),
+    result = await platformApiClient.POST("/api/admin/service-user/etrade/verifier", {
+      body: { verifier },
     });
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
-  const data = await readBody(resp);
-  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(data, resp.status));
-  if (data.ok !== true) {
+  const { data, error, response: resp } = result;
+  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(error, resp.status));
+  if ((data as { ok?: unknown } | undefined)?.ok !== true) {
     throw new ServiceUserApiError(resp.status, "Unexpected authorization response.");
   }
 }
 
 /** Revoke the service login's stored E*TRADE token (owner's token untouched). */
 export async function revokeServiceEtradeToken(): Promise<boolean> {
-  let resp: Response;
+  let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    resp = await globalThis.fetch("/api/admin/service-user/etrade/revoke", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
+    result = await platformApiClient.POST("/api/admin/service-user/etrade/revoke", {});
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
-  const data = await readBody(resp);
-  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(data, resp.status));
-  if (data.ok !== true) {
+  const { data, error, response: resp } = result;
+  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(error, resp.status));
+  const body = (data ?? {}) as Record<string, unknown>;
+  if (body.ok !== true) {
     throw new ServiceUserApiError(resp.status, "Unexpected revocation response.");
   }
-  return data.deleted === true;
+  return body.deleted === true;
 }
 
 /**
  * Provision the platform tier. The 202 outcome is returned, never
  * thrown: a queued provision is not done, and the caller renders
  * queued-not-done guidance instead of success. Only a later status
- * read showing the platform tier provisioned counts as done.
+ * read showing the platform tier provisioned counts as done. (The
+ * handler is synchronous today and never answers 202 — verified
+ * from src/server/routes/handlers/serviceUser.ts — so the 202
+ * branch is a guard for the #3309 async receipt contract, not a
+ * live path.)
  */
 export async function provisionPlatformTier(): Promise<ProvisionOutcome> {
-  let resp: Response;
+  let result: { data?: unknown; error?: unknown; response: Response };
   try {
-    resp = await globalThis.fetch("/api/admin/service-user/provision", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tier: "platform" }),
+    result = await platformApiClient.POST("/api/admin/service-user/provision", {
+      body: { tier: "platform" },
     });
   } catch {
     throw new ServiceUserApiError(0, "Failed to reach the server.");
   }
-  const data = await readBody(resp);
+  const { data, error, response: resp } = result;
+  const body = (data ?? {}) as Record<string, unknown>;
   if (resp.status === 202) {
     return {
       kind: "queued",
-      jobId: typeof data.jobId === "string" ? data.jobId : undefined,
+      jobId: typeof body.jobId === "string" ? body.jobId : undefined,
     };
   }
-  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(data, resp.status));
-  if (data.ok !== true) {
+  if (!resp.ok) throw new ServiceUserApiError(resp.status, errorMessage(error, resp.status));
+  if (body.ok !== true) {
     throw new ServiceUserApiError(resp.status, "Unexpected provision response.");
   }
-  const membershipId = typeof data.membershipId === "string" ? data.membershipId : "";
-  return data.alreadyProvisioned === true
+  const membershipId = typeof body.membershipId === "string" ? body.membershipId : "";
+  return body.alreadyProvisioned === true
     ? { kind: "alreadyProvisioned", membershipId }
     : { kind: "provisioned", membershipId };
 }

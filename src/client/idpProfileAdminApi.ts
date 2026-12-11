@@ -3,13 +3,15 @@
  * section: the IDP profile config (attribute set + retention) and
  * the admin identity lookup.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule). This
- * module never decides authorization — the routes are server-gated
- * (platform-admin for the config, admin for the lookup) and a 403
- * here means the server refused, never a client bug. Values are
- * never logged; the lookup returns ids + tenant + source only.
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec. This module never decides authorization —
+ * the routes are server-gated (platform-admin for the config, admin
+ * for the lookup) and a 403 here means the server refused, never a
+ * client bug. Values are never logged; the lookup returns ids +
+ * tenant + source only.
  */
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 /** The IDP profile config, as the config route returns it. */
 export interface IdpProfileConfigView {
@@ -55,37 +57,40 @@ function parseConfig(value: unknown): IdpProfileConfigView {
 
 /** Read the effective IDP profile config (platform-admin only). */
 export async function fetchIdpProfileConfig(): Promise<IdpProfileConfigView> {
-  const res = await apiFetch("/api/iaaa/identity-profile/config");
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const { data, error, response } = await platformApiClient.GET(
+    "/api/iaaa/identity-profile/config",
+  );
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
     throw new Error(
-      typeof data.error === "string" && data.error
-        ? data.error
+      typeof body?.error === "string" && body.error
+        ? body.error
         : "Failed to load the identity profile config.",
     );
   }
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  return parseConfig(data.config);
+  return parseConfig((data as { config?: unknown } | undefined)?.config);
 }
 
 /** Write the IDP profile config (platform-admin only, audited server-side). */
 export async function saveIdpProfileConfig(
   config: IdpProfileConfigView,
 ): Promise<IdpProfileConfigView> {
-  const res = await apiFetch("/api/iaaa/identity-profile/config", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(config),
-  });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
+  const { data, error, response } = await platformApiClient.POST(
+    "/api/iaaa/identity-profile/config",
+    // Spread: the generated body type carries an index signature an
+    // interface is not assignable to; the spread is a fresh object
+    // literal with the same fields.
+    { body: { ...config } },
+  );
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
     throw new Error(
-      typeof data.error === "string" && data.error
-        ? data.error
+      typeof body?.error === "string" && body.error
+        ? body.error
         : "Failed to save the identity profile config.",
     );
   }
-  return parseConfig(data.config);
+  return parseConfig((data as { config?: unknown } | undefined)?.config);
 }
 
 /**
@@ -99,19 +104,24 @@ export async function lookupIdentityByAttribute(
   value: string,
   tenantId?: string | null,
 ): Promise<IdpProfileLookupResult> {
-  const params = new URLSearchParams({ attribute, value });
-  if (tenantId) params.set("tenantId", tenantId);
-  const res = await apiFetch(`/api/iaaa/identity/lookup?${params.toString()}`);
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
+  const { data, error, response } = await platformApiClient.GET("/api/iaaa/identity/lookup", {
+    params: {
+      query: tenantId
+        ? { attribute, value, tenantId }
+        : { attribute, value },
+    },
+  });
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
     throw new Error(
-      typeof data.error === "string" && data.error
-        ? data.error
+      typeof body?.error === "string" && body.error
+        ? body.error
         : "Identity lookup failed.",
     );
   }
-  const matches = Array.isArray(data.matches)
-    ? data.matches.filter(
+  const body = (data ?? {}) as Record<string, unknown>;
+  const matches = Array.isArray(body.matches)
+    ? body.matches.filter(
         (m): m is IdpProfileLookupMatch =>
           isRecord(m) &&
           typeof m.internalUserId === "string" &&
@@ -119,5 +129,5 @@ export async function lookupIdentityByAttribute(
           typeof m.source === "string",
       )
     : [];
-  return { matches, ambiguous: data.ambiguous === true };
+  return { matches, ambiguous: body.ambiguous === true };
 }

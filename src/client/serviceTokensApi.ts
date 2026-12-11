@@ -7,10 +7,12 @@
  * Service tokens authenticate non-interactive callers as the service
  * identity. The plaintext secret is returned exactly once, by the mint
  * and rotate calls; every other response carries metadata only.
- * All calls go through apiFetch (the #71 rule).
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export type ServiceTokenTier = "platform" | "tenant";
 
@@ -58,15 +60,29 @@ export interface MintServiceTokenInput {
   expiresAtMs: number;
 }
 
-async function send<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await apiFetch(path, init);
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
-  return data;
+/**
+ * #7390 slice 7 — typed-call helper: the request goes through
+ * `createPlatformApiClient`; a failure throws the service's error
+ * message, or `Request failed (<status>)` when the body carries none.
+ * The call's `data` is widened to `unknown` (the slice-6 precedent):
+ * the generated response types carry optional fields the local view
+ * types require, so the helpers validate the shape themselves.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: unknown; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok) {
+    const body = error as { error?: string } | undefined;
+    throw new Error(body?.error || `Request failed (${response.status})`);
+  }
+  return (data ?? {}) as T;
 }
 
 export async function fetchServiceTokens(): Promise<ServiceTokenInfo[]> {
-  const data = await send<{ tokens: ServiceTokenInfo[] }>("/api/admin/service-user/tokens");
+  const data = await apiTyped<{ tokens: ServiceTokenInfo[] }>(
+    platformApiClient.GET("/api/admin/service-user/tokens"),
+  );
   // Shape guard (issue #71): never hand the renderer a non-array.
   return Array.isArray(data?.tokens) ? data.tokens : [];
 }
@@ -74,33 +90,28 @@ export async function fetchServiceTokens(): Promise<ServiceTokenInfo[]> {
 export async function mintServiceToken(
   input: MintServiceTokenInput,
 ): Promise<{ token: ServiceTokenInfo; secret: string }> {
-  return send<{ token: ServiceTokenInfo; secret: string }>("/api/admin/service-user/tokens", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
+  return apiTyped<{ token: ServiceTokenInfo; secret: string }>(
+    platformApiClient.POST("/api/admin/service-user/tokens", { body: input }),
+  );
 }
 
 export async function rotateServiceToken(
   tokenId: string,
   expiresAtMs: number,
 ): Promise<{ token: ServiceTokenInfo; secret: string }> {
-  return send<{ token: ServiceTokenInfo; secret: string }>(
-    "/api/admin/service-user/tokens/rotate",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tokenId, expiresAtMs }),
-    },
+  return apiTyped<{ token: ServiceTokenInfo; secret: string }>(
+    platformApiClient.POST("/api/admin/service-user/tokens/rotate", {
+      body: { tokenId, expiresAtMs },
+    }),
   );
 }
 
 export async function revokeServiceToken(tokenId: string): Promise<void> {
-  await send<{ ok: boolean }>("/api/admin/service-user/tokens/revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tokenId }),
-  });
+  await apiTyped<{ ok: boolean }>(
+    platformApiClient.POST("/api/admin/service-user/tokens/revoke", {
+      body: { tokenId },
+    }),
+  );
 }
 
 /** "2026-10-20 · 14:32" style timestamp; "Never" for unused tokens. */
