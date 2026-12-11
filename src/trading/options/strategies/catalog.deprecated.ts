@@ -1,6 +1,6 @@
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
- * Successor: the canonical JSON definitions in
+ * Superseded by the canonical JSON definitions in
  * config/catalog/strategies/, loaded into D1 through
  * CatalogService, served by the Worker catalog API, and built
  * into the in-process registry by ./catalogRuntime.ts. This file

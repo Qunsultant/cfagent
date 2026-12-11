@@ -2,7 +2,8 @@
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * The setup-catalog options families (defined_risk_spread, pmcc)
  * as they stood in setupCatalog.ts. Their content lives in the
- * canonical catalog entries' details.collections[] (slice 1);
+ * canonical catalog entries' details.collections[] (slice 1) —
+ * superseded by config/catalog/strategies/*.json collections;
  * retained per gitops §22, census pin proves zero importers.
  */
 export const DEPRECATED_SETUP_OPTIONS_FAMILIES = [

@@ -1,6 +1,6 @@
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
- * Successor: src/shared/catalog (barrel), deriving the vocabulary
+ * Superseded by src/shared/catalog (barrel), deriving the vocabulary
  * from the canonical entries in config/catalog/strategies/.
  * Retained per gitops §22; census pin proves zero importers.
  */

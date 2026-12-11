@@ -3,7 +3,7 @@
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * The ten hand-written buildStructure arms, structuresForOutlook,
  * and missingIvForStructure as they stood before the generic
- * catalog-driven builder in ./researchPipeline.ts (definitions in
+ * catalog-driven builder — superseded by ./researchPipeline.ts (definitions in
  * config/catalog/strategies/*.json, vocabulary derived in
  * src/shared/catalog). Retained per gitops §22; the census pin
  * test proves zero importers. Slice 8 (#6363) expands research

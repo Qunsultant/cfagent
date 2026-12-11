@@ -1,6 +1,6 @@
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
- * Successor: ./strategyCatalogView.ts, the version-stamped cached
+ * Superseded by ./strategyCatalogView.ts, the version-stamped cached
  * view over GET /api/catalog/entries?kind=options (canonical JSON
  * definitions in D1). Retained per gitops §22; the census pin
  * test proves zero importers.

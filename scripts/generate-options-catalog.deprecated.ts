@@ -2,6 +2,7 @@
  * @deprecated (#7543) — DO NOT RUN/IMPORT. One-time slice-1
  * generator; its source representations are deprecated. The
  * canonical JSON definitions are the source now.
+ * Superseded by config/catalog/strategies/*.json (canonical definitions).
  */
 /**
  * Issue #7542 (slice 1 of #6606) — generate the 73 canonical options
