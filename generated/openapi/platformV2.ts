@@ -3626,12 +3626,29 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            schedules?: ({
+                            ok?: boolean;
+                            goals: ({
                                 id: string;
-                                name?: string;
-                                callback?: string;
-                                cron?: string;
-                                status?: string;
+                                name: string;
+                                cron: string;
+                                operation: string;
+                                budgetCents: number;
+                                enabled: boolean;
+                                /** @enum {string} */
+                                executionMode?: "deterministic" | "agentic-loop";
+                                lastRun?: string;
+                                timeZone?: string;
+                                subDailyOptIn?: boolean;
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
                             } & {
                                 [key: string]: unknown;
                             })[];
@@ -3692,13 +3709,14 @@ export interface paths {
                     "application/json": {
                         id?: string;
                         name?: string;
-                        callback?: string;
                         cron?: string;
-                        payload?: {
-                            [key: string]: unknown;
-                        };
-                    } & {
-                        [key: string]: unknown;
+                        operation?: string;
+                        budgetCents?: number;
+                        enabled?: boolean;
+                        /** @enum {string} */
+                        executionMode?: "deterministic" | "agentic-loop";
+                        timeZone?: string;
+                        subDailyOptIn?: boolean;
                     };
                 };
             };
@@ -3710,6 +3728,33 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            goal?: {
+                                id: string;
+                                name: string;
+                                cron: string;
+                                operation: string;
+                                budgetCents: number;
+                                enabled: boolean;
+                                /** @enum {string} */
+                                executionMode?: "deterministic" | "agentic-loop";
+                                lastRun?: string;
+                                timeZone?: string;
+                                subDailyOptIn?: boolean;
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -3755,6 +3800,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedule/builtin-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List built-in scheduled goals minus owner-removed ones
+         * @description List built-in scheduled goals minus owner-removed ones
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List built-in scheduled goals minus owner-removed ones response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            goals: ({
+                                id: string;
+                                name: string;
+                                cron: string;
+                                operation: string;
+                                budgetCents: number;
+                                enabled: boolean;
+                                /** @enum {string} */
+                                executionMode?: "deterministic" | "agentic-loop";
+                                lastRun?: string;
+                                timeZone?: string;
+                                subDailyOptIn?: boolean;
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            removedBuiltinGoalIds: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedule/operations": {
         parameters: {
             query?: never;
@@ -3782,6 +3929,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            operations: ({
+                                operation: string;
+                                agent: string;
+                                blurb: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -3842,7 +3998,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    limit?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3856,6 +4014,17 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            ticks: ({
+                                timestamp: string;
+                                goalsEvaluated: number;
+                                jobsCreated: number;
+                                jobsSkipped: number;
+                                errors: string[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -3916,7 +4085,10 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    jobId?: string;
+                    limit?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3930,6 +4102,73 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            runs: ({
+                                /** @enum {string} */
+                                system: "scheduled-agent-goal" | "orchestrator-schedule" | "job-pipeline" | "worker-cron" | "worker-api" | "job-outcome";
+                                jobId: string;
+                                operation: string;
+                                started: string;
+                                finished: string;
+                                /** @enum {string} */
+                                outcome: "success" | "failure" | "skipped";
+                                /** @enum {string} */
+                                triggeredBy: "scheduled" | "manual" | "triggered" | "copilot" | "autopilot";
+                                trigger?: string;
+                                scheduleId?: string | null;
+                                asyncJobId?: string | null;
+                                workflowId?: string | null;
+                                /** @enum {string} */
+                                kind?: "original" | "re-run" | "resume" | "replay";
+                                originRunId?: string | null;
+                                definitionVersion?: number | null;
+                                error?: string;
+                                detail?: string;
+                                descriptor?: string;
+                                artifactRefs?: string[];
+                                brokerId?: string | null;
+                                dataProviderId?: string | null;
+                                /** @enum {string|null} */
+                                mode?: "live" | "paper" | null;
+                                /** @enum {string|null} */
+                                modeSource?: "pin" | "selection" | "inference" | null;
+                                accountType?: string | null;
+                                accountId?: string | null;
+                                bindingScope?: string | null;
+                                bindingSource?: string | null;
+                                tenantId?: string | null;
+                                platformId?: string | null;
+                                userId?: string | null;
+                                sessionId?: string | null;
+                                correlationId?: string | null;
+                                traceId?: string | null;
+                                codedError?: string | null;
+                                origin?: string | null;
+                                scanned?: number | null;
+                                matched?: number | null;
+                                deliveryStates?: {
+                                    [key: string]: string;
+                                } | null;
+                                pdfKey?: string | null;
+                                xlsxKey?: string | null;
+                                csvKey?: string | null;
+                                reportUrl?: string | null;
+                                rules?: ({
+                                    ruleId: string;
+                                    ruleVersion: string | null;
+                                    parameters?: {
+                                        [key: string]: unknown;
+                                    } | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[] | null;
+                                barsAsOf?: string | null;
+                                barsStale?: boolean | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            partial?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4004,6 +4243,37 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            ok?: boolean;
+                            systems: ({
+                                id: string;
+                                name: string;
+                                owner: string;
+                                storage: string;
+                                creation: string;
+                                execution: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            cronTriggers: string[];
+                            workerDuties?: ({
+                                id: string;
+                                kind: string;
+                                state: string;
+                                callback?: string;
+                                operation?: string;
+                                definition: {
+                                    [key: string]: unknown;
+                                };
+                                ownerLogin?: string | null;
+                                provenance?: unknown;
+                                alarmId?: string | null;
+                                pausedAt?: string | null;
+                                createdAt: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4051,6 +4321,539 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedule/goals/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List pending goal approvals
+         * @description List pending goal approvals
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List pending goal approvals response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            approvals: ({
+                                id: string;
+                                /** @enum {string} */
+                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
+                                requestedBy: string;
+                                agentId: string;
+                                requestedAt: string;
+                                definition?: unknown;
+                                approvalReasons: string[];
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected";
+                                decidedBy?: string;
+                                decidedAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/goals/approvals/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a pending goal schedule
+         * @description Approve a pending goal schedule
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Approve a pending goal schedule response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            approval?: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
+                                requestedBy: string;
+                                agentId: string;
+                                requestedAt: string;
+                                definition?: unknown;
+                                approvalReasons: string[];
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected";
+                                decidedBy?: string;
+                                decidedAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            scheduleId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/goals/approvals/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a pending goal schedule
+         * @description Reject a pending goal schedule
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reject a pending goal schedule response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            approval?: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
+                                requestedBy: string;
+                                agentId: string;
+                                requestedAt: string;
+                                definition?: unknown;
+                                approvalReasons: string[];
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected";
+                                decidedBy?: string;
+                                decidedAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            scheduleId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/goals/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable or disable a scheduled goal
+         * @description Enable or disable a scheduled goal
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        enabled?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Enable or disable a scheduled goal response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            status?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/goals/{id}/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger a scheduled goal now
+         * @description Trigger a scheduled goal now
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Trigger a scheduled goal now response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            tick?: {
+                                timestamp: string;
+                                goalsEvaluated: number;
+                                jobsCreated: number;
+                                jobsSkipped: number;
+                                errors: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a scheduled goal
+         * @description Delete a scheduled goal
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Delete a scheduled goal response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            status?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules": {
         parameters: {
             query?: never;
@@ -4064,7 +4867,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    type?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4078,15 +4883,56 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            schedules?: ({
+                            count?: number;
+                            schedules: ({
                                 id: string;
-                                name?: string;
-                                callback?: string;
+                                callback: string;
+                                type?: string;
                                 cron?: string;
-                                status?: string;
+                                intervalSeconds?: number;
+                                time?: number;
+                                delayInSeconds?: number;
+                                payload?: unknown;
+                                paused?: boolean;
+                                pausedAt?: string;
+                                nextRun?: number | string;
+                                kind?: string;
+                                jobId?: string;
+                                stageId?: string;
+                                lastPushAt?: string;
+                                armed?: boolean;
+                                /** @enum {string} */
+                                health?: "healthy" | "idle" | "stale";
+                                lastRunAt?: string;
+                                lastRunOutcome?: string;
+                                lastRunDetail?: string;
+                                source?: {
+                                    /** @enum {string} */
+                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                    job: string;
+                                    origin: string;
+                                    agent?: string;
+                                    workflow?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                state?: string;
+                                createdAt?: string;
                             } & {
                                 [key: string]: unknown;
                             })[];
+                            creatableCallbacks?: string[];
+                            timestamp?: string;
                         } & {
                             [key: string]: unknown;
                         };
@@ -4158,15 +5004,17 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        id?: string;
-                        name?: string;
+                        scheduleType?: string;
                         callback?: string;
-                        cron?: string;
                         payload?: {
                             [key: string]: unknown;
                         };
-                    } & {
-                        [key: string]: unknown;
+                        delayInSeconds?: number;
+                        intervalSeconds?: number;
+                        cron?: string;
+                        date?: string;
+                        idempotent?: boolean;
+                        subDailyOptIn?: boolean;
                     };
                 };
             };
@@ -4178,6 +5026,57 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            schedule?: {
+                                id: string;
+                                callback: string;
+                                type?: string;
+                                cron?: string;
+                                intervalSeconds?: number;
+                                time?: number;
+                                delayInSeconds?: number;
+                                payload?: unknown;
+                                paused?: boolean;
+                                pausedAt?: string;
+                                nextRun?: number | string;
+                                kind?: string;
+                                jobId?: string;
+                                stageId?: string;
+                                lastPushAt?: string;
+                                armed?: boolean;
+                                /** @enum {string} */
+                                health?: "healthy" | "idle" | "stale";
+                                lastRunAt?: string;
+                                lastRunOutcome?: string;
+                                lastRunDetail?: string;
+                                source?: {
+                                    /** @enum {string} */
+                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                    job: string;
+                                    origin: string;
+                                    agent?: string;
+                                    workflow?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                state?: string;
+                                createdAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            duplicate?: boolean;
+                            paused?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4238,7 +5137,9 @@ export interface paths {
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    id?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -4246,15 +5147,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        scheduleId?: string;
                         id?: string;
-                        name?: string;
-                        callback?: string;
-                        cron?: string;
-                        payload?: {
-                            [key: string]: unknown;
-                        };
-                    } & {
-                        [key: string]: unknown;
                     };
                 };
             };
@@ -4266,6 +5160,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            scheduleId?: string;
+                            cancelled?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4331,7 +5228,13 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        confirm?: boolean;
+                    };
+                };
+            };
             responses: {
                 /** @description Cancel all active schedules response */
                 200: {
@@ -4340,6 +5243,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            cancelled?: number;
+                            confirmRequired?: boolean;
+                            wouldCancel?: ({
+                                id: string;
+                                callback: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            wouldCancelCount?: number;
+                            pausedPreserved?: number;
+                            cancelledIds?: string[];
+                            failed?: ({
+                                id: string;
+                                error: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4408,7 +5329,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @enum {string} */
+                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -4420,6 +5342,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            /** @enum {string} */
+                            verb?: "pause" | "resume" | "trigger";
+                            scope?: string;
+                            total?: number;
+                            applied?: number;
+                            already?: number;
+                            refused?: number;
+                            results?: ({
+                                id: string;
+                                kind: string;
+                                /** @enum {string} */
+                                outcome: "paused" | "already-paused" | "resumed" | "already-active" | "triggered" | "refused";
+                                reason?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            code?: string;
+                            message?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4488,7 +5430,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @enum {string} */
+                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -4500,6 +5443,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            /** @enum {string} */
+                            verb?: "pause" | "resume" | "trigger";
+                            scope?: string;
+                            total?: number;
+                            applied?: number;
+                            already?: number;
+                            refused?: number;
+                            results?: ({
+                                id: string;
+                                kind: string;
+                                /** @enum {string} */
+                                outcome: "paused" | "already-paused" | "resumed" | "already-active" | "triggered" | "refused";
+                                reason?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            code?: string;
+                            message?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4568,7 +5531,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @enum {string} */
+                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -4580,6 +5544,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            /** @enum {string} */
+                            verb?: "pause" | "resume" | "trigger";
+                            scope?: string;
+                            total?: number;
+                            applied?: number;
+                            already?: number;
+                            refused?: number;
+                            results?: ({
+                                id: string;
+                                kind: string;
+                                /** @enum {string} */
+                                outcome: "paused" | "already-paused" | "resumed" | "already-active" | "triggered" | "refused";
+                                reason?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            code?: string;
+                            message?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4648,7 +5632,19 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @enum {string} */
+                        inputModel?: "saved-request" | "profile-derived" | "no-view";
+                        profileId?: string;
+                        symbols?: string[];
+                        watchlistName?: string;
+                        constraintSets?: {
+                            [key: string]: unknown;
+                        }[];
+                        requests?: {
+                            [key: string]: unknown;
+                        }[];
+                        universe?: string;
+                        maxItems?: number;
                     };
                 };
             };
@@ -4660,6 +5656,33 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            taskType?: string;
+                            data?: {
+                                runId: string;
+                                status: string;
+                                requestCount: number;
+                                completedCount: number;
+                                failedCount: number;
+                                symbols: string[];
+                                failures: ({
+                                    symbol: string;
+                                    error: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                abstained?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            error?: string;
+                            timestamp?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4728,7 +5751,13 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        jobId?: string;
+                        nodePath?: string;
+                        /** @enum {string} */
+                        scheduleType?: "cron" | "interval";
+                        cron?: string;
+                        intervalSeconds?: number;
+                        reason?: string;
                     };
                 };
             };
@@ -4740,6 +5769,55 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            schedule?: {
+                                id: string;
+                                callback: string;
+                                type?: string;
+                                cron?: string;
+                                intervalSeconds?: number;
+                                time?: number;
+                                delayInSeconds?: number;
+                                payload?: unknown;
+                                paused?: boolean;
+                                pausedAt?: string;
+                                nextRun?: number | string;
+                                kind?: string;
+                                jobId?: string;
+                                stageId?: string;
+                                lastPushAt?: string;
+                                armed?: boolean;
+                                /** @enum {string} */
+                                health?: "healthy" | "idle" | "stale";
+                                lastRunAt?: string;
+                                lastRunOutcome?: string;
+                                lastRunDetail?: string;
+                                source?: {
+                                    /** @enum {string} */
+                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                    job: string;
+                                    origin: string;
+                                    agent?: string;
+                                    workflow?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                state?: string;
+                                createdAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4812,6 +5890,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count?: number;
+                            approvals: ({
+                                id: string;
+                                /** @enum {string} */
+                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
+                                requestedBy: string;
+                                agentId: string;
+                                requestedAt: string;
+                                definition?: unknown;
+                                approvalReasons: string[];
+                                /** @enum {string} */
+                                status: "pending" | "approved" | "rejected";
+                                decidedBy?: string;
+                                decidedAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4876,16 +5972,12 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Approve a pending schedule response */
                 200: {
@@ -4894,6 +5986,90 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            approvalId?: string;
+                            status?: string;
+                            scheduleId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/approvals/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a pending schedule
+         * @description Reject a pending schedule
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reject a pending schedule response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            approvalId?: string;
+                            status?: string;
+                            scheduleId?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -4966,6 +6142,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            flags: ({
+                                flag: string;
+                                channel?: string | null;
+                                label: string;
+                                defaultValue?: boolean | null;
+                                toggleable: boolean;
+                                enabled: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            channels: {
+                                chatEnabled: boolean;
+                                nlqEnabled: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            writable?: boolean;
+                            canToggle?: boolean;
+                            managedBy?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5020,7 +6216,8 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        flag?: string;
+                        enabled?: boolean;
                     };
                 };
             };
@@ -5032,6 +6229,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            flags: ({
+                                flag: string;
+                                channel?: string | null;
+                                label: string;
+                                defaultValue?: boolean | null;
+                                toggleable: boolean;
+                                enabled: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            channels: {
+                                chatEnabled: boolean;
+                                nlqEnabled: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            writable?: boolean;
+                            canToggle?: boolean;
+                            managedBy?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5104,6 +6321,94 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            minIntervalSeconds: number;
+                            minIntervalSource: string;
+                            managedMinIntervalSeconds?: number | null;
+                            envMinIntervalSeconds?: number | null;
+                            defaultMinIntervalSeconds: number;
+                            firingEnabled: boolean;
+                            firingEnabledSource: string;
+                            managedFiringEnabled?: boolean | null;
+                            envFiringEnabled?: boolean | null;
+                            defaultFiringEnabled: boolean;
+                            startPaused: boolean;
+                            startPausedSource: string;
+                            managedStartPaused?: boolean | null;
+                            envStartPaused?: boolean | null;
+                            defaultStartPaused: boolean;
+                            firingRate: {
+                                count: number;
+                                threshold: number;
+                                windowMinutes: number;
+                                exceeded: boolean;
+                                thresholdSource: string;
+                                windowSource: string;
+                                managedThreshold?: number | null;
+                                envThreshold?: number | null;
+                                defaultThreshold: number;
+                                managedWindowMinutes?: number | null;
+                                envWindowMinutes?: number | null;
+                                defaultWindowMinutes: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            heartbeatIntervalSeconds: number;
+                            heartbeatIntervalSource: string;
+                            managedHeartbeatIntervalSeconds?: number | null;
+                            envHeartbeatIntervalSeconds?: number | null;
+                            defaultHeartbeatIntervalSeconds: number;
+                            heartbeatWatchdogStaleAfterMinutes: number;
+                            heartbeatWatchdogStaleAfterSource: string;
+                            managedHeartbeatWatchdogStaleAfterMinutes?: number | null;
+                            envHeartbeatWatchdogStaleAfterMinutes?: number | null;
+                            defaultHeartbeatWatchdogStaleAfterMinutes: number;
+                            missedScheduleGraceMinutes: number;
+                            missedScheduleGraceSource: string;
+                            managedMissedScheduleGraceMinutes?: number | null;
+                            envMissedScheduleGraceMinutes?: number | null;
+                            defaultMissedScheduleGraceMinutes: number;
+                            dueGuardMs: number;
+                            dueGuardSource: string;
+                            managedDueGuardMs?: number | null;
+                            envDueGuardMs?: number | null;
+                            defaultDueGuardMs: number;
+                            staleRunningReapMs: number;
+                            staleRunningReapSource: string;
+                            managedStaleRunningReapMs?: number | null;
+                            envStaleRunningReapMs?: number | null;
+                            defaultStaleRunningReapMs: number;
+                            staleSweepBatchLimit: number;
+                            staleSweepBatchLimitSource: string;
+                            managedStaleSweepBatchLimit?: number | null;
+                            envStaleSweepBatchLimit?: number | null;
+                            defaultStaleSweepBatchLimit: number;
+                            researchScheduleUtcHour: number;
+                            researchScheduleUtcHourSource: string;
+                            managedResearchScheduleUtcHour?: number | null;
+                            envResearchScheduleUtcHour?: number | null;
+                            defaultResearchScheduleUtcHour: number;
+                            jobRunRecordCap: number;
+                            jobRunRecordCapSource: string;
+                            managedJobRunRecordCap?: number | null;
+                            envJobRunRecordCap?: number | null;
+                            defaultJobRunRecordCap: number;
+                            tickHistoryCap: number;
+                            tickHistoryCapSource: string;
+                            managedTickHistoryCap?: number | null;
+                            envTickHistoryCap?: number | null;
+                            defaultTickHistoryCap: number;
+                            inventory: ({
+                                id: string;
+                                callback: string;
+                                intervalSeconds?: number | null;
+                                cron?: string | null;
+                                owner?: string | null;
+                                state: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            canToggle?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5158,7 +6463,20 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        minIntervalSeconds?: number | null;
+                        firingEnabled?: boolean | null;
+                        startPaused?: boolean | null;
+                        firingRateAlertThreshold?: number | null;
+                        firingRateAlertWindowMinutes?: number | null;
+                        heartbeatIntervalSeconds?: number | null;
+                        heartbeatWatchdogStaleAfterMinutes?: number | null;
+                        missedScheduleGraceMinutes?: number | null;
+                        dueGuardMs?: number | null;
+                        staleRunningReapMs?: number | null;
+                        staleSweepBatchLimit?: number | null;
+                        researchScheduleUtcHour?: number | null;
+                        jobRunRecordCap?: number | null;
+                        tickHistoryCap?: number | null;
                     };
                 };
             };
@@ -5170,6 +6488,94 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            minIntervalSeconds: number;
+                            minIntervalSource: string;
+                            managedMinIntervalSeconds?: number | null;
+                            envMinIntervalSeconds?: number | null;
+                            defaultMinIntervalSeconds: number;
+                            firingEnabled: boolean;
+                            firingEnabledSource: string;
+                            managedFiringEnabled?: boolean | null;
+                            envFiringEnabled?: boolean | null;
+                            defaultFiringEnabled: boolean;
+                            startPaused: boolean;
+                            startPausedSource: string;
+                            managedStartPaused?: boolean | null;
+                            envStartPaused?: boolean | null;
+                            defaultStartPaused: boolean;
+                            firingRate: {
+                                count: number;
+                                threshold: number;
+                                windowMinutes: number;
+                                exceeded: boolean;
+                                thresholdSource: string;
+                                windowSource: string;
+                                managedThreshold?: number | null;
+                                envThreshold?: number | null;
+                                defaultThreshold: number;
+                                managedWindowMinutes?: number | null;
+                                envWindowMinutes?: number | null;
+                                defaultWindowMinutes: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            heartbeatIntervalSeconds: number;
+                            heartbeatIntervalSource: string;
+                            managedHeartbeatIntervalSeconds?: number | null;
+                            envHeartbeatIntervalSeconds?: number | null;
+                            defaultHeartbeatIntervalSeconds: number;
+                            heartbeatWatchdogStaleAfterMinutes: number;
+                            heartbeatWatchdogStaleAfterSource: string;
+                            managedHeartbeatWatchdogStaleAfterMinutes?: number | null;
+                            envHeartbeatWatchdogStaleAfterMinutes?: number | null;
+                            defaultHeartbeatWatchdogStaleAfterMinutes: number;
+                            missedScheduleGraceMinutes: number;
+                            missedScheduleGraceSource: string;
+                            managedMissedScheduleGraceMinutes?: number | null;
+                            envMissedScheduleGraceMinutes?: number | null;
+                            defaultMissedScheduleGraceMinutes: number;
+                            dueGuardMs: number;
+                            dueGuardSource: string;
+                            managedDueGuardMs?: number | null;
+                            envDueGuardMs?: number | null;
+                            defaultDueGuardMs: number;
+                            staleRunningReapMs: number;
+                            staleRunningReapSource: string;
+                            managedStaleRunningReapMs?: number | null;
+                            envStaleRunningReapMs?: number | null;
+                            defaultStaleRunningReapMs: number;
+                            staleSweepBatchLimit: number;
+                            staleSweepBatchLimitSource: string;
+                            managedStaleSweepBatchLimit?: number | null;
+                            envStaleSweepBatchLimit?: number | null;
+                            defaultStaleSweepBatchLimit: number;
+                            researchScheduleUtcHour: number;
+                            researchScheduleUtcHourSource: string;
+                            managedResearchScheduleUtcHour?: number | null;
+                            envResearchScheduleUtcHour?: number | null;
+                            defaultResearchScheduleUtcHour: number;
+                            jobRunRecordCap: number;
+                            jobRunRecordCapSource: string;
+                            managedJobRunRecordCap?: number | null;
+                            envJobRunRecordCap?: number | null;
+                            defaultJobRunRecordCap: number;
+                            tickHistoryCap: number;
+                            tickHistoryCapSource: string;
+                            managedTickHistoryCap?: number | null;
+                            envTickHistoryCap?: number | null;
+                            defaultTickHistoryCap: number;
+                            inventory: ({
+                                id: string;
+                                callback: string;
+                                intervalSeconds?: number | null;
+                                cron?: string | null;
+                                owner?: string | null;
+                                state: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            canToggle?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5215,6 +6621,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedules/callbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List creatable schedule callbacks
+         * @description List creatable schedule callbacks
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List creatable schedule callbacks response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            callbacks: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedules/{id}": {
         parameters: {
             query?: never;
@@ -5230,7 +6713,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5242,6 +6727,50 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            id: string;
+                            callback: string;
+                            type?: string;
+                            cron?: string;
+                            intervalSeconds?: number;
+                            time?: number;
+                            delayInSeconds?: number;
+                            payload?: unknown;
+                            paused?: boolean;
+                            pausedAt?: string;
+                            nextRun?: number | string;
+                            kind?: string;
+                            jobId?: string;
+                            stageId?: string;
+                            lastPushAt?: string;
+                            armed?: boolean;
+                            /** @enum {string} */
+                            health?: "healthy" | "idle" | "stale";
+                            lastRunAt?: string;
+                            lastRunOutcome?: string;
+                            lastRunDetail?: string;
+                            source?: {
+                                /** @enum {string} */
+                                kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                job: string;
+                                origin: string;
+                                agent?: string;
+                                workflow?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            provenance?: {
+                                /** @enum {string} */
+                                origin: "user" | "system" | "agent";
+                                createdBy: string | null;
+                                agentId?: string;
+                                reason?: string;
+                                createdAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            state?: string;
+                            createdAt?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5289,21 +6818,25 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
                 content: {
                     "application/json": {
-                        id?: string;
-                        name?: string;
-                        callback?: string;
+                        scheduleType?: string;
                         cron?: string;
+                        intervalSeconds?: number;
+                        delayInSeconds?: number;
+                        date?: string;
                         payload?: {
                             [key: string]: unknown;
                         };
-                    } & {
-                        [key: string]: unknown;
+                        callback?: string;
+                        idempotent?: boolean;
+                        subDailyOptIn?: boolean;
                     };
                 };
             };
@@ -5315,6 +6848,58 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            previousId?: string;
+                            schedule?: {
+                                id: string;
+                                callback: string;
+                                type?: string;
+                                cron?: string;
+                                intervalSeconds?: number;
+                                time?: number;
+                                delayInSeconds?: number;
+                                payload?: unknown;
+                                paused?: boolean;
+                                pausedAt?: string;
+                                nextRun?: number | string;
+                                kind?: string;
+                                jobId?: string;
+                                stageId?: string;
+                                lastPushAt?: string;
+                                armed?: boolean;
+                                /** @enum {string} */
+                                health?: "healthy" | "idle" | "stale";
+                                lastRunAt?: string;
+                                lastRunOutcome?: string;
+                                lastRunDetail?: string;
+                                source?: {
+                                    /** @enum {string} */
+                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                    job: string;
+                                    origin: string;
+                                    agent?: string;
+                                    workflow?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                state?: string;
+                                createdAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            code?: string;
+                            message?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5363,7 +6948,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5375,6 +6962,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            scheduleId?: string;
+                            cancelled?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5436,7 +7026,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5448,6 +7040,55 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            schedule?: {
+                                id: string;
+                                callback: string;
+                                type?: string;
+                                cron?: string;
+                                intervalSeconds?: number;
+                                time?: number;
+                                delayInSeconds?: number;
+                                payload?: unknown;
+                                paused?: boolean;
+                                pausedAt?: string;
+                                nextRun?: number | string;
+                                kind?: string;
+                                jobId?: string;
+                                stageId?: string;
+                                lastPushAt?: string;
+                                armed?: boolean;
+                                /** @enum {string} */
+                                health?: "healthy" | "idle" | "stale";
+                                lastRunAt?: string;
+                                lastRunOutcome?: string;
+                                lastRunDetail?: string;
+                                source?: {
+                                    /** @enum {string} */
+                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                    job: string;
+                                    origin: string;
+                                    agent?: string;
+                                    workflow?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                state?: string;
+                                createdAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5510,7 +7151,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5522,6 +7165,56 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            previousId?: string;
+                            schedule?: {
+                                id: string;
+                                callback: string;
+                                type?: string;
+                                cron?: string;
+                                intervalSeconds?: number;
+                                time?: number;
+                                delayInSeconds?: number;
+                                payload?: unknown;
+                                paused?: boolean;
+                                pausedAt?: string;
+                                nextRun?: number | string;
+                                kind?: string;
+                                jobId?: string;
+                                stageId?: string;
+                                lastPushAt?: string;
+                                armed?: boolean;
+                                /** @enum {string} */
+                                health?: "healthy" | "idle" | "stale";
+                                lastRunAt?: string;
+                                lastRunOutcome?: string;
+                                lastRunDetail?: string;
+                                source?: {
+                                    /** @enum {string} */
+                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
+                                    job: string;
+                                    origin: string;
+                                    agent?: string;
+                                    workflow?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                provenance?: {
+                                    /** @enum {string} */
+                                    origin: "user" | "system" | "agent";
+                                    createdBy: string | null;
+                                    agentId?: string;
+                                    reason?: string;
+                                    createdAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                state?: string;
+                                createdAt?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5584,7 +7277,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5596,6 +7291,12 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            success?: boolean;
+                            scheduleId?: string;
+                            callback?: string;
+                            code?: string;
+                            message?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5654,7 +7355,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    limit?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -5669,15 +7372,36 @@ export interface paths {
                     content: {
                         "application/json": {
                             jobs: ({
-                                jobId: string;
+                                job_id: string;
+                                capability: string;
+                                display_name: string;
                                 status: string;
-                                capability?: string;
-                                displayName?: string;
-                                statusUrl?: string;
+                                payload_json?: string | null;
+                                result_json?: string | null;
+                                error?: string | null;
+                                created_at: string;
+                                updated_at?: string | null;
+                                started_at?: string | null;
+                                completed_at?: string | null;
+                                parent_job_id?: string | null;
+                                job_kind?: string | null;
+                                channel?: string | null;
+                                not_before?: string | null;
+                                stage?: string | null;
+                                chain_id?: string | null;
+                                stuck_alerted_at?: string | null;
+                                attempts_json?: string | null;
+                                trigger?: string | null;
+                                triggered_by?: string | null;
+                                schedule_id?: string | null;
+                                last_activity_at?: string | null;
+                                error_code?: string | null;
                             } & {
                                 [key: string]: unknown;
                             })[];
                             status?: string;
+                        } & {
+                            [key: string]: unknown;
                         };
                     };
                 };
@@ -5737,7 +7461,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    chainId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -5751,6 +7477,20 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            chainId?: string;
+                            jobs: ({
+                                jobKey: string;
+                                status: string;
+                                stage: string;
+                                capabilityId: string;
+                                detail: string;
+                                version: number;
+                                updatedAtMs: number;
+                                resultJson?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5827,6 +7567,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            checked: number;
+                            reconciled: number;
+                            alreadyCurrent: number;
+                            errors: string[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -5887,7 +7632,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    jobId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -5904,6 +7651,18 @@ export interface paths {
                             capability?: string;
                             displayName?: string;
                             statusUrl?: string;
+                            stage?: string;
+                            createdAt?: string;
+                            updatedAt?: string;
+                            startedAt?: string;
+                            completedAt?: string;
+                            error?: string | null;
+                            errorCode?: string;
+                            result?: unknown;
+                            historyUrl?: string | null;
+                            workflowId?: string | null;
+                            asyncJobId?: string | null;
+                            descriptor?: string | null;
                         } & {
                             [key: string]: unknown;
                         };
@@ -5965,7 +7724,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    chainId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -5979,10 +7740,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            chainId?: string;
-                            jobs?: {
+                            projected: boolean;
+                            chain: ({
+                                chainId: string;
+                                status: string;
+                                version: number;
+                                goal: string;
+                                updatedAtMs: number;
+                            } & {
                                 [key: string]: unknown;
-                            }[];
+                            }) | null;
+                            schedule: ({
+                                scheduleId: string;
+                                status: string;
+                                version: number;
+                                kind: string;
+                                cron: string | null;
+                                updatedAtMs: number;
+                            } & {
+                                [key: string]: unknown;
+                            }) | null;
                         } & {
                             [key: string]: unknown;
                         };
@@ -6060,6 +7837,11 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            checked: number;
+                            reconciled: number;
+                            alreadyCurrent: number;
+                            errors: string[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -6118,7 +7900,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    traceId?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -6132,6 +7916,26 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            traceId?: string;
+                            complete?: boolean;
+                            hops: ({
+                                traceId: string;
+                                spanId: string;
+                                parentSpanId?: string;
+                                kind: string;
+                                operation: string;
+                                timestampMs: number;
+                                tenantId?: string | null;
+                                caller?: string;
+                                agent?: string;
+                                jobId?: string;
+                                note?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            breaks?: string[];
+                            jobIds?: string[];
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -6199,13 +8003,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Trigger retention purge sweep response */
                 200: {
@@ -6214,6 +8012,16 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            table: string;
+                            tenantId: string;
+                            cutoffMs?: number | null;
+                            agedPruned: number;
+                            capPruned: number;
+                            pruned: number;
+                            capped: boolean;
+                            skipped: boolean;
+                            auditOk?: boolean;
+                        } & {
                             [key: string]: unknown;
                         };
                     };
@@ -6272,7 +8080,22 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    limit?: string;
+                    offset?: string;
+                    traces?: string;
+                    trigger?: string;
+                    status?: string;
+                    lifecycle?: string;
+                    schedule?: string;
+                    search?: string;
+                    reports?: string;
+                    broker?: string;
+                    mode?: string;
+                    accountType?: string;
+                    accountId?: string;
+                    bindingScope?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -6286,6 +8109,127 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            count?: number;
+                            runs: ({
+                                id: string;
+                                runId: string;
+                                engineJobId?: string | null;
+                                workflow: string;
+                                /** @enum {string} */
+                                family: "stock" | "options" | "goal" | "discovery" | "delivery" | "feed" | "tool" | "nlq" | "research" | "ads" | "trading" | "other";
+                                title: string;
+                                /** @enum {string} */
+                                source: "job-chain" | "job-outcome" | "report" | "schedule";
+                                /** @enum {string} */
+                                trigger: "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "webhook" | "agent" | "unknown";
+                                triggerDetail: string;
+                                stranded?: boolean;
+                                triggeredBy?: string | null;
+                                /** @enum {string} */
+                                status: "queued" | "running" | "completed" | "partial" | "failed" | "skipped" | "awaiting" | "unknown";
+                                stuck?: boolean;
+                                /** @enum {string} */
+                                lifecycle?: "scheduled" | "in-progress" | "done" | "cancelled";
+                                schedule?: ({
+                                    /** @enum {string} */
+                                    mechanism: "cron-trigger" | "queue" | "agent-scheduler" | "workflow-binding" | "manual" | "unknown";
+                                    identity: string | null;
+                                    reason: string | null;
+                                    nextFiringAt: string | null;
+                                    delaySeconds: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                workflowId?: string | null;
+                                scheduleId?: string | null;
+                                asyncJobId?: string | null;
+                                startedAt: string;
+                                finishedAt: string | null;
+                                durationMs: number | null;
+                                lastActivityAt?: string | null;
+                                heartbeatAgeMs?: number | null;
+                                brokerId?: string | null;
+                                dataProviderId?: string | null;
+                                /** @enum {string|null} */
+                                mode?: "live" | "paper" | null;
+                                /** @enum {string|null} */
+                                modeSource?: "pin" | "selection" | "inference" | null;
+                                accountType?: string | null;
+                                accountId?: string | null;
+                                bindingScope?: string | null;
+                                bindingSource?: string | null;
+                                stageCount: number;
+                                completedStages: number;
+                                failedStages: number;
+                                stages: ({
+                                    key: string;
+                                    order: number;
+                                    stage: string;
+                                    label: string;
+                                    status: string;
+                                    /** @enum {string} */
+                                    recordedBy: "job" | "stage-transition" | "unified-record" | "engine-checkpoint";
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                inputs?: unknown;
+                                outputs?: unknown;
+                                artifacts: ({
+                                    /** @enum {string} */
+                                    kind: "pdf" | "xlsx" | "csv" | "report";
+                                    label: string;
+                                    url: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                deliveryStates: {
+                                    [key: string]: string;
+                                };
+                                error: string | null;
+                                documents?: ({
+                                    reportId: string;
+                                    /** @enum {string} */
+                                    family?: "stock" | "options" | "goal" | "strategy";
+                                    bodyR2Key?: string | null;
+                                    pdfUrl?: string | null;
+                                    pdfStatus?: string | null;
+                                    pdfError?: string | null;
+                                    xlsxUrl?: string | null;
+                                    xlsxStatus?: string | null;
+                                    xlsxError?: string | null;
+                                    csvUrl?: string | null;
+                                    csvStatus?: string | null;
+                                    csvError?: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                fanoutCapReason: string | null;
+                                resumedSkippedUnits: string[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            summary?: {
+                                total: number;
+                                completed: number;
+                                partial: number;
+                                failed: number;
+                                active: number;
+                                scheduled: number;
+                                byTrigger: {
+                                    [key: string]: number;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            hiddenTraceCount?: number;
+                            totalMatched?: number;
+                            offset?: number;
+                            limit?: number;
+                            storeErrors?: {
+                                [key: string]: string | string[];
+                            };
+                            generatedAt?: string;
+                        } & {
                             [key: string]: unknown;
                         };
                     };

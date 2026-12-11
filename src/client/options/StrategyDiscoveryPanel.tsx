@@ -805,23 +805,24 @@ export function StrategyDiscoveryPanel({
     const body = built.requestBody;
     setCaptureSubmitting(true);
     try {
-      const res = await fetch("/api/schedules/create", {
-        method: "POST",
+      const { data, error, response } = await platformApiClient.POST("/api/schedules/create", {
         headers: {
           "Content-Type": "application/json",
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body: JSON.stringify(body),
+        body,
       });
-      const data = (await res.json().catch(() => ({}))) as any;
-      if (res.ok && data.success) {
+      if (response.ok && data?.success) {
         setScheduleCaptureOpen(false);
         toast.success(
           `🗓 Scheduled this discovery view (${capturedRequest.symbol} · ${capturedRequest.thesis} · target $${capturedRequest.targetPrice}) — created paused; resume it under Schedules to start it.`
         );
       } else {
-        setCaptureError(data.error || `Failed to create schedule (${res.status})`);
+        setCaptureError(
+          (error as { error?: string } | undefined)?.error ||
+            `Failed to create schedule (${response.status})`,
+        );
       }
     } catch (err: any) {
       setCaptureError(err?.message || "Failed to create schedule");
