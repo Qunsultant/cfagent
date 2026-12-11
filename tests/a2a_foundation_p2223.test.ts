@@ -236,12 +236,14 @@ describe("A2A dispatcher resolves through the map (#2223 slice 1)", () => {
   it("hyphenated names reach resolution instead of dying at the route", async () => {
     const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
     const res = await handleA2A(postA2a("/a2a/report-asset", "test-token"), env);
-    // Slice 1 proved the hyphenated name reaches resolution (it 404'd
-    // there as an unknown agent); the final slice adds the
-    // report-asset resolution, so the same request now lands on
-    // REPORT_ASSET_AGENT's "default" instance and reaches the stub.
+    // Slice 1 proved the hyphenated name reaches resolution instead
+    // of dying at the route. Since #7214 the edge dispatches
+    // report-asset in-process to the SupraDoc seam: the unknown
+    // search.query operation is refused by the live dispatch and no
+    // REPORT_ASSET_AGENT instance is ever resolved.
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "REPORT_ASSET_AGENT", name: "default" }]);
-    expect(stubCalls).toHaveLength(1);
+    expect(await res.text()).toContain("unknown_operation");
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 });

@@ -6,6 +6,7 @@
  * visible in the tree, never sent. Inline route publishers are
  * suppressed for job-run screens (x-async-job-id) so nothing sends twice.
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
@@ -56,7 +57,7 @@ const outcome: ScreenerRunOutcome = {
 const artifacts = [{ key: "k1", fileName: "screen.pdf" }];
 
 describe("planDeliveryFollowups", () => {
-  it("plans one delivery per configured channel, parented to the main job, in slack/email/webhook order", () => {
+  it("plans one delivery per configured channel, parented to the main job, in slack/email/webhook order", async () => {
     const config = resolveScreenerFollowupConfig({
       SCREENER_EMAIL_TO: "ops@example.com",
       SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
@@ -75,7 +76,7 @@ describe("planDeliveryFollowups", () => {
     expect(specs[1].displayName).toBe("Deliver by email — Stock screen");
   });
 
-  it("plans only configured channels; a skipped report marks every delivery skipped with the reason", () => {
+  it("plans only configured channels; a skipped report marks every delivery skipped with the reason", async () => {
     const config = resolveScreenerFollowupConfig({ SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" });
     const ready = planDeliveryFollowups(outcome, config, { status: "ready", artifacts }, "m", "u");
     expect(ready.map((s) => s.channel)).toEqual(["slack"]);
@@ -88,7 +89,7 @@ describe("planDeliveryFollowups", () => {
 });
 
 describe("formatFollowupDeliveryText + adapter opportunities", () => {
-  it("renders counts, the report link and opportunity lines", () => {
+  it("renders counts, the report link and opportunity lines", async () => {
     const text = formatFollowupDeliveryText(outcome);
     expect(text).toContain("NASDAQ100");
     expect(text).toContain("2 matched");
@@ -98,7 +99,7 @@ describe("formatFollowupDeliveryText + adapter opportunities", () => {
     expect(text).toContain("BBB");
   });
 
-  it("the stock adapter now carries opportunities for delivery content", () => {
+  it("the stock adapter now carries opportunities for delivery content", async () => {
     const body = JSON.stringify({
       universe: "SP500",
       totalScanned: 10,
@@ -209,7 +210,7 @@ function makeCtx(
   const d1Mock = new MockD1Database();
   const auditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
   const ctx = {
-    env: { ...env, AGENT_DB: d1Mock },
+    env: { ...env, AGENT_DB: asyncJobTestDb(sql, d1Mock) },
     agentCtx: { storage: { sql: storage } },
     ensureTables: () => storage,
     sessionKey: () => "session-1",
@@ -272,7 +273,7 @@ describe("delivery chaining (executor)", () => {
       expect(d.parent_job_id).toBe(mainRow?.job_id);
       expect(d.job_kind).toBe("delivery");
       await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
-      const rec = getAsyncJob(undefined, undefined, ctx, String(d.job_id));
+      const rec = (await getAsyncJob(undefined, undefined, ctx, String(d.job_id)));
       expect(rec?.status).toBe("completed");
       expect(rec?.result).toMatchObject({ status: "sent", channel: d.channel });
     }
@@ -292,7 +293,7 @@ describe("delivery chaining (executor)", () => {
     const emailRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "email");
     expect(emailRow).toBeTruthy();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(emailRow?.job_id) });
-    const rec = getAsyncJob(undefined, undefined, ctx, String(emailRow?.job_id));
+    const rec = (await getAsyncJob(undefined, undefined, ctx, String(emailRow?.job_id)));
     expect(rec?.status).toBe("failed");
     expect(rec?.error).toContain("allowlist");
     expect(delivered.filter((d) => d.channel === "email")).toHaveLength(0);
@@ -309,7 +310,7 @@ describe("delivery chaining (executor)", () => {
     const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver");
     expect(deliveryRow).toBeTruthy();
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
-    const rec = getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id));
+    const rec = (await getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id)));
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "skipped", noticeSent: true });
     expect((rec?.result as { reason?: string }).reason).toContain("[FAILURE_REPORT_PDF_GENERATION]");
@@ -326,18 +327,18 @@ describe("delivery chaining (executor)", () => {
 });
 
 describe("inline-suppression wiring pins", () => {
-  it("orchestrator passes the async job id into both screener route contexts", () => {
+  it("orchestrator passes the async job id into both screener route contexts", async () => {
     // #2942: both screener route contexts are built in supra/supravia/routeDispatch.ts.
     const src = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
     const occurrences = src.split('asyncJobId: request.headers.get("x-async-job-id")').length - 1;
     expect(occurrences).toBeGreaterThanOrEqual(2);
   });
-  it("the stock screen route defers publishing when running as a job", () => {
+  it("the stock screen route defers publishing when running as a job", async () => {
     const src = readFileSync("src/server/routes/handlers/etradeBrokerScreen.ts", "utf8");
     expect(src).toContain("ctx.asyncJobId");
     expect(src).toContain("publishManualScreenerRun");
   });
-  it("the options screen defers its Slack delivery when running as a job", () => {
+  it("the options screen defers its Slack delivery when running as a job", async () => {
     const src = readFileSync("src/server/routes/handlers/etradeOptionsScreen.ts", "utf8");
     expect(src).toContain("deferDelivery");
   });
@@ -357,7 +358,7 @@ describe("delivery blocking audit (#2178 S2)", () => {
     expect(deliveries).toHaveLength(2);
     for (const d of deliveries) {
       await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
-      expect(getAsyncJob(undefined, undefined, ctx, String(d.job_id))?.status).toBe("completed");
+      expect((await getAsyncJob(undefined, undefined, ctx, String(d.job_id)))?.status).toBe("completed");
     }
     // #6102: the blocking claim writes to D1 now — read the rows
     // from the store (payload reads back as JSON text).
@@ -384,12 +385,12 @@ describe("delivery blocking audit (#2178 S2)", () => {
     // A fresh env object (the port is memoized per env object).
     (ctx as unknown as { env: Record<string, unknown> }).env = {
       ...(ctx as unknown as { env: Record<string, unknown> }).env,
-      AGENT_DB: throwingD1("audit store unavailable"),
+      AGENT_DB: asyncJobTestDb(sql, throwingD1("audit store unavailable") as never),
     };
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(delivery!.job_id) });
     // The port still ran (the recipient may already have the
     // artifact) — but the job must NOT read as a successful sent.
     expect(delivered).toHaveLength(1);
-    expect(getAsyncJob(undefined, undefined, ctx, String(delivery!.job_id))?.status).toBe("failed");
+    expect((await getAsyncJob(undefined, undefined, ctx, String(delivery!.job_id)))?.status).toBe("failed");
   });
 });

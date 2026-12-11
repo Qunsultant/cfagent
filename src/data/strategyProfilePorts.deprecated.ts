@@ -1,4 +1,14 @@
 /**
+ * @deprecated Issue #7402 (S3) — retired. Superseded by
+ * src/supra/suprares/ports/strategyProfilePorts.ts (the SupraRes
+ * capability home); import from the `@supra/res` barrel instead. This
+ * file is frozen: no new features, no new consumers (gitops §22).
+ * Deletion needs zero consumers plus an owner decision plus a gate
+ * amendment, and is never part of a program slice. Recorded in
+ * docs/architecture/transition/deprecations.md.
+ */
+
+/**
  * Issue #2337 (#1976 step 2, ADR 0022 D-I step 2) — strategy-
  * profile port: per-user saved strategy profiles (issue #28).
  *

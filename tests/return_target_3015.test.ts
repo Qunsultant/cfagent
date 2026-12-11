@@ -406,7 +406,9 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-// eslint-disable-next-line import/first
+// NOTE: this import intentionally follows the vi.mock calls above
+// (vitest hoists the mocks). No eslint-disable is needed: the repo's
+// config does not load the import plugin, so import/first does not exist here.
 import worker from "../src/server";
 
 describe("return-target routes end to end", () => {

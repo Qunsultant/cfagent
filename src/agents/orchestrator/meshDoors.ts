@@ -113,11 +113,13 @@ import {
 import type { JobStatusRouteDeps } from "../../server/routes/handlers/jobStatus";
 import { tradingAgentName } from "../trading-agent";
 import { getUserDid } from "../did";
-import {
-  reportAssetAgentName,
-  type ReportAssetMeta,
-} from "../report-asset-agent";
 import { getServiceUserLogin } from "../../security/serviceIdentity";
+import {
+  getSupraDocReportAsset,
+  listSupraDocReportAssets,
+  SupraDocReportAssetUnavailableError,
+  type ReportAssetMeta,
+} from "../../supra/supradoc/reportAssets";
 import type {
   JobDefinition,
   JobInstanceRecord,
@@ -664,17 +666,17 @@ export interface FeedJobDispatchReadBridge {
  * of the join (no bridge, no store, no row, no match) returns the
  * view unchanged — the panel must never fail because the join did.
  */
-export function attachFeedJobDispatch(
+export async function attachFeedJobDispatch(
   env: Env,
   view: FeedJobSurfaceView,
   bridge: FeedJobDispatchReadBridge | undefined,
   nowMs: number = Date.now(),
-): FeedJobSurfaceView {
+): Promise<FeedJobSurfaceView> {
   if (!bridge || !view.pipeline) return view;
   try {
     // Oldest first (the sweep's order), so a re-run's fresh row
     // never shadows the stuck one; the cap is the sweep's default.
-    const rows = bridge.ports.read.listRunning(bridge.sessionId, 100) as unknown as Array<
+    const rows = await bridge.ports.read.listRunning(bridge.sessionId, 100) as unknown as Array<
       Record<string, unknown>
     >;
     for (const row of rows) {
@@ -736,7 +738,7 @@ export async function listFeedJobsViaDoor(
   requireActingLogin(actingLogin);
   const dispatcher = getPipelineDispatcher(env);
   const views = await dispatcher.listFeedJobSurfaceStatuses();
-  return { jobs: views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge)) };
+  return { jobs: await Promise.all(views.map((view) => attachFeedJobDispatch(env, view, opts?.dispatchBridge))) };
 }
 
 export type FeedJobManagementAction = "pause" | "resume" | "cancel" | "retry";
@@ -1418,7 +1420,7 @@ export async function runPipelineChainViaDoor(
   const bridgeJobId = `chain:${entry.jobId}:${nowIso}:${crypto.randomUUID().slice(0, 8)}`;
   let bridged = false;
   if (bridge) {
-    bridged = bridgeRunStart(bridge.ports, {
+    bridged = await bridgeRunStart(bridge.ports, {
       jobId: bridgeJobId,
       sessionId: bridge.sessionId,
       capability: "pipeline.chain",
@@ -1437,7 +1439,7 @@ export async function runPipelineChainViaDoor(
     run = await dispatcher.runPipelineChain(entry.jobId, { userLogin: login });
   } catch (err) {
     if (bridged && bridge) {
-      bridgeRunFail(
+      await bridgeRunFail(
         bridge.ports,
         bridgeJobId,
         err instanceof Error ? err.message : String(err),
@@ -1447,13 +1449,13 @@ export async function runPipelineChainViaDoor(
   }
   if (bridged && bridge) {
     if (run.state === "completed") {
-      bridgeRunComplete(
+      await bridgeRunComplete(
         bridge.ports,
         bridgeJobId,
         JSON.stringify({ status: "completed", runId: run.runId, state: run.state }),
       );
     } else if (run.state === "failed" || run.state === "cancelled") {
-      bridgeRunFail(
+      await bridgeRunFail(
         bridge.ports,
         bridgeJobId,
         run.error ??
@@ -2147,27 +2149,14 @@ export async function getTradeApprovalStatusViaDoor(
 }
 
 // ---------------------------------------------------------------------------
-// ReportAssetAgent door (#2349) — list + get, per-user instance.
-// Replaces the turn's indirect reach through the report pipeline
-// with a direct typed path to the agent that owns the assets.
-// @deprecated SupraDoc (#7214, decides #7153) — frozen with the class:
-// no new callers; the successor is the SupraDoc engine (generate) + the
-// one SupraDoc fetch (reads) and the D1 read projection (list).
-// superseded by src/supra/supradoc/engine.ts (generate) + src/supra/supradoc/fetch.ts (reads) + the D1 read projection (list).
+// Report-asset door (#2349) — list + get, owner-scoped, via the
+// SupraDoc seam (#7214). The deprecated ReportAssetAgent no longer
+// serves any door: list reads the D1 read projection
+// (agentdb.reports.list, filtered by the acting login) and get
+// reads the one SupraDoc fetch behind a D1-row owner check. No
+// REPORT_ASSET_AGENT instance is resolved here — the door never
+// touches the Durable Object.
 // ---------------------------------------------------------------------------
-
-export interface ReportAssetAgentDoorStub {
-  listAssets(limit?: number): Promise<ReportAssetMeta[]>;
-  getAsset(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
-}
-
-export function getReportAssetAgentDoor(env: Env, actingLogin: string): ReportAssetAgentDoorStub {
-  return resolveStub<ReportAssetAgentDoorStub>(
-    env.REPORT_ASSET_AGENT,
-    reportAssetAgentName(actingLogin, getServiceUserLogin(env)),
-    "ReportAssetAgent door",
-  );
-}
 
 export interface ReportAssetsDoorResult {
   assets: ReportAssetMeta[];
@@ -2175,16 +2164,13 @@ export interface ReportAssetsDoorResult {
 
 /**
  * List the acting user's report assets (metadata only, newest
- * first) from their own ReportAssetAgent instance — the assets
- * the report pipeline generated for them. Assets generated under
- * the service identity (e.g. via the A2A door) live on the service
- * instance and are not the user's; they are listed only for a
- * turn acting as that identity.
+ * first) from the D1 read projection — the assets the SupraDoc
+ * writer generated for them. Owner-scoped: the D1 adapter filters
+ * by the acting login, so a caller only ever sees their own rows.
+ * Assets generated under the service identity (e.g. via the A2A
+ * door) are listed only for a turn acting as that identity.
  *
- * @deprecated SupraDoc (#7214, decides #7153) — frozen with the class;
- * no new callers. Successor for canonical assets is the D1 read
- * projection (`agentdb.reports.list`).
- * superseded by the D1 read projection (`agentdb.reports.list`).
+ * An unbound AGENT_DB fails honestly as door_unavailable.
  */
 export async function listReportAssetsViaDoor(
   env: Env,
@@ -2192,9 +2178,18 @@ export async function listReportAssetsViaDoor(
   limit = 20,
 ): Promise<ReportAssetsDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const door = getReportAssetAgentDoor(env, login);
-  const assets = await door.listAssets(limit);
-  return { assets };
+  try {
+    const assets = await listSupraDocReportAssets(env, login, limit);
+    return { assets };
+  } catch (err) {
+    if (err instanceof SupraDocReportAssetUnavailableError) {
+      throw new MeshDoorError(
+        "door_unavailable",
+        "Report assets are unavailable: AGENT_DB is not bound on this deployment.",
+      );
+    }
+    throw err;
+  }
 }
 
 export interface ReportAssetDoorResult {
@@ -2217,14 +2212,16 @@ function bytesToBase64(bytes: Uint8Array): string {
  * Fetch one of the acting user's report assets by key, shaped
  * exactly as the report-asset A2A door shapes it (reportAsset
  * A2A dispatch: key, fileName, byteLength, bytesBase64).
- * getAsset's null failure signal (no such key, or the store could
- * not be read) becomes an honest typed asset_not_found error —
- * never an empty success.
  *
- * @deprecated SupraDoc (#7214, decides #7153) — frozen with the class;
- * no new callers. Successor is the one SupraDoc fetch
- * (src/supra/supradoc/fetch.ts, R2-direct by key).
- * superseded by src/supra/supradoc/fetch.ts (R2-direct by key).
+ * Owner-scoped: the seam finds the canonical row for the key's
+ * generation id and requires row.userLogin === actingLogin. A
+ * missing row, an ownerless row, and a row owned by someone else
+ * all read the same way — an honest typed asset_not_found error,
+ * never an empty success and never another user's bytes.
+ * Legacy blobs with no canonical row stay unservable through the
+ * door (fail closed).
+ *
+ * An unbound AGENT_DB fails honestly as door_unavailable.
  */
 export async function getReportAssetViaDoor(
   env: Env,
@@ -2232,8 +2229,18 @@ export async function getReportAssetViaDoor(
   key: string,
 ): Promise<ReportAssetDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const door = getReportAssetAgentDoor(env, login);
-  const stored = await door.getAsset(key);
+  let stored: { bytes: Uint8Array; fileName: string } | null;
+  try {
+    stored = await getSupraDocReportAsset(env, login, key);
+  } catch (err) {
+    if (err instanceof SupraDocReportAssetUnavailableError) {
+      throw new MeshDoorError(
+        "door_unavailable",
+        "Report assets are unavailable: AGENT_DB is not bound on this deployment.",
+      );
+    }
+    throw err;
+  }
   if (!stored) {
     throw new MeshDoorError(
       "asset_not_found",

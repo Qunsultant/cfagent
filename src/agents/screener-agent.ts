@@ -670,10 +670,10 @@ const PDF_LATEST_KEY = "screener:latest.pdf";
 // XLSX report storage
 const XLSX_LATEST_KEY = "screener:latest.xlsx";
 const CSV_LATEST_KEY = "screener:latest.csv";
-// Issue #361: Options PDF storage (mirrors stock pattern). Since #1023
-// (single PDF path) per-run options PDFs are generated + stored by
-// ReportAssetAgent and addressed by its key; this constant remains only
-// as the read key for getLatestOptionsPdf's legacy local lookup.
+// Issue #361: Options PDF storage (mirrors stock pattern). Per-run
+// options PDFs are addressed by their storage key; this constant
+// remains only as the read key for getLatestOptionsPdf's legacy
+// local lookup.
 const OPTIONS_PDF_LATEST_KEY = "options:latest.pdf";
 /** Issue #1195 (#1173 R3b): options XLSX storage keys. */
 const OPTIONS_XLSX_KEY_PREFIX = "options:xlsx:";
@@ -3840,12 +3840,29 @@ export class ScreenerAgent extends PortThink {
    * franken-PDFs from concurrent runs overwriting each other.
    * Issue #605: blobs live in R2 when bound, else legacy DO storage.
    */
+  /**
+   * R2 fallback for a stored PDF, through the one SupraDoc fetch
+   * (#7214). The deprecated ReportAssetAgent helper is not called.
+   * Missing objects and fetch failures both read as null, preserving
+   * the getters' existing contract.
+   */
+  private async getPdfAssetViaSupraDoc(
+    key: string,
+  ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+    try {
+      const { fetchSupraDocArtifact } = await import("../supra/supradoc/fetch");
+      const found = await fetchSupraDocArtifact({ env: this.env }, key);
+      return found ? { bytes: found.bytes, fileName: found.fileName } : null;
+    } catch {
+      return null;
+    }
+  }
+
   async getLatestPdf(): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, PDF_LATEST_KEY);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
-    return await getPdfAsset(this.env, await this.userLogin(), PDF_LATEST_KEY);
+    return await this.getPdfAssetViaSupraDoc(PDF_LATEST_KEY);
   }
 
   /**
@@ -3855,8 +3872,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, pdfKey);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
-    return await getPdfAsset(this.env, await this.userLogin(), pdfKey);
+    return await this.getPdfAssetViaSupraDoc(pdfKey);
   }
 
   /**
@@ -3916,8 +3932,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, OPTIONS_PDF_LATEST_KEY);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
-    return await getPdfAsset(this.env, await this.userLogin(), OPTIONS_PDF_LATEST_KEY);
+    return await this.getPdfAssetViaSupraDoc(OPTIONS_PDF_LATEST_KEY);
   }
 
   /**
@@ -3936,8 +3951,7 @@ export class ScreenerAgent extends PortThink {
     const { getReportPdf } = await import("../services/reportBlobStore");
     const local = await getReportPdf(this.env, this.ctx.storage, pdfKey);
     if (local) return local;
-    const { getPdfAsset } = await import("./report-asset-agent");
-    return await getPdfAsset(this.env, await this.userLogin(), pdfKey);
+    return await this.getPdfAssetViaSupraDoc(pdfKey);
   }
 
   /**
@@ -4393,8 +4407,7 @@ export class ScreenerAgent extends PortThink {
       // Keep the "latest" pointer for backward compatibility.
       let stored = await getReportPdf(this.env, this.ctx.storage as any, pdf.key);
       if (!stored) {
-        const { getPdfAsset } = await import("./report-asset-agent");
-        stored = await getPdfAsset(this.env, await this.userLogin(), pdf.key);
+        stored = await this.getPdfAssetViaSupraDoc(pdf.key);
       }
       if (stored) {
         await putReportPdf(this.env, this.ctx.storage as any, pdf.key, stored.fileName, stored.bytes);

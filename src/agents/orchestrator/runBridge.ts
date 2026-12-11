@@ -38,13 +38,12 @@
  */
 import { createAsyncJobPorts, type AsyncJobPorts } from "../../data/createAsyncJobPorts";
 import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
-import type { AgentContext } from "agents";
 
 /** Compose the async-job ports over a storage handle. */
 export function createRunBridgePorts(
-  sql: AgentContext["storage"]["sql"],
+  env: { AGENT_DB?: unknown },
 ): AsyncJobPorts {
-  return createAsyncJobPorts(sql as never);
+  return createAsyncJobPorts(env);
 }
 
 /** The bridge's row identity: the run's own id is the row id. */
@@ -78,14 +77,14 @@ export interface BridgeRunStartInput {
  * claim lost, or the store failed — the run proceeds either
  * way.
  */
-export function bridgeRunStart(
+export async function bridgeRunStart(
   ports: AsyncJobPorts,
   input: BridgeRunStartInput,
-): boolean {
+): Promise<boolean> {
   try {
-    ports.queue.ensureSchema();
+    await ports.queue.ensureSchema();
     const nowIso = input.nowIso ?? new Date().toISOString();
-    ports.queue.insertQueued({
+    await ports.queue.insertQueued({
       jobId: input.jobId,
       sessionId: input.sessionId,
       capability: input.capability,
@@ -106,7 +105,7 @@ export function bridgeRunStart(
       stage: null,
       chainId: null,
     });
-    return ports.queue.claim(input.jobId, input.sessionId, nowIso);
+    return await ports.queue.claim(input.jobId, input.sessionId, nowIso);
   } catch {
     return false;
   }
@@ -117,14 +116,14 @@ export function bridgeRunStart(
  * the row is unknown or already terminal — the guarded
  * transition, never a throw).
  */
-export function bridgeRunComplete(
+export async function bridgeRunComplete(
   ports: AsyncJobPorts,
   jobId: string,
   resultJson: string,
   nowIso: string = new Date().toISOString(),
-): number {
+): Promise<number> {
   try {
-    return ports.queue.complete(jobId, resultJson, null, nowIso);
+    return await ports.queue.complete(jobId, resultJson, null, nowIso);
   } catch {
     return 0;
   }
@@ -134,14 +133,14 @@ export function bridgeRunComplete(
  * Settle a bridged run failed with the named error. Returns
  * rows written (0 when the row is unknown or already terminal).
  */
-export function bridgeRunFail(
+export async function bridgeRunFail(
   ports: AsyncJobPorts,
   jobId: string,
   error: string,
   nowIso: string = new Date().toISOString(),
-): number {
+): Promise<number> {
   try {
-    return ports.queue.failRunning(jobId, error, nowIso);
+    return await ports.queue.failRunning(jobId, error, nowIso);
   } catch {
     return 0;
   }

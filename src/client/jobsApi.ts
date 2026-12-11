@@ -28,7 +28,9 @@ import type { ScheduleListFilter } from "../config/scheduleListModes";
 // only 400/401/403/404/409/500/502/503), so nothing here needs
 // the poll. The 202 polling stays for the calls that still use
 // `api()`: triggerResearchRun (/api/research/run, slice-2 area,
-// 202 polling), listAllRuns, controlJobStage, triggerSystemJob.
+// 202 polling), controlJobStage, triggerSystemJob. (Rebase onto
+// slice 6: slice 5 moved listAllRuns to the typed client — the
+// merged ledger read is synchronous, 200 only, no 202 receipt.)
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 
@@ -491,10 +493,17 @@ export async function listAllRuns(
   jobId?: string,
   limit = 50,
 ): Promise<{ runs: JobRunRecord[]; partial: boolean }> {
-  const params = new URLSearchParams({ limit: String(limit) });
-  if (jobId) params.set("jobId", jobId);
-  const data = await api<{ runs: JobRunRecord[]; partial?: boolean }>(
-    `/api/ledger/runs?${params}`,
+  // #7390 slice 5: the merged ledger read is synchronous (Worker
+  // + D1, 200 only) — no 202 receipt to poll — so it goes through
+  // the typed client via apiTyped, the same throw contract as api.
+  // Rebase onto slice 6: slice 6 widened apiTyped's call parameter
+  // to `data?: unknown` (generated ok/success flags are optional),
+  // so T no longer infers from the GET call — the caller's local
+  // type is given explicitly, the slice-6 call-site pattern.
+  const data = await apiTyped<{ runs: JobRunRecord[]; partial?: boolean }>(
+    platformApiClient.GET("/api/ledger/runs", {
+      params: { query: { jobId, limit: String(limit) } },
+    }),
   );
   return { runs: data.runs || [], partial: data.partial === true };
 }

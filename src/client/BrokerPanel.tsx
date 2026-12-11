@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, EmptyState, Flex, Notice, Spinner, Stack, Table } from "./components/ui";
 import type { BrokerAccount, BrokerPosition, BrokerStatus } from "../types";
 import {
@@ -322,20 +323,18 @@ export function BrokerPanel({ activeEnv, broker = "alpaca" }: BrokerPanelProps) 
     setCancelBusy(orderId);
     setCancelMessage(null);
     try {
-      const res = await fetch("/api/broker/order/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ orderId }),
+      const { data, error, response } = await platformApiClient.POST("/api/broker/order/cancel", {
+        body: { orderId },
       });
-      const body = (await res.json().catch(() => ({}))) as { message?: unknown; error?: unknown };
+      const body = ((response.ok ? data : error) ?? {}) as { message?: unknown; error?: unknown };
       const message =
         typeof body.message === "string"
           ? body.message
           : typeof body.error === "string"
             ? body.error
             : null;
-      setCancelMessage(message ?? (res.ok ? "Cancel requested." : "The broker did not cancel that order."));
-      if (res.ok) setOrderHistoryNonce((n) => n + 1);
+      setCancelMessage(message ?? (response.ok ? "Cancel requested." : "The broker did not cancel that order."));
+      if (response.ok) setOrderHistoryNonce((n) => n + 1);
     } catch {
       setCancelMessage(`${label} could not be reached. The order may still be open.`);
     } finally {

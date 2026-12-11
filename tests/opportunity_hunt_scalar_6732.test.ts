@@ -38,10 +38,6 @@ vi.mock("../src/services/unifiedReportPipeline", () => ({
   runReportPipeline: vi.fn(),
 }));
 
-vi.mock("../src/agents/report-asset-agent", () => ({
-  getPdfAsset: vi.fn(),
-}));
-
 import { resolveApiCaller } from "../src/server/resolveApiCaller";
 import {
   handleHuntApiRoutes,

@@ -29,8 +29,21 @@ import type { RunSummary } from "../src/services/runSummaries";
 
 const realFetch = globalThis.fetch;
 
-function chainSql(rows: Array<Record<string, unknown>>) {
-  return { exec: () => rows } as never;
+function chainEnv() {
+  // Bound AGENT_DB with no durable rows: the fixture rows ride the
+  // overlay, exactly as the executor hook passes them.
+  return {
+    AGENT_DB: {
+      prepare: () => ({
+        bind: () => ({
+          run: async () => ({ meta: { changes: 0 } }),
+          all: async () => ({ results: [] }),
+          first: async () => null,
+          raw: async () => [],
+        }),
+      }),
+    },
+  } as never;
 }
 
 function reportHit(body: Record<string, unknown>): ScheduledReportHit {
@@ -76,9 +89,12 @@ function runSummary(over: Partial<RunSummary> = {}): RunSummary {
 }
 
 describe("4423-P01 the chain rows carry their retry lineage", () => {
-  it("reads retryOf from the payload and the attempt count from the history", () => {
-    const rows = chainRowsFromSql(
-      chainSql([
+  it("reads retryOf from the payload and the attempt count from the history", async () => {
+    const rows = await chainRowsFromSql(
+      chainEnv(),
+      "chain-4423",
+      "session-1",
+      [
         {
           job_id: "shard-a",
           stage: "feed",
@@ -104,9 +120,7 @@ describe("4423-P01 the chain rows carry their retry lineage", () => {
           parent_job_id: null,
           attempts_json: null,
         },
-      ]),
-      "chain-4423",
-      "session-1",
+      ],
     );
     expect(rows[0].retryOf).toBe("shard-original");
     expect(rows[0].attempts).toBe(2);
@@ -114,9 +128,12 @@ describe("4423-P01 the chain rows carry their retry lineage", () => {
     expect(rows[1].attempts).toBe(0);
   });
 
-  it("treats a malformed history as no recorded attempt", () => {
-    const rows = chainRowsFromSql(
-      chainSql([
+  it("treats a malformed history as no recorded attempt", async () => {
+    const rows = await chainRowsFromSql(
+      chainEnv(),
+      "chain-4423",
+      "session-1",
+      [
         {
           job_id: "shard-a",
           stage: "feed",
@@ -128,9 +145,7 @@ describe("4423-P01 the chain rows carry their retry lineage", () => {
           parent_job_id: null,
           attempts_json: "not json",
         },
-      ]),
-      "chain-4423",
-      "session-1",
+      ],
     );
     expect(rows[0].attempts).toBe(0);
   });

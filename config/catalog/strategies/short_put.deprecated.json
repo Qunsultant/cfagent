@@ -2,7 +2,7 @@
   "id": "short_put",
   "kind": "options",
   "name": "Short Put",
-  "status": "draft",
+  "status": "deprecated",
   "owner": "cio",
   "definition": {
     "parameters": [
@@ -67,5 +67,7 @@
       "source": "src/trading/options/strategies/catalog.ts short_put"
     }
   },
-  "gates": {}
+  "gates": {},
+  "successor": "cash_secured_put",
+  "note": "Deprecated 2026-12-11 (#7542, slice 1 of #6606): merged into cash_secured_put per the 2026-12-10 owner decision — losing id gone, no alias; content preserved losslessly in the survivor entry. Tombstone retained per gitops §22 (no deletions in a PR); deletion needs zero consumers plus an owner decision plus a gate amendment."
 }

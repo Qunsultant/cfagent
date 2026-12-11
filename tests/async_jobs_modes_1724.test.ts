@@ -173,15 +173,15 @@ import worker from "../src/server";
 /* ------------------------------------------------------------------ */
 
 describe("HTTP_DELIVERY_MODE resolver", () => {
-  it("pins the switch name + audit event", () => {
+  it("pins the switch name + audit event", async () => {
     expect(HTTP_DELIVERY_MODE_SWITCH).toBe("HTTP_DELIVERY_MODE");
     expect(jobsConfigErrorEvent()).toBe("jobs.config_error");
   });
-  it("blank levels fall back to the per-request legacy mode", () => {
+  it("blank levels fall back to the per-request legacy mode", async () => {
     expect(resolveHttpDeliveryMode({}, "sync")).toMatchObject({ mode: "sync", source: "builtin" });
     expect(resolveHttpDeliveryMode({}, "queued")).toMatchObject({ mode: "queued", source: "builtin" });
   });
-  it("resolution order is run > session > user > env", () => {
+  it("resolution order is run > session > user > env", async () => {
     expect(
       resolveHttpDeliveryMode({ run: "sync", session: "queued", user: "queued", env: "queued" }, "queued")
     ).toMatchObject({ mode: "sync", source: "run" });
@@ -197,14 +197,14 @@ describe("HTTP_DELIVERY_MODE resolver", () => {
       source: "env",
     });
   });
-  it("values are case-insensitive and whitespace-tolerant", () => {
+  it("values are case-insensitive and whitespace-tolerant", async () => {
     expect(resolveHttpDeliveryMode({ run: "  QUEUED " }, "sync").mode).toBe("queued");
   });
-  it("an invalid winning value fails closed to legacy with no fall-through", () => {
+  it("an invalid winning value fails closed to legacy with no fall-through", async () => {
     const r = resolveHttpDeliveryMode({ run: "bogus", env: "sync" }, "queued");
     expect(r).toMatchObject({ mode: "queued", invalid: true, source: "run", raw: "bogus" });
   });
-  it("levelsForHttpDelivery wires scoped carriers + run + env", () => {
+  it("levelsForHttpDelivery wires scoped carriers + run + env", async () => {
     expect(levelsForHttpDelivery({ session: "sync", user: "queued" }, undefined, "queued")).toEqual({
       run: undefined,
       session: "sync",
@@ -215,14 +215,14 @@ describe("HTTP_DELIVERY_MODE resolver", () => {
 });
 
 describe("JOB_LIST_ENVELOPE resolver", () => {
-  it("pins the switch name", () => {
+  it("pins the switch name", async () => {
     expect(JOB_LIST_ENVELOPE_SWITCH).toBe("JOB_LIST_ENVELOPE");
   });
-  it("blank levels fall back to the calling surface's legacy envelope", () => {
+  it("blank levels fall back to the calling surface's legacy envelope", async () => {
     expect(resolveJobListEnvelope({}, "count")).toMatchObject({ mode: "count", source: "builtin" });
     expect(resolveJobListEnvelope({}, "nocount")).toMatchObject({ mode: "nocount", source: "builtin" });
   });
-  it("resolution order is run > session > user > env", () => {
+  it("resolution order is run > session > user > env", async () => {
     expect(
       resolveJobListEnvelope({ run: "nocount", session: "count", user: "count", env: "count" }, "count")
     ).toMatchObject({ mode: "nocount", source: "run" });
@@ -239,14 +239,14 @@ describe("JOB_LIST_ENVELOPE resolver", () => {
       source: "env",
     });
   });
-  it("values are case-insensitive and whitespace-tolerant", () => {
+  it("values are case-insensitive and whitespace-tolerant", async () => {
     expect(resolveJobListEnvelope({ run: "  NOCOUNT " }, "count").mode).toBe("nocount");
   });
-  it("an invalid winning value fails closed to legacy with no fall-through", () => {
+  it("an invalid winning value fails closed to legacy with no fall-through", async () => {
     const r = resolveJobListEnvelope({ run: "bogus", env: "nocount" }, "count");
     expect(r).toMatchObject({ mode: "count", invalid: true, source: "run", raw: "bogus" });
   });
-  it("levelsForJobListEnvelope wires scoped carriers + run + env", () => {
+  it("levelsForJobListEnvelope wires scoped carriers + run + env", async () => {
     expect(levelsForJobListEnvelope({ session: "nocount", user: "count" }, undefined, "count")).toEqual({
       run: undefined,
       session: "nocount",
@@ -254,7 +254,7 @@ describe("JOB_LIST_ENVELOPE resolver", () => {
       env: "count",
     });
   });
-  it("applyJobListEnvelope adds count only in count mode", () => {
+  it("applyJobListEnvelope adds count only in count mode", async () => {
     const jobs = [{ jobId: "a" }, { jobId: "b" }] as any;
     expect(applyJobListEnvelope(jobs, "count")).toEqual({ count: 2, jobs });
     expect(applyJobListEnvelope(jobs, "nocount")).toEqual({ jobs });
@@ -272,24 +272,24 @@ describe("shouldQueueApiRequest", () => {
     isMcpEndpoint: false,
     isScheduleEndpoint: false,
   };
-  it("legacy immediate prefixes stay sync; legacy others queue", () => {
+  it("legacy immediate prefixes stay sync; legacy others queue", async () => {
     expect(shouldQueueApiRequest({ ...base, deliveryMode: "sync" })).toBe(false);
     expect(shouldQueueApiRequest({ ...base, deliveryMode: "queued" })).toBe(true);
   });
-  it("sync mode never queues, even for queue-eligible requests", () => {
+  it("sync mode never queues, even for queue-eligible requests", async () => {
     expect(shouldQueueApiRequest({ ...base, deliveryMode: "sync" })).toBe(false);
   });
-  it("queued mode queues even immediate-prefix requests", () => {
+  it("queued mode queues even immediate-prefix requests", async () => {
     expect(shouldQueueApiRequest({ ...base, deliveryMode: "queued" })).toBe(true);
   });
-  it("jobs / mcp / schedules endpoints never queue in any mode", () => {
+  it("jobs / mcp / schedules endpoints never queue in any mode", async () => {
     for (const mode of ["sync", "queued"] as HttpDeliveryMode[]) {
       expect(shouldQueueApiRequest({ ...base, isJobsEndpoint: true, deliveryMode: mode })).toBe(false);
       expect(shouldQueueApiRequest({ ...base, isMcpEndpoint: true, deliveryMode: mode })).toBe(false);
       expect(shouldQueueApiRequest({ ...base, isScheduleEndpoint: true, deliveryMode: mode })).toBe(false);
     }
   });
-  it("a non-API request never queues in any mode", () => {
+  it("a non-API request never queues in any mode", async () => {
     for (const mode of ["sync", "queued"] as HttpDeliveryMode[]) {
       expect(shouldQueueApiRequest({ ...base, isApiRequest: false, deliveryMode: mode })).toBe(false);
     }
@@ -424,7 +424,7 @@ describe("M04 list envelope (MCP list_async_jobs)", () => {
       expect.objectContaining({ setting: "JOB_LIST_ENVELOPE", resolved: "count" })
     );
   });
-  it("the list tool schema exposes the optional envelope input (string-typed, so invalid values reach the resolver + audit)", () => {
+  it("the list tool schema exposes the optional envelope input (string-typed, so invalid values reach the resolver + audit)", async () => {
     expect(((zodSchemaToJsonSchema(listCmd.zodSchema) as any).properties as any).envelope).toBeDefined();
     expect(listCmd.zodSchema.safeParse({ envelope: "nocount" }).success).toBe(true);
     // Deliberately NOT an enum (the #1723 `mode` precedent): a bogus
@@ -449,7 +449,7 @@ describe("M04 single-read contracts (unswitched, pinned)", () => {
       "Async job not found."
     );
   });
-  it("get_async_job validates jobId as a UUID or job:<uuid>", () => {
+  it("get_async_job validates jobId as a UUID or job:<uuid>", async () => {
     // Issue #5175 slice 3: the read path accepts the canonical
     // `job:<uuid>` form AND the legacy bare UUID; anything else is
     // still rejected.
@@ -477,14 +477,14 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
     expect(out.status).toBe("queued");
     expect(out.statusUrl).toBe(`/api/jobs/${out.jobId}`);
     // Issue #6100: submitAsyncJob stamps the resolved envelope on the
-    // queued audit (4th arg) — tenant null here (session-1 resolves no
-    // tenant, hence the tenant_unresolved event first), principal the
+    // queued audit (4th arg) — tenant resolves to the deployment
+    // default (primary) in the bound D1 store, principal the
     // submitting login, correlation the job id.
     expect(audit).toHaveBeenCalledWith(
       "async_job.queued",
       "orchestrator",
       expect.objectContaining({ jobId: out.jobId }),
-      expect.objectContaining({ tenantId: null, principalId: "session-1", correlationId: out.jobId }),
+      expect.objectContaining({ tenantId: "primary", principalId: "session-1", correlationId: out.jobId }),
     );
   });
   it("submit schedules executeAsyncJob idempotently (queue-consumption idempotency key)", async () => {
@@ -510,10 +510,10 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
     const a = makeAsyncCtx(sql, "session-1");
     const b = makeAsyncCtx(sql, "session-2");
     const out = await submitAsyncJob(undefined, undefined, a.ctx, { capability: "task.draft", payload: { title: "t" } });
-    expect(getAsyncJob(undefined, undefined, a.ctx, out.jobId)?.jobId).toBe(out.jobId);
-    expect(getAsyncJob(undefined, undefined, b.ctx, out.jobId)).toBeUndefined();
-    expect(listAsyncJobs(undefined, undefined, b.ctx)).toEqual([]);
-    expect(listAsyncJobs(undefined, undefined, a.ctx)).toHaveLength(1);
+    expect((await getAsyncJob(undefined, undefined, a.ctx, out.jobId))?.jobId).toBe(out.jobId);
+    expect((await getAsyncJob(undefined, undefined, b.ctx, out.jobId))).toBeUndefined();
+    expect((await listAsyncJobs(undefined, undefined, b.ctx))).toEqual([]);
+    expect((await listAsyncJobs(undefined, undefined, a.ctx))).toHaveLength(1);
   });
   it("list clamps: default 50, explicit limit clamped to 1–100", async () => {
     const sql = new FakeAsyncSql();
@@ -521,10 +521,10 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
     for (let i = 0; i < 105; i++) {
       await submitAsyncJob(undefined, undefined, ctx, { capability: "task.draft", payload: { title: `t${i}` } });
     }
-    expect(listAsyncJobs(undefined, undefined, ctx)).toHaveLength(50);
-    expect(listAsyncJobs(undefined, undefined, ctx, 200)).toHaveLength(100);
-    expect(listAsyncJobs(undefined, undefined, ctx, 0)).toHaveLength(1);
-    expect(listAsyncJobs(undefined, undefined, ctx, 3)).toHaveLength(3);
+    expect((await listAsyncJobs(undefined, undefined, ctx))).toHaveLength(50);
+    expect((await listAsyncJobs(undefined, undefined, ctx, 200))).toHaveLength(100);
+    expect((await listAsyncJobs(undefined, undefined, ctx, 0))).toHaveLength(1);
+    expect((await listAsyncJobs(undefined, undefined, ctx, 3))).toHaveLength(3);
   });
   it("a running job stale past 2 h auto-fails on read; a fresh running job does not", async () => {
     const sql = new FakeAsyncSql();
@@ -539,10 +539,10 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
       job_id: "fresh-job", session_id: "session-1", capability: "task.draft", display_name: "fresh",
       status: "running", payload_json: "{}", created_at: freshAt, updated_at: freshAt, started_at: freshAt,
     });
-    const stale = getAsyncJob(undefined, undefined, ctx, "stale-job");
+    const stale = (await getAsyncJob(undefined, undefined, ctx, "stale-job"));
     expect(stale?.status).toBe("failed");
     expect(stale?.error).toMatch(/outcome may be unknown/);
-    expect(getAsyncJob(undefined, undefined, ctx, "fresh-job")?.status).toBe("running");
+    expect((await getAsyncJob(undefined, undefined, ctx, "fresh-job"))?.status).toBe("running");
   });
   it("retry: failed-only, duplicate-retry refusal, missing → not found (REST-only surface, unchanged)", async () => {
     const sql = new FakeAsyncSql();
@@ -635,7 +635,7 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
     id: "delivery-1", kind: "options", trigger: "scheduled", status: "failed",
     codedError: "[FAILURE_AUTH_NO_SESSION] E*TRADE connection missing", origin: "bus",
   };
-  it("records and lists an outcome with its own id/kind/trigger/status shape (no async-job fields)", () => {
+  it("records and lists an outcome with its own id/kind/trigger/status shape (no async-job fields)", async () => {
     const sql = new MockSqlStorage();
     const row = recordJobOutcome(sql, { ...base, scanned: 100, matched: 0, reportUrl: "/api/screening/reports/xyz" });
     expect(row.id).toBe("delivery-1");
@@ -644,7 +644,7 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
     expect(row).not.toHaveProperty("capability");
     expect(listJobOutcomes(sql, 50)).toHaveLength(1);
   });
-  it("re-recording the same stable id merges delivery states key-wise and never wipes defined values with undefined", () => {
+  it("re-recording the same stable id merges delivery states key-wise and never wipes defined values with undefined", async () => {
     const sql = new MockSqlStorage();
     recordJobOutcome(sql, { ...base, deliveryStates: { email: "sent" }, scanned: 100 });
     const merged = recordJobOutcome(sql, { ...base, deliveryStates: { slack: "sent" } });
@@ -652,7 +652,7 @@ describe("J01 system 2: mas_job_outcomes sink", () => {
     expect(merged.scanned).toBe(100);
     expect(listJobOutcomes(sql, 50)).toHaveLength(1);
   });
-  it("a completed re-record WITHOUT a coded error clears a stale coded error (errors belong to failed outcomes)", () => {
+  it("a completed re-record WITHOUT a coded error clears a stale coded error (errors belong to failed outcomes)", async () => {
     const sql = new MockSqlStorage();
     recordJobOutcome(sql, base);
     // Omit codedError: the merge rule clears a stale error only when
@@ -715,7 +715,7 @@ function screenerMemStore(): ScreenerTaskStore {
 }
 
 describe("S5 ledger pattern (pinned, not unified)", () => {
-  it("research ledger: create → claim → start → heartbeat → complete, fail → escalate, stale sweep fails+escalates", () => {
+  it("research ledger: create → claim → start → heartbeat → complete, fail → escalate, stale sweep fails+escalates", async () => {
     let now = "2026-10-20T10:00:00.000Z";
     let ids = 0;
     const ledger = new ResearchTaskLedger(researchMemStore(), {

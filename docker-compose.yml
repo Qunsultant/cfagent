@@ -24,8 +24,12 @@ services:
   # `tools` profile so `docker compose up` alone never starts it:
   #   DRIZZLE_GATEWAY_MASTERPASS=<password> docker compose --profile tools up -d drizzle-gateway
   # then open http://localhost:4983 and sign in with the master password.
-  # The live D1 file is shared read-only from the suprahub volume; add it
-  # in the Gateway UI as a SQLite connection (under .wrangler/state/v3/d1).
+  # The password default below is dev-only so Compose interpolation does
+  # not block a plain `docker compose up`; set DRIZZLE_GATEWAY_MASTERPASS
+  # in the shell for any real local password. The live D1 file is shared
+  # read-write from the suprahub volume because Gateway opens SQLite
+  # read-write; add it in the Gateway UI as a SQLite connection (under
+  # .wrangler/state/v3/d1).
   drizzle-gateway:
     image: ghcr.io/drizzle-team/gateway:latest
     container_name: drizzle-gateway
@@ -35,10 +39,10 @@ services:
       - "4983:4983"
     environment:
       PORT: 4983
-      MASTERPASS: "${DRIZZLE_GATEWAY_MASTERPASS:?DRIZZLE_GATEWAY_MASTERPASS must be set}"
+      MASTERPASS: "${DRIZZLE_GATEWAY_MASTERPASS:-dev-only-change-me}"
     volumes:
       - drizzle-gateway:/app
-      - suprahub_wrangler_state:/app/.wrangler/state:ro
+      - suprahub_wrangler_state:/app/.wrangler/state
     restart: unless-stopped
 
 volumes:

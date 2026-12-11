@@ -155,11 +155,11 @@ function str(value: unknown): string | null {
 }
 
 /** Read the job tree with payloads — the only read that needs them. */
-export function readWorkflowRunJobs(sql: WorkflowRunsSql, sessionId: string, limit: number): WorkflowRunJobRow[] {
+export async function readWorkflowRunJobs(env: { AGENT_DB?: unknown }, sessionId: string, limit: number): Promise<WorkflowRunJobRow[]> {
   // #2358 (#1976 step 4a): the SELECT serves through the async-job
   // read port (workflowRunRows in src/data/asyncJobPorts.ts); the
   // row projection below stays this route's domain logic.
-  const rows = createAsyncJobPorts(sql as never).read.workflowRunRows(
+  const rows = await createAsyncJobPorts(env).read.workflowRunRows(
     sessionId,
     Math.max(1, Math.min(limit, 500)),
   ) as unknown as Array<Record<string, unknown>>;

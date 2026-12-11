@@ -32,6 +32,7 @@
  *    feed artifact seam exists); serve = canonical publication +
  *    artifact verification (the followup.report adoption job).
  */
+import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -200,7 +201,7 @@ function bridgeCtx(sql: C4FakeSql): AsyncJobsDeps {
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "conf-1",
     agentCtx: { storage: { sql: sql as any } },
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
   } as unknown as AsyncJobsDeps;
 }
 
@@ -321,7 +322,7 @@ describe("C4 pipeline stage split (#1329)", () => {
   });
 
   it("ReportAssetAgent dispatches through generateReportPdf (source pin)", () => {
-    const src = readFileSync(join(__dirname, "../src/agents/report-asset-agent.ts"), "utf8");
+    const src = readFileSync(join(__dirname, "../src/agents/report-asset-agent.deprecated.ts"), "utf8");
     expect(src).toContain("generateReportPdf");
     expect(src).not.toContain("generateOptionsPdf(");
     expect(src).not.toContain("generateScreenerPdf(");

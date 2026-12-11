@@ -181,7 +181,7 @@ function schemaColumns(table: unknown): string[] {
 
 describe("autopilot D1 home (#7223)", () => {
   it("externalized schema creates both tables + the index cleanly", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const mock = new MockD1Database(true);
     const db = createD1AutopilotStateDb(mock as any);
     const applied = await applyMigrations(db as any);
@@ -463,7 +463,7 @@ describe("autopilot D1 home (#7223)", () => {
     const markers = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all();
-    expect(markers).toHaveLength(8); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too.
+    expect(markers).toHaveLength(10); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too.
   });
 
   it("the tables start empty: no backfill of DO history", async () => {

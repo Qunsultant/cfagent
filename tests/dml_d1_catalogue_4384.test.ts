@@ -209,6 +209,7 @@ describe("DML catalogue coverage (#4384)", () => {
       agent_free_run_counts: 1,
       agent_runs_pack_balances: 2,
       agent_async_jobs: 1,
+      mas_async_jobs: 28,
       mas_events: 3,
       // #6699: the conditional quota charge (migration 0097).
       user_request_quota_charges: 1,

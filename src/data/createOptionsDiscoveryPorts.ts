@@ -55,11 +55,19 @@
  * "Cannot read properties of undefined (reading 'exec')".
  * The D1 store needs no DO sql handle at all.
  *
+ * STRATEGY PROFILES (#7402 S3, migration 0008): the same
+ * env-aware build selects the D1 adapter for strategyProfiles
+ * whenever AGENT_DB is bound, same rule, no rollback flag. The
+ * D1 table starts EMPTY, same discipline as the three cutovers
+ * above: no data migration, ever (ADR 0044) — live DO profiles
+ * do not carry over; new profiles write straight to D1. The
+ * D1 table gains the `broker` provenance column (migration
+ * 0007) so rows serve only their broker's tenant.
+ *
  * This module imports the transaction aspect (node:async_hooks)
  * through the adapters — it is SERVER-ONLY. Client-reachable
- * modules must import the port TYPES from the individual
- * *Ports.ts files (type-only, erased at compile time), never
- * this root.
+ * modules must import the port TYPES from the capability barrel
+ * (type-only, erased at compile time), never this root.
  */
 import type { DoTransactionStorage } from "../aspects/transactionAspect";
 import {
@@ -74,6 +82,11 @@ import {
   createD1ScanRunDb,
   D1ScanRunStore,
 } from "./d1ScanRunAdapter";
+import {
+  createD1StrategyProfileDb,
+  D1StrategyProfileStore,
+  type StrategyProfileStore,
+} from "@supra/res";
 import { SqlDiscoveryAlertStore } from "./doSqliteDiscoveryAlertAdapter";
 import { SqlDiscoveryRunStore } from "./doSqliteDiscoveryRunAdapter";
 import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
@@ -86,7 +99,6 @@ import type { DiscoverySetupStore } from "./discoverySetupPorts";
 import type { FeedSnapshotStore } from "./feedSnapshotPorts";
 import type { IvHistoryStore } from "./ivHistoryPorts";
 import type { ScanRunStore, ScanSqlExecutor } from "./scanRunPorts";
-import type { StrategyProfileStore } from "./strategyProfilePorts";
 
 export interface OptionsDiscoveryPorts {
   scanRuns: ScanRunStore;
@@ -119,8 +131,12 @@ const unavailableIvHistoryStore: IvHistoryStore = {
 export interface OptionsDiscoveryPortInputs {
   /** The DO sql executor (ctx.storage.sql-shaped). Every
    *  family adapter executes through this handle; the family's
-   *  executor interfaces are all the same structural shape. */
-  sql: ScanSqlExecutor;
+   *  executor interfaces are all the same structural shape.
+   *  Optional: Worker-side callers have no DO handle (the Worker
+   *  router holds none) — the D1 stores need none, and the DO
+   *  fallback keeps the legacy behaviour (a method call on an
+   *  absent handle throws, as before). */
+  sql?: ScanSqlExecutor;
   /** The transaction-capable storage object (ctx.storage) and the process registered the transaction runner (src/server.ts; see transactionRunnerProvider.ts).
    *  When present, the adapters' multi-statement units run
    *  through withTransaction; when absent they apply
@@ -141,21 +157,50 @@ export function createOptionsDiscoveryPorts(
 ): OptionsDiscoveryPorts {
   const { sql } = inputs;
   const storage = inputs.storage as DoTransactionStorage | undefined;
+  // Worker-side callers pass no DO handle (see OptionsDiscoveryPortInputs):
+  // the DO adapters only hold the handle at construction and throw on
+  // first use, as before — the D1 cutover in buildOptionsDiscoveryPorts
+  // replaces every store the Worker reads before any of them is called.
+  const doSql = sql as ScanSqlExecutor;
   return {
-    scanRuns: new SqlScanRunStore(sql, {}, storage),
-    discoveryRuns: new SqlDiscoveryRunStore(sql, {}, storage),
-    discoverySetupRuns: new SqlDiscoverySetupStore(sql, {}, storage),
-    discoveryAlerts: new SqlDiscoveryAlertStore(sql),
+    scanRuns: new SqlScanRunStore(doSql, {}, storage),
+    discoveryRuns: new SqlDiscoveryRunStore(doSql, {}, storage),
+    discoverySetupRuns: new SqlDiscoverySetupStore(doSql, {}, storage),
+    discoveryAlerts: new SqlDiscoveryAlertStore(doSql),
     ivHistory: unavailableIvHistoryStore,
-    strategyProfiles: new SqlStrategyProfileStore(sql, {}, storage),
-    feedSnapshots: new SqlFeedSnapshotStore(sql, undefined, storage),
+    strategyProfiles: new SqlStrategyProfileStore(doSql, {}, storage),
+    feedSnapshots: new SqlFeedSnapshotStore(doSql, undefined, storage),
   };
 }
 
 /**
- * The env-aware build: IV history, scan runs, and discovery runs
- * resolve through D1 whenever AGENT_DB is bound. Without AGENT_DB,
- * IV history fails closed rather than using a retired DO adapter.
+ * Issue #7402 (S3): the focused seam for the production profile
+ * store — D1 whenever AGENT_DB is bound, the DO adapter otherwise.
+ * The legacy profile handlers and the internal readers (NLQ, scan,
+ * unified service) build their profile store through this helper
+ * instead of the family root, so the profile home is decided in
+ * exactly one place. `sql` may be absent (Worker-side callers have
+ * no DO handle) — the D1 store needs none; the DO fallback keeps
+ * the legacy behaviour (a method call on an absent handle throws,
+ * as before).
+ */
+export function buildStrategyProfileStore(
+  env: { AGENT_DB?: unknown },
+  inputs: { sql?: ScanSqlExecutor; storage?: DoTransactionStorage | DurableObjectStorage },
+): StrategyProfileStore {
+  if (env.AGENT_DB) {
+    const db = createD1StrategyProfileDb(env.AGENT_DB as D1Database);
+    return new D1StrategyProfileStore(db);
+  }
+  const storage = inputs.storage as DoTransactionStorage | undefined;
+  return new SqlStrategyProfileStore(inputs.sql as ScanSqlExecutor, {}, storage);
+}
+
+/**
+ * The env-aware build: IV history, scan runs, discovery runs, and
+ * strategy profiles resolve through D1 whenever AGENT_DB is bound.
+ * Without AGENT_DB, IV history fails closed rather than using a
+ * retired DO adapter.
  */
 export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown },
@@ -171,6 +216,7 @@ export async function buildOptionsDiscoveryPorts(
     ports.scanRuns = new D1ScanRunStore(db);
     const discoveryDb = createD1DiscoveryRunDb(env.AGENT_DB as D1Database);
     ports.discoveryRuns = new D1DiscoveryRunStore(discoveryDb);
+    ports.strategyProfiles = buildStrategyProfileStore(env, inputs);
   }
   return ports;
 }

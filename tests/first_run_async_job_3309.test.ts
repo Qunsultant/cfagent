@@ -67,7 +67,7 @@ function makePlatformRouteRequest(ports: PlatformAccountPorts) {
 }
 
 describe("async-job outcome codes (#3309, AOP)", () => {
-  it("FAILURE_ASYNC_JOB_STILL_PROCESSING resolves: failure, 408, retryable, catalog text", () => {
+  it("FAILURE_ASYNC_JOB_STILL_PROCESSING resolves: failure, 408, retryable, catalog text", async () => {
     const resolved = resolveOutcome("FAILURE_ASYNC_JOB_STILL_PROCESSING");
     expect(resolved.resolved).toBe(true);
     expect(resolved.entry?.outcome).toBe("failure");
@@ -82,7 +82,7 @@ describe("async-job outcome codes (#3309, AOP)", () => {
     );
   });
 
-  it("FAILURE_ASYNC_JOB_FAILED resolves: failure, 500, retryable, catalog text", () => {
+  it("FAILURE_ASYNC_JOB_FAILED resolves: failure, 500, retryable, catalog text", async () => {
     const resolved = resolveOutcome("FAILURE_ASYNC_JOB_FAILED");
     expect(resolved.resolved).toBe(true);
     expect(resolved.entry?.outcome).toBe("failure");
@@ -132,7 +132,7 @@ describe("setup 202 parity: enqueue → execute → completed (#3309)", () => {
 
     await executeAsyncJob(undefined, undefined, parityCtx, { jobId: receipt.jobId });
 
-    const job = getAsyncJob(undefined, undefined, parityCtx, receipt.jobId);
+    const job = (await getAsyncJob(undefined, undefined, parityCtx, receipt.jobId));
     expect(job?.status).toBe("completed");
     expect(job?.responseStatus).toBe(200);
     const result = JSON.parse(String((job?.result as { body?: string } | undefined)?.body ?? "{}")) as {
@@ -178,6 +178,6 @@ describe("setup 202 parity: enqueue → execute → completed (#3309)", () => {
     await executeAsyncJob(undefined, undefined, parityCtx, { jobId: receipt.jobId });
 
     const other = makeAsyncCtx(sql, "session-2");
-    expect(getAsyncJob(undefined, undefined, other.ctx, receipt.jobId)).toBeUndefined();
+    expect((await getAsyncJob(undefined, undefined, other.ctx, receipt.jobId))).toBeUndefined();
   });
 });

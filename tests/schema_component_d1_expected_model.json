@@ -8828,6 +8828,76 @@
           "name": "tenant_id",
           "type": "TEXT",
           "pk": 0
+        },
+        {
+          "name": "parent_job_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "job_kind",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "channel",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "not_before",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "stage",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "chain_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "stuck_alerted_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "trigger",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "attempts_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "triggered_by",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "schedule_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "last_activity_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "error_code",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "host_version",
+          "type": "TEXT",
+          "pk": 0
         }
       ],
       "constraints": {}
@@ -10153,6 +10223,11 @@
         },
         {
           "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "broker",
           "type": "TEXT",
           "pk": 0
         }

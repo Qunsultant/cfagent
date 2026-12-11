@@ -1,4 +1,19 @@
 /**
+ * Superseded by the SupraDoc engine (src/supra/supradoc/engine.ts,
+ * generate.apply) for generation, the one SupraDoc fetch
+ * (src/supra/supradoc/fetch.ts, R2-direct by key) for reads, and the D1
+ * read projection (agentdb.reports.list) for canonical-asset listing.
+ *
+ * DEPRECATED — renamed per gitops §22 (#7214, decides #7153): this file is
+ * frozen — no new features, no new consumers; deletion needs zero
+ * consumers plus an owner decision plus a gate amendment. The
+ * REPORT_ASSET_AGENT DO binding stays (separate sequenced decision).
+ *
+ * @deprecated Superseded by the SupraDoc engine + the one SupraDoc fetch
+ * and the D1 read projection.
+ */
+
+/**
  * ReportAssetAgent (issue #680).
  *
  * Single owner for the Generate step of the generate/store/serve/deliver
@@ -31,7 +46,7 @@ import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
   type ReportAssetA2AOutcome,
-} from "./reportAssetA2aDispatch";
+} from "./reportAssetA2aDispatch.deprecated";
 import { scrubFailureMessage, type ScreenerPdfOptions } from "../trading";
 import type { Env } from "../types";
 import { getServiceUserLogin } from "../security/serviceIdentity";

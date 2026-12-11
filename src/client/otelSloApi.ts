@@ -5,12 +5,12 @@
  * otherwise, audited).
  *
  * Nothing here decides authorization or thresholds: the panel
- * renders whatever the server reports. All calls go through
- * apiFetch (the #71 rule). The response parser is strict — a
+ * renders whatever the server reports. The call goes through the
+ * typed client (#7390 slice 5). The response parser is strict — a
  * malformed body throws instead of rendering invented numbers.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 /** The per-SLO compliance state the read reports. */
 export type SloStatus = "within" | "breached" | "unconfigured" | "no-data";
@@ -91,17 +91,15 @@ export function parseOtelSloResponse(value: unknown): OtelSloResponse {
 }
 
 export async function fetchOtelSlo(tenantId?: string): Promise<OtelSloResponse> {
-  const params = new URLSearchParams();
-  if (tenantId) params.set("tenantId", tenantId);
-  const query = params.toString();
-  const res = await apiFetch(`/api/otel/v1/slo${query ? `?${query}` : ""}`);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const { data, error, response } = await platformApiClient.GET("/api/otel/v1/slo", {
+    params: { query: { tenantId } },
+  });
+  if (!response.ok) {
     const message =
-      typeof body?.error === "string" && body.error !== ""
-        ? body.error
+      typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string" && (error as { error: string }).error !== ""
+        ? (error as { error: string }).error
         : "Failed to load SLO compliance.";
     throw new Error(message);
   }
-  return parseOtelSloResponse(await res.json().catch(() => null));
+  return parseOtelSloResponse(data);
 }

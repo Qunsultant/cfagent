@@ -47,7 +47,7 @@ export interface RailsJobInput {
 export interface ShardJobReconcileDeps {
   /** #6983: raw Worker env, the boundary raw-env seam — the AGENT_DB binding has no UniversalEnvContext field. */
   env: { AGENT_DB?: unknown };
-  listRailsJobs: () => RailsJobInput[];
+  listRailsJobs: () => Promise<RailsJobInput[]>;
 }
 
 export async function runShardJobReconcile(
@@ -70,8 +70,8 @@ export async function runShardJobReconcile(
     );
   }
   await ensureShardJobSchema(adapter.db);
-  const railsStates: RailsJobState[] = deps
-    .listRailsJobs()
+  const railsStates: RailsJobState[] = (await deps
+    .listRailsJobs())
     .filter(
       (job) =>
         job.chainId !== undefined &&

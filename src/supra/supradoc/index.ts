@@ -13,3 +13,4 @@ export * from "./writer";
 export * from "./fetch";
 export * from "./serve";
 export * from "./generateApply";
+export * from "./reportAssets";

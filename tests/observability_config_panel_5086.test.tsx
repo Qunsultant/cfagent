@@ -76,6 +76,23 @@ const CONFIG_RESPONSE = {
   },
 };
 
+const CONFIG_WITH_R2_DESTINATION = {
+  ...CONFIG_RESPONSE,
+  keys: [
+    ...CONFIG_RESPONSE.keys,
+    {
+      key: "destinations.r2",
+      kind: "boolean" as const,
+      description: "R2 OTLP export on/off",
+      envName: "OTEL_DESTINATION_R2_ENABLED",
+    },
+  ],
+  effective: {
+    ...CONFIG_RESPONSE.effective,
+    "destinations.r2": { value: true, source: "file" },
+  },
+};
+
 const CONFIG_WITH_OVERRIDE = {
   ...CONFIG_RESPONSE,
   overrides: [
@@ -185,6 +202,56 @@ describe("5086 panel: OtelConfigPanel renders keys + catalog", () => {
     expect(text).toContain("OBS-1001");
     expect(text).toContain("otel.config.invalid");
     expect(text).toContain("warning");
+  });
+
+  it("renders destinations.r2 once as a dedicated switch and applies it with an audited reason", async () => {
+    mockedFetchOtelConfig.mockResolvedValue(CONFIG_WITH_R2_DESTINATION);
+    mockedApply.mockResolvedValue({
+      record: {
+        key: "destinations.r2",
+        value: false,
+        version: 1,
+        updatedBy: "user-owner",
+        updatedAtMs: 1795008000000,
+        reason: "pause archive writes",
+      },
+    });
+    await render(<OtelConfigPanel />);
+    await act(async () => {});
+
+    const text = container.textContent ?? "";
+    expect(text).toContain("R2 archive destination");
+    expect(text).not.toContain("New value for destinations.r2");
+
+    const toggle = container.querySelector<HTMLInputElement>(
+      'input[type="checkbox"][aria-label="R2 archive destination on/off"]',
+    );
+    expect(toggle).not.toBeNull();
+    expect(toggle?.checked).toBe(true);
+    expect(toggle?.getAttribute("role")).toBe("switch");
+
+    const reasonInput = controlForLabel(container, "Reason for changing destinations.r2");
+    expect(reasonInput).not.toBeNull();
+    await act(async () => {
+      toggle!.click();
+      setControlValue(reasonInput as HTMLInputElement, "pause archive writes");
+    });
+    expect(toggle?.checked).toBe(false);
+
+    const section = toggle!.closest("#otel-r2-destination");
+    const applyButton = [...(section?.querySelectorAll("button") ?? [])].find(
+      (button) => button.textContent === "Apply",
+    );
+    expect(applyButton).toBeDefined();
+    await act(async () => {
+      applyButton!.click();
+    });
+    expect(mockedApply).toHaveBeenCalledWith(
+      "destinations.r2",
+      false,
+      "pause archive writes",
+    );
+    expect(mockedFetchOtelConfig).toHaveBeenCalledTimes(2);
   });
 
   it("renders an honest error state when the config fetch fails", async () => {

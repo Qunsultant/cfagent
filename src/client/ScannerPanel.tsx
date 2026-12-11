@@ -61,6 +61,7 @@
 
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useCallback, useEffect, useState } from "react";
+import { platformApiClient } from "./v2/apiClient";
 import "./scannerPanel.deprecated.css";
 import { Badge, Button, Card, CardHeader, Checkbox, FieldShell, Flex, Grid, Notice, PageSection, PillGroup, Select, Stack, Table, TextInput, type BadgeTone } from "./components/ui";
 import { StrategyLibraryModal } from "./options/StrategyLibraryModal";
@@ -922,12 +923,11 @@ function StrategyCatalogBrowser() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/trading/options/catalog");
-      if (!res.ok) return;
-      const data = (await res.json()) as { strategies?: CatalogStrategy[] };
+      const { data, response } = await platformApiClient.GET("/api/trading/options/catalog");
+      if (!response.ok) return;
       // Issue #1334: never render a label-less entry — resolve labels
       // by id from the client library as a backstop.
-      setStrategies(resolveCatalogStrategyLabels(data.strategies ?? []));
+      setStrategies(resolveCatalogStrategyLabels((data?.strategies ?? []) as CatalogStrategy[]));
       setLoaded(true);
     } catch {
       // Catalog unavailable — browser stays empty.
@@ -1001,12 +1001,11 @@ export function ScannerPanel({ activeEnv, userLogin, onPreviewTrade }: ScannerPa
     if (catalogLoaded) return;
     (async () => {
       try {
-        const res = await fetch("/api/trading/options/catalog");
-        if (!res.ok) return;
-        const data = (await res.json()) as { strategies?: CatalogStrategy[] };
+        const { data, response } = await platformApiClient.GET("/api/trading/options/catalog");
+        if (!response.ok) return;
         // Issue #1334: same backstop as the browser list — the modal
         // renders `label`, so a label-less entry must never reach it.
-        setStrategyCatalog(resolveCatalogStrategyLabels(data.strategies ?? []));
+        setStrategyCatalog(resolveCatalogStrategyLabels((data?.strategies ?? []) as CatalogStrategy[]));
         setCatalogLoaded(true);
       } catch {
         // Catalog unavailable — multi-select stays empty.

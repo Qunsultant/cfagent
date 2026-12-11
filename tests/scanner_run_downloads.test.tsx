@@ -172,18 +172,18 @@ function stubPanelFetch() {
   const runs = [newerRun, olderRun];
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/etrade/options/scans/")) {
-      const id = decodeURIComponent(url.split("/api/etrade/options/scans/")[1].split(/[?]/)[0]);
+    if (url.includes("/api/broker/options/scans/")) {
+      const id = decodeURIComponent(url.split("/api/broker/options/scans/")[1].split(/[?]/)[0]);
       const run = runs.find((r) => r.id === id);
       return run
         ? Response.json(run)
         : Response.json({ error: "scan run not found" }, { status: 404 });
     }
-    if (url.includes("/api/etrade/options/scans")) {
+    if (url.includes("/api/broker/options/scans")) {
       const summaries = runs.map(({ result: _result, ...summary }) => summary);
       return Response.json({ count: summaries.length, scans: summaries });
     }
-    if (url.endsWith("/api/etrade/options/profiles")) {
+    if (url.endsWith("/api/broker/options/profiles")) {
       return Response.json({ count: 0, profiles: [] });
     }
     if (url.includes("/api/trading/options/catalog")) {

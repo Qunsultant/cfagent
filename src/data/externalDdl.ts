@@ -137,6 +137,18 @@ export function classifyDdlStatement(stmt: string): {
   return { kind: "other" };
 }
 
+/** The column an `ALTER … ADD COLUMN <column> …` statement adds, or undefined for other ALTER forms. */
+function alterTableAddColumnName(stmt: string): string | undefined {
+  const words = stmt.trim().split(/\s+/);
+  const addIdx = words.findIndex((w) => w.toUpperCase() === "ADD");
+  if (addIdx === -1) return undefined;
+  const colIdx = words.findIndex(
+    (w, i) => i > addIdx && w.toUpperCase() === "COLUMN",
+  );
+  if (colIdx === -1 || !words[colIdx + 1]) return undefined;
+  return unquoteIdent(words[colIdx + 1]);
+}
+
 function ensureIfNotExists(stmt: string): string {
   const trimmed = stmt.trim();
   const upper = trimmed.toUpperCase();
@@ -231,10 +243,34 @@ function getParsed(): ParsedExternalDdl {
     ...laterSchemaSql.flatMap((sql) => splitSqlBreakpoints(sql)),
   ].map(ensureIfNotExists);
 
+  // Later DDL migrations add columns by ALTER (0008 mas_async_jobs):
+  // the catalogue's create_table statement is the table's full
+  // current shape, so fold each added column into the creation.
+  // The ALTER entries themselves stay in the catalogue (recreate
+  // selects them against a pre-migration store); a fresh creation
+  // already carries the columns, so selection skips them there.
+  const alterColumnsByTable = new Map<string, string[]>();
+  for (const stmt of allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind !== "alter_table" || !info.targetTable) continue;
+    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+)$/i);
+    if (!m) continue;
+    const list = alterColumnsByTable.get(info.targetTable) ?? [];
+    list.push(m[1].trim());
+    alterColumnsByTable.set(info.targetTable, list);
+  }
   for (const stmt of allSchemaStatements) {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
-      tables.set(info.name, stmt);
+      const added = (alterColumnsByTable.get(info.name) ?? []).filter(
+        (def) => !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(stmt),
+      );
+      tables.set(
+        info.name,
+        added.length
+          ? stmt.replace(/\s*\)\s*$/, `, ${added.join(", ")})`)
+          : stmt,
+      );
     } else if (info.kind === "create_index" && info.name) {
       indexes.set(info.name, stmt);
       if (info.targetTable) {
@@ -444,6 +480,18 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
         kind: "schema",
         form: "literal",
       });
+    } else if (info.kind === "alter_table" && info.targetTable) {
+      const col = stmt.match(/ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
+      if (col) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_add_column_${col}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
     } else if (info.kind === "create_index" && info.name && info.targetTable) {
       const action = info.unique ? "create_unique_index" : "create_index";
       entries.push({
@@ -455,6 +503,25 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
         kind: "schema",
         form: "literal",
       });
+    } else if (info.kind === "alter_table" && info.targetTable) {
+      // Issue #7402 S3 — the first externalized D1 migration with an
+      // ALTER (0007 adds the broker column to mas_strategy_profiles):
+      // an ADD COLUMN is a schema entry, not a seed, so the catalogue
+      // reproduces the migration SQL, the recreate runner executes it
+      // in phase 1 (after the table's creation), and the equality pin
+      // sees the column. Code form mirrors the DO legacy compat
+      // (`schema.do.<table>.alter_table_add_column_<column>`).
+      const column = alterTableAddColumnName(stmt);
+      if (column) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_add_column_${column}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
     }
   }
   parsed.seedStatements.forEach((stmt, idx) => {

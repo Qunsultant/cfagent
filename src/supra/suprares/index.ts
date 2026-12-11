@@ -1,0 +1,39 @@
+/**
+ * SupraRes — strategy profiles (InvHub; #7402 S3) — the ONE barrel.
+ *
+ * Principle 6 (suprahub.md §4): one barrel per capability, one alias
+ * map, one registry. Nothing outside this capability imports a file
+ * under adapters/ or doors/ directly — the router, the composition
+ * root, and the legacy handlers import this barrel only, through the
+ * alias map (`@supra/res`, tsconfig paths + vite resolve.alias).
+ *
+ * Standard capability layout (suprahub.md §4):
+ *   core/      Reserved: the lazy DO → D1 cutover lived here; removed
+ *              2026-12-10 — no data migration, ever (ADR 0044).
+ *   ports/     The store contract + shared helpers (the one minter).
+ *   adapters/  The D1 store (the profiles D1 home, migration 0008).
+ *   doors/     The neutral profiles reads (list + by-id).
+ *   config/    Reserved: the capability has no configuration as data
+ *              today (table names live in the D1 schema; the legacy
+ *              broker default lives in the port normalizer). When
+ *              config-as-data appears, it lands here — nothing new
+ *              goes in `shared/` or in a second config path.
+ *
+ * Not here yet (S9 reorg pass): the DO + in-memory adapters and the
+ * profile type stay in their old homes (src/data/,
+ * src/trading/options/) until the S1–S3 reorg; the SupraReg
+ * registry entry is pending — no SupraReg home exists yet
+ * (SupraReg platform definition, #7107). The alias map is the
+ * registry entry this slice lands: one name (`@supra/res`) maps
+ * to this barrel, so the files can move again with zero consumer
+ * changes.
+ *
+ * Client-bundle boundary: this barrel re-exports server-only
+ * modules (Drizzle, the D1 adapter, the doors). Client-reachable
+ * code must NOT import it — the profiles endpoint strings stay
+ * in src/client/brokerEndpoints.ts, and the client reads them
+ * through the selectors there.
+ */
+export * from "./ports/strategyProfilePorts";
+export * from "./adapters/d1StrategyProfileAdapter";
+export * from "./doors/strategyProfileDoors";

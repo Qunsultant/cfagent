@@ -44,6 +44,17 @@ export const LEGACY_SAVE_WATCHLIST_ENDPOINT = "/api/etrade/watchlist/save-screen
 export const NEUTRAL_SAVE_WATCHLIST_ENDPOINT = "/api/broker/watchlists";
 export const LEGACY_DELETE_WATCHLIST_ENDPOINT = "/api/etrade/watchlist/delete?id=";
 export const NEUTRAL_DELETE_WATCHLIST_ENDPOINT = "/api/broker/watchlists";
+/** Issue #7402 (S3): the stored options reads — IV history, discovery runs,
+ *  scan runs, saved strategy profiles. The by-id and diff legs build on the
+ *  list literal, like the S2 detail legs. */
+export const LEGACY_IV_HISTORY_ENDPOINT = "/api/etrade/options/iv-history";
+export const NEUTRAL_IV_HISTORY_ENDPOINT = "/api/broker/options/iv-history";
+export const LEGACY_DISCOVERY_RUNS_ENDPOINT = "/api/etrade/options/discovery-runs";
+export const NEUTRAL_DISCOVERY_RUNS_ENDPOINT = "/api/broker/options/discovery-runs";
+export const LEGACY_SCANS_ENDPOINT = "/api/etrade/options/scans";
+export const NEUTRAL_SCANS_ENDPOINT = "/api/broker/options/scans";
+export const LEGACY_PROFILES_ENDPOINT = "/api/etrade/options/profiles";
+export const NEUTRAL_PROFILES_ENDPOINT = "/api/broker/options/profiles";
 
 /** The options-screen endpoint for a broker selection (defaults to the live one). */
 export function optionScreenEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
@@ -115,6 +126,40 @@ export function saveWatchlistEndpoint(name: string, brokerId: string = readTenan
 export function deleteWatchlistEndpoint(id: string | number, brokerId: string = readTenantProvidersState().brokerId): string {
   const encoded = encodeURIComponent(String(id));
   return brokerId === "etrade" ? `${LEGACY_DELETE_WATCHLIST_ENDPOINT}${encoded}` : `${NEUTRAL_DELETE_WATCHLIST_ENDPOINT}/${encoded}`;
+}
+
+/** Issue #7402 (S3): the stored options reads follow the same rule. */
+export function ivHistoryEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_IV_HISTORY_ENDPOINT : NEUTRAL_IV_HISTORY_ENDPOINT;
+}
+
+export function discoveryRunsEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_DISCOVERY_RUNS_ENDPOINT : NEUTRAL_DISCOVERY_RUNS_ENDPOINT;
+}
+
+export function discoveryRunEndpoint(id: string, brokerId: string = readTenantProvidersState().brokerId): string {
+  return `${discoveryRunsEndpoint(brokerId)}/${encodeURIComponent(id)}`;
+}
+
+export function scansEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_SCANS_ENDPOINT : NEUTRAL_SCANS_ENDPOINT;
+}
+
+export function scanRunEndpoint(id: string, brokerId: string = readTenantProvidersState().brokerId): string {
+  return `${scansEndpoint(brokerId)}/${encodeURIComponent(id)}`;
+}
+
+export function scanDiffEndpoint(fromId: string, toId: string, brokerId: string = readTenantProvidersState().brokerId): string {
+  const params = new URLSearchParams({ from: fromId, to: toId });
+  return `${scansEndpoint(brokerId)}/diff?${params.toString()}`;
+}
+
+export function profilesEndpoint(brokerId: string = readTenantProvidersState().brokerId): string {
+  return brokerId === "etrade" ? LEGACY_PROFILES_ENDPOINT : NEUTRAL_PROFILES_ENDPOINT;
+}
+
+export function profileEndpoint(id: string, brokerId: string = readTenantProvidersState().brokerId): string {
+  return `${profilesEndpoint(brokerId)}/${encodeURIComponent(id)}`;
 }
 
 /**

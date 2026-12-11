@@ -358,7 +358,7 @@ const MATRIX: MatrixRow[] = [
         "Identity is carried in the request (AssetRequest.userLogin), never derived from the instance name; the name helper maps the service identity to instance 'default' and users to assets:<login> (reportAssetAgentName). Caller-asserted within capability RPC — attribution is exactly as trustworthy as the caller (survey §2.7).",
       ),
       state: IMPL(
-        "Asset bytes via reportBlobStore (imported at report-asset-agent.ts:26): R2 (REPORTS_BUCKET) when bound, DO storage otherwise.",
+        "Asset bytes via reportBlobStore (imported at report-asset-agent.deprecated.ts:26): R2 (REPORTS_BUCKET) when bound, DO storage otherwise.",
       ),
       connections: NA("RPC-only; no hooks, no client, no connection surface."),
       scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),

@@ -4222,6 +4222,20 @@ export const masAsyncJobs = sqliteTable("mas_async_jobs", {
   startedAt: text("started_at"),
   completedAt: text("completed_at"),
   tenantId: text("tenant_id"),
+  parentJobId: text("parent_job_id"),
+  jobKind: text("job_kind"),
+  channel: text("channel"),
+  notBefore: text("not_before"),
+  stage: text("stage"),
+  chainId: text("chain_id"),
+  stuckAlertedAt: text("stuck_alerted_at"),
+  trigger: text("trigger"),
+  attemptsJson: text("attempts_json"),
+  triggeredBy: text("triggered_by"),
+  scheduleId: text("schedule_id"),
+  lastActivityAt: text("last_activity_at"),
+  errorCode: text("error_code"),
+  hostVersion: text("host_version"),
 },
   (table) => [
     index("idx_mas_async_jobs_session_created").on(table.sessionId, desc(table.createdAt)),
@@ -4744,6 +4758,8 @@ export const masStrategyProfiles = sqliteTable("mas_strategy_profiles", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
   tenantId: text("tenant_id").references(() => tenants.id),
+  /** Issue #7402 (S3): broker provenance — the tenant's selected broker at write time. Added by migration 0008 (ADD COLUMN appends it last — the physical column order the D-12 pin checks). */
+  broker: text("broker").notNull().default("etrade"),
 },
   (table) => [
     foreignKey({

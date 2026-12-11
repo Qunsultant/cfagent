@@ -123,6 +123,7 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
+import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import {
   type ScreenerWorkflowDeps,
@@ -155,13 +156,11 @@ import {
 import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 import {
-  ensureAsyncJobGraphColumns,
   recoverQueuedAsyncJobs,
   retryAsyncJob,
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import { ensureAsyncJobGateIndexes } from "../src/services/asyncJobGate";
 import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
 
 /* ------------------------------------------------------------------ */
@@ -1341,12 +1340,11 @@ interface ScheduledCall {
 /** One OrchestratorAgent incarnation's context over the durable store. */
 function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[]): AsyncJobsDeps {
   return {
-    env: {},
+    env: { AGENT_DB: asyncJobTestDb(sql) },
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(ASYNC_BASE_DDL);
-      ensureAsyncJobGateIndexes(sql as never);
-      ensureAsyncJobGraphColumns(sql as never);
+      ensureAsyncJobTestSchema(sql as never);
       return sql;
     },
     sessionKey: () => "sess-g6",

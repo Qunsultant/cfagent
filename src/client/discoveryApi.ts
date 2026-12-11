@@ -2,11 +2,15 @@
  * Client for the persisted scheduled-discovery runs (issue #126, PR-F) —
  * the read side of the backend PR-E shipped:
  *
- *  - GET /api/etrade/options/discovery-runs?limit=&offset= returns
+ *  - GET /api/broker/options/discovery-runs?limit=&offset= returns
  *    `{ count, runs }` (DiscoveryRunSummary rows, newest first);
- *  - GET /api/etrade/options/discovery-runs/:id returns the
+ *  - GET /api/broker/options/discovery-runs/:id returns the
  *    StoredDiscoveryRun directly (summary fields + the saved requests
  *    + per-symbol outcomes).
+ *
+ * Issue #7402 (S3): the routes go through the one broker routing rule
+ * (`discoveryRunsEndpoint` / `discoveryRunEndpoint`) — the selector
+ * decides the path from the tenant's selected broker.
  *
  * The routes scope by the x-user-login header under the issue #103
  * visibility rule, exactly like the scan-run routes in scannerApi.ts:
@@ -21,6 +25,7 @@
  */
 
 import { apiFetch } from "./apiFetch";
+import { discoveryRunEndpoint, discoveryRunsEndpoint } from "./brokerEndpoints";
 import type {
   DiscoveryConstraintSet,
   DiscoveryRunSummary,
@@ -37,7 +42,12 @@ export type {
   StoredDiscoveryRun,
 };
 
-const DISCOVERY_RUNS_PATH = "/api/etrade/options/discovery-runs";
+/** Issue #7402 (S3): the discovery-runs route comes from the selector, never
+ *  a hardcoded path — the selector decides the route from the tenant's
+ *  selected broker. */
+function discoveryRunsPath(): string {
+  return discoveryRunsEndpoint();
+}
 
 function headers(env: string, userLogin?: string): Record<string, string> {
   return {
@@ -109,7 +119,7 @@ export async function listDiscoveryRuns(
   limit?: number,
 ): Promise<DiscoveryRunSummary[]> {
   const query = limit !== undefined ? `?limit=${encodeURIComponent(String(limit))}` : "";
-  const resp = await apiFetch(`${DISCOVERY_RUNS_PATH}${query}`, { headers: headers(activeEnv, userLogin) });
+  const resp = await apiFetch(`${discoveryRunsPath()}${query}`, { headers: headers(activeEnv, userLogin) });
   const data = (await resp.json().catch(() => ({}))) as { runs?: unknown; error?: string };
   if (!resp.ok) throw new Error(data.error || `Failed to list discovery runs (${resp.status})`);
   return asArray<unknown>(data.runs).map(coerceDiscoveryRunSummary);
@@ -123,7 +133,7 @@ export async function getDiscoveryRun(
   userLogin: string | undefined,
   id: string,
 ): Promise<StoredDiscoveryRun> {
-  const resp = await apiFetch(`${DISCOVERY_RUNS_PATH}/${encodeURIComponent(id)}`, {
+  const resp = await apiFetch(discoveryRunEndpoint(id), {
     headers: headers(activeEnv, userLogin),
   });
   const data = (await resp.json().catch(() => ({}))) as Record<string, unknown> & { error?: string };

@@ -1,13 +1,15 @@
 /**
  * IV History viewer (issue #274).
  *
- * Surfaces the daily E*TRADE option-chain IV snapshots collected by the
- * scheduled job: per-symbol coverage, IV rank over time, latest readings.
+ * Surfaces the daily option-chain IV snapshots collected by the
+ * scheduled job for the selected broker: per-symbol coverage, IV rank
+ * over time, latest readings.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Button, CardHeader, PageSection, Select, Table } from "./components/ui";
 import { brokerSupports, isBrokerId } from "../trading";
 import { readTenantProvidersState } from "./tenantProviders";
+import { ivHistoryEndpoint } from "./brokerEndpoints";
 
 /**
  * Issue #3326: IV history is collected per broker — each observation records
@@ -84,7 +86,7 @@ export function IvHistoryPanel() {
         setLoading(false);
         return;
       }
-      const res = await fetch("/api/etrade/options/iv-history");
+      const res = await fetch(ivHistoryEndpoint());
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { names?: IvEntry[]; broker?: string };
       setNames(data.names ?? []);
@@ -101,7 +103,7 @@ export function IvHistoryPanel() {
     if (!sym) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/etrade/options/iv-history?symbol=${encodeURIComponent(sym)}&series=true`);
+      const res = await fetch(`${ivHistoryEndpoint()}?symbol=${encodeURIComponent(sym)}&series=true`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setDetail((await res.json()) as IvEntry & { series?: IvSeriesPoint[] });
     } catch (e) {

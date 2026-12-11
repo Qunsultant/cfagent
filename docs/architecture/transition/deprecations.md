@@ -33,6 +33,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-10 — #7402 S3 deprecates the old strategy-profile port path
+
+- File: `src/data/strategyProfilePorts.ts` → `src/data/strategyProfilePorts.deprecated.ts`
+- Date: 2026-12-10
+- Reason: Issue #7402 (S3, broker-neutrality programme), the Principle 6 capability-folder ruling (2026-12-10): the strategy-profile port moved to its SupraRes capability home (`src/supra/suprares/ports/strategyProfilePorts.ts`). The old path retires by deprecation rename (gitops §22) — the file is frozen, no new consumers.
+- Replacement: the SupraRes port (`src/supra/suprares/ports/strategyProfilePorts.ts`), imported through the one `@supra/res` barrel (`src/supra/suprares/index.ts`).
+- Consumers at deprecation: zero — every consumer already imports the port through the `@supra/res` barrel (the PR moved them in this slice); no import of the old path remains.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-08 — #7388 slice 1 deprecates the GenericDomain* bridge schemas
 
 - Files: `src/api/v2/domainSchemas.ts` (`GenericDomainRequestSchema`, `GenericDomainRecordSchema` — the `z.record(z.string(), z.unknown())` bridge placeholders)
@@ -53,12 +62,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-12-05 — #7214 deprecates the ReportAssetAgent class (decides #7153)
 
-- File: `src/agents/report-asset-agent.ts` (class `ReportAssetAgent`; DO binding `REPORT_ASSET_AGENT` stays)
-- Date: 2026-12-05
+- File: `src/agents/report-asset-agent.deprecated.ts` (class `ReportAssetAgent`; DO binding `REPORT_ASSET_AGENT` stays) — renamed from `src/agents/report-asset-agent.ts` on 2026-12-10 per the gitops §22 rename form, under the same issue #7214 (user ruling 2026-12-10: deprecate in place as per gitops.md, no one must use it at all). The dispatch file was renamed with it: `src/agents/reportAssetA2aDispatch.ts` → `src/agents/reportAssetA2aDispatch.deprecated.ts`. Both renamed files carry a "Superseded by …" header naming the successor and a deliberate `@deprecated` marker.
+- Date: 2026-12-05 (class deprecated in place); 2026-12-10 (rename form)
 - Reason: Issue #7214 (sub of #5109), deciding #7153 (deprecate). The SupraDoc engine now owns generation and the one SupraDoc fetch owns reads; the class keeps reasoning only in name, but its service surface was already deprecated in place by #7152. The class itself is deprecated in place per gitops §22 — `@deprecated` with successor, frozen, no new consumers. The binding stays: binding removal is a separate sequenced decision after the data question is settled, never part of this slice.
 - Replacement: SupraDoc engine (`src/supra/supradoc/engine.ts`, `generate.apply`) for generation; the one SupraDoc fetch (`src/supra/supradoc/fetch.ts`, R2-direct by key) for reads; the D1 read projection (`agentdb.reports.list`) for canonical-asset listing.
-- Consumers at deprecation: the READ surface is live — MCP `meshDoorCommands` (`listReportAssetsViaDoor` / `getReportAssetViaDoor`, `src/mcps/openaimp/meshDoorCommands.ts`), the A2A door (`report-asset`, `src/a2a/resolution.ts`, operations `report_asset.generate` / `report_asset.get` / `report_asset.list`), and the chat-turn door (`list_report_assets` / `get_report_asset`). All three are frozen with the class (annotated `@deprecated`, no new callers). The GENERATE surface (`generateAsset` / `generateAssetOutcome`) has zero production callers (deprecated by #7152).
-- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+- Consumers at deprecation: the READ surface is live — MCP `meshDoorCommands` (`listReportAssetsViaDoor` / `getReportAssetViaDoor`, `src/mcps/openaimp/meshDoorCommands.ts`), the A2A door (`report-asset`, `src/a2a/resolution.ts`, operations `report_asset.generate` / `report_asset.get` / `report_asset.list`), and the chat-turn door (`list_report_assets` / `get_report_asset`). All three are frozen with the class (annotated `@deprecated`, no new callers). The GENERATE surface (`generateAsset` / `generateAssetOutcome`) has zero production callers (deprecated by #7152). Verified again at the 2026-12-10 rename: the same three doors remain the only live door consumers — no new consumer appeared since #7214 — plus the ScreenerAgent module-helper imports of `getPdfAsset` (storage fallback; reads R2 directly, no DO delegation) and the `src/server/exports.ts` re-export. The rename alone does not remove the live door consumers; "no one must use it at all" is satisfied only when those doors are removed, which is deletion-scope work for a separate owner decision.
+- Consumers now (2026-12-11, PR #7539): zero callers of both deprecated files — the mesh door (list/get), the A2A door (`report-asset`), and the chat-turn door read/generate through the one SupraDoc seam (`src/supra/supradoc/reportAssets.ts`), owner-scoped per the owner's option-(A) ruling; the live A2A dispatch is `src/a2a/reportAssetDispatch.ts` over that seam; ScreenerAgent's PDF fallback uses the one SupraDoc fetch directly; the seam owns the report-asset types. Both deprecated files keep their frozen bodies per gitops §22. The only remaining reference is the `src/server/exports.ts` re-export of the class from the deprecated file, so the `REPORT_ASSET_AGENT` binding still resolves; no instance is resolved, so nothing calls it and it calls nothing at runtime.
+- Deletion condition: zero consumers (reached 2026-12-11, PR #7539) plus an owner decision plus a gate amendment; deletion is never part of a program slice. The binding removal is a separate sequenced decision.
 
 ## 2026-12-08 — #7390 deprecates `apiFetch` in place (slice 1)
 
@@ -1173,3 +1183,21 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/data/d1AgentScheduleLoopSettingsAdapter.ts` + `resolveAgentConfigAsync` / `writeAgentConfigValueAsync` in `src/services/agentConfigResolver.ts` (entry `storedBackend: "d1"` in `src/services/agentScheduleLoopSettings.ts`); the Worker config door in `src/server/routes/copilotSchedulesWorkerApi.ts` and the DO route in `src/agents/orchestrator/routeRequest.ts` both serve the door from D1 now.
 - Consumers at deprecation: none — both read paths (`OrchestratorAgent.getAgentScheduleLoopSettings(login)`, `ScheduledAgent.getAgentScheduleLoopSettingsForLogin(login)`) and both door mounts read/write D1. The DO key is unread and unwritten.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-10 — #7505 moves the async-job ledger off the DO into D1
+
+- File deprecated by rename: `src/data/doSqliteAsyncJobAdapter.ts` → `src/data/doSqliteAsyncJobAdapter.deprecated.ts`
+- Date: 2026-12-10
+- Reason: Issue #7505 (slice 2b, under #7503/#7456) moves the async-job ledger to D1 `mas_async_jobs` only; the DO-SQLite adapter is retired by deprecation rename (gitops §22), never deleted.
+- Replacement: `src/data/d1AsyncJobAdapter.ts` (composition root `src/data/createAsyncJobPorts.ts`, fail-closed when `AGENT_DB` is unbound).
+- Consumers at deprecation: none — all consumers serve through the async D1 ports.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-11 — #7542 merges the options catalog to 73 canonical definitions
+
+- Files deprecated by rename: `config/catalog/strategies/long_call.json` → `config/catalog/strategies/long_call.deprecated.json`; `config/catalog/strategies/short_put.json` → `config/catalog/strategies/short_put.deprecated.json`
+- Date: 2026-12-11
+- Reason: Issue #7542 (slice 1 of #6606) completes the 73 canonical options JSON definitions. Owner decisions 2026-12-10: `leaps_call` survives `long_call` and `cash_secured_put` survives `short_put`, losing ids gone with no alias maps; losing content merges losslessly into the survivors. The losing files retire by deprecation rename (gitops §22), never deletion; the tombstones keep the original content, marked `status: "deprecated"` with a `successor` field, and are not loaded by `src/data/catalogDefinitions.ts`.
+- Replacement: `config/catalog/strategies/leaps_call.json` (DTE parameters cover short-dated long calls) and `config/catalog/strategies/cash_secured_put.json` (`marginOrCollateral` parameter carries the cash-vs-margin distinction).
+- Consumers at deprecation: the catalog loader and pattern `pairedStrategies` reference canonical ids only. Remaining non-catalog references to the losing ids are out of this slice and migrate with their consumers (slices 7–10): NLQ mapping `src/agents/nlqOptionsStrategy.ts`, `src/client/portfolioRiskApi.ts`, `config/options-reports.json`.
+- Deletion condition: zero consumers of the losing ids plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.

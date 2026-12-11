@@ -114,7 +114,7 @@ function fakeRunner() {
 function executorFor(id: string) {
   const runtime: any = {
     sql: { exec: () => [] as any },
-    env: {},
+    env: { AGENT_DB: new MockD1Database() },
     orm: {},
     storage: {},
     createETradeService: () => ({}),
