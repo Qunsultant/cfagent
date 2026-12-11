@@ -3273,6 +3273,10 @@ const BASELINE: Array<[string, string, number]> = [
   // neutralized instead.
   ["docs/supra/product-master.md", "alpaca", 1],
   ["docs/supra/product-master.md", "etrade", 1],
+  // #3837 INTEGRATION: SW-57 (identity) names E*TRADE as the one broker
+  // whose OAuth tokens move to D1 — the rule is about that broker's
+  // tokens, not platform framing.
+  ["docs/supra/supraway.md", "etrade", 1],
   // #7007 INTEGRATION: the Worker schedules context implements the
   // SchedulesRouteContext token-renewal method, whose own name is the
   // provider brand — the method name is required by the interface and

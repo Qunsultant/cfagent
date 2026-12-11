@@ -526,7 +526,16 @@ export async function listSchedules(
   const data = await apiTyped<{ schedules?: ScheduleListItem[] }>(
     platformApiClient.GET("/api/schedules", { headers }),
   );
-  return data.schedules ?? [];
+  // #3837: a payload that is not an array (and carries no schedules
+  // array) is malformed — the vite SPA fallback answers /api/schedules
+  // with index.html (200), the JSON parse fails to {}, and returning
+  // that as the "list" crashed SchedulesPanel on `schedules.filter`
+  // instead of showing its error state. Throw, so the caller renders
+  // its error state. apiTyped casts the parsed JSON; it does not
+  // validate the shape (SW-58: the wrapper validates).
+  const list = (data as { schedules?: unknown } | null)?.schedules ?? data;
+  if (!Array.isArray(list)) throw new Error("malformed schedules response");
+  return list as ScheduleListItem[];
 }
 
 /** Pending approvals for schedules owned by this OrchestratorAgent instance. */

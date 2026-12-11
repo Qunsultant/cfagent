@@ -3,14 +3,14 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-54. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot.
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-58. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered SW-43 by #7266 (2026-12-06).
-**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-54.
+**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-58.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -605,6 +605,38 @@ Every failure in the platform is a coded outcome from the one catalog, never a r
 
 The way is defined by #7402; its mechanism lands when this PR merges and the pin is green on main. Added 2026-12-08 by #7402.
 
+### The data-layer way (SW-55)
+
+D1 is the one data layer — one store, one schema, one migration discipline. A single 3NF schema (Drizzle, externalized SQL DDL) defines every table; every read and write goes through the data layer, data foundation, and Drizzle ORM layer — all DDL and DML externalized there; no DDL in code, no direct use of D1; migrations reconcile (migrationReconciler) rather than guess; nothing but framework / runtime / platform tables lives in a DO — SupraHub runs everything in D1; a DO table is frozen history, read as history, never merged into the D1 ledger (SW-23); no data migration from DO to D1 — D1 starts from defaults. Reuse existing capability only — no new solution. A second store for the same record, a hand-written schema, DDL/DML in code, direct D1 use, or application data in a DO is drift.
+
+**Intent:** one store, one schema, one migration discipline for every record. **Determinism:** deterministic — the same schema + migration produces the same store on every deploy; a pin test fails the build on a second store for the same record or a schema the DDL does not define. **Dispatch:** n/a. **Residency:** D1 (+ R2 for large bodies per SW-37). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the single Drizzle schema, the externalized DDL/DML, the migration records, the pin tests.
+
+The way is defined by #7320; its mechanism is the data layer on main (Drizzle schema, externalized DDL/DML, migrationReconciler) under the CDO lane. Boundary (Ceos 2026-12-07, superseding #462): the E*TRADE OAuth tokens move to D1 with everything else — the SessionStore DO does not keep them. Added 2026-12-10 by #3837.
+
+### The resolution way (SW-56)
+
+Env, exec mode, context, and selections all resolve through the one platform resolver — no second resolver, no direct env reads in business code, no hand-built context. The resolver (`resolvePlatformContext`) runs once per session/request and yields platform → tenant → user → subscription/tier → role; missing config is a named refusal, never a silent default.
+
+**Intent:** one resolver for env, exec mode, context, and selections. **Determinism:** deterministic — the same session/request resolves to the same context on every call; a pin test fails the build on a second resolver or a direct env read in business code. **Dispatch:** any door. **Residency:** as the resolver's. **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the one resolver, the resolved context on the run record, the pin test, named refusals.
+
+The way is defined by #7320; its mechanism is `resolvePlatformContext` (session-cached, re-resolves only on sign-in / subscription-change / role-change / tenant-change) + SupraSet value resolution + SupraReg canonical-id resolution. CEO owns env / exec / context / resolvers. Added 2026-12-10 by #3837.
+
+### The identity way (SW-57)
+
+One identity model — authentication once, authorization enforced at the door, audit stamped on the record. Identity is resolved once per request (session first, service token second — SW-42); no handler re-resolves auth; authorization is enforced where the door admits (observed vs enforced staged explicitly); every consequential action carries the actor (per-login identity) on its run/audit record. A second identity store, a re-resolved auth, or an unenforced door is drift.
+
+**Intent:** authenticate once, authorize at the door, stamp the actor on every consequential action. **Determinism:** deterministic — the same credential resolves to the same identity on every request. **Dispatch:** any door. **Residency:** as the identity store's (D1). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the one identity resolution per request, the enforced door, the actor stamped on run/audit records, the pin tests.
+
+The way is defined by #7320; its mechanism is the identity resolver + the door's auth mode (SW-42 contract) + SupraWho context ways; CISO owns IAAA. Added 2026-12-10 by #3837.
+
+### The client-to-server communication way (SW-58)
+
+The client reaches the server through exactly one transport per channel, chosen by what the surface needs, never by habit. Request/response (reads, writes, triggers) goes through the typed v2 client (`platformApiClient`, openapi-fetch over the generated OpenAPI spec); `apiFetch` (the 202 async-job polling contract, #3309) is the legacy path, deprecated by #7390, retired family by family as routes cut over to v2. Streaming conversation goes through the WebSocket to the OrchestratorAgent (`useAgent` / `useAgentChat`); MCP is agent→tool on the server (`meshMcpClient`, #2496), never browser→server; agent-to-agent traffic is A2A, server-side only. No panel calls global `fetch` directly; no second client transport appears for a channel that already has one. The wrapper validates the payload shape it hands to the panel — a list endpoint returns an array or the wrapper throws a coded error, so the panel renders its error state instead of crashing on a non-array (the #3837 lesson: `listSchedules` returned a `{}` as the "list" and SchedulesPanel crashed on `schedules.filter`). Auth rides the transport and is resolved once per request (SW-57).
+
+**Intent:** one transport per channel between client and server, with the payload shape validated at the wrapper. **Determinism:** deterministic — the same call takes the same transport and yields the same validated shape on every run; a pin test fails the build on a direct `fetch(` in a panel, on an `apiFetch` import outside the legacy allow-list, on an MCP client in the browser, or on a wrapper that hands an unvalidated payload to a panel. **Dispatch:** per channel — REST via the typed client, streaming via WebSocket, agent-to-agent via A2A, MCP server-side only. **Residency:** as the server's (R2 for jobs). **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the one typed client + the generated spec, the apiFetch deprecation + per-family retirement, the WebSocket chat, the pin tests, the #3837 `listSchedules` pin.
+
+The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439), CTO lane; SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -622,7 +654,7 @@ The way is defined by #7402; its mechanism lands when this PR merges and the pin
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (SW-54) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), and the coded-failure way (SW-54). |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), the coded-failure way (SW-54), the data-layer way (SW-55), the resolution way (SW-56), the identity way (SW-57), and the client-to-server communication way (SW-58). |
 
 ## 4. Proposed vs landed
 
@@ -1240,6 +1272,10 @@ that reader's validation, not copied into this document as a second list.
 | Metered way (SW-52) | Coverage gate before execution; the D1 usage row + SupraRec audit record; refusal names the missing coverage | the D1 usage-events row + SupraRec audit record |
 | Agentic way (SW-53) | Thin reasoning turns reusing existing APIs/services/MCPs, hosting none in DOs; only multi-modal, multi-model, multi-turn, multi-agent concerns | the agent call record naming the reused API/service/MCP |
 | Coded-failure way (SW-54) | Every failure a coded outcome from the one catalog; the business message to the user, the technical detail to the log; a failed write refuses by name or queues to SupraQue; a genuine empty is explicit; no surface renders another broker's failure under its own name | the SupraRec ledger record carrying code, tenant, user, selected broker, run and trace id + `tests/client_broker_routing_7402.test.ts` |
+| Data-layer way (SW-55) | D1 is the one store — one 3NF Drizzle schema, externalized DDL/DML, reconcile-don't-guess migrations; no DDL in code, no direct D1 use, no application data in a DO | the single Drizzle schema + externalized DDL/DML + migration records |
+| Resolution way (SW-56) | One platform resolver for env, exec mode, context, and selections; missing config is a named refusal, never a silent default | `resolvePlatformContext` + the resolved context on the run record |
+| Identity way (SW-57) | Authenticate once, authorize at the door, stamp the actor on every consequential action | the one identity resolution per request + the actor on run/audit records |
+| Client-to-server communication way (SW-58) | One transport per channel — typed v2 client for request/response, WebSocket for chat, A2A server-side, MCP server-side only; the wrapper validates the payload shape | the one typed client + the generated spec + the #3837 `listSchedules` pin |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways; SupraAud audit ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
