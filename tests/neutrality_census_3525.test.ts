@@ -3465,7 +3465,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #7402 S3 INTEGRATION: migration 0008's broker column carries the
   // legacy-broker default (`DEFAULT 'etrade'`) — the same
   // externalized-DDL disposition as #7279; no new provider-brand usage.
-  ["src/data/migrations/0008_strategy_profiles_broker.sql", "etrade", 1],
+  ["src/data/migrations/0009_strategy_profiles_broker.sql", "etrade", 1],
   // #7146 INTEGRATION: the job-definition seed migration names the
   // feed jobs by their file-based ids, which ARE the provider
   // brands (yahoo/alpaca/etrade-nasdaq100-quotes and their

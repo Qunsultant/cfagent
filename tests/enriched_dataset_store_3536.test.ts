@@ -259,7 +259,7 @@ describe("enriched-dataset store conformance (#3536)", () => {
   });
 
   it("job_enriched_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(externalTableSql("job_enriched_datasets")).toContain("job_enriched_datasets");
     const mock = new MockD1Database();
     const applied = await ensureEnrichedDatasetSchema(
