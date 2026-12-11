@@ -1321,6 +1321,98 @@ const USER_REQUEST_QUOTA_ENTRIES: DmlCatalogueEntry[] = [
   },
 ];
 
+
+/* ------------------------------------------------------------------ */
+/* mas_async_jobs — D1AsyncJobStore (#7505)                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The async-job ledger's statements, carried verbatim from the
+ * retired DO adapter. Build form with the exact legacy SQL text:
+ * the guarded transitions (claim above all) keep their single-
+ * statement atomicity, and the changes count verifies them.
+ * Params are named per statement; nullable columns bind null.
+ */
+function asyncJobEntry(
+  action: string,
+  operation: DmlCatalogueEntry["operation"],
+  mode: "all" | "run",
+  build: (params: DmlParams) => SQL,
+): DmlCatalogueEntry {
+  return {
+    code: `dml.d1.mas_async_jobs.${action}`,
+    table: "mas_async_jobs",
+    operation,
+    form: "build",
+    mode,
+    build,
+  };
+}
+
+const MAS_ASYNC_JOB_ENTRIES: DmlCatalogueEntry[] = [
+  asyncJobEntry("prune_terminal_before", "delete", "run", (p) =>
+    sql`DELETE FROM mas_async_jobs WHERE session_id = ${p.sessionId} AND status IN ('completed', 'failed') AND created_at < ${p.cutoffIso}`),
+  asyncJobEntry("prune_terminal_to_cap", "delete", "run", (p) =>
+    sql`DELETE FROM mas_async_jobs WHERE job_id IN (SELECT job_id FROM mas_async_jobs WHERE session_id = ${p.sessionId} AND status IN ('completed', 'failed') ORDER BY created_at DESC LIMIT -1 OFFSET ${reqNumber(p, "cap")})`),
+  asyncJobEntry("insert_queued", "insert", "run", (p) =>
+    sql`INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, created_at, updated_at, parent_job_id, job_kind, channel, not_before, stage, chain_id, trigger, triggered_by, schedule_id, tenant_id) VALUES (${p.jobId}, ${p.sessionId}, ${p.capability}, ${p.displayName}, 'queued', ${p.payloadJson}, ${p.nowIso}, ${p.nowIso}, ${p.parentJobId ?? null}, ${p.jobKind ?? "main"}, ${p.channel ?? null}, ${p.notBefore ?? null}, ${p.stage ?? null}, ${p.chainId ?? null}, ${p.trigger ?? null}, ${p.triggeredBy ?? null}, ${p.scheduleId ?? null}, ${p.tenantId ?? null})`),
+  asyncJobEntry("fail_queued", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET status = 'failed', error = ${p.error}, error_code = ${p.errorCode ?? null}, last_activity_at = ${p.nowIso}, updated_at = ${p.nowIso}, completed_at = ${p.nowIso} WHERE job_id = ${p.jobId} AND status = 'queued'`),
+  asyncJobEntry("insert_terminal", "insert", "run", (p) =>
+    sql`INSERT INTO mas_async_jobs (job_id, session_id, capability, display_name, status, payload_json, result_json, error, created_at, updated_at, completed_at, job_kind, stage, chain_id, trigger, triggered_by, schedule_id, last_activity_at) VALUES (${p.jobId}, ${p.sessionId}, ${p.capability}, ${p.displayName}, ${p.status}, ${p.payloadJson}, ${p.resultJson}, ${p.error}, ${p.nowIso}, ${p.nowIso}, ${p.nowIso}, ${p.jobKind ?? "main"}, ${p.stage ?? null}, ${p.chainId ?? null}, ${p.trigger ?? null}, ${p.triggeredBy ?? null}, ${p.scheduleId ?? null}, ${p.nowIso})`),
+  asyncJobEntry("claim", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET status = 'running', started_at = ${p.nowIso}, last_activity_at = ${p.nowIso}, updated_at = ${p.nowIso}, host_version = ${p.hostVersion ?? null} WHERE job_id = ${p.jobId} AND session_id = ${p.sessionId} AND status = 'queued'`),
+  asyncJobEntry("complete", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET status = 'completed', result_json = ${p.resultJson}, response_status = ${p.responseStatus ?? null}, last_activity_at = ${p.nowIso}, updated_at = ${p.nowIso}, completed_at = ${p.nowIso} WHERE job_id = ${p.jobId} AND status = 'running'`),
+  asyncJobEntry("fail_running", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET status = 'failed', error = ${p.error}, error_code = ${p.errorCode ?? null}, last_activity_at = ${p.nowIso}, updated_at = ${p.nowIso}, completed_at = ${p.nowIso} WHERE job_id = ${p.jobId} AND status = 'running'`),
+  asyncJobEntry("reap_stale_running", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET status = 'failed', error = ${p.error}, error_code = ${p.errorCode ?? null}, updated_at = ${p.nowIso}, completed_at = ${p.nowIso} WHERE job_id = ${p.jobId} AND status = 'running'`),
+  asyncJobEntry("attempts_json_for_job", "read", "all", (p) =>
+    sql`SELECT attempts_json FROM mas_async_jobs WHERE job_id = ${p.jobId}`),
+  asyncJobEntry("set_attempts_json", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET attempts_json = ${p.attemptsJson} WHERE job_id = ${p.jobId}`),
+  asyncJobEntry("chain_attempt_rows", "read", "all", (p) =>
+    sql`SELECT job_id, attempts_json FROM mas_async_jobs WHERE chain_id = ${p.chainId} AND session_id = ${p.sessionId}`),
+  asyncJobEntry("mark_stuck_alerted", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET stuck_alerted_at = ${p.nowIso} WHERE job_id = ${p.jobId} AND status = 'running' AND stuck_alerted_at IS NULL`),
+  asyncJobEntry("heartbeat", "update", "run", (p) =>
+    sql`UPDATE mas_async_jobs SET last_activity_at = ${p.nowIso} WHERE job_id = ${p.jobId} AND status = 'running'`),
+  asyncJobEntry("get_row", "read", "all", (p) =>
+    sql`SELECT job_id, session_id, capability, display_name, status, result_json, response_status, error, created_at, updated_at, started_at, completed_at, parent_job_id, job_kind, channel, not_before, stage, chain_id, stuck_alerted_at, trigger, triggered_by, schedule_id, tenant_id, last_activity_at, error_code, host_version FROM mas_async_jobs WHERE job_id = ${p.jobId} AND session_id = ${p.sessionId}`),
+  asyncJobEntry("list_rows", "read", "all", (p) =>
+    sql`SELECT job_id, session_id, capability, display_name, status, result_json, error, created_at, updated_at, started_at, completed_at, parent_job_id, job_kind, channel, not_before, stage, chain_id, stuck_alerted_at, trigger, triggered_by, schedule_id, tenant_id, last_activity_at, error_code, host_version FROM mas_async_jobs WHERE session_id = ${p.sessionId} ORDER BY created_at DESC LIMIT ${reqNumber(p, "limit")}`),
+  asyncJobEntry("list_queued", "read", "all", (p) =>
+    sql`SELECT job_id, not_before FROM mas_async_jobs WHERE session_id = ${p.sessionId} AND status = 'queued' ORDER BY created_at ASC LIMIT 100`),
+  asyncJobEntry("get_execution_state", "read", "all", (p) =>
+    sql`SELECT status, not_before FROM mas_async_jobs WHERE job_id = ${p.jobId} AND session_id = ${p.sessionId}`),
+  asyncJobEntry("get_claimed", "read", "all", (p) =>
+    sql`SELECT capability, payload_json, stage, chain_id, tenant_id FROM mas_async_jobs WHERE job_id = ${p.jobId} AND session_id = ${p.sessionId}`),
+  asyncJobEntry("get_retry_source", "read", "all", (p) =>
+    sql`SELECT job_id, capability, display_name, status, payload_json, parent_job_id, job_kind, channel, stage, chain_id, trigger, triggered_by, schedule_id FROM mas_async_jobs WHERE job_id = ${p.jobId} AND session_id = ${p.sessionId}`),
+  asyncJobEntry("list_session_payloads", "read", "all", (p) =>
+    sql`SELECT job_id, status, payload_json, capability FROM mas_async_jobs WHERE session_id = ${p.sessionId}`),
+  asyncJobEntry("chain_rows", "read", "all", (p) =>
+    sql`SELECT job_id, stage, status, payload_json, result_json, error, created_at, parent_job_id, attempts_json FROM mas_async_jobs WHERE chain_id = ${p.chainId} AND session_id = ${p.sessionId} ORDER BY created_at ASC`),
+  asyncJobEntry("workflow_run_rows", "read", "all", (p) =>
+    sql`SELECT * FROM mas_async_jobs WHERE session_id = ${p.sessionId} ORDER BY created_at DESC LIMIT ${reqNumber(p, "limit")}`),
+  asyncJobEntry("list_running", "read", "all", (p) =>
+    sql`SELECT job_id, session_id, capability, display_name, payload_json, status, started_at, stuck_alerted_at, last_activity_at, host_version, created_at FROM mas_async_jobs WHERE session_id = ${p.sessionId} AND status = 'running' ORDER BY created_at ASC LIMIT ${reqNumber(p, "limit")}`),
+  asyncJobEntry("active_job_payloads", "read", "all", () =>
+    sql`SELECT payload_json FROM mas_async_jobs WHERE status IN ('queued', 'running')`),
+  asyncJobEntry("count_by_status", "read", "all", (p) =>
+    sql`SELECT status, COUNT(*) AS n FROM mas_async_jobs WHERE session_id = ${p.sessionId} GROUP BY status`),
+  asyncJobEntry("delete_by_statuses", "delete", "run", (p) => {
+    const statuses = p.statuses;
+    if (!Array.isArray(statuses) || statuses.length === 0) {
+      throw new Error(`DML param "statuses" must be a non-empty array`);
+    }
+    return sql`DELETE FROM mas_async_jobs WHERE session_id = ${p.sessionId} AND status IN (${sql.join(statuses.map((s) => sql`${s}`), sql`, `)})`;
+  }),
+  asyncJobEntry("delete_all_non_running", "delete", "run", (p) =>
+    sql`DELETE FROM mas_async_jobs WHERE session_id = ${p.sessionId} AND status <> 'running'`),
+];
+
 /** Every D1 builder-DML entry, in registration order. */
 export const DML_CATALOGUE_ENTRIES: DmlCatalogueEntry[] = [
   ...FEED_DATASET_ENTRIES,
@@ -1331,6 +1423,7 @@ export const DML_CATALOGUE_ENTRIES: DmlCatalogueEntry[] = [
   ...BATCH_ENTRIES,
   ...MARKETPLACE_ENTRIES,
   ...MAS_EVENTS_ENTRIES,
+  ...MAS_ASYNC_JOB_ENTRIES,
   ...USER_REQUEST_QUOTA_ENTRIES,
   ...FRAGMENT_ENTRIES,
 ];
