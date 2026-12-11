@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import { executeShardJob } from "../src/services/shardExecutors";
+import { MockD1Database } from "./mock-sql";
 
 const etradeQuote = {
   symbol: "AAPL",
@@ -78,7 +79,7 @@ describe("assemble ignores Yahoo gap-fill rows (issue #2144)", () => {
     ];
     const deps = {
       sql: { exec: () => rows },
-      env: {},
+      env: { AGENT_DB: new MockD1Database({ exec: () => rows } as never) },
       orm: {},
       sessionId: "session-1",
     };
