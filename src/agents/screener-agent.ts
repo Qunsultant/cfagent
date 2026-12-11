@@ -3842,7 +3842,7 @@ export class ScreenerAgent extends PortThink {
    */
   /**
    * R2 fallback for a stored PDF, through the one SupraDoc fetch
-   * (#7214). The retired ReportAssetAgent helper is not called.
+   * (#7214). The deprecated ReportAssetAgent helper is not called.
    * Missing objects and fetch failures both read as null, preserving
    * the getters' existing contract.
    */

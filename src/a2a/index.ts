@@ -81,7 +81,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     if (!resolution) return new Response(`Unknown agent: ${match[1]}`, { status: 404 });
 
     // #7214: report-asset dispatches in-process through the SupraDoc
-    // seam — the ReportAssetAgent DO is retired and no
+    // seam — the ReportAssetAgent DO is deprecated and no
     // REPORT_ASSET_AGENT instance is resolved here. The resolution
     // entry, credential surface, and agent card stay (removing the
     // entry would break the foundation pin and the credential

@@ -2,11 +2,11 @@
  * SupraDoc report-asset seam (issue #7214).
  *
  * The one access point for report assets after the ReportAssetAgent
- * retirement: the mesh door (list/get) and the A2A door (list/get/
+ * deprecation: the mesh door (list/get) and the A2A door (list/get/
  * generate) read and generate through here. Superseded by this seam:
- * the retired agent surface. Nothing calls the
- * deprecated agent or dispatch files, and their bodies are inert;
- * the files stay frozen until the deletion slice.
+ * the deprecated agent surface. Nothing calls the deprecated agent
+ * or dispatch files; they stay frozen per gitops §22 until the
+ * deletion condition is met.
  *
  * Sources, in SupraDoc order:
  * - list: the D1 read projection (agentdb.reports.list) — rows whose
@@ -22,7 +22,7 @@
  *   row owned by someone else, and a missing row all read the same
  *   way: not found. Fail closed.
  *
- * Behavior changes vs the retired agent (documented):
+ * Behavior changes vs the deprecated agent (documented):
  * - generate drops caller-supplied key/fileName overrides: the engine
  *   assigns keys from the generation id, and the file name comes from
  *   the generated artifact. The generate surface had zero production
@@ -33,7 +33,7 @@
  *   refused the input, or REPORTS_BUCKET is unbound), or when no
  *   owner login is threaded (an ownerless row could never be served).
  * - get serves only assets with a canonical D1 row. Legacy blobs
- *   with no row — the retired agent's DO-only base64 blobs, and
+ *   with no row — the deprecated agent's DO-only base64 blobs, and
  *   unattributed R2 objects — stay unservable through the door.
  *   That is the fail-closed side of the owner check, not a gap.
  * - list skips rows whose body carries no formats array (reports

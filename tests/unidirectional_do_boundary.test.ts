@@ -56,7 +56,7 @@ const AGENT_CLASS_MODULES = new Set([
   "src/agents/browserAgent.ts",
   "src/agents/orchestrator.ts",
   "src/agents/payments-agent.ts",
-  "src/agents/reportAssetAgentTombstone.ts",
+  "src/agents/report-asset-agent.deprecated.ts",
   "src/agents/research-agent.ts",
   "src/agents/sandbox-agent.ts",
   "src/agents/scheduled-agent.ts",

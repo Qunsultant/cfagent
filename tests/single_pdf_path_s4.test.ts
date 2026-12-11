@@ -462,16 +462,17 @@ describe("#1023 one PDF path — source pins", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("(a) the pipeline remains the only dispatch, and the deprecated ReportAssetAgent dispatches nothing", () => {
+  it("(a) the pipeline remains the only dispatch, and the ReportAssetAgent dispatches through it", () => {
     // Guards against the allowed set silently shrinking the pin's value:
-    // the pipeline must still be the place that renders, and the
-    // retired agent (#7214) must reach no generator at all.
+    // the pipeline must still be the place that renders, and the agent
+    // (the generate step's owner, #680) must reach the generators only
+    // through the pipeline's dispatch (C4 #1329).
     const pipeline = readFileSync(join(SRC_ROOT, "services/unifiedReportPipeline.ts"), "utf8");
     expect(pipeline).toMatch(/generateOptionsPdf\s*\(/);
     expect(pipeline).toMatch(/generateScreenerPdf\s*\(/);
     expect(pipeline).toMatch(/generateResearchPdf\s*\(/);
     const owner = readFileSync(join(SRC_ROOT, "agents/report-asset-agent.deprecated.ts"), "utf8");
-    expect(owner).not.toMatch(/generateReportPdf\s*\(/);
+    expect(owner).toMatch(/generateReportPdf\s*\(/);
     expect(owner).not.toMatch(/generateOptionsPdf\s*\(/);
     expect(owner).not.toMatch(/generateScreenerPdf\s*\(/);
     expect(owner).not.toMatch(/generateResearchPdf\s*\(/);

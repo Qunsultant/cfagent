@@ -2150,7 +2150,7 @@ export async function getTradeApprovalStatusViaDoor(
 
 // ---------------------------------------------------------------------------
 // Report-asset door (#2349) — list + get, owner-scoped, via the
-// SupraDoc seam (#7214). The retired ReportAssetAgent no longer
+// SupraDoc seam (#7214). The deprecated ReportAssetAgent no longer
 // serves any door: list reads the D1 read projection
 // (agentdb.reports.list, filtered by the acting login) and get
 // reads the one SupraDoc fetch behind a D1-row owner check. No

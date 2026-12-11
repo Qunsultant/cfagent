@@ -3,20 +3,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * #7214: ReportAssetAgent is retired and inert.
+ * #680: ReportAssetAgent helpers.
+ * The DO class itself needs the Cloudflare runtime; these tests cover the
+ * pure helpers. The DO is exercised in integration.
  *
- * Nothing in production imports the deprecated agent or dispatch
- * files, and their bodies call nothing: every helper and dispatch
- * function throws the coded deprecation error. The bound class name
- * lives only in the inert tombstone so REPORT_ASSET_AGENT still
- * resolves; its methods throw the same coded error without touching
- * storage. Doors are served by the SupraDoc seam (covered in
- * tests/supradoc_report_assets_7214.test.ts).
- *
- * #1958: the tombstone extends PortThink, whose runtime import graph
+ * #1958: the class extends PortThink, whose runtime import graph
  * (@cloudflare/think) needs workerd schemes the node vitest harness
- * cannot load. The Think base is therefore stubbed here, while the
- * source-evidence tests pin the real import graph.
+ * cannot load (see src/actors/thinkPortMapping.ts header). The Think
+ * base is therefore stubbed here — exactly the idiom this file
+ * already uses for "agents" — while the source-evidence tests below
+ * pin the REAL production import graph (PortThink from the adapter,
+ * never a direct @cloudflare/think import).
  */
 
 vi.mock("agents", () => ({
@@ -27,63 +24,47 @@ vi.mock("@cloudflare/think", () => ({
   Think: class {},
 }));
 
-describe("#7214 deprecated report-asset helpers are inert", () => {
-  it("reportAssetAgentName throws the coded deprecation error", async () => {
+vi.mock("../src/services/unifiedReportPipeline", () => ({
+  generateReportPdf: async (_type: string, data: unknown) => {
+    if ((data as { boom?: boolean } | null)?.boom) throw new Error("render boom");
+    return new Uint8Array([9, 8, 7]);
+  },
+  getReportFileName: async (type: string) => `${type}-report.pdf`,
+}));
+
+describe("#680 report asset agent", () => {
+  it("namespaces agent names per user", async () => {
     const { reportAssetAgentName } = await import("../src/agents/report-asset-agent.deprecated");
-    expect(() => reportAssetAgentName("alice")).toThrow(/REPORT_ASSET_AGENT_DEPRECATED/);
+    // Issue #1185: the bare "default" name belongs to the configured
+    // service identity only — never to a literal login.
+    expect(reportAssetAgentName("svc-reports", "svc-reports")).toBe("default");
+    expect(reportAssetAgentName("alice", "svc-reports")).toBe("assets:alice");
+    expect(reportAssetAgentName("alice")).toBe("assets:alice");
+    expect(reportAssetAgentName("default_trader")).toBe("assets:default_trader");
   });
 
-  it("generatePdfAsset throws instead of generating", async () => {
+  it("generatePdfAsset returns null without the binding (no throw)", async () => {
     const { generatePdfAsset } = await import("../src/agents/report-asset-agent.deprecated");
-    await expect(
-      generatePdfAsset({}, "alice", { type: "research", data: {} }),
-    ).rejects.toThrow(/REPORT_ASSET_AGENT_DEPRECATED/);
+    const result = await generatePdfAsset({}, "alice", "research", {});
+    expect(result).toBeNull();
   });
 
-  it("generatePdfAssetWithBytes throws instead of generating", async () => {
+  it("generatePdfAssetWithBytes returns null without the binding", async () => {
     const { generatePdfAssetWithBytes } = await import("../src/agents/report-asset-agent.deprecated");
-    await expect(
-      generatePdfAssetWithBytes({}, "alice", { type: "options", data: {} }),
-    ).rejects.toThrow(/REPORT_ASSET_AGENT_DEPRECATED/);
+    const result = await generatePdfAssetWithBytes({}, "alice", "options", {});
+    expect(result).toBeNull();
   });
 
-  it("getPdfAsset throws instead of reading storage", async () => {
+  it("getPdfAsset returns null without the binding", async () => {
     const { getPdfAsset } = await import("../src/agents/report-asset-agent.deprecated");
-    await expect(getPdfAsset({}, "alice", "some-key")).rejects.toThrow(
-      /REPORT_ASSET_AGENT_DEPRECATED/,
-    );
-  });
-
-  it("the deprecated dispatch throws instead of dispatching", async () => {
-    const { dispatchReportAssetA2A, reportAssetA2AOutcome } = await import(
-      "../src/agents/reportAssetA2aDispatch.deprecated"
-    );
-    await expect(dispatchReportAssetA2A({}, "test", {})).rejects.toThrow(
-      /REPORT_ASSET_AGENT_DEPRECATED/,
-    );
-    expect(() =>
-      reportAssetA2AOutcome({}, "test", { ok: true, correlationId: "c1" }),
-    ).toThrow(/REPORT_ASSET_AGENT_DEPRECATED/);
-  });
-
-  it("both deprecated files import nothing and call nothing outbound", () => {
-    for (const rel of [
-      "../src/agents/report-asset-agent.deprecated.ts",
-      "../src/agents/reportAssetA2aDispatch.deprecated.ts",
-    ]) {
-      const text = readFileSync(join(__dirname, rel), "utf8");
-      expect(text).not.toMatch(/^import\s/m);
-      expect(text).not.toContain("ctx.storage");
-      expect(text).not.toContain("reportBlobStore");
-      expect(text).not.toContain("fetch(");
-      expect(text).toContain("REPORT_ASSET_AGENT_DEPRECATED");
-    }
+    const result = await getPdfAsset({}, "alice", "some-key");
+    expect(result).toBeNull();
   });
 });
 
-describe("#1958/#7214 report asset tombstone extends PortThink and stays inert", () => {
+describe("#1958 report asset agent migrates to PortThink", () => {
   const src = () =>
-    readFileSync(join(__dirname, "../src/agents/reportAssetAgentTombstone.ts"), "utf8");
+    readFileSync(join(__dirname, "../src/agents/report-asset-agent.deprecated.ts"), "utf8");
 
   it("extends PortThink from the adapter, never raw Think or Agent", () => {
     const text = src();
@@ -97,7 +78,7 @@ describe("#1958/#7214 report asset tombstone extends PortThink and stays inert",
   });
 
   it("inherits PortThink statically (prototype chain, no DO runtime needed)", async () => {
-    const { ReportAssetAgent } = await import("../src/agents/reportAssetAgentTombstone");
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     const { PortThink } = await import("../src/actors/thinkAdapter");
     expect(Object.getPrototypeOf(ReportAssetAgent)).toBe(PortThink);
     expect(Object.create(ReportAssetAgent.prototype)).toBeInstanceOf(PortThink);
@@ -107,46 +88,36 @@ describe("#1958/#7214 report asset tombstone extends PortThink and stays inert",
 
   /** Constructor-free instance: the DO constructor needs workerd ctx. */
   async function bareInstance() {
-    const { ReportAssetAgent } = await import("../src/agents/reportAssetAgentTombstone");
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     const inst = Object.create(ReportAssetAgent.prototype) as any;
     const store = new Map<string, unknown>();
-    inst.storageCalls = [] as string[];
     inst.ctx = {
       storage: {
         put: async (k: string, v: unknown) => {
-          inst.storageCalls.push(`put:${k}`);
           store.set(k, v);
         },
-        get: async (k: string) => {
-          inst.storageCalls.push(`get:${k}`);
-          return store.get(k) ?? null;
-        },
-        list: async () => {
-          inst.storageCalls.push("list");
-          return new Map(store);
-        },
+        get: async (k: string) => store.get(k) ?? null,
       },
     };
     inst.env = {};
     return inst;
   }
 
-  it("every RPC method throws the coded deprecation error and touches no storage", async () => {
+  it("generateAsset + getAsset round-trip through DO storage under PortThink", async () => {
     const inst = await bareInstance();
-    await expect(inst.generateAsset({ type: "research", data: {} })).rejects.toThrow(
-      /REPORT_ASSET_AGENT_DEPRECATED/,
-    );
-    await expect(inst.generateAssetOutcome({ type: "research", data: {} })).rejects.toThrow(
-      /REPORT_ASSET_AGENT_DEPRECATED/,
-    );
-    await expect(inst.getAsset("report:pdf:research:aaa")).rejects.toThrow(
-      /REPORT_ASSET_AGENT_DEPRECATED/,
-    );
-    await expect(inst.listAssets()).rejects.toThrow(/REPORT_ASSET_AGENT_DEPRECATED/);
-    await expect(inst.handleA2A({}, "test")).rejects.toThrow(
-      /REPORT_ASSET_AGENT_DEPRECATED/,
-    );
-    expect(inst.storageCalls).toEqual([]);
+    const result = await inst.generateAsset({ type: "research", data: {} });
+    expect(result).not.toBeNull();
+    expect(result.fileName).toBe("research-report.pdf");
+    expect(result.key).toMatch(/^report:pdf:research:[0-9a-f-]{8}$/);
+    const back = await inst.getAsset(result.key);
+    expect(back).not.toBeNull();
+    expect(back.fileName).toBe("research-report.pdf");
+    expect(Array.from(back.bytes)).toEqual([9, 8, 7]);
+  });
+
+  it("generateAsset still returns null (never throws) when rendering fails", async () => {
+    const inst = await bareInstance();
+    await expect(inst.generateAsset({ type: "screener", data: { boom: true } })).resolves.toBeNull();
   });
 
   describe("Think turn path inherited from PortThink (adapter protocol)", () => {
@@ -243,13 +214,65 @@ describe("#1958/#7214 report asset tombstone extends PortThink and stays inert",
   });
 });
 
-describe("#2349/#7214 report asset list surface is retired", () => {
-  it("listAssets remains on the tombstone RPC surface and throws inertly", async () => {
-    const { ReportAssetAgent } = await import("../src/agents/reportAssetAgentTombstone");
-    expect(typeof ReportAssetAgent.prototype.listAssets).toBe("function");
+describe("#2349 report asset agent listAssets (mesh G1 batch B door support)", () => {
+  /** Constructor-free instance with a Map-backed storage incl. list(). */
+  async function bareListInstance() {
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
     const inst = Object.create(ReportAssetAgent.prototype) as any;
-    inst.ctx = { storage: { list: async () => { throw new Error("must not be called"); } } };
+    const store = new Map<string, unknown>();
+    inst.ctx = {
+      storage: {
+        put: async (k: string, v: unknown) => {
+          store.set(k, v);
+        },
+        get: async (k: string) => store.get(k) ?? null,
+        list: async () => new Map(store),
+      },
+    };
     inst.env = {};
-    await expect(inst.listAssets(1)).rejects.toThrow(/REPORT_ASSET_AGENT_DEPRECATED/);
+    return { inst, store };
+  }
+
+  it("is part of the class RPC surface", async () => {
+    const { ReportAssetAgent } = await import("../src/agents/report-asset-agent.deprecated");
+    expect(typeof ReportAssetAgent.prototype.listAssets).toBe("function");
+  });
+
+  it("lists stored asset metadata newest first, skipping non-asset records", async () => {
+    const { inst, store } = await bareListInstance();
+    store.set("report:pdf:research:aaa", {
+      fileName: "research-report.pdf",
+      storedAt: "2026-10-28T09:00:00.000Z",
+      base64: "QUJD",
+    });
+    store.set("report:pdf:screener:bbb", {
+      fileName: "screener-report.pdf",
+      storedAt: "2026-10-29T10:00:00.000Z",
+      r2Key: "report/pdf/screener/bbb",
+    });
+    // Non-asset records sharing the instance storage are not assets.
+    store.set("some:other:key", { hello: "world" });
+    store.set("a:string", "not a meta record");
+
+    const assets = await inst.listAssets();
+    expect(assets).toEqual([
+      { key: "report:pdf:screener:bbb", fileName: "screener-report.pdf", storedAt: "2026-10-29T10:00:00.000Z" },
+      { key: "report:pdf:research:aaa", fileName: "research-report.pdf", storedAt: "2026-10-28T09:00:00.000Z" },
+    ]);
+    // Metadata only — no bytes or base64 payloads ride the list.
+    for (const asset of assets) {
+      expect(Object.keys(asset).sort()).toEqual(["fileName", "key", "storedAt"]);
+    }
+  });
+
+  it("respects the limit and sees assets written by generateAsset", async () => {
+    const { inst } = await bareListInstance();
+    const made = await inst.generateAsset({ type: "research", data: {} });
+    expect(made).not.toBeNull();
+    const assets = await inst.listAssets(1);
+    expect(assets).toHaveLength(1);
+    expect(assets[0].key).toBe(made.key);
+    expect(assets[0].fileName).toBe("research-report.pdf");
+    expect(typeof assets[0].storedAt).toBe("string");
   });
 });

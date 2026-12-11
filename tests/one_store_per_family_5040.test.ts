@@ -32,11 +32,8 @@ describe("#5040 one store per family", () => {
     expect(paymentsAgent).toContain("mas_transactions");
   });
 
-  it("H-6: report assets store through SupraDoc; the deprecated agent stores nothing", () => {
+  it("H-6: report assets store through reportBlobStore (REPORTS_BUCKET primary)", () => {
     const assetAgent = read("src/agents/report-asset-agent.deprecated.ts");
-    expect(assetAgent).not.toContain("putReportPdf");
-    const seam = read("src/supra/supradoc/reportAssets.ts");
-    expect(seam).toContain("writeSupraDocReport");
-    expect(seam).toContain("fetchSupraDocArtifact");
+    expect(assetAgent).toContain("putReportPdf");
   });
 });
