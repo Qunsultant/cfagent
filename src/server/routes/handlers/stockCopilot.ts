@@ -48,6 +48,7 @@ import {
 import { resolveStockCopilotActiveBinding } from "../../../agents/orchestrator/meshStockCopilotDoor";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { CommercialStore } from "../../../data/commercialPorts";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
 import {
   createStockCopilotActivityPort,
@@ -136,12 +137,12 @@ export interface StockCopilotRouteDeps {
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
   /** The instance's settings reader (#3451: the stored trade
    *  environment half of the mode selection). */
-  readSettingRaw: (key: string) => string | null;
+  readSettingRaw: SettingsReader;
   /** The instance's settings writer (#3398: the session-choice
    *  write). Optional because read-only hosts omit it; a sessions
    *  write without it fails closed (500) rather than reporting
    *  success while storing nothing (the #2482 switch discipline). */
-  writeSetting?: (key: string, value: string) => void;
+  writeSetting?: (key: string, value: string) => void | Promise<void>;
   /** #3451 composition seam for the broker-selection read: when
    *  omitted, the resolver composes the commercial store from env;
    *  tests inject the store directly. */
@@ -306,11 +307,11 @@ export async function handleStockCopilotRoutes(
       // #3398: the session state, resolved exactly as the cycle
       // resolves it — the user's enabled sessions from their
       // externalized settings, and the session open right now.
-      const enabledSessions = resolveCopilotSessions({
+      const enabledSessions = await resolveCopilotSessions({
         readSettingRaw: deps.readSettingRaw,
         env: deps.env,
       });
-      const aroundTheClock = isAroundTheClock({
+      const aroundTheClock = await isAroundTheClock({
         readSettingRaw: deps.readSettingRaw,
         env: deps.env,
       });
@@ -360,7 +361,7 @@ export async function handleStockCopilotRoutes(
                 : neverExecuted
                   ? "never_executed"
                   : "live";
-      const cadence = resolveCopilotCadence({
+      const cadence = await resolveCopilotCadence({
         env: deps.env,
         readSettingRaw: deps.readSettingRaw,
       });
@@ -384,7 +385,7 @@ export async function handleStockCopilotRoutes(
           configured: cadence.configured,
           effective: cadence.effective,
         },
-        executionMode: resolveCopilotExecutionMode({
+        executionMode: await resolveCopilotExecutionMode({
           readSettingRaw: deps.readSettingRaw,
           env: deps.env,
         }),
@@ -394,7 +395,7 @@ export async function handleStockCopilotRoutes(
         universeStale: universeResolution.stale,
         universeSnapshotDate: universeResolution.snapshotDate,
         universeFallbackReason: universeResolution.reason,
-        strategies: resolveCopilotStrategies({
+        strategies: await resolveCopilotStrategies({
           readSettingRaw: deps.readSettingRaw,
           env: deps.env,
         }),
@@ -569,7 +570,7 @@ export async function handleStockCopilotRoutes(
         body.symbol,
         { loadBars },
         body.strategies ??
-          resolveCopilotStrategies({ readSettingRaw: deps.readSettingRaw, env: deps.env }),
+          (await resolveCopilotStrategies({ readSettingRaw: deps.readSettingRaw, env: deps.env })),
       );
       return Response.json(result);
     } catch (err) {
@@ -721,19 +722,19 @@ export async function handleStockCopilotRoutes(
       });
     }
     if (sessions !== null) {
-      deps.writeSetting!(
+      await deps.writeSetting!(
         COPILOT_SESSION_SETTING_KEY,
         serializeCopilotSessionList(sessions),
       );
     }
     if (validatedCadence !== null) {
-      deps.writeSetting!(
+      await deps.writeSetting!(
         COPILOT_CADENCE_SETTING_KEY,
         validatedCadence,
       );
     }
     if (hasExecutionMode) {
-      deps.writeSetting!(
+      await deps.writeSetting!(
         COPILOT_EXECUTION_MODE_SETTING_KEY,
         body.executionMode as string,
       );
@@ -747,7 +748,7 @@ export async function handleStockCopilotRoutes(
         );
       }
       updatedUniverse = parseUniverseInput(body.universe as string | string[]);
-      deps.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, updatedUniverse.join(","));
+      await deps.writeSetting(COPILOT_UNIVERSE_SETTING_KEY, updatedUniverse.join(","));
     }
     let updatedStrategies: string[] | null = null;
     if (hasStrategies) {
@@ -758,22 +759,22 @@ export async function handleStockCopilotRoutes(
         );
       }
       updatedStrategies = parseStrategiesInput(body.strategies as string | string[]);
-      deps.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, updatedStrategies.join(","));
+      await deps.writeSetting(COPILOT_STRATEGIES_SETTING_KEY, updatedStrategies.join(","));
     }
     if (channelUpdates !== null) {
       // Merge into the decisions already stored under the stock
       // registration's key — a channel write never erases a
       // decision it did not name.
       const key = copilotChannelsSettingKey("stock");
-      const existing = parseStoredCopilotChannelEntries(deps.readSettingRaw(key));
+      const existing = parseStoredCopilotChannelEntries(await deps.readSettingRaw(key));
       const merged = { ...existing.decisions, ...channelUpdates };
-      deps.writeSetting!(key, serializeStoredCopilotChannelEntries(merged));
+      await deps.writeSetting!(key, serializeStoredCopilotChannelEntries(merged));
     }
-    const resolvedCadence = resolveCopilotCadence({
+    const resolvedCadence = await resolveCopilotCadence({
       env: deps.env,
       readSettingRaw: deps.readSettingRaw,
     });
-    const resolvedExecutionMode = resolveCopilotExecutionMode({
+    const resolvedExecutionMode = await resolveCopilotExecutionMode({
       env: deps.env,
       readSettingRaw: deps.readSettingRaw,
     });
@@ -783,7 +784,7 @@ export async function handleStockCopilotRoutes(
       indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
     });
     const resolvedUniverse = resolvedUniverseResolution.symbols;
-    const resolvedStrategies = resolveCopilotStrategies({
+    const resolvedStrategies = await resolveCopilotStrategies({
       env: deps.env,
       readSettingRaw: deps.readSettingRaw,
     });
