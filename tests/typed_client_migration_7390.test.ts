@@ -317,12 +317,13 @@ const clientDir = join(repoRoot, "src", "client");
  * #7543 slice 2's +2 catalogApi direct sites = 97 / 61 / 1 / 159, minus
  * slice 7's removals (24 direct) = 73 / 61 / 1 / 135. To be verified by
  * census on the rebased head. */
-const CEILING_DIRECT = 73; // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
+// #7558 catalogApi typed-client migration removes 8 direct sites, 73 to 65 and 135 to 127. #7523 already in 97/159 base.
+const CEILING_DIRECT = 65; // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
 const CEILING_ALIASED = 61;
 const CEILING_WRAPPER = 1;
-const CEILING_TOTAL = 135; // #7543: see CEILING_DIRECT note.
-/** #7523 ceilings as landed (97 / 159 on its base); slice 7 supersedes
- * them (73 / 135). Restored 2026-12-12 alongside the slice-5 pin block
+const CEILING_TOTAL = 127; // #7543: see CEILING_DIRECT note.
+/** #7523 ceilings as landed (97 / 159 on its base); slice 7  + #7558 supersede
+ * them (65 / 127). Restored 2026-12-12 alongside the slice-5 pin block
  * the #7523 landing had dropped. */
 const CEILING_DIRECT_7523 = 97;
 const CEILING_TOTAL_7523 = 159;

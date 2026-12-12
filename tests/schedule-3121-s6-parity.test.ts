@@ -355,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames plus the five #7543 options-catalog renames plus the two #7523 one-run-place renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames plus the five #7543 options-catalog renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -380,6 +380,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/agenticWalletPanel.deprecated.css",
       "src/client/agentsPanel.deprecated.css",
       "src/client/apiKeysPanel.deprecated.css",
+      "src/client/catalog/index.deprecated.ts",
       "src/client/dataProvidersPanel.deprecated.css",
       "src/client/docsAndReports.deprecated.css",
       "src/client/feedsFamily.deprecated.ts",
@@ -411,9 +412,14 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/errors/errorAspects.deprecated.ts",
       "src/errors/errorCatalog.deprecated.json",
       "src/security/csrf.deprecated.ts",
+      "src/server/catalog.deprecated.ts",
+      "src/server/routes/handlers/catalog.deprecated.ts",
       "src/services/researchStructureArms.deprecated.ts",
       "src/services/scheduleManagement.deprecated.ts",
       "src/shared/optionsStrategyVocabulary.deprecated.ts",
+      "src/supra/suprares/assets/options/strategies/long_call.deprecated.json",
+      "src/supra/suprares/assets/options/strategies/short_put.deprecated.json",
+      "src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts",
       "src/trading/options/strategies/catalog.deprecated.ts",
       "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
       "src/workflows/screenerWorkflow.deprecated.ts",

@@ -61,7 +61,7 @@
  * database, session, and permission dependencies into this capability.
  *
  * Issue #6604 raises the baseline 211 → 213 with TWO rows in
- * `src/server/routes/handlers/catalog.ts`: `CatalogRouteDeps` (route, CANONICAL
+ * `src/supra/suprareg/api/catalogRoutes.ts`: `CatalogRouteDeps` (route, CANONICAL
  * — the route-module context for the catalog API, the same shape every
  * other route module carries) and `ScreenerExecutionContext`
  * (execution-identity, MIRROR — the structural mirror of the
@@ -237,7 +237,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "ScreenerExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
-  ["src/server/routes/handlers/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
+  ["src/supra/suprareg/api/catalogRoutes.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
   ["src/api/honoAdapter.ts", "ContractAppContext", "route", "ALIAS"],
