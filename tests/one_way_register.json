@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "issue": 7610,
+  "epic": 7048,
+  "note": "One-Way Register: one canonical implementation per slot. Census baselines are shrink-only; lowering a baseline is the fix landing, raising one needs a recorded disposition in the same PR.",
+  "entries": [
+    {
+      "id": "OW-01",
+      "name": "Tab system",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Tabs.tsx (+TabPanel)",
+      "forbiddenAlternatives": "CapabilityNavBar as a second tab system",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "CapabilityNavBar",
+        "scope": "src/client",
+        "baselineFiles": 11,
+        "excludePaths": [
+          "src/client/components/CapabilityNavBar.tsx"
+        ]
+      }
+    },
+    {
+      "id": "OW-02",
+      "name": "HTTP error shape",
+      "capability": "SupraLin",
+      "layer": "L-10",
+      "fullStackArea": "FS-2",
+      "canonical": "src/outcomes/outcomeAspects.ts + outcomeCatalog.json (codedMessage)",
+      "forbiddenAlternatives": "Inline Response.json({error}) / {ok:false} error bodies",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "Response\\.json\\(\\{\\s*error",
+        "scope": "src",
+        "baselineFiles": 87
+      }
+    },
+    {
+      "id": "OW-03",
+      "name": "Internal result-type errors",
+      "capability": "SupraLin",
+      "layer": "L-3",
+      "fullStackArea": "FS-2",
+      "canonical": "BusinessError from src/outcomes/outcomeAspects.ts",
+      "forbiddenAlternatives": "{ok:false} result unions with raw strings",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-04",
+      "name": "Header forwarding",
+      "capability": "SupraVia",
+      "layer": "L-7",
+      "fullStackArea": "FS-4",
+      "canonical": "Clone-then-set: new Request(url, request)",
+      "forbiddenAlternatives": "Mutating the incoming request's headers",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supravia.md",
+      "status": "live-duplicate"
+    },
+    {
+      "id": "OW-05",
+      "name": "Platform context resolution",
+      "capability": "SupraWho",
+      "layer": "L-8",
+      "fullStackArea": "FS-3",
+      "canonical": "resolvePlatformContext (src/security/platformContext.ts)",
+      "forbiddenAlternatives": "A second context resolver",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/suprawho.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-06",
+      "name": "Scheduler",
+      "capability": "SupraTik",
+      "layer": "L-11",
+      "fullStackArea": "FS-7",
+      "canonical": "src/server.ts scheduled() -> handleScheduledEvent",
+      "forbiddenAlternatives": "A second scheduler entry point",
+      "owningLane": "cfo-qunso",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supratik.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-07",
+      "name": "Workflow engine",
+      "capability": "SupraFlo",
+      "layer": "L-11",
+      "fullStackArea": "FS-7",
+      "canonical": "Cloudflare Workflows + cfWorkflowAdapter.ts",
+      "forbiddenAlternatives": "A second workflow engine",
+      "owningLane": "caio-quns",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraflo.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-08",
+      "name": "Queues",
+      "capability": "SupraQue",
+      "layer": "L-7",
+      "fullStackArea": "FS-7",
+      "canonical": "server.ts queue() -> handleQueueBatch; cfQueueMessagingAdapter.ts",
+      "forbiddenAlternatives": "A second queue consumer system",
+      "owningLane": "caio-quns",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-09",
+      "name": "Toast (transient feedback)",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Toast.tsx (ToastProvider + useToast)",
+      "forbiddenAlternatives": "Native alert()/confirm()",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "clear",
+      "census": {
+        "pattern": "window\\.(alert|confirm)\\(",
+        "scope": "src/client",
+        "baselineFiles": 0
+      }
+    },
+    {
+      "id": "OW-10",
+      "name": "Notice (persistent feedback)",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Notice.tsx",
+      "forbiddenAlternatives": "Hand-rolled role=\"alert\" inline errors",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "role=\"alert\"",
+        "scope": "src/client",
+        "baselineFiles": 27
+      }
+    },
+    {
+      "id": "OW-11",
+      "name": "Modal / dialog",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Modal.tsx (ConfirmModal built on it)",
+      "forbiddenAlternatives": "Raw <dialog> elements",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "clear",
+      "census": {
+        "pattern": "<dialog",
+        "scope": "src/client",
+        "baselineFiles": 0
+      }
+    },
+    {
+      "id": "OW-12",
+      "name": "Table sort (state + header)",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/tableSort.ts",
+      "forbiddenAlternatives": "Local SortHeader copies / local sort logic",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "(function|const) SortHeader",
+        "scope": "src/client",
+        "baselineFiles": 5
+      }
+    },
+    {
+      "id": "OW-13",
+      "name": "Table scroll frame",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": ".ui-scroll-frame",
+      "forbiddenAlternatives": "Inline overflow styles bypassing the frame",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "overflow(X|Y)?:",
+        "scope": "src/client",
+        "baselineFiles": 11
+      }
+    },
+    {
+      "id": "OW-14",
+      "name": "Session store",
+      "capability": "SupraSec",
+      "layer": "L-4",
+      "fullStackArea": "FS-6",
+      "canonical": "D1 iaaa_sessions via d1SessionAdapter.ts",
+      "forbiddenAlternatives": "A DO session path",
+      "owningLane": "ciso-bhdm",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-15",
+      "name": "Run ledger vs outcome audit",
+      "capability": "SupraRec",
+      "layer": "L-4",
+      "fullStackArea": "FS-6",
+      "canonical": "Run records = SupraRec ledger; outcomes = mas_events sink",
+      "forbiddenAlternatives": "Two stores for the same executions",
+      "owningLane": "caio-quns",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/suprarec.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-16",
+      "name": "PDF report builders",
+      "capability": "SupraKno",
+      "layer": "L-3",
+      "fullStackArea": "FS-3",
+      "canonical": "Shared pdfText.ts / pdfDrawing.ts helpers",
+      "forbiddenAlternatives": "Per-type builders duplicating layout",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-17",
+      "name": "Single-select controls",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "PillGroup vs SegmentedControl \u2014 ruling owed",
+      "forbiddenAlternatives": "Two primitives, overlapping job",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-18",
+      "name": "Markdown rendering",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/chat/MarkdownContent.tsx",
+      "forbiddenAlternatives": "A second markdown renderer",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-19",
+      "name": "Card organisms",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "Card; DetailCard/SummaryCard/WorkCard (distinct documented jobs)",
+      "forbiddenAlternatives": "Ad-hoc card surfaces",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/superexp.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-20",
+      "name": "Feature-flag evaluation",
+      "capability": "SupraSet",
+      "layer": "L-3",
+      "fullStackArea": "FS-3",
+      "canonical": "Flagship",
+      "forbiddenAlternatives": "Per-feature config reads acting as a flag evaluator",
+      "owningLane": "ceo-aimp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraset.md",
+      "status": "clear"
+    }
+  ]
+}

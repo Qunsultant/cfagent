@@ -1,0 +1,1 @@
+- One-Way Register + census test (#7610, epic #7048 S2): one canonical implementation per slot, machine-checked, shrink-only duplicate baselines.
