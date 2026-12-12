@@ -416,10 +416,14 @@ function reconstruct(): string[] {
   if (end < 0) end = serverLines.length;
   const regionLines = serverLines.slice(start, end);
   const modules: Record<string, string> = {};
-  const routesDir = "src/server/routes";
-  if (existsSync(routesDir)) {
-    for (const f of readdirSync(routesDir).filter((x) => x.endsWith(".ts"))) {
-      modules[f.replace(/\.ts$/, "")] = readFileSync(`${routesDir}/${f}`, "utf8");
+  // #7579 slice 2: the schedule + managed webhook delegations moved to
+  // SupraPub doors (src/supra/suprapub/doors/); the scanner follows
+  // delegations there too so the inventory stays 1:1 (routes unchanged).
+  for (const routesDir of ["src/server/routes", "src/supra/suprapub/doors"]) {
+    if (existsSync(routesDir)) {
+      for (const f of readdirSync(routesDir).filter((x) => x.endsWith(".ts"))) {
+        modules[`${routesDir}/${f.replace(/\.ts$/, "")}`] = readFileSync(`${routesDir}/${f}`, "utf8");
+      }
     }
   }
   const result: string[] = [];

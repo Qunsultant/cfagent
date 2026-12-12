@@ -69,7 +69,8 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
   });
 
   it("pre-core.ts routes enforce conversational/telemetry-only DO dispatch (#6908, Epic #6904)", () => {
-    const scheduleWebhook = readFileSync(join(ROOT, "src", "server", "routes", "scheduleWebhook.ts"), "utf8");
+    // #7579 slice 2: schedule webhook door moved to SupraPub doors/.
+    const scheduleWebhook = readFileSync(join(ROOT, "src", "supra", "suprapub", "doors", "scheduleWebhook.ts"), "utf8");
     expect(scheduleWebhook).not.toContain("actorGateway.dispatch");
 
     const trading = readFileSync(join(ROOT, "src", "server", "routes", "trading.ts"), "utf8");
