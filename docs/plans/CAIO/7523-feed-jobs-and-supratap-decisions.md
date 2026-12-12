@@ -423,3 +423,13 @@ chains, 4 deliver, seeding, 6 ops). Consolidation programme:
 - Snapshot-push limits: `.github/workflows/ci.yml` (main-side
   Playwright gate) and 17 e2e PNG snapshots cannot ride the
   connector push; PR tree differs from local by exactly those.
+- 2026-12-12 00:25 EST owner: do it yourself, automated process.
+  CI dispatched manually (run #12642), Merge when ready enabled
+  via PR page; conflicts vs moved main blocked queue. Rebased
+  21 commits onto main `467c77719` (#7595 SupraPub slice 1,
+  #7596, #7424 watchdog D1). Unions: outcome catalog 303
+  (279 main + 24 FAILURE_FEED_*), deprecations both sections,
+  alias maps (@supra/pub + capability aliases, one @supra/tik),
+  suprahub SW-59/60 delivery/channel (#7579) plus
+  capability-scoped seeding ways. Tier 1: typecheck clean,
+  pins 31/527, affected 8 files/97 tests. #CAIO-quns

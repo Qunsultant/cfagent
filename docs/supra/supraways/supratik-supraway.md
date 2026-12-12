@@ -2,10 +2,99 @@
 
 Ways owned by SupraTik. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supratik-SW-<n>`) so lanes updating concurrently cannot collide.
 
-Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
+Capability: SupraTik (TekHub-owned, [`../suprahub.md`](../suprahub.md)). Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/design/supratik-design.md`](../../architecture/design/supratik-design.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
 
 ## Governing ways
 
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
-SupraTik owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraTik way joins this file as `supratik-SW-1` with pattern and enforcement defined, approved on entry.
+### The one-scheduler way (supratik-SW-1)
+
+SupraTik is the only scheduling capability — a service on Workers/D1, never
+an agent, never a Durable Object. Every scheduler, trigger, and alarm site
+in the platform is registered in the scheduler census; a new site outside
+SupraTik fails the census gate until it is dispositioned in the register in
+the same PR. Nothing schedules except through SupraTik: a consumer registers
+a schedule or asks for a dispatch; it never arms its own timer. Grounded by
+the census register and gate (slice 1, PR #7229).
+
+**Intent:** one owner of "when work starts" so cadence, dedup, and evidence
+never fork per caller. **Determinism:** deterministic census measurement
+over the tree on every run. **Dispatch:** registration-time gate; firings
+dispatch through the tick port. **Residency:** Workers/D1; the tick host
+adapter is the one remaining DO residency, removed by the dispatcher-move
+slice. **Exec mode:** fail closed on an unregistered site. **Attendance:**
+unattended; disposition is a reviewed register entry. **Evidence:** the
+census register + `tests/scheduler_census_6861.test.ts`.
+
+### The sourced-creation way (supratik-SW-2)
+
+A schedule is created through one path and only with a recorded source —
+kind, job identity, arming origin. Generated row ids are minted by the one
+helper (`sch_<uuid>`); the unified creators refuse a row with no source; the
+heartbeat alarm carries its source at arming and in the display rule.
+Legacy rows stored without a source are untouched: creation is refused,
+history is never rewritten. Grounded by slice 1 (PR #7229).
+
+**Intent:** every schedule answers "who armed this and why" from its own
+record. **Determinism:** deterministic refusal; one id-minting helper.
+**Dispatch:** creation doors (UX, API, MCP) converge on the one creator.
+**Residency:** D1 schedule store. **Exec mode:** fail closed on a sourceless
+create. **Attendance:** unattended; provenance is visible on the record.
+**Evidence:** provenance on the schedule record +
+`tests/schedule_creation_source_6861.test.ts`.
+
+### The D1-store way (supratik-SW-3)
+
+Schedule state lives in D1 only, behind the ScheduleStore port, and fails
+closed when the binding is absent — no DO fallback, no KV fallback, ever.
+The DO `unified_schedules` table and the `"goals"` KV key are never read or
+written. A store move creates the D1 tables empty; existing rows are not
+copied. Grounded by `src/supra/supratik/ports/scheduleStore.ts`; retention
+(#7216), options-discovery stores (#7217), and loop settings (#7481) moved
+the same way, each with its pin test.
+
+**Intent:** one store of record the Worker can read without a DO hop.
+**Determinism:** deterministic fail-closed refusal. **Dispatch:** reads and
+writes through the port only. **Residency:** D1. **Exec mode:** throw named
+when unbound; never silently degrade to a second store. **Attendance:**
+unattended. **Evidence:** the port contract +
+`tests/supratik_retention_d1_7216.test.ts`,
+`tests/issue_7217_supratik_options_stores.test.ts`,
+`tests/supratik_loop_settings_d1_7481.test.ts`.
+
+### The portable-engine way (supratik-SW-4)
+
+The tick engine runs behind ports — tick dispatch, schedule store, run
+ledger, budget — and the engine itself never calls a Durable Object, never
+reads `ctx.storage`, never touches an `*_AGENT` binding, never arms an
+alarm. The host is a thin adapter that wires the ports; the tick port
+carries no host identity, so Worker Cron, a Queues consumer, or croner can
+host the same engine with zero engine changes. Today the host adapter is
+still the ScheduledAgent DO; swapping it is the dispatcher-move slice. The
+port discipline is built; the swap is not claimed here. Grounded by the
+barrel and ports on main (#7215 via #7572).
+
+**Intent:** the dispatcher is replaceable; scheduling semantics never fork
+per host. **Determinism:** same engine, same dispatch list, pinned rider
+order, whatever hosts it. **Dispatch:** tick port; a rider with a direct
+door runs in process, the rest fall through to the deprecated stub fetch —
+named, never silently dropped. **Residency:** engine portable, data in D1,
+host residency is the adapter's. **Exec mode:** direct doors first, named
+fallback. **Attendance:** unattended. **Evidence:** the port contracts in
+`src/supra/supratik/ports/` + `tests/supratik_barrel_7215.test.ts`.
+
+### The barrel way (supratik-SW-5)
+
+Consumers address `@supra/tik`, never a file inside `src/supra/supratik/`.
+One barrel, one alias map (tsconfig + vite), one SupraReg module-binding
+entry, kept in agreement by pin test; everything inside the tree can be
+reorganized behind the barrel without a consumer change. Grounded by
+decision 12 (`docs/architecture/design/single-registry-module-resolution.md`)
+as landed in #7215.
+
+**Intent:** one import surface so the capability's internals stay free to
+move. **Determinism:** build-time agreement check. **Dispatch:** n/a (build
+rule). **Residency:** n/a. **Exec mode:** the pin fails the build on
+disagreement or a deep import. **Attendance:** unattended. **Evidence:** the
+SupraReg module-binding entry + `tests/supratik_barrel_7215.test.ts`.

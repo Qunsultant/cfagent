@@ -33,6 +33,7 @@ import type { ScheduleListFilter } from "../config/scheduleListModes";
 // merged ledger read is synchronous, 200 only, no 202 receipt.)
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
+import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
 
 export type { JobRunRecord };
 export type { UnifiedScheduleRecord };
@@ -200,6 +201,30 @@ export async function apiTyped<T>(
     throw err;
   }
   return body as T;
+}
+
+/**
+ * Issue #7491 — the coded message for a failed call, or `null`
+ * when the failure carries no resolvable catalog code. The rule is
+ * structural, never textual: a code counts only when the thrown
+ * failure carries a response body with a string `code` that
+ * resolves in the outcome catalog (the same shape rule as
+ * `asyncJobErrorCode` in apiFetch.ts). Callers fall back to their
+ * existing message when this returns `null`, so the helper is
+ * purely additive — it never changes what a non-coded failure
+ * renders.
+ */
+export function serviceCodedMessage(err: unknown): string | null {
+  if (err !== null && typeof err === "object") {
+    const data = (err as ApiFailure).data;
+    if (data !== null && typeof data === "object") {
+      const code = (data as { code?: unknown }).code;
+      if (typeof code === "string" && resolveOutcome(code).entry) {
+        return codedMessage(code);
+      }
+    }
+  }
+  return null;
 }
 
 /**
