@@ -73,11 +73,11 @@ import {
   JOB_PIPELINE_INSTANCES_DDL,
   JOB_PIPELINE_SCHEMA_MIGRATION,
 } from "../src/data/doSqliteJobPipelineAdapter";
-import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter";
+import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
 import {
   ensureProviderConfigTable,
   ensureProviderRoutingTable,
-} from "../src/data/doSqliteProviderConfigAdapter";
+} from "../src/data/doSqliteProviderConfigAdapter.deprecated";
 import { DoSqliteReportConfirmationStore } from "../src/data/doSqliteReportConfirmationAdapter";
 import { SqlScanRunStore } from "../src/data/doSqliteScanRunAdapter";
 import { DoSqliteStockCopilotPositionStore } from "../src/data/doSqliteStockCopilotStoreAdapter";
@@ -478,13 +478,13 @@ async function driveAll(): Promise<BaseCapture[]> {
   await cap("JobRunRecordList", "data/doSqliteJobRunRecordAdapter.ts", "listRecent(10)", (rec) =>
     replayJobRunRecordList(rec),
   );
-  await cap("ProviderCaptureEnsure", "data/doSqliteProviderCaptureAdapter.ts", "ensureCaptureTable(sql)", (rec) =>
+  await cap("ProviderCaptureEnsure", "data/doSqliteProviderCaptureAdapter.deprecated.ts", "ensureCaptureTable(sql)", (rec) =>
     ensureCaptureTable(rec as never),
   );
-  await cap("ProviderConfigEnsure", "data/doSqliteProviderConfigAdapter.ts", "ensureProviderConfigTable(sql)", (rec) =>
+  await cap("ProviderConfigEnsure", "data/doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderConfigTable(sql)", (rec) =>
     ensureProviderConfigTable(rec as never),
   );
-  await cap("ProviderRoutingEnsure", "data/doSqliteProviderConfigAdapter.ts", "ensureProviderRoutingTable(sql)", (rec) =>
+  await cap("ProviderRoutingEnsure", "data/doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderRoutingTable(sql)", (rec) =>
     ensureProviderRoutingTable(rec as never),
   );
   await cap("ReportConfirmationEnsure", "data/doSqliteReportConfirmationAdapter.ts", "ensureSchema()", (rec) =>
@@ -521,8 +521,8 @@ const P3_DELEGATED_FILES = [
   // Issue #6101 — data/doSqliteJobRunRecordAdapter.ts is deleted
   // (the DO run ledger is gone); the no-inline-DDL scan below
   // must not read a file that no longer exists.
-  "data/doSqliteProviderCaptureAdapter.ts",
-  "data/doSqliteProviderConfigAdapter.ts",
+  "data/doSqliteProviderCaptureAdapter.deprecated.ts",
+  "data/doSqliteProviderConfigAdapter.deprecated.ts",
   "data/doSqliteReportConfirmationAdapter.ts",
   "data/doSqliteScanRunAdapter.ts",
   "data/doSqliteStockCopilotStoreAdapter.ts",

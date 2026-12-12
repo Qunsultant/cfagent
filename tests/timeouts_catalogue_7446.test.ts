@@ -45,6 +45,7 @@ const EXPECTED_DEFAULTS: TestTimeouts = {
   apiZeroDoBoundaryClaimedPathsMs: 120_000,
   brokerEnvironmentClientStaleKeysMs: 120_000,
   clientMountsWithoutBufferMs: 60_000,
+  coldDbRunPathMs: 120_000,
   crossStoreConsistencyPinAMs: 120_000,
   crossStoreConsistencyPinDMs: 120_000,
   dataFoundationOnLegOutcomeMs: 120_000,
@@ -76,9 +77,9 @@ const EXPECTED_DEFAULTS: TestTimeouts = {
 };
 
 describe("timeouts catalogue — test family (#7446)", () => {
-  it("defaults table is pinned value-for-value (34 bounds)", () => {
+  it("defaults table is pinned value-for-value (35 bounds)", () => {
     expect(TEST_TIMEOUT_DEFAULTS).toEqual(EXPECTED_DEFAULTS);
-    expect(Object.keys(TEST_TIMEOUT_DEFAULTS)).toHaveLength(34);
+    expect(Object.keys(TEST_TIMEOUT_DEFAULTS)).toHaveLength(35);
   });
 
   it("every bound has exactly one env knob, named TEST_TIMEOUT_*_MS", () => {

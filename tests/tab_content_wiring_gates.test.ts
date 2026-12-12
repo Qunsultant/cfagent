@@ -115,6 +115,10 @@ const KNOWN_ORPHANS = [
   // last mount (Chat.tsx TAB_CONTENT) was removed with the page.
   // Preserved under the zero-deletions policy gate (§22).
   "src/client/ApprovalsPanel.tsx",
+  // Deprecated in place in #7523 (Feeds page + Schedules run ledger
+  // folded into Workflows); preserved under §22.
+  "src/client/FeedsPanel.deprecated.tsx",
+  "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
 ];
 
 describe("tab content wiring gates (#2083)", () => {

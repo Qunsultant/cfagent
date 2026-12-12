@@ -345,7 +345,7 @@
     },
     {
       "adapter": "ProviderCaptureEnsure",
-      "file": "data/doSqliteProviderCaptureAdapter.ts",
+      "file": "data/doSqliteProviderCaptureAdapter.deprecated.ts",
       "trigger": "ensureCaptureTable(sql)",
       "queries": [
         "CREATE TABLE IF NOT EXISTS mas_data_captures (\n    id TEXT PRIMARY KEY,\n    provider_id TEXT NOT NULL,\n    capability TEXT NOT NULL,\n    request_params_json TEXT NOT NULL DEFAULT '{}',\n    run_id TEXT NOT NULL,\n    tenant_id TEXT NOT NULL,\n    user_login TEXT,\n    fetched_at TEXT NOT NULL,\n    status TEXT NOT NULL,\n    raw_kind TEXT,\n    raw_blob_ref TEXT,\n    raw_byte_size INTEGER,\n    raw_sha256 TEXT,\n    normalized_digest TEXT,\n    retention_class TEXT NOT NULL,\n    failure_error TEXT,\n    failure_kind TEXT,\n    failure_message TEXT,\n    created_at TEXT NOT NULL\n  )",
@@ -358,7 +358,7 @@
     },
     {
       "adapter": "ProviderConfigEnsure",
-      "file": "data/doSqliteProviderConfigAdapter.ts",
+      "file": "data/doSqliteProviderConfigAdapter.deprecated.ts",
       "trigger": "ensureProviderConfigTable(sql)",
       "queries": [
         "CREATE TABLE IF NOT EXISTS mas_data_providers (\n    id TEXT PRIMARY KEY,\n    adapter_kind TEXT NOT NULL,\n    lifecycle_state TEXT NOT NULL,\n    enabled INTEGER NOT NULL DEFAULT 0,\n    precedence INTEGER NOT NULL,\n    credential_ref TEXT,\n    config_json TEXT NOT NULL DEFAULT '{}',\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL\n  )",
@@ -367,7 +367,7 @@
     },
     {
       "adapter": "ProviderRoutingEnsure",
-      "file": "data/doSqliteProviderConfigAdapter.ts",
+      "file": "data/doSqliteProviderConfigAdapter.deprecated.ts",
       "trigger": "ensureProviderRoutingTable(sql)",
       "queries": [
         "CREATE TABLE IF NOT EXISTS mas_data_provider_routes (\n    capability TEXT PRIMARY KEY,\n    primary_provider_id TEXT NOT NULL,\n    gap_fill_provider_id TEXT,\n    min_tier TEXT NOT NULL DEFAULT 'freemium',\n    created_at TEXT NOT NULL,\n    updated_at TEXT NOT NULL\n  )",

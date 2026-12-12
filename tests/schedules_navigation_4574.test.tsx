@@ -17,7 +17,7 @@
  * all nine in the surface def.)
  *
  * Pins:
- * - 4574-P01 the home resolves exactly nine views, Flags last.
+ * - 4574-P01 the home resolves exactly eight views (#7523 runs ledger in Workflows), Flags last.
  * - 4574-P02 the Schedules left-nav item carries one sub-menu entry per
  *   view, each with a label, description, and a resolvable icon.
  * - 4574-P03 the new view resolves through the deep-link catalog to
@@ -101,7 +101,6 @@ const NINE_VIEWS = [
   "list",
   "create",
   "trigger-now",
-  "runs",
   "goals",
   "queue",
   "background-tasks",
@@ -112,7 +111,6 @@ const NINE_LABELS = [
   "Schedules",
   "New schedule",
   "Trigger now",
-  "Run ledger",
   "Goal schedules",
   "Queue",
   "Background Tasks",
@@ -120,8 +118,8 @@ const NINE_LABELS = [
   "Flags",
 ];
 
-describe("4574-P01 the home resolves exactly nine views (#4574)", () => {
-  it("SCHEDULES_HOME_VIEWS lists the nine views, Flags last", () => {
+describe("4574-P01 the home resolves exactly eight views (#7523 runs ledger in Workflows) (#4574)", () => {
+  it("SCHEDULES_HOME_VIEWS lists the eight views, Flags last", () => {
     expect([...SCHEDULES_HOME_VIEWS]).toEqual([...NINE_VIEWS]);
     expect(NINE_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(NINE_LABELS);
   });
@@ -161,7 +159,7 @@ describe("4574-P03 the new view resolves through the catalog (#4574)", () => {
     expect(DEEP_LINK_OVERRIDES["schedules:dead-letter-queue"]).toBeUndefined();
   });
 
-  it("the surface def carries all nine values and the home mounts a TabPanel for it", () => {
+  it("the surface def carries all eight values and the home mounts a TabPanel for it", () => {
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "schedules");
     expect(surface).toBeDefined();
     expect(surface!.page).toBe("schedules");
@@ -277,7 +275,7 @@ describe("4574-P06 the home renders the Dead-letter queue tab (#4574)", () => {
     expect(container.textContent).toContain("Unreplayed records");
   });
 
-  it("the default list view still renders all nine tabs", async () => {
+  it("the default list view still renders all eight tabs", async () => {
     window.history.pushState(null, "", "/?tab=schedules");
     await render(
       <ToastProvider>

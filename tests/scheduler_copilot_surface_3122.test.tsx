@@ -36,7 +36,7 @@ vi.mock("../src/client/ScheduledGoalsPanel", () => ({
   ScheduledGoalsPanel: () => <div data-testid="goals-panel" />,
 }));
 
-vi.mock("../src/client/ScheduleRunLedgerPanel", () => ({
+vi.mock("../src/client/ScheduleRunLedgerPanel.deprecated", () => ({
   ScheduleRunLedgerPanel: () => <div data-testid="run-ledger-panel" />,
 }));
 
