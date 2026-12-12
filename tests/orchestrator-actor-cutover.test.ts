@@ -329,6 +329,26 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
       ? new D1AuditEventStore(createD1AuditEventDb(d1Mock as never))
       : undefined;
   if (d1Mock !== undefined) env.AGENT_DB = asyncJobTestDb(sql as never, d1Mock);
+  // Issue #7506 (slice 2c) — async-job arming moved to
+  // ScheduledAgent/SupraTik: the turn arms through the lazy
+  // ScheduledAgent schedule stub, which fails closed without the
+  // door binding (actorGateway.stub throws), so an unbound turn
+  // fails the nlq.execute job instead of queueing it. The harness
+  // binds the door to an inert fake (the item-7 NLQ precedent):
+  // schedule resolves without firing, exactly like the old host
+  // schedule. Only the arming path touches it.
+  if (env.SCHEDULED_AGENT === undefined) {
+    env.SCHEDULED_AGENT = {
+      idFromName: (name: string) => name,
+      get: () => ({
+        schedule: async () => ({ id: "mock-schedule" }),
+        scheduleEvery: async () => ({ id: "mock-schedule" }),
+        cancelSchedule: async () => true,
+        listSchedules: async () => [],
+        getScheduleById: async () => undefined,
+      }),
+    };
+  }
   const ctx = {
     id: { toString: () => "cutover-session-1" },
     storage: {

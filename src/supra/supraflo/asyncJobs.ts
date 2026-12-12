@@ -47,6 +47,7 @@ import {
   parseRowPayload,
   resolveFeedDispatchJobId,
 } from "@supra/tap";
+import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "../../security/attributionEnvelope";
@@ -715,11 +716,12 @@ export async function recoverQueuedAsyncJobs(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
-): Promise<void> {
+): Promise<AsyncJobRecoveryResult> {
   void execution;
   void universal;
   deps.ensureTables();
   const pending = await ports(execution, universal, deps).read.listQueued(deps.sessionKey());
+  const result: AsyncJobRecoveryResult = { rearmedJobIds: [], failedJobIds: [] };
   for (const row of pending) {
     const jobId = row.job_id;
     try {
@@ -736,7 +738,9 @@ export async function recoverQueuedAsyncJobs(
           retry: { maxAttempts: 1 },
         },
       );
+      result.rearmedJobIds.push(jobId);
     } catch (error) {
+      result.failedJobIds.push(jobId);
       structuredLog.error("asyncJobs.recover_queued_async_job_reschedule_failed", {
         message: `[OrchestratorAgent] Could not reschedule queued async job ${jobId}:`,
         jobId,
@@ -744,6 +748,7 @@ export async function recoverQueuedAsyncJobs(
       });
     }
   }
+  return result;
 }
 
 /** Issue #6167: the host version the platform reports for THIS

@@ -60,3 +60,22 @@ export * from "./core/autopilot";
 export * from "./doors/schedules";
 export * from "./doors/jobs";
 export * from "./doors/mcp";
+export {
+  retireAsyncJobAlarms,
+  retireAsyncJobAlarmsOnStart,
+  ASYNC_JOB_ALARM_CALLBACKS,
+  AsyncJobRecoveryResultSchema,
+  AsyncJobAlarmRetirementSchema,
+  type AsyncJobRecoveryResult,
+  type AsyncJobAlarmRetirement,
+  type AsyncJobAlarmRetirementHost,
+  type AsyncJobAlarmRetirementOnStartHost,
+} from "./asyncJobAlarmRetirement";
+export { createLazyScheduledAgentStub } from "./scheduledAgentDoor";
+export {
+  SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS,
+  SupraTikAsyncJobAlarmCatalogueSchema,
+  supraTikAsyncJobAlarmCatalogue,
+  SUPRATIK_REGISTRY_ENTRY,
+  type SupraTikAsyncJobAlarmCatalogue,
+} from "./supratikCatalogue";
