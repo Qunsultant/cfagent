@@ -6,8 +6,9 @@
  * Phase 4 retires the 5 structural mirrors of the canonical
  * `ScreenerExecutionContext` (scheduleMaintenance.ts) and fixes
  * the 2 inline shadows. A 6th mirror — `src/server/routes/handlers/catalog.ts`,
- * added by #6604 on main after Phase 4 was built — is retired here
- * the same way, so the pin's "exactly one definition" holds on the
+ * added by #6604 — was retired the same way, then the site itself
+ * was retired by #7543 (catalog path carries no execution context),
+ * so it leaves the former-mirror list; the pin's "exactly one definition" holds on the
  * current base. The mirrors existed because of the
  * "routes do not import the orchestrator" idiom, applied by
  * copy-paste instead of by a shared type — and one shadow had
@@ -45,7 +46,6 @@ const FORMER_MIRROR_FILES: string[] = [
   "src/server/routes/handlers/schedules.ts",
   "src/server/routes/handlers/copilotChannels.ts",
   "src/server/routes/handlers/stockCopilot.ts",
-  "src/server/routes/handlers/catalog.ts",
   "src/server/routes/handlers/reports.ts",
   "src/server/routes/handlers/workspace.ts",
   "src/actors/thinkAdapter.ts",
