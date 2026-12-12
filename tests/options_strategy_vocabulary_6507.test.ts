@@ -19,7 +19,7 @@ import {
   allResearchStructureNames,
   catalogIdsForResearchStructure,
   researchStructureForCatalogId,
-} from "../src/shared/catalog";
+} from "@supra/res/taxonomy";
 import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 import { strategyLabel } from "../src/trading/options/strategyEngine";
 import { structuresForOutlook } from "../src/services/researchPipeline";
