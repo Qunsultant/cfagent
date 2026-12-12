@@ -13,8 +13,50 @@ services:
       - HOST=0.0.0.0
       - PORT=8787
       - WRANGLER_PERSIST_PATH=/app/.wrangler/state
+      # Local model (owner directive 2026-12-11): chat through the
+      # OpenAI-compatible adapter against the Ollama sidecar. Every
+      # setting is configuration; override in the shell or .dev.vars.
+      # MODEL_CONTEXT_WINDOW is the ONE value driving both the app's
+      # configured context window and Ollama's server-side context
+      # length below, so they cannot drift apart. (Ollama's default
+      # context is 4,096 on most machines and its OpenAI-compatible
+      # endpoint has no per-request context field — unpinned means
+      # silent truncation of orchestrator prompts.)
+      - MODEL_PROVIDER=${MODEL_PROVIDER:-openai-compatible}
+      - MODEL_BASE_URL=${MODEL_BASE_URL:-http://ollama:11434/v1}
+      - AI_MODEL=${AI_MODEL:-qwen2.5:7b}
+      - MODEL_CONTEXT_WINDOW=${MODEL_CONTEXT_WINDOW:-32768}
     volumes:
       - suprahub_wrangler_state:/app/.wrangler/state
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  # Ollama sidecar — local model serving for the Docker deployment
+  # (the Workers AI binding does not exist off Cloudflare). One-time
+  # model pull after first `docker compose up -d`:
+  #   docker compose exec ollama ollama pull qwen2.5:7b
+  # (or pull whatever AI_MODEL is set to). Published on localhost
+  # only — Ollama has no authentication; never expose it beyond
+  # this machine. The app reaches it over the compose network.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: suprahub-ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=${MODEL_CONTEXT_WINDOW:-32768}
+    volumes:
+      - ollama_models:/root/.ollama
+    # GPU (optional): uncomment on machines with an NVIDIA GPU and
+    # the container toolkit; CPU-only machines start without it.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
     restart: unless-stopped
 
   # Drizzle Gateway (#7146) — a self-hosted, web-based database browser for
@@ -48,3 +90,4 @@ services:
 volumes:
   suprahub_wrangler_state:
   drizzle-gateway:
+  ollama_models:

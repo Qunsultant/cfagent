@@ -412,7 +412,12 @@
     },
     "ai": {
       "masMaxSteps": 2,
-      "model": "@cf/zai-org/glm-4.7-flash"
+      "model": "@cf/zai-org/glm-4.7-flash",
+      "provider": "workers-ai",
+      "baseUrl": "",
+      "apiKeyEnv": "MODEL_API_KEY",
+      "contextWindow": 24000,
+      "taskModels": {}
     },
     "wallet": {
       "network": "base-sepolia",

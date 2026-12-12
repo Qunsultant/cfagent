@@ -13,6 +13,28 @@
  * endpoint, and this module never used it.)
  */
 
+import { isLocalModelMode } from "../agents/model";
+import type { Env } from "../types";
+
+/**
+ * Coded refusal (SW-54): embeddings are named-unavailable when chat
+ * is configured to a non-Cloudflare provider (owner option B,
+ * 2026-12-11 — "just chat for now"). No silent failure, no raw
+ * upstream error, no empty result pretending success. The embedding
+ * seam is a later slice.
+ */
+export class EmbeddingsUnavailableError extends Error {
+  readonly code = "EMBEDDINGS_UNAVAILABLE_LOCAL" as const;
+  constructor() {
+    super(
+      "EMBEDDINGS_UNAVAILABLE_LOCAL: embeddings are not available " +
+        "with the configured local/external model provider; recall " +
+        "requires the Workers AI binding until the embedding seam lands.",
+    );
+    this.name = "EmbeddingsUnavailableError";
+  }
+}
+
 export interface MemoryOutcome {
   jobId: string;
   operation: string;
@@ -31,7 +53,10 @@ export interface RecalledChunk {
 const EMBEDDING_MODEL = "@cf/baai/bge-base-en-v1.5";
 const RECALL_TOP_K = 8;
 
-async function embed(ai: any, text: string): Promise<number[]> {
+async function embed(ai: any, text: string, unavailable = false): Promise<number[]> {
+  if (unavailable || !ai || typeof ai.run !== "function") {
+    throw new EmbeddingsUnavailableError();
+  }
   const res = await ai.run(EMBEDDING_MODEL, { text });
   return (res as { data: number[][] }).data[0];
 }
@@ -40,8 +65,13 @@ export class VectorMemory {
   constructor(
     private ai: any,
     private vectorize: any,
-    private aiSearch: any
+    private aiSearch: any,
+    private opts: { embeddingsUnavailable?: boolean } = {}
   ) {}
+
+  private embed(text: string): Promise<number[]> {
+    return embed(this.ai, text, this.opts.embeddingsUnavailable === true);
+  }
 
   /**
    * Qunsultant/cfagent#1775 (Adapter S1): the Vectorize port for
@@ -54,7 +84,7 @@ export class VectorMemory {
    * index maps it to null/false/[]).
    */
   async embedText(text: string): Promise<number[]> {
-    return embed(this.ai, text);
+    return this.embed(text);
   }
 
   async upsertVectors(
@@ -81,7 +111,7 @@ export class VectorMemory {
   /** Store a job outcome. Called after every orchestrator job. */
   async remember(outcome: MemoryOutcome): Promise<void> {
     const text = `Operation: ${outcome.operation}\nSuccess: ${outcome.success}\nSummary: ${outcome.summary}`;
-    const values = await embed(this.ai, text);
+    const values = await this.embed(text);
     await this.vectorize.upsert([
       {
         id: outcome.jobId,
@@ -101,7 +131,7 @@ export class VectorMemory {
    * Returns up to 8 chunks for injection into the planner prompt.
    */
   async recallForPlan(goal: string, operationFilter?: string, topK: number = RECALL_TOP_K): Promise<RecalledChunk[]> {
-    const values = await embed(this.ai, goal);
+    const values = await this.embed(goal);
     const results = await this.vectorize.query(values, {
       topK: Math.max(1, Math.min(50, Math.floor(topK) || RECALL_TOP_K)),
       filter: operationFilter ? { operation: { $eq: operationFilter } } : undefined,
@@ -135,7 +165,7 @@ export class VectorMemory {
       metadata: Record<string, unknown>;
     }>
   > {
-    const values = await embed(this.ai, query);
+    const values = await this.embed(query);
     const results = await this.vectorize.query(values, {
       topK: Math.max(1, Math.min(50, Math.floor(topK) || RECALL_TOP_K)),
       filter,
@@ -177,7 +207,7 @@ export class VectorMemory {
       `Success: ${input.success}`,
       `Summary: ${input.summary}`,
     ].join("\n");
-    const values = await embed(this.ai, text);
+    const values = await this.embed(text);
     await this.vectorize.upsert([
       {
         id,
@@ -205,7 +235,7 @@ export class VectorMemory {
    * do not parse is dropped, never trusted.
    */
   async recallPlans(goal: string, topK: number = RECALL_TOP_K): Promise<RecalledPlan[]> {
-    const values = await embed(this.ai, goal);
+    const values = await this.embed(goal);
     const results = await this.vectorize.query(values, {
       topK: Math.max(1, Math.min(50, Math.floor(topK) || RECALL_TOP_K)),
       filter: { kind: "plan" },
@@ -268,4 +298,16 @@ export interface RecalledPlan {
   summary: string;
   timestamp: string;
   score: number;
+}
+
+/**
+ * The one construction path for production callers: embeddings
+ * refuse by name when the configured model provider is not the
+ * Workers AI binding (local/external chat, option B).
+ */
+export function vectorMemoryForEnv(env: object, vectorize: any): VectorMemory {
+  const e = env as Partial<Env>;
+  return new VectorMemory(e.AI, vectorize, undefined, {
+    embeddingsUnavailable: isLocalModelMode(e),
+  });
 }

@@ -403,8 +403,8 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
       if (!env.AI || !env.VECTOR_MEMORY) {
         return Response.json({ error: "Vector memory is not configured." }, { status: 503 });
       }
-      const { VectorMemory } = await import("../../memory/vector-memory");
-      const vm = new VectorMemory(env.AI, env.VECTOR_MEMORY, undefined);
+      const { vectorMemoryForEnv } = await import("../../memory/vector-memory");
+      const vm = vectorMemoryForEnv(env, env.VECTOR_MEMORY);
       const chunks = await vm.recallForPlan(query, operationFilter, topK);
       // Issue #1740 (Hybrid RAG): additive graph expansion. The
       // dense leg above is unchanged; when AgentDB is bound, the
