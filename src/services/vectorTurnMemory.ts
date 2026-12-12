@@ -7,7 +7,7 @@
  * are both present; a failure is logged, never thrown.
  */
 import type { Env } from "../types";
-import { VectorMemory } from "../memory/vector-memory";
+import { VectorMemory, vectorMemoryForEnv } from "../memory/vector-memory";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -27,7 +27,7 @@ export async function rememberTurnOutcome(
   const vectorizeBinding = (env as any).VECTOR_MEMORY;
   try {
     if (env.AI && vectorizeBinding) {
-      const vm = new VectorMemory(env.AI, vectorizeBinding, undefined);
+      const vm = vectorMemoryForEnv(env, vectorizeBinding);
       await vm.remember({
         jobId: params.requestId,
         operation: params.operation,

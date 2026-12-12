@@ -12,7 +12,7 @@
  * A graph failure never throws to the retrieval caller — the
  * hybrid path degrades and logs (see hybridRetrieval).
  */
-import { VectorMemory } from "../memory/vector-memory";
+import { vectorMemoryForEnv } from "../memory/vector-memory";
 import {
   createD1MarketGraphDb,
   D1MarketGraphAdapter,
@@ -41,7 +41,7 @@ export function createVectorSearchAdapter(env: {
 }): VectorSearchPort | null {
   if (!env.AI || !env.VECTOR_MEMORY) return null;
   return new VectorMemorySearchAdapter(
-    new VectorMemory(env.AI, env.VECTOR_MEMORY, undefined),
+    vectorMemoryForEnv(env, env.VECTOR_MEMORY),
   );
 }
 

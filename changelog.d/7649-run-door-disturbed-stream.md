@@ -1,0 +1,3 @@
+### Fixed
+
+- **Workflows Run Now no longer refuses with a disturbed-stream error (#7523 delivery fix):** the OpenAPI validator consumes the JSON body before the handler authenticates, and `authenticateWorkerApiRequest` then built the normalized request from that already-read stream, throwing "This ReadableStream is disturbed (has already been read from), and cannot be used as a body." — so `supraflo-seeding` (and every validated POST through the run door) could never run from the UX. Auth now normalizes headers/URL only when the body is already read (the handler owns it via `c.req.valid`); an unread body still carries through. Pinned by `tests/run_door_disturbed_stream_7523.test.ts`. #CAIO-quns

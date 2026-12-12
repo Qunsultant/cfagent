@@ -73,7 +73,7 @@ import {
   type ChainRunResult,
   type RunChainOptions,
 } from "../../services/goalChainRunner";
-import { VectorMemory } from "../../memory/vector-memory";
+import { VectorMemory, vectorMemoryForEnv } from "../../memory/vector-memory";
 import {
   GOAL_COMPILE_MODE_SWITCH,
   goalConfigErrorEvent,
@@ -225,7 +225,7 @@ export class GoalCompileCommand implements IMcpToolCommand<{
       env.AI !== null &&
       env.VECTOR_MEMORY !== undefined &&
       env.VECTOR_MEMORY !== null
-        ? new VectorMemory(env.AI, env.VECTOR_MEMORY, undefined)
+        ? vectorMemoryForEnv(env, env.VECTOR_MEMORY)
         : null;
     const result = await compileGoalForMcp(
       input.goal,

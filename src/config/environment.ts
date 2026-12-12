@@ -120,6 +120,25 @@ export interface AiSettings {
    * the etapi home; `resolveAiModelName` reads this home.
    */
   model: string;
+  /**
+   * Model provider selection (owner directive 2026-12-11): which
+   * adapter serves chat — "workers-ai" (Cloudflare binding) or
+   * "openai-compatible" (Ollama local/cloud, OpenAI, LiteLLM, any
+   * OpenAI-wire endpoint). Configuration only; code holds no
+   * provider choice. Env: MODEL_PROVIDER.
+   */
+  provider: string;
+  /** OpenAI-compatible endpoint base URL. Env: MODEL_BASE_URL. */
+  baseUrl: string;
+  /** Name of the env var holding the provider API key. Env: MODEL_API_KEY_ENV. */
+  apiKeyEnv: string;
+  /** Configured context window in tokens. Env: MODEL_CONTEXT_WINDOW. */
+  contextWindow: number;
+  /**
+   * Per-task model overrides, merged over the etapi catalogue's
+   * taskModels. Env: MODEL_TASK_MODELS (JSON object string).
+   */
+  taskModels: Record<string, string>;
 }
 
 export interface WalletSettings {
@@ -296,6 +315,11 @@ const MOVED_VAR_LOCATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["TICKER_PUSH_STALE_AFTER_INTERVALS", "polling", "tickerPushStaleAfterIntervals"],
   ["MAS_MAX_STEPS", "ai", "masMaxSteps"],
   ["AI_MODEL", "ai", "model"],
+  ["MODEL_PROVIDER", "ai", "provider"],
+  ["MODEL_BASE_URL", "ai", "baseUrl"],
+  ["MODEL_API_KEY_ENV", "ai", "apiKeyEnv"],
+  ["MODEL_CONTEXT_WINDOW", "ai", "contextWindow"],
+  ["MODEL_TASK_MODELS", "ai", "taskModels"],
   ["CF_WALLET_NETWORK", "wallet", "network"],
   ["CF_WALLET_FACILITATOR", "wallet", "facilitator"],
   ["IAAA_WIRING_ENABLED", "iaaa", "wiringEnabled"],
@@ -720,6 +744,29 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
     ai: {
       masMaxSteps: pickNumberRaw(envRecord?.MAS_MAX_STEPS, fileNumber("ai", "masMaxSteps", 2)),
       model: pickText(envRecord?.AI_MODEL, fileText("ai", "model", "@cf/zai-org/glm-4.7-flash")),
+      provider: pickText(envRecord?.MODEL_PROVIDER, fileText("ai", "provider", "workers-ai")),
+      baseUrl: pickText(envRecord?.MODEL_BASE_URL, fileText("ai", "baseUrl", "")),
+      apiKeyEnv: pickText(envRecord?.MODEL_API_KEY_ENV, fileText("ai", "apiKeyEnv", "MODEL_API_KEY")),
+      contextWindow: pickPositiveInt(
+        envRecord?.MODEL_CONTEXT_WINDOW,
+        fileNumber("ai", "contextWindow", 24000),
+      ),
+      taskModels: (() => {
+        const fromFile = fileRecord("ai", "taskModels", {});
+        const raw = envRecord?.MODEL_TASK_MODELS;
+        if (typeof raw !== "string" || raw.trim() === "") return fromFile;
+        try {
+          const parsed: unknown = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fromFile;
+          const out: Record<string, string> = { ...fromFile };
+          for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+            if (typeof v === "string" && v.trim() !== "") out[k] = v;
+          }
+          return out;
+        } catch {
+          return fromFile;
+        }
+      })(),
     },
     wallet: {
       network: pickText(envRecord?.CF_WALLET_NETWORK, fileText("wallet", "network", "base-sepolia")),

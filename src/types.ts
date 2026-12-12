@@ -568,6 +568,18 @@ export interface Env {
   // caching, failover). Unset => direct Workers AI path, unchanged.
   // AI_GATEWAY_CACHE_TTL: gateway cache TTL in seconds (optional).
   // AI_GATEWAY_RATE_LIMIT_RPM: port-level rate limit, req/min (optional).
+  // Model provider configuration (owner directive 2026-12-11): all
+  // model settings are configuration, resolved in
+  // src/config/environment.ts (defaults.ai) — provider selection,
+  // base URL, API-key env reference, context window, per-task
+  // overrides. The API key itself lives in the env var named by
+  // MODEL_API_KEY_ENV (default MODEL_API_KEY), never in config files.
+  MODEL_PROVIDER?: string;
+  MODEL_BASE_URL?: string;
+  MODEL_API_KEY_ENV?: string;
+  MODEL_API_KEY?: string;
+  MODEL_CONTEXT_WINDOW?: string;
+  MODEL_TASK_MODELS?: string;
   AI_GATEWAY_ID?: string;
   AI_GATEWAY_CACHE_TTL?: string;
   AI_GATEWAY_RATE_LIMIT_RPM?: string;

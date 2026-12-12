@@ -21,7 +21,7 @@ import type {
   AgentScheduleActionResult,
 } from "../../services/agentScheduleCapability";
 import { createOrmPorts } from "../../data/createOrmPorts";
-import { VectorMemory } from "../../memory/vector-memory";
+import { VectorMemory, vectorMemoryForEnv } from "../../memory/vector-memory";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { McpSystemFacade } from "../../patterns/facade";
@@ -264,7 +264,7 @@ export async function assembleGrounding(
   const vectorizeBinding = (deps.env as any).VECTOR_MEMORY;
   if (userText && userText.trim().length > 0 && deps.env.AI && vectorizeBinding) {
     try {
-      const vm = new VectorMemory(deps.env.AI, vectorizeBinding, undefined);
+      const vm = vectorMemoryForEnv(deps.env, vectorizeBinding);
       const chunks = await vm.recallForPlan(userText);
       recalledSummaries = chunks.map((c) => c.summary);
       if (chunks.length > 0) {

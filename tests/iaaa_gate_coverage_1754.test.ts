@@ -62,14 +62,18 @@ vi.mock("../src/qa/investigate", () => {
 
 const memoryCalls = vi.hoisted(() => [] as Array<unknown>);
 vi.mock("../src/memory/vector-memory", () => {
+  class VectorMemory {
+    constructor(..._args: Array<unknown>) {}
+    async recallForPlan(query: unknown, operationFilter: unknown, topK: unknown) {
+      memoryCalls.push({ query, operationFilter, topK });
+      return [];
+    }
+  }
   return {
-    VectorMemory: class {
-      constructor(..._args: Array<unknown>) {}
-      async recallForPlan(query: unknown, operationFilter: unknown, topK: unknown) {
-        memoryCalls.push({ query, operationFilter, topK });
-        return [];
-      }
-    },
+    VectorMemory,
+    // The one production construction path since the model-port slice;
+    // the mock must provide it or the route 500s on a missing export.
+    vectorMemoryForEnv: (_env: unknown, _vectorize: unknown) => new VectorMemory(),
   };
 });
 
