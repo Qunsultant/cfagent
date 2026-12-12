@@ -180,6 +180,26 @@ a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
 (`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as
 the single schema source is #6439 scope item 2.
 
+### Module bindings (decision 12)
+
+Code never addresses a file by its path. Code addresses a stable
+logical name, and this registry maps names to files — one barrel
+per capability is the only importable entry, one alias map
+(`tsconfig` paths) carries the names, and this section is the
+binding list. A rename or reorganization changes exactly one
+entry here (plus the alias map); zero consumer changes. The
+design is
+[`docs/architecture/design/single-registry-module-resolution.md`](../architecture/design/single-registry-module-resolution.md)
+(decision 12, Proposed); the lint enforcement is #7188 and the
+binding line itself is #7187, both filed and unbuilt — this
+section is the first binding, landed by #7215, pinned by
+`tests/supratik_barrel_7215.test.ts` (barrel + alias + this entry
+must agree).
+
+| Logical name | Barrel (only importable entry) | Capability |
+| --- | --- | --- |
+| `@supra/tik` | `src/supra/supratik/index.ts` | SupraTik (scheduling) |
+
 ## 3. Boundaries
 
 - **SupraReg vs SupraSet:** SupraReg says what may be selected and what it is
@@ -205,6 +225,7 @@ the single schema source is #6439 scope item 2.
 - Vocabulary registry with axis/conflation/provider-dataset validation.
 - Capability registry with shipped-requires-verification honesty rule.
 - One composed pipeline step registry used by workflow residency.
+- Module binding for `@supra/tik` → `src/supra/supratik/index.ts` (#7215).
 
 **Open:**
 

@@ -2,7 +2,7 @@
 
 **Status:** Accepted for filing as ADR 0047 (next number after 0046). Filed with the #7523 PR at owner direction 2026-12-10.
 **Carried by:** #7523 (Build one seeding place: seed files, one SupraFlo job, DB-first reads), sub-issue of #7411.
-**Related (already decided):** #7422 (file-first feed jobs — the switch `feedJobUseStoredDefinitions`, default OFF; landed on main, NOT rebuilt here); migration `0007_job_definition_seeds.sql` (the deploy-time DDL path for the same rows); SW-59 (seeding) + SW-60 (permanent, no one-time jobs) in `docs/supra/supraway.md`.
+**Related (already decided):** #7422 (file-first feed jobs — the switch `feedJobUseStoredDefinitions`, default OFF; landed on main, NOT rebuilt here); migration `0007_job_definition_seeds.sql` (the deploy-time DDL path for the same rows); supratap-SW-1 (seeding) + supraflo-SW-8 (permanent, no one-time jobs) in `docs/supra/supraway.md`.
 
 ## Context
 
@@ -13,7 +13,7 @@ The owner corrected the design on the 2026-12-10 voice call: NOT the #7422 file-
 ## Decision
 
 1. **Seed files are the single source.** Seed data lives in seed FILES under the owning capability (`src/supra/supratap/seeds/`): providers (5), capability routes (5), feed jobs (13 parameterized). The door, the MCP `run_feed_job` command, and the UX dropdowns all read the same seeded list — one list, no second catalogue shape. `FEED_PIPELINE_CATALOG` is derived from the seed files.
-2. **One permanent SupraFlo job writes them (SW-59, SW-60).** The seeding job (`supraflo-seeding`, one `seed.run` step, R2 residency) reads the seed files and writes the rows into D1 idempotently — a second run writes zero rows — and records one SupraRec ledger row per run. It is a permanent job, not a one-time job: the deploy step, the SupraTik schedule, and the on-demand trigger all dispatch the same definition.
+2. **One permanent SupraFlo job writes them (supratap-SW-1, supraflo-SW-8).** The seeding job (`supraflo-seeding`, one `seed.run` step, R2 residency) reads the seed files and writes the rows into D1 idempotently — a second run writes zero rows — and records one SupraRec ledger row per run. It is a permanent job, not a one-time job: the deploy step, the SupraTik schedule, and the on-demand trigger all dispatch the same definition.
 3. **Exactly three triggers.** (1) At deploy as a post-deploy step before serving traffic (`scripts/ci/postdeploy-seed.mjs`, after "Deploy Worker" in `deploy.yml` — a failed seed fails the deploy). (2) On schedule via SupraTik (monthly) for drift repair. (3) On demand from UX (platform admins and tenant admins only). No other trigger exists.
 4. **No runtime DB writes.** Seed constants become seed files; every runtime seeding write (ensure-branch `defineJob`, agent/DO bootstrap callers) moves into the seed job. Runtime file fallback stays read-only in-memory composition, never a DB write. Migration 0007 stays the deploy-time DDL path for the same rows; the drift read pins that the rows match.
 5. **DB-first reads with file fallback.** The layered definitions store reads D1 first and falls back to the file definitions on a miss; the drift read takes the raw D1 store (never the layered composition, whose fallback would hide every gap) and reports missing / stale / retired-live rows.

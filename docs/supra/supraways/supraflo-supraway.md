@@ -1,0 +1,90 @@
+# SupraFlo — SupraWays
+
+Ways owned by SupraFlo. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supraflo-SW-<n>`) so lanes updating concurrently cannot collide.
+
+Capability doc: [`../supraflo.md`](../supraflo.md). Catalogue index: [`../supraway.md`](../supraway.md).
+
+### Dispatch ways (supraflo-SW-1)
+
+
+Dispatch mode is one vocabulary: `scheduled`, `manual`, `triggered`,
+`copilot`, `autopilot` (`JOB_RUN_TRIGGERS`). Run kind is a second dimension:
+original, re-run, resume, replay. Attended dispatch (`manual`, `triggered`)
+may mint checkout where money gates allow it; unattended dispatch
+(`scheduled`, `copilot`, `autopilot`) is coverage-only for money gates. A way
+must state both dimensions when they affect gates or evidence.
+
+
+### Residency ways (supraflo-SW-2)
+
+
+Residency is where a run executes: R1 sync-host, R2 workflow, R3 in-memory.
+R2 workflow is the target residency and the preferred default by
+configuration. Anything started on R2 computes on R2 and never wanders to a
+Durable Object. R3 in-memory is tests/explicit ephemeral execution, not a
+production durability claim.
+
+
+### Exec-mode ways (supraflo-SW-3)
+
+
+`JobExecutionMode` varies by axes: concurrency (sequential/parallel), pacing
+(batch/online), delivery (sync/async), shape (monolith/sharded), and optional
+durability (durable/in-memory). Modes are set at the definition root and may
+be overridden per node. A way that claims a combination must respect the
+engine guard: online+sync is refused because sync cannot await an unbounded
+stream's terminal state. Combinatorial conformance across controls × dispatch
+× exec modes remains #6910 (open).
+
+
+### The replacement way (supraflo-SW-4)
+
+
+When a deterministic call lives in a duplicate home, move it to its one
+registered home and delete the old path — never copy it. Intent: retire
+the duplicate call site by moving it to the one home, so the platform
+keeps one implementation of the call. Determinism: deterministic — the
+move changes where a deterministic read or call executes, never its
+outcome; any listing delta the new home introduces (for example the D1
+session listing skipping revoked sessions) is named in the slice note,
+not hidden. Evidence: the gate test that forbids the old call
+(`tests/unidirectional_do_boundary.test.ts`) plus the slice's §15 note
+on the program issue, which records each move. A site that cannot move
+is named in the gate test as an exception with its reason and owner —
+never silently. Grounded on main by #6935 slices 1–3 and the
+unidirectional gate test plus the D1 ports: slice 4 (D18) moved the
+admin tenant-queues handler's membership and session reads from the
+SessionStore DO to the D1 ports, and the /clear forward stays as a named
+exception because the transcript and messages it clears have no D1 home.
+
+
+### The compose way (supraflo-SW-5)
+
+
+Intent: workflow-of-workflows on SupraFlo. Value: one engine, one scheduler, one ledger; no parallel orchestrators. Determinism: as the composed job's. Dispatch: any door to the one engine. Residency: R2. Exec mode: as the composed job's. Attendance: as the composed job's. Evidence: the one run record naming the composed workflow. Generalizes the landed one-workflow way (screener) to every job family. **Enforcement:** every job definition registers in SupraReg against the one engine (JobPipelineWorkflow / DiscreteJobWorkflow on SupraFlo); a pin test fails on a second orchestrator, scheduler, or ledger implementation, and the run record names the one engine that ran the job.
+
+
+### The reside way (supraflo-SW-6)
+
+
+Intent: R2 workflow residency by default. Value: deterministic work, no DOs. Determinism: as the job's. Dispatch: any. Residency: R2. Exec mode: as the job's. Attendance: as the job's. Evidence: the run record's residency field naming R2. Sharpens the landed residency ways (R2 already the target and preferred default) with the no-DO rule: nothing executes in a DO except agent code. **Enforcement:** the DO boundary gate tests (`tests/unidirectional_do_boundary.test.ts`, `tests/mcp_zero_do_boundary.test.ts` pattern) fail CI on deterministic execution or data residency in a Durable Object; the run record's residency field is the evidence.
+
+
+### The deterministic way (supraflo-SW-7)
+
+
+D1 is authoritative for deterministic work; no DO-to-D1 migration or backfill, ever. Deterministic logic runs on Workers; deterministic data lives in D1; all sync and async deterministic work runs on SupraFlo R2. Sync and async are delivery modes over the one dispatch, never separate residencies; R1 sync-host is not a deterministic-work residency. A write that cannot land in D1 refuses by name or queues to SupraQue for retry/DLQ — never a silent log, never a DO fallback. D1 data is ACID through D1 transactions, batch writes, and versioned conditional writes. Grounded on main by ADR 0044 and the D1 run ledger.
+
+**Intent:** one store, one engine, one record for every deterministic job. **Determinism:** deterministic — the same input always produces the same outcome and the same D1 record. **Dispatch:** scheduled, manual, triggered, copilot, autopilot, event, replay/resume. **Residency:** R2 workflow. All sync and async deterministic work runs on SupraFlo R2; R1 sync-host is not a deterministic-work residency. R3 in-memory is tests only. **Exec mode:** concurrency, pacing, delivery, and shape per definition; durability durable. Delivery sync or async are modes over the one dispatch — the mode changes only the run-time, never behaviour or outcome. **Attendance:** as the job's. **Evidence:** the D1 run record naming R2 + the boundary gate test (`tests/unidirectional_do_boundary.test.ts`).
+
+The way is defined by ADR 0044. **Enforcement:** the DO boundary gate test plus the D1 run record naming R2 residency. Implementation state: remaining DO reads/writes on deterministic paths are removed by the DO-independence programme (#7378). Added 2026-12-08 by #7378.
+
+### The permanent-job way (supraflo-SW-8)
+
+There are no one-time jobs. A job that must run once is a permanent job with a trigger: the deploy step, the SupraTik schedule, or the on-demand trigger dispatches the same permanent definition every time. A migration is DDL, never a job; a bootstrap seeder is a seeding job, never a one-off script; a manual fix is a run of the permanent job, never a throwaway invocation. Deleting a job's definition is a retirement with a named successor, never a silent removal.
+
+**Intent:** every execution is repeatable, observable, and recorded — nothing runs outside the ledger. **Determinism:** deterministic — the same definition and inputs always produce the same run record. **Dispatch:** as the permanent job's triggers. **Residency:** as the job's. **Exec mode:** as the job's. **Attendance:** as the job's. **Evidence:** the SupraRec ledger row for every run, including the first; the absence of one-time job definitions in the catalogue.
+
+The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
+
+**Enforcement:** every job definition registers in SupraReg against the one engine; a pin test fails on a one-time/bootstrap job definition outside the permanent catalogue; every run, including the first, carries a SupraRec ledger row. Added 2026-12-10 by #7523; renumbered from the former global SW-60 under the per-capability catalogue (owner direction 2026-12-11).

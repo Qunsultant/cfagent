@@ -1,6 +1,6 @@
 # Seeding inventory — issue #7523
 
-Verified actuals for the one seeding place (SW-59). The issue body
+Verified actuals for the one seeding place (supratap-SW-1). The issue body
 claimed 12 tables / 39 rows; the verified actuals are **5 tables /
 39 rows** — the row count reconciles exactly, the table count does
 not (only 5 tables are written; no other table receives seed rows).

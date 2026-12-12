@@ -155,6 +155,9 @@
       "researchNames": [
         "pmcc"
       ],
+      "researchOutlooks": ["bullish", "range_bound"],
+      "researchOrder": 4,
+      "researchGate": "pmcc",
       "collections": [
         {
           "id": "pmcc",
