@@ -37,10 +37,8 @@ import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules"
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
-import {
-  createSettingsChangeNotifier,
-  type SettingsChangeNotifier,
-} from "../../agents/settingsWebhookNotify";
+import { createSettingsChangeNotifier } from "../supraset/service/settingsService";
+import type { SettingsChangeNotifier } from "../supraset/config/notificationSchemas";
 import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
@@ -64,6 +62,10 @@ import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platfo
 import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
 import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes, handleEtradeBrokerActivityRoutes } from "../../server/routes/handlers/etradeBroker";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+} from "../../server/routes/handlers/brokerEnvironment";
 import { handleBrokerOrderRoutes } from "../../server/routes/handlers/brokerOrders";
 import { handleBrokerOptionsRoutes } from "../../server/routes/handlers/brokerOptions";
 import { handleBrokerReadsRoutes } from "../../server/routes/handlers/brokerReads";
@@ -158,10 +160,12 @@ export interface RouteRequestDeps {
   writeSetting(key: string, value: string): void;
   /**
    * #7577 — the D1 settings reader/writer for the stock-copilot keys
-   * (SupraSet, login-scoped). Supplied by the orchestrator; only the
-   * stock-copilot handler is re-pointed at them in this slice — every
-   * other handler keeps the DO reader/writer until its own family's
-   * slice (screening flags, screener ND mode, chat NLQ mode).
+   * (SupraSet, login-scoped). Supplied by the orchestrator. The
+   * stock-copilot handler is re-pointed at them wholesale, and the
+   * broker handlers read the broker-environment key through them
+   * (see brokerEnvironment.ts `readBrokerEnvironmentStored`) — every
+   * other key keeps the DO reader/writer until its own family's slice
+   * (screening flags, screener ND mode, chat NLQ mode).
    */
   readSettingRawD1(key: string, login?: string): Promise<string | null>;
   writeSettingD1(key: string, value: string, login?: string): Promise<void>;
@@ -211,16 +215,20 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const execution = platform?.outcome === "resolved" ? platform.context : undefined;
   const universal = platform?.outcome === "resolved" ? platform.env : undefined;
 
-  // Issue #3471: the settings-change notifier the selection write
-  // routes (environment switch, tenant providers) fire after their
-  // writes commit. The production notifier delivers through the
-  // instance's own webhook channel, deferred through waitUntil so
-  // a self-delivery is dispatched after this request completes
-  // rather than contending with it; the delivery itself is
-  // best-effort and logged (settingsWebhookNotify.ts).
+  // Issue #3471 (moved #7577 (f)): the settings-change notifier
+  // the selection write routes (environment switch, tenant
+  // providers) fire after their writes commit. The production
+  // notifier calls the SupraSet subscriber directly, in-process —
+  // no webhook channel, no secret, no namespace, no timeout —
+  // deferred through waitUntil so the subscriber runs after this
+  // request completes rather than contending with it; the
+  // delivery itself is best-effort and logged.
   const notifySettingsChanged =
     deps.notifySettingsChanged ??
-    createSettingsChangeNotifier(deps.env, (promise) => deps.ctx.waitUntil(promise));
+    createSettingsChangeNotifier(deps.env, {
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      waitUntil: (promise) => deps.ctx.waitUntil(promise),
+    });
 
   // #7577 (Thin Orchestrator slice 3) — HITL + confirmation TTL
   // come from the D1 settings port (SupraSet), not the Orchestrator's
@@ -586,6 +594,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerOptionsResponse) return brokerOptionsResponse;
 
@@ -596,6 +606,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerReadsResponse) return brokerReadsResponse;
 
@@ -606,6 +618,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerRiskResponse) return brokerRiskResponse;
 
@@ -616,6 +630,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
     // Issue #4433: the agent the engine seam gates + reads back through.
     getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
   }, request, url, path, sessionId);
@@ -628,6 +644,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (brokerConnectResponse) return brokerConnectResponse;
 
@@ -671,7 +689,10 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader/writer for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
+    writeSettingD1: (key, value) => deps.writeSettingD1(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
@@ -695,6 +716,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
@@ -714,8 +737,14 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #2482: the binding is the persisted per-login environment
   // selection, never the request header — options and watchlist data
   // must agree with every other broker surface.
+  // #7577 (f): the stored env comes from D1 when the orchestrator
+  // supplies the D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
   const requestedEnv: TradingMode | undefined =
-    resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env);
+    resolveBrokerEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+      deps.env,
+    );
 
   // Issue #359-10: omnichannel trading channel routes (email / slack /
   // browser / voice trading integrations) are handled by
@@ -885,6 +914,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue 6406 — the hunt's holdings read reuses the broker-reads blocks.
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577 (f): the D1 reader for the broker-environment key only.
+    readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (opportunityHuntResponse) return opportunityHuntResponse;
   // Issue #2280: maintenance routes run before the schedules routes.

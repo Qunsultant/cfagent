@@ -37,7 +37,12 @@ import {
 } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import type { ScreenerAgent } from "../../../agents/screener-agent";
 import {
   runStockScreenViaEngine,
@@ -55,6 +60,8 @@ export interface BrokerScreenRouteDeps {
   env: Env;
   getOrm?: () => DatabaseORM | undefined;
   readSettingRaw?: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
   /**
    * Issue #4433: the agent the engine seam gates + reads back
    * through (the in-flight probe, the quota charge, the HISTORY
@@ -166,8 +173,16 @@ export async function handleBrokerScreenRoutes(
   }
 
   const broker = await resolveTenantBroker(deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value. (The
+  // readSetting closure below still serves the screen engine, which
+  // reads screen keys from the provided reader.)
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
   const readSetting = (key: string) => deps.readSettingRaw?.(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
 
   if (!brokerSupports(broker, "quote")) {
     return Response.json(

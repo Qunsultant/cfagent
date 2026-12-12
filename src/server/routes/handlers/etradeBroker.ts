@@ -14,10 +14,13 @@ import {
   genericBrokerFailureResponse,
 } from "./brokerCodedError";
 import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
   resolveBrokerEnvironmentFromSettings,
   handleBrokerEnvironmentGet,
   handleEnvironmentSwitch,
 } from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 export { publishManualScreenerRun } from "./etradeBrokerPublish";
 import { ETradeThinkHarness } from "../../../services/thinkHarness";
 import { TradingPlatformRegistry, fetchQuoteLiveStrict } from "../../../trading";
@@ -100,10 +103,23 @@ export interface EtradeBrokerRouteDeps {
   getOrm?: () => DatabaseORM;
   /** Screening-settings reader (owner: OrchestratorAgent - was `this.readSettingRaw()`). */
   readSettingRaw(key: string): string | null;
+  /**
+   * #7577 (f) — the D1 reader for the broker-environment key, supplied
+   * by the host (routeDispatch). The switch + GET read the env through
+   * it (see brokerEnvironment.ts); every other read keeps the DO reader
+   * until its own family's slice.
+   */
+  readSettingRawD1?: SettingsReader;
   /** Issue #2482: settings writer for the persisted environment selection (optional; the switch fails closed without it). */
   writeSetting?(key: string, value: string): void;
+  /**
+   * #7577 (f) — the D1 writer for the broker-environment key, supplied
+   * by the host (routeDispatch). The switch prefers it over writeSetting;
+   * no other route in this handler writes the env key.
+   */
+  writeSettingD1?: (key: string, value: string) => void | Promise<void>;
   /** #3471: settings-change notifier (see brokerEnvironment.ts). */
-  notifySettingsChanged?: import("../../../agents/settingsWebhookNotify").SettingsChangeNotifier;
+  notifySettingsChanged?: import("../../../supra/supraset/config/notificationSchemas").SettingsChangeNotifier;
   /** Audit writer (owner: OrchestratorAgent - was `this.audit`). */
   audit(
     type: string,
@@ -181,8 +197,16 @@ export async function handleEtradeBrokerRoutes(
   // Environment & E*TRADE Trading APIs
 
   // Issue #2482: broker data resolves from the persisted per-login
+  // selection. #7577 (f): the stored value comes from D1 when the host
+  // supplies the D1 reader; the sync resolver is fed the awaited value
+  // (it reads only the env key — passing the async reader itself would
+  // read as a Promise and silently default every route to paper).
+  const storedEnv = await readBrokerEnvironmentStored(deps);
   const requestedEnv: TradingMode | undefined =
-    resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env);
+    resolveBrokerEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+      deps.env,
+    );
 
   // Issue #314: the advertised /api/broker/etrade/environment spelling
   // Issue #2482: POST persists the selection; GET reads it back.
@@ -779,8 +803,14 @@ export async function handleEtradeBrokerActivityRoutes(
   void universal;
   const orm = () => deps.getOrm?.() as any;
   // Issue #2482: same single source as the broker block.
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
   const requestedEnv: TradingMode | undefined =
-    resolveBrokerEnvironmentFromSettings(deps.readSettingRaw, deps.env);
+    resolveBrokerEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+      deps.env,
+    );
 
   // Real E*TRADE REST API: Account Transactions
   if (path.endsWith("/etrade/transactions") && request.method === "GET") {

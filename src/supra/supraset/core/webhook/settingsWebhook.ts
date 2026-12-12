@@ -82,11 +82,16 @@ export interface SettingsChangeSubscriberDeps {
   ) => void;
 }
 
+/**
+ * The feed label for a selection: `<broker> · <environment>` — the same
+ * label shape the old onWebhook handler wrote (#3471), so the activity
+ * feed's display contract is unchanged by the move.
+ */
 function selectionLabel(selection: {
   brokerId: string;
   mode: string;
 }): string {
-  return `${selection.brokerId} (${selection.mode})`;
+  return `${selection.brokerId} · ${selection.mode}`;
 }
 
 function sameSelection(

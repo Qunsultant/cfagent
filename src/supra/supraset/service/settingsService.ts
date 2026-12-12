@@ -7,6 +7,8 @@
  */
 import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
 import { createStockCopilotActivityD1Db } from "../../../data/d1StockCopilotActivityAdapter";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { AsyncSettingsPort } from "../../../data/d1RetentionAdapters";
 import {
   getReportConfirmationTtlMsD1,
@@ -29,9 +31,17 @@ import {
 import { handleSettingsChangeNotification } from "../core/webhook/settingsWebhook";
 import type { ResearchConfig } from "../../../services/researchConfig";
 import type { Env } from "../../../types";
-import type { SettingsChangeNotification } from "../config/notificationSchemas";
+import type {
+  SettingsChangeNotification,
+  SettingsChangeNotifier,
+} from "../config/notificationSchemas";
 
 export type EnvWithAgentDb = Env;
+
+/** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "supra/supraset/settingsService",
+});
 
 export interface SupraSetServices {
   /** The global D1 settings port. */
@@ -60,6 +70,11 @@ export interface SupraSetServices {
   /** React to a settings-change notification for one login. */
   handleSettingsChange(
     notification: SettingsChangeNotification,
+    audit?: (
+      type: string,
+      agent: "orchestrator",
+      payload: Record<string, unknown>,
+    ) => void,
   ): Promise<void>;
 }
 
@@ -85,16 +100,88 @@ export function resolveSupraSet(
       setReportConfirmationTtlMsD1(settings, ttlMs),
     readResearchConfig: () => readResearchConfigD1(env),
     writeResearchConfig: (patch) => writeResearchConfigD1(env, patch),
-    handleSettingsChange: (notification) =>
+    handleSettingsChange: (notification, audit) =>
       handleSettingsChangeNotification(
         {
           env,
           login: notification.login,
           settings,
           activityDb,
+          audit,
         },
         notification,
       ),
+  };
+}
+
+/**
+ * #7577 (f) — the direct-call settings-change notifier. Replaces the
+ * webhook-channel delivery (#3471): after a selection write commits,
+ * the host calls the SupraSet subscriber in-process instead of POSTing
+ * to the login's Orchestrator DO stub. No secret, no namespace, no
+ * timeout — there is no network hop to bound, so #6547's bound has
+ * nothing to resolve (its resolver is retired with the channel).
+ *
+ * Best-effort by contract, like the delivery it replaces: the
+ * subscriber never throws for payload/identity/resolution problems;
+ * an unbound store or a D1 transport failure is caught, logged, and
+ * dropped — the write stands, and #3473's observe floor bounds the
+ * copilot's staleness. Deferred through the host's waitUntil when
+ * one is provided (the DO entry point's, so the subscriber runs
+ * after the write's own request completes rather than contending
+ * with it). Never throws, never rejects into the host.
+ */
+export function createSettingsChangeNotifier(
+  env: EnvWithAgentDb,
+  opts?: {
+    audit?: (
+      type: string,
+      agent: "orchestrator",
+      payload: Record<string, unknown>,
+    ) => void;
+    waitUntil?: (promise: Promise<unknown>) => void;
+  },
+): SettingsChangeNotifier {
+  return (change) => {
+    const work = (async () => {
+      const services = resolveSupraSet(env);
+      if (!services) {
+        structuredLog.warn(
+          "settingsChangeNotifier.store_unavailable",
+          {
+            message:
+              `[SupraSet] settings change for "${change.login}" dropped: ` +
+              "AGENT_DB is unbound, so the subscriber has no store — " +
+              "the write stands; the observe floor bounds the copilot's staleness",
+            login: change.login,
+            kind: change.kind,
+          },
+        );
+        return;
+      }
+      await services.handleSettingsChange(change, opts?.audit);
+    })().catch((err) => {
+      // The subscriber never throws for payload/identity/resolution
+      // problems; this guard keeps a D1 transport failure (or a
+      // future regression) from reaching a write path.
+      structuredLog.warn("settingsChangeNotifier.delivery_failed", {
+        message:
+          "[SupraSet] settings-change subscriber failed; the write stands",
+        login: change.login,
+        kind: change.kind,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    });
+    if (opts?.waitUntil) {
+      try {
+        opts.waitUntil(work);
+        return;
+      } catch {
+        // A host whose waitUntil rejects the promise falls through
+        // to the floating work — still best-effort, still logged.
+      }
+    }
+    void work;
   };
 }
 

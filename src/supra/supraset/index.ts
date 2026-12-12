@@ -81,6 +81,7 @@ export {
   type SettingsChangeSubscriberDeps,
 } from "./core/webhook/settingsWebhook";
 export {
+  createSettingsChangeNotifier,
   resolveSupraSet,
   resolveSupraSetResearchPorts,
   type SupraSetServices,

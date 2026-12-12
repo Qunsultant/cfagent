@@ -511,7 +511,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
   ["src/agents/screenerAgentName.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"],
-  ["src/agents/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/agents/social/briefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/agents/social/config.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
   ["src/agents/social/delivery.ts", "resolveSocialSlackChannel", "standalone", 1, "CANONICAL"],
@@ -1568,9 +1567,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  path of the ONE agent-config resolver): 649 → 650.
     //  #7216 adds ONE new row (`resolveRetentionD1`, the D1 retention
     //  bundle resolver): 650 → 651.
-    //  Implied copies at the seeded total: 651 − 318 = 333 … 651 − 283 = 368.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(333);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(368);
+    //  #7577 retires ONE row (`resolveSettingsWebhookTimeoutMs`, the
+    //  webhook-channel delivery's bound): the channel is gone, the
+    //  direct-call subscriber has no timeout to resolve: 651 → 650.
+    //  Implied copies at the seeded total: 650 − 318 = 332 … 650 − 283 = 367.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(332);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(367);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the

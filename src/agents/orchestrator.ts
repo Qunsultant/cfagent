@@ -8,7 +8,7 @@ import type {
 } from "../actors/actorPorts";
 import { createCfActorSession } from "../actors/cfAgentsAdapter";
 import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
-import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent, ActorWebhookEvent } from "../actors/actorPorts";
+import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
 import { resolveScreenerAgentName } from "./screenerAgentName";
@@ -106,8 +106,7 @@ import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinit
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
-import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
-import { createStockCopilotActivityPort } from "../data/createStockCopilotStorePorts";
+
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
 import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
@@ -435,9 +434,11 @@ export class OrchestratorAgent extends PortThink {
           ? this.portOnChatResponse(result)
           : Promise.resolve(),
       onChatError: (error) => this.portOnChatError(error),
-      // Issue #3471: the settings-change webhook (the port verifies
-      // and dispatches it, #3474) — the Stock Copilot push leg.
-      onWebhook: (event) => this.portOnSettingsWebhook(event),
+      // Issue #3471 (retired #7577 (f)): the settings-change push
+      // leg no longer arrives through the webhook channel — the
+      // notifier calls the SupraSet subscriber directly, in-process.
+      // No onWebhook entry: a settings delivery to this instance
+      // has no sender anymore.
       // Issue #3490: the email channel's first consumer is the
       // orchestrator's hook stub (no behavior) — the port accepts
       // and logs the mail, and real per-copilot email behavior is
@@ -445,34 +446,6 @@ export class OrchestratorAgent extends PortThink {
       onEmail: (event) => this.portOnEmail(event),
       maxSteps: this.maxSteps,
     };
-  }
-
-  /**
-   * Issue #3471: a verified settings-change delivery (broker/mode
-   * selection writes notify this instance through the built-in
-   * webhook channel). The handler re-resolves the selection,
-   * records a real change in the copilot activity feed, and
-   * setStates the held selection — the base Agent broadcast,
-   * unwrapped, is what pushes it to connected clients (#3472).
-   * Extracted to ./orchestrator/settingsWebhook.ts (#992 pattern);
-   * this method only binds the class's own members.
-   */
-  private async portOnSettingsWebhook(event: ActorWebhookEvent): Promise<void> {
-    await handleSettingsWebhook(undefined, undefined, 
-      {
-        env: this.env,
-        activity: createStockCopilotActivityPort(this.ctx.storage.sql),
-        readSettingRaw: (key) => this.readSettingRaw(key),
-        getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
-        getState: () => this.state,
-        setState: (next) => {
-          const self = this as { setState?: (s: unknown) => void };
-          self.setState?.(next);
-        },
-        audit: (type, agent, payload) => this.audit(type, agent, payload),
-      },
-      event,
-    );
   }
 
   /**

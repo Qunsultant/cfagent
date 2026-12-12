@@ -25,5 +25,15 @@ export const HeldCopilotSelectionSchema = z.object({
 });
 export type HeldCopilotSelection = z.infer<typeof HeldCopilotSelectionSchema>;
 
+/** The fire-and-forget notification callback the selection write
+ * routes receive from their host. Implementations never throw and
+ * never block the write's response on the delivery. (Moved from
+ * src/agents/settingsWebhookNotify.ts, #7577 (f): the webhook
+ * channel is gone; the callback now drives the subscriber
+ * directly, in-process.) */
+export type SettingsChangeNotifier = (
+  change: SettingsChangeNotification,
+) => void;
+
 /** D1 key for the held selection (login-prefixed by the service). */
 export const HELD_COPILOT_SELECTION_KEY = "stock_copilot:held_selection";

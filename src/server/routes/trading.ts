@@ -34,8 +34,11 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
-import { loadWorkerSettingsMap } from "./tradingBrokerApi";
-import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentForLogin,
+  resolveBrokerEnvironmentFromSettings,
+} from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "../auth";
@@ -528,9 +531,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // directly through handleEtradeOptionsRoutes with Worker-side deps.
     // Both are zero-DO-dep reads: the catalog is a pure registry read,
     // config is a pure config read (`getEtapiConfig`). The Worker
-    // resolves the requested environment from the D1 MCP settings map
-    // (`loadWorkerSettingsMap` — which holds only the MCP flags, never
-    // the broker-environment key, so the resolution is "paper" today);
+    // resolves the requested environment from D1 mas_settings through
+    // SupraSet (#7577 (f) — login-scoped, the same home the switch
+    // writes; the D1 MCP settings map holds only the MCP flags, never
+    // the broker-environment key, so it is only the fallback reader);
     // passing the resolved value matters: `getEtapiConfig` with
     // `undefined` would resolve env-derived PROD and merge the PROD
     // block, while "paper"/"live" both select the baseline values.
@@ -552,9 +556,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
       const userLogin = session.githubLogin;
-      const settingsMap = await loadWorkerSettingsMap(env, userLogin);
+      // #7577 (f): the stored env comes from D1 mas_settings (the switch's
+      // home); the sync resolver is fed the awaited value.
+      const storedEnv = await readBrokerEnvironmentForLogin(env, userLogin);
       const requestedEnv = resolveBrokerEnvironmentFromSettings(
-        (key: string) => settingsMap.get(key) ?? null,
+        (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
         env,
       );
       const subPath = path.replace(/^\/api/, "");

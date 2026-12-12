@@ -7,6 +7,10 @@
 import type { Env } from "../../types";
 import { createD1McpStore, MCP_GLOBAL_SCOPE_ID } from "../../data/d1McpStore";
 import {
+  readLoginSetting,
+  resolveSupraSetSettings,
+} from "../../supra/supraset/core/settings/settingsPort";
+import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
@@ -86,6 +90,15 @@ export async function handleTradingBrokerWorkerRoutes(
   const settingsMap = await loadWorkerSettingsMap(env, userLogin);
   const readSettingRaw = (key: string): string | null =>
     settingsMap.get(key) ?? null;
+  // #7577 (f): the D1 reader for the broker-environment key (SupraSet,
+  // login-scoped). The MCP map holds only the MCP flags, never the env
+  // key, so the broker handlers read the env through this; when AGENT_DB
+  // is unbound there is no D1 reader and the handlers fall back to the
+  // MCP reader (paper default, as today).
+  const d1Settings = resolveSupraSetSettings(env);
+  const readSettingRawD1 = d1Settings
+    ? (key: string) => readLoginSetting(d1Settings, userLogin, key)
+    : undefined;
 
   const handlers: Array<() => Promise<Response | null>> = [
     () =>
@@ -102,30 +115,34 @@ export async function handleTradingBrokerWorkerRoutes(
     () =>
       handleAlpacaMarketDataRoutes(undefined, undefined, { env, audit }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      handleBrokerOptionsRoutes(undefined, undefined, { env, getOrm: () => undefined, readSettingRaw }, normalizedRequest, subUrl, subPath, userLogin),
+      handleBrokerOptionsRoutes(undefined, undefined, { env, getOrm: () => undefined, readSettingRaw, readSettingRawD1 }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       handleBrokerReadsRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
+        readSettingRawD1,
       }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       handleBrokerWritesRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
+        readSettingRawD1,
       }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       handleBrokerRiskRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
+        readSettingRawD1,
       }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
       handleBrokerConnectRoutes(undefined, undefined, {
         env,
         getOrm: () => undefined,
         readSettingRaw,
+        readSettingRawD1,
       }, normalizedRequest, subUrl, subPath, userLogin),
   ];
 
