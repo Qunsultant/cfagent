@@ -32,6 +32,7 @@ import { feedDatasetRowCount } from "../ports/feedDatasetPorts";
 import { masFeedDatasets } from "../../../../data/drizzleSchema";
 import { DML_CATALOGUE } from "../../../../data/schemaComponent/dmlCatalogue";
 import { executeDml } from "../../../../data/schemaComponent/dmlExecutor";
+import { assertD1ValueSize } from "../../../../data/d1ValueSize";
 
 /** Drizzle D1 database object carrying the feed-dataset schema. */
 export type FeedDatasetD1Db = DrizzleD1Database<{
@@ -83,7 +84,7 @@ export class D1FeedDatasetStore implements FeedDatasetStore {
         status: artifact.run.status,
         asOf: artifact.asOf,
         rowsPersisted: feedDatasetRowCount(artifact),
-        artifactJson: JSON.stringify(artifact),
+        artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
       },
     });
     // Prune: keep the newest keepPerDataset rows for (source, dataset).

@@ -12,8 +12,12 @@
  * always sees why a value is what it is.
  *
  * Key namespace (one namespace, no second): `feedJob:<scope>:<name>`.
- * - per-job: `feedJob:<jobId>:cadenceMinutes` / `:staleAfterMinutes`
+ * - per-job: `feedJob:<jobId>:cadenceMinutes` / `:staleAfterMinutes` /
+ *   `:optionsChainsShards` (#7245; the validator arm landed in #7416,
+ *   so the route write path and the resolver read path validate once)
  * - timeouts: `feedJob:timeouts:<refreshMs|fetchMs|captureMs|executionMs|verifyMs>`
+ * - options chains (#7416): `feedJob:optionsChains:<contractPageCap|
+ *   contractLimit|snapshotSymbolLimit>`
  * - budgets: `feedJob:maxAgeDays:<wikipedia|holdings>`
  * - holdings source: `feedJob:holdings:urlTemplate`, `feedJob:holdings:products`
  *   (JSON map ticker → { productId, slug }), `feedJob:holdings:etf:<index>`
@@ -75,6 +79,14 @@ export const FEED_JOB_CONFIG_KEYS = {
   etfExcludeSymbols: "feedJob:indexLists:etfExcludeSymbols",
   /** #7422 — the definitions switch: stored D1 registry or file only. */
   useStoredDefinitions: "feedJob:useStoredDefinitions",
+  /**
+   * #7416 (#7523) — the Alpaca options-chains fetch caps (were code
+   * literals in src/trading/alpaca/optionsData.ts): contract pages
+   * per underlying, contracts per page, symbols per snapshot chunk.
+   */
+  optionsChainsContractPageCap: "feedJob:optionsChains:contractPageCap",
+  optionsChainsContractLimit: "feedJob:optionsChains:contractLimit",
+  optionsChainsSnapshotSymbolLimit: "feedJob:optionsChains:snapshotSymbolLimit",
 } as const;
 
 /** Per-index key builders. */
@@ -157,6 +169,13 @@ export function assertFeedJobConfigKey(key: string): void {
   ) {
     return;
   }
+  // #7416 (#7523) — the per-job options-chains shard count:
+  // `feedJob:<jobId>:optionsChainsShards`. The read path already
+  // owned it (#7245); this arm opens the route write path (and the
+  // UX edit) to the same key, so the one validation serves both.
+  if (parts.length === 3 && parts[2] === "optionsChainsShards") {
+    return;
+  }
   if ((Object.values(FEED_JOB_CONFIG_KEYS) as readonly string[]).includes(key)) {
     return;
   }
@@ -185,6 +204,16 @@ export function assertFeedJobConfigValue(key: string, value: unknown): unknown {
   const parts = key.split(":");
   // Per-job cadence / stale: feedJob:<jobId>:cadenceMinutes|:staleAfterMinutes.
   if (parts.length === 3 && (parts[2] === "cadenceMinutes" || parts[2] === "staleAfterMinutes")) {
+    return assertPositiveInteger(key, value);
+  }
+  // #7416 — per-job options-chains shards + the three global
+  // options-chains caps: all positive integers.
+  if (parts.length === 3 && parts[2] === "optionsChainsShards") {
+    return assertPositiveInteger(key, value);
+  }
+  if (key === FEED_JOB_CONFIG_KEYS.optionsChainsContractPageCap ||
+    key === FEED_JOB_CONFIG_KEYS.optionsChainsContractLimit ||
+    key === FEED_JOB_CONFIG_KEYS.optionsChainsSnapshotSymbolLimit) {
     return assertPositiveInteger(key, value);
   }
   if (key === FEED_JOB_CONFIG_KEYS.timeoutRefreshMs ||

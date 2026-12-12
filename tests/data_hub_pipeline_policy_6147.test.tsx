@@ -119,7 +119,7 @@ describe("#6147 S3 — Data Hub pipeline-policy view", () => {
     expect(container?.querySelector("#data-hub-panel-data-providers")).not.toBeNull();
   });
 
-  it("composition: one tablist, five tabs, exactly one tabpanel", async () => {
+  it("composition: one tablist, four tabs (#7523 feeds retired), exactly one tabpanel", async () => {
     window.history.replaceState(null, "", "/?tab=data-hub&view=pipeline-policy");
 
     await act(async () => {
@@ -127,10 +127,10 @@ describe("#6147 S3 — Data Hub pipeline-policy view", () => {
     });
 
     expect(container?.querySelectorAll('[role="tablist"]').length).toBe(1);
-    expect(container?.querySelectorAll('[role="tab"]').length).toBe(5);
+    expect(container?.querySelectorAll('[role="tab"]').length).toBe(4);
     // #6501: the strip must show every registry view, in registry
     // order — the lone-tab collapse passed a count-only check with
-    // all five tabs present and none of them visible.
+    // all four tabs (#7523 feeds retired) present and none of them visible.
     const labels = Array.from(
       container?.querySelectorAll('[role="tab"]') || [],
     ).map(

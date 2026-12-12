@@ -57,6 +57,7 @@ export * from "./core/audit";
 export * from "./core/jobs";
 export * from "./core/goals";
 export * from "./core/autopilot";
+export * from "./core/feedSchedules";
 export * from "./doors/schedules";
 export * from "./doors/jobs";
 export * from "./doors/mcp";

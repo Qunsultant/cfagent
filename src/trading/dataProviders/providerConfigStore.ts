@@ -6,7 +6,7 @@
  * seeds and the ProviderConfigStore port live in
  * src/data/providerConfigPorts.ts, and the DO-SQLite
  * implementation (these sync functions, unchanged) lives in
- * src/data/doSqliteProviderConfigAdapter.ts. Production wiring
+ * src/data/doSqliteProviderConfigAdapter.deprecated.ts. Production wiring
  * uses the port (D1 adapter) via
  * src/data/createProviderConfigPorts.ts.
  *
@@ -15,4 +15,4 @@
  * New code should depend on the port, not on this shim.
  */
 export * from "../../data/providerConfigPorts";
-export * from "../../data/doSqliteProviderConfigAdapter";
+export * from "../../data/doSqliteProviderConfigAdapter.deprecated";
