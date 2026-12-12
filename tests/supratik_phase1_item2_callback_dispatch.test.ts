@@ -2,25 +2,32 @@
  * Issue #3121 (SupraTik phase 1, item 2) — the alarm port + callback
  * dispatch bound to ScheduledAgent.
  *
- * What this pins:
+ * What this pins (issue #7215 — the direct dispatch):
  *  1. Each moved callback method records exactly one D1 run row on
  *     this host (the wrapper's kill-switch / paused gate / ledger row)
- *     and then RPCs the domain execution to the shared orchestrator
- *     instance through `executeScheduleCallback` — once, with the
- *     callback name and the firing payload.
- *  2. `runPipelineJobSchedule` is the exception: its execution already
- *     lived on this host behind the door, so it calls `runPipelineJob`
- *     directly and never RPCs.
- *  3. `retention` is the other exception: its execution is the
- *     trigger-retention route fetch on the shared orchestrator.
+ *     and then runs the domain execution DIRECTLY, in process, through
+ *     the SupraTik seam (`@supra/tik`, mocked here) — never through
+ *     the orchestrator `executeScheduleCallback` RPC. The RPC mock
+ *     stands only for the executions that still ride it.
+ *  2. `runPipelineJobSchedule` stays direct (calls `runPipelineJob`,
+ *     never RPCs) — unchanged.
+ *  3. `retention` runs the entry point directly now (mocked here);
+ *     the stub fetch to the orchestrator's trigger-retention route
+ *     is gone — no request is forwarded at all.
  *  4. The binding guard gates the four account-scoped callbacks
- *     before any RPC: a refusal records a skipped run and never
+ *     before any execution: a refusal records a skipped run and never
  *     executes. (The guard module is mocked here; the guard's own
  *     broker validation is covered by the account-binding suites.)
  *  5. The options duplicate-minute-slot suppression lives on this
  *     host now: a second firing in the same minute records a skip
  *     and never RPCs.
- *  6. The sweeps return their result objects across the RPC envelope.
+ *  6. The sweeps return their result objects: the async-job sweep
+ *     sums the local leg (mocked) with the remote leg (RPC envelope);
+ *     the ledger sweep still returns across the RPC envelope.
+ *  7. The executions that still ride the RPC — autonomousOptionsAnalysis
+ *     (#7217 blocker), expireStaleOrderDraft / sendScheduledReminder
+ *     (host-DO tables), the executeAsyncJob remote leg and
+ *     sweepStaleLedgerTasks (R2-dispatch blocker) — keep calling it.
  *
  * Harness: the item-1 pattern — mocked `agents` base, a real
  * ScheduledAgent over an in-memory SQLite SqlStorage + MockD1, SDK
@@ -64,6 +71,43 @@ vi.mock("../src/security/etradeOAuth", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
+}));
+
+// The SupraTik seam is mocked: the dispatch tests pin that the host
+// calls the direct module functions (and never the RPC) for the moved
+// callbacks, not the domain work itself — the module functions' own
+// behavior is covered by their suites. Every other barrel export
+// stays real (importOriginal).
+const mockExecuteResearchScheduleRun = vi.hoisted(() => vi.fn());
+const mockRunWorkflowStage = vi.hoisted(() => vi.fn());
+const mockAutoRenewETradeTokens = vi.hoisted(() => vi.fn());
+const mockAutonomousMarketScreen = vi.hoisted(() => vi.fn());
+const mockAutonomousGoalScreen = vi.hoisted(() => vi.fn());
+const mockAutonomousStrategyDiscovery = vi.hoisted(() => vi.fn());
+const mockCollectIvHistory = vi.hoisted(() => vi.fn());
+const mockRunRetentionDirect = vi.hoisted(() => vi.fn());
+const mockIsAsyncJobLocal = vi.hoisted(() => vi.fn());
+const mockSweepStaleAsyncJobsOnHost = vi.hoisted(() => vi.fn());
+vi.mock("@supra/tik", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supratik/index")>();
+  return {
+    ...actual,
+    executeResearchScheduleRun: mockExecuteResearchScheduleRun,
+    runWorkflowStage: mockRunWorkflowStage,
+    autoRenewETradeTokens: mockAutoRenewETradeTokens,
+    autonomousMarketScreen: mockAutonomousMarketScreen,
+    autonomousGoalScreen: mockAutonomousGoalScreen,
+    autonomousStrategyDiscovery: mockAutonomousStrategyDiscovery,
+    collectIvHistory: mockCollectIvHistory,
+    runRetentionDirect: mockRunRetentionDirect,
+    isAsyncJobLocal: mockIsAsyncJobLocal,
+    sweepStaleAsyncJobsOnHost: mockSweepStaleAsyncJobsOnHost,
+  };
+});
+// The retention provisioning gate is mocked on: the dispatch tests
+// pin the entry-point call, not the membership check.
+vi.mock("../src/security/serviceDispatch", () => ({
+  isPlatformServiceProvisioned: vi.fn(async () => true),
 }));
 
 // The binding guard is mocked (see the item-1 file): the dispatch
@@ -144,6 +188,31 @@ function makeAgentHarness(extraEnv: Record<string, unknown> = {}) {
     ok: true,
     tuple: { broker: "etrade", mode: "paper", accountType: "cash", accountId: "acct-1" },
   });
+  mockExecuteResearchScheduleRun.mockResolvedValue({
+    outcome: "success",
+    descriptor: "mocked research run",
+  });
+  mockRunWorkflowStage.mockResolvedValue({
+    outcome: "success",
+    descriptor: "mocked workflow stage",
+  });
+  mockAutoRenewETradeTokens.mockResolvedValue(undefined);
+  mockAutonomousMarketScreen.mockResolvedValue({
+    outcome: "success",
+    descriptor: "mocked market screen",
+  });
+  mockAutonomousGoalScreen.mockResolvedValue({
+    outcome: "success",
+    descriptor: "mocked goal screen",
+  });
+  mockAutonomousStrategyDiscovery.mockResolvedValue({
+    outcome: "success",
+    descriptor: "mocked strategy discovery",
+  });
+  mockCollectIvHistory.mockResolvedValue(undefined);
+  mockRunRetentionDirect.mockResolvedValue(undefined);
+  mockIsAsyncJobLocal.mockReturnValue(false);
+  mockSweepStaleAsyncJobsOnHost.mockResolvedValue({ examined: 0, alerted: 0, reaped: 0 });
   const agent = new ScheduledAgent(ctx as any, env);
   (agent as any).listSchedules = vi.fn(async () => []);
   (agent as any).cancelSchedule = vi.fn(async () => true);
@@ -197,15 +266,18 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(rows[0].detail).toMatch(/unowned scheduled research run/);
   });
 
-  it("runResearchSchedule with a login resolves it into the execute RPC", async () => {
+  it("runResearchSchedule with a login resolves it into the direct module call — no RPC", async () => {
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     await agent.runResearchSchedule(
       { userLogin: "octocat", jobId: "nightly-research", trigger: "scheduled" },
       { id: "sched-research-2" },
     );
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
-    expect(executeScheduleCallback).toHaveBeenCalledWith(
-      "runResearchSchedule",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockExecuteResearchScheduleRun).toHaveBeenCalledTimes(1);
+    expect(mockExecuteResearchScheduleRun).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat", jobId: "nightly-research" }),
     );
     const rows = await listRunRows(d1);
@@ -216,9 +288,12 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
   it("autonomousMarketScreen records the guard's binding on the run row", async () => {
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     await agent.autonomousMarketScreen({ userLogin: "octocat", universe: "NASDAQ100" }, { id: "sched-screen-1" });
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
-    expect(executeScheduleCallback).toHaveBeenCalledWith(
-      "autonomousMarketScreen",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockAutonomousMarketScreen).toHaveBeenCalledTimes(1);
+    expect(mockAutonomousMarketScreen).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat" }),
     );
     const rows = await listRunRows(d1);
@@ -245,19 +320,23 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(rows[0].detail).toMatch(/FAILURE_ACCOUNT_BINDING_MISSING/);
   });
 
-  it("autonomousGoalScreen and autonomousStrategyDiscovery RPC the execution", async () => {
+  it("autonomousGoalScreen and autonomousStrategyDiscovery run directly — no RPC", async () => {
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     await agent.autonomousGoalScreen({ userLogin: "octocat", goalKind: "momentum" }, { id: "sched-goal-1" });
     await agent.autonomousStrategyDiscovery({ userLogin: "octocat" }, { id: "sched-discovery-1" });
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(2);
-    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
-      1,
-      "autonomousGoalScreen",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockAutonomousGoalScreen).toHaveBeenCalledTimes(1);
+    expect(mockAutonomousGoalScreen).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat" }),
     );
-    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
-      2,
-      "autonomousStrategyDiscovery",
+    expect(mockAutonomousStrategyDiscovery).toHaveBeenCalledTimes(1);
+    expect(mockAutonomousStrategyDiscovery).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ userLogin: "octocat" }),
     );
     const rows = await listRunRows(d1);
@@ -294,7 +373,7 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(rows[0].detail).toMatch(/unowned scheduled options screen/);
   });
 
-  it("autoRenewETradeTokens, collectIvHistory, expireStaleOrderDraft, sendScheduledReminder, executeAsyncJob record success with their descriptors", async () => {
+  it("autoRenewETradeTokens, collectIvHistory run directly; expireStaleOrderDraft, sendScheduledReminder, executeAsyncJob (remote) still RPC — all record success with their descriptors", async () => {
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     await agent.autoRenewETradeTokens({ userLogin: "octocat" }, { id: "sched-renew-1" });
     await agent.collectIvHistory({ userLogin: "octocat" }, { id: "sched-iv-1" });
@@ -304,9 +383,27 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
       { id: "sched-reminder-1" },
     );
     await agent.executeAsyncJob({ jobId: "job-async-1" }, { id: "sched-async-1" });
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(5);
+    // Direct: token renewal + IV collection. Still RPC: the two
+    // host-DO-table callbacks + the async-job remote leg.
+    expect(mockAutoRenewETradeTokens).toHaveBeenCalledTimes(1);
+    expect(mockCollectIvHistory).toHaveBeenCalledTimes(1);
+    expect(mockIsAsyncJobLocal).toHaveBeenCalledWith(
+      expect.anything(),
+      "job-async-1",
+    );
+    expect(executeScheduleCallback).toHaveBeenCalledTimes(3);
     expect(executeScheduleCallback).toHaveBeenNthCalledWith(
-      5,
+      1,
+      "expireStaleOrderDraft",
+      expect.objectContaining({ orderId: "order-1" }),
+    );
+    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
+      2,
+      "sendScheduledReminder",
+      expect.objectContaining({ reminderId: "rem-1" }),
+    );
+    expect(executeScheduleCallback).toHaveBeenNthCalledWith(
+      3,
       "executeAsyncJob",
       expect.objectContaining({ jobId: "job-async-1" }),
     );
@@ -328,15 +425,18 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(byOp.get("executeAsyncJob")).toBe("async job executed");
   });
 
-  it("runWorkflowStage merges the SDK schedule id into the execute payload", async () => {
+  it("runWorkflowStage merges the SDK schedule id into the direct delegate payload — no RPC", async () => {
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     await agent.runWorkflowStage(
       { jobId: "job-wf-1", nodePath: "stage/a", userLogin: "octocat" },
       { id: "alarm-9" },
     );
-    expect(executeScheduleCallback).toHaveBeenCalledTimes(1);
-    expect(executeScheduleCallback).toHaveBeenCalledWith(
-      "runWorkflowStage",
+    expect(executeScheduleCallback).not.toHaveBeenCalled();
+    expect(mockRunWorkflowStage).toHaveBeenCalledTimes(1);
+    expect(mockRunWorkflowStage).toHaveBeenCalledWith(
+      undefined,
+      undefined,
+      expect.anything(),
       expect.objectContaining({ jobId: "job-wf-1", scheduleId: "alarm-9" }),
     );
     const rows = await listRunRows(d1);
@@ -345,7 +445,7 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(rows[0].outcome).toBe("success");
   });
 
-  it("sweepStaleAsyncJobs returns the result across the RPC envelope", async () => {
+  it("sweepStaleAsyncJobs sums the local leg with the remote RPC leg", async () => {
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     executeScheduleCallback.mockResolvedValueOnce({
       outcome: { outcome: "success", descriptor: "sweep complete" },
@@ -353,6 +453,7 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     });
     const result = await agent.sweepStaleAsyncJobs();
     expect(result).toEqual({ examined: 3, alerted: 1, reaped: 2 });
+    expect(mockSweepStaleAsyncJobsOnHost).toHaveBeenCalledTimes(1);
     expect(executeScheduleCallback).toHaveBeenCalledWith("sweepStaleAsyncJobs", undefined);
     const rows = await listRunRows(d1);
     expect(rows).toHaveLength(1);
@@ -384,14 +485,17 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(rows[0].outcome).toBe("success");
   });
 
-  it("retention records once and fetches the trigger-retention route on the shared orchestrator", async () => {
+  it("retention records once and runs the entry point directly — nothing is forwarded", async () => {
     const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness({
       SERVICE_USER_LOGIN: "svc-background",
     });
     await agent.retention({ userLogin: "octocat" }, { id: "sched-retention-1" });
     expect(executeScheduleCallback).not.toHaveBeenCalled();
-    expect(forwarded).toHaveLength(1);
-    expect(new URL(forwarded[0].url).pathname).toBe("/schedules/trigger-retention");
+    expect(forwarded).toHaveLength(0);
+    expect(mockRunRetentionDirect).toHaveBeenCalledTimes(1);
+    expect(mockRunRetentionDirect).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceUserLogin: "svc-background" }),
+    );
     const rows = await listRunRows(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].operation).toBe("retention");
@@ -399,16 +503,18 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     expect(rows[0].descriptor).toBe("retention pass complete");
   });
 
-  it("retention without an explicit service login fetches with the documented default identity", async () => {
+  it("retention without an explicit service login runs with the documented default identity", async () => {
     const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness();
     await agent.retention({ userLogin: "octocat" }, { id: "sched-retention-2" });
     expect(executeScheduleCallback).not.toHaveBeenCalled();
     // SERVICE_USER_LOGIN unset reads defaults.service.userLogin
     // ("svc-background") — the skip branch is unreachable here; the
     // dispatch carries the default identity, never an invented one.
-    expect(forwarded).toHaveLength(1);
-    expect(new URL(forwarded[0].url).pathname).toBe("/schedules/trigger-retention");
-    expect(forwarded[0].headers.get("x-user-login")).toBe("svc-background");
+    expect(forwarded).toHaveLength(0);
+    expect(mockRunRetentionDirect).toHaveBeenCalledTimes(1);
+    expect(mockRunRetentionDirect).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceUserLogin: "svc-background" }),
+    );
     const rows = await listRunRows(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].operation).toBe("retention");

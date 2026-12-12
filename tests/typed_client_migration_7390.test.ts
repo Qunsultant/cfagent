@@ -227,23 +227,17 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slice 6 (#7390). Lower them deliberately per slice. */
-const CEILING_DIRECT = 100;
-const CEILING_ALIASED = 76;
-const CEILING_WRAPPER = 2;
-const CEILING_TOTAL = 178;
-/**
- * Ceilings after data providers (#7523 data providers). `feedJobConfigApi.ts`
- * migrates fully (2 direct sites out: GET + POST config); `dataProvidersApi.ts`
- * keeps its one `apiFetch(` site — the `send()` seam for the routes this
- * change does NOT bridge (provider lifecycle actions, per-job schedule,
- * enrich / analyze / generate / deliver actions, pipeline chains) — while
- * its 4 bridged call sites move to the typed client. Direct 102 → 100,
- * total 203 → 201.
- */
-const CEILING_DIRECT_7523 = 100;
-const CEILING_TOTAL_7523 = 201;
-
+/** Ceilings after slices 5+6 on the rebased tree (#7390), plus #7543
+ * slice 2 (+2 catalogApi direct sites, v2 migration in #7558), plus
+ * #7523 (feedJobConfigApi migrated fully, 2 direct sites out;
+ * dataProvidersApi keeps its one apiFetch send() seam). Re-measured
+ * on the #7523 rebase onto main; lower deliberately per slice. */
+const CEILING_DIRECT = 97;
+const CEILING_ALIASED = 61;
+const CEILING_WRAPPER = 1;
+const CEILING_TOTAL = 159;
+const CEILING_DIRECT_7523 = 97;
+const CEILING_TOTAL_7523 = 159;
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -649,7 +643,7 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
   const read = (...segments: string[]) =>
     readFileSync(join(clientDir, ...segments), "utf8");
 
-  it("slice 6: jobsApi keeps exactly 2 api<T> wrapper sites (research run + ledger runs)", () => {
+  it("slice 6: jobsApi keeps exactly 1 api<T> wrapper site (research run; ledger runs migrated to the typed client by #7523)", () => {
     const jobsApi = read("jobsApi.ts");
     const wrapperSites = jobsApi.split("\n").filter((line) => {
       if (/function\s+api</.test(line)) return false;
@@ -666,7 +660,7 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
       }
       return line.includes("api<");
     });
-    expect(wrapperSites.length).toBe(2);
+    expect(wrapperSites.length).toBe(1); // #7523: /api/ledger/runs now via platformApiClient.GET
     expect(jobsApi).toContain('"/api/research/run"');
     expect(jobsApi).toContain("/api/ledger/runs");
     for (const path of [

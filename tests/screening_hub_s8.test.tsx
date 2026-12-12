@@ -350,7 +350,7 @@ describe("S8 nav integrity", () => {
     // deep links in the tab→subtab mapping.
     // S1 (#1804/#1808): nav entries derive from the central route table,
     // now externalized in nav-config.json (issue #2977).
-    const data = JSON.parse(read("src/client/nav-config.json")) as {
+    const data = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: { id: string; navEntry?: unknown }[];
     };
     const byId = new Map(data.routes.map((r) => [r.id, r]));

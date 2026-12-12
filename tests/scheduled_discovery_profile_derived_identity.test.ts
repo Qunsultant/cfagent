@@ -179,7 +179,7 @@ const FULL_PROFILE_SPEC = {
   minRewardRisk: 1,
   minDte: 1,
   maxDte: 365,
-  allowedStrategies: ["long_call", "long_put"] as any,
+  allowedStrategies: ["leaps_call", "long_put"] as any,
 };
 
 async function makeProfileStore() {

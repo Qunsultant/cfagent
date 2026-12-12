@@ -11,11 +11,11 @@ import {
   directionTagsForStrategy,
   tagOpportunitiesWithDirection,
 } from "../src/trading/options/strategies/directionTags";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 
 describe("directionTagsForStrategy (#275)", () => {
   it("returns the catalog theses as direction tags", () => {
-    expect(directionTagsForStrategy("long_call")).toEqual(["bullish"]);
+    expect(directionTagsForStrategy("leaps_call")).toEqual(["bullish"]);
     expect(directionTagsForStrategy("long_straddle")).toEqual(["large_move"]);
     expect(directionTagsForStrategy("short_call")).toEqual(["bearish", "range_bound"]);
     expect(directionTagsForStrategy("iron_condor")).toEqual(["range_bound"]);

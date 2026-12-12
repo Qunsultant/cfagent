@@ -422,7 +422,11 @@ describe("S0-P11 isDue gates (B-T3-02): 23h guard, timezone mode, never throws, 
 describe("S0-P12 budget gate (B-T3-03): one check per firing, named bucket", () => {
   it("names the budget check and its explicit bucket in onCron", () => {
     const agent = read("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("budgetCheck({");
+    // Issue #7215 — the check runs through the SupraTik budget port
+    // now (budgetCheckPort().check), not the PaymentsAgent stub's
+    // budgetCheck method; the named bucket and the refusal wording
+    // are unchanged.
+    expect(agent).toContain("budgetCheckPort().check({");
     expect(agent).toContain("agentId: AGENTIC_SPEND_AGENT_ID");
     expect(agent).toContain("budget check rejected");
   });
@@ -683,7 +687,7 @@ describe("S0-P27 drift D6: the #2366 hung-timeout claim is not locatable under s
 
 describe("U-P01 URL inventory (§8 U-01): nav-config.json schedules route is de-hubbed in S2", () => {
   it("pins no retain flag, no navEntry, and the schedules-home description", () => {
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: Array<Record<string, unknown>>;
     };
     const route = config.routes.find((r) => r.id === "schedules");
@@ -717,7 +721,7 @@ describe("U-P02 URL inventory (§8 U-01/U-02): navConfig.ts #2974 synthesizes th
 
 describe("U-P03 URL inventory (§8 U-03/U-04/U-05): deep links and deep-link surfaces for schedules", () => {
   it("pins the retired options deep link as gone and the platform-admin view values", () => {
-    const config = JSON.parse(read("src/client/nav-config.json")) as {
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       deepLinks: Record<string, unknown>;
       deepLinkSurfaces: Array<{ page: string; values: string[] }>;
     };

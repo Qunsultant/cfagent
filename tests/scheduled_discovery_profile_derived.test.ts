@@ -72,6 +72,8 @@ import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { MockSqlStorage } from "./mock-sql";
 import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
+import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
+import { createD1StrategyProfileDb, D1StrategyProfileStore } from "@supra/res";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -194,6 +196,7 @@ function makeEnv(): Env {
   // helpers below, which build their own env, can hand it back to
   // the test for the D1 read.
   const d1Mock = new MockD1Database();
+  lastD1Mock = d1Mock;
   lastAuditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
   return {
     ETRADE_ENVIRONMENT: "sandbox",
@@ -210,6 +213,7 @@ function makeEnv(): Env {
 // (Only Date is faked in this file, so the real setTimeout poll
 // below still advances.)
 let lastAuditStore: D1AuditEventStore | null = null;
+let lastD1Mock: MockD1Database | null = null;
 async function waitForAuditEvents(type: string, expected = 1) {
   const store = lastAuditStore!;
   let rows: any[] = [];
@@ -484,7 +488,7 @@ describe("deriveDiscoveryRequest (R5)", () => {
       snapshot: snapshot([chainContract()]),
       profile: profile({
         expectedIvDirection: "fall",
-        allowedStrategies: ["long_call", "long_put"],
+        allowedStrategies: ["leaps_call", "long_put"],
         optimizationBias: 25,
         minDte: 7,
         maxDte: 60,
@@ -497,7 +501,7 @@ describe("deriveDiscoveryRequest (R5)", () => {
     if (!out.derived) throw new Error("expected derived");
     expect(out.request).toMatchObject({
       expectedIvDirection: "fall",
-      allowedStrategies: ["long_call", "long_put"],
+      allowedStrategies: ["leaps_call", "long_put"],
       optimizationBias: 25,
       minDte: 7,
       maxDte: 60,
@@ -867,7 +871,7 @@ describe("discovery run stores — profile-derived records (R7)", () => {
           expectedIvDirection: "unchanged",
           maxPlannedLoss: 500,
           minRewardRisk: 1,
-          allowedStrategies: ["long_call"],
+          allowedStrategies: ["leaps_call"],
         },
       ],
       outcomes: [
@@ -882,7 +886,7 @@ describe("discovery run stores — profile-derived records (R7)", () => {
             expectedIvDirection: "unchanged",
             maxPlannedLoss: 500,
             minRewardRisk: 1,
-            allowedStrategies: ["long_call"],
+            allowedStrategies: ["leaps_call"],
           },
           ranked: [],
         },
@@ -905,7 +909,7 @@ const FULL_PROFILE_SPEC = {
   minRewardRisk: 1,
   minDte: 1,
   maxDte: 365,
-  allowedStrategies: ["long_call", "long_put"] as any,
+  allowedStrategies: ["leaps_call", "long_put"] as any,
 };
 
 async function makeProfileStore(spec: Record<string, unknown>, name = "Income") {
@@ -991,7 +995,7 @@ describe("ScheduledTasksService.autonomousStrategyDiscovery — profile-derived 
       expectedIvDirection: "unchanged",
       maxPlannedLoss: 500,
       minRewardRisk: 1,
-      allowedStrategies: ["long_call", "long_put"],
+      allowedStrategies: ["leaps_call", "long_put"],
       minDte: 1,
       maxDte: 365,
     });
@@ -1340,7 +1344,7 @@ describe("POST /api/schedules/create with a profile-derived discovery payload (#
             expectedIvDirection: "unchanged",
             maxPlannedLoss: 500,
             minRewardRisk: 1,
-            allowedStrategies: ["long_call"],
+            allowedStrategies: ["leaps_call"],
           },
         ],
       },
@@ -1414,9 +1418,13 @@ describe("POST /schedules/trigger-discovery with a profile-derived payload (#533
 
   it("fires a profile-derived payload and persists a manual-trigger derived run", async () => {
     const sql = new FakeSql();
-    const profileStore = new SqlStrategyProfileStore(sql, { idFactory: () => "prof-trigger-1" });
-    const prof = await profileStore.create(USER, "Income", FULL_PROFILE_SPEC as any);
     const ctx = makeCtx(sql, makeOrm());
+    // #7217: profiles + discovery runs live in D1 (suprares home).
+    const profileStore = new D1StrategyProfileStore(
+      createD1StrategyProfileDb(lastD1Mock as never),
+      { idFactory: () => "prof-trigger-1" },
+    );
+    const prof = await profileStore.create(USER, "Income", FULL_PROFILE_SPEC as any);
 
     const { status, body } = await postTrigger(ctx, {
       inputModel: "profile-derived",
@@ -1431,7 +1439,7 @@ describe("POST /schedules/trigger-discovery with a profile-derived payload (#533
     expect(body.data.status).toBe("failed");
     expect(body.data.abstained).toEqual([]);
 
-    const store = new SqlDiscoveryRunStore(sql);
+    const store = new D1DiscoveryRunStore(createD1DiscoveryRunDb(lastD1Mock as never));
     const runs = await store.list({ userLogin: USER });
     expect(runs).toHaveLength(1);
     expect(runs[0].trigger).toBe("manual-trigger");
@@ -1441,9 +1449,12 @@ describe("POST /schedules/trigger-discovery with a profile-derived payload (#533
 
   it("surfaces abstentions in the trigger response alongside failures", async () => {
     const sql = new FakeSql();
-    const profileStore = new SqlStrategyProfileStore(sql, { idFactory: () => "prof-trigger-2" });
-    const prof = await profileStore.create(USER, "Income", FULL_PROFILE_SPEC as any);
     const ctx = makeCtx(sql, makeOrm());
+    const profileStore = new D1StrategyProfileStore(
+      createD1StrategyProfileDb(lastD1Mock as never),
+      { idFactory: () => "prof-trigger-2" },
+    );
+    const prof = await profileStore.create(USER, "Income", FULL_PROFILE_SPEC as any);
 
     const { status, body } = await postTrigger(ctx, {
       inputModel: "profile-derived",

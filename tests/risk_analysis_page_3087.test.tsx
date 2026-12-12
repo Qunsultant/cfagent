@@ -30,7 +30,7 @@ import {
 
 const HERE = join(__dirname);
 const NAV_CONFIG = JSON.parse(
-  readFileSync(join(HERE, "..", "src", "client", "nav-config.json"), "utf8"),
+  readFileSync(join(HERE, "..", "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
 );
 const PANEL_SRC = readFileSync(
   join(HERE, "..", "src", "client", "RiskAnalysisPanel.tsx"),

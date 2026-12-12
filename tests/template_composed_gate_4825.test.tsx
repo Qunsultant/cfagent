@@ -78,15 +78,16 @@ import {
   primitiveClasses,
   routeOwnedBespokeClasses,
 } from "./template_route_tree";
+import { canonicalSearch } from "./template_canonical_urls";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** Hub-hosted template routes: sub-tab + canonical URL, as live. */
 const HUB_ROUTES: Record<string, { subTab: string; search: string }> = {
-  order: { subTab: "order", search: "/?tab=order" },
-  autopilot: { subTab: "autopilot", search: "/?tab=autopilot" },
-  options: { subTab: "options", search: "/?tab=options" },
-  "risk-analysis": { subTab: "order", search: "/?tab=order&orderTab=risk" },
+  order: { subTab: "order", search: canonicalSearch("order") },
+  autopilot: { subTab: "autopilot", search: canonicalSearch("autopilot") },
+  options: { subTab: "options", search: canonicalSearch("options") },
+  "risk-analysis": { subTab: "order", search: canonicalSearch("risk-analysis") },
 };
 
 /** Standalone template routes: the page component, as Chat mounts it. */
@@ -100,7 +101,7 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // navigation, not the default view: the default broker view renders
   // the settings menu, which the gate mount does not wire (Chat
   // supplies settingsMenuProps live) — navigation renders its Cards
-  // from props alone (see STANDALONE_SEARCH).
+  // from props alone (canonical URL: template_canonical_urls.ts).
   "nav-settings": () => (
     <NavSettingsPage
       visibleTabs={Object.fromEntries(
@@ -120,7 +121,8 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // pipeline-policy, not the default view: the default
   // data-providers view renders a NESTED Tabs inside
   // DataProvidersPanel, which would double the visible panels —
-  // pipeline-policy has no nested tabs (see STANDALONE_SEARCH).
+  // pipeline-policy has no nested tabs (canonical URL:
+  // template_canonical_urls.ts).
   "data-hub": DataHubHome,
   // observability mounts standalone, as Chat mounts it: the
   // default archive view renders no nested Tabs
@@ -148,15 +150,6 @@ const STANDALONE_ROUTES: Record<string, React.ComponentType> = {
   // (a documents table + details modal), so no visible panel
   // assertion applies.
   "docs": () => <DocsAndReportsPanel />,
-};
-
-/** Standalone routes whose mount needs a deeper URL than `/?tab=<id>`. */
-const STANDALONE_SEARCH: Record<string, string> = {
-  "data-hub": "/?tab=data-hub&view=pipeline-policy",
-  // nav-settings mounts the navigation view (see STANDALONE_ROUTES):
-  // the default broker view renders the settings menu, which the
-  // gate mount does not wire.
-  "nav-settings": "/?tab=nav-settings&view=navigation",
 };
 
 /** Registry tabs per tabbed template route: the route's view registry
@@ -374,7 +367,7 @@ async function mountRoute(id: string, search?: string): Promise<"hub" | "standal
   }
   const Component = STANDALONE_ROUTES[id];
   if (!Component) throw new Error(`no mount wired for template route "${id}"`);
-  window.history.pushState(null, "", search ?? STANDALONE_SEARCH[id] ?? `/?tab=${id}`);
+  window.history.pushState(null, "", search ?? canonicalSearch(id));
   vi.stubGlobal("fetch", standaloneFetch());
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -604,7 +597,7 @@ describe("one-inset gate (#7320, corrected #7520)", () => {
   );
   const tokensCss = readFileSync(join(process.cwd(), "src", "client", "tokens.css"), "utf8");
   const navConfig = JSON.parse(
-    readFileSync(join(process.cwd(), "src", "client", "nav-config.json"), "utf8"),
+    readFileSync(join(process.cwd(), "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
   );
 
   /** The Card component always renders one pad-* class (default md) — #7520. */

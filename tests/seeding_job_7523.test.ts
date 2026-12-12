@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Issue #7523 (SW-59) — the one seeding place, behavior pins:
+ * Issue #7523 (supratap-SW-1) — the one seeding place, behavior pins:
  *
  * - One seeding run over empty stores writes every seed area:
  *   5 providers, 5 capability routes, 13 feed definitions, plus
@@ -61,7 +61,7 @@ function definitionFrom(raw: unknown, version = 1): JobDefinition {
   };
 }
 
-describe("the SupraFlo seeding job (#7523, SW-59)", () => {
+describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
   it("writes every seed area into empty stores, then writes nothing on re-run", async () => {
     const deps = makeDeps();
     const first = await runSeedingJob(deps);

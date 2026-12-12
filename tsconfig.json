@@ -37,13 +37,16 @@
       "@supra/tap": [
         "./src/supra/supratap/index.ts"
       ],
+      "@supra/tik": [
+        "src/supra/supratik/index.ts"
+      ],
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"
       ],
-      "@supra/res": ["./src/supra/suprares/index.ts"],
-      "@supra/tik": [
-        "./src/supra/supratik/index.ts"
+      "@supra/exp": [
+        "./src/supra/supraexp/index.ts"
       ],
+      "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/rec": [
         "./src/supra/suprarec/index.ts"
       ],

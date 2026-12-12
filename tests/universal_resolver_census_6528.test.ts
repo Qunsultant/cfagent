@@ -526,7 +526,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/ScreenersHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/StockHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
-  ["src/client/options/strategyLibrary.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
+  ["src/client/options/strategyCatalogView.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
+  ["src/client/options/strategyLibrary.deprecated.ts", "resolveCatalogStrategyLabels", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/pollingConfig.ts", "resolvePollingConfig", "standalone", 1, "CANONICAL"],
   ["src/client/pollingConfig.ts", "resolvePollingConfigFromEnv", "standalone", 1, "CANONICAL"],
   ["src/client/quotes/symbolSetResolver.ts", "resolveTapeSymbols", "standalone", 1, "CANONICAL"],
@@ -1572,10 +1573,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  path of the ONE agent-config resolver): 649 → 650.
     //  #7216 adds ONE new row (`resolveRetentionD1`, the D1 retention
     //  bundle resolver): 650 → 651.
-    //  #7523 adds FOUR new rows (see the baselineTotal assertion): 651 → 655.
-    //  Implied copies at the seeded total: 655 − 318 = 337 … 655 − 283 = 372.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(337);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(372);
+    //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
+    //  in place, DUPLICATE-NAME) and #7523 adds FOUR new rows:
+    //  651 → 656. Implied copies: 656 − 318 = 338 … 656 − 283 = 373.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(338);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(373);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1636,12 +1638,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(655); // #7481 adds ONE new row: 649 → 650; #7216 adds ONE new row: 650 → 651; #7523 adds FOUR new rows: 651 → 655 (`resolveSeedingCadenceMinutes`, the seeding cadence knob with its monthly-floor refusal; `resolveFeedJobWithUniverse`, the job+universe resolver with retired-alias-first; `resolveCap`, the options-chains cap resolver (env knob > D1 row > file default); `resolveFeedJobCount`, the global positive-int env-knob resolver — none reuses `resolveMinutesKnob`, which builds per-job string knobs only).
+    expect(baselineTotal).toBe(656); // #7543 adds ONE deprecated-resolver row and #7523 adds FOUR new rows: 651 → 656.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(621); // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 + #7216 rows + #7523's 4 standalone rows
+    expect(byKind.get("standalone")).toBe(622); // prior rows + #7543 1 + #7523 4 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
