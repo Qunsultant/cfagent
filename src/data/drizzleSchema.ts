@@ -5272,3 +5272,38 @@ export const masReports = sqliteTable("mas_reports", {
     uniqueIndex("idx_mas_reports_generation").on(table.userLogin, table.generationId),
   ],
 );
+
+/**
+ * Issue #7424 — the watchdog first-seen map in D1. Was one map in the
+ * ScheduledAgent DO storage under SCHEDULE_WATCHDOG_FIRST_SEEN_KEY
+ * (goal/schedule id → ISO first-seen stamp); now one row per id.
+ * Starts empty (no rows copied from DO storage): a fresh home reads
+ * every schedule as first seen now, which fails closed to "unseen"
+ * for one sweep — no finding can be attributed until the next sweep
+ * stamps it, exactly like a first-seen read failure.
+ */
+export const scheduleWatchdogFirstSeen = sqliteTable("schedule_watchdog_first_seen", {
+  id: text("id").primaryKey(),
+  firstSeenAt: text("first_seen_at").notNull(),
+});
+
+/**
+ * Issue #7424 — the goal-firing markers in D1. Was one key per goal
+ * in the ScheduledAgent DO storage (`goalFiring:<goalId>`); now one
+ * row per goal. Status "running" blocks a later claim, "completed"
+ * never does; a stale "running" marker (older than
+ * GOAL_FIRING_STALE_MS) is takeover-eligible. Starts empty (no rows
+ * copied from DO storage): a firing in flight across the cutover
+ * holds its marker only in the orphaned DO storage, so a second
+ * submitter after the cutover would not see it — the in-memory
+ * layer on the same isolate still decides same-isolate concurrency,
+ * and the window is one firing's remaining run. Reported exactly;
+ * see the #7424 PR body cutover note.
+ */
+export const goalFiringMarkers = sqliteTable("goal_firing_markers", {
+  goalId: text("goal_id").primaryKey(),
+  runId: text("run_id").notNull(),
+  startedMs: integer("started_ms").notNull(),
+  triggeredBy: text("triggered_by").notNull(),
+  status: text("status").notNull(),
+});

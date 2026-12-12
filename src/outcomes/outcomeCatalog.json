@@ -9,6 +9,22 @@
     "DELIVER_001": "FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED",
     "DELIVER_002": "FAILURE_DELIVERY_CHANNEL_FAILED",
     "DeactivationBlockedByActiveSubscription": "FAILURE_DEACTIVATION_BLOCKED_BY_SUBSCRIPTION",
+    "MCP_001": "FAILURE_MCP_PERMISSION_DENIED",
+    "QUOTE_001": "FAILURE_QUOTE_AUTH_MISSING",
+    "QUOTE_002": "FAILURE_QUOTE_SERVICE_UNAVAILABLE",
+    "QUOTE_003": "FAILURE_QUOTE_PARTIAL_SYMBOLS",
+    "QUOTE_004": "FAILURE_QUOTE_FORMAT_UNEXPECTED",
+    "QUOTE_005": "FAILURE_QUOTE_DATA_STALE",
+    "QUOTE_006": "FAILURE_QUOTE_RATE_LIMITED",
+    "REPORT_001": "FAILURE_REPORT_PDF_GENERATION",
+    "REPORT_002": "FAILURE_REPORT_XLSX_GENERATION",
+    "REPORT_003": "FAILURE_REPORT_ARTIFACT_MISSING",
+    "REPORT_004": "FAILURE_REPORT_CSV_GENERATION",
+    "SCREEN_001": "FAILURE_SCREEN_RUN_FAILED",
+    "SCREEN_002": "FAILURE_SCREEN_PARTIAL_COVERAGE",
+    "SCREEN_003": "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED",
+    "SYS_001": "FAILURE_UNEXPECTED_ERROR",
+    "WATCHLIST_001": "FAILURE_WATCHLIST_UNAVAILABLE",
     "FEED_CAPTURE_TIMEOUT": "FAILURE_FEED_CAPTURE_TIMEOUT",
     "FEED_DEADLINE_EXCEEDED": "FAILURE_FEED_DEADLINE_EXCEEDED",
     "FEED_FETCH_FAILED": "FAILURE_FEED_FETCH_FAILED",
@@ -33,22 +49,6 @@
     "FEED_UNIVERSE_REFRESH_FAILED": "FAILURE_FEED_UNIVERSE_REFRESH_FAILED",
     "FEED_UNIVERSE_UNKNOWN": "FAILURE_FEED_UNIVERSE_UNKNOWN",
     "FEED_VERIFY_TIMEOUT": "FAILURE_FEED_VERIFY_TIMEOUT",
-    "MCP_001": "FAILURE_MCP_PERMISSION_DENIED",
-    "QUOTE_001": "FAILURE_QUOTE_AUTH_MISSING",
-    "QUOTE_002": "FAILURE_QUOTE_SERVICE_UNAVAILABLE",
-    "QUOTE_003": "FAILURE_QUOTE_PARTIAL_SYMBOLS",
-    "QUOTE_004": "FAILURE_QUOTE_FORMAT_UNEXPECTED",
-    "QUOTE_005": "FAILURE_QUOTE_DATA_STALE",
-    "QUOTE_006": "FAILURE_QUOTE_RATE_LIMITED",
-    "REPORT_001": "FAILURE_REPORT_PDF_GENERATION",
-    "REPORT_002": "FAILURE_REPORT_XLSX_GENERATION",
-    "REPORT_003": "FAILURE_REPORT_ARTIFACT_MISSING",
-    "REPORT_004": "FAILURE_REPORT_CSV_GENERATION",
-    "SCREEN_001": "FAILURE_SCREEN_RUN_FAILED",
-    "SCREEN_002": "FAILURE_SCREEN_PARTIAL_COVERAGE",
-    "SCREEN_003": "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED",
-    "SYS_001": "FAILURE_UNEXPECTED_ERROR",
-    "WATCHLIST_001": "FAILURE_WATCHLIST_UNAVAILABLE",
     "feed_job_run_failed": "FAILURE_FEED_JOB_RUN_FAILED"
   },
   "outcomes": {
@@ -790,222 +790,6 @@
       "retryable": true,
       "technicalDetail": "E*TRADE watchlists read returned an empty result with a recorded upstream error; the raw upstream body is logged by ETradeRestClient and never surfaced."
     },
-    "FAILURE_FEED_CAPTURE_TIMEOUT": {
-      "code": "FAILURE_FEED_CAPTURE_TIMEOUT",
-      "outcome": "failure",
-      "businessMessage": "The run-record store write did not settle in time; the run's data was not persisted.",
-      "technicalDetail": "Run-record store write exceeded the capture bound.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 504
-    },
-    "FAILURE_FEED_DEADLINE_EXCEEDED": {
-      "code": "FAILURE_FEED_DEADLINE_EXCEEDED",
-      "outcome": "failure",
-      "businessMessage": "The feed run exceeded its execution deadline.",
-      "technicalDetail": "The feed run exceeded its execution deadline before settling.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 504
-    },
-    "FAILURE_FEED_FETCH_FAILED": {
-      "code": "FAILURE_FEED_FETCH_FAILED",
-      "outcome": "failure",
-      "businessMessage": "The provider batch quote fetch failed.",
-      "technicalDetail": "Provider batch quote fetch threw; the run record carries the provider's own error text.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_FETCH_TIMEOUT": {
-      "code": "FAILURE_FEED_FETCH_TIMEOUT",
-      "outcome": "failure",
-      "businessMessage": "The provider batch quote fetch did not settle in time.",
-      "technicalDetail": "Provider batch quote fetch exceeded its named bound.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 504
-    },
-    "FAILURE_FEED_JOB_NOT_CONFIGURED": {
-      "code": "FAILURE_FEED_JOB_NOT_CONFIGURED",
-      "outcome": "failure",
-      "businessMessage": "The feed job's provider is not configured on this host; the run was refused rather than fetching through an unwired path.",
-      "technicalDetail": "Feed job refused: its provider is not wired on this host.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 503
-    },
-    "FAILURE_FEED_JOB_NOT_FOUND": {
-      "code": "FAILURE_FEED_JOB_NOT_FOUND",
-      "outcome": "failure",
-      "businessMessage": "The named feed job does not exist.",
-      "technicalDetail": "No feed job is registered with the named id.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 404
-    },
-    "FAILURE_FEED_JOB_RUN_FAILED": {
-      "code": "FAILURE_FEED_JOB_RUN_FAILED",
-      "outcome": "failure",
-      "businessMessage": "The feed job run failed.",
-      "technicalDetail": "The feed job run settled failed; the run record carries the coded error.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 500
-    },
-    "FAILURE_FEED_NO_BARS_RETURNED": {
-      "code": "FAILURE_FEED_NO_BARS_RETURNED",
-      "outcome": "failure",
-      "businessMessage": "The provider returned no historical bars for the requested symbol.",
-      "technicalDetail": "Historical-bars fetch settled with no usable rows.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_NO_CHAINS_RETURNED": {
-      "code": "FAILURE_FEED_NO_CHAINS_RETURNED",
-      "outcome": "failure",
-      "businessMessage": "The provider returned no options chains for the requested underlyings.",
-      "technicalDetail": "Options-chains fetch settled with no usable chains.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_NO_FUNDAMENTALS_RETURNED": {
-      "code": "FAILURE_FEED_NO_FUNDAMENTALS_RETURNED",
-      "outcome": "failure",
-      "businessMessage": "The provider returned no fundamentals for the requested symbol.",
-      "technicalDetail": "Fundamentals fetch settled with no usable rows.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_NO_NEWS_RETURNED": {
-      "code": "FAILURE_FEED_NO_NEWS_RETURNED",
-      "outcome": "failure",
-      "businessMessage": "The provider returned no news for the requested symbol.",
-      "technicalDetail": "News fetch settled with no usable rows.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_NO_QUOTES_RETURNED": {
-      "code": "FAILURE_FEED_NO_QUOTES_RETURNED",
-      "outcome": "failure",
-      "businessMessage": "The provider returned no quotes for the requested symbols.",
-      "technicalDetail": "Batch quote fetch settled with zero usable quotes.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_PROVIDER_BATCH_UNSUPPORTED": {
-      "code": "FAILURE_FEED_PROVIDER_BATCH_UNSUPPORTED",
-      "outcome": "failure",
-      "businessMessage": "The provider does not serve this dataset in batch form, so the feed job cannot pull it in one batch.",
-      "technicalDetail": "The provider x dataset pair is not declared batch-capable, or the adapter carries no batch leg (#5494).",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED": {
-      "code": "FAILURE_FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED",
-      "outcome": "failure",
-      "businessMessage": "The provider does not serve fundamentals.",
-      "technicalDetail": "The provider x fundamentals pair is not declared, or the adapter carries no fundamentals leg.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED": {
-      "code": "FAILURE_FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED",
-      "outcome": "failure",
-      "businessMessage": "The provider does not serve historical bars.",
-      "technicalDetail": "The provider x historicalBars pair is not declared, or the adapter carries no bars leg.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_PROVIDER_MISMATCH": {
-      "code": "FAILURE_FEED_PROVIDER_MISMATCH",
-      "outcome": "failure",
-      "businessMessage": "The provider result named a different provider than the feed job requested; the result was refused, not relabelled.",
-      "technicalDetail": "Provider envelope named a different provider id than the feed job's source.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_PROVIDER_NEWS_UNSUPPORTED": {
-      "code": "FAILURE_FEED_PROVIDER_NEWS_UNSUPPORTED",
-      "outcome": "failure",
-      "businessMessage": "The provider does not serve news.",
-      "technicalDetail": "The provider x news pair is not declared, or the adapter carries no news leg.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED": {
-      "code": "FAILURE_FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED",
-      "outcome": "failure",
-      "businessMessage": "The provider does not serve options chains.",
-      "technicalDetail": "The provider x optionsChains pair is not declared, or the adapter carries no chains leg.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_REFRESH_TIMEOUT": {
-      "code": "FAILURE_FEED_REFRESH_TIMEOUT",
-      "outcome": "failure",
-      "businessMessage": "The index-list refresh did not settle in time.",
-      "technicalDetail": "Index-list refresh exceeded its named bound.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 504
-    },
-    "FAILURE_FEED_SYMBOLS_UNSUPPORTED": {
-      "code": "FAILURE_FEED_SYMBOLS_UNSUPPORTED",
-      "outcome": "failure",
-      "businessMessage": "This feed job does not accept explicit symbols for its dataset.",
-      "technicalDetail": "Explicit symbols arrived for a feed job whose dataset has no symbols-fed mode.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_UNIVERSE_MISSING": {
-      "code": "FAILURE_FEED_UNIVERSE_MISSING",
-      "outcome": "failure",
-      "businessMessage": "No stored index list exists for the requested universe; refresh the index list first.",
-      "technicalDetail": "The feed job has no universe to pull: no stored index list exists for the requested universe.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 404
-    },
-    "FAILURE_FEED_UNIVERSE_REFRESH_FAILED": {
-      "code": "FAILURE_FEED_UNIVERSE_REFRESH_FAILED",
-      "outcome": "failure",
-      "businessMessage": "The index-list refresh failed, so the feed job has no universe to pull.",
-      "technicalDetail": "Index-list refresh failed before the feed job could resolve its universe.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 502
-    },
-    "FAILURE_FEED_UNIVERSE_UNKNOWN": {
-      "code": "FAILURE_FEED_UNIVERSE_UNKNOWN",
-      "outcome": "failure",
-      "businessMessage": "The named universe is not a known stored index list.",
-      "technicalDetail": "resolveRunUniverse refused the named universe: no stored list carries that index id.",
-      "category": "feed",
-      "retryable": false,
-      "httpStatus": 400
-    },
-    "FAILURE_FEED_VERIFY_TIMEOUT": {
-      "code": "FAILURE_FEED_VERIFY_TIMEOUT",
-      "outcome": "failure",
-      "businessMessage": "The provider verification probe exceeded its time bound.",
-      "technicalDetail": "Provider verify probe exceeded its named bound.",
-      "category": "feed",
-      "retryable": true,
-      "httpStatus": 504
-    },
     "FAILURE_IDENTITY_LOGIN_REQUIRED": {
       "code": "FAILURE_IDENTITY_LOGIN_REQUIRED",
       "outcome": "failure",
@@ -1626,6 +1410,15 @@
       "httpStatus": 200,
       "businessMessage": "The trade was rejected at per-order approval; the saga ends with no order placed.",
       "technicalDetail": "TradingTradeWorkflow child settled with a rejected per-order decision; a user decision, not an error (S4)."
+    },
+    "FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE": {
+      "code": "FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "This schedule action needs the live agent host, which is not available in the Worker schedules handler. Live alarms still live with SupraTik on the Durable Object \u2014 this action runs there, not here.",
+      "technicalDetail": "Worker schedules handler has no agent context: live alarms and DO-backed stores still live with SupraTik on the Durable Object; a route that touches agentCtx.storage or a live-alarm stub fails closed (#7491).",
+      "category": "system",
+      "retryable": false,
+      "httpStatus": 503
     },
     "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED": {
       "businessMessage": "The options screen was discarded \u2014 no contracts could be evaluated.",
@@ -2769,6 +2562,222 @@
       "category": "commercial",
       "retryable": false,
       "httpStatus": 200
+    },
+    "FAILURE_FEED_CAPTURE_TIMEOUT": {
+      "code": "FAILURE_FEED_CAPTURE_TIMEOUT",
+      "outcome": "failure",
+      "businessMessage": "The run-record store write did not settle in time; the run's data was not persisted.",
+      "technicalDetail": "Run-record store write exceeded the capture bound.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 504
+    },
+    "FAILURE_FEED_DEADLINE_EXCEEDED": {
+      "code": "FAILURE_FEED_DEADLINE_EXCEEDED",
+      "outcome": "failure",
+      "businessMessage": "The feed run exceeded its execution deadline.",
+      "technicalDetail": "The feed run exceeded its execution deadline before settling.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 504
+    },
+    "FAILURE_FEED_FETCH_FAILED": {
+      "code": "FAILURE_FEED_FETCH_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The provider batch quote fetch failed.",
+      "technicalDetail": "Provider batch quote fetch threw; the run record carries the provider's own error text.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_FETCH_TIMEOUT": {
+      "code": "FAILURE_FEED_FETCH_TIMEOUT",
+      "outcome": "failure",
+      "businessMessage": "The provider batch quote fetch did not settle in time.",
+      "technicalDetail": "Provider batch quote fetch exceeded its named bound.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 504
+    },
+    "FAILURE_FEED_JOB_NOT_CONFIGURED": {
+      "code": "FAILURE_FEED_JOB_NOT_CONFIGURED",
+      "outcome": "failure",
+      "businessMessage": "The feed job's provider is not configured on this host; the run was refused rather than fetching through an unwired path.",
+      "technicalDetail": "Feed job refused: its provider is not wired on this host.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_FEED_JOB_NOT_FOUND": {
+      "code": "FAILURE_FEED_JOB_NOT_FOUND",
+      "outcome": "failure",
+      "businessMessage": "The named feed job does not exist.",
+      "technicalDetail": "No feed job is registered with the named id.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 404
+    },
+    "FAILURE_FEED_JOB_RUN_FAILED": {
+      "code": "FAILURE_FEED_JOB_RUN_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The feed job run failed.",
+      "technicalDetail": "The feed job run settled failed; the run record carries the coded error.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 500
+    },
+    "FAILURE_FEED_NO_BARS_RETURNED": {
+      "code": "FAILURE_FEED_NO_BARS_RETURNED",
+      "outcome": "failure",
+      "businessMessage": "The provider returned no historical bars for the requested symbol.",
+      "technicalDetail": "Historical-bars fetch settled with no usable rows.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_NO_CHAINS_RETURNED": {
+      "code": "FAILURE_FEED_NO_CHAINS_RETURNED",
+      "outcome": "failure",
+      "businessMessage": "The provider returned no options chains for the requested underlyings.",
+      "technicalDetail": "Options-chains fetch settled with no usable chains.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_NO_FUNDAMENTALS_RETURNED": {
+      "code": "FAILURE_FEED_NO_FUNDAMENTALS_RETURNED",
+      "outcome": "failure",
+      "businessMessage": "The provider returned no fundamentals for the requested symbol.",
+      "technicalDetail": "Fundamentals fetch settled with no usable rows.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_NO_NEWS_RETURNED": {
+      "code": "FAILURE_FEED_NO_NEWS_RETURNED",
+      "outcome": "failure",
+      "businessMessage": "The provider returned no news for the requested symbol.",
+      "technicalDetail": "News fetch settled with no usable rows.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_NO_QUOTES_RETURNED": {
+      "code": "FAILURE_FEED_NO_QUOTES_RETURNED",
+      "outcome": "failure",
+      "businessMessage": "The provider returned no quotes for the requested symbols.",
+      "technicalDetail": "Batch quote fetch settled with zero usable quotes.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_PROVIDER_BATCH_UNSUPPORTED": {
+      "code": "FAILURE_FEED_PROVIDER_BATCH_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "The provider does not serve this dataset in batch form, so the feed job cannot pull it in one batch.",
+      "technicalDetail": "The provider x dataset pair is not declared batch-capable, or the adapter carries no batch leg (#5494).",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED": {
+      "code": "FAILURE_FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "The provider does not serve fundamentals.",
+      "technicalDetail": "The provider x fundamentals pair is not declared, or the adapter carries no fundamentals leg.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED": {
+      "code": "FAILURE_FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "The provider does not serve historical bars.",
+      "technicalDetail": "The provider x historicalBars pair is not declared, or the adapter carries no bars leg.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_PROVIDER_MISMATCH": {
+      "code": "FAILURE_FEED_PROVIDER_MISMATCH",
+      "outcome": "failure",
+      "businessMessage": "The provider result named a different provider than the feed job requested; the result was refused, not relabelled.",
+      "technicalDetail": "Provider envelope named a different provider id than the feed job's source.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_PROVIDER_NEWS_UNSUPPORTED": {
+      "code": "FAILURE_FEED_PROVIDER_NEWS_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "The provider does not serve news.",
+      "technicalDetail": "The provider x news pair is not declared, or the adapter carries no news leg.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED": {
+      "code": "FAILURE_FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "The provider does not serve options chains.",
+      "technicalDetail": "The provider x optionsChains pair is not declared, or the adapter carries no chains leg.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_REFRESH_TIMEOUT": {
+      "code": "FAILURE_FEED_REFRESH_TIMEOUT",
+      "outcome": "failure",
+      "businessMessage": "The index-list refresh did not settle in time.",
+      "technicalDetail": "Index-list refresh exceeded its named bound.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 504
+    },
+    "FAILURE_FEED_SYMBOLS_UNSUPPORTED": {
+      "code": "FAILURE_FEED_SYMBOLS_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "This feed job does not accept explicit symbols for its dataset.",
+      "technicalDetail": "Explicit symbols arrived for a feed job whose dataset has no symbols-fed mode.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_UNIVERSE_MISSING": {
+      "code": "FAILURE_FEED_UNIVERSE_MISSING",
+      "outcome": "failure",
+      "businessMessage": "No stored index list exists for the requested universe; refresh the index list first.",
+      "technicalDetail": "The feed job has no universe to pull: no stored index list exists for the requested universe.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 404
+    },
+    "FAILURE_FEED_UNIVERSE_REFRESH_FAILED": {
+      "code": "FAILURE_FEED_UNIVERSE_REFRESH_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The index-list refresh failed, so the feed job has no universe to pull.",
+      "technicalDetail": "Index-list refresh failed before the feed job could resolve its universe.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_FEED_UNIVERSE_UNKNOWN": {
+      "code": "FAILURE_FEED_UNIVERSE_UNKNOWN",
+      "outcome": "failure",
+      "businessMessage": "The named universe is not a known stored index list.",
+      "technicalDetail": "resolveRunUniverse refused the named universe: no stored list carries that index id.",
+      "category": "feed",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_FEED_VERIFY_TIMEOUT": {
+      "code": "FAILURE_FEED_VERIFY_TIMEOUT",
+      "outcome": "failure",
+      "businessMessage": "The provider verification probe exceeded its time bound.",
+      "technicalDetail": "Provider verify probe exceeded its named bound.",
+      "category": "feed",
+      "retryable": true,
+      "httpStatus": 504
     }
   },
   "channelTemplates": {
