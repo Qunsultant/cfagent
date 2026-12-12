@@ -6,7 +6,11 @@
 (ADR 0042, accepted 2026-11-28 — the ADR decides; this document describes the
 capability and links the ADR, never duplicates it). **Parameter scheme:**
 [`../architecture/design/supratik-d1-parameter-scheme.md`](../architecture/design/supratik-d1-parameter-scheme.md).
-**Epic:** #3121.
+**Epic:** #3121. **Design record:**
+[`../architecture/design/supratik-design.md`](../architecture/design/supratik-design.md)
+(the living record; every slice PR updates its status table). **SupraWays:**
+[`supraways/supratik-supraway.md`](supraways/supratik-supraway.md)
+(supratik-SW-1…supratik-SW-5).
 
 ## 1. What SupraTik is
 
