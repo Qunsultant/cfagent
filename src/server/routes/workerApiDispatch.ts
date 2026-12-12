@@ -46,7 +46,15 @@ export async function authenticateWorkerApiRequest(
   }
   const subPath = path.replace(/^\/api/, "") || "/";
   const targetUrl = new URL(subPath + url.search, "https://worker.internal");
-  const normalizedRequest = new Request(targetUrl, request);
+  // #7523: OpenAPI routes validate (and so consume) the JSON body
+  // before the handler authenticates. Building the normalized
+  // request from that disturbed stream throws ("This ReadableStream
+  // is disturbed..."), refusing Run Now. When the body is already
+  // read, the handler owns it via c.req.valid — normalize headers
+  // and URL only. An unread body still carries through.
+  const normalizedRequest = request.bodyUsed
+    ? new Request(targetUrl, { method: request.method, headers: request.headers })
+    : new Request(targetUrl, request);
   normalizedRequest.headers.delete("x-user-login");
   normalizedRequest.headers.delete("x-principal-kind");
   normalizedRequest.headers.set("x-user-login", caller.userLogin);
