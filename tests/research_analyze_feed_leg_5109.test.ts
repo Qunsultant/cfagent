@@ -101,7 +101,7 @@ function makeCtx(agent: AgentFake) {
     },
     getResearchAgent: () => agent as unknown as ResearchAgent,
     runAgentTool,
-    getReportDispatchHitl: () => false,
+    getReportDispatchHitl: async () => false,
     createReportConfirmation: () => "confirm-1",
   };
   return { ctx, runAgentTool };

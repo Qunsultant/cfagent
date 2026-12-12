@@ -11,16 +11,16 @@
  * set); a D1 outage is loudly logged. No scheduling here: the
  * retired scheduleCron key stays refused by name (#6029).
  */
-import { createResearchStorePortsFromD1 } from "../../../data/createResearchStoreD1Ports";
-import type { Env } from "../../../types";
+import { createResearchStorePortsFromD1 } from "../../../../data/createResearchStoreD1Ports";
+import type { Env } from "../../../../types";
 import {
   RESEARCH_CONFIG_DEFAULTS,
   loadResearchConfig,
   saveResearchConfig,
   type ResearchConfig,
-} from "../../../services/researchConfig";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+} from "../../../../services/researchConfig";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraset/researchConfigDoor",

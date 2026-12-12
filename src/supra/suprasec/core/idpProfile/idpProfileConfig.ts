@@ -19,8 +19,8 @@ import {
   loadIdpProfileConfigAsync,
   validateIdpProfileConfig,
   type IdpProfileConfig,
-} from "../../../security/idpProfileConfig";
-import type { AsyncSettingsPort } from "../../../data/d1RetentionAdapters";
+} from "../../../../security/idpProfileConfig";
+import type { AsyncSettingsPort } from "../../../../data/d1RetentionAdapters";
 
 /** Read the effective IdP profile config (defaults, then D1 overrides). */
 export async function readIdpProfileConfigD1(

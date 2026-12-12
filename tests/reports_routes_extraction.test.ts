@@ -37,7 +37,7 @@ const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
     // empty feed.
     getScreenerAgent: () => ({ getHistory: async () => [] }) as any,
     getScreenerExecutionContext: async () => undefined,
-    getReportDispatchHitl: () => false,
+    getReportDispatchHitl: async () => false,
     setReportDispatchHitl: vi.fn(),
     getReportConfirmation: vi.fn(() => null),
     decideReportConfirmation: vi.fn(),
@@ -139,7 +139,7 @@ describe("handleReportsRoutes behavior", () => {
   });
 
   it("GET /trading/settings/report-dispatch-hitl returns the setting", async () => {
-    const ctx = baseCtx({ getReportDispatchHitl: () => true });
+    const ctx = baseCtx({ getReportDispatchHitl: async () => true });
     const url = new URL("https://agent.internal/trading/settings/report-dispatch-hitl");
     const res = await handleReportsRoutes(undefined, undefined, ctx, req("GET", "/trading/settings/report-dispatch-hitl"), url, "/trading/settings/report-dispatch-hitl", "sess");
     expect((await res!.json()) as any).toEqual({ enabled: true });
@@ -239,7 +239,7 @@ describe("handleReportsRoutes behavior", () => {
   });
 
   it("POST /trading/reports/email holds for confirmation when HITL is on", async () => {
-    const ctx = baseCtx({ getReportDispatchHitl: () => true });
+    const ctx = baseCtx({ getReportDispatchHitl: async () => true });
     const url = new URL("https://agent.internal/trading/reports/email");
     const path = "/trading/reports/email";
     const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { to: "a@b.com", fileName: "report.xlsx", attachmentBase64: xlsxB64 }), url, path, "sess");

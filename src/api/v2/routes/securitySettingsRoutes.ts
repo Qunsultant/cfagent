@@ -22,13 +22,13 @@ import type { Env } from "../../../types";
 import {
   IdpProfileConfigSchema,
   IdpProfileConfigWriteSchema,
-} from "../../supra/suprasec/config/idpSchemas";
+} from "../../../supra/suprasec/config/idpSchemas";
 import {
   GovernedHaltRowSchema,
   GovernedHaltWriteSchema,
-} from "../../supra/suprasec/config/governanceSchemas";
-import { supraSecDoorCatalogue, SupraSecDoorCatalogueSchema } from "../../supra/suprasec/doorCatalogue";
-import { resolveSupraSec } from "../../supra/suprasec/service/securitySettingsService";
+} from "../../../supra/suprasec/config/governanceSchemas";
+import { supraSecDoorCatalogue, SupraSecDoorCatalogueSchema } from "../../../supra/suprasec/doorCatalogue";
+import { resolveSupraSec } from "../../../supra/suprasec/service/securitySettingsService";
 
 const STORE_UNAVAILABLE_BODY = {
   ok: false as const,

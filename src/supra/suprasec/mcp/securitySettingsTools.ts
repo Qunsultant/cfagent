@@ -10,8 +10,8 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { isV2PlatformAdmin, type V2CallerState } from "../../api/v2/authMiddleware";
-import type { Env } from "../../types";
+import { isV2PlatformAdmin, type V2CallerState } from "../../../api/v2/authMiddleware";
+import type { Env } from "../../../types";
 import { IdpProfileConfigWriteSchema } from "../config/idpSchemas";
 import { GovernedHaltWriteSchema } from "../config/governanceSchemas";
 import { supraSecDoorCatalogue } from "../doorCatalogue";

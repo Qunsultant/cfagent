@@ -152,7 +152,7 @@ import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import { marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
-import { readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchHitl, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "./orchestrator/reportDispatch";
+import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "./orchestrator/reportDispatch";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
@@ -172,12 +172,6 @@ import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandof
 import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
-import { runGovernanceSeed } from "./orchestrator/governanceSeed";
-import {
-  runGetIdpProfileConfig,
-  runSetIdpProfileConfig,
-} from "./orchestrator/idpProfileConfig";
-import type { IdpProfileConfigShape } from "../config/idpProfile";
 import { runShardJobReconcile, type ReconcileShardJobsReport } from "./orchestrator/shardJobReconcile";
 import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, type UsageEventsDoorsDeps } from "./orchestrator/usageEventsDoors";
 import {
@@ -186,7 +180,6 @@ import {
   type WorkflowGoalScreenEnvelope,
 } from "./orchestrator/goalScreenDispatch";
 import type { ScreeningChannel } from "../services/screeningDelivery";
-import type { GovernedHaltState } from "../data/governedHalt";
 import { ETradeWebhookService } from "../services/tradingWebhooks";
 import { createFollowupDeliveryPort } from "../services/screenerFollowupDelivery";
 import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
@@ -1350,7 +1343,11 @@ export class OrchestratorAgent extends PortThink {
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
       runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
-      getReportDispatchHitl: () => this.getReportDispatchHitl(),
+      // #7577 (g): HITL via SupraSet D1; unbound = enabled.
+      getReportDispatchHitl: async () => {
+        const services = resolveSupraSet(this.env);
+        return services ? services.getReportDispatchHitl() : true;
+      },
       createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
         this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
     };
@@ -1516,20 +1513,6 @@ export class OrchestratorAgent extends PortThink {
     userLogin: string
   ): Promise<boolean> {
     return sendResearchSummaryEmail(undefined, undefined, this.researchPublishContext(), recipient, summary, ideaCount, reportId, userLogin);
-  }
-
-  /** Issue #1559 — thin wrapper for the operator route's one-time halt seed (execution in ./orchestrator/governanceSeed.ts). */
-  async seedGovernanceHalt(setBy: string, tenantId: string): Promise<{ seeded: boolean; state: GovernedHaltState }> {
-    return runGovernanceSeed(undefined, undefined, { doSql: this.ctx.storage.sql, env: this.env }, setBy, tenantId);
-  }
-
-  /** Issue #5160 — thin wrappers for the IAAA Admin "Identity profile" config surface (execution in ./orchestrator/idpProfileConfig.ts). The runtime values live in this instance's mas_settings; the worker-side routes reach them through these RPC methods. */
-  async getIdpProfileConfig(): Promise<IdpProfileConfigShape> {
-    return runGetIdpProfileConfig(undefined, undefined, { sql: this.ctx.storage.sql });
-  }
-
-  async setIdpProfileConfig(value: IdpProfileConfigShape): Promise<IdpProfileConfigShape> {
-    return runSetIdpProfileConfig(undefined, undefined, { sql: this.ctx.storage.sql }, value);
   }
 
   /** Issue #1676 — thin wrapper; execution in ./orchestrator/shardJobReconcile.ts. */
@@ -2682,10 +2665,8 @@ export class OrchestratorAgent extends PortThink {
     return writeAutopilotState(undefined, undefined, this.autopilotContext(), OrchestratorAgent.AUTOPILOT_STATE_KEY, patch);
   }
 
-  /** Issue #277: setting key for optional HITL confirmation on report dispatch. */
-  private static readonly REPORT_DISPATCH_HITL_KEY = "report_dispatch_hitl";
-  /** Pending report confirmations expire unconfirmed after this long. */
-
+  // #7577 (g) named exception: this pair stays ONLY for the
+  // unconverted families (screening-steps, ND gate, NLQ gate).
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
   private readSettingRaw(key: string): string | null {
     return readSettingRaw(undefined, undefined, this.reportDispatchContext(), key);
@@ -2736,16 +2717,6 @@ export class OrchestratorAgent extends PortThink {
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
   private writeSetting(key: string, value: string): void {
     return writeSetting(undefined, undefined, this.reportDispatchContext(), key, value);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportDispatchHitl);
-  private getReportDispatchHitl(): boolean {
-    return getReportDispatchHitl(undefined, undefined, this.reportDispatchContext(), OrchestratorAgent.REPORT_DISPATCH_HITL_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (setReportDispatchHitl);
-  private setReportDispatchHitl(enabled: boolean): void {
-    return setReportDispatchHitl(undefined, undefined, this.reportDispatchContext(), OrchestratorAgent.REPORT_DISPATCH_HITL_KEY, enabled);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation);

@@ -36,15 +36,15 @@
  * are logged and ignored (a retry could not fix any of them, and
  * the observe floor owns convergence).
  */
-import type { CommercialStore } from "../../../data/commercialPorts";
-import type { Env } from "../../../types";
+import type { CommercialStore } from "../../../../data/commercialPorts";
+import type { Env } from "../../../../types";
 import {
   appendStockCopilotActivityD1,
   type StockCopilotActivityD1Db,
-} from "../../../data/d1StockCopilotActivityAdapter";
-import { resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+} from "../../../../data/d1StockCopilotActivityAdapter";
+import { resolveCopilotTradingSelection } from "../../../../agents/copilotTradingMode";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 import {
   HELD_COPILOT_SELECTION_KEY,
   HeldCopilotSelectionSchema,

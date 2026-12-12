@@ -81,7 +81,7 @@ export interface ResearchPublishDeps {
       };
     }
   ) => Promise<{ status: string; error?: string; summary?: string; output?: unknown }>;
-  getReportDispatchHitl: () => boolean;
+  getReportDispatchHitl: () => Promise<boolean>;
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
 }
 

@@ -21,8 +21,8 @@ import {
   D1GovernanceAdapter,
   createD1GovernanceDb,
   type GovernanceDb,
-} from "../../../data/d1GovernanceAdapter";
-import type { GovernanceHaltRow } from "../../../data/governancePorts";
+} from "../../../../data/d1GovernanceAdapter";
+import type { GovernanceHaltRow } from "../../../../data/governancePorts";
 import type { GovernedHaltState } from "../../config/governanceSchemas";
 
 export interface SetGovernedHaltD1Input {

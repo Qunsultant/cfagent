@@ -16,13 +16,13 @@ import type { IdpProfileConfig } from "../../../security/idpProfileConfig";
 import {
   readIdpProfileConfigD1,
   writeIdpProfileConfigD1,
-} from "./idpProfile/idpProfileConfig";
+} from "../core/idpProfile/idpProfileConfig";
 import {
   createSupraSecGovernanceDb,
   getGovernedHaltD1,
   isGovernedHaltedD1,
   setGovernedHaltD1,
-} from "./governance/governedHalt";
+} from "../core/governance/governedHalt";
 import type { GovernanceHaltRow } from "../../../data/governancePorts";
 import type { GovernedHaltState } from "../config/governanceSchemas";
 

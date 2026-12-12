@@ -13,17 +13,17 @@ import type { AsyncSettingsPort } from "../../../data/d1RetentionAdapters";
 import {
   getReportConfirmationTtlMsD1,
   setReportConfirmationTtlMsD1,
-} from "./settings/confirmationTtl";
+} from "../core/settings/confirmationTtl";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,
-} from "./settings/hitl";
+} from "../core/settings/hitl";
 import {
   readLoginSetting,
   resolveSupraSetSettings,
   writeLoginSetting,
   writeManagedSetting,
-} from "./settings/settingsPort";
+} from "../core/settings/settingsPort";
 import {
   readResearchConfigD1,
   writeResearchConfigD1,

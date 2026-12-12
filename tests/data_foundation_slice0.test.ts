@@ -48,6 +48,10 @@ import type {
   GovernanceHaltRow,
   GovernanceStore,
 } from "../src/data/governancePorts";
+import {
+  setGovernedHaltD1,
+  isGovernedHaltedD1,
+} from "../src/supra/suprasec/core/governance/governedHalt";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only). */
 class MockD1Database {
@@ -495,5 +499,18 @@ describe("port purity (#1548, R1)", () => {
       "utf8",
     );
     expect(text).not.toMatch(/session|credential/i);
+  });
+});
+
+describe("single-leg D1 governed halt (#7577 SupraSec)", () => {
+  it("set/clear writes only the D1 mirror; read is fail-closed", async () => {
+    const mock = new MockD1Database();
+    const db = createD1GovernanceDb(mock as any);
+    await ensureGovernanceSchema(db);
+    expect(await isGovernedHaltedD1(db, "primary")).toBe(false);
+    await setGovernedHaltD1({ db, tenantId: "primary", state: "halted", setBy: "tester", reason: "set", nowMs: 1000 });
+    expect(await isGovernedHaltedD1(db, "primary")).toBe(true);
+    await setGovernedHaltD1({ db, tenantId: "primary", state: "clear", setBy: "tester", reason: "clear", nowMs: 2000 });
+    expect(await isGovernedHaltedD1(db, "primary")).toBe(false);
   });
 });

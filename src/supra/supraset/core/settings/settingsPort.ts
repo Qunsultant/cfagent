@@ -20,17 +20,17 @@
  * setting the operator believed was stored must never be silently
  * lost.
  */
-import { ADAPTATION_KILL_SWITCH_KEY } from "../../../services/adaptationAudit";
+import { ADAPTATION_KILL_SWITCH_KEY } from "../../../../services/adaptationAudit";
 import {
   resolveSettingsD1,
   type AsyncSettingsPort,
-} from "../../../data/d1RetentionAdapters";
+} from "../../../../data/d1RetentionAdapters";
 import {
   LoginIdSchema,
   scopedSettingsKey,
 } from "../../config/settingsSchemas";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
 export type { AsyncSettingsPort };
 
