@@ -1,0 +1,233 @@
+{
+  "id": "long_call_butterfly",
+  "kind": "options",
+  "name": "Long Call Butterfly",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "preferFibLevels",
+        "type": "boolean",
+        "default": true,
+        "version": 1
+      },
+      {
+        "name": "wings",
+        "type": "enum",
+        "bounds": {
+          "values": [
+            "equal",
+            "broken",
+            "skip",
+            "unequal"
+          ]
+        },
+        "default": "equal",
+        "version": 1
+      },
+      {
+        "name": "centerOffset",
+        "type": "percent",
+        "bounds": {
+          "min": -0.06,
+          "max": 0.06
+        },
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy 1 / sell 2 / buy 1 calls with equal wings.",
+      "outputs": [
+        "range_bound"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "butterfly",
+      "aliases": [
+        "Bullish Call Butterfly"
+      ],
+      "theses": [
+        "range_bound"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 3,
+      "riskType": "Defined",
+      "subtitle": "Buy 1 Call, Sell 2 Calls, Buy 1 Call",
+      "thumbnail": "M 0 35 L 30 35 L 50 8 L 70 35 L 90 35",
+      "legs": [
+        {
+          "strikes": 3,
+          "legs": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 1,
+              "qty": 2
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 2,
+              "qty": 1
+            }
+          ],
+          "wings": "equal",
+          "preferFibLevels": true
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "long_call_butterfly_bull",
+          "name": "Bullish Call Butterfly",
+          "category": "Bullish",
+          "subtitle": "Buy 1 Call, Sell 2 Calls, Buy 1 Call (Skewed)",
+          "description": "High return-on-risk butterfly pinned slightly above current spot price.",
+          "theses": [
+            "bullish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 3,
+          "thumbnail": "M 0 35 L 35 35 L 60 8 L 85 35",
+          "strikeRules": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "centerOffset",
+                "centerFactor": 1.06,
+                "offsetSteps": -4
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 2,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.06
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "centerOffset",
+                "centerFactor": 1.06,
+                "offsetSteps": 4
+              },
+              "expiry": "single"
+            }
+          ]
+        },
+        {
+          "source": "long_call_butterfly",
+          "name": "Long Call Butterfly",
+          "category": "Neutral",
+          "subtitle": "Buy 1 Call, Sell 2 Calls, Buy 1 Call",
+          "description": "Pin trade centered at current market price. High win payout for very modest debit.",
+          "theses": [
+            "neutral"
+          ],
+          "riskType": "Defined",
+          "legsCount": 3,
+          "thumbnail": "M 0 35 L 30 35 L 50 8 L 70 35 L 90 35",
+          "strikeRules": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "centerOffset",
+                "centerFactor": 1,
+                "offsetSteps": -4
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 2,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "centerOffset",
+                "centerFactor": 1,
+                "offsetSteps": 4
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "researchNames": [
+        "butterfly"
+      ],
+      "researchOutlooks": ["range_bound"],
+      "researchOrder": 2,
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts long_call_butterfly"
+    }
+  },
+  "gates": {}
+}

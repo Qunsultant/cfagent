@@ -1,0 +1,100 @@
+{
+  "id": "big_lizard",
+  "kind": "options",
+  "name": "Big Lizard",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Short straddle plus long OTM call above.",
+      "outputs": [
+        "bullish",
+        "range_bound"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "multi",
+      "aliases": [],
+      "theses": [
+        "bullish",
+        "range_bound"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 3,
+      "riskType": "Undefined",
+      "legs": [
+        {
+          "strikes": 2,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 1,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "clientForms": [],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts big_lizard"
+    }
+  },
+  "gates": {}
+}
