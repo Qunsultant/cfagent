@@ -74,7 +74,7 @@ const TRANCHE_FILES = [
   "src/data/doSqliteDiscoveryRunAdapter.ts",
   "src/data/doSqliteDiscoverySetupAdapter.ts",
   "src/data/doSqliteEnrichmentAdapter.ts",
-  "src/data/doSqliteFeedSnapshotAdapter.ts",
+  "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
   "src/data/doSqliteIndexListAdapter.ts",
   "src/data/doSqliteIvHistoryAdapter.ts",
   "src/data/doSqliteScanRunAdapter.ts",

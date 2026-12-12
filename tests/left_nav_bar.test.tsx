@@ -531,12 +531,11 @@ describe("Assets Hub sub-menus after #6248 (were #6147 S2; #4681)", () => {
 });
 
 describe("Data Hub pipeline-policy sub-menu (#6147 S3)", () => {
-  it("configures Data Hub with data-providers, feeds, data-lifecycle, downloads, pipeline-policy", () => {
+  it("configures Data Hub with data-providers, data-lifecycle, downloads, pipeline-policy", () => {
     const dataSubItems = SUB_MENU_CONFIGS["data-hub"];
     expect(dataSubItems).toBeDefined();
     expect(dataSubItems.map((s) => s.id)).toEqual([
       "data-providers",
-      "feeds",
       "data-lifecycle",
       "downloads",
       "pipeline-policy",

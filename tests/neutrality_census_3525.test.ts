@@ -1897,7 +1897,7 @@ const BASELINE: Array<[string, string, number]> = [
   // end of this baseline); the 1 remaining line is the pre-#3326
   // comment (E*TRADE chains).
   ["src/data/doSqliteIvHistoryAdapter.ts", "etrade", 1],
-  ["src/data/doSqliteProviderConfigAdapter.ts", "etrade", 9],
+  ["src/data/doSqliteProviderConfigAdapter.deprecated.ts", "etrade", 9],
   ["src/data/doTokenFamilyAdapter.ts", "etrade", 5],
   // #7126 INTEGRATION: the iaaa_broker_tokens key-shape doc
   // (`etrade:token:<env>:<login>`, `ibkr:token:<login>`) and
@@ -2017,9 +2017,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/orchestrations/orchestrationStatus.ts", "alpaca", 1],
   ["src/orchestrations/orchestrationStatus.ts", "etrade", 2],
   ["src/outcomes/outcomeAspects.ts", "etrade", 1],
-  ["src/outcomes/outcomeCatalog.json", "alpaca", 1],
-  ["src/outcomes/outcomeCatalog.json", "etrade", 1],
-  ["src/outcomes/outcomeCatalog.json", "yahoo", 1],
+  ["src/outcomes/outcomeCatalog.json", "alpaca", 5],
+  ["src/outcomes/outcomeCatalog.json", "etrade", 52],
+  ["src/outcomes/outcomeCatalog.json", "yahoo", 2],
   ["src/patterns/interfaces.ts", "alpaca", 1],
   ["src/patterns/interfaces.ts", "etrade", 3],
   ["src/security/apiKeys.ts", "etrade", 2],
@@ -2103,9 +2103,14 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/etradeOAuth.ts", "etrade", 3],
   ["src/services/eventCalendar.ts", "etrade", 1],
   ["src/services/eventCalendar.ts", "yahoo", 5],
-  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "alpaca", 7],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "alpaca", 12],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "etrade", 7],
-  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "nasdaq", 11],
+  // #7523: INDEX_DISPLAY_LABELS carries the retired per-universe
+  // jobs' universe display labels once (nasdaq100: "Nasdaq-100"),
+  // so the collapse does not degrade artifact labels to raw ids —
+  // the feed pipeline naming the index universe it serves
+  // (INTEGRATION: the index's own name, not a provider brand).
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "nasdaq", 12],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "yahoo", 45],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "alpaca", 9],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "etrade", 8],
@@ -2441,8 +2446,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/application/client-assets.md", "etrade", 1],
   ["src/supra/supraflo/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.tsx", "alpaca", 1],
-  ["src/client/ScheduleRunLedgerPanel.tsx", "etrade", 1],
+  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "alpaca", 1],
+  ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "etrade", 1],
   ["src/client/SchedulesPanel.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "alpaca", 2],
   ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "etrade", 2],
@@ -2888,7 +2893,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/publicCommands.ts", "public.com", 12],
   ["src/mcps/openaimp/publicCommands.ts", "alpaca", 4],
   ["src/mcps/public/publicTradingMcp.ts", "public.com", 1],
-  ["src/outcomes/outcomeCatalog.json", "public.com", 1],
+  ["src/outcomes/outcomeCatalog.json", "public.com", 2],
   // #4650 (INTEGRATION growth, the provider's own mapping module): the cancel
   // receipt mapper adds the broker's own name to its cancel messages
   // (`publicCancelReceipt`: cancelled / did-not-cancel / unconfirmed), and the
@@ -3537,15 +3542,78 @@ const BASELINE: Array<[string, string, number]> = [
   // derivatives) — data-bearing identifiers, and the FK parents
   // the seed exists to create. Neutralizing them would rename the
   // jobs and break the seed's purpose.
-  ["src/data/migrations/0007_job_definition_seeds.sql", "etrade", 10],
-  ["src/data/migrations/0007_job_definition_seeds.sql", "alpaca", 10],
+  ["src/data/migrations/0007_job_definition_seeds.sql", "etrade", 14], // #7523 INTEGRATION raise: migration seeds every job definition; provider ids are the seeded data itself
+  ["src/data/migrations/0007_job_definition_seeds.sql", "alpaca", 14], // #7523 INTEGRATION raise: migration seeds every job definition; provider ids are the seeded data itself
   ["src/data/migrations/0007_job_definition_seeds.sql", "yahoo", 44],
-  ["src/data/migrations/0007_job_definition_seeds.sql", "nasdaq", 26],
+  ["src/data/migrations/0007_job_definition_seeds.sql", "nasdaq", 66], // #7523 INTEGRATION raise: migration seeds every job definition; provider ids are the seeded data itself
   // #7146 INTEGRATION: the seed record names the same file-based feed
   // job ids verbatim and inventories the live definitions by those ids.
   ["docs/architecture/data/job-definition-seeds.md", "etrade", 9],
   ["docs/architecture/data/job-definition-seeds.md", "alpaca", 10],
   ["docs/architecture/data/job-definition-seeds.md", "yahoo", 32],
+  // Baseline update (#7523, 2026-12-10): one seeding place. 15 new rows
+  // + 5 raises, all dispositioned INTEGRATION — naming the provider is
+  // the file's job. The seed files ARE the provider/job registry (the
+  // #7146 migration precedent: job ids are data-bearing identifiers):
+  // providers.ts etrade 6 / alpaca 3 / yahoo 2 / nasdaq 2 (the 5 provider
+  // seeds), feedJobs.ts etrade 8 / public.com 3 / alpaca 8 / yahoo 37 /
+  // nasdaq 15 (the 13 parameterized job ids + retired-alias map),
+  // capabilityRoutes.ts etrade 2 / yahoo 2 / nasdaq 1 (the route seeds).
+  // The #7416 options-chains caps name the Alpaca fetch they govern
+  // (FeedJobConfigSection.tsx alpaca 1, feedJobConfig.ts alpaca 1,
+  // feedJobConfigPorts.ts alpaca 2) and the feed runner's Alpaca
+  // comments (feedJobs.ts alpaca 7 -> 12: the caps doc + the 2026-12-07
+  // Alpaca 0/25 run note). The outcome catalog rows rise only because
+  // #7413 pretty-prints the previously minified file (one line ->
+  // 2,979 lines): the FEED entries name no brand, the brand
+  // occurrences are unchanged — etrade 1 -> 52, alpaca 1 -> 5,
+  // yahoo 1 -> 2, public.com 1 -> 2 are the same codes on their own
+  // lines. Totals move 1629/13077 -> 1644/13292.
+  // The two docs in this PR name the same seed lists (provenance
+  // enumeration, the S5 live-docs disposition): ADR 0047 yahoo 1
+  // (the parameterized Yahoo quotes job) and the seeding inventory
+  // etrade 1 / alpaca 1 / yahoo 1 / nasdaq 1 (the 5 provider seeds).
+  // Totals move 1644/13292 -> 1659/13316.
+  ["src/supra/supratap/seeds/providers.ts", "etrade", 6],
+  ["src/supra/supratap/seeds/providers.ts", "alpaca", 3],
+  ["src/supra/supratap/seeds/providers.ts", "yahoo", 2],
+  ["src/supra/supratap/seeds/providers.ts", "nasdaq", 2],
+  ["src/supra/supratap/seeds/feedJobs.ts", "etrade", 8],
+  ["src/supra/supratap/seeds/feedJobs.ts", "public.com", 3],
+  ["src/supra/supratap/seeds/feedJobs.ts", "alpaca", 8],
+  ["src/supra/supratap/seeds/feedJobs.ts", "yahoo", 37],
+  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 15],
+  ["src/supra/supratap/seeds/capabilityRoutes.ts", "etrade", 2],
+  ["src/supra/supratap/seeds/capabilityRoutes.ts", "yahoo", 2],
+  ["src/supra/supratap/seeds/capabilityRoutes.ts", "nasdaq", 1],
+  ["src/client/FeedJobConfigSection.tsx", "alpaca", 1],
+  ["src/supra/supratap/feed/config/feedJobConfig.ts", "alpaca", 1],
+  ["src/supra/supratap/feed/ports/feedJobConfigPorts.ts", "alpaca", 2],
+  ["docs/architecture/adr/0047-one-seeding-place.md", "yahoo", 1],
+  ["docs/architecture/data/seeding-inventory.md", "etrade", 1],
+  ["docs/architecture/data/seeding-inventory.md", "alpaca", 1],
+  ["docs/architecture/data/seeding-inventory.md", "yahoo", 1],
+  ["docs/architecture/data/seeding-inventory.md", "nasdaq", 1],
+  // #7523 HISTORICAL: the dated owner-decisions record names the
+  // providers its evidence covers — a decisions record, not code
+  // coupling (the #4791/#3121 dated-record precedent). 4 rows.
+  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "etrade", 2],
+  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "alpaca", 3],
+  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "yahoo", 2],
+  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "nasdaq", 2],
+  // #7523 INTEGRATION: the SupraTap standard-layout folder READMEs
+  // (suprahub.md section 4, owner 2026-12-11). A provider folder's
+  // README naming its own provider and the verified files moving
+  // into it is the integration's own documentation — naming the
+  // provider is its job; the listings README names the exchange
+  // listing source file it maps. 6 rows, no PLATFORM growth, no
+  // existing row raised.
+  ["src/supra/supratap/adapters/providers/alpaca/README.md", "alpaca", 6],
+  ["src/supra/supratap/adapters/providers/etrade/README.md", "etrade", 6],
+  ["src/supra/supratap/adapters/providers/nasdaq/README.md", "nasdaq", 3],
+  ["src/supra/supratap/adapters/providers/public/README.md", "public.com", 1],
+  ["src/supra/supratap/adapters/providers/yahoo/README.md", "yahoo", 5],
+  ["src/supra/supratap/core/membership/listings/README.md", "nasdaq", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

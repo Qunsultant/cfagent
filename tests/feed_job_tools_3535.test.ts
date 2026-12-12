@@ -180,7 +180,7 @@ describe("feed-job copilot tools (#3535)", () => {
     const { context } = await makeContext();
     const result = (await new ListFeedJobsCommand().execute({}, context)) as any;
     // #4065 pin update: three options-chains jobs join the registry.
-    expect(result.jobs).toHaveLength(28); // #6799: 26 feed jobs + 2 group universe jobs (nasdaq -> 3 groups)
+    expect(result.jobs).toHaveLength(13); // #7523: 13 parameterized jobs (15 fixed-universe retired)
     const ids = result.jobs.map((j: any) => j.jobId);
     expect(ids).toContain("wikipedia-universe"); // #6799: nasdaq job replaced by 3 group universe jobs
     expect(ids).toContain("holdings-universe");
