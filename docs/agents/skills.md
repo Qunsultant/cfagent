@@ -11,8 +11,8 @@ SupraHub is 11 hubs composing into one platform (suprahub.md §1, §5). It has 2
 | Hub | Owner | Domain — owns |
 |---|---|---|
 | OrgHub | CEO | Organization and strategy — owns none of the 29; stewards the SupraWay catalogue (§2.1) |
-| BizHub | CBO | Business architecture and commercial — SupraSoc, SupraMkt |
-| ExpHub | CPO | Product and experience — SupraExp, SupraSku |
+| BizHub | CBO | Business architecture and commercial — SupraSoc, SupraMkt, SupraSku |
+| ExpHub | CPO | Product and experience — SupraExp |
 | OpsHub | COO | Operations and service-delivery — SupraExe |
 | TekHub | CTO | Technology and engineering — SupraFlo, SupraTik, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho) |
 | WisHub | CDO | Data and knowledge — SupraTap, SupraKno, SupraLin, SupraRec |
