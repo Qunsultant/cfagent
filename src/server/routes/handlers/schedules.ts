@@ -1487,7 +1487,7 @@ export async function handleSchedulesRoutes(
         const body = (await request.json().catch(() => ({}))) as any;
         if (!isBulkScheduleScope(body?.scope)) {
           return Response.json(
-            { error: "scope must be 'all' or one of the schedule kinds (stocks, options, strategy, goal, payment, trading, system, queued, other)" },
+            { error: "scope must be 'all' or one of the schedule kinds (stocks, options, feeds, strategy, goal, payment, trading, system, queued, other)" },
             { status: 400 },
           );
         }
