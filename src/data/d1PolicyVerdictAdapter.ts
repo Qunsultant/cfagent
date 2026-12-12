@@ -26,6 +26,7 @@ export function createD1PolicyVerdictDb(d1: unknown) {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0112 if unapplied.
  */
 export async function ensurePolicyVerdictSchema(

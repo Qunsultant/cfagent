@@ -22,7 +22,7 @@ import type { SqlStorage } from "../orm";
 import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { externalDropTableSql } from "./externalDdl";
 import { Repository } from "./ormRepositoryCore";
 import type { jobAnalyzedDatasets } from "./drizzleSchema";

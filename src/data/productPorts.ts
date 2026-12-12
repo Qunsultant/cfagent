@@ -234,8 +234,11 @@ export interface BulkMoveRecord {
   productId: string;
   /** The segment the bulk move was scoped to; null = all segments ("all customers on this product"). */
   segmentScope: string | null;
-  /** The per-segment target version ids resolved at job start (one per segment in scope), as JSON. */
-  targetVersionIdsJson: string;
+  /** S4 (#6118) — the per-segment target version ids resolved at
+   * job start (one per segment in scope), as a segment → version
+   * map. The map is stored as rows in `agent_bulk_move_targets`,
+   * never as a JSON string. */
+  targets: Record<string, string>;
   movedBy: string;
   reason: string | null;
   status: "running" | "complete" | "complete_with_failures";
@@ -340,13 +343,15 @@ export interface ProductStore {
    * Create a bulk-move summary row (slice 2, design §3.8). The
    * row starts status "running" with zero counts; the bulk job
    * driver finalizes it via updateBulkMove. The per-segment
-   * target version ids resolved at job start ride as JSON.
+   * target version ids resolved at job start ride as a
+   * segment → version map (stored as rows in
+   * `agent_bulk_move_targets`, S4 #6118).
    */
   createBulkMove(input: {
     id?: string;
     productId: unknown;
     segmentScope?: string | null;
-    targetVersionIdsJson: unknown;
+    targets: unknown;
     movedBy: unknown;
     reason?: string | null;
     startedAtMs?: number;

@@ -28,7 +28,7 @@ import type { SqlStorage } from "../orm";
 import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { Repository } from "./ormRepositoryCore";
 import type {
   jobPipelineArtifacts,
@@ -45,7 +45,7 @@ import {
   type JobInstanceRecord,
   type JobPipelineStores,
 } from "./jobPipelinePorts";
-import { remainderAlterSql, remainderFrozenTableSql } from "./schemaComponent/remainderCatalogue";
+import { remainderAlterSql, remainderFrozenTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 import { externalDropTableSql, getLegacyStatement } from "./externalDdl";
 
 type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;

@@ -27,7 +27,7 @@
  * #CDO-mha7
  */
 import { runDoSchemaMigration } from "./doSchemaMarker";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 /** Parameterized statement templates (placeholders only, never bound values). */
 export const STMT_POINT_GET =

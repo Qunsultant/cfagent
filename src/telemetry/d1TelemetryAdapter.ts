@@ -25,6 +25,7 @@ import type { ForeignKeysEnv } from "../data/d1ForeignKeys";
 import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import {
   agentCalibrationDecisions,
+  agentCalibrationFalsifyingOutcomes,
   agentChainIdentities,
   agentReportIdentities,
   agentThesisRealizations,
@@ -46,6 +47,7 @@ import {
 export type TelemetryDb = DrizzleD1Database<{
   agentThesisRealizations: typeof agentThesisRealizations;
   agentCalibrationDecisions: typeof agentCalibrationDecisions;
+  agentCalibrationFalsifyingOutcomes: typeof agentCalibrationFalsifyingOutcomes;
   // S1 (#6115, §1b rows 56/58) — the chain/report identity masters;
   // recordRealizations upserts the identity rows in the same batch
   // as each realization row, so the nullable chain/report FKs never
@@ -57,11 +59,13 @@ export type TelemetryDb = DrizzleD1Database<{
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1TelemetryDb(d1: D1Database, env?: ForeignKeysEnv): TelemetryDb {
   return createDrizzleD1Db(d1, {
-    schema: { agentThesisRealizations, agentCalibrationDecisions, agentChainIdentities, agentReportIdentities },
+    schema: { agentThesisRealizations, agentCalibrationDecisions, agentCalibrationFalsifyingOutcomes, agentChainIdentities, agentReportIdentities },
   }, { env });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureTelemetrySchema(db: TelemetryDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
@@ -136,7 +140,37 @@ function toRealizationRow(db: RealizationDbRow): ThesisRealizationRow {
   };
 }
 
-function toDecisionRow(db: DecisionDbRow): CalibrationDecisionRow {
+/** S4 (#6118) — a decision's falsifying outcomes now live in the
+ * `agent_calibration_falsifying_outcomes` join table (one row per
+ * outcome). One indexed query by `decision_id` returns them; no
+ * JSON is parsed. */
+async function getFalsifyingOutcomeIds(db: TelemetryDb, decisionId: string): Promise<string[]> {
+  const rows = await db
+    .select({ outcomeId: agentCalibrationFalsifyingOutcomes.outcomeId })
+    .from(agentCalibrationFalsifyingOutcomes)
+    .where(eq(agentCalibrationFalsifyingOutcomes.decisionId, decisionId));
+  return rows.map((r) => r.outcomeId);
+}
+
+/** S4 (#6118) — falsifying outcomes for many decisions in one
+ * indexed query (no N+1 per decision when listing). Returns
+ * decision id → outcome ids. */
+async function getFalsifyingOutcomeIdsForDecisions(
+  db: TelemetryDb,
+  decisionIds: string[],
+): Promise<Map<string, string[]>> {
+  const byDecision = new Map<string, string[]>();
+  for (const id of decisionIds) byDecision.set(id, []);
+  if (decisionIds.length === 0) return byDecision;
+  const rows = await db
+    .select({ decisionId: agentCalibrationFalsifyingOutcomes.decisionId, outcomeId: agentCalibrationFalsifyingOutcomes.outcomeId })
+    .from(agentCalibrationFalsifyingOutcomes)
+    .where(inArray(agentCalibrationFalsifyingOutcomes.decisionId, decisionIds));
+  for (const row of rows) byDecision.get(row.decisionId)?.push(row.outcomeId);
+  return byDecision;
+}
+
+function toDecisionRow(db: DecisionDbRow, falsifyingOutcomeIds: string[]): CalibrationDecisionRow {
   return {
     id: db.id,
     tenantId: db.tenantId,
@@ -145,7 +179,7 @@ function toDecisionRow(db: DecisionDbRow): CalibrationDecisionRow {
     dimension: db.dimension as MetricDimension,
     sliceKey: db.sliceKey,
     snapshot: JSON.parse(db.snapshotJson) as CalibrationDecisionRow["snapshot"],
-    falsifyingOutcomeIds: JSON.parse(db.falsifyingOutcomeIdsJson) as string[],
+    falsifyingOutcomeIds,
     calibrationNote: db.calibrationNote,
     proposedBy: db.proposedBy,
     proposedAtMs: db.proposedAtMs,
@@ -267,30 +301,42 @@ export class D1TelemetryAdapter implements TelemetryStore {
   }
 
   async recordDecision(row: CalibrationDecisionRow): Promise<void> {
-    await this.db.insert(agentCalibrationDecisions).values({
-      id: row.id,
-      tenantId: row.tenantId,
-      actorKey: row.actorKey,
-      promptKey: row.promptKey,
-      dimension: row.dimension,
-      sliceKey: row.sliceKey,
-      snapshotJson: JSON.stringify(row.snapshot),
-      falsifyingOutcomeIdsJson: JSON.stringify(row.falsifyingOutcomeIds),
-      calibrationNote: row.calibrationNote,
-      proposedBy: row.proposedBy,
-      proposedAtMs: row.proposedAtMs,
-      status: row.status,
-      decidedBy: row.decidedBy ?? null,
-      decidedAtMs: row.decidedAtMs ?? null,
-      appliedBy: row.appliedBy ?? null,
-      appliedAtMs: row.appliedAtMs ?? null,
-      priorNote: row.priorNote ?? null,
-      supersededBy: row.supersededBy ?? null,
-      expiredBy: row.expiredBy ?? null,
-      expiredAtMs: row.expiredAtMs ?? null,
-      createdAtMs: row.createdAtMs,
-      updatedAtMs: row.updatedAtMs,
-    });
+    // S4 (#6118) — the decision row and its falsifying-outcome rows
+    // land in ONE batch (atomic): a decision with no outcome rows
+    // is not written. The outcomes are rows in
+    // `agent_calibration_falsifying_outcomes`, never JSON.
+    await this.db.batch([
+      this.db.insert(agentCalibrationDecisions).values({
+        id: row.id,
+        tenantId: row.tenantId,
+        actorKey: row.actorKey,
+        promptKey: row.promptKey,
+        dimension: row.dimension,
+        sliceKey: row.sliceKey,
+        snapshotJson: JSON.stringify(row.snapshot),
+        calibrationNote: row.calibrationNote,
+        proposedBy: row.proposedBy,
+        proposedAtMs: row.proposedAtMs,
+        status: row.status,
+        decidedBy: row.decidedBy ?? null,
+        decidedAtMs: row.decidedAtMs ?? null,
+        appliedBy: row.appliedBy ?? null,
+        appliedAtMs: row.appliedAtMs ?? null,
+        priorNote: row.priorNote ?? null,
+        supersededBy: row.supersededBy ?? null,
+        expiredBy: row.expiredBy ?? null,
+        expiredAtMs: row.expiredAtMs ?? null,
+        createdAtMs: row.createdAtMs,
+        updatedAtMs: row.updatedAtMs,
+      }),
+      ...row.falsifyingOutcomeIds.map((outcomeId) =>
+        this.db.insert(agentCalibrationFalsifyingOutcomes).values({
+          decisionId: row.id,
+          tenantId: row.tenantId,
+          outcomeId,
+        }),
+      ),
+    ]);
   }
 
   async getDecision(tenantId: string, id: string): Promise<CalibrationDecisionRow | null> {
@@ -303,7 +349,9 @@ export class D1TelemetryAdapter implements TelemetryStore {
           eq(agentCalibrationDecisions.id, id),
         ),
       );
-    return dbRows.length > 0 ? toDecisionRow(dbRows[0]) : null;
+    return dbRows.length > 0
+      ? toDecisionRow(dbRows[0], await getFalsifyingOutcomeIds(this.db, id))
+      : null;
   }
 
   async updateDecision(row: CalibrationDecisionRow): Promise<void> {
@@ -351,6 +399,10 @@ export class D1TelemetryAdapter implements TelemetryStore {
       .select()
       .from(agentCalibrationDecisions)
       .where(and(...conditions));
-    return dbRows.map(toDecisionRow);
+    const outcomesByDecision = await getFalsifyingOutcomeIdsForDecisions(
+      this.db,
+      dbRows.map((r) => r.id),
+    );
+    return dbRows.map((row) => toDecisionRow(row, outcomesByDecision.get(row.id) ?? []));
   }
 }

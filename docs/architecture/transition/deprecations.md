@@ -1222,3 +1222,19 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1` over `createWatchdogMarkerDb(this.env.AGENT_DB)`; pin test `tests/supratik_watchdog_markers_d1_7424.test.ts`.
 - Consumers at deprecation: no production caller uses the `storage`-only path — the OrchestratorAgent stub (`src/agents/orchestrator.ts:2572`) forwards to `ScheduledAgent.watchdogMissedSchedules`, whose context now passes `firstSeenStore`. The `storage` fallback stays only for the legacy watchdog tests that pass a Map-backed `storage` double (`tests/schedule_watchdog_orchestrator_3788.test.ts`, `tests/scheduled_goals_watchdog_3788.test.ts`). `goalFiringKey` and `SCHEDULE_WATCHDOG_FIRST_SEEN_KEY` stay defined (deprecated in place), never deleted.
 - Deletion condition: Zero `storage`-only callers plus an owner deletion decision plus a gate amendment. (The DO keys themselves are never deleted while the DO exists; the ScheduledAgent DO is only the thin tick host.)
+
+## 2026-12-10 — S4 (#6118) deprecates the runtime data/schema migration machinery by rename
+
+- File: `src/data/migrationRunner.ts` → `src/data/migrationRunner.deprecated.ts`
+- File: `src/data/schemaComponent/d1Catalogue.ts` → `src/data/schemaComponent/d1Catalogue.deprecated.ts`
+- File: `src/data/schemaComponent/doCatalogue.ts` → `src/data/schemaComponent/doCatalogue.deprecated.ts`
+- File: `src/data/schemaComponent/ormCatalogue.ts` → `src/data/schemaComponent/ormCatalogue.deprecated.ts`
+- File: `src/data/schemaComponent/remainderCatalogue.ts` → `src/data/schemaComponent/remainderCatalogue.deprecated.ts`
+- File: `src/data/schemaComponent/recreatePlanner.ts` → `src/data/schemaComponent/recreatePlanner.deprecated.ts`
+- File: `src/data/schemaComponent/recreateRunner.ts` → `src/data/schemaComponent/recreateRunner.deprecated.ts`
+- File: `src/data/migrations/index.ts` → `src/data/migrations/index.deprecated.ts`
+- Date: 2026-12-10
+- Reason: S4 (#6118, sub-issue of ENEO programme #6113) deprecates all code that does data migration and/or schema migration at runtime. Schema is created pre-deploy only (`scripts/ci/predeploy-d1-migrate.mjs`), on demand by an operator, never by application code. The runtime migration runner, the DDL catalogues (D1, DO, ORM, remainder), the recreate planner/runner, and the migration-SQL index module are frozen, not deleted. The DML catalogues (`dmlCatalogue`, `doDmlCatalogue`, `ormCatalogue` DML surface) and the catalogue infrastructure (`catalogue.ts`, `catalogueTypes.ts`, `executor.ts`) are NOT deprecated — DML externalization is the desired end state. The 42 DO adapters that exec DDL at runtime are NOT renamed here; their porting/deprecation is tracked by #7530–#7533 (deprecate only once the D1 port is proven, by code).
+- Replacement: `scripts/ci/predeploy-d1-migrate.mjs` (reads the migration SQL files directly; it never imported `migrations/index.ts`) for schema creation; `src/data/drizzleSchema.ts` + `src/data/migrations/*.sql` for the one schema definition; the D1/Drizzle adapters for data access.
+- Consumers at deprecation: the deprecated modules remain imported (all imports updated to the `.deprecated` paths in this slice) — `migrationRunner` by 79 files, `d1Catalogue` by 23, `doCatalogue` by 55, `ormCatalogue` by 16, `remainderCatalogue` by 29, `recreatePlanner` by 4, `recreateRunner` by 10, `migrations/index` by 16 (counts overlap; 173 files touched, 233 import updates). No new consumers may be added.
+- Deletion condition: zero consumers plus an owner deletion decision and a Policy Gate `(i)` amendment; deletion is never part of this slice.

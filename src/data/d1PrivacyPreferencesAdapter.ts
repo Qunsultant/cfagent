@@ -51,7 +51,9 @@ export function createD1PrivacyPreferencesDb(
   });
 }
 
-/** Idempotent schema-ensure: applies migration 0117 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0117 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureIaaaPrivacyPreferencesSchema(
   db: IaaaPrivacyPreferencesDb,
 ): Promise<number[]> {

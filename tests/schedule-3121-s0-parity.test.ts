@@ -39,7 +39,7 @@ import {
 } from "../src/services/jobRunRecords";
 import { JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_RECORDS_TABLE } from "../src/data/jobRunRecordPorts";
 import { externalTableSql } from "../src/data/externalDdl";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
+import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import {
   MAS_EVENTS_RETENTION_DEFAULT_DAYS,
   MAS_MEMORY_RETENTION_DEFAULT_DAYS,

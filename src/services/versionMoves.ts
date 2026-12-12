@@ -410,7 +410,6 @@ export async function runBulkMove(input: RunBulkMoveInput): Promise<RunBulkMoveR
   let movedTotal = 0;
   let skippedTotal = 0;
   let failedTotal = 0;
-  let resumeTargets: Record<string, string> | null = null;
   if (input.resumeBulkMoveId) {
     const existing = await products.getBulkMove(input.resumeBulkMoveId);
     if (!existing) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
@@ -424,23 +423,22 @@ export async function runBulkMove(input: RunBulkMoveInput): Promise<RunBulkMoveR
     movedTotal = existing.movedCount;
     skippedTotal = existing.skippedCount;
     failedTotal = existing.failedCount;
-    try {
-      resumeTargets = JSON.parse(existing.targetVersionIdsJson) as Record<string, string>;
-    } catch {
-      throw new BusinessError("FAILURE_UNEXPECTED_ERROR"); // #5606 (G-3)
-    }
   } else {
     bulkMove = await products.createBulkMove({
       productId,
       segmentScope:
         input.segmentScope === undefined || input.segmentScope === null ? null : assertSegment(input.segmentScope),
-      targetVersionIdsJson: JSON.stringify(targets),
+      targets,
       movedBy,
       reason: input.reason ?? null,
       startedAtMs: nowMs,
     });
   }
-  const effectiveTargets = resumeTargets ?? targets;
+  // S4 (#6118) — the targets are the same segment → version map on
+  // both paths: a fresh move carries the resolved `targets`, and a
+  // resumed move carries the frozen targets read from the
+  // `agent_bulk_move_targets` rows. No JSON, no fallback.
+  const effectiveTargets = bulkMove.targets;
 
   let moved = 0;
   let skipped = 0;

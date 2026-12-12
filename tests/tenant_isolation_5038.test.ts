@@ -15,7 +15,7 @@ import {
   jobPipelineInstances,
   jobRunRecords,
 } from "../src/data/drizzleSchema";
-import { ormAuditChainAlterSql, ormTableSql } from "../src/data/schemaComponent/ormCatalogue";
+import { ormAuditChainAlterSql, ormTableSql } from "../src/data/schemaComponent/ormCatalogue.deprecated";
 
 describe("#5038 tenant isolation boundaries", () => {
   it("G-1: substrate tables carry principal/actor attribution and have documented deployment scope", () => {

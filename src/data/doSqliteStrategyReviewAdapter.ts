@@ -11,7 +11,7 @@ import type {
   StrategyReviewSqlExecutor,
   StrategyReviewStore,
 } from "./strategyReviewPorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteStrategyReviewStore implements StrategyReviewStore {
   constructor(private readonly sql: StrategyReviewSqlExecutor) {}

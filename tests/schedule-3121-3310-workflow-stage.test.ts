@@ -938,10 +938,10 @@ describe("Schedules home stage-schedule rows (issue #3121 #3310)", () => {
 describe("D1 migration v59 — run_schedule_id (issue #3121 #3310)", () => {
   it("3310-M1 run_schedule_id column is present in externalized DDL for job_pipeline_instances", async () => {
     const { DRIZZLE_MIGRATIONS } = await import(
-      "../src/data/migrationRunner"
+      "../src/data/migrationRunner.deprecated"
     );
     const { externalTableSql } = await import("../src/data/externalDdl");
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(externalTableSql("job_pipeline_instances")).toContain(
       "run_schedule_id",
     );

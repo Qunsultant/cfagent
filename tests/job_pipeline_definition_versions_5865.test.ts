@@ -18,7 +18,7 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import { JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL } from "../src/data/doSqliteJobPipelineAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 
 function definition(version: number, marker: string): JobDefinition {
   return {
