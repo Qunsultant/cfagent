@@ -166,7 +166,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
     let xlsxStatus: "generated" | "failed" | undefined;
     let xlsxError: string | undefined;
     try {
-      const agent = ctx.getScreenerAgent(userLogin);
+      const agent = ctx.getScreenerDoors(userLogin);
       const stored = await agent.generateAndStoreOptionsXlsx(result);
       xlsxKey = stored.key;
       xlsxStatus = "generated";
@@ -185,7 +185,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
     let csvStatus: "generated" | "failed" | undefined;
     let csvError: string | undefined;
     try {
-      const agent = ctx.getScreenerAgent(userLogin);
+      const agent = ctx.getScreenerDoors(userLogin);
       const stored = await agent.generateAndStoreOptionsCsv(result);
       csvKey = stored.key;
       csvStatus = "generated";
@@ -335,7 +335,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
           (ctx.env as { SLACK_CHANNEL?: string }).SLACK_CHANNEL;
         const summary = `📊 Options Contract Screen — ${symbolsLabel(screenFilter, screenUniverseLabel)}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
         try {
-          const agent = ctx.getScreenerAgent(userLogin);
+          const agent = ctx.getScreenerDoors(userLogin);
           const pdfData = shaped["pdfKey"] ? await agent.getPdfByKey(String(shaped["pdfKey"])) : null;
           const xlsxData = shaped["xlsxKey"] ? await agent.getOptionsXlsxByKey(String(shaped["xlsxKey"])) : null;
           const csvData = shaped["csvKey"] ? await agent.getOptionsCsvByKey(String(shaped["csvKey"])) : null;
@@ -402,7 +402,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
           try {
             const { ETradeEmailTradingService } = await import("../trading");
             const emailService = new ETradeEmailTradingService(ctx.env as never, ctx.getOrm() as never, userLogin);
-            const agent = ctx.getScreenerAgent(userLogin);
+            const agent = ctx.getScreenerDoors(userLogin);
             const pdfData = shaped["pdfKey"] ? await agent.getPdfByKey(String(shaped["pdfKey"])) : null;
             const xlsxData = shaped["xlsxKey"] ? await agent.getOptionsXlsxByKey(String(shaped["xlsxKey"])) : null;
             const sent = await sendOptionsRunEmail(

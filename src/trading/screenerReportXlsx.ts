@@ -8,7 +8,7 @@
  */
 
 import * as XLSX from "@e965/xlsx";
-import type { ScreenerRunResult } from "../agents/screener-agent";
+import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 import type { ScannedStock } from "../trading/screenerPipeline";
 
 export interface ColumnFormulaDocumentation {

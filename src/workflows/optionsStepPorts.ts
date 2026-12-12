@@ -577,7 +577,7 @@ export function rebuildOptionsStepDeps(
                   canonicalLeg: manualCanonicalLeg,
                   // The record builder reads only ctx.env (the tenant
                   // provider context); the rest of the ctx (getOrm /
-                  // getScreenerAgent) is never touched by the builder.
+                  // getScreenerDoors) is never touched by the builder.
                   record: createManualOptionsRecordBuilder({
                     env: input.env,
                   } as ManualOptionsScreenCtx),

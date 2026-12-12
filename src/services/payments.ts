@@ -341,7 +341,7 @@ export class PaymentGatewayService {
     if (normalized === "paypal") {
       // Issue #157: PayPal's verify-webhook-signature API requires the id
       // of the webhook registered for this app (PAYPAL_WEBHOOK_ID, declared
-      // in .dev.vars.example) — it cannot be derived from the client
+      // in .env.master.example) — it cannot be derived from the client
       // credentials, and the strategy previously substituted the client id,
       // which made PayPal reject legitimate webhooks. Fail closed with an
       // explicit configuration reason when it is not set.

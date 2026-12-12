@@ -37,3 +37,4 @@
 export * from "./ports/strategyProfilePorts";
 export * from "./adapters/d1StrategyProfileAdapter";
 export * from "./doors/strategyProfileDoors";
+export * from "./doors/screenerDoors";

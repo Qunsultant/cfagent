@@ -60,7 +60,7 @@ import {
 import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
 import type { Env } from "../../../types";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   PAYMENTS_CONFIRM_MODE_SWITCH,
@@ -118,8 +118,8 @@ export interface PremiumRouteDeps {
   env: Env;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
   getOrm?: () => DatabaseORM;
-  /** Screener agent (owner: OrchestratorAgent.getScreenerAgent) — optional in Worker mode. */
-  getScreenerAgent?: (userLogin?: string) => ScreenerAgent;
+  /** Screener agent (owner: OrchestratorAgent.getScreenerDoors) — optional in Worker mode. */
+  getScreenerDoors?: (userLogin?: string) => ScreenerDoors;
   /**
    * Issue #4278: the one engine seam (runStockScreenViaEngine)
    * this route's sync stock-signals screen runs through.
@@ -209,7 +209,7 @@ function resolvePremiumRouteMode(
 
 /**
  * Issue #1206 (E5b): the OrchestratorAgent surface the factory below
- * binds. env / getOrm / getScreenerAgent /
+ * binds. env / getOrm / getScreenerDoors /
  * persistScreenerReportCanonical are picked from PremiumRouteDeps
  * itself (the shapes are identical by construction); the only extra
  * member is the agent context whose storage supplies the platform
@@ -217,7 +217,7 @@ function resolvePremiumRouteMode(
  */
 type PremiumRouteHost = Pick<
   PremiumRouteDeps,
-  "env" | "getOrm" | "getScreenerAgent" | "persistScreenerReportCanonical"
+  "env" | "getOrm" | "getScreenerDoors" | "persistScreenerReportCanonical"
 > & {
   ctx: { storage: DurableObjectStorage };
 };
@@ -242,7 +242,7 @@ export function makePremiumRouteContext(host: unknown): PremiumRouteDeps {
     sql: h.ctx.storage.sql,
     blobStorage: h.ctx.storage,
     getOrm: () => h.getOrm!(),
-    getScreenerAgent: (userLogin?: string) => h.getScreenerAgent!(userLogin),
+    getScreenerDoors: (userLogin?: string) => h.getScreenerDoors!(userLogin),
     persistScreenerReportCanonical: (result) => h.persistScreenerReportCanonical!(result),
   };
 }
@@ -759,7 +759,7 @@ export async function handlePremiumRoutes(
         const premiumProvider = storedProvider === "yahoo" ? ("yahoo" as const) : undefined;
 
         // Issue #1007 (consolidation S3): the paid signals execute
-        // through the ONE stock pipeline — ScreenerAgent with the
+        // through the ONE stock pipeline — ScreenerDoors with the
         // tenant-resolved data provider as provider (issue #2373
         // S1b, F9) — instead of the retired second Market-data
         // engine. The requested symbols are the run's explicit

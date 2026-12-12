@@ -44,6 +44,7 @@
  * arrive via the context.
  */
 
+import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import { defaultAccountTypeForCallback } from "../../../config/accountBindings";
@@ -61,7 +62,6 @@ import {
   type ExecutionAccountContext,
 } from "../../../services/accountBindings";
 import { TradingPlatformRegistry, tradingTypeFor } from "../../../trading";
-import { createScreenerAgentDoor } from "../../../agents/scheduledTasksPipelineDoors";
 import { AGENTIC_LOOP_UNAVAILABLE_REASON } from "../../../schedule";
 import type { BrokerAccount } from "../../../types";
 // Issue #5104 (DEFAULT part of B1): the brokerCatalog helpers are
@@ -3678,7 +3678,7 @@ export async function handleSchedulesRoutes(
           ? rawEnvironment
           : context?.environment;
         const optionsPorts = await buildOptionsDiscoveryPorts(deps.env, { sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage });
-        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, optionsPorts.scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
+        const service = new ScheduledTasksService(deps.env, (deps.getOrm?.() as any), userLogin, optionsPorts.scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage, env: deps.env }, undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, undefined, {});
         // Issue #959: validate through the shared schedule builder.
         const { userLogin: _bodyLogin, environment: _bodyEnv, ...triggerCriteria } = body ?? {};
         // Issue #5052: a Run-now dispatch stamps "triggered", never "manual".
@@ -4335,7 +4335,7 @@ export async function handleSchedulesRoutes(
           // Issue #4275: the firer's engine run record is durable
           // in the host DO (runStockScreenViaEngine seam: none).
           undefined, deps.agentCtx.storage.sql,
-          undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) },
+          undefined, undefined, {},
         );
         // Issue #959: validate through the shared schedule builder
         // (the service's own derivation validation still runs inside).

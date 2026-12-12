@@ -3,7 +3,7 @@
  * content + transport for one channel, sharing the single report
  * artifact the report sub-job secured. Kept out of orchestrator.ts
  * (size budget, #992): the class wires it into the async-job context
- * with its env/orm/ScreenerAgent accessors.
+ * with its env/orm/ScreenerDoors accessors.
  *
  * Slack reuses the platform's unified delivery (A2A first, direct
  * fallback); email reuses the outbound email service with the report
@@ -17,7 +17,7 @@ import {
 } from "@supra/pub";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
-import type { ScreenerAgent } from "../agents/screener-agent";
+import type { ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
 import { ETradeEmailTradingService } from "../trading";
 import {
   cfpaySendEmail,
@@ -57,7 +57,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export interface FollowupDeliveryDeps {
   env: Env;
   getOrm: () => DatabaseORM;
-  getScreenerAgent: (userLogin?: string) => ScreenerAgent;
+  getScreenerDoors: (userLogin?: string) => ScreenerDoors;
   /**
    * Issue #3169 — test seam for tenant channel gate resolution.
    * When absent, the gate resolves from deps.env (commercial
@@ -214,7 +214,7 @@ export function createFollowupDeliveryPort(deps: FollowupDeliveryDeps): {
         }
       }
       const text = followupDeliveryText(outcome);
-      const agent = deps.getScreenerAgent(userLogin);
+      const agent = deps.getScreenerDoors(userLogin);
       // Issue #1191 (#1173 R3): fetch bytes per artifact kind — PDF
       // via the PDF getters, XLSX via the XLSX getters (stock since
       // R3, options since R3b/#1195). A missing artifact is recorded in the

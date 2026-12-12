@@ -18,7 +18,7 @@ import { MockSqlStorage } from "./mock-sql";
 function routeCtx(agent: unknown) {
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   const ctx = {
-    getScreenerAgent: vi.fn(() => null),
+    getScreenerDoors: vi.fn(() => null),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
     getResearchAgent: vi.fn(() => agent),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),

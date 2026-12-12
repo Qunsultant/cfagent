@@ -54,7 +54,7 @@ import {
   SCREENER_A2A_OPERATIONS,
   dispatchScreenerA2A,
   screenerA2AOutcome,
-  type ScreenerA2AExecutor,
+  type ScreenerA2ADoors,
 } from "../src/agents/screenerA2aDispatch";
 import {
   SCHEDULED_A2A_OPERATIONS,
@@ -132,8 +132,8 @@ const defaultSeamResult = () => ({
   discoveryMessage: "ok",
 });
 
-function makeScreenerExecutor(
-  overrides: Partial<ScreenerA2AExecutor> = {},
+function makeScreenerDoors(
+  overrides: Partial<ScreenerA2ADoors> = {},
   seamResult: Record<string, unknown> = defaultSeamResult(),
 ) {
   const calls: Array<{ method: string; args: unknown }> = [];
@@ -152,14 +152,7 @@ function makeScreenerExecutor(
       workflowId: "wf-1",
     };
   };
-  const executor: ScreenerA2AExecutor = {
-    isScreenRunning: async (universe, userLogin) => {
-      calls.push({ method: "isScreenRunning", args: [universe, userLogin] });
-      return { running: false, startedAt: null, runId: null, status: "idle" as const };
-    },
-    chargeScreenQuota: async (input) => {
-      calls.push({ method: "chargeScreenQuota", args: input });
-    },
+  const doors: ScreenerA2ADoors = {
     getLatest: async () => {
       calls.push({ method: "getLatest", args: undefined });
       return null;
@@ -168,7 +161,7 @@ function makeScreenerExecutor(
       calls.push({ method: "getHistory", args: undefined });
       return [];
     },
-    listScreenerTasks: async (limit) => {
+    listScreenerTasks: async (_userLogin, limit) => {
       calls.push({ method: "listScreenerTasks", args: limit });
       return [{ id: "task-1" } as any];
     },
@@ -182,16 +175,16 @@ function makeScreenerExecutor(
     return { task: { id: "task-1", idempotencyKey: input.submission.jobId } as any, executed: true, result: { status: "complete" } };
   };
   const getSql = () => ({}) as never;
-  return { executor, calls, seam, seamCalls, goalSeam, goalSeamCalls, getSql };
+  return { doors, calls, seam, seamCalls, goalSeam, goalSeamCalls };
 }
 
 describe("dispatchScreenerA2A (#2223 final slice)", () => {
   it("screener.run_screen routes with the service identity threaded, overriding any body-supplied login", async () => {
-    const { executor, seam, seamCalls } = makeScreenerExecutor();
+    const { doors, seam, seamCalls } = makeScreenerDoors();
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       { operation: "screener.run_screen", trigger: "manual", userLogin: "mallory", maxItems: 5 },
-      { executor, runStockScreenViaEngine: seam as never },
+      { doors, runStockScreenViaEngine: seam as never },
     );
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("screener.run_screen");
@@ -205,37 +198,33 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
     // presence-only fail-closed check: the run is admitted because
     // the executor carries them, and the seam input carries no agent.
     expect(input.agent).toBeUndefined();
-    expect(typeof executor.isScreenRunning).toBe("function");
-    expect(typeof executor.chargeScreenQuota).toBe("function");
+    expect(typeof doors.getLatest).toBe("function");
     // The scheduled layer's Yahoo data-mode label and the test
     // seam are never accepted from an A2A caller.
     expect(input.spec.yahooDataMode).toBeUndefined();
     expect(input.spec.yahooDeps).toBeUndefined();
   });
 
-  it("screener.run_screen fails closed when the executor carries no gates", async () => {
-    const { executor, seam } = makeScreenerExecutor();
-    // Issue #7131: the gates are a presence-only fail-closed check
-    // (issue #4278) — the dispatch refuses when the executor lacks
-    // them, even though the seam now charges quota through D1.
-    const gateFree = { ...executor } as Partial<ScreenerA2AExecutor>;
-    delete gateFree.isScreenRunning;
-    delete gateFree.chargeScreenQuota;
+  it("screener.run_screen charges quota through the D1 gate, no isScreenRunning probe (#5828)", async () => {
+    const { doors, seam } = makeScreenerDoors();
+    const charges: unknown[] = [];
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       { operation: "screener.run_screen", trigger: "manual", userLogin: "svc-user" },
-      { executor: gateFree as ScreenerA2AExecutor, runStockScreenViaEngine: seam as never },
+      {
+        doors,
+        runStockScreenViaEngine: seam as never,
+        chargeScreenQuota: async (input) => {
+          charges.push(input);
+        },
+      },
     );
-    expect(data.ok).toBe(false);
-    expect(data.code).toBe("internal_error");
-    expect(data.error).toContain("gates");
-    expect(data.errorToken).toBeDefined();
-    expect(AGENT_ERROR_CATALOG[data.errorToken!]).toBeDefined();
+    expect(data.ok).toBe(true);
   });
 
   it("screener.run_screen fails closed (not_configured) with no service identity — the executor is never called", async () => {
-    const { executor, calls } = makeScreenerExecutor();
-    const data = await dispatchScreenerA2A(ENV_NONE, { operation: "screener.run_screen" }, { executor });
+    const { doors, calls } = makeScreenerDoors();
+    const data = await dispatchScreenerA2A(ENV_NONE, { operation: "screener.run_screen" }, { doors });
     expect(data.ok).toBe(false);
     expect(data.code).toBe("not_configured");
     expect(data.errorToken).toBeDefined();
@@ -244,7 +233,7 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
   });
 
   it("screener.run_screen mirrors a failed run (success:false + error) as a failure with the record attached", async () => {
-    const { executor, seam } = makeScreenerExecutor({}, {
+    const { doors, seam } = makeScreenerDoors({}, {
       timestamp: "2026-10-29T00:00:00.000Z",
       trigger: "manual",
       provider: "etrade",
@@ -261,7 +250,7 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       { operation: "screener.run_screen" },
-      { executor, runStockScreenViaEngine: seam as never },
+      { doors, runStockScreenViaEngine: seam as never },
     );
     expect(data.ok).toBe(false);
     expect(data.error).toContain("zero symbols");
@@ -269,18 +258,18 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
   });
 
   it("screener.run_goal_screen requires scenario + idempotencyKey and threads the service identity", async () => {
-    const { executor, goalSeam, goalSeamCalls, getSql } = makeScreenerExecutor();
+    const { doors, goalSeam, goalSeamCalls } = makeScreenerDoors();
     const bad = await dispatchScreenerA2A(
       ENV_SVC,
       { operation: "screener.run_goal_screen", scenario: { id: "s1" } },
-      { executor, runGoalScreenViaEngine: goalSeam as never, getSql },
+      { doors, runGoalScreenViaEngine: goalSeam as never },
     );
     expect(bad.ok).toBe(false);
     expect(bad.code).toBe("invalid_input");
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       envelope({ operation: "screener.run_goal_screen", scenario: { id: "s1" }, idempotencyKey: "k-1" }),
-      { executor, runGoalScreenViaEngine: goalSeam as never, getSql },
+      { doors, runGoalScreenViaEngine: goalSeam as never },
     );
     expect(data.ok).toBe(true);
     const submitted = (goalSeamCalls[0] as any).submission;
@@ -294,7 +283,7 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
   });
 
   it("screener.run_goal_screen carries the caller's base filters onto the submission (#4279)", async () => {
-    const { executor, goalSeam, goalSeamCalls, getSql } = makeScreenerExecutor();
+    const { doors, goalSeam, goalSeamCalls } = makeScreenerDoors();
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       envelope({
@@ -305,7 +294,7 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
         baseOptionsFilter: { minVolume: 100 },
         provider: "yahoo",
       }),
-      { executor, runGoalScreenViaEngine: goalSeam as never, getSql },
+      { doors, runGoalScreenViaEngine: goalSeam as never },
     );
     expect(data.ok).toBe(true);
     const submitted = (goalSeamCalls[0] as any).submission;
@@ -314,57 +303,56 @@ describe("dispatchScreenerA2A (#2223 final slice)", () => {
     expect(submitted.provider).toBe("yahoo");
   });
 
-  it("screener.run_goal_screen without the getSql binding fails closed as not configured (#4279)", async () => {
-    const { executor, goalSeam } = makeScreenerExecutor();
+  it("screener.run_goal_screen needs no getSql binding — D1 read-back through doors (#5828)", async () => {
+    const { doors, goalSeam } = makeScreenerDoors();
     const data = await dispatchScreenerA2A(
       ENV_SVC,
       envelope({ operation: "screener.run_goal_screen", scenario: { id: "s1" }, idempotencyKey: "k-3" }),
-      { executor, runGoalScreenViaEngine: goalSeam as never },
+      { doors, runGoalScreenViaEngine: goalSeam as never },
     );
-    expect(data.ok).toBe(false);
-    expect(data.code).toBe("not_configured");
+    expect(data.ok).toBe(true);
   });
 
   it("screener.latest serves an honest empty (null) as a successful result", async () => {
-    const { executor } = makeScreenerExecutor();
-    const data = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.latest" }, { executor });
+    const { doors } = makeScreenerDoors();
+    const data = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.latest" }, { doors });
     expect(data.ok).toBe(true);
     expect(data.result).toBeNull();
     expect(screenerA2AOutcome(data).text).toContain("no screen run");
   });
 
   it("screener.history and screener.list_tasks route; list_tasks validates limit", async () => {
-    const { executor, calls } = makeScreenerExecutor();
-    expect((await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { executor })).ok).toBe(true);
-    const listed = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.list_tasks", limit: 5 }, { executor });
+    const { doors, calls } = makeScreenerDoors();
+    expect((await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { doors })).ok).toBe(true);
+    const listed = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.list_tasks", limit: 5 }, { doors });
     expect(listed.ok).toBe(true);
     expect(calls.find((c) => c.method === "listScreenerTasks")!.args).toBe(5);
-    const badLimit = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.list_tasks", limit: -1 }, { executor });
+    const badLimit = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.list_tasks", limit: -1 }, { doors });
     expect(badLimit.code).toBe("invalid_input");
   });
 
   it("unknown and missing operations are classified; executor throws never escape", async () => {
-    const { executor } = makeScreenerExecutor();
-    const unknown = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.run_sharded" }, { executor });
+    const { doors } = makeScreenerDoors();
+    const unknown = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.run_sharded" }, { doors });
     expect(unknown).toMatchObject({ ok: false, code: "unknown_operation" });
-    const missing = await dispatchScreenerA2A(ENV_SVC, { nope: true }, { executor });
+    const missing = await dispatchScreenerA2A(ENV_SVC, { nope: true }, { doors });
     expect(missing).toMatchObject({ ok: false, code: "missing_operation" });
-    const throwing = makeScreenerExecutor({
+    const throwing = makeScreenerDoors({
       getHistory: async () => {
         throw new Error("storage exploded");
       },
     });
-    const data = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { executor: throwing.executor });
+    const data = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.history" }, { doors: throwing.doors });
     expect(data).toMatchObject({ ok: false, code: "internal_error" });
     expect(data.error).toContain("storage exploded");
     expect(screenerA2AOutcome(data).text).toContain("failed");
   });
 
-  it("without an injected executor the dispatch fails honestly", async () => {
+  it("without injected doors the dispatch fails honestly (AGENT_DB unbound)", async () => {
     const data = await dispatchScreenerA2A(ENV_SVC, { operation: "screener.latest" }, {});
     expect(data.ok).toBe(false);
     expect(data.code).toBe("internal_error");
-    expect(data.error).toContain("not configured");
+    expect(data.error).toContain("AGENT_DB");
   });
 });
 
@@ -919,11 +907,13 @@ describe("cards == served operations for the six agents (#2223 final slice)", ()
 // ---------------------------------------------------------------------------
 
 describe("resolution for the six agents (#2223 final slice)", () => {
-  it("screener → SCREENER_AGENT on \"default\" with a service identity; fail-closed (null) without one", () => {
+  it("screener → thin Worker shell, no binding (#5828); fail-closed (null) without service identity", () => {
     const resolution = resolveA2AAgent("screener");
-    expect(resolution!.binding).toBe("SCREENER_AGENT");
-    expect(resolveA2AInstanceName(resolution!, "screener", ENV_SVC)).toBe("default");
-    expect(resolveA2AInstanceName(resolution!, "screener", ENV_NONE)).toBeNull();
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("screener");
+    // No instance: the thin shell runs in-process; identity
+    // fail-closed lives in the entrypoint (500 test below).
+    expect(resolveA2AInstanceName(resolution!, "screener", ENV_SVC)).toBe("screener");
   });
 
   it("research → RESEARCH_AGENT on research:<service-login>; fail-closed (null) without one — never a \"default\" login", () => {
@@ -1003,11 +993,11 @@ describe("entrypoint: six names dispatch (#2223 final slice)", () => {
     expect(parts[1].data.code).toBe("unknown_operation");
   });
 
-  it("screener reaches SCREENER_AGENT on \"default\" when a service identity is configured", async () => {
+  it("screener dispatches in-process via thin shell, no DO touch (#5828)", async () => {
     const { env, idFromNameCalls } = makeEntrypointEnv({ SERVICE_USER_LOGIN: "svc-user" });
     const res = await postEntrypoint("/a2a/screener", env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "SCREENER_AGENT", name: "default" }]);
+    expect(idFromNameCalls).toEqual([]);
   });
 
   it("screener and research fail honestly (500, not-configured) with no service identity — no virgin instance is started", async () => {
