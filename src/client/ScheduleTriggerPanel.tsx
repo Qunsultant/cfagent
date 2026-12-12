@@ -87,7 +87,13 @@ export function ScheduleTriggerPanel({
   }, [fetchSchedules, refreshSignal]);
 
   const visibleRows = useMemo(() => {
-    const schedules = rows.filter((s) => s.kind !== "ticker-push");
+    // #7523 hard rule: no feed job is runnable from UX except
+    // Workflows — feed schedules never appear on trigger-now
+    // (their schedule still fires; manual runs go through the
+    // Workflows door).
+    const schedules = rows.filter(
+      (s) => s.kind !== "ticker-push" && classifyScheduleKind(s) !== "feeds",
+    );
     if (scope === null || scope === "all") return schedules;
     return schedules.filter((s) => classifyScheduleKind(s) === scope);
   }, [rows, scope]);

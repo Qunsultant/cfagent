@@ -30,7 +30,17 @@
  * stores do not record renders as absent/not recorded — never invented.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { controlJobStage } from "./jobsApi";
+import { controlJobStage, triggerGoal, triggerResearchRun } from "./jobsApi";
+import { apiFetch } from "./apiFetch";
+import { WorkflowJobsPanel } from "./WorkflowJobsPanel";
+import { AsyncJobResultViewer } from "./AsyncJobResultViewer";
+import { formatRecordBindingLabel } from "./ActiveBindingBadge";
+import {
+  optionsDetailForStart,
+  optionsRunDetailsByStart,
+  type OptionsRunDetail,
+} from "./runLedgerOptionsRuns";
+import type { OptionsRunSummary } from "./scheduledOptionsManager/types";
 import { platformApiClient } from "./v2/apiClient";
 import { Badge, Button, Card, CardHeader, Disclosure, SmallHeader, EmptyState, Grid, Modal, Notice, PageSection, PageShell, PillGroup, Stack, Table, type TableColumn, TextInput } from "./components/ui";
 import type {
@@ -137,6 +147,23 @@ const STATUS_OPTIONS: Array<{ id: StatusFilter; label: string }> = [
 // Trigger/Status, which filter the fetched window client-side) —
 // selecting it refetches with reports=only so report runs past the
 // 50-window still show.
+// Issue #7523 — the family filter: feeds are a filter on the one
+// ledger, not a page. Server-side (family=) before paging, mirrored
+// client-side for mock-backed servers like the other filters.
+const FAMILY_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: "all", label: "All families" },
+  { id: "feed", label: "Feeds" },
+  { id: "stock", label: "Stock" },
+  { id: "options", label: "Options" },
+  { id: "goal", label: "Goal" },
+  { id: "discovery", label: "Discovery" },
+  { id: "delivery", label: "Delivery" },
+  { id: "research", label: "Research" },
+  { id: "tool", label: "Tool" },
+  { id: "nlq", label: "NLQ" },
+  { id: "other", label: "Other" },
+];
+
 const REPORTS_OPTIONS: Array<{ id: ReportsFilter; label: string }> = [
   { id: "all", label: "All runs" },
   { id: "reports", label: "Reports only" },
@@ -422,11 +449,40 @@ export function WorkflowRunsPanel() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [triggerFilter, setTriggerFilter] = useState<TriggerFilter>("all");
+  const [triggerFilter, setTriggerFilter] = useState<TriggerFilter>(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get("trigger");
+      return (TRIGGER_OPTIONS.some((o) => o.id === t) ? t : "all") as TriggerFilter;
+    } catch { return "all"; }
+  });
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [reportsFilter, setReportsFilter] = useState<ReportsFilter>("all");
+  const [reportsFilter, setReportsFilter] = useState<ReportsFilter>(() => {
+    try { return new URLSearchParams(window.location.search).get("reports") === "only" ? "reports" : "all"; }
+    catch { return "all"; }
+  });
   const [lifecycleFilter, setLifecycleFilter] = useState<LifecycleFilter>("all");
   const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>("all");
+  // #7523 — family filter + the folded ledger's deep-link filters
+  // (job=<jobId> run history, scheduleId=<id>), and the Jobs view.
+  const [familyFilter, setFamilyFilter] = useState<string>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("family") ?? "all";
+    } catch { return "all"; }
+  });
+  const [jobFilter, setJobFilter] = useState<string | null>(() => {
+    try { return new URLSearchParams(window.location.search).get("job"); } catch { return null; }
+  });
+  const [scheduleIdFilter, setScheduleIdFilter] = useState<string | null>(() => {
+    try { return new URLSearchParams(window.location.search).get("scheduleId"); } catch { return null; }
+  });
+  const [view, setView] = useState<"runs" | "jobs">(() => {
+    try { return new URLSearchParams(window.location.search).get("view") === "jobs" ? "jobs" : "runs"; }
+    catch { return "runs"; }
+  });
+  const [selectedAsyncJobId, setSelectedAsyncJobId] = useState<string | null>(null);
+  const [optionsDetails, setOptionsDetails] = useState<ReadonlyMap<string, OptionsRunDetail>>(new Map());
+  const [triggering, setTriggering] = useState<"ooda" | "hunt" | null>(null);
+  const [triggerMsg, setTriggerMsg] = useState<string | null>(null);
   // Issue #2777 — deep link by run id: `?tab=workflow-runs&run=<id>`
   // pre-fills the search so a link from another view lands on that run.
   const [query, setQuery] = useState(() => {
@@ -500,6 +556,9 @@ export function WorkflowRunsPanel() {
           schedule?: string;
           search?: string;
           reports?: string;
+          family?: string;
+          jobId?: string;
+          scheduleId?: string;
         } = { limit: "50" };
         if (offsetValue > 0) query.offset = String(offsetValue);
         if (showTraces) query.traces = "all";
@@ -510,6 +569,9 @@ export function WorkflowRunsPanel() {
         const search = debouncedQuery.trim();
         if (search) query.search = search;
         if (reportsFilter === "reports") query.reports = "only";
+        if (familyFilter !== "all") query.family = familyFilter;
+        if (jobFilter) query.jobId = jobFilter;
+        if (scheduleIdFilter) query.scheduleId = scheduleIdFilter;
         const { data: rawData, error, response } = await platformApiClient.GET(
           "/api/workflow-runs",
           { params: { query } },
@@ -544,13 +606,55 @@ export function WorkflowRunsPanel() {
         setLoadingMore(false);
       }
     },
-    [showTraces, triggerFilter, statusFilter, lifecycleFilter, scheduleFilter, debouncedQuery, reportsFilter],
+    [showTraces, triggerFilter, statusFilter, lifecycleFilter, scheduleFilter, debouncedQuery, reportsFilter, familyFilter, jobFilter, scheduleIdFilter],
   );
 
   // Any filter change refetches from offset 0; the mount load is this
   // same effect's first run.
   useEffect(() => {
     void loadRuns("replace", 0);
+  }, [loadRuns]);
+
+  // #7523 (from the folded Schedules ledger, #4332) — the options
+  // symbols/setups join by start instant; additive, a failed read
+  // leaves the two columns as dashes.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await apiFetch("/api/options/latest");
+        if (res.ok) {
+          const body = (await res.json()) as { runs?: OptionsRunSummary[] };
+          setOptionsDetails(optionsRunDetailsByStart(Array.isArray(body.runs) ? body.runs : []));
+        }
+      } catch { /* additive */ }
+    })();
+  }, []);
+
+  // #6157/#6293, relocated by #7523 — OODA and Opportunity Hunt run
+  // on demand from the one ledger, through the trigger seams that
+  // already exist, reporting what the tick actually says.
+  const runNow = useCallback(async (which: "ooda" | "hunt") => {
+    setTriggering(which);
+    setTriggerMsg(null);
+    try {
+      if (which === "ooda") {
+        const started = await triggerResearchRun();
+        setTriggerMsg(started.runId ? `OODA run started: ${started.runId}` : "OODA run started.");
+      } else {
+        const { tick } = await triggerGoal("opportunity-hunt");
+        if (tick.jobsCreated > 0) setTriggerMsg("Opportunity Hunt run started.");
+        else if (tick.errors.length > 0)
+          setTriggerMsg(tick.jobsSkipped > 0 ? `Opportunity Hunt run skipped: ${tick.errors[0]}` : `Opportunity Hunt run failed: ${tick.errors[0]}`);
+        else if (tick.goalsEvaluated === 0) setTriggerMsg("Goal not found: opportunity-hunt.");
+        else setTriggerMsg("Opportunity Hunt run started.");
+      }
+      await loadRuns("replace", 0);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      setTriggerMsg(`Could not start the run: ${reason}${reason.endsWith(".") ? "" : "."}`);
+    } finally {
+      setTriggering(null);
+    }
   }, [loadRuns]);
 
   const loadPrunePreview = useCallback(async () => {
@@ -617,9 +721,10 @@ export function WorkflowRunsPanel() {
           runMatchesStatus(run, statusFilter) &&
           (lifecycleFilter === "all" || run.lifecycle === lifecycleFilter) &&
           (scheduleFilter === "all" || run.schedule?.mechanism === scheduleFilter) &&
+          (familyFilter === "all" || run.family === familyFilter) &&
           runMatchesQuery(run, query.trim()),
       ),
-    [runs, sort, triggerFilter, statusFilter, lifecycleFilter, scheduleFilter, query],
+    [runs, sort, triggerFilter, statusFilter, lifecycleFilter, scheduleFilter, familyFilter, query],
   );
 
   const hasMore = totalMatched !== null && runs.length < totalMatched;
@@ -833,10 +938,64 @@ export function WorkflowRunsPanel() {
                 {run.artifacts.length} artifact{run.artifacts.length === 1 ? "" : "s"}
               </span>
             )}
+            {run.ledgerSummary && run.ledgerSummary !== run.error && <span className="ui-meta-sm">{run.ledgerSummary}</span>}
             {run.error && <span className="ui-meta-sm">{run.error}</span>}
             {!counts && run.artifacts.length === 0 && !run.error && <span className="ui-meta-sm">—</span>}
           </div>
         );
+      },
+    },
+    {
+      // #7523 — the folded Schedules ledger's linkage, losslessly:
+      // job (click filters to its history), operation, system,
+      // schedule/async/workflow ids (null is a dash, never dropped),
+      // broker + masked account.
+      key: "linkage",
+      header: "Linkage",
+      render: (run: WorkflowRun) => (
+        <div className="ui-stack">
+          {run.engineJobId ? (
+            <Button variant="secondary" size="sm" onClick={() => setJobFilter(run.engineJobId ?? null)} title={`Show run history for ${run.engineJobId}`}>
+              {run.engineJobId}
+            </Button>
+          ) : (
+            <span className="ui-meta-sm">—</span>
+          )}
+          {(run.ledgerOperation || run.ledgerSystem) && (
+            <span className="ui-meta-sm">{[run.ledgerOperation, run.ledgerSystem].filter(Boolean).join(" · ")}</span>
+          )}
+          <span className="ui-meta-sm">{`schedule: ${run.scheduleId ?? "—"}`}</span>
+          {run.asyncJobId ? (
+            <Button variant="secondary" size="sm" onClick={() => setSelectedAsyncJobId(run.asyncJobId ?? null)} title={`Open job detail for ${run.asyncJobId}`}>
+              {run.asyncJobId}
+            </Button>
+          ) : (
+            <span className="ui-meta-sm">async: —</span>
+          )}
+          <span className="ui-meta-sm">{`workflow: ${run.workflowId ?? "—"}`}</span>
+          {run.brokerId && (
+            <span className="ui-meta-sm">
+              {`${run.brokerId}${run.mode ? ` · ${run.mode}` : ""}${run.modeSource === "pin" ? " · pin" : ""} · ${formatRecordBindingLabel(run)}`}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "symbols",
+      header: "Symbols",
+      render: (run: WorkflowRun) => {
+        const detail = optionsDetailForStart(optionsDetails, run.startedAt);
+        if (!detail) return <span title="No autonomous options record for this instant">—</span>;
+        return <span title={detail.symbols.join(", ") || "no symbols recorded"}>{detail.symbols.length > 0 ? detail.symbols.length : "—"}</span>;
+      },
+    },
+    {
+      key: "setups",
+      header: "Actionable setups",
+      render: (run: WorkflowRun) => {
+        const detail = optionsDetailForStart(optionsDetails, run.startedAt);
+        return <span>{detail ? detail.withTrades ?? "—" : "—"}</span>;
       },
     },
     {
@@ -861,7 +1020,7 @@ export function WorkflowRunsPanel() {
   return (
     <div>
       <PageShell
-      title="Workflow Runs"
+      title="Workflows"
       scopeNote="Every run the workflow engine recorded — job chains (feed → generate → serve → deliver) and standalone screener, goal, and discovery outcomes. Each run shows its stages, inputs, outputs, failures, artifacts, and how it was triggered. Trade approvals and payments stay in their own ledgers (Approvals, Billing))."
       loading={loading && runs.length === 0}
       loadingLabel="Loading workflow runs"
@@ -883,6 +1042,22 @@ export function WorkflowRunsPanel() {
           {pruneNotice}
         </Notice>
       )}
+      {/* #7523 — one run place: Jobs (every seeded definition, Run +
+          controls + uniform status) and Runs (the one ledger) on the
+          same page. Feeds are a filter in both. */}
+      <PillGroup
+        size="sm"
+        ariaLabel="Workflows view"
+        options={[{ id: "jobs", label: "Jobs" }, { id: "runs", label: "Runs" }]}
+        value={view}
+        onChange={(id) => setView(id as "runs" | "jobs")}
+      />
+      {view === "jobs" && (
+        <PageSection title="Jobs" description="Every seeded job — run it here, watch it in Runs. Schedules live in SupraTik.">
+          <WorkflowJobsPanel onRan={() => void loadRuns("replace", 0)} />
+        </PageSection>
+      )}
+      {view === "runs" && (<>
       <PageSection
         title="Runs"
         description={
@@ -912,6 +1087,27 @@ export function WorkflowRunsPanel() {
             <span className="ui-label">Reports</span>
             <PillGroup options={REPORTS_OPTIONS} value={reportsFilter} onChange={setReportsFilter} size="sm" ariaLabel="Filter runs by report documents" />
           </div>
+          <div className="ui-stack">
+            <span className="ui-label">Family</span>
+            <PillGroup options={FAMILY_OPTIONS} value={familyFilter} onChange={setFamilyFilter} size="sm" ariaLabel="Filter runs by family" />
+          </div>
+          {(jobFilter || scheduleIdFilter) && (
+            <div className="ui-stack">
+              <span className="ui-meta">
+                Showing runs for <code>{jobFilter ?? scheduleIdFilter}</code>
+                {jobFilter ? " (run history for this job)" : ""}
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => { setJobFilter(null); setScheduleIdFilter(null); }}>
+                Clear filter
+              </Button>
+            </div>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => void runNow("ooda")} loading={triggering === "ooda"} title="Start an OODA research run now — it appears in this ledger">
+            OODA
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => void runNow("hunt")} loading={triggering === "hunt"} title="Start an Opportunity Hunt run now — it appears in this ledger">
+            Opportunity Hunt
+          </Button>
           <div className="ui-stack ui-grow">
             <TextInput
               value={query}
@@ -1049,6 +1245,9 @@ export function WorkflowRunsPanel() {
         )}
       </PageSection>
 
+      </>)}
+      {triggerMsg && (<Notice tone={triggerMsg.startsWith("Could not") ? "danger" : "success"} title="Run trigger">{triggerMsg}</Notice>)}
+      {selectedAsyncJobId && (<div><span className="ui-meta">Job detail: <code>{selectedAsyncJobId}</code></span><AsyncJobResultViewer jobId={selectedAsyncJobId} variant="standalone" onClose={() => setSelectedAsyncJobId(null)} /></div>)}
       {pruneOpen && (
         <Modal open onClose={() => setPruneOpen(false)} title="Prune history">
           <p className="ui-meta-sm">

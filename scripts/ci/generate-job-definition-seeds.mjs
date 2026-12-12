@@ -122,6 +122,17 @@ for (const { jobId, definition } of rows) {
   );
 }
 
+// #7523 — the system capture identity: provider captures stamp
+// user_login='system' for unattributed collection (#4617), an FK to
+// users(tenant_id,user_login) that no seed ever wrote, so every
+// capture row silently failed. Seed it for both seeded tenants.
+for (const tenantId of ["primary", "iros"]) {
+  lines.push(
+    `INSERT OR IGNORE INTO users (tenant_id, user_login, internal_user_id, display_name, email, created_at) VALUES (${sqlStr(tenantId)}, 'system', 'system', 'System (unattributed collection)', NULL, '2026-12-10T00:00:00.000Z');`,
+    "--> statement-breakpoint",
+  );
+}
+
 const source = lines.join("\n");
 if (check) {
   const current = readFileSync(outPath, "utf8");

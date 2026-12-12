@@ -90,7 +90,7 @@ import {
 import { SqlDiscoveryAlertStore } from "./doSqliteDiscoveryAlertAdapter";
 import { SqlDiscoveryRunStore } from "./doSqliteDiscoveryRunAdapter";
 import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
-import { SqlFeedSnapshotStore } from "./doSqliteFeedSnapshotAdapter";
+import { SqlFeedSnapshotStore } from "./doSqliteFeedSnapshotAdapter.deprecated";
 import { SqlScanRunStore } from "./doSqliteScanRunAdapter";
 import { SqlStrategyProfileStore } from "./doSqliteStrategyProfileAdapter";
 import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "./d1FeedSnapshotAdapter";

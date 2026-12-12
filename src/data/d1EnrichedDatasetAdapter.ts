@@ -19,6 +19,7 @@
  * prune on store, latestUsable skipping failed/empty runs.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
+import { assertD1ValueSize } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobEnrichedDatasets } from "./drizzleSchema";
@@ -97,7 +98,7 @@ export class D1EnrichedDatasetStore implements EnrichedDatasetStore {
       status: artifact.run.status,
       asOf: artifact.run.finishedAt,
       rowsPersisted: artifact.rows.length,
-      artifactJson: JSON.stringify(artifact),
+      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
     });
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);

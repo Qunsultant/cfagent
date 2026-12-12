@@ -11,12 +11,22 @@
  * API returns — servability in particular is the registry's own rule
  * computed server-side; nothing here recomputes it.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule — the
- * worker may answer with a 202 async-job stub that only apiFetch
- * resolves).
+ * Issue #7523 — the bridged routes (list, feed-run, feed-job
+ * action, feed-artifact) go through `createPlatformApiClient`
+ * (typed over the generated OpenAPI spec, `apiTyped` throw
+ * contract); the routes this change does NOT bridge (provider
+ * lifecycle actions, per-job schedule, enrich / analyze /
+ * generate / deliver actions, pipeline chains) still go through
+ * the `send()` seam over apiFetch below. The 202 question was
+ * checked, not assumed: the start-only dispatch 202s answer with
+ * `{ jobId, dispatchId, residency, status: "queued" }` — no
+ * statusUrl, so apiFetch's #3309 poller never engages and the
+ * typed client returning the 202 body as data is behavior-identical.
  */
 
 import { apiFetch } from "./apiFetch";
+import { apiTyped } from "./jobsApi";
+import { platformApiClient } from "./v2/apiClient";
 
 /** Verification evidence recorded by a passing verify (E3: config.verification). */
 export interface DataProviderVerification {
@@ -151,7 +161,11 @@ export interface FeedJobDatasetView {
   universeLabel: string;
   cadenceMinutes: number;
   staleAfterMinutes: number;
-  state: "never-run" | "ready";
+  // Issue #7523 — the server serves "not-configured" too (a job whose
+  // provider is not configured on this host); the view named only the
+  // two served states, so the typed client could not assign the spec
+  // type to it.
+  state: "never-run" | "ready" | "not-configured";
   lastRun: FeedJobRunRecordView | null;
   history: FeedJobRunRecordView[];
   snapshot: {
@@ -279,9 +293,10 @@ export interface FeedRunResultView {
 export async function postFeedRun(
   id: string
 ): Promise<{ run: FeedRunResultView; feed: FeedDatasetStatusView }> {
-  return send<{ run: FeedRunResultView; feed: FeedDatasetStatusView }>(
-    `/api/data-providers/${encodeURIComponent(id)}/feed-run`,
-    { method: "POST" }
+  return apiTyped(
+    platformApiClient.POST("/api/data-providers/{id}/feed-run", {
+      params: { path: { id } },
+    }),
   );
 }
 
@@ -293,9 +308,11 @@ export async function postFeedJobAction(
   jobId: string,
   action: FeedJobActionName
 ): Promise<void> {
-  await send<unknown>(
-    `/api/data-providers/${encodeURIComponent(id)}/feed-jobs/${encodeURIComponent(jobId)}/${action}`,
-    { method: "POST" }
+  await apiTyped(
+    platformApiClient.POST(
+      "/api/data-providers/{id}/feed-jobs/{jobId}/{action}",
+      { params: { path: { id, jobId, action } } },
+    ),
   );
 }
 
@@ -366,6 +383,31 @@ export interface EnrichJobView {
 }
 
 export type EnrichJobActionName = FeedJobActionName;
+
+/** The seeding trigger's settled outcome (#7523). */
+export interface SeedTriggerResult {
+  runId: string;
+  jobId: "supraflo-seeding";
+  state: string;
+  descriptor: string | null;
+}
+
+/**
+ * Trigger a re-seed on demand (#7523): runs the one SupraFlo
+ * seeding job (providers + capability routes + the 13 parameterized
+ * feed definitions + the seeding job's own definition, idempotent
+ * D1 writes, one SupraRec ledger row). Platform admins and tenant
+ * admins only; the route answers 403 otherwise. The run executes
+ * through the sync-host pipeline control and the response carries
+ * the settled outcome — the descriptor is the step's counts
+ * summary ("seeded N providers, M routes, K definitions, disabled
+ * R retired").
+ */
+export async function postSeedTrigger(): Promise<SeedTriggerResult> {
+  return apiTyped<SeedTriggerResult>(
+    platformApiClient.POST("/api/data-providers/seed", {}),
+  );
+}
 
 /** Run / manage one enrich job through the pipeline host (#3536). */
 export async function postEnrichJobAction(
@@ -867,13 +909,17 @@ export async function fetchFeedArtifact(
   providerId: string,
   limit = 20
 ): Promise<FeedArtifactPreviewView> {
-  return send<FeedArtifactPreviewView>(
-    `/api/data-providers/${encodeURIComponent(providerId)}/feed-artifact?limit=${limit}`
+  return apiTyped<FeedArtifactPreviewView>(
+    platformApiClient.GET("/api/data-providers/{id}/feed-artifact", {
+      params: { path: { id: providerId }, query: { limit: String(limit) } },
+    }),
   );
 }
 
 export async function fetchDataProviders(): Promise<DataProvidersList> {
-  const data = await send<Partial<DataProvidersList>>("/api/data-providers");
+  const data = await apiTyped<Partial<DataProvidersList>>(
+    platformApiClient.GET("/api/data-providers", {}),
+  );
   // Shape guard (issue #71): never hand the renderer a non-array.
   return {
     providers: Array.isArray(data?.providers) ? data.providers : [],

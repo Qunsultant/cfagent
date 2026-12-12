@@ -26,7 +26,7 @@
  *
  * This module carries the record types, the pure resolver, and
  * the port interface ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteFeedSnapshotAdapter.ts (production),
+ * doSqliteFeedSnapshotAdapter.deprecated.ts (production),
  * inMemoryFeedSnapshotAdapter.ts (test double — new with this
  * port; the legacy store had no in-memory twin). The types
  * moved here from src/services/feedSnapshotStore.ts, which is

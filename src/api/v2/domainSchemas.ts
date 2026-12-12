@@ -8,6 +8,10 @@
  */
 import { z } from "@hono/zod-openapi";
 import { ROUTE_SCHEMAS } from "../routeSchemas";
+import {
+  SCHEDULE_LIST_ALL_FILTER,
+  SCHEDULE_LIST_KIND_IDS,
+} from "../../config/scheduleListModes";
 
 export { ROUTE_SCHEMAS };
 
@@ -2491,18 +2495,10 @@ export const ScheduleCancelAllResponseSchema = z.object({
  * anything else, and 401/403s the level-rule gate before it.
  */
 export const BulkScheduleBodySchema = z.object({
-  scope: z.enum([
-    "all",
-    "stocks",
-    "options",
-    "strategy",
-    "goal",
-    "payment",
-    "trading",
-    "system",
-    "queued",
-    "other",
-  ]),
+  // #7523 compose: derived from the one schedule vocabulary, never a
+  // hand-copied list — slice 6's copy predated the "feeds" kind and
+  // refused the SupraTik feeds bulk actions at the schema door.
+  scope: z.enum([SCHEDULE_LIST_ALL_FILTER, ...SCHEDULE_LIST_KIND_IDS]),
 });
 
 /** One row's outcome in a bulk summary. */
@@ -3176,6 +3172,9 @@ export const WorkflowRunsQuerySchema = z.object({
   schedule: z.string().optional(),
   search: z.string().optional(),
   reports: z.string().optional(),
+  family: z.string().optional(),
+  jobId: z.string().optional(),
+  scheduleId: z.string().optional(),
   broker: z.string().optional(),
   mode: z.string().optional(),
   accountType: z.string().optional(),
