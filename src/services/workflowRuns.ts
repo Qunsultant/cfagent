@@ -302,6 +302,12 @@ export interface WorkflowRun {
   /** Issue #5892 — recorded schedule / async-job linkage when carried by a D1 run record. */
   scheduleId?: string | null;
   asyncJobId?: string | null;
+  /** Issue #7523 — the S1 ledger row's operation/system/summary, carried
+   *  losslessly when the Schedules ledger folded into this one. Absent on
+   *  runs no ledger row records. */
+  ledgerOperation?: string | null;
+  ledgerSystem?: string | null;
+  ledgerSummary?: string | null;
   startedAt: string;
   finishedAt: string | null;
   durationMs: number | null;
@@ -2559,6 +2565,15 @@ export function runFromJobRunRecord(
         ? "failed"
         : "skipped";
   const trigger = reportTrigger(record.trigger ?? null);
+  // Issue #7523 (one run place) — a D1 ledger row for a seeded feed
+  // job IS a feed run: exact catalogue match (never an id pattern),
+  // so the ledger's feeds filter sees feed runs recorded by the
+  // engine, not only async-job trees carrying feed.snapshot.
+  const family: WorkflowRunFamily = FEED_PIPELINE_CATALOG.some(
+    (e) => e.jobId === record.jobId,
+  )
+    ? "feed"
+    : "other";
   const startedMs = Date.parse(record.started);
   const finishedMs = Date.parse(record.finished);
   return {
@@ -2566,8 +2581,8 @@ export function runFromJobRunRecord(
     runId: d1JobRunRecordId(record),
     // Issue #4467 — the engine job id, so the row can offer Replay.
     engineJobId: record.jobId,
-    workflow: FAMILY_WORKFLOW["other"],
-    family: "other",
+    workflow: FAMILY_WORKFLOW[family],
+    family,
     title: `Job ${record.jobId}`,
     source: "job-outcome",
     trigger,
@@ -2584,6 +2599,14 @@ export function runFromJobRunRecord(
     lifecycle: lifecycleStateForRun({ status, stages }),
     schedule: scheduleProvenanceForTrigger(trigger),
     ...(record.scheduleId ? { scheduleId: record.scheduleId } : {}),
+    ledgerOperation: record.operation ?? null,
+    ledgerSystem: record.system ?? null,
+    ledgerSummary:
+      record.outcome === "failure"
+        ? record.error ?? "failed"
+        : record.outcome === "skipped"
+          ? record.detail ?? "skipped"
+          : record.descriptor ?? null,
     ...(record.asyncJobId ? { asyncJobId: record.asyncJobId } : {}),
     ...(record.workflowId ? { workflowId: record.workflowId } : {}),
     ...(record.brokerId ? { brokerId: record.brokerId } : {}),
@@ -3056,12 +3079,13 @@ export function summarizeWorkflowRuns(runs: WorkflowRun[]): {
  */
 export function filterWorkflowRuns(
   runs: WorkflowRun[],
-  filters: { trigger?: string; status?: string; search?: string; reportsOnly?: boolean; lifecycle?: string; schedule?: string; binding?: BindingFilter },
+  filters: { trigger?: string; status?: string; search?: string; reportsOnly?: boolean; lifecycle?: string; schedule?: string; family?: string; jobId?: string; scheduleId?: string; binding?: BindingFilter },
 ): WorkflowRun[] {
   const trigger = filters.trigger && filters.trigger !== "all" ? filters.trigger : null;
   const status = filters.status && filters.status !== "all" ? filters.status : null;
   const lifecycle = filters.lifecycle && filters.lifecycle !== "all" ? filters.lifecycle : null;
   const schedule = filters.schedule && filters.schedule !== "all" ? filters.schedule : null;
+  const family = filters.family && filters.family !== "all" ? filters.family : null;
   const needle = filters.search?.trim().toLowerCase() || "";
   const binding = filters.binding;
   const bindingActive = binding !== undefined && Object.keys(binding).length > 0;
@@ -3077,6 +3101,14 @@ export function filterWorkflowRuns(
     }
     if (lifecycle && (run.lifecycle ?? lifecycleStateForRun(run)) !== lifecycle) return false;
     if (schedule && (run.schedule?.mechanism ?? "unknown") !== schedule) return false;
+    // Issue #7523 — the family filter (feeds are a filter on the one
+    // ledger, not a page), server-side before paging like the rest.
+    if (family && run.family !== family) return false;
+    // Issue #7523 — the folded ledger's deep links: a job's run
+    // history (old run=<jobId>) and one schedule's runs
+    // (schedule=<id>, which also matched the job id).
+    if (filters.jobId && run.engineJobId !== filters.jobId && run.runId !== filters.jobId) return false;
+    if (filters.scheduleId && run.scheduleId !== filters.scheduleId && run.engineJobId !== filters.scheduleId) return false;
     // Issue #5102 (F5 of #5094): the binding filter narrows the
     // list like any other filter — before paging, so a match past
     // the page limit stays reachable. An unbound run never matches
@@ -3154,6 +3186,11 @@ export interface WorkflowRunsPageOptions {
   }>;
   /** When true, only report-backed runs survive filtering. */
   reportsOnly?: boolean;
+  /** Issue #7523 — run-family filter (e.g. "feed": the ledger's feeds filter). */
+  family?: string;
+  /** Issue #7523 — one job's run history / one schedule's runs. */
+  jobId?: string;
+  scheduleId?: string;
 }
 
 /**
@@ -3266,7 +3303,7 @@ export function buildWorkflowRunsPage(
   }
   all.sort(compareWorkflowRunsNewestFirst);
   const hiddenTraceCount = includeTraces ? 0 : input.jobs.filter(isStandaloneRequestTrace).length;
-  const filtered = filterWorkflowRuns(all, { trigger: input.trigger, status: input.status, search: input.search, reportsOnly: input.reportsOnly, lifecycle: input.lifecycle, schedule: input.schedule, binding: input.binding });
+  const filtered = filterWorkflowRuns(all, { trigger: input.trigger, status: input.status, search: input.search, reportsOnly: input.reportsOnly, lifecycle: input.lifecycle, schedule: input.schedule, family: input.family, jobId: input.jobId, scheduleId: input.scheduleId, binding: input.binding });
   const totalMatched = filtered.length;
   const offset = Math.max(0, Math.min(Math.floor(input.offset ?? 0) || 0, 10000));
   const limit = Math.max(1, Math.min(Math.floor(input.limit ?? 40) || 40, 100));

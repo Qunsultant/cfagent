@@ -30,6 +30,8 @@ import {
 } from "./workflowEventWait";
 import { createJobPipelineControl } from "../services/jobPipelineControlFactory";
 import { ensureFeedPipelineJobs } from "@supra/tap";
+import { ensureSeedingJobDefinition } from "@supra/flo";
+import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { ensureEnrichPipelineJobs } from "../services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../services/generatePipelineJobs";
@@ -243,6 +245,12 @@ export async function runJobPipelineWorkflowFlow(
       feedEnvStrings,
       deps.feedJobConfig,
     );
+    // Issue #7523 — the seeding job's definition composes here too,
+    // so a file-first dispatch of the seeding job resolves.
+    await ensureSeedingJobDefinition(
+      control,
+      resolveSeedingCadenceMinutes(feedEnvStrings),
+    );
     await ensureEnrichPipelineJobs(control, deps.stores, feedEnvStrings);
     await ensureAnalyzePipelineJobs(control, deps.stores, feedEnvStrings);
     await ensureGeneratePipelineJobs(control, deps.stores, feedEnvStrings);
@@ -357,14 +365,25 @@ export async function runJobPipelineWorkflowFlow(
             // engine job id IS its bridge id, so the terminal
             // record carries it and links to the dispatching
             // bridge row (the retired host passed it explicitly).
-            ...(screenCommand ? { asyncJobId: payload.jobId } : {}),
+            // #7523 — NOT asyncJobId: the payload id is the run's
+            // chain identity, and run_async_job_id is an FK to
+            // agent_async_jobs, where no row for a workflow command
+            // exists. It rides the run inputs below.
+
             ...(workflowInstanceId ? { workflowInstanceId } : {}),
             // Issue #6584 — the carrier the start seam resolved, normalized
             // through the carrier's own rule: a malformed payload records
             // nulls rather than a half-parsed fact, and never fails the run.
             provenance: normalizeRunProvenance(payload.provenance),
             // Issue #7146 — the screen run's inputs.
-            ...(screenCommand ? { runInputs: buildScreenerRunInputs(screenCommand) } : {}),
+            ...(screenCommand
+              ? {
+                  runInputs: {
+                    ...buildScreenerRunInputs(screenCommand),
+                    chainId: payload.jobId,
+                  },
+                }
+              : {}),
           },
         );
     }
