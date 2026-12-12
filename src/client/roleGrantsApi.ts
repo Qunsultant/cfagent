@@ -16,10 +16,12 @@
  * platform-admin and tenant-admin only. This list is a display
  * list, not a second role system — the server validates every
  * request against ALL_ROLES and refuses anything ungrantable.
- * All calls go through apiFetch (the #71 rule).
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { isInternalUserId } from "./identityDisplay";
 
 /** Presentation of the role-grants subset of ALL_ROLES. Server enforces. */
@@ -96,16 +98,33 @@ function parseGrant(value: unknown): RoleGrantInfo {
   };
 }
 
-async function readError(res: Response, fallback: string): Promise<Error> {
-  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
-  const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
-  return new Error(message);
+/**
+ * #7390 slice 7 — typed-call helper: the request goes through
+ * `createPlatformApiClient`; a failure throws the service's error
+ * message, or the call-site fallback when the body carries none.
+ * No 202 polling here: the typed client does not poll, and the
+ * grant 202 receipt ({ok, pending, proposalId}) is read from the
+ * typed `data` by grantRoleGrant below.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+  fallback: string,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
+    const message =
+      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    throw new Error(message);
+  }
+  return (data ?? {}) as T;
 }
 
 export async function fetchRoleGrants(): Promise<RoleGrantInfo[]> {
-  const res = await apiFetch("/api/iaaa/role-grants");
-  if (!res.ok) throw await readError(res, "Failed to load role grants.");
-  const body = (await res.json().catch(() => null)) as { grants?: unknown } | null;
+  const body = await apiTyped<{ grants?: unknown }>(
+    platformApiClient.GET("/api/iaaa/role-grants"),
+    "Failed to load role grants.",
+  );
   if (!body || !Array.isArray(body.grants)) throw new Error("Role-grant response was malformed.");
   return body.grants.map(parseGrant);
 }
@@ -127,16 +146,20 @@ export interface GrantRoleGrantInput {
  */
 export async function grantRoleGrant(input: GrantRoleGrantInput): Promise<{ grant?: RoleGrantInfo; alreadyGranted?: boolean; pending?: boolean; proposalId?: string }> {
   const { target, ...rest } = input;
-  const res = await apiFetch("/api/iaaa/role-grants/grant", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...(isInternalUserId(target) ? { internalUserId: target } : { login: target }),
-      ...rest,
+  const body = await apiTyped<{
+    grant?: unknown;
+    alreadyGranted?: unknown;
+    pending?: unknown;
+    proposalId?: unknown;
+  }>(
+    platformApiClient.POST("/api/iaaa/role-grants/grant", {
+      body: {
+        ...(isInternalUserId(target) ? { internalUserId: target } : { login: target }),
+        ...rest,
+      },
     }),
-  });
-  if (!res.ok) throw await readError(res, "Failed to grant role.");
-  const body = (await res.json().catch(() => null)) as { grant?: unknown; alreadyGranted?: unknown; pending?: unknown; proposalId?: unknown } | null;
+    "Failed to grant role.",
+  );
   if (!body) throw new Error("Role-grant response was malformed.");
   // Issue #3155 (Q9): a first-approver grant returns 202 with no
   // grant — a pending proposal, not an error. The panel shows an
@@ -160,12 +183,12 @@ export async function grantRoleGrant(input: GrantRoleGrantInput): Promise<{ gran
  * behavior is unchanged. Frozen — no new consumers.
  */
 export async function revokeRoleGrant(membershipId: string, bindingIndex: number): Promise<void> {
-  const res = await apiFetch("/api/iaaa/role-grants/revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ membershipId, bindingIndex }),
-  });
-  if (!res.ok) throw await readError(res, "Failed to revoke role grant.");
+  await apiTyped<unknown>(
+    platformApiClient.POST("/api/iaaa/role-grants/revoke", {
+      body: { membershipId, bindingIndex },
+    }),
+    "Failed to revoke role grant.",
+  );
 }
 
 export function fmtRoleGrantTime(ms: number): string {

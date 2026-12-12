@@ -169,6 +169,12 @@
       "internalUserId": {
         "type": "string"
       },
+      "login": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "tenantId": {
         "type": "string"
       },
@@ -219,8 +225,20 @@
       "actorPrincipalId": {
         "type": "string"
       },
+      "actorLogin": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "initiatingPrincipalId": {
         "type": "string"
+      },
+      "initiatingLogin": {
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "action": {
         "type": "string"
@@ -284,6 +302,40 @@
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AdminAuditEventView"
+        }
+      },
+      "adminCounts": {
+        "type": "object",
+        "required": [
+          "platformAdmins",
+          "tenantAdminsTotal",
+          "tenantAdminsByTenant"
+        ],
+        "properties": {
+          "platformAdmins": {
+            "type": "number"
+          },
+          "tenantAdminsTotal": {
+            "type": "number"
+          },
+          "tenantAdminsByTenant": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tenantId",
+                "count"
+              ],
+              "properties": {
+                "tenantId": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                }
+              }
+            }
+          }
         }
       }
     }

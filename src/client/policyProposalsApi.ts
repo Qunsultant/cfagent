@@ -9,10 +9,12 @@
  * snapshot against ALL_ROLES via parsePolicySnapshot(). Nothing
  * client-side decides authorization.
  *
- * All calls go through apiFetch (the #71 rule).
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface PolicySnapshotInfo {
   version: string;
@@ -112,28 +114,33 @@ function parseProposal(value: unknown): PolicyProposalInfo {
   };
 }
 
-async function readError(res: Response, fallback: string): Promise<Error> {
-  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
-  const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
-  return new Error(message);
-}
-
-async function postJson(path: string, body: unknown): Promise<Record<string, unknown>> {
-  const res = await apiFetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw await readError(res, `Request to ${path} failed.`);
-  const parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+/**
+ * #7390 slice 7 — typed-call helper: the request goes through
+ * `createPlatformApiClient`; a failure throws the service's error
+ * message, or the call-site fallback when the body carries none.
+ * A malformed (empty) body throws, as the old postJson did.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+  fallback: string,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
+    const message =
+      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    throw new Error(message);
+  }
+  const parsed = (data ?? null) as T | null;
   if (!parsed) throw new Error("Policy-proposal response was malformed.");
   return parsed;
 }
 
 export async function fetchPolicyProposals(): Promise<PolicyProposalInfo[]> {
-  const res = await apiFetch("/api/iaaa/policy-proposals");
-  if (!res.ok) throw await readError(res, "Failed to load policy proposals.");
-  const body = (await res.json().catch(() => null)) as { proposals?: unknown } | null;
+  const body = await apiTyped<{ proposals?: unknown }>(
+    platformApiClient.GET("/api/iaaa/policy-proposals"),
+    "Failed to load policy proposals.",
+  );
   if (!body || !Array.isArray(body.proposals)) {
     throw new Error("Policy-proposal response was malformed.");
   }
@@ -144,9 +151,10 @@ export async function fetchActivePolicy(): Promise<{
   active: PolicySnapshotInfo;
   source: string;
 }> {
-  const res = await apiFetch("/api/iaaa/policy-proposals/active");
-  if (!res.ok) throw await readError(res, "Failed to load active policy.");
-  const body = (await res.json().catch(() => null)) as { active?: unknown; source?: unknown } | null;
+  const body = await apiTyped<{ active?: unknown; source?: unknown }>(
+    platformApiClient.GET("/api/iaaa/policy-proposals/active"),
+    "Failed to load active policy.",
+  );
   if (!body) throw new Error("Policy response was malformed.");
   return {
     active: parseSnapshot(body.active),
@@ -155,7 +163,12 @@ export async function fetchActivePolicy(): Promise<{
 }
 
 export async function proposePolicy(snapshot: PolicySnapshotInfo): Promise<PolicyProposalInfo> {
-  const body = await postJson("/api/iaaa/policy-proposals/propose", { snapshot });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/policy-proposals/propose", {
+      body: { snapshot: { ...snapshot } },
+    }),
+    "Request to /api/iaaa/policy-proposals/propose failed.",
+  );
   return parseProposal(body.proposal);
 }
 
@@ -163,20 +176,31 @@ export async function approvePolicyProposal(
   proposalId: string,
   exceptionReason?: string,
 ): Promise<PolicyProposalInfo> {
-  const body = await postJson("/api/iaaa/policy-proposals/approve", {
-    proposalId,
-    ...(exceptionReason !== undefined && exceptionReason !== "" ? { exceptionReason } : {}),
-  });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/policy-proposals/approve", {
+      body: {
+        proposalId,
+        ...(exceptionReason !== undefined && exceptionReason !== "" ? { exceptionReason } : {}),
+      },
+    }),
+    "Request to /api/iaaa/policy-proposals/approve failed.",
+  );
   return parseProposal(body.proposal);
 }
 
 export async function rejectPolicyProposal(proposalId: string): Promise<PolicyProposalInfo> {
-  const body = await postJson("/api/iaaa/policy-proposals/reject", { proposalId });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/policy-proposals/reject", { body: { proposalId } }),
+    "Request to /api/iaaa/policy-proposals/reject failed.",
+  );
   return parseProposal(body.proposal);
 }
 
 export async function promotePolicyProposal(proposalId: string): Promise<PolicyProposalInfo> {
-  const body = await postJson("/api/iaaa/policy-proposals/promote", { proposalId });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/policy-proposals/promote", { body: { proposalId } }),
+    "Request to /api/iaaa/policy-proposals/promote failed.",
+  );
   return parseProposal(body.proposal);
 }
 
@@ -186,7 +210,12 @@ export async function previewPolicy(snapshot: PolicySnapshotInfo): Promise<{
   diff: PolicyGrantChange[];
   changedDecisions: PolicyDecisionChange[];
 }> {
-  const body = await postJson("/api/iaaa/policy-proposals/preview", { snapshot });
+  const body = await apiTyped<Record<string, unknown>>(
+    platformApiClient.POST("/api/iaaa/policy-proposals/preview", {
+      body: { snapshot: { ...snapshot } },
+    }),
+    "Request to /api/iaaa/policy-proposals/preview failed.",
+  );
   if (
     typeof body.beforeRef !== "string" ||
     typeof body.afterRef !== "string" ||

@@ -18,6 +18,15 @@
  * comparison strips `additionalProperties: true` (deep) from both
  * sides before comparing. Any other diff fails here and must be
  * recorded in the builder with a reason, G1-style.
+ *
+ * Recorded drift (#7388 slice 7, 2026-12-10 — the iaaa overview
+ * response was missing fields the handler serves, so the registry
+ * now declares them): `Membership` gains optional `login`
+ * (string|null, #6164 server-resolved login); `AdminAuditEventView`
+ * gains optional `actorLogin` and `initiatingLogin` (string|null,
+ * #6164); `IaaaOverviewResponse` gains optional `adminCounts`
+ * (#2173 system-wide + per-tenant admin counts). The fixture
+ * (route_schemas_7056.expected.json) carries the new shapes.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
