@@ -43,6 +43,23 @@
  * cannot move it. Files with a NUL byte in their first
  * 8,000 bytes are treated as binary and skipped, mirroring
  * git grep (the two .docx files in docs/ count no rows).
+ * Baseline update (#2363, 2026-12-11): fifteen held CEO-aimp
+ * surveys/designs/ADR promoted into docs/ verbatim as dated
+ * records, renamed for their SupraHub capability. They name the
+ * providers they surveyed; neutralizing would falsify the
+ * record, so all rows are dispositioned HISTORICAL: 16 new rows
+ * across 11 files (supraflo-pipeline-aop-fitgap etrade 20 /
+ * nasdaq 5 / yahoo 7; supratik inventories etrade 9+9;
+ * supraset-6528-recount etrade 6; pin design etrade 5 / alpaca 2 /
+ * fidelity 2 / public.com 1; suprares-7047-diagnosis etrade 5;
+ * suprapub-rca etrade 4; supraset-phase5 etrade 4;
+ * supralin-aop-trace-design etrade 3; supralin-aop-next-slices
+ * etrade 1; suprasec-2280 etrade 1).
+ * Baseline update (#2363, 2026-12-11): SupraWay catalogue refactored
+ * per capability (docs/supra/supraways/); the data-layer way's
+ * token-boundary sentence naming the provider moved verbatim from
+ * supraway.md to suprarec-supraway.md — 1 new row, dispositioned
+ * INTEGRATION (the sentence names the provider whose tokens move).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1231,6 +1248,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/broker-parity-matrix.md", "tastytrade", 5],
   // #3992 PR-5 INTEGRATION: the residency decision doc names the incident
   // job by its registered id (a data-bearing identifier), per the note above.
+  ["docs/architecture/design/supralin-aop-next-slices.md", "etrade", 1],
+  ["docs/architecture/design/supralin-aop-trace-design.md", "etrade", 3],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "alpaca", 2],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "etrade", 5],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "fidelity", 2],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "public.com", 1],
   ["docs/architecture/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
   ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "alpaca", 8],
   ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "etrade", 19],
@@ -1248,6 +1271,16 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/agents/think-conformance.md", "etrade", 1],
   ["docs/agents/think-roles-decision.md", "etrade", 1],
   ["docs/architecture/UX/consolidated-design-system.md", "etrade", 1],
+  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "etrade", 20],
+  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "nasdaq", 5],
+  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "yahoo", 7],
+  ["docs/architecture/survey/suprapub-rca.md", "etrade", 4],
+  ["docs/architecture/survey/suprares-7047-diagnosis.md", "etrade", 5],
+  ["docs/architecture/survey/suprasec-2280-do-rows-read-rca.md", "etrade", 1],
+  ["docs/architecture/survey/supraset-6528-recount.md", "etrade", 6],
+  ["docs/architecture/survey/supraset-phase5-survey-synthesis.md", "etrade", 4],
+  ["docs/architecture/survey/supratik-3121-s0-inventory-p2.md", "etrade", 9],
+  ["docs/architecture/survey/supratik-3121-s0-inventory.md", "etrade", 9],
   ["docs/archive/design-system-01.md", "etrade", 1],
   ["docs/archive/exceptions-01.md", "etrade", 3],
   ["docs/architecture/agentic/agents-sdk-conformance-matrix.md", "etrade", 5],
@@ -3107,6 +3140,7 @@ const BASELINE: Array<[string, string, number]> = [
   // finnhub new. The schema lifecycle doc adds one nasdaq row: the
   // 0002 migration it documents restores the Nasdaq-100 screen
   // schedule — provenance naming of the migration content.
+  ["docs/supra/supraways/suprarec-supraway.md", "etrade", 1],
   ["docs/technology/tech-stack.md", "etrade", 5],
   ["docs/technology/tech-stack.md", "public.com", 3],
   ["docs/technology/tech-stack.md", "alpaca", 7],

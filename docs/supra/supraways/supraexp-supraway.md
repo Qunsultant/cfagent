@@ -1,0 +1,39 @@
+# SupraExp — SupraWays
+
+Ways owned by SupraExp. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supraexp-SW-<n>`) so lanes updating concurrently cannot collide.
+
+Capability doc: [`../supraexp.md`](../supraexp.md). Catalogue index: [`../supraway.md`](../supraway.md).
+
+### The conforming-surface way (supraexp-SW-1)
+
+
+**Intent:** every surface a person sees renders conforming — one shell, the
+released primitives only, token-only styling, every control named, every
+tab/sub-tab/menu/sub-menu on its own unique URL, step-up confirmation for
+consequential actions, price freshness and provenance where money is shown.
+A surface is done only when conforming on all axes; there is no partial
+conformance. **Determinism:** deterministic — the rules are checked by gates,
+not by judgment at runtime. **Dispatch:** n/a (build rule, checked at PR
+time). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a.
+**Evidence:** the §8 page-touch checklist
+(`docs/architecture/UX/consistent-ux-standards-and-patterns.md` §8) and the
+gates that enforce it — the WCAG gate (`tests/wcag_gate_3830.test.ts`), the
+template conformance gate (`tests/template_conformance_3136.test.ts`), the
+#4825 composed-page gate, the rule-of-three gate
+(`tests/template_rule_of_three_4913.test.ts`), the neutrality census
+(`tests/neutrality_census_3525.test.ts`), and the primitives inventory pin.
+The #3837 gate automation runs the checklist on every UX change; items that
+are judgment rather than a test carry a recorded exception, never a silent
+skip. **Mechanism:** SupraExp — its §12.4 build-out checklist is the
+per-product form of these rules; §8 is the per-touch form. Grounded on main
+by the #3695 programme (28/37 sub-issues closed, gates green) and the #3830audit baseline (`tests/wcag_baseline_3830.json`).
+
+
+### The client-to-server communication way (supraexp-SW-2)
+
+
+The client reaches the server through exactly one transport per channel, chosen by what the surface needs, never by habit. Request/response (reads, writes, triggers) goes through the typed v2 client (`platformApiClient`, openapi-fetch over the generated OpenAPI spec); `apiFetch` (the 202 async-job polling contract, #3309) is the legacy path, deprecated by #7390, retired family by family as routes cut over to v2. Streaming conversation goes through the WebSocket to the OrchestratorAgent (`useAgent` / `useAgentChat`); MCP is agent→tool on the server (`meshMcpClient`, #2496), never browser→server; agent-to-agent traffic is A2A, server-side only. No panel calls global `fetch` directly; no second client transport appears for a channel that already has one. The wrapper validates the payload shape it hands to the panel — a list endpoint returns an array or the wrapper throws a coded error, so the panel renders its error state instead of crashing on a non-array (the #3837 lesson: `listSchedules` returned a `{}` as the "list" and SchedulesPanel crashed on `schedules.filter`). Auth rides the transport and is resolved once per request (suprasec-SW-1).
+
+**Intent:** one transport per channel between client and server, with the payload shape validated at the wrapper. **Determinism:** deterministic — the same call takes the same transport and yields the same validated shape on every run; a pin test fails the build on a direct `fetch(` in a panel, on an `apiFetch` import outside the legacy allow-list, on an MCP client in the browser, or on a wrapper that hands an unvalidated payload to a panel. **Dispatch:** per channel — REST via the typed client, streaming via WebSocket, agent-to-agent via A2A, MCP server-side only. **Residency:** as the server's (R2 for jobs). **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the one typed client + the generated spec, the apiFetch deprecation + per-family retirement, the WebSocket chat, the pin tests, the #3837 `listSchedules` pin.
+
+The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439), CTO lane; SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
