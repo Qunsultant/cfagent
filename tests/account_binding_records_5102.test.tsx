@@ -39,7 +39,7 @@ import { formatRecordBindingLabel } from "../src/client/ActiveBindingBadge";
 import { maskAccountId } from "../src/config/accountBindings";
 import { LedgerPanel } from "../src/client/LedgerPanel";
 import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel";
+import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import { AuditEventCard } from "../src/client/components/AuditEventCard";
 import { RunDetailsModal } from "../src/client/components/RunDetailsModal";
 import { buildJobRunRecord } from "../src/services/jobRunRecords";

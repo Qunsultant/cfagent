@@ -217,12 +217,7 @@ describe("DataProvidersPanel tabs (issue #3978)", () => {
       "Provider",
       "Lifecycle & State",
       "Health & Telemetry",
-      "Feed Jobs",
-      "Enrich Jobs",
-      "Analyze Jobs",
-      "Generate Jobs",
-      "Deliver Jobs",
-      "feedsrc — Feed chain",
+      // #7523: job columns removed — Data Providers is config/credentials only; jobs live in Workflows.
       "Capabilities & Routes",
       "Connectivity & Session",
       "Actions",

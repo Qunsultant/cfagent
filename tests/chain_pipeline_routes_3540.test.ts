@@ -452,23 +452,11 @@ describe("pipeline-chain routes (#3540)", () => {
     const res = await callRoute(ctx, "GET", "/data-providers/yahoo/pipeline-chains");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { jobs: PipelineChainSurfaceView[] };
+    // #7523 — 16 → 1: only the parameterized Yahoo chain
+    // remains; the retired lineages run through it with the universe
+    // riding the feed input artifact.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
       "pipe:yahoo-nasdaq100-quotes",
-      "pipe:yahoo-sp100-quotes",
-      "pipe:yahoo-sp500-quotes",
-      "pipe:yahoo-dow-quotes",
-      "pipe:yahoo-sp400-quotes",
-      "pipe:yahoo-sector-energy-quotes",
-      "pipe:yahoo-sector-materials-quotes",
-      "pipe:yahoo-sector-industrials-quotes",
-      "pipe:yahoo-sector-consumer-discretionary-quotes",
-      "pipe:yahoo-sector-consumer-staples-quotes",
-      "pipe:yahoo-sector-health-care-quotes",
-      "pipe:yahoo-sector-financials-quotes",
-      "pipe:yahoo-sector-information-technology-quotes",
-      "pipe:yahoo-sector-communication-services-quotes",
-      "pipe:yahoo-sector-utilities-quotes",
-      "pipe:yahoo-sector-real-estate-quotes",
     ]);
     expect(body.jobs[0].frontier).toBe("feed");
     expect(body.jobs[0].stages).toHaveLength(5);
@@ -485,22 +473,7 @@ describe("pipeline-chain routes (#3540)", () => {
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(yahoo.pipelineChains.map((j: any) => j.jobId)).toEqual([
       "pipe:yahoo-nasdaq100-quotes",
-      "pipe:yahoo-sp100-quotes",
-      "pipe:yahoo-sp500-quotes",
-      "pipe:yahoo-dow-quotes",
-      "pipe:yahoo-sp400-quotes",
-      "pipe:yahoo-sector-energy-quotes",
-      "pipe:yahoo-sector-materials-quotes",
-      "pipe:yahoo-sector-industrials-quotes",
-      "pipe:yahoo-sector-consumer-discretionary-quotes",
-      "pipe:yahoo-sector-consumer-staples-quotes",
-      "pipe:yahoo-sector-health-care-quotes",
-      "pipe:yahoo-sector-financials-quotes",
-      "pipe:yahoo-sector-information-technology-quotes",
-      "pipe:yahoo-sector-communication-services-quotes",
-      "pipe:yahoo-sector-utilities-quotes",
-      "pipe:yahoo-sector-real-estate-quotes",
-    ]);
+    ]); // #7523: 16 → 1.
   });
 
   it("POST run executes the chain end-to-end and audits the action", async () => {

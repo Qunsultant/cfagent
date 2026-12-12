@@ -27,7 +27,9 @@
  *    unwired until #5118 lands it.
  *  - 4774-P06 no ambiguous "the pipeline" remains in the renamed
  *    surfaces: the feed-chain labels/names, the MCP descriptions,
- *    the Data Providers labels, the bridge display name, and the
+ *    the Workflows Jobs chain rows (#7523 re-homed the Data
+ *    Providers chain card there, losslessly), the bridge display
+ *    name, and the
  *    options-chain name. (Scope: the renamed surfaces only — the
  *    word "pipeline" still legitimately names the pipeline HOST,
  *    the pipeline control plane, and the stage jobs elsewhere.)
@@ -195,12 +197,37 @@ describe("chain short ids (#4774)", () => {
     expect(commands).not.toContain('describe("Pipeline chain source or name")');
     expect(commands).toContain("feedsrc chain");
 
-    const panel = src("client/DataProvidersPanel.tsx");
+    // #7523 (owner 2026-12-11, one run place): Data Providers is
+    // provider configuration only — the chain card left it, and the
+    // feedsrc chains live as ordinary Workflows Jobs catalogue rows
+    // (pipe:* definitions ensured with every family, named
+    // "feedsrc — ...", family feed). The roll-up the card carried
+    // is pinned at its new surface, not dropped: per-stage states,
+    // the frontier and its error in the Stages column, the
+    // frontier-stage controls through the one control door, and the
+    // catalogue reading the top-level chain surface view (#3540) —
+    // folding it as a dataset block was the #7523 loss this pin
+    // caught.
+    const providers = src("client/DataProvidersPanel.tsx");
+    expect(providers).not.toContain('header: "Pipeline"');
+    expect(providers).not.toContain("feedsrc");
+    const panel = src("client/WorkflowJobsPanel.tsx");
     expect(panel).not.toContain('header: "Pipeline"');
     expect(panel).not.toContain("No pipeline");
-    expect(panel).not.toContain('Pipeline chain "${chain.jobId}"');
-    expect(panel).toContain('header: "feedsrc — Feed chain"');
-    expect(panel).toContain('feedsrc chain "${chain.jobId}"');
+    expect(panel).not.toContain('Pipeline chain "${job.jobId}"');
+    expect(panel).toContain('header: "Stages"');
+    expect(panel).toContain("j.chain.label");
+    expect(panel).toContain("Frontier: ${j.chain.frontier}");
+    expect(panel).toContain('feedsrc chain "${job.jobId}"');
+    for (const verb of ["stage_pause", "stage_resume", "stage_cancel"]) {
+      expect(panel, verb).toContain(verb);
+    }
+    const door = src("api/v2/routes/workflowRunDoorRoutes.ts");
+    expect(door).toContain("listPipelineChainSurfaceStatuses");
+    expect(door).toContain("chainByJob");
+    expect(door).toContain("stopPipelineChainStage");
+    expect(door).toContain("resumePipelineChainStage");
+    expect(door).toContain("cancelPipelineChainStage");
 
     const doors = src("agents/orchestrator/meshDoors.ts");
     expect(doors).toContain("displayName: entry.label,");

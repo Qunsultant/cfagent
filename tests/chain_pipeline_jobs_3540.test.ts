@@ -270,23 +270,11 @@ async function makeHarness(): Promise<Harness> {
 describe("pipeline chain registry + catalog (#3540)", () => {
   it("derives one chain per quotes lineage, with the fundamentals node from the enrich join", () => {
     const registry = buildPipelineChainRegistry({});
+    // #7523 — 19 → 4: one parameterized chain per (source,
+    // dataset); the retired lineages run through the parameterized
+    // chain with the universe riding the feed input artifact.
     expect(registry.list().map((c) => c.id)).toEqual([
       "pipe:yahoo-nasdaq100-quotes",
-      "pipe:yahoo-sp100-quotes",
-      "pipe:yahoo-sp500-quotes",
-      "pipe:yahoo-dow-quotes",
-      "pipe:yahoo-sp400-quotes",
-      "pipe:yahoo-sector-energy-quotes",
-      "pipe:yahoo-sector-materials-quotes",
-      "pipe:yahoo-sector-industrials-quotes",
-      "pipe:yahoo-sector-consumer-discretionary-quotes",
-      "pipe:yahoo-sector-consumer-staples-quotes",
-      "pipe:yahoo-sector-health-care-quotes",
-      "pipe:yahoo-sector-financials-quotes",
-      "pipe:yahoo-sector-information-technology-quotes",
-      "pipe:yahoo-sector-communication-services-quotes",
-      "pipe:yahoo-sector-utilities-quotes",
-      "pipe:yahoo-sector-real-estate-quotes",
       "pipe:alpaca-nasdaq100-quotes",
       "pipe:etrade-nasdaq100-quotes",
       "pipe:public-nasdaq100-quotes",
@@ -345,7 +333,7 @@ describe("pipeline chain registry + catalog (#3540)", () => {
   });
 
   it("resolves names in the family idiom and refuses ambiguous/unknown names", () => {
-    expect(CHAIN_PIPELINE_CATALOG).toHaveLength(19);
+    expect(CHAIN_PIPELINE_CATALOG).toHaveLength(4); // #7523: 19 → 4.
     expect(resolvePipelineChain(CHAIN_ID)?.jobId).toBe(CHAIN_ID);
     expect(resolvePipelineChain("yahoo nasdaq100 pipeline")?.jobId).toBe(CHAIN_ID);
     // Issue #5430 — the bare-feed "-pipeline" alias retired with
@@ -374,7 +362,7 @@ describe("pipeline chain registry + catalog (#3540)", () => {
 describe("pipeline chain definitions (#3540)", () => {
   it("every chain definition resolves as a valid J1 job composed of the stage jobs' own nodes", () => {
     const raws = buildAllChainPipelineJobDefinitions({});
-    expect(raws).toHaveLength(19);
+    expect(raws).toHaveLength(4); // #7523: 19 → 4.
     for (const raw of raws) {
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("feed");
@@ -436,7 +424,7 @@ describe("pipeline chain definitions (#3540)", () => {
     expect(params[7]).toMatchObject({ deliverJobId: DELIVER_ID });
   });
 
-  it("ensure is idempotent and registerSchedules declares the whole plane (121)", async () => {
+  it("ensure is idempotent and registerSchedules declares the whole plane (33)", async () => {
     const h = await makeHarness();
     const first = await h.stores.definitions.getDefinition(CHAIN_ID);
     await ensureChainPipelineJobs(h.control, h.stores, {});
@@ -449,9 +437,11 @@ describe("pipeline chain definitions (#3540)", () => {
     // sentiment job (one definition, folded into every chain).
     // #4065 pin update: three options-chains jobs join the plane.
     // #6799: nasdaq universe job -> three group universe jobs (+2).
-    expect(registrations).toHaveLength(123);
+    // #7523: the plane collapses 123 → 33 (feed 13 + enrich 4 +
+    // analyze 4 + generate 4 + deliver 4 + chains 4).
+    expect(registrations).toHaveLength(33);
     const chainRegs = registrations.filter((r) => r.jobId.startsWith("pipe:"));
-    expect(chainRegs).toHaveLength(19);
+    expect(chainRegs).toHaveLength(4);
     expect(chainRegs.every((r) => r.nodePath === "")).toBe(true);
   });
 });
