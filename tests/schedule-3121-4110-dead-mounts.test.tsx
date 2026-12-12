@@ -65,7 +65,7 @@ function navConfig(): {
   deepLinkSurfaces: Array<{ page: string; values: string[] }>;
   deepLinks: Record<string, unknown>;
 } {
-  return JSON.parse(read("src/client/nav-config.json"));
+  return JSON.parse(read("src/supra/supraexp/config/nav-config.json"));
 }
 
 let container: HTMLDivElement;

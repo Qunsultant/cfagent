@@ -75,7 +75,7 @@ import {
   platformAdminItems,
   PLATFORM_ADMIN_NAV_ITEMS,
 } from "../src/client/platformAdminConfig";
-import navConfigData from "../src/client/nav-config.json";
+import { navConfigData } from "@supra/exp";
 
 const here = join(process.cwd());
 function read(rel: string): string {

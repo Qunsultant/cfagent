@@ -134,7 +134,7 @@ describe("Issue #1705 — Approvals surface composes the existing queues", () =>
     // page's approvals sub-tab: the route stays in the table
     // (no-deletion) but carries no nav entry, Chat no longer mounts
     // ApprovalsPanel, and the legacy address redirects to the sub-tab.
-    const data = JSON.parse(readFileSync("src/client/nav-config.json", "utf8")) as {
+    const data = JSON.parse(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8")) as {
       routes: { id: string; navEntry?: { label: string } }[];
     };
     const approvals = data.routes.find((r) => r.id === "approvals");

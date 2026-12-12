@@ -8,7 +8,7 @@
  * (src/client/otelArchiveApi.ts), the panel
  * (src/client/OtelArchivePanel.tsx), the home
  * (src/client/ObservabilityHome.tsx), and the nav entries
- * (src/client/nav-config.json) do not exist yet — every test
+ * (src/supra/supraexp/config/nav-config.json) do not exist yet — every test
  * below fails until the slice lands.
  *
  * The view is a RAW file browser, not a dashboard: it lists the
