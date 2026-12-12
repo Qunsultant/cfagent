@@ -188,6 +188,6 @@ describe("screen dispatch under the stable definition (#7146 seed fix)", () => {
     expect(outcome.jobId).toBe("feed-job-1");
     const latest = await h.runStore.latestByJob("feed-job-1");
     expect(latest).toBeDefined();
-    expect(latest?.asyncJobId).toBeNull();
+    expect(latest?.asyncJobId).toBeNull(); // #7523: jobId fallback never laundered into asyncJobId
   });
 });

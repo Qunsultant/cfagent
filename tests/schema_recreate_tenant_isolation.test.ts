@@ -157,11 +157,11 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // (The two 0007s collided — journal idx 7 + index.ts m0007 — and the
     // profiles migration was renumbered 0007 → 0008 to resolve it.)
     // #7424 adds migration 0010 (watchdog markers: 2 tables, no indexes): 754 → 756.
-    expect(first.summary.totalSteps).toBe(756);
-    expect(first.summary.executed).toBe(756);
+    expect(first.summary.totalSteps).toBe(758); // #7523: 0007 +2 (system user, declared schedules)
+    expect(first.summary.executed).toBe(758);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(756);
+    expect(first.executed).toHaveLength(758);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -335,8 +335,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(756);
-    expect(partial.summary.totalSteps).toBe(756);
+    ).toBe(758);
+    expect(partial.summary.totalSteps).toBe(758);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

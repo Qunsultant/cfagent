@@ -537,17 +537,17 @@ describe("universe refresh trigger (#7358)", () => {
     const wiki = await stores.definitions.getDefinition("wikipedia-universe");
     expect(scheduleOf(wiki!.rawConfig)).toEqual({
       enabled: true,
-      interval: "every 10080 minutes",
+      interval: "every 43200 minutes", // #7523 monthly default
     });
     const holdings = await stores.definitions.getDefinition("holdings-universe");
     expect(scheduleOf(holdings!.rawConfig)).toEqual({
       enabled: true,
-      interval: "every 1440 minutes",
+      interval: "every 43200 minutes", // #7523 monthly default
     });
     const listings = await stores.definitions.getDefinition("listings-universe");
     expect(scheduleOf(listings!.rawConfig)).toEqual({
       enabled: true,
-      interval: "every 10080 minutes",
+      interval: "every 43200 minutes", // #7523 monthly default
     });
   });
 

@@ -69,7 +69,7 @@ async function mount(node: React.ReactNode) {
 // 1. The Workflows menu
 // --------------------------------------------------------------------------
 describe("Workflows menu (#4575)", () => {
-  it("has no Workflow Runs entry; the Schedules ledger is the one home", () => {
+  it("has no Workflow Runs entry; the Workflows ledger is the one home (#7523)", () => {
     const ids = SUB_MENU_CONFIGS["workflow-runs"].map((s) => s.id);
     expect(ids).not.toContain("workflow-runs");
     expect(ids).toEqual(["docs", "workflows", "workflow-catalog", "reports", "review", "track-record"]);
@@ -79,11 +79,11 @@ describe("Workflows menu (#4575)", () => {
     expect(ledger).toContain("runs");
   });
 
-  it("keeps old ?tab=workflow-runs links landing on the ledger with the workflow filter", () => {
-    expect(legacySchedulesRedirect("?tab=workflow-runs")).toEqual({
-      tab: "schedules",
-      view: "runs",
-      params: { kind: "workflow" },
+  it("keeps old ?tab=workflow-runs links landing on the ledger (#7523: Workflows is the ledger home, no redirect)", () => {
+    expect(legacySchedulesRedirect("?tab=workflow-runs")).toBeNull();
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs")).toEqual({
+      tab: "workflow-runs",
+      params: {},
     });
   });
 });
