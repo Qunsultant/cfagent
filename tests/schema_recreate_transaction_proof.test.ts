@@ -218,7 +218,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(report.selected);
     expect(report.failed).toEqual([]);
     expect(report.rolledBack).toEqual([]);
-    // 649 steps in chunks of at most 50: 13 batches, one per chunk.
+    // 650 steps in chunks of at most 50: 13 batches, one per chunk.
     // (#7353 adds the 0002 seed restore, one step: 522 → 523;
     // #7380 adds migration 0116: iaaa_mail_suppressions, one step: 523 → 524;
     // #7375 adds 2 seed rows to 0001_seeds.sql (platforms supralab, tenants iros) and #7320 slice 2 adds migration 0003: schedule_tick_history, 1 table + 1 index: 524 → 528;
@@ -361,7 +361,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
     expect(report.failed[0].error).toContain("chunk 2 of 14");
-    expect(report.failed[0].error).toContain("steps 51-100 of 651");
+    expect(report.failed[0].error).toContain("steps 51-100 of 652");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks

@@ -28,7 +28,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { OrderTicketPanel, type OrderTicketModel } from "../src/client/OrderTicketPanel";
 import { STRATEGY_LIBRARY } from "./strategyCatalogFixture";
-import { listFileDefinitions } from "../src/data/catalogDefinitions";
+import { listFileDefinitions } from "@supra/reg";
 import {
   STRATEGY_AUTOBUILD_MODEL_IV,
   buildTradeLegs,

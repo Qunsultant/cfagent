@@ -232,12 +232,12 @@ const clientDir = join(repoRoot, "src", "client");
  * #7523 (feedJobConfigApi migrated fully, 2 direct sites out;
  * dataProvidersApi keeps its one apiFetch send() seam). Re-measured
  * on the #7523 rebase onto main; lower deliberately per slice. */
-const CEILING_DIRECT = 97;
+const CEILING_DIRECT = 89; // #7558: catalogApi on typed platform client over v2 routes — 8 apiFetch sites leave src/client (97 -> 89).
 const CEILING_ALIASED = 61;
 const CEILING_WRAPPER = 1;
-const CEILING_TOTAL = 159;
-const CEILING_DIRECT_7523 = 97;
-const CEILING_TOTAL_7523 = 159;
+const CEILING_TOTAL = 151; // #7558: see CEILING_DIRECT note (159 -> 151).
+const CEILING_DIRECT_7523 = 89;
+const CEILING_TOTAL_7523 = 151;
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);

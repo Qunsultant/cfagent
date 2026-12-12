@@ -12,8 +12,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { PatternsPanel, catalogEntryToFileJson } from "../src/client/PatternsPanel";
-import type { CatalogEntry } from "../src/data/catalogPorts";
-import { getFileDefinition } from "../src/data/catalogDefinitions";
+import type { CatalogEntry } from "@supra/reg";
+import { getFileDefinition } from "@supra/reg";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -297,7 +297,7 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     expect(post).toBeDefined();
     expect(post?.body).toMatchObject({
       id: "mean_reversion",
-      kind: "stock",
+      kind: "equity",
       status: "draft",
       owner: "cio",
     });
@@ -484,7 +484,7 @@ describe("PatternsPanel (catalog API + seeding surface)", () => {
     const file = catalogEntryToFileJson(uiEntry);
     expect(file).toMatchObject({
       id: "ui_test_pattern",
-      kind: "stock",
+      kind: "equity",
       name: "UI Test Pattern",
       status: "draft",
       owner: "cio",

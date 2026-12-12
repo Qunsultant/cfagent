@@ -633,8 +633,6 @@ const EXPECTED_ROUTES: string[] = [
   // (handleTradingOmniRoutes calls handleEtradeOptionsRoutes directly),
   // ahead of the blanket options forward below. The forward still
   // covers every other /trading/options/* path (POST config included).
-  "GET /api/trading/options/catalog",
-  "GET /trading/options/catalog",
   "GET /api/trading/options/config",
   "GET /trading/options/config",
   "POST|GET PREFIX /api/trading/options/",
