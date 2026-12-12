@@ -24,7 +24,7 @@
  *     destination; a failed send releases its claim so a retry may
  *     send; a pair that cannot be attempted never claims.
  */
-import { deliverGatedSlack } from "../services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "../security/attributionEnvelope";

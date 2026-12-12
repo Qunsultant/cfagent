@@ -10,13 +10,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { ETradeWebhookService } from "../src/services/tradingWebhooks";
 import type { Env } from "../src/types";
 
 const mockDeliverGatedSlack = vi.mocked(deliverGatedSlack);
 
-vi.mock("../src/services/gatedSlackDelivery", () => ({
+vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
   deliverGatedSlack: vi.fn(async () => ({ ok: true as const })),
 }));
 

@@ -26,7 +26,7 @@ import { resolveScheduledLogin, type ScreenerExecutionContext } from "./schedule
 import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { createScreenerAgentDoor } from "../scheduledTasksPipelineDoors";
 import { workflowStageId } from "../../services/workflowStageSchedule";
-import { deliverGatedSlack } from "../../services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "../../security/auditChain";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import {

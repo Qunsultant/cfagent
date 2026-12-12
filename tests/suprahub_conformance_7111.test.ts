@@ -177,7 +177,7 @@ describe("suprahub.md internal consistency (#7111)", () => {
     }
   });
 
-  it("§10 defines REQ-1..13 and §11 defines SW-1..58, each mapped both ways", () => {
+  it("§10 defines REQ-1..13 and §11 defines SW-1..60, each mapped both ways", () => {
     const reqHeadings = [
       ...suprahub.matchAll(/^### REQ-(\d+) —/gm),
     ].map((m) => Number(m[1]));
@@ -191,7 +191,7 @@ describe("suprahub.md internal consistency (#7111)", () => {
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
       20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37,
       38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55,
-      56, 57, 58,
+      56, 57, 58, 59, 60,
     ]);
 
     const mapping = section(

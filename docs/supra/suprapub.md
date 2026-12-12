@@ -136,6 +136,15 @@ display synthesis or a channel log scrape.
   no DO binding.
 - Generic `deliver.apply` jobs and the delivery-dataset port with
   per-channel outcomes and resume duplicate suppression.
+- #7579 slice 1 — delivery consolidation begins: the Slack channel
+  implementation (`gatedSlackDelivery`, `screenerSlackDelivery`,
+  `slackFiles`, `slackWebhookRateLimit`) lives at
+  `src/supra/suprapub/adapters/` behind the `@supra/pub` barrel
+  (alias + lint boundary); the `src/services/` homes are deleted.
+  Design record: `docs/architecture/design/suprapub-design.md`;
+  SW-59 (delivery way) / SW-60 (channel way) in
+  `docs/supra/supraways/suprapub-supraway.md`. Email, webhook, social,
+  agent-resident remainder, and doors follow as slices 2–6.
 
 **Open:**
 

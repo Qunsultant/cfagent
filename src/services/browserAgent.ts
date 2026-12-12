@@ -22,7 +22,7 @@ import type {
 } from "../types";
 import { AGENT_DIDS } from "../agents/did";
 import { SERVER_PALETTE } from "../theme/serverPalette";
-import { checkSlackWebhookRateLimit } from "./slackWebhookRateLimit";
+import { checkSlackWebhookRateLimit } from "@supra/pub";
 import { createBrowserRenderer } from "./cloudflareBrowserRenderer";
 import { getCfpayConfig, cfpayPostToSlack } from "./cfpayA2A";
 

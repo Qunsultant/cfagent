@@ -28,7 +28,7 @@ import {
   deliverDiscoveryDirect,
   type ScreeningDeliveryTransport,
 } from "../src/services/screeningDelivery";
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import {
   publishScreenerCompleted,
   publishScreenerFailed,
