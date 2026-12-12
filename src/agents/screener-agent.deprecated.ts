@@ -1,4 +1,14 @@
 /**
+ * @deprecated #5828 — ScreenerAgent Durable Object, frozen.
+ * Superseded by SupraRes stage services (src/services/screenerStageServices.ts),
+ * SupraRes doors (src/supra/suprares/doors/screenerDoors.ts), SupraDoc
+ * fetch/writer, SupraRec D1 run records, and the thin A2A dispatch shell
+ * (src/agents/screenerA2aDispatch.ts). Binding removed, deleted_classes
+ * v17 removes the namespace, zero consumers. Do not import from this
+ * file; shared types live in src/supra/suprares/ports/screenerPorts.ts.
+ * Ledger: docs/architecture/transition/deprecations.md.
+ */
+/**
  * ScreenerAgent (issue #261) — the dedicated screening agent.
  *
  * Owns ALL stock screening: manual triggers and the scheduled tick run
@@ -1288,22 +1298,8 @@ export class ScreenerAgent extends PortThink {
    */
   async handleA2A(body: unknown, origin: string): Promise<ScreenerA2AOutcome> {
     void origin; // reserved for per-origin policy (cfpay parity); unused in v1
-    const data = await dispatchScreenerA2A(this.env, body, {
-      executor: {
-        // Issue #4278: the gates the one engine seam admits
-        // run_screen through (the direct runScreen binding is
-        // gone with the executor's runScreen field).
-        isScreenRunning: (universe, userLogin) => this.isScreenRunning(universe, userLogin),
-        chargeScreenQuota: (input) => this.chargeScreenQuota(input),
-        getLatest: () => this.getLatest(),
-        getHistory: () => this.getHistory(),
-        listScreenerTasks: (limit) => this.listScreenerTasks(limit),
-      },
-      // Issue #4279: the DO SQL store the one goal seam reads the
-      // canonical row back from (the direct runGoalScreen binding
-      // is gone with the executor's runGoalScreen field).
-      getSql: () => this.ctx.storage.sql,
-    });
+    // #5828 frozen: dispatch delegates to SupraRes doors; no executor.
+    const data = await dispatchScreenerA2A(this.env, body, {});
     return screenerA2AOutcome(data);
   }
 

@@ -32,7 +32,7 @@
  * CSV bytes — a comment line would break parsers.
  */
 
-import type { ScreenerRunResult } from "../agents/screener-agent";
+import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 import type { OptionScreenResult } from "../types";
 import {
   renderTabularCsv,

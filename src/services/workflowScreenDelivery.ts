@@ -161,7 +161,7 @@ function workflowFollowupPorts(env: Env, userLogin: string): FollowupChainPorts 
     deliveryPort: createFollowupDeliveryPort({
       env,
       getOrm: () => undefined as never,
-      getScreenerAgent: () => reader as never,
+      getScreenerDoors: () => reader as never,
     }),
     findCanonicalReport: (id) => getCanonicalReport(env, id),
     recordOptionsServeReport: (outcome) => persistOptionsServeReportFromEnv(env, outcome),

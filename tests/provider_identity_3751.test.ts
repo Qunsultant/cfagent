@@ -190,7 +190,7 @@ function reportsCtx(env: unknown): ReportsRouteDeps {
   return {
     ensureTables: () => ({ exec: () => [] }) as never,
     env: env as ReportsRouteDeps["env"],
-    getScreenerAgent: () => ({ getHistory: async () => [] }) as never,
+    getScreenerDoors: () => ({ getHistory: async () => [] }) as never,
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: () => false,
     setReportDispatchHitl: vi.fn(),

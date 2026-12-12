@@ -29,7 +29,7 @@ import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
 import { publishManualScreenerRun } from "./etradeBroker";
 import { manualDeliveryIdentity } from "../../../services/deliveryIdentity";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { quotaExceededDetails } from "../../../security/userRequestQuota";
 
@@ -136,7 +136,7 @@ type StockScreenValue = Extract<ReturnType<typeof parseStockScreenRequest>, { ok
  * dispatcher owns the condition and the ETradeService construction
  * (the #995 ledger); this function only runs the listings engine
  * (the MCP scan engine) and audits market_scanned. It never
- * constructs the ScreenerAgent. Takes the constructed service as a
+ * constructs the ScreenerDoors. Takes the constructed service as a
  * parameter so this split module constructs no ETradeService.
  */
 export async function executeEtradeScreenListings(args: {
@@ -169,7 +169,7 @@ export async function executeEtradeScreen(args: {
   sessionId: string;
   requestedEnv: TradingMode | undefined;
   userLogin: string;
-  agent: ScreenerAgent;
+  agent: ScreenerDoors;
   /**
    * Issue #2809: the normalized run spec, built once by
    * buildStockScreenRunSpec. When present it is the single

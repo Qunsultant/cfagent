@@ -63,7 +63,7 @@ describe("autonomousMarketScreen preflight-blocked failure path (#1369)", () => 
     const runScreen = vi.fn(async () => {
       throw new Error("runScreen must not be called on a guard-blocked run (#3655)");
     });
-    (service as any).getScreenerAgent = () => ({ runScreen });
+    (service as any).getScreenerDoors = () => ({ runScreen });
     return { service, publish, runScreen };
   }
 

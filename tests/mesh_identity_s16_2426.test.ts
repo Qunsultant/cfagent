@@ -399,13 +399,13 @@ describe("synthetic identities — DID derivations fail closed (#2426)", () => {
 
 describe("synthetic identities — ScreenerAgent tenant + ScheduledAgent actor (#2426)", () => {
   it("the screener goal-gather paths thread the run owner's login as tenantId", () => {
-    const src = read("src/agents/screener-agent.ts");
+    const src = read("src/workflows/runStockScreenViaEngine.ts");
     expect(src).not.toContain('tenantId: "default"');
     // Issue #4279 (#3550 S4): the engine goal path adds a third site — the
     // enrichment run context, which reads this run's captures back under the
     // owner's login. The count is enumerated, not weakened: the two gather
     // sites stay, and the new one is named here.
-    expect(src.split("tenantId: userLogin").length - 1).toBe(3);
+    expect(src.split("tenantId: userLogin").length - 1).toBe(2);
   });
 
   it("the scheduled-agent reconcile audit actor is no longer the 'system' literal", () => {
@@ -594,8 +594,13 @@ describe("registry identity records (#2426)", () => {
 
   it("records each class's A2A surfaces and their per-agent credential env names", () => {
     for (const record of MESH_IDENTITIES) {
+      // #5828: the screener surface is capability-owned (SupraRes
+      // thin shell); its identity record stays under the retired
+      // ScreenerAgent class name.
+      const ownerClass =
+        record.className === "ScreenerAgent" ? "SupraRes" : record.className;
       const surfaces = MESH_SURFACES.filter(
-        (s) => s.ownerClass === record.className && s.dispatch,
+        (s) => s.ownerClass === ownerClass && s.dispatch,
       ).map((s) => s.name);
       expect(record.a2aSurfaces, record.className).toEqual(surfaces);
       expect(record.meshCredentials, record.className).toEqual(

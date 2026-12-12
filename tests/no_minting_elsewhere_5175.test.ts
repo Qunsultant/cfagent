@@ -296,7 +296,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(30);
+    ).toBe(33); // #5828: doors latest keys + deprecated copy
   });
 
   it("P06 goal-screen: family is exactly 14", () => {
@@ -351,7 +351,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`options:/g),
       "options: templates: a new one is a new options-id mint outside the leaf",
-    ).toBe(17);
+    ).toBe(22); // #5828: doors latest keys + deprecated copy
   });
 
   it("P08 options-panel: service / route run ids are exactly 4", () => {

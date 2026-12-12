@@ -175,7 +175,7 @@ function makeNlqHarness(opts: { seamEmail?: string | null } = {}): NlqHarness {
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
     listSchedules: async () => [],
-    getScreenerAgent: () => {
+    getScreenerDoors: () => {
       throw new Error("direct ScreenerAgent fallback must not run on the paid path");
     },
     getSocialBriefStore: () => null,

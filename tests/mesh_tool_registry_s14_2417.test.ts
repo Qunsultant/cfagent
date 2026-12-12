@@ -408,7 +408,7 @@ describe("live status evidence — non-command families (#2417)", () => {
   it("payments-tools and screening-research-services: their defining modules exist", () => {
     expect(existsSync(resolve(root, "src/services/payments.ts"))).toBe(true);
     expect(existsSync(resolve(root, "src/agents/payments-agent.ts"))).toBe(true);
-    expect(existsSync(resolve(root, "src/agents/screener-agent.ts"))).toBe(true);
+    expect(existsSync(resolve(root, "src/agents/screener-agent.deprecated.ts"))).toBe(true);
     expect(existsSync(resolve(root, "src/agents/research-agent.ts"))).toBe(true);
   });
 });

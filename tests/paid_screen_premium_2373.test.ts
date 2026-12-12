@@ -246,7 +246,7 @@ async function makeHarness(flagOn: boolean, opts: { tenantDataProviderId?: strin
     sql: meterSql,
     getOrm: () => orm,
     // The agent is the seam's gates + read-back; the fake seam ignores it.
-    getScreenerAgent: () => ({}) as any,
+    getScreenerDoors: () => ({}) as any,
     persistScreenerReportCanonical: persist,
     runStockScreenViaEngine,
   } as unknown as PremiumRouteDeps;

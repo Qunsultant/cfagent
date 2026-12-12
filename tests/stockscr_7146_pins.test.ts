@@ -219,7 +219,7 @@ describe("stockscr #7146 pins", () => {
       "async function latestScreenerRunsFromD1(",
       "\n}\n",
     );
-    expect(stripComments(latestFn)).not.toContain("getScreenerAgent");
+    expect(stripComments(latestFn)).not.toContain("getScreenerDoors");
     expect(stripComments(latestFn)).not.toContain("getHistory");
     // The dead DO write for the scheduled last-runs list is gone.
     expect(stripComments(read("src/agents/orchestrator/scheduledCallbacks.ts"))).not.toContain(

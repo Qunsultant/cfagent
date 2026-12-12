@@ -140,7 +140,7 @@ describe("#4670 — the neutral route serves the selected broker", () => {
       getOrm: () => ({ trades: { findMany: () => [] }, getSql: () => new MockSqlStorage() }) as any,
       readSettingRaw: () => null,
       audit: vi.fn(),
-      getScreenerAgent: () => ({}) as any,
+      getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
       evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as any,
       getAutopilotState: async () => ({ running: false }),

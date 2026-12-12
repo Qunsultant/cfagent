@@ -4,7 +4,7 @@
  * stage storage, the stored request envelope, the canonical leg),
  * with no agent handle. The workflow residency binds no agent, so
  * the builders the manual route uses (manualOptionsScreen.ts, via
- * getScreenerAgent) cannot run there; this module rebuilds their
+ * getScreenerDoors) cannot run there; this module rebuilds their
  * semantics from seams the residency does bind, mirroring the
  * route's builders field for field:
  *

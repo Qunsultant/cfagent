@@ -90,7 +90,7 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
     (service as any).publishScreenerEvent = vi.fn(async () => {});
     (service as any).audit = vi.fn(() => {});
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({ runScreen });
+    (service as any).getScreenerDoors = () => ({ runScreen });
     (service as any).runStockScreenViaEngine = delegateSeamFake(runScreen);
     return { service, runScreen };
   }

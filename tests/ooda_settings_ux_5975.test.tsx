@@ -104,7 +104,7 @@ function routeCtx(env: Record<string, unknown> = {}) {
     saveConfig: vi.fn(async (patch: Partial<ResearchConfig>) => service.save(patch)),
   };
   const ctx = {
-    getScreenerAgent: vi.fn(() => null),
+    getScreenerDoors: vi.fn(() => null),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
     getResearchAgent: vi.fn(() => agent),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),

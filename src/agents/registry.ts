@@ -59,7 +59,11 @@ export interface MeshAgentEntry {
 export interface MeshSurfaceEntry {
   /** A2A surface name (card name / dispatch name). */
   name: string;
-  /** The agent class that owns this surface. */
+  /**
+   * The agent class that owns this surface — or, for a thin-shell
+   * surface (#5828 screener), the owning capability identity
+   * (SupraRes): Worker dispatch, no class owns it.
+   */
   ownerClass: string;
   /** Published in AGENT_CARDS (src/a2a/agent-cards.ts). */
   card: boolean;
@@ -199,15 +203,24 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
       "Chat reaches budgetCheck + the read side (todaySpent/listPayments) through the G1 door (#2341, src/agents/orchestrator/meshDoors.ts), checks attributed to AGENTIC_SPEND_AGENT_ID; processPaidRequest has no chat caller by design — the chat paid-request flow is S10/G5 (PaymentWorkflow).",
   },
   {
+    // #5828 tombstone: the class is deprecated and frozen
+    // (src/agents/screener-agent.deprecated.ts), its binding removed
+    // and its DO namespace deleted by migration v17
+    // (deleted_classes). Successor: SupraRes stage services
+    // (createScreenerStageServices) executing as JobPipelineWorkflow
+    // steps, with the thin Worker A2A shell (screener surface) over
+    // SupraRes doors. Kept in MESH_AGENTS until frozen-file deletion.
     className: "ScreenerAgent",
     kind: "agent",
     base: "PortThink",
-    bindings: ["SCREENER_AGENT"],
-    sourceFile: "src/agents/screener-agent.ts",
-    role: "Screening execution agent: stock and options screens; its stages execute as JobPipelineWorkflow steps.",
-    status: "live",
+    bindings: [],
+    sourceFile: "src/agents/screener-agent.deprecated.ts",
+    role: "Deprecated screening execution agent (#5828), frozen per gitops §22; successor is the SupraRes stage services — stock and goal screens execute as JobPipelineWorkflow steps, served through SupraRes doors and the thin screener A2A shell.",
+    status: "retired",
     statusReason:
-      "Bound on SCREENER_AGENT; screen stages execute in JobPipelineWorkflow; no recorded degradation.",
+      "Retired in #5828 (binding removed; Wrangler migration v17 deleted_classes; no data migration — DO tables deleted with the class); screening is served by SupraRes stage services on JobPipelineWorkflow, latest/history from D1 run records, reports from SupraFlo/R2.",
+    notes:
+      "No instance is resolved and no binding names this class. The screener A2A surface remains as Worker service dispatch (src/a2a/resolution.ts workerHandler, dispatchScreenerA2A over createScreenerDoors); catalogue listing reads registry/SupraSku data, never this class or its card; PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A.",
   },
   {
     className: "ScheduledAgent",
@@ -339,7 +352,8 @@ export const MESH_SURFACES: MeshSurfaceEntry[] = [
   { name: "payments", ownerClass: "PaymentsAgent", card: true, dispatch: true },
   { name: "trading", ownerClass: "TradingAgent", card: true, dispatch: true },
   { name: "aisearch", ownerClass: "AiSearchAgent", card: true, dispatch: true },
-  { name: "screener", ownerClass: "ScreenerAgent", card: true, dispatch: true },
+  // #5828: thin shell — owned by the SupraRes capability, no class.
+  { name: "screener", ownerClass: "SupraRes", card: true, dispatch: true },
   { name: "scheduled", ownerClass: "ScheduledAgent", card: true, dispatch: true },
   { name: "research", ownerClass: "ResearchAgent", card: true, dispatch: true },
   { name: "report-asset", ownerClass: "ReportAssetAgent", card: true, dispatch: true },
@@ -436,15 +450,18 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
       "Two-part: ledger rows are attributed payments-agent:<agentId> with the payer as authorizerDid, and A2A-originated records carry the edge-authenticated caller in the payments_agent.recorded audit payload (S16).",
   },
   {
+    // #5828 tombstone identity record: the class is retired; the
+    // screener surface's identity is the service login (SupraWho
+    // context), fail-closed when unconfigured.
     className: "ScreenerAgent",
     did: null,
     identitySource:
-      "Recorded-owner identity: userLogin() returns the owner recorded at first run, else the login in a screener:-prefixed instance name, else the service identity for instance \"default\" only — otherwise it throws. No AGENT_DIDS entry is registered for this class.",
+      "Retired class (#5828). The screener thin shell acts under getServiceUserLogin (the configured service identity), fail-closed when unconfigured; caller-supplied logins are overridden, never trusted. No AGENT_DIDS entry is registered for this class.",
     a2aSurfaces: ["screener"],
     meshCredentials: ["A2A_TOKEN_SCREENER"],
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
-      "Runs record their owner login; goal-gather captures partition by the owner's login as tenantId (S16 — the shared \"default\" tenant literal is retired).",
+      "Runs record their owner login (the service identity for A2A runs); goal-gather captures partition by the owner's login as tenantId (S16 — the shared \"default\" tenant literal is retired).",
   },
   {
     className: "ScheduledAgent",
@@ -1040,7 +1057,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "screening-research-services",
     name: "Screening and research services",
-    source: "src/agents/screener-agent.ts + src/agents/research-agent.ts + src/trading/",
+    source: "src/supra/suprares/ (stage services + doors; class frozen at src/agents/screener-agent.deprecated.ts, #5828) + src/agents/research-agent.ts + src/trading/",
     status: "live",
     commands: [],
     notes: "The deterministic screening/research engines the agents and workflows execute; not a command surface of their own.",
@@ -1612,7 +1629,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     ],
     gate: A2A_EDGE_GATE,
     notes:
-      "Resolution requires a configured service identity and lands on the \"default\" service instance; with none configured the door fails closed rather than starting a virgin instance.",
+      "#5828 thin shell: Worker service dispatch (no DO instance); resolution requires a configured service identity, and with none configured the door fails closed. Operations delegate to the engine seams and SupraRes D1 doors.",
   },
   {
     className: "ScreenerAgent",

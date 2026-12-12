@@ -38,7 +38,7 @@ import {
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import {
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
@@ -60,7 +60,7 @@ export interface BrokerScreenRouteDeps {
    * through (the in-flight probe, the quota charge, the HISTORY
    * read-back). Optional in Worker mode.
    */
-  getScreenerAgent?: (userLogin?: string) => ScreenerAgent;
+  getScreenerDoors?: (userLogin?: string) => ScreenerDoors;
   /**
    * Issue #4433: the one engine seam (runStockScreenViaEngine)
    * this route's screen runs through. Optional: absent in

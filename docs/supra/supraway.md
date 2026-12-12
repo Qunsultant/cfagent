@@ -19,8 +19,16 @@ mechanism and its build reference as a fact line — approved pattern plus
 defined enforcement is the settled state; implementation state is never
 ambiguity. The AOP-by-default way is added as suprahub-SW-6 (SW-59/SW-60 claimed in
 flight by #7574/#7581). The five One-Way family ways (Verifying, Releasing,
-Fixing, Deciding, Measuring) are defined in §11.4 with pattern and
+Fixing, Deciding, Measuring) were defined in §11.4 with pattern and
 enforcement.
+**Addition 2026-12-12:** for issue #5828, the five One-Way family ways are
+numbered suprahub-SW-10…suprahub-SW-14 and defined in §2 in uniform shape;
+§11.4 is the pointer table for suprahub-SW-5 and suprahub-SW-10…suprahub-SW-14.
+Six cross-cutting ways are added in §2: suprahub-SW-15 (agent-independence),
+suprahub-SW-16 (deterministic-first), suprahub-SW-17 (thin-agent),
+suprahub-SW-18 (dependence-direction), suprahub-SW-19 (RSI governed loop),
+and suprahub-SW-20 (fleet coordination). The cross-cutting series is
+suprahub-SW-1…suprahub-SW-20 (20 ways).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -105,6 +113,8 @@ approved; every name is final; every entry states pattern and enforcement.
 
 ### Cross-cutting ways (index series)
 
+20 cross-cutting ways: suprahub-SW-1…suprahub-SW-20, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
+
 ### Singular responsibility and implementation way (suprahub-SW-1)
 
 
@@ -184,6 +194,139 @@ Every change that touches a capability maintains that capability's record in the
 **Intent:** the catalogue and capability docs always state the landed truth, so the next agent follows them without interpretation. **Determinism:** deterministic — the doc state matches main after every merge. **Dispatch:** n/a (build rule). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** capability doc, design doc, and way entries updated in the same PR as the code. **Enforcement (defined):** the Policy Gate process-documentation check requires the PR body to name the capability docs updated or state why none apply; a census pin fails on a capability directory without its `docs/supra/<capability>.md` home. Build rides the next code PR under epic #7048.
 
 
+### The one-way verifying way (suprahub-SW-10)
+
+**Pattern:** done is proven, never asserted. Every merged change carries its §15 completion report; every issue closes only on live proof plus the owner's close decision; deploy state is verified from the Deploy run (§18.2), never from merge state; a superseded PR closes only after `scripts/ci/verify_pr_closure.py` passes against fresh main. Verification evidence names what was checked, where, and what could not be verified. Family: Agentic DevOps (§6); One-Way family (§11.4).
+**Intent:** prove done — live verification, §15, §18.2, post-deploy QA.
+**Determinism:** deterministic — the proof bar is mechanical: live evidence plus the owner's close decision, never an assertion.
+**Dispatch:** triggered (CI gates on every PR, Deploy run on merge) + manual (live verification by the lane).
+**Residency:** R2 workflow (CI, merge queue, Deploy) + R1 sync-host (Tier 1 and live checks).
+**Exec mode:** sequential gates; a later gate never substitutes for an earlier proof.
+**Attendance:** attended — the owner gives the close decision; verification itself runs unattended in CI.
+**Evidence:** §15 completion report, live-proof record, Deploy workflow run, closure-script result against fresh main.
+**Enforcement (defined):** the Policy Gate §15-presence check on PR bodies, the closure script as the mechanical gate for superseded PRs, required CI checks in the merge queue, and the Deploy workflow run as the deploy record. Implementation fact: gate, queue, closure script, and Deploy workflow are on main; post-deploy QA automation builds under epic #7048.
+
+### The one-way releasing way (suprahub-SW-11)
+
+**Pattern:** releases move through one path: branch from current main, Tier 1 locally, PR with auto-merge enrollment through the merge queue (rebase method, required checks), MERGE WINDOW posted to #agentic-org at enrollment and CLEAR at merge, deploy verified from the Deploy run. Rollback is a revert PR through the same path; no side-channel deploys. Family: Agentic DevOps (§6); One-Way family (§11.4).
+**Intent:** release through one path — merge queue, merge windows, deploy, rollout/rollback.
+**Determinism:** deterministic — one release path, mechanical queue and ruleset checks.
+**Dispatch:** triggered (enrollment at green) + manual (branch, Tier 1, PR).
+**Residency:** R2 workflow (merge queue, Deploy) + R1 sync-host (Tier 1).
+**Exec mode:** queued, rebase method, linear history; rollback is a revert through the same queue.
+**Attendance:** attended at enrollment and merge-window posting; deploy runs unattended after merge.
+**Evidence:** MERGE WINDOW and CLEAR posts, queue state from `scripts/pr-delivery-state.mjs`, Deploy workflow run, rebased commits on main.
+**Enforcement (defined):** the merge-queue ruleset (rebase-only, required checks, linear history), `scripts/pr-delivery-state.mjs` for queue state, the merge-window protocol posts as the fleet coordination record, and the Deploy workflow as the single deploy path. Implementation fact: queue, ruleset, protocol, and Deploy workflow are on main.
+
+### The one-way fixing way (suprahub-SW-12)
+
+**Pattern:** a failure is diagnosed before it is fixed: direct single root cause from evidence (schema and data first for run failures), one RCA per set of related changes, discussed with the owner before a builder is dispatched. The fix is permanent and singular — no bridge, no fallback, no symptom guard; red CI on the lane's PR is diagnose-and-fix work, never a blocked status and never merged over. Family: Agentic DevOps (§6); One-Way family (§11.4).
+**Intent:** fix failures — diagnose with evidence, fix forward, one RCA per set.
+**Determinism:** deterministic — the root cause is established from evidence and the fix is verified by the blast-radius test run.
+**Dispatch:** manual (diagnosis and fix by the owning lane) + triggered (CI on every fix PR).
+**Residency:** R1 sync-host (diagnosis, Tier 1, blast-radius run) + R2 workflow (CI, merge queue).
+**Exec mode:** one RCA per set of related changes; one permanent fix; verification covers every test file importing the changed modules.
+**Attendance:** attended — RCA discussion with the owner precedes builder dispatch.
+**Evidence:** RCA recorded on the issue, blast-radius test result, required CI checks green, §15 completion report.
+**Enforcement (defined):** the Policy Gate RCA/conformance fields on fix PRs, required CI checks that cannot be bypassed in the queue, and the blast-radius test rule (every test file importing changed modules runs before publish). Implementation fact: gate fields and queue checks are on main; the repeat-fix-round counter builds under epic #7048.
+
+### The one-way deciding way (suprahub-SW-13)
+
+**Pattern:** decisions are explicit and recorded. A publish go-ahead names the content, its hash, and its scope; a short instruction naming none of those is not a go-ahead. RCA is discussed before any build. Owner decisions wait for the owner; approval-card actions need the owner present. Every ruling is recorded where the work lives (issue, PR, or catalogue) in the same change that applies it. Family: platform-shared (§11.4) — a go/hold governs every family's work.
+**Intent:** decide — the owner's go/hold, the lanes, pending calls, discuss-first halts.
+**Determinism:** deterministic — a decision is valid only in its recorded form naming content, hash, and scope where a publish is authorized.
+**Dispatch:** manual (owner ruling, lane claim) + triggered (approval cards on GitHub writes).
+**Residency:** n/a (governance rule).
+**Exec mode:** one ruling per decision, recorded in the same change that applies it.
+**Attendance:** attended — owner decisions and approval-card actions need the owner present.
+**Evidence:** the recorded ruling on the issue, PR, or catalogue entry; approval-card record; lane label proving attribution.
+**Enforcement (defined):** approval cards on GitHub writes, the Policy Gate body checks (linked issue, process-documentation line, reuse class, dependencies), and lane labels proving attribution. Implementation fact: approval cards and gate checks are on main.
+
+### The one-way measuring way (suprahub-SW-14)
+
+**Pattern:** health is read from records, not impressions: drift inventory counts duplicates and census rows, outcome ledgers carry every run with provenance, audits verdict against the catalogue. Measures E1–E5 and F1 (§10) are the defined set; each slice close updates them in the ledger. Family: platform-shared (§11.4) — drift and outcomes are read across families.
+**Intent:** know health — drift inventory, outcome ledgers, audits.
+**Determinism:** deterministic — counts and verdicts derive from records by census and ledger reads.
+**Dispatch:** scheduled (drift inventory) + triggered (census pins in CI) + manual (audit).
+**Residency:** R2 workflow (scheduled inventory on SupraFlo, CI census) + R1 sync-host (Tier 1 census).
+**Exec mode:** inventory and census reads over the whole catalogue; measures updated at each slice close.
+**Attendance:** unattended for scheduled inventory and CI census; attended for audit verdicts.
+**Evidence:** drift-inventory report, census results, SupraRec run ledger, measures E1–E5 and F1 in the programme ledger.
+**Enforcement (defined):** census pins in CI (neutrality census, one-way register census once S2 lands), the SupraRec run ledger as the outcome record, and the scheduled drift-inventory job on SupraFlo. Implementation fact: census pins and the ledger are on main; the register census and drift-inventory job build under epic #7048.
+
+### The agent-independence way (suprahub-SW-15)
+
+**Pattern:** anything an agent can do must be doable without the agent. Every capability operation has a deterministic API/MCP door first — named, validated, authorized, and recorded — and the agent is one caller of that door, never the only path to the operation. An operation reachable only through an agent turn, an agent-held session, or agent-resident state is drift: the change that introduces it adds the deterministic door in the same change, or the operation does not land. Human surfaces (UX, chat, CLI) and agent surfaces (A2A, MCP) resolve to the same door and the same record.
+**Intent:** no operation depends on an agent being present, awake, or in the loop; the platform works agent-free, and agents add judgment over doors that already work.
+**Determinism:** deterministic at the door — the same request through the API/MCP door yields the same outcome with or without an agent caller; the agent leg, where present, is the named non-deterministic leg.
+**Dispatch:** manual, triggered, scheduled, copilot, autopilot, event, and replay/resume — every dispatch kind reaches the deterministic door directly.
+**Residency:** R2 workflow for durable work, R1 sync-host for door reads; never agent-resident.
+**Exec mode:** as the capability's door declares; agent invocation is an exec-mode choice, never a precondition.
+**Attendance:** attended and unattended alike — unattended dispatch never waits on an agent turn.
+**Evidence:** the registered API/MCP door in SupraReg, the SupraRec record naming the door and caller kind, and a door-level test that exercises the operation with no agent in the path.
+**Enforcement (defined):** a door census pin fails CI on a capability operation registered in SupraReg without a deterministic API/MCP door, and the Policy Gate requires every PR adding an agent capability to name the deterministic door it calls. Implementation fact: mechanism defined here for #5828; the census pin builds under epic #7048, and #5828 applies the pattern by retiring the ScreenerAgent-resident operations onto deterministic doors.
+
+### The deterministic-first way (suprahub-SW-16)
+
+**Pattern:** build the deterministic capability and its doors first; the agentic layer goes over it after. Sequence per capability: deterministic core in its `src/supra/<capability>/` home, data in D1 through the one schema, API/MCP doors generated from the one schema (supravia-SW-2), records in SupraRec, delivery through SupraPub — then, and only then, an agent that reasons over those doors. No agent is built before its doors exist; an agent slice that names a door not yet on main waits for the door slice, it never embeds the missing logic in the agent as a stand-in. The deterministic core is built on libraries and frameworks from the approved stack — Drizzle ORM/Kit/Zod/GraphQL for data, OpenAPIHono with Zod for V2 API doors, the MCP SDK for MCP doors, JobPipelineWorkflow/SupraFlo for execution, existing UI primitives for surfaces — custom code only where no library covers the need, justified in the change; new technology enters only from the approved stack, named with the capability it serves.
+**Intent:** the deterministic model is the product; the agentic layer is an enhancement over a working model, so every capability is usable, testable, and operable before any agent touches it.
+**Determinism:** deterministic core and doors; non-determinism enters only in the later agentic layer and is named there.
+**Dispatch:** deterministic doors accept every dispatch kind from day one; agent dispatch is added over the same doors.
+**Residency:** R2 workflow (SupraFlo) for execution, D1 for data; the agent layer adds no residency of its own for deterministic work.
+**Exec mode:** as the capability declares; adding the agent layer changes no exec-mode axis of the deterministic core.
+**Attendance:** the deterministic capability serves attended and unattended dispatch before the agent layer exists.
+**Evidence:** the capability home, generated doors, and door tests on main preceding the agent slice; the agent's SupraRec records naming the doors it called.
+**Enforcement (defined):** the Policy Gate requires an agent-adding PR to name the deterministic doors already on main that the agent calls, and a census pin fails on an agent module importing capability internals instead of calling a registered door. Implementation fact: mechanism defined here for #5828; the census pin builds under epic #7048, and #5828 sequences the ScreenerAgent retirement door-first.
+
+### The thin-agent way (suprahub-SW-17)
+
+**Pattern:** every capability is both deterministic and agentic — a deterministic core with a thin agent managing it over its doors (SupraPay's gate computes and authorizes deterministically in D1; an agent manages catalogue, pricing, and operations through doors; arithmetic and authorization are never agent-decided). The agent carries judgment and delegation only. It interprets intent, plans, selects among registered doors, delegates execution to deterministic capabilities, and explains outcomes. It holds no domain logic, no data, no schema, and no state of its own: logic lives in the capability core, data in D1, schema in the one Drizzle schema, run state in SupraRec, configuration in SupraSet, selection in SupraReg. Agent memory that must persist is a SupraKno/SupraRec record written through a door, never agent-resident tables. A thick agent — one whose removal would remove logic, data, or state — is drift, and the change that finds one moves the responsibility to its capability home (suprahub-SW-1, suprahub-SW-8).
+**Intent:** agents stay replaceable reasoning shells over the deterministic core; swapping, restarting, or removing an agent loses no logic, data, schema, or state.
+**Determinism:** mixed — the agent turn is the named non-deterministic leg; every delegated operation is deterministic at its door.
+**Dispatch:** copilot and autopilot turns, chat and A2A doors; delegation dispatches through SupraVia doors and SupraFlo.
+**Residency:** agent reasoning residency only; all delegated work resides R2 on SupraFlo with D1 records.
+**Exec mode:** multi-turn reasoning with delegated stages; concurrency and durability are the delegated run's axes, not the agent's.
+**Attendance:** attended (copilot) or unattended (autopilot within mandate); consequential steps keep their approval gates at the door.
+**Evidence:** agent turn records in SupraRec naming each door called and each delegation; zero agent-resident tables in the schema census.
+**Enforcement (defined):** a census pin fails CI on agent-resident domain tables or agent modules carrying capability logic, and the Policy Gate requires an agent PR to name the capability homes for every responsibility it touches. Implementation fact: mechanism defined here for #5828; the census pin builds under epic #7048, and #5828 retires the thick ScreenerAgent onto capability homes.
+
+### The dependence-direction way (suprahub-SW-18)
+
+**Pattern:** dependence runs one way: agents depend on deterministic work, never the reverse. Deterministic code never calls an agent, never waits on an agent, and never requires an agent to be present, provisioned, or healthy for a deterministic operation to complete. Where a flow benefits from judgment, the deterministic core completes its contract without it — the agent leg is an optional, named enhancement invoked by the caller or by a schedule, and its absence yields the deterministic outcome, recorded as such, never a failure of the deterministic path and never a silent downgrade of a non-deterministic request (§1).
+**Intent:** the deterministic core is independently operable and independently verifiable; agent availability is never on the critical path of deterministic work.
+**Determinism:** deterministic core with no non-deterministic dependency; the optional agent leg is named wherever a caller selects it.
+**Dispatch:** every deterministic dispatch kind completes agent-free; agent dispatch is a separate, caller-selected kind.
+**Residency:** R2 workflow and D1 for deterministic work; no deterministic stage resides in or blocks on an agent host.
+**Exec mode:** deterministic exec-mode axes are complete without the agent leg; adding the leg changes no deterministic guarantee.
+**Attendance:** unattended deterministic work never waits on an attended agent turn.
+**Evidence:** import-boundary results showing no deterministic module importing an agent module; SupraRec records completing deterministic runs with no agent leg present.
+**Enforcement (defined):** ESLint import-boundary rules fail CI on a deterministic capability module importing an agent module, and a census pin fails on a deterministic stage definition naming an agent dependency. Implementation fact: mechanism defined here for #5828; the boundary rule and pin build under epic #7048, and #5828 removes the deterministic paths' dependence on ScreenerAgent.
+
+### The RSI governed loop way (suprahub-SW-19)
+
+**Pattern:** recursive self-improvement runs as a governed loop, never as unbounded self-modification. A candidate improvement — to a strategy, a prompt, a skill, a definition, or the platform itself — is evaluated independently of its proposer: evaluation criteria are fixed before the candidate is judged, the evaluator is not the candidate and not its author lane, and promotion happens only on verified net benefit measured against those criteria on records in SupraRec. A candidate is never judged by criteria the candidate itself changed; a change to evaluation criteria is itself a candidate, judged under the criteria it would replace, with separate human approval for governance and evaluation changes. The loop stages are governed research, independent evaluation, simulation, paper/shadow operation, and limited live operation, in that order; each stage's evidence gates the next.
+**Intent:** the fleet improves itself measurably and safely — every self-change earns promotion on independent evidence, and no improvement can rewrite the bar it must clear.
+**Determinism:** mixed — candidate generation is the named non-deterministic leg; evaluation, measurement, and promotion gates are deterministic over records.
+**Dispatch:** scheduled and triggered evaluation runs; promotion dispatch is manual with the recorded approval.
+**Residency:** R2 workflow for evaluation and simulation runs; candidate artifacts and verdicts recorded in D1/SupraRec, research record in SupraKno.
+**Exec mode:** staged — research, evaluation, simulation, paper/shadow, limited live; no stage is skipped, and rollback restores the prior promoted version.
+**Attendance:** unattended evaluation within mandate; attended approval for promotion and for any governance or evaluation-criteria change.
+**Evidence:** candidate record with fixed criteria, independent evaluation verdict (SupraAud), simulation and shadow results, measured net benefit, promotion approval, and the version lineage in SupraRec/SupraKno.
+**Enforcement (defined):** the Policy Gate requires an RSI promotion PR to name the fixed criteria, the independent evaluator, and the measured net benefit, and a census pin fails on an evaluation-criteria change riding the same change as a candidate judged by it. Implementation fact: mechanism defined here for #5828; the pin builds under epic #7048, and the loop operates under the RSI sequencing recorded for the platform (governed research and evaluation before paper/shadow, limited live, then bounded RSI).
+
+### The fleet coordination way (suprahub-SW-20)
+
+**Pattern:** the agent fleet coordinates through the registry, ports, and structured handoffs — never through duplicated work or side channels. One capability has one owning lane; other lanes consume it through its ports (suprahub-SW-3) and name the owner in their issues. Work is claimed visibly (issue, branch-as-lock, merge-window posts), handoffs carry structured state (issue and PR numbers, head hash, scope, evidence, next step), and a lane that finds a second implementation of a registered responsibility retires the duplicate instead of building beside it (suprahub-SW-1, suprahub-SW-5). Coordination records live where the work lives — issue, PR, catalogue, #agentic-org merge windows — so any lane can reconstruct who owns what and what state it is in without asking.
+**Intent:** many lanes, one platform — no duplication, no collision, no invisible work; ownership and state are readable from the registry and the record.
+**Determinism:** deterministic coordination mechanics (registry identity, port contracts, claim and window records); lane judgment is the named non-deterministic leg.
+**Dispatch:** manual lane claims and structured handoffs; triggered merge-window and CI signals.
+**Residency:** n/a for coordination records (issue/PR/catalogue); delegated work resides R2 on SupraFlo.
+**Exec mode:** parallel lanes over disjoint capability ownership; shared surfaces move one slice at a time through the merge queue.
+**Attendance:** attended lane work; owner decisions follow suprahub-SW-13.
+**Evidence:** SupraReg capability identity naming the owning lane, lane labels, MERGE WINDOW/CLEAR posts, structured handoff records naming issue, PR, hash, and scope.
+**Enforcement (defined):** the one-way register census (suprahub-SW-5) fails CI on a duplicate implementation, lane-label and Policy Gate body checks prove attribution on every PR, and a registry census pin fails on a capability with zero or two owning lanes. Implementation fact: register census and registry pin build under epic #7048; lane labels, merge-window protocol, and Policy Gate checks are on main; #5828 coordinates its capability pieces lane by lane through ports.
+
+
 ### The delivery way (suprapub-SW-1)
 
 Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11); its mechanism is `deliverOnce` (#7165) + the D1 claim store `mas_delivery_claims`, with channel adapters consolidating into `src/supra/suprapub/` slice by slice (slice 1: Slack). Steward: TekHub, CTO lane. Former global id SW-59.
@@ -255,6 +398,17 @@ the same change; external citations (issues, PRs) resolve here.
 | SW-62 | suprahub-SW-7 | The split-on-touch way |
 | SW-63 | suprahub-SW-8 | The move-on-touch way |
 | SW-64 | suprahub-SW-9 | The capability-maintenance way |
+| SW-65 | suprahub-SW-10 | The one-way verifying way |
+| SW-66 | suprahub-SW-11 | The one-way releasing way |
+| SW-67 | suprahub-SW-12 | The one-way fixing way |
+| SW-68 | suprahub-SW-13 | The one-way deciding way |
+| SW-69 | suprahub-SW-14 | The one-way measuring way |
+| SW-70 | suprahub-SW-15 | The agent-independence way |
+| SW-71 | suprahub-SW-16 | The deterministic-first way |
+| SW-72 | suprahub-SW-17 | The thin-agent way |
+| SW-73 | suprahub-SW-18 | The dependence-direction way |
+| SW-74 | suprahub-SW-19 | The RSI governed loop way |
+| SW-75 | suprahub-SW-20 | The fleet coordination way |
 
 ## 3. Per-capability ways
 
@@ -273,7 +427,7 @@ the same change; external citations (issues, PRs) resolve here.
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (supraexp-SW-1): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (supraud-SW-1) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), and the AOP-by-default way (suprahub-SW-6). |
+| SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), the AOP-by-default way (suprahub-SW-6), the One-Way family ways (suprahub-SW-10…suprahub-SW-14), and the agentic-platform ways (suprahub-SW-15…suprahub-SW-20: agent-independence, deterministic-first, thin-agent, dependence-direction, RSI governed loop, fleet coordination). Cross-cutting series: suprahub-SW-1…suprahub-SW-20 (20 ways). |
 
 ## 4. Approval and implementation state
 
@@ -324,6 +478,10 @@ the fact line names what remains to build and its owning issue.
   that bypasses the catalogue. Build: #6897.
 - One-Way Building (suprahub-SW-5): register (S2) and workflow wiring (S3)
   defined in §11; build under epic #7048.
+- One-Way family ways (suprahub-SW-10…suprahub-SW-14) and agentic-platform
+  ways (suprahub-SW-15…suprahub-SW-20): patterns and enforcement defined in
+  §2; census pins and Policy Gate checks build under epic #7048, with #5828
+  as the first applying change for suprahub-SW-15…suprahub-SW-20.
 - Deterministic (supraflo-SW-7), metered (suprapay-SW-2), agentic (suprasyn-SW-2): mechanisms
   defined in their entries; remaining DO removal under #7378.
 - #7131 ways: failed-load-is-never-an-empty-state (error notice +
@@ -370,9 +528,9 @@ Families named so far:
 - **AgentOps** — operating the agent fleet itself in production. No
   "Agentic" prefix: "Agent" is already the qualifier, and "Agentic
   AgentOps" would be redundant. Way: the agentic way (suprasyn-SW-2) operated
-  under the measuring way (§11.4) — agent runs observed, evaluated, and
+  under the one-way measuring way (suprahub-SW-14, §2) — agent runs observed, evaluated, and
   costed from SupraRec records. Enforcement: run-ledger records per
-  agent turn plus the drift/outcome inventory (§11.4, Measuring).
+  agent turn plus the drift/outcome inventory (suprahub-SW-14).
 
 Nesting: this doc lists families; each family lists its ways; each way
 carries the seven SupraWay fields (§1). One-Way Building is the first way
@@ -718,8 +876,9 @@ positives 0 · F3 gate rejections for a missing register entry → 0.
 - S4: Recipes + builder entry-point index.
 - S5: Workerd test capability + rule.
 - S6: Drift inventory job + measure.
-- Then: the other ways (Verifying, Releasing, Fixing, Deciding,
-  Measuring), one slice each, as SupraWay catalogue entries.
+- Then: the other ways (Verifying suprahub-SW-10, Releasing suprahub-SW-11,
+  Fixing suprahub-SW-12, Deciding suprahub-SW-13, Measuring suprahub-SW-14),
+  one enforcement slice each; definitions are in §2, pointer table in §11.4.
 
 Register design (Ceos's directives): ONE JSON
 (`tests/one_way_register.json`) as source of truth — layer/capability are
@@ -733,97 +892,26 @@ census test in Tier 1 + CI shards; Policy Gate literal naming the entry
 reused; new one-way registers entry + test in the same PR; scheduled
 drift inventory.
 
-### 11.4 The six ways — all approved, all defined
+### 11.4 The six One-Way ways — pointer table
 
-Count: **6 ways, all approved, all defined with pattern and enforcement.**
-Implementation state is stated per way as fact; it is not ambiguity.
+Count: **6 One-Way family ways, all approved, all defined with pattern and enforcement in §2.** This section is the pointer table; the definitions live in §2 in uniform shape. Implementation state is stated per way in its §2 entry as fact; it is not ambiguity.
 
-| Way | Family | Status | Intent (one line) |
-|---|---|---|---|
-| One-Way Building | Agentic DevOps | Approved, defined (suprahub-SW-5, §2) | Build the system: one canonical implementation per slot. |
-| One-Way Verifying | Agentic DevOps | Approved, defined below | Prove done: live verification, §15, §18.2, post-deploy QA. |
-| One-Way Releasing | Agentic DevOps | Approved, defined below | Release: merge queue, merge windows, deploy, rollout/rollback. |
-| One-Way Fixing | Agentic DevOps | Approved, defined below | Fix failures: diagnose with evidence, fix forward, one RCA per set, never "blocked / awaiting CI". |
-| One-Way Deciding | Platform-shared | Approved, defined below | Decide: owner's go/hold, the lanes, open calls, discuss-first halts. |
-| One-Way Measuring | Platform-shared | Approved, defined below | Know health: drift inventory, outcome ledgers, audits. |
+| Way | Number | Family | Definition | Intent (one line) |
+|---|---|---|---|---|
+| One-Way Building | suprahub-SW-5 | Agentic DevOps | §2 | Build the system: one canonical implementation per slot. |
+| One-Way Verifying | suprahub-SW-10 | Agentic DevOps | §2 | Prove done: live verification, §15, §18.2, post-deploy QA. |
+| One-Way Releasing | suprahub-SW-11 | Agentic DevOps | §2 | Release: merge queue, merge windows, deploy, rollout/rollback. |
+| One-Way Fixing | suprahub-SW-12 | Agentic DevOps | §2 | Fix failures: diagnose with evidence, fix forward, one RCA per set, never "blocked / awaiting CI". |
+| One-Way Deciding | suprahub-SW-13 | Platform-shared | §2 | Decide: owner's go/hold, the lanes, pending calls, discuss-first halts. |
+| One-Way Measuring | suprahub-SW-14 | Platform-shared | §2 | Know health: drift inventory, outcome ledgers, audits. |
 
-Deciding and Measuring are platform-shared: they serve every family (a
-go/hold governs any family's work; drift and outcomes are read across
-families), so they sit at platform level, not under DevOps.
+Deciding (suprahub-SW-13) and Measuring (suprahub-SW-14) are platform-shared: they serve every family (a go/hold governs any family's work; drift and outcomes are read across families), so they sit at platform level, not under DevOps.
 
-The run ways SupraWay already catalogues (deterministic/non-deterministic
-screen, dispatch, residency, exec-mode, agent-backed/HITL, paid/saga) are
-separate; they are not in this count.
-
-#### One-Way Verifying
-
-**Pattern:** done is proven, never asserted. Every merged change carries
-its §15 completion report; every issue closes only on live proof plus the
-owner's close decision; deploy state is verified from the Deploy run
-(§18.2), never from merge state; a superseded PR closes only after
-`scripts/ci/verify_pr_closure.py` passes against fresh main. Verification
-evidence names what was checked, where, and what could not be verified.
-**Enforcement:** the Policy Gate §15-presence check on PR bodies, the
-closure script as the mechanical gate for superseded PRs, required CI
-checks in the merge queue, and the Deploy workflow run as the deploy
-record. Implementation state: gate, queue, closure script, and Deploy
-workflow are on main; post-deploy QA automation builds under epic #7048.
-
-#### One-Way Releasing
-
-**Pattern:** releases move through one path: branch from current main,
-Tier 1 locally, PR with auto-merge enrollment through the merge queue
-(rebase method, required checks), MERGE WINDOW posted to #agentic-org at
-enrollment and CLEAR at merge, deploy verified from the Deploy run.
-Rollback is a revert PR through the same path; no side-channel deploys.
-**Enforcement:** the merge-queue ruleset (rebase-only, required checks,
-linear history), `scripts/pr-delivery-state.mjs` for queue state, the
-merge-window protocol posts as the fleet coordination record, and the
-Deploy workflow as the single deploy path. Implementation state: queue,
-ruleset, protocol, and Deploy workflow are on main.
-
-#### One-Way Fixing
-
-**Pattern:** a failure is diagnosed before it is fixed: direct single
-root cause from evidence (schema and data first for run failures), one
-RCA per set of related changes, discussed with the owner before a builder
-is dispatched. The fix is permanent and singular — no bridge, no
-fallback, no symptom guard; red CI on the lane's PR is diagnose-and-fix
-work, never a blocked status and never merged over. **Enforcement:** the
-Policy Gate RCA/conformance fields on fix PRs, required CI checks that
-cannot be bypassed in the queue, and the blast-radius test rule (every
-test file importing changed modules runs before publish). Implementation
-state: gate fields and queue checks are on main; the repeat-fix-round
-counter builds under epic #7048.
-
-#### One-Way Deciding
-
-**Pattern:** decisions are explicit and recorded. A publish go-ahead
-names the content, its hash, and its scope; a short instruction naming
-none of those is not a go-ahead. RCA is discussed before any build.
-Owner decisions wait for the owner; approval-card actions need the owner
-present. Every ruling is recorded where the work lives (issue, PR, or
-catalogue) in the same change that applies it. **Enforcement:** approval
-cards on GitHub writes, the Policy Gate body checks (linked issue,
-process-documentation line, reuse class, dependencies), and lane labels
-proving attribution. Implementation state: approval cards and gate checks
-are on main.
-
-#### One-Way Measuring
-
-**Pattern:** health is read from records, not impressions: drift
-inventory counts duplicates and census rows, outcome ledgers carry every
-run with provenance, audits verdict against the catalogue. Measures E1–E5
-and F1 (§10) are the defined set; each slice close updates them in the
-ledger. **Enforcement:** census pins in CI (neutrality census, one-way
-register census once S2 lands), the SupraRec run ledger as the outcome
-record, and the scheduled drift-inventory job on SupraFlo. Implementation
-state: census pins and the ledger are on main; the register census and
-drift-inventory job build under epic #7048.
+The run ways SupraWay already catalogues (deterministic/non-deterministic screen, dispatch, residency, exec-mode, agent-backed/HITL, paid/saga) are separate; they are not in this count. The agentic-platform ways suprahub-SW-15…suprahub-SW-20 are likewise separate cross-cutting ways defined in §2; they are not in this count.
 
 ### 11.5 Sequencing
 
-The ways are defined (§2, §11.4); the programme now builds their
+The ways are defined in §2 (pointer table §11.4); the programme now builds their
 mechanisms slice by slice under epic #7048. Process first: the hunt +
 stock-hub build (#7047) follows the process — it is the first consumer,
 not a parallel build. The tab standard (#7046: Autopilot's Tabs primitive
@@ -842,7 +930,7 @@ goal: `goal_d87def5813b7`. Epic: #7048.
 
 The family set is settled: Agentic DevOps, Agentic FinOps, Agentic
 SecOps, Agentic Business Operations, Agentic DataOps, and AgentOps (§6,
-§9). Each family has its approved way or ways named in §6 and §11.4; a
+§9). Each family has its approved way or ways named in §6 and §2 (One-Way pointer table §11.4); a
 family's ways live in this catalogue, and a new way joins by catalogue
 entry with pattern and enforcement defined — the same bar every entry
 here meets. Workspace files for the wider industry family
@@ -857,11 +945,18 @@ Every decision is recorded here:
 - **Agentic FinOps way:** the metered way (suprapay-SW-2), §6.
 - **Agentic SecOps way:** the identity way (suprasec-SW-1) with the coded-failure
   way (supraud-SW-1), §6.
-- **AgentOps way:** the agentic way (suprasyn-SW-2) operated under the measuring
-  way (§11.4), §6.
+- **AgentOps way:** the agentic way (suprasyn-SW-2) operated under the one-way
+  measuring way (suprahub-SW-14, §2), §6.
 - **One-Way Verifying / Releasing / Fixing / Deciding / Measuring:**
-  approved and defined with pattern and enforcement, §11.4.
-- **Deciding / Measuring placement:** platform-shared, §11.4.
+  numbered suprahub-SW-10…suprahub-SW-14, approved and defined with pattern
+  and enforcement in §2; §11.4 is the pointer table.
+- **Deciding / Measuring placement:** platform-shared (suprahub-SW-13,
+  suprahub-SW-14), §2 and §11.4.
+- **Agentic-platform ways:** agent-independence (suprahub-SW-15),
+  deterministic-first (suprahub-SW-16), thin-agent (suprahub-SW-17),
+  dependence-direction (suprahub-SW-18), RSI governed loop
+  (suprahub-SW-19), and fleet coordination (suprahub-SW-20), defined in §2
+  for #5828; cross-cutting series suprahub-SW-1…suprahub-SW-20 (20 ways).
 - **Family name:** Agentic Business Operations, §9.
 - **Register custodian and reviewer rule:** OrgHub stewards the
   catalogue and the register; a register change is reviewed by the hub
@@ -940,7 +1035,13 @@ governing document named. Approved status applies to every row.
 | One responsibility per class/file; line budget | Singular responsibility (suprahub-SW-1); split-on-touch (suprahub-SW-7) | File-size census pin (defined, suprahub-SW-7) |
 | Split-on-touch | suprahub-SW-7 | File-size census pin + Policy Gate diff check (defined) |
 | Move-on-touch | suprahub-SW-8 | Layout census pin (defined) |
-| Fleet first; regression first | §7 doctrine; one-way verifying/fixing (§11.4): regression analysis before any task, fleet coordination through #agentic-org merge windows | Merge-window protocol; required CI checks; §15 evidence |
+| Fleet first; regression first | §7 doctrine; one-way verifying (suprahub-SW-10) and fixing (suprahub-SW-12): regression analysis before any task; fleet coordination (suprahub-SW-20) through registry, ports, structured handoffs, and #agentic-org merge windows | Merge-window protocol; required CI checks; §15 evidence; register census (defined, suprahub-SW-20) |
+| Agent-independence; deterministic API/MCP door first | Agent-independence way (suprahub-SW-15) | Door census pin + Policy Gate door naming (defined; build under #7048, first applied by #5828) |
+| Deterministic model first, agentic layer over it | Deterministic-first way (suprahub-SW-16) | Policy Gate door-on-main check + census pin (defined; build under #7048, first applied by #5828) |
+| Thin agents: judgment and delegation only | Thin-agent way (suprahub-SW-17) | Agent-resident table/logic census pin (defined; build under #7048, first applied by #5828) |
+| Agents depend on deterministic work, never the reverse | Dependence-direction way (suprahub-SW-18) | ESLint import-boundary rules + stage-dependency census pin (defined; build under #7048, first applied by #5828) |
+| RSI governed loop; independent evaluation; verified net benefit | RSI governed loop way (suprahub-SW-19) | Policy Gate promotion fields + criteria-change census pin (defined; build under #7048) |
+| One capability, one owning lane; no duplication | Fleet coordination way (suprahub-SW-20); singular responsibility (suprahub-SW-1); one-way building (suprahub-SW-5) | Register census + registry owning-lane census pin (defined; build under #7048); lane labels and Policy Gate checks on main |
 | ADD.md compliance (AOP, OTEL); no hardcoded values; externalized/configurable | AOP-by-default (suprahub-SW-6); resolution way (supraset-SW-1); ADD.md + `docs/architecture/standards/` (OTEL) | Policy Gate check (k) (defined); one config path through SupraSet; named refusal on missing config |
 | Capability maintenance duties | Capability-maintenance way (suprahub-SW-9); current homes `docs/supra/<capability>.md`, `docs/architecture/design/`, this catalogue | Policy Gate process-documentation check; capability-home census pin (defined) |
 
@@ -1009,6 +1110,20 @@ that reader's validation, not copied into this document as a second list.
 | Identity way (suprasec-SW-1) | Authenticate once, authorize at the door, stamp the actor on every consequential action | the one identity resolution per request + the actor on run/audit records |
 | Client-to-server communication way (supraexp-SW-2) | One transport per channel — typed v2 client for request/response, WebSocket for chat, A2A server-side, MCP server-side only; the wrapper validates the payload shape | the one typed client + the generated spec + the #3837 `listSchedules` pin |
 | AOP-by-default way (suprahub-SW-6) | Cross-cutting concerns applied by default through the framework; no fallbacks, fail closed with a coded outcome | the outcome catalog + resolver; Policy Gate check (k) + conformance pins (defined; build rides a code PR) |
+| Split-on-touch way (suprahub-SW-7) | Oversized-file touch extracts the touched responsibility into its capability home in the same slice | file-size census pin + Policy Gate diff check (defined; build under #7048) |
+| Move-on-touch way (suprahub-SW-8) | Touched capability file moves into its `src/supra/<capability>/` home in the same slice | layout census pin (defined; build under #7048) |
+| Capability-maintenance way (suprahub-SW-9) | Capability doc, design doc, and way entries updated in the same change as the code | Policy Gate process-documentation check + capability-home census pin (defined; build under #7048) |
+| One-way verifying way (suprahub-SW-10) | Done is proven: §15, live proof, Deploy run, closure script | Policy Gate §15 check, closure script, required CI checks, Deploy run; post-deploy QA automation builds under #7048 |
+| One-way releasing way (suprahub-SW-11) | One release path: current main, Tier 1, merge queue, merge windows, Deploy run | merge-queue ruleset, `scripts/pr-delivery-state.mjs`, merge-window posts, Deploy workflow |
+| One-way fixing way (suprahub-SW-12) | Diagnose first: single root cause, one RCA per set, permanent singular fix, blast-radius verification | Policy Gate RCA/conformance fields, required CI checks, blast-radius rule; repeat-fix counter builds under #7048 |
+| One-way deciding way (suprahub-SW-13) | Explicit recorded decisions; publish go-ahead names content, hash, scope | approval cards, Policy Gate body checks, lane labels |
+| One-way measuring way (suprahub-SW-14) | Health from records: drift inventory, outcome ledgers, audits, measures E1–E5 and F1 | census pins, SupraRec ledger; register census and drift-inventory job build under #7048 |
+| Agent-independence way (suprahub-SW-15) | Anything an agent can do is doable without the agent through a deterministic API/MCP door | door census pin + Policy Gate door naming (defined; build under #7048, first applied by #5828) |
+| Deterministic-first way (suprahub-SW-16) | Deterministic capability and doors first, agentic layer over them after | Policy Gate door-on-main check + census pin (defined; build under #7048, first applied by #5828) |
+| Thin-agent way (suprahub-SW-17) | Judgment and delegation only; no logic, data, schema, or state of its own | agent-resident table/logic census pin (defined; build under #7048, first applied by #5828) |
+| Dependence-direction way (suprahub-SW-18) | Agents depend on deterministic work, never the reverse | ESLint import-boundary rules + stage-dependency census pin (defined; build under #7048, first applied by #5828) |
+| RSI governed loop way (suprahub-SW-19) | Governed recursive self-improvement; independent evaluation; promotion only on verified net benefit; never judged by criteria the candidate changed | Policy Gate promotion fields + criteria-change census pin (defined; build under #7048) |
+| Fleet coordination way (suprahub-SW-20) | Registry, ports, structured handoffs; one capability, one owning lane; no duplication | register census + registry owning-lane census pin (defined; build under #7048); lane labels, merge windows, Policy Gate checks on main |
 | Delivery way (suprapub-SW-1) | Every run's outputs delivered through SupraPub only — one invocation per run per channel, claimed before sending, SupraRec evidence after; nothing sends itself | the SupraRec delivery record + pin tests proving no sender outside `src/supra/suprapub/` |
 | Channel way (suprapub-SW-2) | A channel is an adapter behind the one transport port, registered in SupraReg; no channel owns a contract, store, config, or door | registry pin test + the suprapub-SW-1 delivery record naming the channel adapter |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways; SupraAud audit ways | §3 above |

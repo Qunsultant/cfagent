@@ -107,7 +107,7 @@ export interface RouteRequestDeps {
   getStorage: McpChatNlqRouteDeps["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
   recordAudit: import("../../server/routes/handlers/audit").AuditRouteDeps["recordAudit"];
-  getScreenerAgent: NonNullable<ReportsRouteDeps["getScreenerAgent"]>;
+  getScreenerDoors: NonNullable<ReportsRouteDeps["getScreenerDoors"]>;
   getScreenerExecutionContext: NonNullable<ReportsRouteDeps["getScreenerExecutionContext"]>;
   getReportDispatchHitl: NonNullable<ReportsRouteDeps["getReportDispatchHitl"]>;
   setReportDispatchHitl: NonNullable<ReportsRouteDeps["setReportDispatchHitl"]>;
@@ -220,7 +220,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue #3527 S5: the sweep's outcome recording reads the ORM
     // events port through this accessor (the #2037 idiom).
     getOrm: () => deps.getOrm(),
-    getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
     getReportDispatchHitl: () => deps.getReportDispatchHitl(),
     setReportDispatchHitl: (enabled) => deps.setReportDispatchHitl(enabled),
@@ -592,7 +592,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     getOrm: () => deps.getOrm(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
     // Issue #4433: the agent the engine seam gates + reads back through.
-    getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
   }, request, url, path, sessionId);
   if (brokerScreenResponse) return brokerScreenResponse;
 
@@ -648,7 +648,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     readSettingRaw: (key) => deps.readSettingRaw(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
     evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
     getAutopilotState: () => deps.getAutopilotState(),
@@ -672,7 +672,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     readSettingRaw: (key) => deps.readSettingRaw(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
     evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
     getAutopilotState: () => deps.getAutopilotState(),
@@ -727,7 +727,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     readSettingRaw: (key) => deps.readSettingRaw(key),
     writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
     evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
     getAutopilotState: () => deps.getAutopilotState(),
@@ -770,7 +770,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     agentCtx: deps.ctx,
     ensureTables: () => deps.ensureTables(),
     requestedEnv,
-    getScreenerAgent: (userLogin) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
   }, request, url, path, sessionId);
   if (etradeOptionsResponse) return etradeOptionsResponse;
 
@@ -803,7 +803,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // gate's stored layer for this route's mode admission).
     readSettingRaw: (key) => deps.readSettingRaw(key),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
   }, request, url, path, sessionId);
   if (marketDataResearchResponse) return marketDataResearchResponse;
@@ -820,7 +820,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // gate's stored layer for this route's mode admission).
     readSettingRaw: (key) => deps.readSettingRaw(key),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
   }, request, url, path, sessionId);
   if (marketDataScreeningResponse) return marketDataScreeningResponse;
@@ -836,7 +836,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // delegation, before the task schedules block); a non-null return
   // matched. Orchestrator-owned helpers arrive via the context object.
   const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
-    getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin),
+    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
     getResearchAgent: (userLogin?: string) => deps.getResearchAgent(userLogin),
     runResearchAndPublish: (trigger, userLogin, selection) =>

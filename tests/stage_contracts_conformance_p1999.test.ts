@@ -126,7 +126,7 @@ function goalService(opts: { followupScheduler?: unknown } = {}) {
   }));
   (service as unknown as Record<string, unknown>).audit = audit;
   (service as unknown as Record<string, unknown>).guardScheduledAuth = guard;
-  (service as unknown as Record<string, unknown>).getScreenerAgent = () => ({ runGoalScreen });
+  (service as unknown as Record<string, unknown>).getScreenerDoors = () => ({ runGoalScreen });
   if (opts.followupScheduler) {
     (service as unknown as Record<string, unknown>).followupScheduler = opts.followupScheduler;
   }

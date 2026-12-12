@@ -40,7 +40,7 @@ function routeCtx() {
   const orm = new DatabaseORM(sql as any);
   const settings = new Map<string, string>();
   const ctx = {
-    getScreenerAgent: vi.fn(() => null),
+    getScreenerDoors: vi.fn(() => null),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
     getResearchAgent: vi.fn(() => null),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),

@@ -1,0 +1,3 @@
+### Changed
+
+- **ScreenerAgent deprecated (#5828):** the fat Durable Object agent is removed completely — logic, schema, config, and usage. Screening runs on SupraRes stage services over SupraFlo, reports through SupraDoc/SupraRec doors over D1/R2, delivery through SupraPub, PayPerUse deterministic in D1 decoupled from the A2A catalogue. A thin screener agent shell remains as Worker A2A dispatch delegating everything to API/MCP doors; anything the agent can do is doable without it. SupraPod base enlarged to 17, six cross-cutting SupraWays added (agent-independence, deterministic-first, thin-agent, dependence-direction, RSI governed loop, fleet coordination), @hono/otel spans at the shared door layer into the one OTel pipeline. #ceo-aimp

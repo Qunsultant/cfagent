@@ -12,7 +12,7 @@
  *    kind "report" so nothing ReportsPanel shows today disappears.
  *  - mas_opportunity_scans (ScanRunSummary) — options scans.
  *  - mas_discovery_runs (DiscoveryRunSummary) — scheduled discovery.
- *  - the ScreenerAgent latest/history feed (ScreenerRunResult) —
+ *  - the ScreenerDoors latest/history feed (ScreenerRunResult) —
  *    stock screens as the agent itself recorded them.
  *  - the engine's D1 job run records (JobRunRecord, #3946 Option B)
  *    — deployment-level engine runs. They map to kind "report" with
@@ -50,7 +50,8 @@ import type { ScheduledReportHit } from "./scheduledReports";
 import { scheduledReportPdfUrl } from "./scheduledReports";
 // Via the src/trading barrel — the #290 boundary's sole public surface.
 import type { ScanRunSummary, DiscoveryRunSummary, OptionsPartialQualification } from "../trading";
-import type { ScreenerRunResult } from "../agents/screener-agent";
+import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
+
 // Issue #3946 (Option B): the engine's D1 run records merge onto the
 // Runs surface through this module's mapper, beside the DO stores.
 import { d1JobRunRecordId, listD1JobRunRecords } from "./jobRunRecordReads";

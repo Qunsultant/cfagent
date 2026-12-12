@@ -9,6 +9,28 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import type { Env } from "../../types";
+import { httpInstrumentationMiddleware } from "@hono/otel";
+import { createOtelTracing } from "../../observability/otelTracesProvider";
+import type { Tracer } from "@opentelemetry/api";
+
+/**
+ * #5828 — @hono/otel at the shared door layer, platform-wide:
+ * automatic HTTP spans on every OpenAPIHono door app this factory
+ * builds, feeding the ONE existing OTel pipeline (Grafana + R2
+ * archive) through createOtelTracing. No second pipeline/exporter;
+ * hand-written span creation in handlers is replaced by this.
+ */
+const tracerByEnv = new WeakMap<object, { tracer: Tracer; flush: () => Promise<void> }>();
+function doorTracer(env: Env): { tracer: Tracer; flush: () => Promise<void> } {
+  const key = (env ?? {}) as object;
+  let hit = tracerByEnv.get(key);
+  if (!hit) {
+    const tracing = createOtelTracing(env);
+    hit = { tracer: tracing.tracer, flush: tracing.flush };
+    tracerByEnv.set(key, hit);
+  }
+  return hit;
+}
 
 export interface UnifiedOpenApiAppOptions {
   /** Override validation error `code` per request path (default `"invalid_request"`). */
@@ -46,6 +68,19 @@ export function createUnifiedOpenApiHono<
       }
       return undefined;
     },
+  });
+
+  app.use(async (c, next) => {
+    const { tracer, flush } = doorTracer(c.env as Env);
+    await httpInstrumentationMiddleware({ tracer })(c as never, next);
+    // Export failure is catalog-logged inside the pipeline; it must
+    // never fail the request or surface as an unhandled rejection.
+    const safeFlush = () => flush().catch(() => undefined);
+    try {
+      c.executionCtx.waitUntil(safeFlush());
+    } catch {
+      await safeFlush();
+    }
   });
 
   app.onError((err, c) => {

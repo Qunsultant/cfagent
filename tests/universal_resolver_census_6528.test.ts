@@ -510,7 +510,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
-  ["src/agents/screenerAgentName.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"],
+  ["src/agents/screenerAgentName.deprecated.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"], // #5828 frozen with the DO
+  ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/agents/social/briefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/agents/social/config.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
@@ -1571,9 +1572,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  bundle resolver): 650 → 651.
     //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
     //  in place, DUPLICATE-NAME): 651 → 652.
-    //  Implied copies at the seeded total: 652 − 318 = 334 … 652 − 283 = 369.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(334);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(369);
+    //  #5828 adds ONE row (`resolveLogin`, doors bound-login): 652 → 653.
+    //  Implied copies at the seeded total: 653 − 318 = 335 … 653 − 283 = 370.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(335);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(370);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1634,12 +1636,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(652); // #7543 adds ONE deprecated-resolver row: 651 → 652.
+    expect(baselineTotal).toBe(653); // #5828 adds ONE doors resolveLogin row over current main.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(618); // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 + #7216 rows
+    expect(byKind.get("standalone")).toBe(619); // #5828 +1 // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 + #7216 rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

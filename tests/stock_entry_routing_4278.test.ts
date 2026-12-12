@@ -679,7 +679,7 @@ describe("site: market-data research screen (#4278)", () => {
         audit: (type: string) => {
           audits.push(type);
         },
-        getScreenerAgent: () => throwingAgent,
+        getScreenerDoors: () => throwingAgent,
         persistScreenerReportCanonical: async (r: unknown) => {
           persisted.push(r);
         },
@@ -738,7 +738,7 @@ describe("site: NLQ stock-screen port (#4278)", () => {
       scheduleEvery: async () => ({}),
       cancelSchedule: async () => true,
       listSchedules: async () => [],
-      getScreenerAgent: () => throwingAgent,
+      getScreenerDoors: () => throwingAgent,
       getSocialBriefStore: () => null,
       env: {},
       ensureTables: () => {

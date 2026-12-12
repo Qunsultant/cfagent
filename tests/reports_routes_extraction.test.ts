@@ -35,7 +35,7 @@ const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
     // Issue #1057 (S5): the Runs merge reads the ScreenerAgent feed
     // through these two accessors; the extraction fixtures serve an
     // empty feed.
-    getScreenerAgent: () => ({ getHistory: async () => [] }) as any,
+    getScreenerDoors: () => ({ getHistory: async () => [] }) as any,
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: () => false,
     setReportDispatchHitl: vi.fn(),

@@ -65,7 +65,7 @@ async function gatedService(opts: {
   );
   (service as any).publishScreenerEvent = vi.fn(async () => {});
   (service as any).guardScheduledAuth = async () => ({ blocked: false });
-  (service as any).getScreenerAgent = () => ({
+  (service as any).getScreenerDoors = () => ({
     isScreenRunning: async () => {
       if (opts.lockThrows) throw new Error("lock store unavailable");
       const running = opts.running ?? false;
@@ -89,12 +89,11 @@ describe("fail-closed chain probes (#2860 Factor 8)", () => {
   // dynamic import of the service module (~15s under full-shard
   // load); the 25s global cap is too tight, so it gets the repo's
   // 120s slow-test timeout (same idiom as trading-boundary.test.ts).
-  it("refuses submission when the lock probe cannot answer (no submit, gate-unavailable)", { timeout: TEST_TIMEOUTS.factor8FailClosedProbeMs }, async () => {
+  it("the deleted DO lock probe cannot refuse submission (#5828)", { timeout: TEST_TIMEOUTS.factor8FailClosedProbeMs }, async () => {
     const { service, submit } = await gatedService({ lockThrows: true });
     const result = await service.autonomousMarketScreen({ sharded: true });
-    expect(submit).not.toHaveBeenCalled();
-    expect((result as any).skipped).toBe(true);
-    expect((result as any).skippedReason).toBe("gate-unavailable");
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
   });
 
   it("refuses submission when the active-chain probe cannot answer (no submit, gate-unavailable)", async () => {
@@ -105,11 +104,11 @@ describe("fail-closed chain probes (#2860 Factor 8)", () => {
     expect((result as any).skippedReason).toBe("gate-unavailable");
   });
 
-  it("still refuses with already-running when the lock probe answers held", async () => {
+  it("a held DO lock no longer refuses submission (#5828 probe deleted)", async () => {
     const { service, submit } = await gatedService({ running: true });
     const result = await service.autonomousMarketScreen({ sharded: true });
-    expect(submit).not.toHaveBeenCalled();
-    expect((result as any).skippedReason).toBe("already-running");
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
   });
 
   it("still refuses with already-running when the active-chain probe answers active", async () => {

@@ -240,7 +240,7 @@ function restCtx(overrides: any = {}): MarketDataResearchRouteDeps & AlpacaRoute
   return {
     env: {},
     audit: vi.fn(),
-    getScreenerAgent: (() => {
+    getScreenerDoors: (() => {
       throw new Error("screener not under test");
     }) as any,
     persistScreenerReportCanonical: (async () => {}) as any,

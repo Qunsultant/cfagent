@@ -379,7 +379,6 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
       { requires: ["state"] },
     ),
   },
-  ScreenerAgent: {},
   ScheduledAgent: {},
   ReportAssetAgent: {},
   BrowserAgent: {

@@ -27,7 +27,7 @@ describe("Issue #5737 / #5597 — OODA research runs on J-stack with durable SQL
 
   it("POST /research/run returns engineJobId, 6 stages, cutoverMode, storageMode, and guards throwing getOrm (#5597)", async () => {
     const res = await handleScreenerResearchRoutes(undefined, undefined, {
-        getScreenerAgent: () => ({} as any),
+        getScreenerDoors: () => ({} as any),
         getScreenerExecutionContext: async () => undefined,
         // Issue #6355 — the feed/enrich stages now run for real (their
         // steps carry userLogin), so the fixture provides the agent the

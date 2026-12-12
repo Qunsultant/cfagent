@@ -1,4 +1,13 @@
 /**
+ * @deprecated #5828 — ScreenerAgent instance naming, frozen per
+ * gitops §22. Superseded by SupraWho identity context: the screener
+ * surface is a thin Worker shell attributed to the configured
+ * service identity (getServiceUserLogin); there is no DO instance
+ * to name. No new consumers; remaining importers migrate off in
+ * this PR. Deletion needs zero consumers plus an owner decision
+ * plus a gate amendment.
+ */
+/**
  * ScreenerAgent instance naming (extracted from orchestrator.ts under
  * the #992 size budget; issue #1185 naming rules).
  *

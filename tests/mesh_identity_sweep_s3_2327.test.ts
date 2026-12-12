@@ -348,7 +348,7 @@ describe("research scheduled-tick route — retired (#6503)", () => {
     const orm = new DatabaseORM(sql);
     orm.initializeSchema("default_trader");
     return {
-      getScreenerAgent: () => {
+      getScreenerDoors: () => {
         throw new Error("unused in this pin");
       },
       getScreenerExecutionContext: async () => undefined,

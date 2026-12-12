@@ -56,7 +56,6 @@ export { PaymentsAgent } from "../agents/payments-agent";
 
 export { ScheduledAgent } from "../agents/scheduled-agent";
 
-export { ScreenerAgent } from "../agents/screener-agent";
 
 // Issue #319 — wrangler requires every bound DO class to be exported from
 // the entrypoint, otherwise `wrangler deploy` fails.

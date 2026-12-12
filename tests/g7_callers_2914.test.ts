@@ -200,7 +200,7 @@ describe("NLQ port has no direct fallback (#4278, supersedes #2914)", () => {
       scheduleEvery: async () => ({}),
       cancelSchedule: async () => true,
       listSchedules: async () => [],
-      getScreenerAgent: () => ({
+      getScreenerDoors: () => ({
         runScreen: async (req: Record<string, unknown>) => {
           agentCalls.push(req);
           return { success: true, universe: req["universe"], totalScanned: 5, matchedCount: 1, opportunities: [], allStocks: [] };

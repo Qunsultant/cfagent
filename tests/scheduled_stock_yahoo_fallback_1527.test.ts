@@ -131,7 +131,7 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
       blocked: true,
       error: "⚠️ [FAILURE_AUTH_NO_SESSION] E*TRADE connection missing — scheduled stock screen is blocked.",
     });
-    (service as any).getScreenerAgent = () => ({ runScreen });
+    (service as any).getScreenerDoors = () => ({ runScreen });
     (service as any).runStockScreenViaEngine = delegateSeamFake(runScreen);
     return { service, publish, audit, runScreen };
   }
@@ -230,7 +230,7 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
     (service as any).publishScreenerEvent = publish;
     (service as any).audit = vi.fn(() => {});
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({ runScreen });
+    (service as any).getScreenerDoors = () => ({ runScreen });
     (service as any).runStockScreenViaEngine = delegateSeamFake(runScreen);
     const result = await service.autonomousMarketScreen({});
     expect(result.success).toBe(true);
@@ -249,7 +249,7 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
     (service as any).publishScreenerEvent = publish;
     (service as any).audit = vi.fn(() => {});
     (service as any).guardScheduledAuth = guard;
-    (service as any).getScreenerAgent = () => ({ runScreen });
+    (service as any).getScreenerDoors = () => ({ runScreen });
     (service as any).runStockScreenViaEngine = delegateSeamFake(runScreen);
     const result = await service.autonomousMarketScreen({ provider: "yahoo" });
     expect(result.success).toBe(true);

@@ -74,7 +74,7 @@ describe("sharded-chain logging / classification (#2860)", () => {
     // logging of wired submissions, so the probe answers not-running.
     // Issue #4280: the missing-port test runs the REAL seam, so the
     // agent stub also answers the seam's quota gate.
-    (service as any).getScreenerAgent = vi.fn(() => ({
+    (service as any).getScreenerDoors = vi.fn(() => ({
       isScreenRunning: async () => ({ running: false, startedAt: null }),
       chargeScreenQuota: async () => ({}),
     }));

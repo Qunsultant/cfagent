@@ -52,7 +52,7 @@ import { handleScheduledJobOutcomeRoute } from "../../../server/routes/handlers/
  */
 export type ReflectionBrokerDeps = Pick<
   EtradeBrokerRouteDeps,
-  | "getScreenerAgent"
+  | "getScreenerDoors"
   | "persistScreenerReportCanonical"
   | "getAutopilotState"
   | "incrementAutopilotOrdersToday"
@@ -111,7 +111,7 @@ export function createDirectTickFetch(host: DirectTickFetchHost): TickFetch {
         getOrm: () => host.getOrm(),
         readSettingRaw: (key) => host.readSettingRaw(key),
         audit: (type, agent, payload) => host.audit(type, agent, payload),
-        getScreenerAgent: (userLogin) => host.getScreenerAgent(userLogin),
+        getScreenerDoors: (userLogin) => host.getScreenerDoors(userLogin),
         persistScreenerReportCanonical: (result) => host.persistScreenerReportCanonical(result),
         getAutopilotState: () => host.getAutopilotState(),
         incrementAutopilotOrdersToday: () => host.incrementAutopilotOrdersToday(),

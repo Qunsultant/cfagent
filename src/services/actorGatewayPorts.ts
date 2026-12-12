@@ -23,7 +23,7 @@
  * duplicated inline stub type in the tree — the PaymentsAgent
  * `budgetCheck` shape, written twice in `src/agents/scheduled-agent.ts`
  * — is collapsed into the shared `PaymentsAgentStub` below, and both
- * sites use `paymentsStub()`. The duplicated `getScreenerAgent()`
+ * sites use `paymentsStub()`. The duplicated `getScreenerDoors()`
  * pair (orchestrator vs scheduledTasks) is collapsed the same way:
  * both call `stub()` with the single shared instance name from
  * `src/agents/screenerAgentName.ts` (`resolveScreenerAgentName`) —

@@ -58,7 +58,7 @@ export const COPILOT_LEARNING_POLICY_DEFAULTS: CopilotLearningPolicyThresholds =
   sessionLimitAt: 2,
 };
 
-/** Env names that override each default (documented in .dev.vars.example). */
+/** Env names that override each default (documented in .env.master.example). */
 export const COPILOT_LEARNING_POLICY_ENV = {
   enabled: "COPILOT_LEARNING_READBACK_ENABLED",
   window: "COPILOT_LEARNING_POLICY_WINDOW",

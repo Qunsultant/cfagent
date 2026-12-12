@@ -3,7 +3,7 @@
  * residency: the ScreenerAgentPort stage bodies (feed, gather,
  * analysis, store, serve, deliver, goal quota, goal artifacts)
  * computed in the workflow runtime over D1/R2 ports instead of
- * the ScreenerAgent DO. Stage bodies mirror the agent's
+ * the ScreenerDoors DO. Stage bodies mirror the agent's
  * (src/agents/screener-agent.ts) over the same service cores;
  * the residency differences are named, never silent:
  *
@@ -26,23 +26,8 @@
  *   nodes is the production path (#6072–#6074).
  */
 import type { Env } from "../types";
-import type {
-  ScreenerAgentPort,
-  ScreenerAnalysisStageInput,
-  ScreenerAnalysisStageOutput,
-  ScreenerDeliverStageInput,
-  ScreenerDeliverStageOutput,
-  ScreenerFeedStageInput,
-  ScreenerFeedStageOutput,
-  ScreenerGatherStageInput,
-  ScreenerGatherStageOutput,
-  ScreenerRunRequest,
-  ScreenerRunResult,
-  ScreenerServeStageInput,
-  ScreenerServeStageOutput,
-  ScreenerStoreStageInput,
-  ScreenerStoreStageOutput,
-} from "../agents/screener-agent";
+import type { ScreenerAgentPort, ScreenerAnalysisStageInput, ScreenerAnalysisStageOutput, ScreenerDeliverStageInput, ScreenerDeliverStageOutput, ScreenerFeedStageInput, ScreenerFeedStageOutput, ScreenerGatherStageInput, ScreenerGatherStageOutput, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageInput, ScreenerServeStageOutput, ScreenerStoreStageInput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+
 import { loadPortfolioBook } from "./portfolioBook";
 import { planStockScreenRun } from "../workflows/stockScreenPlanner";
 import { paretoFrontierForScreen } from "../workflows/paretoFrontier";
@@ -409,7 +394,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
 
       const technicalsBySymbol = await fetchPlatformTechnicalsBatch(
         historyDeps,
-        feedOutput.acquired.quotes.map((q) => q.symbol),
+        feedOutput.acquired.quotes.map((q: { symbol: string }) => q.symbol),
         {},
       );
       const technicalsCoverage = {
@@ -509,7 +494,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
 
     async screenGoalStage(): Promise<ScreenerAnalysisStageOutput> {
       throw new Error(
-        "SCREENER_GOAL_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND: the legacy goal dispatch (screenGoalStage/runGoalScreenOnEngine) runs inside the ScreenerAgent DO; workflow residency runs goal composition on generic nodes (#6072–#6074) and refuses the legacy dispatch by name",
+        "SCREENER_GOAL_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND: the legacy goal dispatch (screenGoalStage/runGoalScreenOnEngine) runs inside the ScreenerDoors DO; workflow residency runs goal composition on generic nodes (#6072–#6074) and refuses the legacy dispatch by name",
       );
     },
 
@@ -729,11 +714,6 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       };
     },
 
-    async runGoalScreen(): Promise<never> {
-      throw new Error(
-        "SCREENER_GOAL_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND: runGoalScreen runs inside the ScreenerAgent DO; workflow residency runs goal composition on generic nodes (#6072–#6074)",
-      );
-    },
 
     async chargeGoalScreenQuota(input: { userLogin: string; runId: string }): Promise<void> {
       const d1 = (env as { AGENT_DB?: D1Database }).AGENT_DB;
@@ -762,17 +742,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       });
     },
 
-    async runGoalStockLeg(): Promise<never> {
-      throw new Error(
-        "SCREENER_GOAL_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND: the legacy goal stock leg dispatch runs inside the ScreenerAgent DO; workflow residency runs the leg on generic nodes (#6073)",
-      );
-    },
 
-    async runGoalOptionsLeg(): Promise<never> {
-      throw new Error(
-        "SCREENER_GOAL_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND: the legacy goal options leg dispatch runs inside the ScreenerAgent DO; workflow residency runs the leg on generic nodes (#6074)",
-      );
-    },
 
     async generateGoalScreenArtifacts(result: GoalDrivenScreenResult) {
       if (!env.REPORTS_BUCKET) {

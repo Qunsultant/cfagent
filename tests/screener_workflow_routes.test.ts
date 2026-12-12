@@ -184,7 +184,7 @@ describe("market-data screen async path", () => {
         audit: (type: string) => {
           audits.push({ type });
         },
-        getScreenerAgent: () => agent,
+        getScreenerDoors: () => agent,
         persistScreenerReportCanonical: async (r: unknown) => {
           persisted.push(r);
         },

@@ -521,7 +521,7 @@
       "host": "0.0.0.0",
       "port": 8787,
       "persistPath": ".wrangler/state",
-      "devVarsTemplatePath": ".dev.vars.example",
+      "devVarsTemplatePath": ".env.master.example",
       "healthcheckPath": "/api/v2/health",
       "scheduledPath": "/__scheduled",
       "migrateOnStart": true,

@@ -154,7 +154,7 @@ function makeHarness(): Harness {
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
     listSchedules: async () => [],
-    getScreenerAgent: () => {
+    getScreenerDoors: () => {
       throw new Error("direct ScreenerAgent path must not be used when the workflow port is available");
     },
     getSocialBriefStore: () => null,

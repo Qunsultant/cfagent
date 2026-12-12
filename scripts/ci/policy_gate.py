@@ -757,6 +757,57 @@ def evaluate_policy(
     except Exception as e:
         failures.append(f"(j) deprecation verification error: {e}")
 
+
+    # (m) AOP-by-default growth gate (#2363, suprahub-SW-6). Diff-scoped,
+    # fail-closed, new code only; existing backlog is pinned by
+    # tests/aop_migration_pins_2363.test.ts and ratchets down.
+    # (m1) no new raw throw, (m2) no new console.log, (m3) ADD.md
+    # conformance line in PR body (pure-docs exempt), (m4) no new direct
+    # env reads outside src/config/ and registered port/adapter homes.
+    try:
+        if not diff_only and not is_pure_docs:
+            if not re.search(r"(?i)ADD\.md conformance\s*:", full_body):
+                failures.append(
+                    "(m3) ADD.md conformance: PR body has no "
+                    "'ADD.md conformance:' line naming the standard(s) "
+                    "touched and their enforcement mechanism (#2363)"
+                )
+        diff_text = subprocess.run(
+            ["git", "diff", base, head],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", check=True,
+        ).stdout
+        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/")
+        current_path = None
+        for line in diff_text.splitlines():
+            if line.startswith("+++ "):
+                target = line[4:].strip()
+                current_path = target[2:] if target.startswith("b/") else target
+                continue
+            if current_path is None or not line.startswith("+") or line.startswith("+++"):
+                continue
+            if not current_path.startswith("src/"):
+                continue
+            added = line[1:]
+            if "throw new Error(" in added:
+                failures.append(
+                    f"(m1) AOP: {current_path} adds a raw 'throw new Error(' "
+                    "— use the cataloged outcome/BusinessError path (#2363)"
+                )
+            if "console.log(" in added:
+                failures.append(
+                    f"(m2) AOP: {current_path} adds 'console.log(' "
+                    "— use the structured logger/aspect path (#2363)"
+                )
+            if re.search(r"\benv\.[A-Z_][A-Z0-9_]*", added) and not current_path.startswith(env_allow_prefixes):
+                failures.append(
+                    f"(m4) AOP: {current_path} adds a direct env read outside "
+                    "src/config/ and registered ports — resolve through "
+                    "SupraSet/config ports (#2363)"
+                )
+    except Exception as e:
+        failures.append(f"(m) AOP verification error: {e}")
+
     return failures
 
 
