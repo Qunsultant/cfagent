@@ -1,5 +1,5 @@
 /**
- * SupraReg — registry machinery (#7558) — the ONE server barrel.
+ * SupraReg — registry machinery (#7558 catalog + #7523 seed areas) — the ONE server barrel.
  *
  * SupraReg owns the catalog machinery for every hub: definition
  * loading/validation, D1 storage + versions + lifecycle (Drizzle,
@@ -26,6 +26,7 @@
  * tsconfig paths + vite resolve.alias), never internals.
  */
 export * from "./core/catalogPorts";
+export * from "./core/seedAreas"; // #7523 seed areas (one seeding place)
 export * from "./core/catalogService";
 export * from "./store/d1CatalogAdapter";
 export * from "./store/createCatalogPorts";
