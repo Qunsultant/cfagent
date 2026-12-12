@@ -38,6 +38,7 @@
  */
 
 import { createCommercialAdapter } from "../data/createCommercialPorts";
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { CommercialStore } from "../data/commercialPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { isBrokerId, tradingTypeFor, type TradingType } from "../trading";
@@ -73,7 +74,7 @@ export interface CopilotSelectionReaders {
   /** The instance's settings reader (the #2482 store). Absent ⇒ the
    *  #3382 trade default (TEST) applies, exactly as on the manual
    *  trade routes. */
-  readSettingRaw?: ((key: string) => string | null) | undefined;
+  readSettingRaw?: SettingsReader;
   /** Composition seam: when omitted, the commercial store is
    *  composed from env (null when AGENT_DB is unbound); tests and
    *  alternate hosts inject the store directly. */
@@ -111,7 +112,7 @@ export async function resolveCopilotTradingSelection(
   let environment: BrokerEnvironment;
   const storedEnv =
     typeof readers.readSettingRaw === "function"
-      ? readers.readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY)
+      ? await readers.readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY)
       : null;
   if (storedEnv === "paper" || storedEnv === "live") {
     environment = storedEnv;
@@ -127,8 +128,12 @@ export async function resolveCopilotTradingSelection(
       if (explicitMode === "paper" || explicitMode === "live") {
         environment = explicitMode;
       } else {
+        // #7577: resolveTradeEnvironmentFromSettings is sync, so it
+        // receives a reader over the value already read (async) above
+        // — passing the async reader itself would read as a Promise
+        // and silently default every trade to paper.
         environment = resolveTradeEnvironmentFromSettings(
-          readers.readSettingRaw,
+          () => storedEnv,
           readers.env,
         );
       }

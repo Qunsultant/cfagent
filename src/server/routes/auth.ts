@@ -32,12 +32,9 @@ import { ETradeRestClient } from "../../trading";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { requireAuth } from "../auth";
 import type { Env } from "../../types";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
 import { buildAdminOverview, computeAdminCounts } from "../../security/iaaaAdminOverview";
 import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../data/seedGovernanceRoute";
-import { actorGateway } from "../../services/cloudflareActorGateway";
-import type { GovernedHaltState } from "../../data/governedHalt";
 import { userEmailDestinationStore, normalizeEmailDestination } from "../../services/userEmailDestination";
 import { clearSessionCookie } from "../../session";
 import { invalidateSessionCache } from "../../security/sessionCache";
@@ -83,6 +80,7 @@ import { createLifecycleAdapter } from "../../data/createLifecyclePorts";
 import { createProfileAdapter } from "../../data/createProfilePorts";
 import { scopeLookupRequest } from "../../security/idpProfileAccess";
 import { validateIdpProfileConfig } from "../../security/idpProfileConfig";
+import { resolveSupraSec } from "../../supra/suprasec/service/securitySettingsService";
 import type { IdpProfileConfigShape } from "../../config/idpProfile";
 import { toUserProfileView } from "../../services/userProfile";
 import { listApiKeys, mintApiKey, revokeApiKey } from "../../security/apiKeys";
@@ -645,15 +643,15 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
     }
 
     // --- Governance halt seed (issue #1559, slice-0 cutover) ---
-    // POST /api/governance/seed-halt: the one-time cutover seed
-    // for the AgentDB halt mirror. Gating reuses the IAAA admin
-    // pattern exactly (requireAuth → wired session → live
-    // platform-admin membership, fail-closed, no data on 403).
-    // The seed runs on the shared Orchestrator instance, whose
-    // mas_settings holds the canonical kill switch; it writes
-    // the mirror row only, never the DO setting, and a second
-    // run returns seeded:false with the same state. No boot
-    // logic, no auto-run on deploy or tick.
+    // POST /api/governance/seed-halt: DEPRECATED by #7577 (Thin
+    // Orchestrator slice 3) — the one-time cutover seed no longer
+    // seeds. The D1 mirror is the single halt home now (the
+    // SupraSec single-leg writer), so the route reports the
+    // mirror state ({ seeded: false, state }) and writes nothing.
+    // Gating reuses the IAAA admin pattern exactly (requireAuth →
+    // wired session → live platform-admin membership, fail-closed,
+    // no data on 403). AGENT_DB unbound ⇒ 503 with a named reason.
+    // No boot logic, no auto-run on deploy or tick.
     if (path === "/api/governance/seed-halt") {
       const session = await requireAuth(request, env);
       let isPlatformAdmin = false;
@@ -674,18 +672,22 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
           return Response.json({ error: "Governance seed unavailable." }, { status: 500 });
         }
       }
-      const stub = actorGateway.stub<{
-        seedGovernanceHalt(
-          setBy: string,
-          tenantId: string,
-        ): Promise<{ seeded: boolean; state: GovernedHaltState }>;
-      }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
+      const supraSec = resolveSupraSec(env);
+      if (!supraSec) {
+        return Response.json(
+          { error: "Governance halt mirror unavailable: the D1 settings store is not bound." },
+          { status: 503 },
+        );
+      }
       return handleSeedGovernanceRoute({
         session,
         method: request.method,
         isPlatformAdmin,
         tenantId: resolveIaaaTenant(env),
-        runSeed: ({ tenantId, setBy }) => stub.seedGovernanceHalt(setBy, tenantId),
+        runSeed: async () => {
+          const row = await supraSec.getGovernedHalt();
+          return { seeded: false as const, state: row?.state ?? "clear" };
+        },
       });
     }
   return null;
@@ -1352,14 +1354,13 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
         }
         // #5160 — Identity profile config (platform-admin only):
         // the attribute set + retention, managed through the IAAA
-        // Admin panel. Values live in the shared orchestrator
-        // instance's mas_settings; the worker reaches them through
-        // the orchestrator RPC (same precedent as
-        // seedGovernanceHalt). GET returns the effective config;
-        // POST validates structurally first (a bad value is a coded
-        // 400, never stored), then writes and audits the change
-        // (field names only — the exclusion list names attribute
-        // keys, never values).
+        // Admin panel. Values live in D1 mas_settings (#7577: read
+        // and written through SupraSec, not the Orchestrator RPC).
+        // GET returns the effective config; POST validates
+        // structurally first (a bad value is a coded 400, never
+        // stored), then writes and audits the change (field names
+        // only — the exclusion list names attribute keys, never
+        // values).
         if (path === "/api/iaaa/identity-profile/config") {
           if (!callerIsPlatformAdmin) {
             return Response.json(
@@ -1367,12 +1368,19 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               { status: 403 },
             );
           }
-          const stub = actorGateway.stub<{
-            getIdpProfileConfig(): Promise<IdpProfileConfigShape>;
-            setIdpProfileConfig(value: IdpProfileConfigShape): Promise<IdpProfileConfigShape>;
-          }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
+          // #7577 (Thin Orchestrator slice 3) — the IdP profile config
+          // reads/writes D1 mas_settings through SupraSec, not the
+          // Orchestrator stub. AGENT_DB unbound ⇒ 503 with a named
+          // reason, never a TypeError, never a silent DO fallback.
+          const supraSec = resolveSupraSec(env);
+          if (!supraSec) {
+            return Response.json(
+              { error: "IdP profile config unavailable: the D1 settings store is not bound." },
+              { status: 503 },
+            );
+          }
           if (request.method === "GET") {
-            const config = await stub.getIdpProfileConfig();
+            const config = await supraSec.readIdpProfileConfig();
             return Response.json({ ok: true, config });
           }
           if (request.method !== "POST") {
@@ -1386,7 +1394,13 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               { status: 400 },
             );
           }
-          const config = await stub.setIdpProfileConfig(checked.value);
+          const { config, errors } = await supraSec.writeIdpProfileConfig(checked.value);
+          if (errors.length > 0) {
+            return Response.json(
+              { error: `Invalid identity profile config: ${errors.join(" ")}.`, code: "FAILURE_IDP_PROFILE_CONFIG_INVALID" },
+              { status: 400 },
+            );
+          }
           try {
             await recordAuditEvent(createWiredAuditStore(env), {
               timestamp: nowMs,

@@ -39,7 +39,12 @@ import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry, brokerSupports } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
 import {
   buildHuntRunRecordInput,
@@ -90,6 +95,8 @@ export interface OpportunityHuntRouteDeps {
   /** Issue 6406 — the holdings read reuses the broker-reads blocks, so the route needs the same two. */
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
 }
 
 /**
@@ -142,8 +149,11 @@ export async function loadHuntHoldings(
       );
     }
     const userLogin = request.headers.get("x-user-login") || "";
+    // #7577 (f): the stored env comes from D1 when the host supplies the
+    // D1 reader; the sync resolver is fed the awaited value.
+    const storedEnv = await readBrokerEnvironmentStored(deps);
     const environment = resolveBrokerEnvironmentFromSettings(
-      (key) => deps.readSettingRaw(key) ?? null,
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
       deps.env as Partial<Env>,
     );
     const platform = TradingPlatformRegistry.getPlatform(

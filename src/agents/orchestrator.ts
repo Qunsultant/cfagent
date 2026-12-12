@@ -12,7 +12,7 @@ import type {
 } from "../actors/actorPorts";
 import { createCfActorSession } from "../actors/cfAgentsAdapter";
 import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
-import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent, ActorWebhookEvent } from "../actors/actorPorts";
+import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
 import { resolveScreenerAgentName } from "./screenerAgentName";
@@ -110,8 +110,7 @@ import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinit
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../server/routes/handlers/schedules";
 import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
 import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
-import { handleSettingsWebhook } from "./orchestrator/settingsWebhook";
-import { createStockCopilotActivityPort } from "../data/createStockCopilotStorePorts";
+
 import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
 import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
 import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledAgentScheduleCallbackStub, type ScheduledAgentWatchdogStub, type ScheduleCallbackExecutionResult, type ScheduledCallbackBroker, type ScheduledCallbackOutcome, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
@@ -139,7 +138,8 @@ import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import type { DoNamespaceLike } from "../data/durableKv";
-import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
+import { readResearchConfigD1, writeResearchConfigD1 } from "../supra/supraset/core/researchConfig/researchConfigDoor";
+import { resolveSupraSet } from "../supra/supraset/index";
 import { isLoginShaped } from "../security/serviceIdentity";
 import { sessionStore, wiredMembershipStore } from "../security/session";
 import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
@@ -157,7 +157,7 @@ import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import { AUTOPILOT_STATE_KEY, marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
-import { REPORT_DISPATCH_HITL_KEY, readSettingRaw, writeSetting, getReportDispatchHitl, setReportDispatchHitl, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "./orchestrator/reportDispatch";
+import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "./orchestrator/reportDispatch";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
@@ -178,12 +178,6 @@ import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandof
 import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
-import { runGovernanceSeed } from "./orchestrator/governanceSeed";
-import {
-  runGetIdpProfileConfig,
-  runSetIdpProfileConfig,
-} from "./orchestrator/idpProfileConfig";
-import type { IdpProfileConfigShape } from "../config/idpProfile";
 import { runShardJobReconcile, type ReconcileShardJobsReport } from "./orchestrator/shardJobReconcile";
 import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, type UsageEventsDoorsDeps } from "./orchestrator/usageEventsDoors";
 import {
@@ -192,7 +186,6 @@ import {
   type WorkflowGoalScreenEnvelope,
 } from "./orchestrator/goalScreenDispatch";
 import type { ScreeningChannel } from "../services/screeningDelivery";
-import type { GovernedHaltState } from "../data/governedHalt";
 import { createFollowupDeliveryPort } from "../services/screenerFollowupDelivery";
 import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
 import {
@@ -437,9 +430,11 @@ export class OrchestratorAgent extends PortThink {
           ? this.portOnChatResponse(result)
           : Promise.resolve(),
       onChatError: (error) => this.portOnChatError(error),
-      // Issue #3471: the settings-change webhook (the port verifies
-      // and dispatches it, #3474) — the Stock Copilot push leg.
-      onWebhook: (event) => this.portOnSettingsWebhook(event),
+      // Issue #3471 (retired #7577 (f)): the settings-change push
+      // leg no longer arrives through the webhook channel — the
+      // notifier calls the SupraSet subscriber directly, in-process.
+      // No onWebhook entry: a settings delivery to this instance
+      // has no sender anymore.
       // Issue #3490: the email channel's first consumer is the
       // orchestrator's hook stub (no behavior) — the port accepts
       // and logs the mail, and real per-copilot email behavior is
@@ -447,34 +442,6 @@ export class OrchestratorAgent extends PortThink {
       onEmail: (event) => this.portOnEmail(event),
       maxSteps: this.maxSteps,
     };
-  }
-
-  /**
-   * Issue #3471: a verified settings-change delivery (broker/mode
-   * selection writes notify this instance through the built-in
-   * webhook channel). The handler re-resolves the selection,
-   * records a real change in the copilot activity feed, and
-   * setStates the held selection — the base Agent broadcast,
-   * unwrapped, is what pushes it to connected clients (#3472).
-   * Extracted to ./orchestrator/settingsWebhook.ts (#992 pattern);
-   * this method only binds the class's own members.
-   */
-  private async portOnSettingsWebhook(event: ActorWebhookEvent): Promise<void> {
-    await handleSettingsWebhook(undefined, undefined, 
-      {
-        env: this.env,
-        activity: createStockCopilotActivityPort(this.ctx.storage.sql),
-        readSettingRaw: (key) => this.readSettingRaw(key),
-        getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
-        getState: () => this.state,
-        setState: (next) => {
-          const self = this as { setState?: (s: unknown) => void };
-          self.setState?.(next);
-        },
-        audit: (type, agent, payload) => this.audit(type, agent, payload),
-      },
-      event,
-    );
   }
 
   /**
@@ -657,7 +624,8 @@ export class OrchestratorAgent extends PortThink {
       agentCtx: this.ctx,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      // #7577: the cycle resolves its copilot keys from D1 (SupraSet).
+      readSettingRaw: (key) => this.readSettingRawD1(key),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
@@ -1021,6 +989,11 @@ export class OrchestratorAgent extends PortThink {
           userLogin,
           agent: this.getResearchAgent(userLogin),
           orm: this.getOrm(),
+          // #7577 (named exception): the screening-steps pair stays on
+          // the DO settings store — it serves the screening-flags family
+          // (sync reads, fail-closed) plus the strategy-bank last-run
+          // marker (scheduling state, SupraTik follow-up). It moves
+          // with the screening-flags slice, not with the copilot keys.
           readSetting: (key) => this.readSettingRaw(key),
           writeSetting: (key, value) => this.writeSetting(key, value),
           env: this.env as unknown as Record<string, string | undefined>,
@@ -1251,6 +1224,9 @@ export class OrchestratorAgent extends PortThink {
       engine: this.asyncCapabilityEngine(),
       // Issue #3922: the instance's settings reader, forwarded
       // into mcp.tool executions (the ND gate's stored layer).
+      // #7577 (named exception): the ND gate reads screener_nd_mode,
+      // a sync-read family outside the copilot scope — it stays on
+      // the DO store until its own slice converts the gate.
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
@@ -1341,6 +1317,8 @@ export class OrchestratorAgent extends PortThink {
       env: this.env,
       // Issue #3922: the instance's settings reader, forwarded
       // into the turn's tool context (the ND gate's stored layer).
+      // #7577 (named exception): same screener_nd_mode reason as
+      // asyncJobsContext — the tool context stays on the DO store.
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
@@ -1378,13 +1356,18 @@ export class OrchestratorAgent extends PortThink {
   private researchPublishContext(): ResearchPublishDeps {
     return {
       env: this.env,
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      // #7577: publish resolves its broker/mode selection from D1 (SupraSet).
+      readSettingRaw: (key) => this.readSettingRawD1(key),
       agentCtx: this.ctx,
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
       runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
-      getReportDispatchHitl: () => this.getReportDispatchHitl(),
+      // #7577 (g): HITL via SupraSet D1; unbound = enabled.
+      getReportDispatchHitl: async () => {
+        const services = resolveSupraSet(this.env);
+        return services ? services.getReportDispatchHitl() : true;
+      },
       createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
         this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
     };
@@ -1423,9 +1406,19 @@ export class OrchestratorAgent extends PortThink {
    * ResearchAgent stub (issue #319) — one agent owns options research.
    * Per-tenant instance id: research:<userLogin>.
    */
-  /** Issue #5976 — the chat/MCP config door (execution in researchConfigDoor.ts). */
+  /**
+   * Issue #5976 — the chat/MCP config door. #7577 (Thin
+   * Orchestrator slice 3): config reads/writes D1 through the
+   * SupraSet door — no ResearchAgent RPC anymore. The config is
+   * global (not per-login), so the login is no longer needed to
+   * resolve an agent instance; it is kept in the signature for
+   * the MCP callers.
+   */
   async researchConfigForMcp(userLogin: string | undefined, patch?: Record<string, unknown>) {
-    return patch === undefined ? readResearchConfig(this.getResearchAgent(userLogin)) : writeResearchConfig(this.getResearchAgent(userLogin), patch);
+    void userLogin;
+    if (patch === undefined) return readResearchConfigD1(this.env);
+    const result = await writeResearchConfigD1(this.env, patch as Partial<import("../services/researchConfig").ResearchConfig>);
+    return { config: result.config as unknown as Record<string, unknown>, errors: result.errors };
   }
 
   private getResearchAgent(userLogin?: string): ResearchAgent | null {
@@ -1540,20 +1533,6 @@ export class OrchestratorAgent extends PortThink {
     userLogin: string
   ): Promise<boolean> {
     return sendResearchSummaryEmail(undefined, undefined, this.researchPublishContext(), recipient, summary, ideaCount, reportId, userLogin);
-  }
-
-  /** Issue #1559 — thin wrapper for the operator route's one-time halt seed (execution in ./orchestrator/governanceSeed.ts). */
-  async seedGovernanceHalt(setBy: string, tenantId: string): Promise<{ seeded: boolean; state: GovernedHaltState }> {
-    return runGovernanceSeed(undefined, undefined, { doSql: this.ctx.storage.sql, env: this.env }, setBy, tenantId);
-  }
-
-  /** Issue #5160 — thin wrappers for the IAAA Admin "Identity profile" config surface (execution in ./orchestrator/idpProfileConfig.ts). The runtime values live in this instance's mas_settings; the worker-side routes reach them through these RPC methods. */
-  async getIdpProfileConfig(): Promise<IdpProfileConfigShape> {
-    return runGetIdpProfileConfig(undefined, undefined, { sql: this.ctx.storage.sql });
-  }
-
-  async setIdpProfileConfig(value: IdpProfileConfigShape): Promise<IdpProfileConfigShape> {
-    return runSetIdpProfileConfig(undefined, undefined, { sql: this.ctx.storage.sql }, value);
   }
 
   /** Issue #1676 — thin wrapper; execution in ./orchestrator/shardJobReconcile.ts. */
@@ -2677,26 +2656,58 @@ export class OrchestratorAgent extends PortThink {
     return writeAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, patch);
   }
 
-  /** Pending report confirmations expire unconfirmed after this long. */
-
+  // #7577 (g) named exception: this pair stays ONLY for the
+  // unconverted families (screening-steps, ND gate, NLQ gate).
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
   private readSettingRaw(key: string): string | null {
     return readSettingRaw(undefined, undefined, this.reportDispatchContext(), key);
   }
 
+  /**
+   * #7577 — the D1 settings reader for the stock-copilot keys. Reads the
+   * login-scoped key from D1 mas_settings through the SupraSet service;
+   * the login defaults to this instance's screener execution context
+   * (the acting identity). Fail-soft null when the store is unbound or
+   * no login resolves — the resolvers fall through to env/defaults
+   * exactly as for an absent key.
+   */
+  private async readSettingRawD1(key: string, login?: string): Promise<string | null> {
+    const services = resolveSupraSet(this.env);
+    if (!services) return null;
+    const owner =
+      login ??
+      (await this.getScreenerExecutionContext().catch(() => undefined))?.userLogin;
+    if (!owner) return null;
+    return services.readLoginSetting(owner, key);
+  }
+
+  /**
+   * #7577 — the D1 settings writer for the stock-copilot keys. Throws
+   * when the store is unbound or no login resolves: a settings write
+   * that silently drops is worse than a 500 (the #2482 switch
+   * discipline). The kill-switch key is refused by the service.
+   */
+  private async writeSettingD1(key: string, value: string, login?: string): Promise<void> {
+    const services = resolveSupraSet(this.env);
+    if (!services) {
+      throw new Error(
+        `settings_store_unavailable: AGENT_DB is unbound; cannot write setting ${key}`,
+      );
+    }
+    const owner =
+      login ??
+      (await this.getScreenerExecutionContext().catch(() => undefined))?.userLogin;
+    if (!owner) {
+      throw new Error(
+        `settings_login_unresolved: no acting login; cannot write setting ${key}`,
+      );
+    }
+    await services.writeLoginSetting(owner, key, value);
+  }
+
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
   private writeSetting(key: string, value: string): void {
     return writeSetting(undefined, undefined, this.reportDispatchContext(), key, value);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportDispatchHitl);
-  private getReportDispatchHitl(): boolean {
-    return getReportDispatchHitl(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY);
-  }
-
-  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (setReportDispatchHitl);
-  private setReportDispatchHitl(enabled: boolean): void {
-    return setReportDispatchHitl(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY, enabled);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation);
@@ -3352,6 +3363,9 @@ export class OrchestratorAgent extends PortThink {
             // the one resolver (stored layer included). With
             // nothing stored — production today — the resolution
             // is the pre-#3741 env chain exactly.
+            // #7577 (named exception): the NLQ gate reads
+            // chat_nlq_mode, a family outside the copilot scope —
+            // it stays on the DO store until its own slice.
             className: "OrchestratorAgent",
             registrationId: copilotRegistrationForSourceTab(sourceTab),
             readSettingRaw: (key) => this.readSettingRaw(key),
@@ -3376,7 +3390,12 @@ export class OrchestratorAgent extends PortThink {
         state: stockMcpActivation.state,
       });
     }
-    const chatExecSetting = this.readSettingRaw("stock_copilot:chat_execution_mode");
+    // #7577: the chat-execution mode resolves from D1 (SupraSet), scoped
+    // to the turn's login.
+    const chatExecSetting = await this.readSettingRawD1(
+      "stock_copilot:chat_execution_mode",
+      userLogin,
+    );
     const apState = await this.getAutopilotState();
     const copilotExecutionMode: "autonomous" | "hitl" =
       chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
@@ -3406,7 +3425,7 @@ export class OrchestratorAgent extends PortThink {
     if (copilotRegistration === "stock" || copilotRegistration === "options") {
       const copilotSelection = await resolveCopilotTradingSelection({
         env: this.env,
-        readSettingRaw: (key) => this.readSettingRaw(key),
+        readSettingRaw: (key) => this.readSettingRawD1(key, userLogin),
       });
       if (
         stockMcpActivation.active &&

@@ -139,8 +139,8 @@ export interface ReportsRouteDeps {
   getScreenerAgent?(userLogin?: string): ScreenerAgent;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext). */
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
-  getReportDispatchHitl?(): boolean;
-  setReportDispatchHitl?(enabled: boolean): void;
+  getReportDispatchHitl?(): Promise<boolean>;
+  setReportDispatchHitl?(enabled: boolean): Promise<void>;
   getReportConfirmation?(id: string): any | null;
   decideReportConfirmation?(
     id: string,
@@ -202,8 +202,8 @@ export interface ReportsRouteDeps {
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>
   ): void;
-  /** REPORT_CONFIRMATION_TTL_MS (src/agents/orchestrator/reportConfirmationTtl.ts) */
-  reportConfirmationTtlMs?(): number;
+  /** #7577: the D1-backed report-confirmation TTL (managed setting, default 24h) */
+  reportConfirmationTtlMs?(): Promise<number>;
   /**
    * Issue #7146 (Gap 4b) — the D1 report-confirmation store
    * (migration 0110). D1 is the single store: every confirmation
@@ -402,7 +402,7 @@ function runConfirmationToItem(row: {
       // same TTL expiry, same audit rows as the DO path below; the
       // TTL dep is optional here (the 24h constant is the default)
       // because the Worker dispatcher does not compose it.
-      const ttlMs = deps.reportConfirmationTtlMs?.() ?? REPORT_CONFIRMATION_TTL_MS;
+      const ttlMs = (await deps.reportConfirmationTtlMs?.()) ?? REPORT_CONFIRMATION_TTL_MS;
       if (deps.reportConfirmationStore) {
         const store = deps.reportConfirmationStore;
         const rows = await store.listPending();
@@ -522,7 +522,7 @@ function runConfirmationToItem(row: {
     if (!deps.getReportDispatchHitl) {
       return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
     }
-    return Response.json({ enabled: deps.getReportDispatchHitl() });
+    return Response.json({ enabled: await deps.getReportDispatchHitl() });
   }
 
   if (path.endsWith("/trading/settings/report-dispatch-hitl") && request.method === "POST") {
@@ -533,7 +533,7 @@ function runConfirmationToItem(row: {
     if (!deps.setReportDispatchHitl) {
       return Response.json({ error: "Report-dispatch HITL unavailable: no HITL store is bound." }, { status: 503 });
     }
-    deps.setReportDispatchHitl(body.enabled);
+    await deps.setReportDispatchHitl(body.enabled);
     deps.audit("report_dispatch_hitl.changed", "orchestrator", { enabled: body.enabled });
     return Response.json({ enabled: body.enabled });
   }
@@ -803,7 +803,7 @@ function runConfirmationToItem(row: {
       );
     }
     const ageMs = Date.now() - new Date(String(row.created_at)).getTime();
-    if (!Number.isFinite(ageMs) || ageMs > deps.reportConfirmationTtlMs()) {
+    if (!Number.isFinite(ageMs) || ageMs > (await deps.reportConfirmationTtlMs())) {
       await decideConfirmation(confirmationId, "expired", null);
       deps.audit("research_report.confirmation_expired", "trading", { confirmationId });
       return Response.json({ error: "Report confirmation expired.", confirmationId }, { status: 410 });
@@ -976,7 +976,7 @@ function runConfirmationToItem(row: {
     if (!stored) {
       return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
     }
-    if (deps.getReportDispatchHitl()) {
+    if (await deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of sending.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).
@@ -1038,7 +1038,7 @@ function runConfirmationToItem(row: {
     if (!stored) {
       return Response.json({ error: "The report could not be stored; dispatch aborted." }, { status: 500 });
     }
-    if (deps.getReportDispatchHitl()) {
+    if (await deps.getReportDispatchHitl()) {
       // Issue #277: hold for human confirmation instead of dispatching.
       // Issue #308: the pending row references the stored report id;
       // payload_json carries delivery metadata only (no report bytes).

@@ -35,7 +35,12 @@ import {
   verifyAlpacaAccount,
   type AlpacaSide,
 } from "../../../trading";
-import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveTradeEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -53,6 +58,8 @@ export interface BrokerConnectRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
 }
 
 const UNAUTHENTICATED_CODE = "FAILURE_AUTH_NO_SESSION";
@@ -112,11 +119,11 @@ function readCredentials(body: unknown):
  * The trading type both verification and storage use. Same inputs, same rule as
  * the adapter, so the pair is proven against the host that will serve it.
  */
-function resolveSide(
+async function resolveSide(
   deps: BrokerConnectRouteDeps,
   requested?: string | null,
-): AlpacaSide {
-  return alpacaTradingSide(deps.env, resolveEnvironmentFor(deps, requested));
+): Promise<AlpacaSide> {
+  return alpacaTradingSide(deps.env, await resolveEnvironmentFor(deps, requested));
 }
 
 export async function handleBrokerConnectRoutes(
@@ -145,7 +152,7 @@ export async function handleBrokerConnectRoutes(
   if (!userLogin) return unauthenticatedResponse();
 
   const queryTarget = url.searchParams.get("environment") ?? url.searchParams.get("side");
-  const side = resolveSide(deps, queryTarget);
+  const side = await resolveSide(deps, queryTarget);
 
   if (isConnect && request.method === "GET") {
     const stored = describeAlpacaCredential(await getAlpacaCredentials(deps.env, userLogin, side));
@@ -196,8 +203,8 @@ export async function handleBrokerConnectRoutes(
     if ("error" in parsed) return invalidResponse(parsed.error);
 
     const postTarget = parsed.environment ?? parsed.side ?? queryTarget;
-    const targetEnv = resolveEnvironmentFor(deps, postTarget);
-    const targetSide = resolveSide(deps, postTarget);
+    const targetEnv = await resolveEnvironmentFor(deps, postTarget);
+    const targetSide = await resolveSide(deps, postTarget);
 
     const { baseUrl } = resolveAlpacaTradingBase(deps.env, targetEnv);
     const verified = await verifyAlpacaAccount({
@@ -304,16 +311,21 @@ export async function handleBrokerConnectRoutes(
 }
 
 /** The raw environment selection, for the same base-URL rule the adapter uses. */
-function resolveEnvironmentFor(
+async function resolveEnvironmentFor(
   deps: BrokerConnectRouteDeps,
   explicitEnv?: string | null,
-): TradingMode {
+): Promise<TradingMode> {
   if (explicitEnv) {
     const norm = explicitEnv.trim().toLowerCase();
     if (norm === "live" || norm === "paper") return norm;
   }
-  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
-  return resolveTradeEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  return resolveTradeEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
 }
 
 /** Exported for the pin tests: the code each refusal maps to. */
