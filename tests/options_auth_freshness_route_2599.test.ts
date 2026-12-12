@@ -52,7 +52,7 @@ const baseCtx = (
     agentCtx: {} as never,
     ensureTables: () => ({} as never),
     requestedEnv: undefined,
-    getScreenerAgent: () => {
+    getScreenerDoors: () => {
       throw new Error("boom");
     },
     ...overrides,

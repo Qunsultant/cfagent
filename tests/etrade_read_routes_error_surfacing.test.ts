@@ -234,7 +234,7 @@ function brokerCtx(env: Env, orm: DatabaseORM): EtradeBrokerRouteDeps {
     // deployment default from env.
     readSettingRaw: () => null,
     audit: vi.fn(),
-    getScreenerAgent: () => ({}) as any,
+    getScreenerDoors: () => ({}) as any,
     persistScreenerReportCanonical: vi.fn(),
     evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as any,
     getAutopilotState: async () => ({ running: false }),

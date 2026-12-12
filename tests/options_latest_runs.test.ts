@@ -53,7 +53,7 @@ function routeContext(storage: unknown): EtradeOptionsRouteDeps {
     agentCtx: { storage } as any,
     ensureTables: () => ({}) as any,
     requestedEnv: undefined,
-    getScreenerAgent: vi.fn() as any,
+    getScreenerDoors: vi.fn() as any,
   } as unknown as EtradeOptionsRouteDeps;
 }
 

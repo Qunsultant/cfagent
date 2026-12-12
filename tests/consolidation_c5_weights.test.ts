@@ -70,7 +70,7 @@ function routeCtx() {
     getResearchConfig: vi.fn(async () => ({ feePerContract: 0.65, slippagePerContract: 0.02 })),
   };
   const ctx = {
-    getScreenerAgent: vi.fn(() => null),
+    getScreenerDoors: vi.fn(() => null),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
     getResearchAgent: vi.fn(() => agent),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),

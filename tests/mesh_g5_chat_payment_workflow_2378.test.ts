@@ -313,7 +313,7 @@ function makeHarness(opts: PaidHarnessOptions = {}): Harness {
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
     listSchedules: async () => [],
-    getScreenerAgent: () => {
+    getScreenerDoors: () => {
       return {
         runScreen: async (req: Record<string, unknown>) => {
           agentCalls.push(req);

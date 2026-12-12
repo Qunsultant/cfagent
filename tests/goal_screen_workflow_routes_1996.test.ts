@@ -106,7 +106,7 @@ describe("POST /screening/goal-screen async flag (#1996)", () => {
     const d1Mock = new MockD1Database();
     const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
     const ctx = {
-      getScreenerAgent: vi.fn(() => agent),
+      getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish: vi.fn(async () => ({ success: true })),
@@ -258,7 +258,7 @@ describe("autonomousGoalScreen workflow submission (#1996)", () => {
     }));
     (service as unknown as Record<string, unknown>).audit = audit;
     (service as unknown as Record<string, unknown>).guardScheduledAuth = guard;
-    (service as unknown as Record<string, unknown>).getScreenerAgent = () => ({ runGoalScreen });
+    (service as unknown as Record<string, unknown>).getScreenerDoors = () => ({ runGoalScreen });
     if (opts.followupScheduler) {
       (service as unknown as Record<string, unknown>).followupScheduler = opts.followupScheduler;
     }

@@ -65,7 +65,7 @@ async function gatedService(opts: {
   );
   (service as any).publishScreenerEvent = vi.fn(async () => {});
   (service as any).guardScheduledAuth = async () => ({ blocked: false });
-  (service as any).getScreenerAgent = () => ({
+  (service as any).getScreenerDoors = () => ({
     isScreenRunning: async () => {
       if (opts.lockThrows) throw new Error("lock store unavailable");
       const running = opts.running ?? false;

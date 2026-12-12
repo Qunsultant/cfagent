@@ -1276,6 +1276,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "yahoo", 7],
   ["docs/architecture/survey/suprapub-rca.md", "etrade", 4],
   ["docs/architecture/survey/suprares-7047-diagnosis.md", "etrade", 5],
+  // #5828 inventory (2026-12-12): dated survey record naming the
+  // handler files it inventoried; disposition HISTORICAL.
+  ["docs/architecture/survey/suprares-5828-inventory.md", "etrade", 13],
   ["docs/architecture/survey/suprasec-2280-do-rows-read-rca.md", "etrade", 1],
   ["docs/architecture/survey/supraset-6528-recount.md", "etrade", 6],
   ["docs/architecture/survey/supraset-phase5-survey-synthesis.md", "etrade", 4],
@@ -1702,9 +1705,9 @@ const BASELINE: Array<[string, string, number]> = [
   // does) — only the pre-existing header line remains.
   ["src/agents/scheduledTasksPipeline.ts", "etrade", 1],
   ["src/agents/scheduledTasksPipeline.ts", "yahoo", 2],
-  ["src/agents/screener-agent.ts", "alpaca", 24],
-  ["src/agents/screener-agent.ts", "etrade", 88],
-  ["src/agents/screener-agent.ts", "yahoo", 69],
+  ["src/agents/screener-agent.deprecated.ts", "alpaca", 24],
+  ["src/agents/screener-agent.deprecated.ts", "etrade", 88],
+  ["src/agents/screener-agent.deprecated.ts", "yahoo", 69],
   ["src/agents/screenerA2aDispatch.ts", "etrade", 2],
   ["src/agents/screenerA2aDispatch.ts", "yahoo", 5],
   ["src/agents/slackA2aDispatch.ts", "etrade", 11],
@@ -2767,7 +2770,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/etradeBroker.ts", "nasdaq", 1],
   ["src/server/routes/handlers/optionsProviderGate.ts", "nasdaq", 1],
   ["src/server/routes/handlers/premium.ts", "nasdaq", 1],
-  ["src/agents/screener-agent.ts", "nasdaq", 12],
+  ["src/agents/screener-agent.deprecated.ts", "nasdaq", 12],
   ["src/agents/trading-agent.ts", "nasdaq", 1],
   ["src/aspects/errorCodes.ts", "nasdaq", 1],
   ["src/breakers/breakerPorts.ts", "nasdaq", 1],
@@ -3546,6 +3549,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/data/job-definition-seeds.md", "etrade", 9],
   ["docs/architecture/data/job-definition-seeds.md", "alpaca", 10],
   ["docs/architecture/data/job-definition-seeds.md", "yahoo", 32],
+  // #5828 INTEGRATION: screener types extracted verbatim from the
+  // deprecated agent into the SupraRes port; provider names are the
+  // existing contract fields, no new brand usage. Deprecated file
+  // rows renamed above with the file.
+  ["src/supra/suprares/ports/screenerPorts.ts", "etrade", 15],
+  ["src/supra/suprares/ports/screenerPorts.ts", "alpaca", 5],
+  ["src/supra/suprares/ports/screenerPorts.ts", "yahoo", 28],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -253,6 +253,11 @@ describe("registry vs A2A cards and resolutions (#2322)", () => {
     for (const surface of MESH_SURFACES) {
       const resolution = A2A_RESOLUTIONS[surface.name as keyof typeof A2A_RESOLUTIONS];
       expect(resolution, surface.name).toBeDefined();
+      if (!resolution.binding) {
+        // #5828 thin shell: capability-owned surface, no DO binding.
+        expect(resolution.workerHandler, surface.name).toBeDefined();
+        continue;
+      }
       const owner = getAgentByClass(surface.ownerClass);
       expect(owner, surface.name).toBeDefined();
       expect(owner!.bindings, surface.name).toContain(resolution.binding);

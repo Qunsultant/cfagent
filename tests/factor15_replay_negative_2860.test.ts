@@ -121,7 +121,7 @@ function replayCtx(sql: MockSqlStorage, env: unknown): ReportsRouteDeps {
   return {
     ensureTables: () => sql as any,
     env: env as any,
-    getScreenerAgent: () => ({ getHistory: async () => [] }) as any,
+    getScreenerDoors: () => ({ getHistory: async () => [] }) as any,
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: () => false,
     setReportDispatchHitl: vi.fn(),
