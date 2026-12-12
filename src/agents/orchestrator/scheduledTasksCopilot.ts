@@ -36,6 +36,7 @@
  */
 
 import type { AgentContext } from "agents";
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { DatabaseORM, SqlStorage } from "../../orm";
 import type {
   ThinkScheduledTaskContext,
@@ -278,7 +279,7 @@ export interface ScheduledTasksCopilotDeps {
   getOrm: () => DatabaseORM | undefined;
   /** The instance's settings reader (#3451: the stored trade
    *  environment the mode selection reads, #2482/#3382). */
-  readSettingRaw: (key: string) => string | null;
+  readSettingRaw: SettingsReader;
   /** #3451 composition seam for the broker-selection read: when
    *  omitted, the resolver composes the commercial store from env;
    *  tests inject the store directly. */
@@ -353,7 +354,7 @@ export async function runStockCopilotCycleCore(
       // time from the same settings the status route reports — the
       // per-login stored choice wins, the deployment env is the
       // default, regular-only when neither speaks.
-      const enabledSessions = resolveCopilotSessions({
+      const enabledSessions = await resolveCopilotSessions({
         readSettingRaw: deps.readSettingRaw,
         env: deps.env,
       });
@@ -383,16 +384,16 @@ export async function runStockCopilotCycleCore(
         platform,
         selection,
         enabledSessions,
-        aroundTheClock: isAroundTheClock({
+        aroundTheClock: await isAroundTheClock({
           readSettingRaw: deps.readSettingRaw,
           env: deps.env,
         }),
         universe: universeResolution.symbols,
-        strategies: resolveCopilotStrategies({
+        strategies: await resolveCopilotStrategies({
           readSettingRaw: deps.readSettingRaw,
           env: deps.env,
         }),
-        executionMode: resolveCopilotExecutionMode({
+        executionMode: await resolveCopilotExecutionMode({
           readSettingRaw: deps.readSettingRaw,
           env: deps.env,
         }),
@@ -573,7 +574,7 @@ export async function declareStockCopilotTasks(
     // context with a login.
     return {};
   }
-  const cadence = resolveCopilotCadence({
+  const cadence = await resolveCopilotCadence({
     env: deps.env,
     readSettingRaw: deps.readSettingRaw,
   });

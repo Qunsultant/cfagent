@@ -32,6 +32,7 @@ import type {
   StockCopilotControlPort,
   StockCopilotPositionPort,
 } from "../data/stockCopilotStorePorts";
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { Env } from "../types";
 import {
   DEFAULT_COPILOT_STRATEGIES,
@@ -145,7 +146,7 @@ export interface StockCopilotIntrospectionResult {
 export interface StockCopilotIntrospectionDeps {
   env: Env;
   userLogin: string;
-  readSettingRaw: (key: string) => string | null;
+  readSettingRaw: SettingsReader;
   positionPort: StockCopilotPositionPort;
   activityPort: StockCopilotActivityPort;
   controlPort: StockCopilotControlPort;
@@ -425,8 +426,8 @@ export async function introspectStockCopilot(
 
   const activeBroker = selection.resolved ? selection.selection.brokerId : null;
   const activeMode = selection.resolved ? selection.selection.mode : null;
-  const cadence = resolveCopilotCadence({ env, readSettingRaw });
-  const enabledSessions = resolveCopilotSessions({ readSettingRaw, env });
+  const cadence = await resolveCopilotCadence({ env, readSettingRaw });
+  const enabledSessions = await resolveCopilotSessions({ readSettingRaw, env });
   // #4027: report the resolution the cycle runs — stored index membership or its
   // labelled fallback — instead of the sync preset, which named an index while
   // showing a hand-written subset. A context without SQL keeps today's read.
@@ -437,17 +438,18 @@ export async function introspectStockCopilot(
         indexListStore: createD1IndexListStore(env.AGENT_DB),
       })
     : null;
-  const universe = universeResolution?.symbols ?? resolveCopilotUniverse({ readSettingRaw, env });
+  const universe =
+    universeResolution?.symbols ?? (await resolveCopilotUniverse({ readSettingRaw, env }));
   const universePreset = universeResolution?.preset ?? resolveCopilotUniversePreset(universe);
-  const strategies = resolveCopilotStrategies({ readSettingRaw, env });
+  const strategies = await resolveCopilotStrategies({ readSettingRaw, env });
   // #5056: the gate lives in stockCopilotRsiMode; every surface reads its state
   // so a specified-only `self` is never reported as the mode in effect.
-  const rsiModeState = resolveStockCopilotRsiModeState({ readSettingRaw, env });
+  const rsiModeState = await resolveStockCopilotRsiModeState({ readSettingRaw, env });
   const rsiMode = rsiModeState.effective;
 
   const control = controlPort.getControl(userLogin);
   const paused = control?.paused === true;
-  const pauseUntil = readSettingRaw("stock_copilot:pause_until");
+  const pauseUntil = await readSettingRaw("stock_copilot:pause_until");
 
   // 2. Resolve live telemetry & positions
   const openPositions = positionPort.listOpenPositions(userLogin);
@@ -587,7 +589,7 @@ export async function introspectStockCopilot(
     ok: true,
     userLogin,
     timestamp: nowIso,
-    mode: resolveCopilotExecutionMode({ readSettingRaw, env }),
+    mode: await resolveCopilotExecutionMode({ readSettingRaw, env }),
     configuration: {
       broker: activeBroker,
       mode: activeMode,
@@ -657,7 +659,7 @@ export interface PlatformRemediationResult {
 export async function remediatePlatformGaps(params: {
   env?: Env;
   userLogin?: string;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: SettingsReader;
   pipelineChainSource?: string;
   sql?: { exec?: (query: string, ...args: any[]) => any };
   sessionId?: string;

@@ -7,6 +7,11 @@ import type { MiddlewareHandler } from "hono";
 import type { Env } from "../../types";
 import { resolveApiCaller } from "../../server/resolveApiCaller";
 import { verifyV2Jwt } from "../../security/v2/tokenService";
+import { buildAdminOverview } from "../../security/iaaaAdminOverview";
+import { createWiredAuditStore } from "../../security/iaaaAuditStore";
+import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
+import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { wiredMembershipStore } from "../../security/session";
 
 type ResolvedCaller = NonNullable<Awaited<ReturnType<typeof resolveApiCaller>>>;
 
@@ -74,3 +79,35 @@ export const UNAUTHENTICATED_V2_BODY = {
   code: "unauthenticated",
   error: "Authentication is required.",
 };
+
+/**
+ * #7577 (Thin Orchestrator slice 3, #7456) — platform-admin
+ * membership for v2 callers, live-checked, fail-closed. The legacy
+ * seed-halt route's shape (buildAdminOverview over the wired
+ * stores); a service-token caller has no session and never
+ * administers. An unverifiable admin (audit-store failure, no
+ * session) is a DENY here — a write must never proceed on an
+ * unverifiable admin. Shared by the SupraSet/SupraSec v2 routes
+ * and MCP tools (one implementation, never a second copy).
+ */
+export async function isV2PlatformAdmin(
+  env: Env,
+  internalUserId: string | undefined,
+): Promise<boolean> {
+  if (!internalUserId) return false;
+  try {
+    const overview = await buildAdminOverview(
+      {
+        membershipStore: wiredMembershipStore(env),
+        auditStore: createWiredAuditStore(env),
+        kv: createD1FamilyKvForEnv(env),
+        tenantId: resolveIaaaTenant(env),
+        nowMs: Date.now(),
+      },
+      { callerInternalUserId: internalUserId },
+    );
+    return overview.allowed;
+  } catch {
+    return false;
+  }
+}

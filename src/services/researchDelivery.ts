@@ -28,7 +28,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  */
 export interface ResearchDeliverDeps {
   env: Env;
-  getReportDispatchHitl: () => boolean;
+  getReportDispatchHitl: () => Promise<boolean>;
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
   /** Optional: the DO ORM the email/webhook services were built with. Absent in workflow residency. */
   getOrm?: () => DatabaseORM | undefined;
@@ -110,7 +110,7 @@ export async function deliverResearchReport(
   ].join("\n");
 
   // #277 HITL: hold for approval instead of delivering.
-  if (deps.getReportDispatchHitl()) {
+  if (await deps.getReportDispatchHitl()) {
     try {
       // Issue #6416 — keep the confirmation id: the deliver leg returns
       // it so the stage artifact can name the hold instead of recording
