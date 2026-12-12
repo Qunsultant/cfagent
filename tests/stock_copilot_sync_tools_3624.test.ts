@@ -185,7 +185,7 @@ describe("Issue #3605 & #3624: renderInlineFormatted clickable links", () => {
 
 describe("Issue #3605 & #3624: ScheduleRunLedgerPanel and ToolResultView clickable links", () => {
   it("renders Job and Async job IDs as interactive controls in ScheduleRunLedgerPanel", async () => {
-    const { ScheduleRunLedgerPanel } = await import("../src/client/ScheduleRunLedgerPanel");
+    const { ScheduleRunLedgerPanel } = await import("../src/client/ScheduleRunLedgerPanel.deprecated");
     const { createRoot } = await import("react-dom/client");
     const { act } = await import("react");
 

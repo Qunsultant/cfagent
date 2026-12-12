@@ -32,11 +32,12 @@ const manager = readFileSync(
 );
 
 describe("4331-P01 the owner's filters", () => {
-  it("defaults to All, Stocks, Options, Strategy, Goal, Payment, Trading, System, Queued, Other", () => {
+  it("defaults to All, Stocks, Options, Feeds, Strategy, Goal, Payment, Trading, System, Queued, Other", () => {
     expect([...DEFAULT_SCHEDULE_LIST_FILTERS]).toEqual([
       "all",
       "stocks",
       "options",
+      "feeds",
       "strategy",
       "goal",
       "payment",

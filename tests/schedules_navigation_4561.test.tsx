@@ -19,7 +19,7 @@
  * nine for the home/surface vocabulary; the nav sub-menu keeps seven.)
  *
  * Pins:
- * - 4561-P01 the home resolves exactly nine views, Flags last.
+ * - 4561-P01 the home resolves exactly eight views (#7523 runs ledger in Workflows), Flags last.
  *   (#7320 S2: the create view joins the home, second after list;
  *   #7494: the trigger-now view joins third — the seven browse views
  *   below stay the nav vocabulary.)
@@ -27,7 +27,7 @@
  *   view, each with a label, description, and a resolvable icon.
  * - 4561-P03 every Schedules view resolves through the deep-link catalog
  *   to `?tab=schedules&view=<view>` — no view falls back to autopilot.
- * - 4561-P04 the schedules surface lists the nine values and the home
+ * - 4561-P04 the schedules surface lists the eight values and the home
  *   mounts a TabPanel for each (#7494: the surface def carries all nine
  *   home views — create and trigger-now are registered alongside the
  *   seven browse views).
@@ -90,11 +90,11 @@ const SEVEN_LABELS = ["Schedules", "Run ledger", "Goal schedules", "Queue", "Bac
 // and their tab labels. The nav sub-menu keeps the seven browse views
 // (SEVEN_* above); creation and triggering are reached from the list's
 // buttons, not nav entries.
-const NINE_VIEWS = ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const;
-const NINE_LABELS = ["Schedules", "New schedule", "Trigger now", "Run ledger", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
+const NINE_VIEWS = ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const; // #7523: runs ledger moved to Workflows (one ledger); eight home views
+const NINE_LABELS = ["Schedules", "New schedule", "Trigger now", "Goal schedules", "Queue", "Background Tasks", "Dead-letter queue", "Flags"];
 
-describe("4561-P01 the home resolves exactly nine views (#4561)", () => {
-  it("SCHEDULES_HOME_VIEWS lists the nine views, Flags last", () => {
+describe("4561-P01 the home resolves exactly eight views (#7523 runs ledger in Workflows) (#4561)", () => {
+  it("SCHEDULES_HOME_VIEWS lists the eight views, Flags last", () => {
     expect([...SCHEDULES_HOME_VIEWS]).toEqual([...NINE_VIEWS]);
     expect(NINE_VIEWS.map((v) => SCHEDULES_HOME_VIEW_LABELS[v])).toEqual(NINE_LABELS);
   });
@@ -124,11 +124,13 @@ describe("4561-P02 Schedules carries one sub-menu entry per view (#4561)", () =>
 describe("4561-P03 every Schedules view resolves through the catalog (#4561)", () => {
   it("each view deep-links to ?tab=schedules&view=<view>", () => {
     for (const view of SEVEN_VIEWS) {
-      expect(deepLinkForNavNode("schedules", view)).toEqual({
-        tab: "schedules",
-        view,
-      });
-      expect(deepLinkHrefForNavNode("schedules", view)).toBe(`?tab=schedules&view=${view}`);
+      // #7523: the runs ledger lives in Workflows; its nav entry
+      // deep-links there, every other view stays in Schedules.
+      const expected = view === "runs" ? { tab: "workflow-runs" } : { tab: "schedules", view };
+      expect(deepLinkForNavNode("schedules", view)).toEqual(expected);
+      expect(deepLinkHrefForNavNode("schedules", view)).toBe(
+        view === "runs" ? "?tab=workflow-runs" : `?tab=schedules&view=${view}`,
+      );
       // #7320 S1: the link lives on the sub-menu item's registry `url`;
       // the override table now holds orphans only.
       expect(DEEP_LINK_OVERRIDES[`schedules:${view}`]).toBeUndefined();
@@ -136,8 +138,8 @@ describe("4561-P03 every Schedules view resolves through the catalog (#4561)", (
   });
 });
 
-describe("4561-P04 the schedules surface lists the nine values (#4561)", () => {
-  it("the surface def carries all nine values and the home mounts a TabPanel for each", () => {
+describe("4561-P04 the schedules surface lists the eight values (#4561)", () => {
+  it("the surface def carries all eight values and the home mounts a TabPanel for each", () => {
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "schedules");
     expect(surface).toBeDefined();
     expect(surface!.page).toBe("schedules");
@@ -199,9 +201,9 @@ describe("4561-P06 the retired addresses still redirect to the home (#4561)", ()
       tab: "schedules",
       view: "goals",
     });
+    // #7523: jobs/runs ledger converged into Workflows.
     expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({
-      tab: "schedules",
-      view: "runs",
+      tab: "workflow-runs",
     });
     expect(
       legacySchedulesRedirect("?tab=platform-admin&view=iaaa-admin&iaaaTab=queue"),
@@ -261,7 +263,7 @@ describe("4561-P07 the home renders the Background Tasks tab (#4561)", () => {
     expect(container.textContent).toContain("Async jobs & execution queue");
   });
 
-  it("the default list view still renders all nine tabs", async () => {
+  it("the default list view still renders all eight tabs", async () => {
     window.history.pushState(null, "", "/?tab=schedules");
     await render(
       <ToastProvider>

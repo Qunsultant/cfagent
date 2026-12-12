@@ -229,7 +229,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // #7146 (seed fix) adds migration 0007 (52 job-definition rows + 52 version rows): 528 → 632.
     // #7402 S3 adds migration 0008 (broker ALTER entry, one step): 632 → 633;
     // #7424 adds migration 0010: watchdog markers, 2 tables: 647 → 649.)
-    expect(chunks.length).toBe(13);
+    expect(chunks.length).toBe(14); // #7523: 0007 +2 steps -> 651
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
     expect(rec.outcomes.map((o) => o.code)).toEqual(
@@ -360,8 +360,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(chunks[0].map((s) => s.code));
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
-    expect(report.failed[0].error).toContain("chunk 2 of 13");
-    expect(report.failed[0].error).toContain("steps 51-100 of 649");
+    expect(report.failed[0].error).toContain("chunk 2 of 14");
+    expect(report.failed[0].error).toContain("steps 51-100 of 651");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks
