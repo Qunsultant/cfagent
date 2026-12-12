@@ -31,7 +31,9 @@ export function createD1AuditReportDb(d1: unknown, env?: ForeignKeysEnv) {
   return createDrizzleD1Db(d1 as never, { schema: { agentChainAudit, agentReports, agentChainIdentities, agentReportIdentities, users } }, { env });
 }
 
-/** Create audit + report tables if absent (idempotent; safe to call per request). */
+/** Create audit + report tables if absent (idempotent; safe to call per request).
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureAuditReportSchema(db: D1AuditReportDb): Promise<void> {
   // Issue #4116 (migrations 0059–0060): the adapter's report
   // reads select linked_job_run_id / user_login / body_r2_key,

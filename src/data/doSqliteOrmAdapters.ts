@@ -30,7 +30,7 @@ import type { EventLogPort } from "./eventLogPorts";
 import type { MemoryPort } from "./memoryPorts";
 import type { MessagePort } from "./messagePorts";
 import { ChainedAuditRepository, Repository } from "./ormRepositoryCore";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 import type { SqlStorage } from "./repositoryPorts";

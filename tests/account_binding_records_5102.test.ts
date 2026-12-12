@@ -108,7 +108,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { accountBindingAuditFields } from "../src/services/accountBindings";
 import {
@@ -356,7 +356,7 @@ describe("builder + normalizer (#5102)", () => {
 
 describe("migration 0084 + adapters (#5102)", () => {
   it("externalized DDL declares all four binding columns + the binding index on job_run_records", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const ddl = externalTableSql("job_run_records");
     expect(ddl).toContain("`account_type`");
     expect(ddl).toContain("`account_id`");

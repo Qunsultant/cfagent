@@ -15,7 +15,7 @@ import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterSt
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import type { DeadLetterStore } from "../src/messaging/deadLetterStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

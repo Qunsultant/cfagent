@@ -4,7 +4,7 @@
  */
 import type { SqlStorage } from "../orm";
 import type { LadderStateStore, StoredLadderRung, StoredLadderState } from "./ladderStatePorts";
-import { remainderTableSql } from "./schemaComponent/remainderCatalogue";
+import { remainderTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 export function createSqlLadderStateStore(sql: SqlStorage): LadderStateStore {
   let ensured = false;

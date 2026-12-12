@@ -18,7 +18,7 @@ import type {
   UserRequestQuotaProbeInput,
   UserRequestQuotaSqlExecutor,
 } from "./userRequestQuotaPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 type Row = Record<string, unknown>;
 

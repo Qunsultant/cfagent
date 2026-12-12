@@ -12,7 +12,7 @@ import {
   type ComparisonOutcomeInput,
   type ComparisonOutcomeRow,
 } from "./comparisonLedgerPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteComparisonLedgerStore implements ComparisonLedgerStore {
   constructor(private readonly sql: ComparisonLedgerSqlExecutor) {}

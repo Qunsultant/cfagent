@@ -16,7 +16,7 @@ import {
   type PruneJobOutcomesOptions,
   type PruneJobOutcomesResult,
 } from "./jobOutcomePorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 import {
   createStructuredLogger,

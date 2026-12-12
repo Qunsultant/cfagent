@@ -68,7 +68,7 @@ export type {
 } from "../ports/schemaMigration";
 
 export { aggregateDoSchemaDriftReports as aggregateDoSchemaDrift };
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 /** The ledger table: owned by this module, never by a migration. */
 export const SCHEMA_MIGRATIONS_LEDGER_TABLE = "mas_schema_migrations";

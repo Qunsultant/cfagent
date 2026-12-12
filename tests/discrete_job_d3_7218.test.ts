@@ -27,7 +27,7 @@
 import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { MockD1Database } from "./mock-d1";
-import { d1TableSql } from "../src/data/schemaComponent/d1Catalogue";
+import { d1TableSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 import {
   DISCRETE_JOB_IDS,
   executeResourceCapAlertJob,
