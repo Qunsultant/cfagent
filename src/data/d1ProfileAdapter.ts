@@ -286,7 +286,13 @@ export class D1ProfileAdapter implements UserProfileStore {
       ];
       const indexRows = indexRowsFor(profile, profile.updatedAtMs);
       if (indexRows.length > 0) {
-        statements.push(this.db.insert(agentIdentityAttributeIndex).values(indexRows));
+        // #7523 — one row per statement (D1 100 bound parameters
+        // per statement); same atomic batch.
+        statements.push(
+          ...indexRows.map((row) =>
+            this.db.insert(agentIdentityAttributeIndex).values(row),
+          ),
+        );
       }
       await this.db.batch(statements as unknown as Parameters<ProfileDb["batch"]>[0]);
     } else {
@@ -451,7 +457,13 @@ export class D1ProfileAdapter implements UserProfileStore {
     );
     const indexRows = indexRowsFor(next, input.nowMs);
     if (indexRows.length > 0) {
-      statements.push(this.db.insert(agentIdentityAttributeIndex).values(indexRows));
+      // #7523 — one row per statement (D1 100 bound parameters
+      // per statement); same atomic batch.
+      statements.push(
+        ...indexRows.map((row) =>
+          this.db.insert(agentIdentityAttributeIndex).values(row),
+        ),
+      );
     }
     await this.db.batch(statements as unknown as Parameters<ProfileDb["batch"]>[0]);
     return { profile: { ...next }, diverged };

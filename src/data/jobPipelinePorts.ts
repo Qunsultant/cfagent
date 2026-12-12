@@ -284,6 +284,16 @@ export interface JobRunInputs {
    * `storeOf` (the producing stage's kind), not "store".
    */
   stageParams?: Record<string, Record<string, unknown>>;
+  /**
+   * #7523 — the run's chain identity (a screen command's
+   * timestamped id), when the dispatch carries one. Its own fact,
+   * never the async-job id: job_pipeline_instances.run_async_job_id
+   * is an FK to agent_async_jobs, and a workflow command is not an
+   * async queue job — stamping it there failed every manual screen
+   * at the instance insert. Persisted on the stage checkpoint so a
+   * resume keeps the run's chain.
+   */
+  chainId?: string;
 }
 
 /** Live management state of a job (the run-record store holds only terminal history). */

@@ -23,6 +23,7 @@
  * delivered (this family's "rows").
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
+import { assertD1ValueSize } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { jobDeliveryDatasets } from "./drizzleSchema";
@@ -103,7 +104,7 @@ export class D1DeliveryDatasetStore implements DeliveryDatasetStore {
       asOf: artifact.run.finishedAt,
       rowsPersisted: deliveredChannelCount(artifact),
       inputArtifactId: artifact.inputArtifactId,
-      artifactJson: JSON.stringify(artifact),
+      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
     });
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);
