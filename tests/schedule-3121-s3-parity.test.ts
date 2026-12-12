@@ -304,8 +304,24 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
         /import \{([^}]*)\} from "\.\.\/services\/consolidatedScheduling"/gs,
       ),
     ].map((m) => m[1]);
-    expect(consolidatedImports.join("\n")).toContain("isDue");
     expect(consolidatedImports.join("\n")).toContain("zonedDateParts");
+    // Issue #7603 — the evaluation loop moved to the portable
+    // SupraTik tick engine: the agent no longer imports isDue; the
+    // engine evaluates through the same S1 re-export, never a
+    // second isDue from schedule.ts.
+    const engine = source("src/supra/supratik/core/tickEngine.ts");
+    const engineScheduleImports = [
+      ...engine.matchAll(
+        /import \{([^}]*)\} from "\.\.\/\.\.\/\.\.\/schedule"/gs,
+      ),
+    ].map((m) => m[1]);
+    expect(engineScheduleImports.join("\n")).not.toContain("isDue");
+    const engineConsolidatedImports = [
+      ...engine.matchAll(
+        /import \{([^}]*)\} from "\.\.\/\.\.\/\.\.\/services\/consolidatedScheduling"/gs,
+      ),
+    ].map((m) => m[1]);
+    expect(engineConsolidatedImports.join("\n")).toContain("isDue");
     // Issue #6935 slice 5 — cron validation moved with the lifecycle
     // into the Worker-side goal service: the agent no longer imports
     // isValidCron; the service validates through the same re-export.

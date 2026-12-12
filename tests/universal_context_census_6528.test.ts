@@ -131,6 +131,16 @@
  * #5781 platform step context (attempt / stepName / stepCount /
  * config) through; it names no new execution context of its own, so
  * the shape is a mirror, not a canonical context.
+ *
+ * Issue #7603 raises the total 135 → 137 with TWO rows in
+ * `src/supra/supratik/ports/tick.ts`: `GoalExecutionContext`
+ * (execution-identity, CANONICAL — the per-goal firing context the
+ * extracted portable goal-tick engine hands its operation port; the
+ * inline `onCron` loop carried these as locals, and no existing
+ * context answers for a goal firing) and `GoalTickContextInputs`
+ * (execution-identity, CANONICAL — the tick-wide tenant + governed-halt
+ * inputs the host adapter resolves once per tick). Both are the
+ * engine's own port shapes, defined once at the seam they serve.
  * - platform-provided: 3 types (Workers `ExecutionContext` at
  *   `scheduled`/`queue`/`email`, `DurableObjectState` at 3 constructors,
  *   Agents-SDK `AgentContext`) — 5 rows in the survey's §1.6 table, 7
@@ -229,9 +239,9 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 82 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 82;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 135; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY)
+const RECORDED_APP_CREATED_TOTAL = 137; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
 
-/** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
+/** [file, name, kind, disposition] — shrink-only baseline (54 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
@@ -279,6 +289,8 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/services/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
   ["src/services/jobPipelineSteps.ts", "JobStepContext", "execution-identity", "CANONICAL"],
   ["src/supra/supraflo/config/stepExecutionPolicy.ts", "PlatformStepContext", "execution-identity", "MIRROR"],
+  ["src/supra/supratik/ports/tick.ts", "GoalExecutionContext", "execution-identity", "CANONICAL"],
+  ["src/supra/supratik/ports/tick.ts", "GoalTickContextInputs", "execution-identity", "CANONICAL"],
   ["src/services/researchPipelineJobs.ts", "ResearchStepContextFields", "execution-identity", "MIRROR"],
   ["src/services/optionsProviderContext.ts", "TenantProviderContext", "security", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "ResolveRunBrokerContextInput", "services-io", "CANONICAL"],
@@ -749,7 +761,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(52); // #6892: 51 + ResearchStepContextFields (MIRROR) // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
+    expect(BASELINE.length).toBe(54); // #7603: 52 + GoalExecutionContext + GoalTickContextInputs (CANONICAL) // #6892: 51 + ResearchStepContextFields (MIRROR) // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
     expect(EXCLUDED.length).toBe(46);
   });
 });
