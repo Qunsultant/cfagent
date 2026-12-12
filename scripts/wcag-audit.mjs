@@ -578,7 +578,7 @@ function auditPrimitives() {
 /* ------------------------------------------------------------------ */
 
 function inventory() {
-  const nav = JSON.parse(readFileSync(join(CLIENT, "nav-config.json"), "utf8"));
+  const nav = JSON.parse(readFileSync(join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"));
   const register = JSON.parse(readFileSync(join(ROOT, "tests", "ux_shell_exceptions_3047.json"), "utf8"));
   const states = {};
   for (const v of Object.values(register.template)) states[v.state] = (states[v.state] || 0) + 1;

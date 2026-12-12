@@ -2,7 +2,7 @@
 /**
  * Generates the typed deep-link action catalog in
  * src/client/deepLinks.generated.ts from the registry
- * (src/client/nav-config.json `deepLinkSurfaces`, issue #7494).
+ * (src/supra/supraexp/config/nav-config.json `deepLinkSurfaces`, issue #7494).
  *
  * Usage:
  *   node scripts/generate-deep-link-catalog.mjs          # regenerate deepLinks.generated.ts
@@ -27,7 +27,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const configPath = path.join(root, "src", "client", "nav-config.json");
+const configPath = path.join(root, "src", "supra", "supraexp", "config", "nav-config.json");
 const outPath = path.join(root, "src", "client", "deepLinks.generated.ts");
 const check = process.argv.includes("--check");
 
@@ -63,7 +63,7 @@ export function generateDeepLinkCatalogSource(navConfig) {
   lines.push("/**");
   lines.push(" * GENERATED — do not hand-edit. Regenerate with `npm run deep-links:gen`");
   lines.push(" * (scripts/generate-deep-link-catalog.mjs, issue #7494). Source of truth:");
-  lines.push(" * src/client/nav-config.json `deepLinkSurfaces`. The drift test");
+  lines.push(" * src/supra/supraexp/config/nav-config.json `deepLinkSurfaces`. The drift test");
   lines.push(" * tests/deep_link_codegen_drift_7494.test.ts fails the build if this");
   lines.push(" * file is stale.");
   if (omitted.length > 0) {

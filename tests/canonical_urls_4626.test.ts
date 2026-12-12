@@ -354,7 +354,7 @@ describe("retired mounts and links are gone from the sources (#4626)", () => {
 
 describe("nav-config keeps the retired routes, drops their nav entries (#4626)", () => {
   it("all five retired ids stay as routes; approvals + options-flows lose their nav entries", () => {
-    const data = JSON.parse(read("src/client/nav-config.json")) as {
+    const data = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: { id: string; navEntry?: unknown }[];
     };
     // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
@@ -387,7 +387,7 @@ describe("nav-config keeps the retired routes, drops their nav entries (#4626)",
 
 describe("nav-config keeps the retired marketing routes, drops their nav entries (issue 4682)", () => {
   it("ads, referrals, and social stay as routes, lose navEntry + shellRetain, keep their icons", () => {
-    const data = JSON.parse(read("src/client/nav-config.json")) as {
+    const data = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: { id: string; icon: string; navEntry?: unknown; shellRetain?: boolean }[];
     };
     const byId = new Map(data.routes.map((r) => [r.id, r]));

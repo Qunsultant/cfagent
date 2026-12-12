@@ -19,7 +19,7 @@ import {
 } from "../src/client/schedulesHomeView";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CONFIG_PATH = path.join(ROOT, "src", "client", "nav-config.json");
+const CONFIG_PATH = path.join(ROOT, "src", "supra", "supraexp", "config", "nav-config.json");
 
 function schedulesSurface(): { values: string[] } {
   const navConfig = JSON.parse(readFileSync(CONFIG_PATH, "utf8")) as {

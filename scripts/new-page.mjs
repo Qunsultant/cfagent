@@ -18,7 +18,7 @@
  *      EmptyState has no slot and no composition); the four template
  *      slots are omitted from the stub — they are added when the page
  *      gets real content.
- *   2. src/client/nav-config.json — route entry, ids kept sorted ascending
+ *   2. src/supra/supraexp/config/nav-config.json — route entry, ids kept sorted ascending
  *      (nav_config_data_2977 pin). Without --nav the route has no navEntry:
  *      it renders via TAB_CONTENT and is reachable by ?tab=<id>, but it
  *      does not consume a nav slot, icon, badge, or navOrder.
@@ -230,7 +230,7 @@ if (!/^[A-Za-z]+$/.test(icon)) fail("--icon must be letters only (a NavIcons key
 const component = toComponent(id);
 const panelRel = `src/client/${component}.tsx`;
 const panelPath = path.join(root, panelRel);
-const navPath = path.join(root, "src/client/nav-config.json");
+const navPath = path.join(root, "src/supra/supraexp/config/nav-config.json");
 const chatPath = path.join(root, "src/client/Chat.tsx");
 const gatePath = path.join(root, "tests/ux_conformance_gates_3047.test.ts");
 const navDataPath = path.join(root, "tests/nav_config_data_2977.test.ts");
@@ -386,7 +386,7 @@ function src(p: string): string {
 
 describe("scaffolded page ${id}", () => {
   it("has a nav-config route wired to TAB_CONTENT and the conformance gates", () => {
-    const nav = JSON.parse(src("src/client/nav-config.json")) as {
+    const nav = JSON.parse(src("src/supra/supraexp/config/nav-config.json")) as {
       routes: { id: string }[];
     };
     expect(nav.routes.map((r) => r.id)).toContain("${id}");
@@ -446,7 +446,7 @@ if (args.nav) {
 
 const writes = [
   { file: panelRel, note: "new panel (PageTemplate + Overview section)" },
-  { file: "src/client/nav-config.json", note: `route "${id}"${args.nav ? " with navEntry" : " (no navEntry — reachable by ?tab=" + id + ")"}` },
+  { file: "src/supra/supraexp/config/nav-config.json", note: `route "${id}"${args.nav ? " with navEntry" : " (no navEntry — reachable by ?tab=" + id + ")"}` },
   { file: "src/client/Chat.tsx", note: "import + TAB_CONTENT entry" },
   { file: "tests/ux_conformance_gates_3047.test.ts", note: "CONFORMING_ROUTES + EXPECTED_TAB_CONTENT_KEYS" },
   { file: "tests/ux_shell_exceptions_3047.json", note: 'template register entry (state "template")' },

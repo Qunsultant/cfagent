@@ -12,7 +12,7 @@
  * nav entries, and sub-menus are pinned intact below.
  */
 import { describe, expect, it } from "vitest";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
 import { deepLinkForNavNode, deepLinkHref } from "../src/client/deepLinks";
 

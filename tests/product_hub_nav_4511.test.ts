@@ -9,7 +9,7 @@
  * the final #4530 scope; they resolve to their standalone pages.
  */
 import { describe, expect, it } from "vitest";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
 import { DEEP_LINK_OVERRIDES, deepLinkForNavNode, deepLinkHref } from "../src/client/deepLinks";
 
