@@ -1,0 +1,2 @@
+### Changed
+- #7506 slice 2c: async-job arming moved from the Orchestrator host to ScheduledAgent/SupraTik (submit, recovery, early-fire re-arm, retries, followups through the one schedule dep); onStart retires leftover Orchestrator async-job alarms after remote re-arm via the SupraTik service (retireAsyncJobAlarmsOnStart; scheduling lives in SupraTik only) and logs the re-listed remainder. Deprecated forwarding shims stay until a post-deploy inventory proves no armed alarm targets the Orchestrator.
