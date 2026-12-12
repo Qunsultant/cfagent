@@ -1,0 +1,3 @@
+### Changed
+
+- **SupraSku ownership transferred ExpHub (CPO) → BizHub (CBO) (Qunsultant/cfagent#7634):** on Ceos's direction 2026-12-12, the product catalogue capability (product master, product codes, lifecycle, product↔capability mapping) is now BizHub-owned. `docs/supra/suprahub.md` re-derived everywhere (hub table, BizHub/ExpHub sections, capability register, ownership counts BizHub 3 / ExpHub 1, ownership diagram, directory map, §5.4 composition, §6 metrics and coverage matrix, SW-1 owned-by); `docs/agents/skills.md` hub table and `docs/agentic-org/platforms-cbo.md` updated to match. ExpHub consumes SupraSku and renders its surfaces. Documentation only; no code references SupraSku ownership.
