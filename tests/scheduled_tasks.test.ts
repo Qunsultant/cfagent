@@ -303,7 +303,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       } as any,
     } as Env;
     // Issue #7131: the mocked seam reads the stub from the hoisted
-    // cell — the same door-built stub the service's getScreenerAgent
+    // cell — the same door-built stub the service's getScreenerDoors
     // returns (the mock namespace ignores the instance name, so one
     // stub serves every login in this file).
     seamAgentStub.current = createScreenerAgentDoor(env)(sessionId);

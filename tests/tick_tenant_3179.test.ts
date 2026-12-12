@@ -261,7 +261,7 @@ function stockService(opts: { envTenant?: string | null; user?: string }) {
   const isScreenRunning = vi.fn(async () => ({ running: false }));
   (service as any).audit = audit;
   (service as any).guardScheduledAuth = guard;
-  (service as any).getScreenerAgent = () => ({ runScreen, isScreenRunning });
+  (service as any).getScreenerDoors = () => ({ runScreen, isScreenRunning });
   (service as any).runStockScreenViaEngine = delegateSeamFake(runScreen);
   (service as any).submitStockScreenViaEngine = async (input: any) => ({
     jobId: input.commandOverrides?.jobId ?? input.spec?.jobId ?? "test-job",

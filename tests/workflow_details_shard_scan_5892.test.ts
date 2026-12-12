@@ -97,7 +97,7 @@ function reportsCtx(
     ensureTables: () => sql as any,
     env: {},
     jobRunRecordReader: async () => records,
-    getScreenerAgent: () => ({ getHistory: async () => [] }) as any,
+    getScreenerDoors: () => ({ getHistory: async () => [] }) as any,
     getScreenerExecutionContext: async () => ({ userLogin: "alice" }),
     getReportDispatchHitl: () => ({}) as any,
     hitlPreviewReady: () => true,

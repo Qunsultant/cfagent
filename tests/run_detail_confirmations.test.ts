@@ -35,7 +35,7 @@ const makeSql = (tables: Record<string, any[]>) =>
 const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
   ({
     ensureTables: () => makeSql({}),
-    getScreenerAgent: () => ({ getHistory: async () => [] }) as any,
+    getScreenerDoors: () => ({ getHistory: async () => [] }) as any,
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: () => false,
     setReportDispatchHitl: vi.fn(),

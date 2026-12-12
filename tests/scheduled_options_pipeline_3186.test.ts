@@ -100,7 +100,7 @@ describe("scheduled monolithic options scan through the pipeline (#3186 step 3e)
       store, undefined, undefined, undefined, undefined, undefined,
     );
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({ claimScheduledExecution: async () => true });
+    (service as any).getScreenerDoors = () => ({ claimScheduledExecution: async () => true });
     (service as any).publishScreenerEvent = vi.fn(async () => {});
 
     const result = await service.autonomousOptionsAnalysis({

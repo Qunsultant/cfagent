@@ -156,7 +156,7 @@ describe("Issue #6040 — the MCP path and the manual route agree on the job id"
       evaluateRun: vi.fn(async () => null),
     };
     const ctx = {
-      getScreenerAgent: vi.fn(),
+      getScreenerDoors: vi.fn(),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader@example.com" })),
       getResearchAgent: vi.fn(() => researchAgent),
       runResearchAndPublish,

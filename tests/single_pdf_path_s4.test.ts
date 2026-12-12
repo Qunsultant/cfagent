@@ -277,7 +277,7 @@ function optionsCtx() {
     },
     ensureTables: () => sql,
     audit: () => {},
-    getScreenerAgent: () => fakeScreenerAgent(),
+    getScreenerDoors: () => fakeScreenerAgent(),
     requestedEnv: undefined,
   } as any;
 }
@@ -416,7 +416,7 @@ describe("#1023 manual options routes generate through the unified pipeline", ()
       headers: { "x-user-login": "alice" },
     });
     const ctx: any = {
-      getScreenerAgent: () => fakeScreenerAgent(),
+      getScreenerDoors: () => fakeScreenerAgent(),
       getScreenerExecutionContext: async () => ({ userLogin: "alice" }),
     };
     const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/options/report.pdf", "sess-1")) as Response;

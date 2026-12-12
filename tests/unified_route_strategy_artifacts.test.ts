@@ -66,7 +66,7 @@ describe("unified strategy action artifacts (#2162)", () => {
       },
     }),
     agentCtx: { storage: { sql: {} } },
-    getScreenerAgent: () => fakeAgent,
+    getScreenerDoors: () => fakeAgent,
   });
 
   afterEach(() => {
@@ -161,7 +161,7 @@ describe("unified strategy action artifacts (#2162)", () => {
       toUi: () => ({ ok: true }),
       toWebhook: () => ({ ok: true }),
     } as any);
-    const ctx = { ...ctxStub(), getScreenerAgent: () => failingAgent };
+    const ctx = { ...ctxStub(), getScreenerDoors: () => failingAgent };
     const response = await executeUnifiedOptions({
       request: new Request("http://localhost/api/options/unified", { headers: { "x-user-login": "tester" } }),
       sessionId: "sess-2162b",

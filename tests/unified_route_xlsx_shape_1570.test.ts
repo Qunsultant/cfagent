@@ -315,7 +315,7 @@ describe("unified-route XLSX seam (#1570)", () => {
           key.endsWith(":shapeReport") ? (currentScan as never) : undefined,
       },
     },
-    getScreenerAgent: () => fakeAgent,
+    getScreenerDoors: () => fakeAgent,
     ...over,
   });
 

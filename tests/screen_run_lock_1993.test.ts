@@ -74,7 +74,7 @@ describe("sharded submission gate behavior (#1993)", () => {
     const service = new ScheduledTasksService(mockEnv, new DatabaseORM({ exec: () => [] } as any), "test_trader");
     (service as any).publishScreenerEvent = vi.fn(async () => {});
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({
+    (service as any).getScreenerDoors = () => ({
       isScreenRunning: async () => ({ running, startedAt: running ? Date.now() : null }),
     });
     // Issue #4280 ([One engine] #3550 S5): the submission fake is the

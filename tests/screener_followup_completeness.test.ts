@@ -298,7 +298,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const port = createFollowupDeliveryPort({
       env: env as never,
       getOrm: () => ({}) as never,
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
     });
     const res = await port.deliver({
       channel: "email",
@@ -335,7 +335,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const port = createFollowupDeliveryPort({
       env: env as never,
       getOrm: () => ({}) as never,
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
     });
     const optionsOutcome: ScreenerRunOutcome = {
       kind: "options",
@@ -381,7 +381,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const port = createFollowupDeliveryPort({
       env: env as never,
       getOrm: () => ({}) as never,
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
     });
     const res = await port.deliver({
       channel: "email",
@@ -411,7 +411,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const port = createFollowupDeliveryPort({
       env: env as never,
       getOrm: () => ({}) as never,
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
     });
     const res = await port.deliver({
       channel: "email",
@@ -474,7 +474,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
     const port = createFollowupDeliveryPort({
       env: env as never,
       getOrm: () => ({}) as never,
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
     });
     const res = await port.deliver({
       channel: "email",
@@ -517,7 +517,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       const port = createFollowupDeliveryPort({
         env: env as never,
         getOrm: () => ({}) as never,
-        getScreenerAgent: () => agent as never,
+        getScreenerDoors: () => agent as never,
       });
       const res = await port.deliver({
         channel: "email",
@@ -592,7 +592,7 @@ describe("delivery port: email carries text + PDF + XLSX", () => {
       const port = createFollowupDeliveryPort({
         env: env as never,
         getOrm: () => ({}) as never,
-        getScreenerAgent: () => agent as never,
+        getScreenerDoors: () => agent as never,
       });
       const res = await port.deliver({
         channel: "email",

@@ -10,7 +10,7 @@
  * sharded label. The old shard-submit port guard is gone with the
  * chain — the seam owns the unavailable failure now (its gates run
  * first: the agent probe IS called before the port check, so the old
- * "getScreenerAgent not called" pin is replaced by a "no run exists"
+ * "getScreenerDoors not called" pin is replaced by a "no run exists"
  * pin below). Wired runs are untouched: a wired submission still
  * queues the run with no failure event.
  */
@@ -53,12 +53,12 @@ describe("autonomousMarketScreen sharded missing-port failure path (#1412, #4280
     // unanswering probe refuses the submission. This harness tests
     // the port/failure paths, so the probe answers not-running, and
     // the quota gate answers allowed.
-    const getScreenerAgent = vi.fn(() => ({
+    const getScreenerDoors = vi.fn(() => ({
       isScreenRunning: async () => ({ running: false, startedAt: null }),
       chargeScreenQuota: async () => ({}),
     }));
-    (service as any).getScreenerAgent = getScreenerAgent;
-    return { service, publish, getScreenerAgent };
+    (service as any).getScreenerDoors = getScreenerDoors;
+    return { service, publish, getScreenerDoors };
   }
 
   it("a sharded run without the workflow port publishes screener.failed with the coded unavailable error instead of returning silently", async () => {
@@ -73,14 +73,14 @@ describe("autonomousMarketScreen sharded missing-port failure path (#1412, #4280
   });
 
   it("a sharded run without the port refuses at the seam's port check, after the gates — no run exists to announce", async () => {
-    const { service, getScreenerAgent } = unblockedService();
+    const { service, getScreenerDoors } = unblockedService();
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(result.success).toBe(false);
     // Issue #4280: the seam's gate 2 probe runs BEFORE the port
     // check, so the agent IS called now — the refusal is the port
     // check, not the gate. What must not exist is a run: no data
     // shape, no chain id.
-    expect(getScreenerAgent).toHaveBeenCalled();
+    expect(getScreenerDoors).toHaveBeenCalled();
     expect((result as any).data).toBeUndefined();
     expect(String((result as any).error)).toContain("unavailable");
   });
