@@ -21,6 +21,11 @@
 export const SCHEDULE_LIST_KIND_IDS = [
   "stocks",
   "options",
+  // #7523 — "feeds": the feed-job schedules, the one SupraTik
+  // surface for feed scheduling (owner, 2026-12-10). A schedule
+  // is a feed schedule exactly when its runPipelineJobSchedule
+  // payload names one of the 13 seeded feed jobs.
+  "feeds",
   "strategy",
   "goal",
   "payment",
@@ -40,6 +45,7 @@ export const SCHEDULE_LIST_FILTER_LABELS: Record<ScheduleListFilter, string> = {
   all: "All",
   stocks: "Stocks",
   options: "Options",
+  feeds: "Feeds",
   strategy: "Strategy",
   goal: "Goal",
   payment: "Payment",
@@ -103,11 +109,12 @@ export function resolveScheduleListStatusFilters(
   return out.includes("all") ? out : ["all", ...out];
 }
 
-/** The built-in set: exactly the owner's ten filters, in the owner's order. */
+/** The built-in set: exactly the owner's ten filters, in the owner's order, plus "feeds" (#7523). */
 export const DEFAULT_SCHEDULE_LIST_FILTERS: readonly ScheduleListFilter[] = [
   SCHEDULE_LIST_ALL_FILTER,
   "stocks",
   "options",
+  "feeds",
   "strategy",
   "goal",
   "payment",

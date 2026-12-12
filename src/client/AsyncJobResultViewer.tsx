@@ -1,6 +1,6 @@
 /**
  * Issue #3605 — the one job-detail view, shared by the queue panel
- * (`AsyncJobsPanel`) and the Run ledger (`ScheduleRunLedgerPanel`).
+ * (`AsyncJobsPanel`) and the Workflows run ledger (`WorkflowRunsPanel`, #7523).
  *
  * One UX, reuse over reinvent (#1069): the fetch (`GET
  * /api/jobs/<id>`) and the result rendering live here exactly once.

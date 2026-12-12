@@ -18,7 +18,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
-import { jobRunRecords } from "./drizzleSchema";
+import { jobPipelineDefinitions, jobRunRecords } from "./drizzleSchema";
 import { jobRunRecordInsertSchema } from "./drizzleSchemas";
 import {
   JOB_RUN_RECORDS_PER_JOB_CAP,
@@ -31,11 +31,12 @@ import type { JobOutcomeInput, JobOutcomeRow } from "./jobOutcomePorts";
 /** Drizzle D1 database object carrying the run-record schema. */
 export type JobRunRecordDb = DrizzleD1Database<{
   jobRunRecords: typeof jobRunRecords;
+  jobPipelineDefinitions: typeof jobPipelineDefinitions;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1JobRunRecordDb(d1: D1Database, env?: ForeignKeysEnv): JobRunRecordDb {
-  return createDrizzleD1Db(d1, { schema: { jobRunRecords } }, { env });
+  return createDrizzleD1Db(d1, { schema: { jobRunRecords, jobPipelineDefinitions } }, { env });
 }
 
 /** Idempotent schema-ensure: applies migrations 0047 + 0072 + 0073 + 0076 + 0081 + 0084 + 0086 + 0091 + 0093 + 0102 if unapplied. */
@@ -227,9 +228,12 @@ function outcomeFactColumns(record: JobRunRecord) {
 
 /**
  * Issue #6006 — the D1 job run record one mas_job_outcomes row
- * folds into when its run has no D1 row (the create leg). The
- * outcome id IS the jobId (the row stays addressable by the run
- * it records); started == finished == the outcome's createdAt
+ * folds into when its run has no D1 row (the create leg).
+ * The outcome id IS the jobId (#6006 identity model); #7523:
+ * the create leg first ensures that id's definition parent row,
+ * without which the ledger FK failed and twin-less outcomes
+ * never landed. Identity-model cleanup is #6689.
+ * started == finished == createdAt
  * (one timestamp, never an invented interval). Status maps onto
  * the D1 three-valued outcome: completed → success, failed →
  * failure, partial → success with the partial coverage noted in
@@ -418,18 +422,20 @@ export class D1JobRunRecordStore {
   
   /** Shared per-job cap prune (record + the projection upsert). */
   private async pruneToCap(jobId: string): Promise<void> {
-    const keep = await this.db
+    // #7523 — the keep set stays a SUBQUERY, never a bound id
+    // list: at the cap the old shape bound job_id + 100 ids = 101
+    // parameters, one over D1's 100-per-statement limit, so the
+    // prune failed exactly when a job reached the cap. Same
+    // subquery shape the discovery/scan prunes already use.
+    const keep = this.db
       .select({ id: jobRunRecords.id })
       .from(jobRunRecords)
       .where(eq(jobRunRecords.jobId, jobId))
       .orderBy(desc(jobRunRecords.started), desc(jobRunRecords.id))
       .limit(JOB_RUN_RECORDS_PER_JOB_CAP);
-    const keepIds = keep.map((r) => r.id);
-    if (keepIds.length > 0) {
-      await this.db
-        .delete(jobRunRecords)
-        .where(and(eq(jobRunRecords.jobId, jobId), notInArray(jobRunRecords.id, keepIds)));
-    }
+    await this.db
+      .delete(jobRunRecords)
+      .where(and(eq(jobRunRecords.jobId, jobId), notInArray(jobRunRecords.id, keep)));
   }
 
   async listByJob(jobId: string, limit = 50): Promise<JobRunRecord[]> {
@@ -516,7 +522,8 @@ export class D1JobRunRecordStore {
    * discipline: errorText is filled only when null and the outcome
    * failed with a coded error, never overwritten). Create: no D1
    * row exists for the run (the twin-less kinds) — insert the
-   * outcome as its own `job-outcome` row (jobId IS the outcome id).
+   * outcome as its own `job-outcome` row (jobId IS the outcome
+   * id; its definition parent is ensured first, #7523).
    * A re-fold of identical facts is a no-op (landed false), so a
    * replay or a queue redelivery never duplicates. A create that
    * loses a race to an identical insert falls back to attach.
@@ -566,6 +573,26 @@ export class D1JobRunRecordStore {
     const foldRow = await this.findFoldRow(outcome.id);
     if (foldRow) return attach(foldRow);
     const record = jobOutcomeFoldRecord(outcome);
+    // #7523 — job_run_records.job_id FKs to job_pipeline_definitions
+    // and the fold identity is the outcome id (#6006), which no seed
+    // can know. Ensure the parent row (minimal maintenance identity,
+    // the seed generator's shape) before the ledger insert; an
+    // existing definition is never overwritten.
+    await this.db
+      .insert(jobPipelineDefinitions)
+      .values({
+        jobId: record.jobId,
+        name: `Job outcome ${outcome.kind} (maintenance ledger identity)`,
+        definitionJson: JSON.stringify({
+          jobId: record.jobId,
+          name: `Job outcome ${outcome.kind} (maintenance ledger identity)`,
+          version: 1,
+          updatedAt: outcome.createdAt,
+        }),
+        version: 1,
+        updatedAt: outcome.createdAt,
+      })
+      .onConflictDoNothing();
     try {
       await this.db.insert(jobRunRecords).values({
         system: record.system,

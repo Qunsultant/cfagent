@@ -40,6 +40,13 @@ const FRESHNESS_FIELDS = [
   { key: "feedJob:maxAgeDays:holdings", label: "Holdings lists fresh for (days)" },
 ] as const;
 
+/** #7416 — the Alpaca options-chains fetch caps (were code literals). */
+const OPTIONS_CHAINS_FIELDS = [
+  { key: "feedJob:optionsChains:contractPageCap", label: "Options contract pages per underlying" },
+  { key: "feedJob:optionsChains:contractLimit", label: "Options contracts per page" },
+  { key: "feedJob:optionsChains:snapshotSymbolLimit", label: "Options snapshot symbols per chunk" },
+] as const;
+
 const HOLDINGS_FIELDS = [
   { key: "feedJob:holdings:urlTemplate", label: "Holdings CSV URL template" },
   { key: "feedJob:userAgent", label: "Fetch user agent" },
@@ -137,6 +144,9 @@ export function FeedJobConfigSection() {
       for (const field of FRESHNESS_FIELDS) {
         put(field.key, next.config[field.key]?.value, "number");
       }
+      for (const field of OPTIONS_CHAINS_FIELDS) {
+        put(field.key, next.config[field.key]?.value, "number");
+      }
       for (const field of HOLDINGS_FIELDS) {
         put(field.key, next.config[field.key]?.value, "text");
       }
@@ -174,6 +184,7 @@ export function FeedJobConfigSection() {
       for (const job of next.jobs) {
         put(`feedJob:${job.id}:cadenceMinutes`, job.cadenceMinutes, "number");
         put(`feedJob:${job.id}:staleAfterMinutes`, job.staleAfterMinutes, "number");
+        put(`feedJob:${job.id}:optionsChainsShards`, job.optionsChainsShards, "number");
       }
       setDraft(nextDraft);
     } catch (err) {
@@ -220,6 +231,7 @@ export function FeedJobConfigSection() {
       const kinds: Record<string, FieldKind> = {};
       for (const field of TIMEOUT_FIELDS) kinds[field.key] = "number";
       for (const field of FRESHNESS_FIELDS) kinds[field.key] = "number";
+      for (const field of OPTIONS_CHAINS_FIELDS) kinds[field.key] = "number";
       for (const field of HOLDINGS_FIELDS) kinds[field.key] = "text";
       kinds["feedJob:holdings:products"] = "json";
       kinds["feedJob:indexLists:keepPerIndex"] = "number";
@@ -233,6 +245,7 @@ export function FeedJobConfigSection() {
       for (const job of view.jobs) {
         kinds[`feedJob:${job.id}:cadenceMinutes`] = "number";
         kinds[`feedJob:${job.id}:staleAfterMinutes`] = "number";
+        kinds[`feedJob:${job.id}:optionsChainsShards`] = "number";
       }
       for (const [key, kind] of Object.entries(kinds)) {
         const entry = view.config[key];
@@ -304,7 +317,7 @@ export function FeedJobConfigSection() {
     }
   };
 
-  const clearJobOverride = async (jobId: string, field: "cadenceMinutes" | "staleAfterMinutes") => {
+  const clearJobOverride = async (jobId: string, field: "cadenceMinutes" | "staleAfterMinutes" | "optionsChainsShards") => {
     setSaving(true);
     setError(null);
     setSuccessMsg(null);
@@ -406,6 +419,22 @@ export function FeedJobConfigSection() {
       <Stack gap="8">
         <CardHeader title="Timeouts" />
         {TIMEOUT_FIELDS.map((field) => (
+          <TextInput
+            key={field.key}
+            label={`${field.label} — ${SOURCE_LABEL[entry(field.key)?.source ?? "file"]}`}
+            type="number"
+            min={1}
+            step={1}
+            value={draft[field.key] ?? ""}
+            disabled={entry(field.key)?.source === "env"}
+            onChange={(event) => setField(field.key, event.target.value)}
+          />
+        ))}
+      </Stack>
+
+      <Stack gap="8">
+        <CardHeader title="Options chains" />
+        {OPTIONS_CHAINS_FIELDS.map((field) => (
           <TextInput
             key={field.key}
             label={`${field.label} — ${SOURCE_LABEL[entry(field.key)?.source ?? "file"]}`}
@@ -607,6 +636,28 @@ export function FeedJobConfigSection() {
               render: (job) => <SourceBadge source={job.staleSource} />,
             },
             {
+              key: "shards",
+              header: "Options shards",
+              render: (job) => (
+                <TextInput
+                  aria-label={`Options-chains shards for ${job.id}`}
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={draft[`feedJob:${job.id}:optionsChainsShards`] ?? ""}
+                  disabled={job.optionsChainsShardsSource === "env"}
+                  onChange={(event) =>
+                    setField(`feedJob:${job.id}:optionsChainsShards`, event.target.value)
+                  }
+                />
+              ),
+            },
+            {
+              key: "shardsSource",
+              header: "Shards source",
+              render: (job) => <SourceBadge source={job.optionsChainsShardsSource} />,
+            },
+            {
               key: "clear",
               header: "Clear override",
               render: (job) => (
@@ -615,13 +666,15 @@ export function FeedJobConfigSection() {
                   size="sm"
                   disabled={
                     saving ||
-                    (job.cadenceSource !== "d1" && job.staleSource !== "d1")
+                    (job.cadenceSource !== "d1" && job.staleSource !== "d1" && job.optionsChainsShardsSource !== "d1")
                   }
                   onClick={() => {
                     if (job.cadenceSource === "d1") {
                       void clearJobOverride(job.id, "cadenceMinutes");
                     } else if (job.staleSource === "d1") {
                       void clearJobOverride(job.id, "staleAfterMinutes");
+                    } else if (job.optionsChainsShardsSource === "d1") {
+                      void clearJobOverride(job.id, "optionsChainsShards");
                     }
                   }}
                 >

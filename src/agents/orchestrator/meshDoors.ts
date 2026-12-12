@@ -131,7 +131,7 @@ import type { JobRunProvenance } from "../../data/jobPipelinePorts";
 import { JobPipelineError } from "../../supra/supraflo/config/jobPipelineConfig";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import {
-  resolveFeedJob,
+  resolveFeedJobWithUniverse,
   type FeedJobSurfaceView,
 } from "@supra/tap";
 import {
@@ -575,16 +575,22 @@ export async function triggerScheduledGoalViaDoor(
  * "Nasdaq-100", "SP100", "fundamentals", an exact job id) to its
  * catalog entry. An ambiguous or unknown name is an honest
  * feed_job_not_found error — the door never guesses a job.
+ *
+ * Issue #7523 — returns the entry AND the universe a run of it
+ * must pull: a retired fixed-universe name carries its universe
+ * (the parameterized job + the retired name's universe); a live
+ * name carries none, and the label is the retired name's label
+ * when one resolved.
  */
 function resolveFeedJobOrThrow(source: string) {
-  const entry = resolveFeedJob(source);
-  if (!entry) {
+  const resolved = resolveFeedJobWithUniverse(source);
+  if (!resolved) {
     throw new MeshDoorError(
       "feed_job_not_found",
       `No feed job matches "${source}". Name a source (yahoo, alpaca, etrade, public), a universe (nasdaq100, sp100), "fundamentals", or an exact feed job id.`,
     );
   }
-  return entry;
+  return resolved;
 }
 
 export interface FeedJobRunDoorResult {
@@ -610,17 +616,28 @@ export async function runFeedJobViaDoor(
   runInputs?: Record<string, unknown>,
 ): Promise<FeedJobRunDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const entry = resolveFeedJobOrThrow(source);
+  const { entry, universe, label } = resolveFeedJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
+  // Issue #7523 — a retired fixed-universe name carries its universe
+  // into the run inputs (the #6682 carrier); a caller-named universe
+  // wins over the retired name's universe.
+  const callerUniverse =
+    runInputs && typeof runInputs.universe === "string" && runInputs.universe.trim()
+      ? runInputs.universe
+      : undefined;
+  const effectiveRunInputs = {
+    ...(universe && !callerUniverse ? { universe } : {}),
+    ...(runInputs ?? {}),
+  };
   const run = await dispatcher.runPipelineJob(entry.jobId, {
     userLogin: login,
     // Issue #6682 — the one carrier binds these at dispatch.
-    ...(runInputs ? { runInputs } : {}),
+    ...(Object.keys(effectiveRunInputs).length > 0 ? { runInputs: effectiveRunInputs } : {}),
   });
   const status = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   return {
     jobId: entry.jobId,
-    label: entry.label,
+    label: label ?? entry.label,
     runId: run.runId,
     state: run.state,
     ...(run.error ? { error: run.error } : {}),
@@ -723,7 +740,7 @@ export async function getFeedJobStatusViaDoor(
   opts?: { dispatchBridge?: FeedJobDispatchReadBridge },
 ): Promise<FeedJobSurfaceView> {
   requireActingLogin(actingLogin);
-  const entry = resolveFeedJobOrThrow(source);
+  const { entry } = resolveFeedJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const view = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   return attachFeedJobDispatch(env, view, opts?.dispatchBridge);
@@ -769,7 +786,7 @@ export async function manageFeedJobViaDoor(
   opts?: { dispatchBridge?: FeedJobDispatchReadBridge },
 ): Promise<FeedJobManageDoorResult> {
   const login = requireActingLogin(actingLogin);
-  const entry = resolveFeedJobOrThrow(source);
+  const { entry } = resolveFeedJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const base = { jobId: entry.jobId, label: entry.label, action };
   // Issue #6722 — the refreshed status carries the dispatch join,
@@ -829,7 +846,7 @@ export async function configureFeedJobScheduleViaDoor(
   patch: FeedJobSchedulePatch,
 ): Promise<FeedJobScheduleDoorResult> {
   requireActingLogin(actingLogin);
-  const entry = resolveFeedJobOrThrow(source);
+  const { entry } = resolveFeedJobOrThrow(source);
   const dispatcher = getPipelineDispatcher(env);
   const before = await dispatcher.getFeedJobSurfaceStatus(entry.jobId);
   const current = before.schedule;

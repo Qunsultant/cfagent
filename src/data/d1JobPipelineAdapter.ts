@@ -12,7 +12,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { and, asc, eq, notInArray } from "drizzle-orm";
+import { and, asc, eq, notInArray, sql } from "drizzle-orm";
 import {
   jobPipelineArtifacts,
   jobPipelineDefinitionVersions,
@@ -164,11 +164,16 @@ export class D1JobPipelineStores implements JobPipelineStores {
         .values(row)
         .onConflictDoUpdate({
           target: jobPipelineDefinitions.jobId,
+          // #7523 — the pointer never moves backwards: ensuring an
+          // older version row (the engine's FK parent for a run
+          // executing a file-composed definition) must not revert
+          // a newer stored definition. The version row below is
+          // still appended either way.
           set: {
-            name: row.name,
-            definitionJson: row.definitionJson,
-            version: row.version,
-            updatedAt: row.updatedAt,
+            name: sql`case when excluded.version >= job_pipeline_definitions.version then excluded.name else job_pipeline_definitions.name end`,
+            definitionJson: sql`case when excluded.version >= job_pipeline_definitions.version then excluded.definition_json else job_pipeline_definitions.definition_json end`,
+            version: sql`max(job_pipeline_definitions.version, excluded.version)`,
+            updatedAt: sql`case when excluded.version >= job_pipeline_definitions.version then excluded.updated_at else job_pipeline_definitions.updated_at end`,
           },
         });
       // Issue #5865 — append-only history: the pointer row above can be
@@ -257,6 +262,12 @@ export class D1JobPipelineStores implements JobPipelineStores {
             currentRunId: row.currentRunId,
             runStartedAt: row.runStartedAt,
             runTrigger: row.runTrigger,
+            // #7523 — kind/origin/provenance land on re-save too;
+            // omitting them silently dropped the executeRun stamp
+            // on the pre-existing row (the common case).
+            runKind: row.runKind,
+            runOriginId: row.runOriginId,
+            runProvenanceJson: row.runProvenanceJson,
             // Issue #4357 — the join key MUST survive a re-save:
             // settle paths reload the instance from the store and
             // stamp its terminal record from it.
