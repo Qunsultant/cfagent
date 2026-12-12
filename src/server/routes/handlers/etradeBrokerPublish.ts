@@ -6,7 +6,7 @@
  * (etradeBrokerScreen.ts) are unchanged.
  */
 import { publishScreenerCompleted, publishScreenerFailed } from "../../../events/screenerPublishers";
-import type { ScreenerRunResult } from "../../../agents/screener-agent";
+import type { ScreenerRunResult } from "../../../supra/suprares/ports/screenerPorts";
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import { manualDeliveryIdentity } from "../../../services/deliveryIdentity";

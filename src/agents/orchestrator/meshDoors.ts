@@ -260,7 +260,7 @@ export function requireActingLogin(
 
 // ---------------------------------------------------------------------------
 // Typed stubs — the seam. Door-local interfaces over the agents'
-// real RPC surfaces (the getScreenerAgent/getResearchAgent cast
+// real RPC surfaces (the getScreenerDoors/getResearchAgent cast
 // precedent); tests fake the namespace at this boundary.
 // ---------------------------------------------------------------------------
 

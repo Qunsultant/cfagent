@@ -67,7 +67,7 @@ import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecuti
 import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
 import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
 import { buildStockScreenRunSpec, specCanonicalFields, withRunProvenance } from "../../../workflows/stockScreenRunSpec";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { quotaExceededDetails } from "../../../security/userRequestQuota";
 import type { AgentName, Env } from "../../../types";
@@ -92,8 +92,8 @@ export interface MarketDataResearchRouteDeps {
    * this route too. Absent → env-only admission, as before.
    */
   readSettingRaw?: ((key: string) => string | null) | undefined;
-  /** Screener agent (owner: OrchestratorAgent.getScreenerAgent) — optional in Worker mode. */
-  getScreenerAgent?: (userLogin?: string) => ScreenerAgent;
+  /** Screener agent (owner: OrchestratorAgent.getScreenerDoors) — optional in Worker mode. */
+  getScreenerDoors?: (userLogin?: string) => ScreenerDoors;
   /**
    * Issue #4278: the one engine seam (runStockScreenViaEngine)
    * this route's sync screen runs through. Optional: absent in
@@ -410,7 +410,7 @@ export async function handleMarketDataCompareScreenRoutes(
   // Dedicated Yahoo Finance Market Screener
   // Issue #1007 (consolidation S3): this route no longer runs a second
   // screening engine. It executes through the ONE stock pipeline via
-  // ScreenerAgent with the tenant-resolved provider (issue #4431,
+  // ScreenerDoors with the tenant-resolved provider (issue #4431,
   // S5/N3 — the route no longer hardcodes "yahoo"; the hub reaches
   // this route only for yahoo tenants, and any other tenant-resolved
   // provider screens through its own adapter), so scoring, result

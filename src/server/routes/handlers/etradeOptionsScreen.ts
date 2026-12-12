@@ -643,7 +643,7 @@ export async function executeUnifiedOptions(args: {
       );
       if (pipelineResult.pdfStatus === "generated") {
         pdfKey = pipelineResult.pdfKey;
-        const screenerAgent = ctx.getScreenerAgent(userLogin);
+        const screenerAgent = ctx.getScreenerDoors(userLogin);
         const pdfData = await screenerAgent.getPdfByKey(pdfKey);
         if (pdfData) {
           scannerPdfBytes = pdfData.bytes;
@@ -690,7 +690,7 @@ export async function executeUnifiedOptions(args: {
     // generator reads — adapt at this seam with the #1291 adapter
     // (XLSX only; the CSV call below is untouched by this slice).
     try {
-      const agent = ctx.getScreenerAgent(userLogin);
+      const agent = ctx.getScreenerDoors(userLogin);
       const stored = await agent.generateAndStoreOptionsXlsx(adaptOpportunityScanToOptionScreenResult(result.data));
       scannerXlsxKey = stored.key;
       scannerXlsxFileName = stored.fileName;
@@ -711,7 +711,7 @@ export async function executeUnifiedOptions(args: {
     // generator reads — adapt at this seam with the #1291 adapter
     // (same as the :409 XLSX seam fixed by #1570).
     try {
-      const agent = ctx.getScreenerAgent(userLogin);
+      const agent = ctx.getScreenerDoors(userLogin);
       const stored = await agent.generateAndStoreOptionsCsv(adaptOpportunityScanToOptionScreenResult(result.data));
       scannerCsvKey = stored.key;
       scannerCsvFileName = stored.fileName;
@@ -862,7 +862,7 @@ export async function executeUnifiedOptions(args: {
       generatedAt,
       symbol,
     });
-    const artifacts = await ctx.getScreenerAgent(userLogin).generateAndStoreStrategyReport(reportInput);
+    const artifacts = await ctx.getScreenerDoors(userLogin).generateAndStoreStrategyReport(reportInput);
     // Issue #2162: the response carries the same downloads the run records,
     // so the panel can open the report it just generated. A failed leg has
     // no key, so it contributes no link.

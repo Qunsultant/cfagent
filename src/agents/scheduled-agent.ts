@@ -195,7 +195,7 @@ import {
   type NlqPortsDeps,
 } from "./orchestrator/nlqPorts";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "./nlq";
-import type { ScreenerAgent } from "./screener-agent";
+import { createScreenerDoors, type ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
 import {
   createJobRunRecordAdapter,
   recordLedgerRunD1,
@@ -281,7 +281,6 @@ import {
 } from "./scheduledTasksPipeline";
 import {
   createPipelineDoDoors,
-  createScreenerAgentDoor,
 } from "./scheduledTasksPipelineDoors";
 import type { CompletionFiringResult } from "./scheduledTasksCompletion";
 import type { CompletionEvent } from "../services/completionTrigger";
@@ -1770,7 +1769,7 @@ export class ScheduledAgent extends PortThink {
    * via the routes' submitAsyncJob), so a job that does reach one
    * fails loudly with a named error instead of silently. The NLQ
    * ports are item 7's move; the followup ports need the
-   * orchestrator's ScreenerAgent.
+   * orchestrator's ScreenerDoors.
    */
   private asyncJobsContext(): AsyncJobsDeps {
     return {
@@ -1800,7 +1799,7 @@ export class ScheduledAgent extends PortThink {
       nlqStockScreenPort: () => this.nlqStockScreenPort(),
       followupReportPort: () => {
         throw new Error(
-          "Async job followupReportPort is not wired on ScheduledAgent (SupraTik phase 1, item 5): the ScreenerAgent PDFs live on the orchestrator.",
+          "Async job followupReportPort is not wired on ScheduledAgent (SupraTik phase 1, item 5): the ScreenerDoors PDFs live on the orchestrator.",
         );
       },
       followupDeliveryPort: () => {
@@ -4335,7 +4334,7 @@ export class ScheduledAgent extends PortThink {
         getOrm: () => this.getOrm(),
         readSettingRaw: (key) => this.readSettingRaw(key),
         audit: (type, agent, payload) => this.audit(type, agent, payload),
-        getScreenerAgent: (login) => this.getScreenerAgent(login),
+        getScreenerDoors: (login) => this.getScreenerDoors(login),
         persistScreenerReportCanonical: (result) =>
           persistScreenerReportCanonicalModule(undefined, undefined, this.reportDispatchContext(), result),
         getAutopilotState: () => this.getAutopilotState(),
@@ -5469,7 +5468,7 @@ export class ScheduledAgent extends PortThink {
         this.scheduleEvery(intervalSeconds, callback as never, payload),
       cancelSchedule: (id) => this.cancelSchedule(id),
       listSchedules: () => this.listSchedules(),
-      getScreenerAgent: (userLogin?: string) => this.getScreenerAgent(userLogin),
+      getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
       getSocialBriefStore: () =>
         createSocialBriefStoreFromNamespace(
           this.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
@@ -5497,17 +5496,8 @@ export class ScheduledAgent extends PortThink {
     return nlqStockScreenPort(undefined, undefined, this.nlqPortsContext());
   }
 
-  private getScreenerAgent(userLogin?: string): ScreenerAgent {
-    // Issue #1185: per-owner instances; naming/owner resolution lives
-    // in ./screenerAgentName (fail closed without an identity).
-    // Issue #7215 — the stub is built through the one screener
-    // door factory (./scheduledTasksPipelineDoors.ts) now, so the
-    // SCREENER_AGENT binding is named in exactly one place. The
-    // door is still the DO stub: no Worker search/chat door exists
-    // for the ScreenerAgent task methods yet (open decision,
-    // #7216/#7217 family) — the move lands when the search/chat
-    // service behind the chat/MCP door exposes them.
-    return createScreenerAgentDoor(this.env)(userLogin);
+  private getScreenerDoors(userLogin?: string): ScreenerDoors {
+    return createScreenerDoors(this.env as never, { userLogin });
   }
 
   /**

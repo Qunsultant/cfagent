@@ -9,8 +9,8 @@
  */
 import type { AsyncJobChannel, Env } from "../types";
 import type { OrchestratorAgent } from "./orchestrator";
-import type { ScreenerAgent, ScreenerRunResult } from "./screener-agent";
-import { resolveScreenerAgentName } from "./screenerAgentName";
+import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
+import type { ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
 import type { WorkflowGoalScreenEnvelope } from "./orchestrator/goalScreenDispatch";
 import type { ScreenerRunOutcome } from "../services/screenerFollowups";
 import type { PipelineGenerateReportDoor } from "../services/canonicalReportLeg";
@@ -21,6 +21,7 @@ import {
   type ScreenerStepDeps,
 } from "../services/screenerPipelineJobs";
 import { actorGateway } from "../services/cloudflareActorGateway";
+import { createScreenerStageServices } from "../services/screenerStageServices";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
 import type { PipelineDoDoors } from "./scheduledTasksPipeline";
 
@@ -36,16 +37,6 @@ function screenerOrchestratorDoor(env: Env): OrchestratorAgent {
     env.ORCHESTRATOR_AGENT,
     SHARED_ORCHESTRATOR_INSTANCE,
   ) as unknown as OrchestratorAgent;
-}
-
-function screenerAgentStub(env: Env, userLogin: string): ScreenerAgentPort {
-  if (!env.SCREENER_AGENT) {
-    throw new Error(
-      "SCREENER_AGENT_UNBOUND: the screener steps need the SCREENER_AGENT binding — refusing an unwired agent.",
-    );
-  }
-  const id = env.SCREENER_AGENT.idFromName(resolveScreenerAgentName(env, userLogin));
-  return env.SCREENER_AGENT.get(id) as unknown as ScreenerAgentPort;
 }
 
 function buildStoreDoor(env: Env): ScreenerStepDeps["storeReport"] {
@@ -150,17 +141,6 @@ function optionsChainOrchestratorDoor(env: Env): {
   }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
 }
 
-/** Agent-side ScreenerAgent door injected into ScheduledTasksService (#6930). */
-export function createScreenerAgentDoor(
-  env: Env,
-): (userLogin?: string) => ScreenerAgent {
-  return (userLogin?: string) =>
-    actorGateway.stub<ScreenerAgent>(
-      (env as any).SCREENER_AGENT,
-      resolveScreenerAgentName(env, userLogin),
-    );
-}
-
 /** Construct DO-resident doors injected by Agent DO hosts (`ScheduledAgent`). */
 export function createPipelineDoDoors(env: Env): PipelineDoDoors {
   return {
@@ -169,7 +149,7 @@ export function createPipelineDoDoors(env: Env): PipelineDoDoors {
         env.ORCHESTRATOR_AGENT,
         SHARED_ORCHESTRATOR_INSTANCE,
       ),
-    screenerAgentFor: (userLogin) => screenerAgentStub(env, userLogin),
+    screenerAgentFor: createScreenerStageServices(env),
     storeReport: buildStoreDoor(env),
     deliverOutcome: buildDeliverDoor(env),
     optionsChainStoreReport: (input) =>

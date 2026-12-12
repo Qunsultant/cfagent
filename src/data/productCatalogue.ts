@@ -2,8 +2,11 @@
  * #2640 (Platform Phase 2, program #2468) — product catalog.
  *
  * One code-derived product catalog: families × tiers × prices, registered
- * into the mesh registry (G0), published on the agent card with a VERIFIED
- * A2A wire path, and gated by an onboarding checklist. This module is PURE
+ * into the mesh registry (G0) and gated by an onboarding checklist.
+ * Listing reads registry data only (#5828): no agent card and no agent
+ * class name decides whether a product lists — PayPerUse listing and
+ * charging are deterministic D1 facts (approved catalogue price), never
+ * an A2A capability. This module is PURE
  * DERIVATION — it reads no store, opens no session, and creates no table,
  * flag, cron, or queue — so its #1819 rows-read impact is zero.
  *
@@ -53,16 +56,20 @@
  *     = paid service id) and slice 4's receipt surface reads those rows
  *     back. A family with no gated endpoint has no metered receipt path.
  *
- * Product → serving-agent mapping (the one join this module owns, with
- * rationale; Phase 3 resolves serving-agent primacy per product):
- *   stock → screener (screener.run_screen runs stock screens),
- *   goal → screener (screener.run_goal_screen runs goal screens),
- *   options → trading (trading card declares options-screening),
- *   strategy → none (no serving card exists; strategy stays unlisted).
- * Known ambiguity, recorded not hidden: stock-screening is claimed by BOTH
- * the screener and trading cards; screener is primary because run_screen
- * is the screen runner. The drift test pins this mapping so silent
- * divergence fails CI.
+ * Product → serving mapping (the one join this module owns, with
+ * rationale): each family names its serving surface, serving
+ * capability, and door operations as registry data
+ * (PRODUCT_SERVING_CAPABILITIES); the listing check verifies the
+ * surface is registered dispatchable in the mesh registry
+ * (getSurface), never that a card or class exists.
+ *   stock → screener surface, SupraRes (screener.run_screen),
+ *   goal → screener surface, SupraRes (screener.run_goal_screen),
+ *   options → trading surface (options screening),
+ *   strategy → none (no serving capability; strategy stays unlisted).
+ * The screener surface is the #5828 thin shell over SupraRes stage
+ * services — listing survives the agent class's retirement because
+ * it never read the class. The drift test pins this mapping so
+ * silent divergence fails CI.
  *
  * "Purchasable" here means gate-passing (registry entry + price + gate
  * endpoint + receipt path + run-status surface), NOT activated checkout.
@@ -80,8 +87,7 @@ import {
   type PriceFamily,
 } from "./priceCataloguePorts";
 import { VALID_TIERS, type StoreTier } from "./commercialPorts";
-import { AGENT_CARDS } from "../a2a/agent-cards";
-import { getAgentByClass } from "../agents/registry";
+import { getSurface } from "../agents/registry";
 import { isKnownFeatureFlag, type FeatureFlag } from "../features/featureFlagPorts";
 // Issue #4696 — created products are subscription-store rows: the
 // builder below reads plan rows + product rows (both supplied by the
@@ -133,7 +139,11 @@ export const PREMIUM_FAMILY_FOR_PER_RUN: Record<PriceFamily, PremiumPriceFamily 
   strategy: null,
 };
 
-/** Product → serving agent card name (null = no serving card exists). */
+/**
+ * Product → serving surface name (null = no serving surface exists).
+ * A surface name is registry data (MESH_SURFACES), not a class name:
+ * the screener surface is served by the SupraRes thin shell (#5828).
+ */
 export const PRODUCT_SERVING_AGENTS: Record<PriceFamily, string | null> = {
   stock: "screener",
   goal: "screener",
@@ -141,10 +151,27 @@ export const PRODUCT_SERVING_AGENTS: Record<PriceFamily, string | null> = {
   strategy: null,
 };
 
-/** Serving card name → mesh registry class (registry-entry check). */
-const SERVING_AGENT_CLASS: Record<string, string> = {
-  screener: "ScreenerAgent",
-  trading: "TradingAgent",
+/** One family's serving capability: capability identity + door operations. */
+export interface ProductServingCapability {
+  /** Serving capability identity (SupraHub capability name). */
+  capability: string;
+  /** Door operations that serve the family. */
+  operations: readonly string[];
+}
+
+/**
+ * Product → serving capability (null = none). This registry-shaped
+ * data — with the mesh registry's surface record — is the whole
+ * listing join: no AGENT_CARDS import, no agent class name (#5828).
+ */
+export const PRODUCT_SERVING_CAPABILITIES: Record<
+  PriceFamily,
+  ProductServingCapability | null
+> = {
+  stock: { capability: "SupraRes", operations: ["screener.run_screen"] },
+  goal: { capability: "SupraRes", operations: ["screener.run_goal_screen"] },
+  options: { capability: "Trading", operations: ["trading.screen_options"] },
+  strategy: null,
 };
 
 export function resolveProductPrice(
@@ -244,14 +271,16 @@ export function buildProductCatalog(
     const priceFamily = PREMIUM_FAMILY_FOR_PER_RUN[family] ?? family;
     const resolved = resolveProductPrice(family, byFamily.get(priceFamily) ?? null);
     const servingAgent = PRODUCT_SERVING_AGENTS[family];
-    const card =
-      servingAgent !== null
-        ? AGENT_CARDS.find((c) => c.name === servingAgent)
-        : undefined;
+    // #5828: listing reads registry data — the serving capability
+    // mapping above plus the mesh registry's surface record
+    // (registered + dispatchable). No card, no class name.
+    const surface =
+      servingAgent !== null ? getSurface(servingAgent) : undefined;
     const registryEntry =
       servingAgent !== null &&
-      card !== undefined &&
-      getAgentByClass(SERVING_AGENT_CLASS[servingAgent] ?? "") !== undefined;
+      PRODUCT_SERVING_CAPABILITIES[family] !== null &&
+      surface !== undefined &&
+      surface.dispatch;
     const requirements: ProductGateRequirements = {
       registryEntry,
       price: resolved.priceUSD !== null,
@@ -306,8 +335,8 @@ export function buildProductCatalog(
       if (!requirements.registryEntry) {
         unlistedReasons.push(
           servingAgent === null
-            ? "missing serving card"
-            : "serving agent not registered in the mesh registry",
+            ? "missing serving capability"
+            : "serving surface not registered in the mesh registry",
         );
       }
       if (!requirements.price) {
