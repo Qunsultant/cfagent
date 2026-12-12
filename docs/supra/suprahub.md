@@ -7,6 +7,7 @@
 SupraWay remains the catalogue of operating patterns, not an ownable
 capability. Counted from `docs/supra/supralab.md` on main (naming
 hierarchy §1 and layer matrix §2.1). SupraHub itself is not a capability.
+- **Revision 2026-12-12 (#7634):** SupraSku ownership transferred ExpHub (CPO) → BizHub (CBO) on Ceos's direction; ownership re-derived everywhere in this doc (BizHub 3, ExpHub 1). ExpHub consumes SupraSku and renders its surfaces.
 - **Per-capability roles read from each capability's own doc** in `docs/supra/` on main the same day (29 files, `supra*.md`); each role below is quoted or closely paraphrased from its doc, not recalled from memory.
 - **Platform domains** from `docs/agentic-org/platforms.md` on main (316 lines), re-fetched 2026-12-02.
 - **Platform list and naming** from the user (recorded in `~/MEMORY.md`, 2026-12-02).
@@ -28,8 +29,8 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 | Hub | Owner executive | Domain | Owns (capabilities) | Absorbed functions |
 |---|---|---|---|---|
 | OrgHub | CEO | Organization and strategy | None of the 29 (see note) | People/agents workforce |
-| BizHub | CBO | Business architecture and commercial | SupraSoc, SupraMkt | — |
-| ExpHub | CPO | Product and experience | SupraExp, SupraSku | — |
+| BizHub | CBO | Business architecture and commercial | SupraSoc, SupraMkt, SupraSku | — |
+| ExpHub | CPO | Product and experience | SupraExp | — |
 | OpsHub | COO | Operations and service-delivery | SupraExe | — |
 | TekHub | CTO | Technology and engineering | SupraFlo, SupraTik, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho) | — |
 | WisHub | CDO | Data and knowledge | SupraTap, SupraKno, SupraLin, SupraRec | — |
@@ -110,13 +111,13 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 
 #### BizHub — CBO, business architecture and commercial
 
-- **Owns:** **SupraSoc** — "growth through people: the referral program and the social pipeline." A commercial growth motion (a user bringing the next user); ExpHub renders its surfaces. **SupraMkt** — "marketing: the demand side of the platform. Ads, the curated partner marketplace, developer sponsorships, and the deal feed." Demand generation is commercial; ExpHub renders the surfaces.
-- **Consumes (domain-specific):** SupraSku (product definitions to commercialize), SupraRev (revenue by channel for business cases), SupraSub (subscription and billing servicing for commercial plans), SupraPay (the payments leg behind commercial transactions), SupraKno (market and customer evidence).
+- **Owns:** **SupraSoc** — "growth through people: the referral program and the social pipeline." A commercial growth motion (a user bringing the next user); ExpHub renders its surfaces. **SupraMkt** — "marketing: the demand side of the platform. Ads, the curated partner marketplace, developer sponsorships, and the deal feed." Demand generation is commercial; ExpHub renders the surfaces. **SupraSku** — "the platform's products as managed items: the product master, product codes, the product lifecycle (propose → build → optimize → retire), and the product↔capability mapping." The product catalogue is commercial; ExpHub renders its surfaces.
+- **Consumes (domain-specific):** SupraRev (revenue by channel for business cases), SupraSub (subscription and billing servicing for commercial plans), SupraPay (the payments leg behind commercial transactions), SupraKno (market and customer evidence).
 
 #### ExpHub — CPO, product and experience
 
-- **Owns:** **SupraExp** — "the UX platform — the human-facing surface of SupraHub… the place where a person sees, steers, and approves everything the other twenty-eight capabilities do." Programme: UX as a platform/product (#3695). **SupraSku** — "the platform's products as managed items: the product master, product codes, the product lifecycle (propose → build → optimize → retire), and the product↔capability mapping." Product lifecycle is the CPO's domain.
-- **Consumes (domain-specific):** SupraReg (picker/vocabulary readers rendered as UX pickers), SupraSet (settings surfaces over SupraSet's key lists), SupraKno (reports and search rendered for the human), SupraAud (verdicts rendered), SupraLin (lineage rendered), SupraPub (delivery state rendered and gathered).
+- **Owns:** **SupraExp** — "the UX platform — the human-facing surface of SupraHub… the place where a person sees, steers, and approves everything the other twenty-eight capabilities do." Programme: UX as a platform/product (#3695).
+- **Consumes (domain-specific):** SupraSku (product master and lifecycle state rendered as product surfaces), SupraReg (picker/vocabulary readers rendered as UX pickers), SupraSet (settings surfaces over SupraSet's key lists), SupraKno (reports and search rendered for the human), SupraAud (verdicts rendered), SupraLin (lineage rendered), SupraPub (delivery state rendered and gathered).
 
 #### OpsHub — COO, operations and service-delivery
 
@@ -187,27 +188,27 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 | SupraLin | Safety & Audit | WisHub | GRCHub, SecHub, RSIHub, ExpHub, TekHub | Lineage, observability, audit trace *over* SupraRec records; never owns the ledger |
 | SupraSec | Safety & Audit | SecHub | All hubs | Security and trust: identity, access, membership, policy enforcement, threat detection |
 | SupraExp | Experience | ExpHub | All hubs | The UX platform: the human-facing surface of SupraHub |
-| SupraSku | Product Management | ExpHub | BizHub, FinHub | Products as managed items: product master, product codes, lifecycle |
+| SupraSku | Product Management | BizHub | ExpHub, FinHub | Products as managed items: product master, product codes, lifecycle |
 | SupraRes | Research & R&D | InvHub | RSIHub, ExpHub | Screening and research: screens, hypotheses, research artifacts, discovery runs |
 | SupraRev | Product Management | FinHub | BizHub, OrgHub, ExpHub | Revenue reporting: what the platform earned, from which channels, in which amounts |
 | SupraSoc | Experience | BizHub | ExpHub | Referrals and social: the referral program and the social pipeline |
 | SupraSub | Live Execution | FinHub | BizHub, ExpHub | Billing servicing: subscriptions, invoices, refunds |
 | SupraMkt | Product Management | BizHub | ExpHub, OrgHub | Marketing: ads, curated partner marketplace, developer sponsorships, deal feed |
 
-Ownership count: 29 of 29 assigned; 0 open. Per hub: TekHub 9, WisHub 4, FinHub 3, ExpHub 2, BizHub 2, InvHub 4, SecHub 2, GRCHub 1, OpsHub 1, RSIHub 1, OrgHub 0 (OrgHub stewards the SupraWay catalogue, §2.1 — not a capability).
+Ownership count: 29 of 29 assigned; 0 open. Per hub: TekHub 9, WisHub 4, FinHub 3, ExpHub 1, BizHub 3, InvHub 4, SecHub 2, GRCHub 1, OpsHub 1, RSIHub 1, OrgHub 0 (OrgHub stewards the SupraWay catalogue, §2.1 — not a capability).
 
 ```mermaid
 flowchart TD
   subgraph orghub["OrgHub — CEO"]
     orgnote["Stewards the SupraWay catalogue — owns no capability"]
   end
-  subgraph bizhub["BizHub — CBO · 2 owned"]
+  subgraph bizhub["BizHub — CBO · 3 owned"]
     suprasoc["SupraSoc"]
     supramkt["SupraMkt"]
-  end
-  subgraph exphub["ExpHub — CPO · 2 owned"]
-    supraexp["SupraExp"]
     suprasku["SupraSku"]
+  end
+  subgraph exphub["ExpHub — CPO · 1 owned"]
+    supraexp["SupraExp"]
   end
   subgraph opshub["OpsHub — COO · 1 owned"]
     supraexe["SupraExe"]
@@ -337,7 +338,7 @@ src/
 │   ├── suprasim/           # InvHub
 │   ├── supraexe/           # OpsHub
 │   ├── supraexp/           # ExpHub
-│   ├── suprasku/           # ExpHub
+│   ├── suprasku/           # BizHub
 │   ├── suprasoc/           # BizHub
 │   ├── supramkt/           # BizHub
 │   ├── supraaud/           # SecHub
@@ -498,12 +499,14 @@ flowchart LR
 
 ### 5.4 How a customer product is composed
 
-No single hub hosts all customer products. ExpHub hosts the product itself — the SupraSku product master and the product ↔ capability mapping — and renders the composed surface (SupraExp). The work behind each product lives in its owning hub: screening and research in InvHub (SupraRes), allocation in InvHub (SupraCap), execution in OpsHub (SupraExe), market data in WisHub (SupraTap), and payments and billing in FinHub (SupraPay, SupraSub). The product is the composition; the hubs are where the work happens.
+No single hub hosts all customer products. BizHub hosts the product itself — the SupraSku product master and the product ↔ capability mapping — and ExpHub renders the composed surface (SupraExp). The work behind each product lives in its owning hub: screening and research in InvHub (SupraRes), allocation in InvHub (SupraCap), execution in OpsHub (SupraExe), market data in WisHub (SupraTap), and payments and billing in FinHub (SupraPay, SupraSub). The product is the composition; the hubs are where the work happens.
 
 ```mermaid
 flowchart TD
-  subgraph exphub["ExpHub — CPO"]
+  subgraph bizhub["BizHub — CBO"]
     product["Customer product — SupraSku product master, product ↔ capability mapping"]
+  end
+  subgraph exphub["ExpHub — CPO"]
     surface["Composed surface — SupraExp"]
   end
   subgraph invhub["InvHub — CIO"]
@@ -567,7 +570,7 @@ Definitions:
 | SupraLin | WisHub | 6 | 6/11 | TBM | TBM |
 | SupraSec | SecHub | 11 | 11/11 | TBM | TBM |
 | SupraExp | ExpHub | 11 | 11/11 | TBM | TBM |
-| SupraSku | ExpHub | 3 | 3/11 | TBM | TBM |
+| SupraSku | BizHub | 3 | 3/11 | TBM | TBM |
 | SupraRes | InvHub | 3 | 3/11 | TBM | TBM |
 | SupraRev | FinHub | 4 | 4/11 | TBM | TBM |
 | SupraSoc | BizHub | 2 | 2/11 | TBM | TBM |
@@ -581,8 +584,8 @@ Change frequency and incidents are TBM for every capability (measured once the c
 | Hub | Capabilities owned | Capabilities consumed | Total touched | Substrate coverage | Cross-hub calls out | Cross-hub calls in | Latency / error |
 |---|---|---|---|---|---|---|---|
 | OrgHub | 0 | 14 | 14 | 5/5 | TBM | TBM | TBM |
-| BizHub | 2 | 14 | 16 | 5/5 | TBM | TBM | TBM |
-| ExpHub | 2 | 18 | 20 | 5/5 | TBM | TBM | TBM |
+| BizHub | 3 | 13 | 16 | 5/5 | TBM | TBM | TBM |
+| ExpHub | 1 | 19 | 20 | 5/5 | TBM | TBM | TBM |
 | OpsHub | 1 | 14 | 15 | 5/5 | TBM | TBM | TBM |
 | TekHub | 9 | 5 | 14 | 5/5 | TBM | TBM | TBM |
 | WisHub | 4 | 9 | 13 | 5/5 | TBM | TBM | TBM |
@@ -630,7 +633,7 @@ Rows are capabilities, columns are hubs (Org, Biz, Exp, Ops, Tek, Wis, RSI, Fin,
 | SupraLin | · | · | C | · | C | O | C | · | C | · | C |
 | SupraSec | C | C | C | C | C | C | C | C | C | C | O |
 | SupraExp | C | C | O | C | C | C | C | C | C | C | C |
-| SupraSku | · | C | O | · | · | · | · | C | · | · | · |
+| SupraSku | · | O | C | · | · | · | · | C | · | · | · |
 | SupraRes | · | · | C | · | · | · | C | · | · | O | · |
 | SupraRev | C | C | C | · | · | · | · | O | · | · | · |
 | SupraSoc | · | O | C | · | · | · | · | · | · | · | · |
@@ -830,7 +833,7 @@ Source: Zero Trust per NIST SP 800-207 (§9.2); §9.3 item 6; §9.4 principle 3.
 
 ## 11. SupraWay catalogue
 
-**60 named operating patterns (SW-1…SW-60):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, added 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266), and one one-way building way (SW-50, added 2026-12-06 by #7266; its mechanism, the register, is not on main yet), and three off-DO ratification ways (SW-51…SW-53, #7378): the deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53), and one coded-failure way (SW-54, #7402), and one data-layer way (SW-55, #7320), one resolution way (SW-56, #7320), one identity way (SW-57, #7320), one client-to-server communication way (SW-58, #3837), one delivery way (SW-59, #7579), and one channel way (SW-60, #7579). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
+**60 named operating patterns (SW-1…SW-60):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, added 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266), and one one-way building way (SW-50, added 2026-12-06 by #7266; its mechanism, the register, is not on main yet), and three off-DO ratification ways (SW-51…SW-53, #7378): the deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53), and one coded-failure way (SW-54, #7402), and one data-layer way (SW-55, #7320), one resolution way (SW-56, #7320), one identity way (SW-57, #7320), one client-to-server communication way (SW-58, #3837), one delivery way (SW-59, #7579), and one channel way (SW-60, #7579), and two capability-scoped seeding ways (#7523): the seeding way (supratap-SW-1, in `supraways/supratap-supraway.md`) and the permanent-job way (supraflo-SW-10, in `supraways/supraflo-supraway.md`). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
 
 ### SW-1 — the metadata way
 
@@ -840,7 +843,7 @@ Implements: REQ-1, REQ-2.
 
 Combines: SupraSet, SupraReg, SupraFlo, SupraSku.
 
-Owned by: TekHub (SupraSet, SupraReg, SupraFlo), ExpHub (SupraSku).
+Owned by: TekHub (SupraSet, SupraReg, SupraFlo), BizHub (SupraSku).
 
 ### SW-2 — the isolation way
 

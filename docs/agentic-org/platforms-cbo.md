@@ -22,8 +22,8 @@ on `brand.json`; mapping them is gap 11 in §4.
 
 ## 2. Capabilities, runtime, dependencies
 
-**Capabilities:** SupraSoc + SupraMkt (owned); SupraSku (consumed — product
-definitions; ExpHub-owned), SupraRev (consumed — revenue by channel; FinHub-owned),
+**Capabilities:** SupraSoc + SupraMkt + SupraSku (owned — SupraSku
+transferred from ExpHub 2026-12-12, #7634); SupraRev (consumed — revenue by channel; FinHub-owned),
 SupraSub (consumed — subscription and billing servicing; FinHub-owned), SupraPay
 (consumed — the payments leg; FinHub-owned), SupraKno (consumed — market and
 customer evidence; CDO-owned). Common: SupraRec (one ledger — the D1 commercial

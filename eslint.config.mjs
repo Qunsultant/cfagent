@@ -164,7 +164,8 @@ const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
  * #7412 (+ #7188, feed boundary only) — the SupraTap feed barrel boundary.
  *
  * Outside code imports the feed capability only through the @supra/tap
- * barrel (src/supra/supratap/feed/index.ts). Deep imports into the
+ * barrel (src/supra/supratap/index.ts, the capability barrel since
+ * #7523; feed/ is its current client-safe surface). Deep imports into the
  * capability's internals — by path, including type-only imports (the barrel
  * re-exports every type, so no deep type import is ever needed) — are a
  * defect: a move would silently break the importer instead of changing one
@@ -352,7 +353,7 @@ export default [
     // relatively behind the barrel). One block, one rule: a second
     // block setting no-restricted-imports would override this one.
     files: FEED_BOUNDARY_FILES,
-    ignores: ["src/supra/supratap/feed/**", "src/supra/supraexp/**"],
+    ignores: ["src/supra/supratap/**", "src/supra/supraexp/**"],
     rules: {
       "no-restricted-imports": [
         "error",

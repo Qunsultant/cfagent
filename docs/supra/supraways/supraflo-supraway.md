@@ -126,3 +126,12 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+### The permanent-job way (supraflo-SW-10)
+
+There are no one-time jobs. A job that must run once is a permanent job with a trigger: the deploy step, the SupraTik schedule, or the on-demand trigger dispatches the same permanent definition every time. A migration is DDL, never a job; a bootstrap seeder is a seeding job, never a one-off script; a manual fix is a run of the permanent job, never a throwaway invocation. Deleting a job's definition is a retirement with a named successor, never a silent removal.
+
+**Intent:** every execution is repeatable, observable, and recorded — nothing runs outside the ledger. **Determinism:** deterministic — the same definition and inputs always produce the same run record. **Dispatch:** as the permanent job's triggers. **Residency:** as the job's. **Exec mode:** as the job's. **Attendance:** as the job's. **Evidence:** the SupraRec ledger row for every run, including the first; the absence of one-time job definitions in the catalogue.
+
+The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
+
+**Enforcement:** every job definition registers in SupraReg against the one engine; a pin test fails on a one-time/bootstrap job definition outside the permanent catalogue; every run, including the first, carries a SupraRec ledger row. Added 2026-12-10 by #7523; renumbered from the former global SW-60 under the per-capability catalogue (owner direction 2026-12-11).

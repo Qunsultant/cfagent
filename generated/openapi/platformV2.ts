@@ -6193,7 +6193,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -6294,7 +6294,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -6395,7 +6395,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -8953,6 +8953,9 @@ export interface paths {
                     schedule?: string;
                     search?: string;
                     reports?: string;
+                    family?: string;
+                    jobId?: string;
+                    scheduleId?: string;
                     broker?: string;
                     mode?: string;
                     accountType?: string;
@@ -9134,6 +9137,287 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-runs/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every runnable seeded definition (the Workflows run catalogue)
+         * @description Every definition the one pipeline control holds, ensured from the file catalogues first — feeds are the family filter value "feed", the seeding job is an ordinary entry. Run inputs are declared per job from the seed file; a job that declares none carries none.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The run catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            jobs: {
+                                jobId: string;
+                                name: string;
+                                family: string;
+                                providerId: string | null;
+                                dataset: string | null;
+                                runInputs: {
+                                    /** @enum {string} */
+                                    name: "universe" | "symbols" | "minDte" | "maxDte";
+                                    label: string;
+                                    /** @enum {string} */
+                                    type: "select" | "text" | "number";
+                                    options: string[];
+                                }[];
+                                consumers: string[];
+                                universeLabel: string | null;
+                                state: string;
+                                stuck: boolean;
+                                runStartedAt: string | null;
+                                currentRunId: string | null;
+                                lastRun: {
+                                    status: string;
+                                    finishedAt: string | null;
+                                    requested: number | null;
+                                    received: number | null;
+                                    codedError: string | null;
+                                    descriptor: string | null;
+                                } | null;
+                                output: {
+                                    rowsPersisted: number | null;
+                                    asOf: string | null;
+                                    ageSeconds: number | null;
+                                    stale: boolean | null;
+                                } | null;
+                                schedule: {
+                                    enabled: boolean;
+                                    interval: string | null;
+                                    cron: string | null;
+                                } | null;
+                                nextScheduledRun: string | null;
+                                chain: {
+                                    label: string;
+                                    stages: {
+                                        stage: string;
+                                        jobId: string;
+                                        status: string;
+                                        error: string | null;
+                                    }[];
+                                    frontier: string | null;
+                                    lastError: string | null;
+                                    lastRunTrigger: string | null;
+                                    lastRunKind: string | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-runs/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one catalogue definition through the one dispatch door
+         * @description Dispatches the named seeded definition through runPipelineJob — the same door MCP/chat, the per-family API routes, and SupraTik use — with run inputs bound by the one run-input carrier. The settled outcome returns; the run's ledger row is read on the same page. The seeding job is admin-only (its access policy travels with the job).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        jobId: string;
+                        runInputs?: {
+                            universe?: string;
+                            symbols?: string[];
+                            minDte?: number;
+                            maxDte?: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Run settled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            runId: string;
+                            state: string;
+                            error: string | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden — the seeding job is admin-only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description The door refused the dispatch by name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflow-runs/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause / resume / cancel / retry one catalogue job, or one feedsrc chain stage
+         * @description The control-plane verbs of the same pipeline dispatcher the run door uses — row controls for every job, not per-family routes. The stage verbs (stage_pause / stage_resume / stage_cancel, stage named in the body) stop, resume, or cancel ONE stage inside a feedsrc chain run through the dispatcher stage operations the retired chain card used (#3540, re-homed #7523); unknown chains and stages refuse by name. Schedule controls are NOT here: SupraTik is the one scheduler.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        jobId: string;
+                        /** @enum {string} */
+                        action: "pause" | "resume" | "cancel" | "retry" | "stage_pause" | "stage_resume" | "stage_cancel";
+                        stage?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Control applied */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            action: string;
+                            state: string;
+                            runId: string | null;
+                        };
+                    };
+                };
+                /** @description A stage verb without its stage */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Refused by name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -25103,6 +25387,1378 @@ export interface paths {
                     };
                 };
                 /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List data providers with their feed-job surfaces
+         * @description The one read the Data Providers / Feeds pages use: provider configs + routes + servability, with each provider's feed jobs as pipeline surface views. Falls back to the feed catalog when the pipeline host is unbound (#6046).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List data providers with their feed-job surfaces response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            providers: ({
+                                id: string;
+                                name?: string | null;
+                                adapterKind: string;
+                                lifecycleState: string;
+                                enabled: boolean;
+                                precedence: number;
+                                credentialRef: string | null;
+                                config: {
+                                    [key: string]: unknown;
+                                };
+                                createdAt: string;
+                                updatedAt: string;
+                                declaredCapabilities: string[];
+                                verification: ({
+                                    verifiedAt: string;
+                                    summary: string;
+                                    verifiedBy: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                serving: boolean;
+                                health: {
+                                    /** @enum {string} */
+                                    status: "healthy" | "degraded" | "down" | "no-data";
+                                    totalCaptures: number;
+                                    capturedCount: number;
+                                    failedCount: number;
+                                    failureRate: number;
+                                    lastSuccessAt: string | null;
+                                    lastFailureAt: string | null;
+                                    consecutiveFailures: number;
+                                    totalRawBytes: number;
+                                    capturesLast24h: number;
+                                    failuresLast24h: number;
+                                    byCapability: {
+                                        [key: string]: {
+                                            totalCaptures: number;
+                                            capturedCount: number;
+                                            failedCount: number;
+                                            failureRate: number;
+                                            lastSuccessAt: string | null;
+                                            lastFailureAt: string | null;
+                                            consecutiveFailures: number;
+                                            totalRawBytes: number;
+                                            capturesLast24h: number;
+                                            failuresLast24h: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                feedJobs?: ({
+                                    jobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    family?: string;
+                                    consumers?: string[];
+                                    feed: ({
+                                        jobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        elements: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready" | "not-configured";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            rowsPersisted: number;
+                                            stale: boolean;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                    schedule?: ({
+                                        enabled: boolean;
+                                        interval: string | null;
+                                        cron: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                enrichJobs?: ({
+                                    jobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    enrich: ({
+                                        jobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        elements: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            missingSymbols: string[];
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            rowsPersisted: number;
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            elements: string[];
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                analyzeJobs?: ({
+                                    jobId: string;
+                                    enrichJobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    analyze: ({
+                                        jobId: string;
+                                        enrichJobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        ruleSets: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            rowsPersisted: number;
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            ruleSets: string[];
+                                            summary: {
+                                                symbols: number;
+                                                advancers: number;
+                                                decliners: number;
+                                                flat: number;
+                                                meanMomentum: number | null;
+                                                meanCompositeScore: number | null;
+                                                topByComposite: {
+                                                    symbol: string;
+                                                    score: number;
+                                                }[];
+                                                bottomByComposite: {
+                                                    symbol: string;
+                                                    score: number;
+                                                }[];
+                                            } & {
+                                                [key: string]: unknown;
+                                            };
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                generateJobs?: ({
+                                    jobId: string;
+                                    analyzeJobId: string;
+                                    enrichJobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    generate: ({
+                                        jobId: string;
+                                        analyzeJobId: string;
+                                        enrichJobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        reports: string[];
+                                        formats: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            reportsPersisted: number;
+                                            formatsPersisted: number;
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            reports: ({
+                                                kind: string;
+                                                title: string;
+                                                formatsGenerated: string[];
+                                                formatsFailed: string[];
+                                                /** @enum {string} */
+                                                canonicalStatus: "stored" | "deduped" | "not_wired" | "failed";
+                                                canonicalReportId: string | null;
+                                            } & {
+                                                [key: string]: unknown;
+                                            })[];
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                deliverJobs?: ({
+                                    jobId: string;
+                                    generateJobId: string;
+                                    analyzeJobId: string;
+                                    enrichJobId: string;
+                                    feedJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    deliver: ({
+                                        jobId: string;
+                                        generateJobId: string;
+                                        analyzeJobId: string;
+                                        enrichJobId: string;
+                                        feedJobId: string;
+                                        sourceId: string;
+                                        dataset: string;
+                                        channels: string[];
+                                        universeLabel: string;
+                                        cadenceMinutes: number;
+                                        staleAfterMinutes: number;
+                                        /** @enum {string} */
+                                        state: "never-run" | "ready";
+                                        lastRun: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                        history: ({
+                                            runId: string;
+                                            trigger: string;
+                                            kind?: string | null;
+                                            startedAt: string;
+                                            finishedAt: string;
+                                            /** @enum {string} */
+                                            status: "completed" | "partial" | "failed";
+                                            requested: number;
+                                            received: number;
+                                            failed: number;
+                                            codedError: string | null;
+                                            errorMessage: string | null;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        snapshot: ({
+                                            artifactId: string;
+                                            asOf: string;
+                                            ageSeconds: number;
+                                            stale: boolean;
+                                            pairsDelivered: number;
+                                            channelsDelivered: string[];
+                                            inputArtifactId: string;
+                                            inputRunId: string;
+                                            inputAsOf: string;
+                                            reports: ({
+                                                kind: string;
+                                                title: string;
+                                                channels: ({
+                                                    channel: string;
+                                                    /** @enum {string} */
+                                                    status: "delivered" | "failed" | "not_configured" | "already_delivered";
+                                                    target: string | null;
+                                                } & {
+                                                    [key: string]: unknown;
+                                                })[];
+                                            } & {
+                                                [key: string]: unknown;
+                                            })[];
+                                        } & {
+                                            [key: string]: unknown;
+                                        }) | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastError?: string | null;
+                                        runStartedAt?: string | null;
+                                        stuck?: boolean;
+                                        lastRunTrigger?: string | null;
+                                        lastRunKind?: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                pipelineChains?: ({
+                                    jobId: string;
+                                    feedJobId: string;
+                                    enrichJobId: string;
+                                    analyzeJobId: string;
+                                    generateJobId: string;
+                                    deliverJobId: string;
+                                    sourceId: string;
+                                    dataset: string;
+                                    label: string;
+                                    stages: ({
+                                        /** @enum {string} */
+                                        stage: "feed" | "enrich" | "analyze" | "generate" | "deliver";
+                                        jobId: string;
+                                        nodePath: string;
+                                        /** @enum {string} */
+                                        status: "completed" | "running" | "failed" | "stopped" | "cancelled" | "pending" | "not-run";
+                                        units: number;
+                                        completedUnits: number;
+                                        error: string | null;
+                                        jobState: string | null;
+                                        jobLastRunStatus: string | null;
+                                        jobLastRunAt: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                    /** @enum {string|null} */
+                                    frontier: "feed" | "enrich" | "analyze" | "generate" | "deliver" | null;
+                                    pipeline: ({
+                                        state: string;
+                                        currentRunId: string | null;
+                                        lastRunStatus: string | null;
+                                        lastRunAt: string | null;
+                                        lastRunTrigger: string | null;
+                                        lastRunKind: string | null;
+                                        lastError: string | null;
+                                    } & {
+                                        [key: string]: unknown;
+                                    }) | null;
+                                    nextScheduledRun: string | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            routes: ({
+                                capability: string;
+                                primaryProviderId: string;
+                                gapFillProviderId: string | null;
+                                /** @enum {string} */
+                                minTier: "freemium" | "premium";
+                                resolves: boolean;
+                                resolvedPrimaryId: string | null;
+                                resolvedGapFillId: string | null;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/feed-jobs/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the feed-job config view
+         * @description The merged feed-job config (env > D1 > file) with each value's source, plus the per-job cadence / freshness / shards rows. Operator-only, server-side.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read the feed-job config view response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            config: {
+                                [key: string]: {
+                                    value?: unknown;
+                                    /** @enum {string} */
+                                    source: "env" | "d1" | "file";
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            jobs: ({
+                                id: string;
+                                sourceId: string;
+                                dataset: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                cadenceSource: "env" | "d1" | "file";
+                                /** @enum {string} */
+                                staleSource: "env" | "d1" | "file";
+                                optionsChainsShards: number;
+                                /** @enum {string} */
+                                optionsChainsShardsSource: "env" | "d1" | "file";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Write feed-job config overrides
+         * @description Writes only the values the caller passes; the handler validates each entry fail-closed (400 naming the key). A null value deletes the D1 row, returning it to env / file.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        values: {
+                            "feedJob:timeouts:refreshMs"?: number;
+                            "feedJob:timeouts:fetchMs"?: number;
+                            "feedJob:timeouts:captureMs"?: number;
+                            "feedJob:timeouts:executionMs"?: number;
+                            "feedJob:timeouts:verifyMs"?: number;
+                            "feedJob:maxAgeDays:wikipedia"?: number;
+                            "feedJob:maxAgeDays:holdings"?: number;
+                            "feedJob:holdings:urlTemplate"?: string;
+                            "feedJob:holdings:products"?: {
+                                [key: string]: unknown;
+                            };
+                            "feedJob:userAgent"?: string;
+                            "feedJob:indexLists:keepPerIndex"?: number;
+                            "feedJob:indexLists:etfExcludeSymbols"?: string[];
+                            "feedJob:useStoredDefinitions"?: boolean;
+                            "feedJob:optionsChains:contractPageCap"?: number;
+                            "feedJob:optionsChains:contractLimit"?: number;
+                            "feedJob:optionsChains:snapshotSymbolLimit"?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Write feed-job config overrides response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            config: {
+                                [key: string]: {
+                                    value?: unknown;
+                                    /** @enum {string} */
+                                    source: "env" | "d1" | "file";
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            jobs: ({
+                                id: string;
+                                sourceId: string;
+                                dataset: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                cadenceSource: "env" | "d1" | "file";
+                                /** @enum {string} */
+                                staleSource: "env" | "d1" | "file";
+                                optionsChainsShards: number;
+                                /** @enum {string} */
+                                optionsChainsShardsSource: "env" | "d1" | "file";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/{id}/feed-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one provider's feed job now
+         * @description Dispatches the provider's feed job through the pipeline host door and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Run one provider's feed job now response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            run: {
+                                jobId: string;
+                                runId: string;
+                                /** @enum {string} */
+                                status: "completed" | "partial" | "failed";
+                                artifactId: string;
+                                requested: number;
+                                received: number;
+                                failed: number;
+                                missingSymbols: string[];
+                                codedError: string | null;
+                                errorMessage?: string | null;
+                                startedAt: string;
+                                finishedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            feed: {
+                                jobId: string;
+                                sourceId: string;
+                                dataset: string;
+                                elements: string[];
+                                universeLabel: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                state: "never-run" | "ready" | "not-configured";
+                                lastRun: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                history: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                snapshot: ({
+                                    artifactId: string;
+                                    asOf: string;
+                                    ageSeconds: number;
+                                    rowsPersisted: number;
+                                    stale: boolean;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/{id}/feed-jobs/{jobId}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run / manage one feed job
+         * @description run | pause | resume | cancel | retry a feed job through the pipeline host. run / resume / retry start a dispatch (start-only by default, returning the queued dispatch); the settled run is read back through the feed-run route.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    jobId: string;
+                    action: "run" | "pause" | "resume" | "cancel" | "retry";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Run / manage one feed job response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            /** @enum {string} */
+                            action: "run" | "pause" | "resume" | "cancel" | "retry";
+                            status: string;
+                            dispatchId?: string;
+                            residency?: string;
+                            run?: {
+                                jobId: string;
+                                runId: string;
+                                /** @enum {string} */
+                                status: "completed" | "partial" | "failed";
+                                artifactId: string;
+                                requested: number;
+                                received: number;
+                                failed: number;
+                                missingSymbols: string[];
+                                codedError: string | null;
+                                errorMessage?: string | null;
+                                startedAt: string;
+                                finishedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            feed?: {
+                                jobId: string;
+                                sourceId: string;
+                                dataset: string;
+                                elements: string[];
+                                universeLabel: string;
+                                cadenceMinutes: number;
+                                staleAfterMinutes: number;
+                                /** @enum {string} */
+                                state: "never-run" | "ready" | "not-configured";
+                                lastRun: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                                history: ({
+                                    runId: string;
+                                    trigger: string;
+                                    kind?: string | null;
+                                    /** @enum {string} */
+                                    status: "completed" | "partial" | "failed";
+                                    requested: number;
+                                    received: number;
+                                    failed: number;
+                                    missingSymbols: string[];
+                                    codedError: string | null;
+                                    errorMessage: string | null;
+                                    startedAt: string;
+                                    finishedAt: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                snapshot: ({
+                                    artifactId: string;
+                                    asOf: string;
+                                    ageSeconds: number;
+                                    rowsPersisted: number;
+                                    stale: boolean;
+                                } & {
+                                    [key: string]: unknown;
+                                }) | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/{id}/feed-artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the latest persisted feed artifact preview
+         * @description The bounded preview of the provider's persisted dataset copy. Never fetches from a provider.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read the latest persisted feed artifact preview response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            dataset: string;
+                            artifactId: string;
+                            asOf: string;
+                            universe: ({
+                                /** @enum {string} */
+                                kind: "index";
+                                index: string;
+                                label: string;
+                                snapshotDate: string | null;
+                                sourceLabel: string | null;
+                                size: number;
+                            } & {
+                                [key: string]: unknown;
+                            }) | ({
+                                /** @enum {string} */
+                                kind: "symbols";
+                                symbols: string[];
+                                label: string;
+                                snapshotDate: null;
+                                sourceLabel: null;
+                                size: number;
+                            } & {
+                                [key: string]: unknown;
+                            });
+                            run: {
+                                runId: string;
+                                trigger: string;
+                                kind?: string | null;
+                                /** @enum {string} */
+                                status: "completed" | "partial" | "failed";
+                                requested: number;
+                                received: number;
+                                failed: number;
+                                missingSymbols: string[];
+                                codedError: string | null;
+                                errorMessage: string | null;
+                                startedAt: string;
+                                finishedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            preview: {
+                                dataset: string;
+                                rows: number;
+                                sample: unknown[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-providers/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trigger a re-seed of providers, routes, and feed job definitions
+         * @description Runs the one SupraFlo seeding job on demand (providers + capability routes + the 13 parameterized feed definitions + the seeding job's own definition, idempotent D1 writes, one SupraRec ledger row per run). Platform admins and tenant admins only; the dispatch carries the caller's authenticated identity. The run dispatches through the one pipeline door (runPipelineJob) — file-first when the D1 definition is absent, DB-first otherwise.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Seeding run settled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            runId: string;
+                            /** @enum {string} */
+                            jobId: "supraflo-seeding";
+                            /** @enum {string} */
+                            state: "idle" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+                            descriptor: string | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden — not a platform or tenant admin */
                 403: {
                     headers: {
                         [name: string]: unknown;
