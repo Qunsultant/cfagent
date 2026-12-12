@@ -43,7 +43,11 @@
       "@supra/exp": [
         "./src/supra/supraexp/index.ts"
       ],
-      "@supra/res": ["./src/supra/suprares/index.ts"]
+      "@supra/res/taxonomy": ["./src/supra/suprares/taxonomy/index.ts"],
+      "@supra/res": ["./src/supra/suprares/index.ts"],
+      "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
+      "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
+      "@supra/reg": ["./src/supra/suprareg/index.ts"]
     }
   },
   "include": [

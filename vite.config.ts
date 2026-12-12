@@ -57,7 +57,11 @@ export default defineConfig({
       { find: "@supra/tap", replacement: configPath("./src/supra/supratap/feed/index.ts") },
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
       { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
+      { find: "@supra/res/taxonomy", replacement: configPath("./src/supra/suprares/taxonomy/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
+      { find: "@supra/reg/client", replacement: configPath("./src/supra/suprareg/client/index.ts") },
+      { find: "@supra/reg/seeding", replacement: configPath("./src/supra/suprareg/seeding/index.ts") },
+      { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
       { find: "@", replacement: configPath("./src") },
       // Issue #7215 (decision 12): SupraTik is addressed by its
       // stable name, never by path — the barrel is the only
@@ -86,6 +90,11 @@ export default defineConfig({
       "@supra/tap": configPath("./src/supra/supratap/feed/index.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
+      "@supra/res/taxonomy": configPath("./src/supra/suprares/taxonomy/index.ts"),
+      "@supra/res": configPath("./src/supra/suprares/index.ts"),
+      "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
+      "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
+      "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are
       // still ThinkWorkflow by ADR 0004 W13.
