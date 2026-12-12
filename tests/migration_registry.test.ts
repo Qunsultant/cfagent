@@ -81,9 +81,14 @@ function makeSqliteMigrationDb(sqlite: InstanceType<typeof DatabaseSync>): Migra
 describe("migration registry (canonical Drizzle externalized SQL, #7279)", () => {
   it("exposes strictly ordered generated SQL migrations with zero hardcoded MIGRATION_0* registry consts", () => {
     expect(DRIZZLE_MIGRATIONS.length).toBeGreaterThanOrEqual(2);
+    // Strictly ordered; version 11 is reserved for CDO S4's 0010
+    // (#7558 takes 0011 / version 12), so contiguity allows that
+    // one reserved gap until S4 lands.
+    let previous = 0;
     for (let i = 0; i < DRIZZLE_MIGRATIONS.length; i += 1) {
       const m = DRIZZLE_MIGRATIONS[i];
-      expect(m.version).toBe(i + 1);
+      expect(m.version).toBeGreaterThan(previous);
+      previous = m.version;
       expect(m.tag.length).toBeGreaterThan(0);
       expect(m.statements.length).toBeGreaterThan(0);
     }
@@ -123,9 +128,9 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its DDL atomizes keys into composite PKs.
     // Issue #7146 — version 8 (0007 job definition seeds) runs too;
     // its INSERTs seed the job-definition rows the definition FKs need.
-    // #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) runs too;
+    // #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker); version 12 (0011 catalog kind equity, #7558; 0010 reserved for CDO S4) runs too;
     // its DDL adds the broker column only (no new table; no data migration).
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

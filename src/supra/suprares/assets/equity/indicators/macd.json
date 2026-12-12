@@ -1,0 +1,49 @@
+{
+  "definition": {
+    "dataRequirements": {
+      "barsMinimum": 27,
+      "failClosed": true,
+      "fields": [
+        "close"
+      ],
+      "freshness": "daily",
+      "provider": "yahoo",
+      "timeframe": "1D"
+    },
+    "details": {
+      "caveat": "The signal line is macdLine x 0.82, not a real 9-period EMA; fast/slow lengths adapt to input length (caps 12/26).",
+      "computation": "computeMacd (src/services/marketDataResearch.ts:1722)",
+      "entryKind": "indicator",
+      "source": "src/services/marketDataResearch.ts computeMacd; screenerConfig.ts yahoo.macdMinBars 27"
+    },
+    "outputContract": {
+      "outputs": [
+        "macdLine",
+        "signalLine",
+        "histogram",
+        "macdSignal"
+      ],
+      "thesis": "Fast/slow EMA convergence on closing prices; MACD line above the signal line is bullish."
+    },
+    "parameters": [
+      {
+        "default": 12,
+        "name": "fastPeriod",
+        "type": "bars",
+        "version": 1
+      },
+      {
+        "default": 26,
+        "name": "slowPeriod",
+        "type": "bars",
+        "version": 1
+      }
+    ]
+  },
+  "gates": {},
+  "id": "macd",
+  "kind": "equity",
+  "name": "MACD",
+  "owner": "cio",
+  "status": "draft"
+}

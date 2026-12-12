@@ -242,8 +242,8 @@ export const unifiedSchedules = sqliteTable("unified_schedules", {
 
 /**
  * Issue #6604 (P0, #6593) — the stock strategy catalog in D1.
- * One row per canonical catalog entry (kind `stock` in P0; options
- * entries are P2). `definition_json` carries the entry's parameters,
+ * One row per canonical catalog entry (kind is the asset class:
+ * `equity` / `options`, aligned in #7558; migration 0011). `definition_json` carries the entry's parameters,
  * data-requirements block, output contract, and labels; `gates_json`
  * carries its entry guardrails. `status` is draft / active /
  * disabled / deprecated / retired. A parameter change never mutates

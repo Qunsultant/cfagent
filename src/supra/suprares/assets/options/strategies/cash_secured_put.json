@@ -1,0 +1,196 @@
+{
+  "id": "cash_secured_put",
+  "kind": "options",
+  "name": "Cash-Secured Put",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "marginOrCollateral",
+        "type": "enum",
+        "bounds": {
+          "values": [
+            "cash",
+            "margin"
+          ]
+        },
+        "default": "cash",
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Sell one put backed by cash for assignment; risk is strike minus premium.",
+      "outputs": [
+        "bullish",
+        "range_bound"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "single",
+      "aliases": [
+        "Cash Put",
+        "Short Put"
+      ],
+      "theses": [
+        "bullish",
+        "range_bound"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 1,
+      "riskType": "Defined",
+      "subtitle": "Sell 1 OTM Put",
+      "thumbnail": "M 0 45 L 40 15 L 90 15",
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "cash_secured_put",
+          "name": "Cash-Secured Put",
+          "category": "Bullish",
+          "subtitle": "Sell 1 OTM Put",
+          "description": "Sell an out-of-the-money put with collateral held to purchase shares. High probability income or acquire stock at discount.",
+          "theses": [
+            "bullish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 1,
+          "thumbnail": "M 0 45 L 40 15 L 90 15",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.95
+              },
+              "expiry": "single"
+            }
+          ]
+        },
+        {
+          "source": "short_put",
+          "name": "Short Put",
+          "category": "Bullish",
+          "subtitle": "Sell 1 OTM Put (Naked)",
+          "description": "Sell an out-of-the-money put for upfront credit. High probability of profit with substantial assignment risk.",
+          "theses": [
+            "bullish"
+          ],
+          "riskType": "Undefined",
+          "legsCount": 1,
+          "thumbnail": "M 0 45 L 40 15 L 90 15",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.95
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "researchNames": [
+        "cash_secured_put"
+      ],
+      "researchOutlooks": ["bullish"],
+      "researchOrder": 3,
+      "researchGate": "ownership",
+      "collections": [
+        {
+          "id": "pullback_reversion",
+          "label": "Stock Pullback / Mean Reversion",
+          "description": "A possible reversal or rebound after a sharp move — price stretched from its mean.",
+          "assetClass": "stock",
+          "signature": {
+            "description": "Price below a falling short-term average but above long-term support; RSI washed out.",
+            "indicators": [
+              "rsi",
+              "sma20_distance",
+              "sma50"
+            ],
+            "guardrails": {
+              "rsiMax": 30
+            }
+          },
+          "pairedStrategies": [
+            "cash_secured_put",
+            "put_credit_spread",
+            "leaps_call"
+          ],
+          "riskNotes": [
+            "Catching a falling knife — the trend is down until it isn't; define the invalidation first.",
+            "Mean reversion needs a catalyst or support level, not just an oversold reading."
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Short Put",
+          "note": "Same payoff as a Cash-Secured Put; margin/collateral is not modeled, so cash-secured risk (strike minus premium) is assumed."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts cash_secured_put"
+    }
+  },
+  "gates": {}
+}

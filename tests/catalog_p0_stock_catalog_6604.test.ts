@@ -39,20 +39,20 @@ import {
   createD1CatalogDb,
   D1CatalogStore,
   ensureCatalogSchema,
-} from "../src/data/d1CatalogAdapter";
+} from "@supra/reg";
 import {
   buildCatalogPorts,
   catalogD1Enabled,
   createD1CatalogPorts,
-} from "../src/data/createCatalogPorts";
+} from "@supra/reg";
 import {
   CatalogDuplicateIdError,
   CatalogInvalidDefinitionError,
   CatalogUnknownIdError,
   CatalogUnknownVersionError,
   type CatalogEntryInput,
-} from "../src/data/catalogPorts";
-import { CatalogService } from "../src/services/catalogService";
+} from "@supra/reg";
+import { CatalogService } from "@supra/reg";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 1). */
 export class MockD1Database {
@@ -135,7 +135,7 @@ describe("externalized stock strategy catalog schema (#6604)", () => {
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
     const applied = await applyMigrations(db);
     expect(applied.length).toBeGreaterThan(0);
     const again = await applyMigrations(db);
@@ -174,7 +174,7 @@ describe("externalized stock strategy catalog schema (#6604)", () => {
 function testEntry(overrides: Partial<CatalogEntryInput> = {}): CatalogEntryInput {
   return {
     id: "mean_reversion",
-    kind: "stock",
+    kind: "equity",
     name: "Mean Reversion (dip)",
     status: "draft",
     definition: {
@@ -222,7 +222,7 @@ describe("D1CatalogStore (catalog port)", () => {
     expect(created.definition.parameters).toHaveLength(3);
     expect(await store.get("mean_reversion")).toEqual(created);
     expect(await store.get("no_such_id")).toBeNull();
-    const listed = await store.list("stock");
+    const listed = await store.list("equity");
     expect(listed.map((e) => e.id)).toEqual(["mean_reversion"]);
     expect(await store.list("options")).toEqual([]);
   });
@@ -357,7 +357,7 @@ async function makeCatalogService(): Promise<CatalogService> {
 }
 
 describe("CatalogService (get/list/resolve, versioned)", () => {
-  it("get serves one entry from D1; list serves kind=stock", async () => {
+  it("get serves one entry from D1; list serves kind=equity", async () => {
     const service = await makeCatalogService();
     await service.createEntry(testEntry());
     await service.createEntry(
@@ -376,7 +376,7 @@ describe("CatalogService (get/list/resolve, versioned)", () => {
     const entry = await service.get("mean_reversion");
     expect(entry.id).toBe("mean_reversion");
     expect(entry.version).toBe(1);
-    expect((await service.list("stock")).map((e) => e.id)).toEqual([
+    expect((await service.list("equity")).map((e) => e.id)).toEqual([
       "mean_reversion",
       "sma_crossover",
     ]);

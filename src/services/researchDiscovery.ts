@@ -52,7 +52,7 @@ import type { ResearchLeg, StructureEconomics } from "./researchEconomics";
 import {
   catalogIdsForResearchStructure,
   researchStructureForCatalogId,
-} from "../shared/catalog";
+} from "@supra/res/taxonomy";
 import {
   buildScenario,
   evaluateScenarioGrid,
