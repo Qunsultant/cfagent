@@ -20,8 +20,9 @@
  * storage (the #6861 no-copy rule). The orphaned DO keys
  * (SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, goalFiring:<goalId>) become
  * unreachable dead data. The DO-backed factories from #7215 stay
- * deprecated in place behind the same interfaces; no call site
- * uses them.
+ * deprecated in place behind the same interfaces, superseded by
+ * createFirstSeenStoreD1 / createGoalFiringMarkerStoreD1 in this
+ * file; no call site uses them.
  */
 import { eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
@@ -181,8 +182,9 @@ export function createGoalFiringMarkerStoreD1(
 /**
  * The DO-storage-backed first-seen store.
  *
- * @deprecated #7424 — the D1 factory above is the live path; this
- * stays in place, unused, per the deprecated-never-deleted rule.
+ * @deprecated #7424 — superseded by createFirstSeenStoreD1 above,
+ * the live path; this stays in place, unused, per the
+ * deprecated-never-deleted rule.
  */
 export function createFirstSeenStore(kv: MarkerKv): FirstSeenStore {
   return {
@@ -212,8 +214,9 @@ export function createFirstSeenStore(kv: MarkerKv): FirstSeenStore {
 /**
  * The DO-storage-backed goal-firing marker store.
  *
- * @deprecated #7424 — the D1 factory above is the live path; this
- * stays in place, unused, per the deprecated-never-deleted rule.
+ * @deprecated #7424 — superseded by createGoalFiringMarkerStoreD1
+ * above, the live path; this stays in place, unused, per the
+ * deprecated-never-deleted rule.
  */
 export function createGoalFiringMarkerStore(
   kv: MarkerKv,
