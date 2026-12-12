@@ -12,7 +12,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { and, asc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, notInArray } from "drizzle-orm";
 import {
   jobPipelineArtifacts,
   jobPipelineDefinitionVersions,
@@ -159,23 +159,31 @@ export class D1JobPipelineStores implements JobPipelineStores {
         definitionJson: row.definitionJson,
         updatedAt: definition.updatedAt,
       });
-      await this.db
-        .insert(jobPipelineDefinitions)
-        .values(row)
-        .onConflictDoUpdate({
-          target: jobPipelineDefinitions.jobId,
-          // #7523 — the pointer never moves backwards: ensuring an
-          // older version row (the engine's FK parent for a run
-          // executing a file-composed definition) must not revert
-          // a newer stored definition. The version row below is
-          // still appended either way.
-          set: {
-            name: sql`case when excluded.version >= job_pipeline_definitions.version then excluded.name else job_pipeline_definitions.name end`,
-            definitionJson: sql`case when excluded.version >= job_pipeline_definitions.version then excluded.definition_json else job_pipeline_definitions.definition_json end`,
-            version: sql`max(job_pipeline_definitions.version, excluded.version)`,
-            updatedAt: sql`case when excluded.version >= job_pipeline_definitions.version then excluded.updated_at else job_pipeline_definitions.updated_at end`,
-          },
-        });
+      // #7523 — the pointer never moves backwards: ensuring an
+      // older version row (the engine's FK parent for a run
+      // executing a file-composed definition) must not revert a
+      // newer stored definition. The version row below is still
+      // appended either way. Read-then-write, no sql template
+      // (#4384 DML catalogue pin).
+      const existing = await this.db
+        .select({ version: jobPipelineDefinitions.version })
+        .from(jobPipelineDefinitions)
+        .where(eq(jobPipelineDefinitions.jobId, definition.jobId))
+        .limit(1);
+      if (!existing.length || existing[0].version <= definition.version) {
+        await this.db
+          .insert(jobPipelineDefinitions)
+          .values(row)
+          .onConflictDoUpdate({
+            target: jobPipelineDefinitions.jobId,
+            set: {
+              name: row.name,
+              definitionJson: row.definitionJson,
+              version: row.version,
+              updatedAt: row.updatedAt,
+            },
+          });
+      }
       // Issue #5865 — append-only history: the pointer row above can be
       // overwritten, this one cannot. A re-save of the same version is a
       // no-op, so a retry never forks the history.

@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import { MockD1Database } from "./mock-d1";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import {
@@ -208,7 +209,7 @@ describe("#7523 cold database run path", () => {
     expect(h.d1.count("job_run_records", `WHERE job_id='${CHAIN_ID}'`)).toBe(1);
     expect(h.d1.count("job_delivery_datasets")).toBe(1);
     expect(h.d1.maxBound).toBeLessThanOrEqual(100);
-  }, 120_000);
+  }, TEST_TIMEOUTS.coldDbRunPathMs);
 
   it("owner example shape: manual screener dispatch with timestamped chain identity stores, async FK null, ledger joined", async () => {
     const h = await makeCold();
@@ -279,5 +280,5 @@ describe("#7523 cold database run path", () => {
     expect(h.d1.count("job_pipeline_instances", `WHERE job_id='${FEED_ID}'`)).toBe(1);
     expect(h.d1.count("mas_index_members")).toBe(101);
     expect(h.d1.maxBound).toBeLessThanOrEqual(100);
-  }, 120_000);
+  }, TEST_TIMEOUTS.coldDbRunPathMs);
 });

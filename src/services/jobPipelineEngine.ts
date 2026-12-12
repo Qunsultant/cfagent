@@ -965,6 +965,14 @@ interface RunContext {
    * (which is the seeded stable definition for a screen run).
    */
   chainId: string;
+  /**
+   * #7523 — the dispatch-supplied chain identity only (runInputs
+   * chainId / asyncJobId), null when none was supplied. Unlike
+   * chainId it never falls back to jobId: the checkpoint persists
+   * THIS, so the terminal record's asyncJobId stays an honest
+   * null (#3310/#4357) instead of laundering the job id.
+   */
+  dispatchChainId: string | null;
   scopePath: string;
   /**
    * The run bound the stage deadlines clamp to (#4775 S1,
@@ -4140,6 +4148,12 @@ export class JobPipelineControl {
         ledger.chainId ??
         opts.instance.runAsyncJobId ??
         definition.jobId,
+      dispatchChainId:
+        opts.runInputs?.chainId ??
+        opts.instance.stageCheckpoint?.chainId ??
+        ledger.chainId ??
+        opts.instance.runAsyncJobId ??
+        null,
       scopePath: opts.scopePath,
       runDeadlineMs: opts.runDeadlineMs,
       resuming: opts.resuming,
@@ -4645,9 +4659,11 @@ export class JobPipelineControl {
       runId: ctx.runId,
       trigger: ctx.trigger,
       kind: ctx.kind,
-      // #7523 — the chain identity survives every persist; the
-      // setup stamp alone was wiped here on first write.
-      chainId: ctx.chainId,
+      // #7523 — the dispatch chain identity survives every
+      // persist; the setup stamp alone was wiped here on first
+      // write. Never ctx.chainId: its jobId fallback would
+      // launder the job id into asyncJobId (#3310).
+      ...(ctx.dispatchChainId ? { chainId: ctx.dispatchChainId } : {}),
       units: ctx.ledger.units.map((u) => ({ ...u })),
     });
   }

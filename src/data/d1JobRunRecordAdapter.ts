@@ -586,6 +586,27 @@ export class D1JobRunRecordStore {
         definitionJson: JSON.stringify({
           jobId: record.jobId,
           name: `Job outcome ${outcome.kind} (maintenance ledger identity)`,
+          // Same maintenance shape the 0007 seed generator writes:
+          // listDefinitions consumers read root.kind unconditionally.
+          root: { kind: "maintenance" },
+          rawConfig: {
+            jobId: record.jobId,
+            name: `Job outcome ${outcome.kind} (maintenance ledger identity)`,
+            root: { kind: "maintenance" },
+          },
+          config: {
+            inputs: { sources: [], datasets: [], items: [] },
+            processing: { inMemory: false, checkpointEverySteps: 1, shards: [] },
+            outputs: { reports: [], formats: [], channels: [] },
+            executionMode: {
+              concurrency: "sequential",
+              pacing: "batch",
+              delivery: "async",
+              shape: "monolith",
+            },
+            schedule: { enabled: false },
+            instanceScope: "job",
+          },
           version: 1,
           updatedAt: outcome.createdAt,
         }),
