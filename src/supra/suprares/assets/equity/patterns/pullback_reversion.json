@@ -1,0 +1,71 @@
+{
+  "id": "pullback_reversion",
+  "kind": "equity",
+  "name": "Stock Pullback / Mean Reversion",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "rsiMax",
+        "type": "number",
+        "bounds": {
+          "min": 10,
+          "max": 50
+        },
+        "default": 30,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close",
+        "rsi"
+      ],
+      "barsMinimum": 15,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Price below a falling short-term average but above long-term support; RSI washed out — a possible reversal or rebound after a sharp move.",
+      "outputs": [
+        "pullback_long"
+      ]
+    },
+    "details": {
+      "entryKind": "pattern",
+      "signatureDescription": "Price below a falling short-term average but above long-term support; RSI washed out.",
+      "indicators": [
+        "rsi",
+        "sma_distance",
+        "sma"
+      ],
+      "pairedStrategies": [
+        {
+          "id": "cash_secured_put",
+          "status": "active"
+        },
+        {
+          "id": "put_credit_spread",
+          "status": "active"
+        },
+        {
+          "id": "leaps_call",
+          "status": "active",
+          "note": "Canonical survivor of long_call since #7542 (2026-12-10 decision)."
+        }
+      ],
+      "riskNotes": [
+        "Catching a falling knife — the trend is down until it isn't; define the invalidation first.",
+        "Mean reversion needs a catalyst or support level, not just an oversold reading."
+      ],
+      "note": "SMA windows (20/50) are signature-fixed in v1 — only rsiMax is a parameter; they become parameters if P1 promotes them.",
+      "source": "src/trading/setupCatalog.ts pullback_reversion + src/workflows/stockPatternCatalog.ts"
+    }
+  },
+  "gates": {
+    "rsiMax": 30
+  }
+}

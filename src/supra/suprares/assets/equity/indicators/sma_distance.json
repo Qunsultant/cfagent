@@ -1,0 +1,39 @@
+{
+  "definition": {
+    "dataRequirements": {
+      "barsMinimum": 20,
+      "failClosed": true,
+      "fields": [
+        "close"
+      ],
+      "freshness": "daily",
+      "provider": "yahoo",
+      "timeframe": "1D"
+    },
+    "details": {
+      "computation": "Derived: (close - sma(period)) / sma(period). No standalone function in technicals.ts.",
+      "entryKind": "indicator",
+      "source": "pullback_reversion sma20 window (config/catalog/patterns/pullback_reversion.json)"
+    },
+    "outputContract": {
+      "outputs": [
+        "sma_distance"
+      ],
+      "thesis": "Fractional distance of the close from its SMA — the mean-reversion gauge; far below the SMA is stretched down."
+    },
+    "parameters": [
+      {
+        "default": 20,
+        "name": "period",
+        "type": "bars",
+        "version": 1
+      }
+    ]
+  },
+  "gates": {},
+  "id": "sma_distance",
+  "kind": "equity",
+  "name": "Distance from SMA",
+  "owner": "cio",
+  "status": "draft"
+}

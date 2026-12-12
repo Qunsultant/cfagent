@@ -1,0 +1,60 @@
+{
+  "id": "factor_grade_value",
+  "kind": "equity",
+  "name": "Factor Grade: Value",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "valuePeWeight",
+        "type": "number",
+        "default": 0.6,
+        "version": 1
+      },
+      {
+        "name": "valueRangeWeight",
+        "type": "number",
+        "default": 0.4,
+        "version": 1
+      },
+      {
+        "name": "valuePeCap",
+        "type": "number",
+        "default": 60,
+        "version": 1
+      },
+      {
+        "name": "minPeers",
+        "type": "integer",
+        "default": 3,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "peRatio",
+        "close",
+        "week52High",
+        "week52Low"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Seeking Alpha-style letter grade (A+..F) for the Value factor, percentile-ranked against peers.",
+      "outputs": [
+        "grade"
+      ]
+    },
+    "details": {
+      "entryKind": "signal",
+      "emittedBy": "computeFactorGrades (src/trading/factorGrades.ts)",
+      "note": "Grade boundaries (percentile -> letter): 95 A+, 87 A, 80 A-, 70 B+, 60 B, 50 B-, 40 C+, 30 C, 20 C-, 12 D+, 5 D, 0 F — from screenerConfig.ts. Only Value and Momentum are graded today."
+    }
+  },
+  "gates": {}
+}
