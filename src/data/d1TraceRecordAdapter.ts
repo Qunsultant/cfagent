@@ -25,7 +25,9 @@ export function createD1TraceRecordDb(d1: D1Database): TraceRecordDb {
   return createDrizzleD1Db(d1, { schema: { agentTraceRecords } });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureTraceRecordSchema(
   db: TraceRecordDb,
 ): Promise<number[]> {

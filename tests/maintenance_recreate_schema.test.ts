@@ -34,7 +34,7 @@ import type { SqlStorage } from "../src/orm";
 import {
   planForLeg,
   resolveRecreatePlan,
-} from "../src/data/schemaComponent/recreateRunner";
+} from "../src/data/schemaComponent/recreateRunner.deprecated";
 
 const PATH = "/api/maintenance/recreate-schema";
 

@@ -31,7 +31,9 @@ export function createD1WorkItemEventDb(d1: D1Database): WorkItemEventDb {
   return createDrizzleD1Db(d1, { schema: { agentWorkItemEvents } });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureWorkItemEventSchema(
   db: WorkItemEventDb,
 ): Promise<number[]> {

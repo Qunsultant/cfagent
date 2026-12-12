@@ -141,7 +141,7 @@ export class InMemoryProductAdapter implements ProductStore {
     id?: string;
     productId: unknown;
     segmentScope?: string | null;
-    targetVersionIdsJson: unknown;
+    targets: unknown;
     movedBy: unknown;
     reason?: string | null;
     startedAtMs?: number;
@@ -150,8 +150,17 @@ export class InMemoryProductAdapter implements ProductStore {
     if (!productId) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const movedBy = typeof input.movedBy === "string" && input.movedBy.trim() ? input.movedBy.trim() : "";
     if (!movedBy) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
-    if (typeof input.targetVersionIdsJson !== "string") {
+    // S4 (#6118) — targets arrive as a segment → version map, not a
+    // JSON string; every key and value must be a non-empty string.
+    if (typeof input.targets !== "object" || input.targets === null || Array.isArray(input.targets)) {
       throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    }
+    const targets: Record<string, string> = {};
+    for (const [segment, versionId] of Object.entries(input.targets as Record<string, unknown>)) {
+      if (typeof segment !== "string" || !segment.trim() || typeof versionId !== "string" || !versionId.trim()) {
+        throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+      }
+      targets[segment] = versionId;
     }
     const segmentScope =
       input.segmentScope === undefined || input.segmentScope === null ? null : assertSegment(input.segmentScope);
@@ -162,7 +171,7 @@ export class InMemoryProductAdapter implements ProductStore {
       id,
       productId,
       segmentScope,
-      targetVersionIdsJson: input.targetVersionIdsJson,
+      targets,
       movedBy,
       reason: input.reason ?? null,
       status: "running",

@@ -17,7 +17,7 @@ import {
   type ScreeningActivitySqlExecutor,
   type ScreeningActivityStore,
 } from "./screeningActivityPorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 import {
   createStructuredLogger,

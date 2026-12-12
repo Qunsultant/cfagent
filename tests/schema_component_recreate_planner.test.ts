@@ -21,7 +21,7 @@ import {
   buildRecreateReport,
   planRecreate,
   type UncreatableLayer,
-} from "../src/data/schemaComponent/recreatePlanner";
+} from "../src/data/schemaComponent/recreatePlanner.deprecated";
 import type { ExecutionReport } from "../src/data/schemaComponent/executor";
 import {
   INDEX_ENTRY,

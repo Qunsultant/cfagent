@@ -36,7 +36,7 @@ import {
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import {
   jobPipelineArtifacts,
   jobPipelineDefinitions,

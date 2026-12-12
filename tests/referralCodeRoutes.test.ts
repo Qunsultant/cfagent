@@ -30,7 +30,7 @@ import { agentUserProfiles } from "../src/data/drizzleSchema";
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {

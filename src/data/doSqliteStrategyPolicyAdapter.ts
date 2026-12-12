@@ -9,7 +9,7 @@ import type {
   StrategyPolicySqlExecutor,
   StrategyPolicyStore,
 } from "./strategyPolicyPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteStrategyPolicyStore implements StrategyPolicyStore {
   constructor(private readonly sql: StrategyPolicySqlExecutor) {}

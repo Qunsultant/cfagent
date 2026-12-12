@@ -48,8 +48,8 @@ import {
 import { InMemoryRepository } from "../src/data/inMemoryOrmAdapters";
 import { masTrades } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 import type { TradeRecord } from "../src/types";
 import type { TradePort } from "../src/data/tradePorts";
 import { sessionScopeWhere } from "../src/data/tradePorts";
@@ -310,7 +310,7 @@ describe("trade drafts D1 home (#7221)", () => {
     const mock = new MockD1Database(true);
     const db = makeD1TradeDb(mock);
     const applied = await applyMigrations(db as any);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const columns = mock.sqlite
       .prepare("PRAGMA table_info(mas_trades)")
       .all()

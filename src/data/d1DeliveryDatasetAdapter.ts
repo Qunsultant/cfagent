@@ -45,7 +45,9 @@ export function createD1DeliveryDatasetDb(d1: D1Database): DeliveryDatasetDb {
   return createDrizzleD1Db(d1, { schema: { jobDeliveryDatasets } });
 }
 
-/** Idempotent schema-ensure: applies migration 0057 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0057 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureDeliveryDatasetSchema(
   db: DeliveryDatasetDb,
 ): Promise<number[]> {

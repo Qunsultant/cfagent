@@ -17,7 +17,7 @@ import {
 } from "../src/data/d1ShardJobAdapter";
 import {
   applyMigrations,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */
 class MockD1Database {
@@ -77,7 +77,7 @@ describe("migration 0038: workflow_run_id on agent_shard_jobs (#2989)", () => {
     const mock = new MockD1Database(true);
     const db = createD1ShardJobDb(mock as never);
     const applied = await applyMigrations(db);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const cols = mock.sqlite
       .prepare("PRAGMA table_info(agent_shard_jobs)")
       .all() as Array<{ name: string }>;

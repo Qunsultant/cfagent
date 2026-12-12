@@ -11,7 +11,7 @@ import type {
   AutopilotStatePort,
   OrchestratorTableSqlExecutor,
 } from "./orchestratorTablePorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 

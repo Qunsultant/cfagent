@@ -10,7 +10,7 @@ import * as drizzleSchema from "../src/data/drizzleSchema";
 import {
   D1_CATALOGUE_ENTRIES,
   D1_MIGRATION_CODES,
-} from "../src/data/schemaComponent/d1Catalogue";
+} from "../src/data/schemaComponent/d1Catalogue.deprecated";
 
 function getDrizzleTables(): Map<string, unknown> {
   const tables = new Map<string, unknown>();

@@ -44,6 +44,7 @@ export function createD1NativeLedgerDb(d1: D1Database, env?: ForeignKeysEnv): Na
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0012 if
  * unapplied. Money paths ensure; read paths may skip ensure
  * when the caller already ensured. Issue #3289: 0058 adds the
