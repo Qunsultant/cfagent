@@ -28,11 +28,12 @@ import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfi
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { createLayeredJobDefinitionStore } from "../src/data/layeredJobDefinitionStore";
 import {
+  buildAllFeedPipelineJobDefinitions,
   createFileFeedDefinitionsStore,
+  effectiveFeedJobDefinition,
   resolveFeedJobWithUniverse,
 } from "@supra/tap";
 import { FEED_JOB_SEEDS } from "../src/supra/supratap/seeds/feedJobs";
-import { buildAllFeedPipelineJobDefinitions, effectiveFeedJobDefinition } from "../src/supra/supratap/feed/catalog/feedPipelineJobs";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 

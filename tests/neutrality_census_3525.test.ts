@@ -2067,7 +2067,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/eventCalendar.ts", "yahoo", 5],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "alpaca", 12],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "etrade", 7],
-  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "nasdaq", 11],
+  // #7523: INDEX_DISPLAY_LABELS carries the retired per-universe
+  // jobs' universe display labels once (nasdaq100: "Nasdaq-100"),
+  // so the collapse does not degrade artifact labels to raw ids —
+  // the feed pipeline naming the index universe it serves
+  // (INTEGRATION: the index's own name, not a provider brand).
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "nasdaq", 12],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "yahoo", 45],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "alpaca", 9],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "etrade", 8],
