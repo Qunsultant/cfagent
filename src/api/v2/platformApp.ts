@@ -25,11 +25,13 @@ import { registerSagaRoutes, handleUnifiedSagaRoutes } from "./routes/sagaRoutes
 import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } from "./routes/messagingSocialRoutes";
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
+import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
 function getUnifiedDomainSpecApp() {
   if (!cachedSpecApp) {
     const app = createDomainOpenApiApp();
+    registerCatalogRoutes(app);
     registerMcpMountRoutes(app);
     registerOpportunityHuntRoutes(app as never);
     registerMarketDataRoutes(app);
@@ -50,6 +52,7 @@ function getUnifiedDomainSpecApp() {
 
 function getDomainDispatchers() {
   return [
+    handleUnifiedCatalogRoutes,
     handleUnifiedMcpRoutes,
     handleUnifiedMarketDataRoutes,
     handleUnifiedSchedulesRunsRoutes,
