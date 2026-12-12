@@ -42,9 +42,11 @@ import {
 } from "../../../../trading";
 import {
   FEED_JOB_DEFAULTS,
+  FEED_JOB_OPTIONS_CHAINS_KNOBS,
   feedJobKnobKey,
   resolveFeedJobCadenceMinutes,
   feedJobOptionsChainsShardsValue,
+  resolveFeedJobCount,
   resolveFeedJobStaleMinutes,
 } from "../pipeline/feedJobs";
 import {
@@ -95,6 +97,19 @@ export interface ResolvedFeedJobConfig {
   staleSource(jobId: string): FeedJobConfigSource;
   /** Where the job's options-chains shard count came from. */
   optionsChainsShardsSource(jobId: string): FeedJobConfigSource;
+  /**
+   * #7416 (#7523) — the Alpaca options-chains fetch caps, resolved
+   * env > D1 > file default (5 / 10000 / 100). The runtime fetch
+   * reads them through buildAlpacaOptionsConfig (env > file);
+   * these methods are the operator-managed view (UX / route).
+   */
+  optionsChainsContractPageCap(): number;
+  optionsChainsContractLimit(): number;
+  optionsChainsSnapshotSymbolLimit(): number;
+  /** Where each options-chains cap came from. */
+  optionsChainsContractPageCapSource(): FeedJobConfigSource;
+  optionsChainsContractLimitSource(): FeedJobConfigSource;
+  optionsChainsSnapshotSymbolLimitSource(): FeedJobConfigSource;
   /**
    * #7358 — the per-index minimum member count: a snapshot below
    * it is refused, never stored. D1 row > the INDEX_MIN_MEMBERS
@@ -165,32 +180,13 @@ function defaultIndexSourceByIndex(): Record<string, IndexSourceFamily> {
 
 /**
  * #7245 — the per-job options-chains shard-count key:
- * `feedJob:<jobId>:optionsChainsShards`. Owned here (not in
- * feedJobConfigPorts.ts): the ports module's key validator has
- * no arm for it yet, so the resolver validates these rows
- * itself, fail-closed, below — the route write path needs the
- * matching arm before a UX edit can store one.
+ * `feedJob:<jobId>:optionsChainsShards`. Validated once, in the
+ * ports module (#7416 added the validator arm) — the resolver
+ * reads these rows through the shared row parser below, like
+ * every other key.
  */
 export function feedJobOptionsChainsShardsKey(jobId: string): string {
   return `feedJob:${jobId}:optionsChainsShards`;
-}
-
-/** Fail-closed parse of one shards D1 row (the #4312 idiom). */
-function parseOptionsChainsShardsRow(row: FeedJobConfigRow): number {
-  let value: unknown;
-  try {
-    value = JSON.parse(row.valueJson) as unknown;
-  } catch {
-    throw new Error(
-      `FEED_JOB_CONFIG_INVALID: invalid feed-job config value for "${row.key}": the stored JSON does not parse: ${row.valueJson.slice(0, 80)}.`,
-    );
-  }
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-    throw new Error(
-      `FEED_JOB_CONFIG_INVALID: invalid feed-job config value for "${row.key}": the value must be a positive integer.`,
-    );
-  }
-  return value;
 }
 
 /**
@@ -203,17 +199,7 @@ export function resolveFeedJobConfig(
 ): ResolvedFeedJobConfig {
   const byKey = new Map<string, unknown>();
   for (const row of rows) {
-    // #7245 — the shards key is validated here (see
-    // feedJobOptionsChainsShardsKey): the shared row parser
-    // would refuse it as an unknown key.
-    if (
-      row.key.startsWith("feedJob:") &&
-      row.key.endsWith(":optionsChainsShards")
-    ) {
-      byKey.set(row.key, parseOptionsChainsShardsRow(row));
-    } else {
-      byKey.set(row.key, parseFeedJobConfigRow(row));
-    }
+    byKey.set(row.key, parseFeedJobConfigRow(row));
   }
   const hasRow = (key: string): boolean => byKey.has(key);
   const rowNumber = (key: string): number | undefined => {
@@ -315,6 +301,28 @@ export function resolveFeedJobConfig(
           | boolean
           | undefined) ?? FEED_JOB_DEFAULTS.useStoredDefinitions);
 
+  // #7416 — the options-chains caps: env knob > D1 row > file
+  // default (5 / 10000 / 100). An invalid env knob reads the
+  // fallback (the resolveFeedJobCount idiom); an invalid D1 row
+  // already failed closed in the row loop.
+  const resolveCap = (knob: string, key: string, fallback: number): number =>
+    resolveFeedJobCount(env, knob, rowNumber(key) ?? fallback);
+  const optionsChainsContractPageCap = resolveCap(
+    FEED_JOB_OPTIONS_CHAINS_KNOBS.contractPageCap,
+    FEED_JOB_CONFIG_KEYS.optionsChainsContractPageCap,
+    FEED_JOB_DEFAULTS.optionsChainsContractPageCap,
+  );
+  const optionsChainsContractLimit = resolveCap(
+    FEED_JOB_OPTIONS_CHAINS_KNOBS.contractLimit,
+    FEED_JOB_CONFIG_KEYS.optionsChainsContractLimit,
+    FEED_JOB_DEFAULTS.optionsChainsContractLimit,
+  );
+  const optionsChainsSnapshotSymbolLimit = resolveCap(
+    FEED_JOB_OPTIONS_CHAINS_KNOBS.snapshotSymbolLimit,
+    FEED_JOB_CONFIG_KEYS.optionsChainsSnapshotSymbolLimit,
+    FEED_JOB_DEFAULTS.optionsChainsSnapshotSymbolLimit,
+  );
+
   const sourceOf = (key: string, envKnob?: string): FeedJobConfigSource => {
     if (envKnob !== undefined && env[envKnob] !== undefined) return "env";
     return hasRow(key) ? "d1" : "file";
@@ -368,6 +376,33 @@ export function resolveFeedJobConfig(
       return sourceOf(
         feedJobOptionsChainsShardsKey(jobId),
         feedJobKnobKey(jobId, "OPTIONS_CHAINS_SHARDS"),
+      );
+    },
+    optionsChainsContractPageCap(): number {
+      return optionsChainsContractPageCap;
+    },
+    optionsChainsContractLimit(): number {
+      return optionsChainsContractLimit;
+    },
+    optionsChainsSnapshotSymbolLimit(): number {
+      return optionsChainsSnapshotSymbolLimit;
+    },
+    optionsChainsContractPageCapSource(): FeedJobConfigSource {
+      return sourceOf(
+        FEED_JOB_CONFIG_KEYS.optionsChainsContractPageCap,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.contractPageCap,
+      );
+    },
+    optionsChainsContractLimitSource(): FeedJobConfigSource {
+      return sourceOf(
+        FEED_JOB_CONFIG_KEYS.optionsChainsContractLimit,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.contractLimit,
+      );
+    },
+    optionsChainsSnapshotSymbolLimitSource(): FeedJobConfigSource {
+      return sourceOf(
+        FEED_JOB_CONFIG_KEYS.optionsChainsSnapshotSymbolLimit,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.snapshotSymbolLimit,
       );
     },
     minMembers(index: string): number {
@@ -439,6 +474,22 @@ export function resolveFeedJobConfig(
         FEED_JOB_CONFIG_KEYS.useStoredDefinitions,
         useStoredDefinitions,
         FEED_JOB_USE_STORED_DEFINITIONS_KNOB,
+      );
+      // #7416 — the options-chains caps.
+      put(
+        FEED_JOB_CONFIG_KEYS.optionsChainsContractPageCap,
+        optionsChainsContractPageCap,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.contractPageCap,
+      );
+      put(
+        FEED_JOB_CONFIG_KEYS.optionsChainsContractLimit,
+        optionsChainsContractLimit,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.contractLimit,
+      );
+      put(
+        FEED_JOB_CONFIG_KEYS.optionsChainsSnapshotSymbolLimit,
+        optionsChainsSnapshotSymbolLimit,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.snapshotSymbolLimit,
       );
       for (const [jobId, minutes] of cadenceByJob) {
         put(

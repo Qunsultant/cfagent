@@ -54,7 +54,7 @@ import {
   ensureProviderConfigSchema,
 } from "../src/data/d1ProviderConfigAdapter";
 import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
-import { DoSqliteProviderConfigAdapter } from "../src/data/doSqliteProviderConfigAdapter";
+import { DoSqliteProviderConfigAdapter } from "../src/data/doSqliteProviderConfigAdapter.deprecated";
 import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
 import {
   createD1ProviderCaptureDb,
@@ -62,7 +62,7 @@ import {
   ensureProviderCaptureSchema,
 } from "../src/data/d1ProviderCaptureAdapter";
 import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
-import { DoSqliteProviderCaptureAdapter } from "../src/data/doSqliteProviderCaptureAdapter";
+import { DoSqliteProviderCaptureAdapter } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
 import { transitionProviderViaPort } from "../src/trading/dataProviders/lifecycle";
 import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
 
@@ -692,7 +692,7 @@ describe("#2303 structural pins", () => {
     );
     expect(configShim).toContain('from "../../data/providerConfigPorts"');
     expect(configShim).toContain(
-      'from "../../data/doSqliteProviderConfigAdapter"'
+      'from "../../data/doSqliteProviderConfigAdapter.deprecated"'
     );
     const captureShim = readFileSync(
       "src/trading/dataProviders/captureStore.ts",
@@ -700,7 +700,7 @@ describe("#2303 structural pins", () => {
     );
     expect(captureShim).toContain('from "../../data/providerCapturePorts"');
     expect(captureShim).toContain(
-      'from "../../data/doSqliteProviderCaptureAdapter"'
+      'from "../../data/doSqliteProviderCaptureAdapter.deprecated"'
     );
   });
 });

@@ -8,7 +8,7 @@
  * are absent. Never overwrites the original run, its artifacts, or deliveries.
  */
 import type { SqlStorage } from "../orm";
-import { listCapturesByRun } from "../data/doSqliteProviderCaptureAdapter";
+import { listCapturesByRun } from "../data/doSqliteProviderCaptureAdapter.deprecated";
 import type { DataCaptureRecord } from "../data/providerCapturePorts";
 import {
   resolveCanonicalReportBody,

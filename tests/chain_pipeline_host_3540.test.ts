@@ -90,23 +90,9 @@ async function pollRecords(
 
 describe("the composed chains on the host (#3540)", () => {
   it("the host manages the nineteen chains, one per quotes lineage", () => {
+    // #7523 — 19 → 4: one parameterized chain per (source, dataset).
     expect(pipelineChainJobIds()).toEqual([
       "pipe:yahoo-nasdaq100-quotes",
-      "pipe:yahoo-sp100-quotes",
-      "pipe:yahoo-sp500-quotes",
-      "pipe:yahoo-dow-quotes",
-      "pipe:yahoo-sp400-quotes",
-      "pipe:yahoo-sector-energy-quotes",
-      "pipe:yahoo-sector-materials-quotes",
-      "pipe:yahoo-sector-industrials-quotes",
-      "pipe:yahoo-sector-consumer-discretionary-quotes",
-      "pipe:yahoo-sector-consumer-staples-quotes",
-      "pipe:yahoo-sector-health-care-quotes",
-      "pipe:yahoo-sector-financials-quotes",
-      "pipe:yahoo-sector-information-technology-quotes",
-      "pipe:yahoo-sector-communication-services-quotes",
-      "pipe:yahoo-sector-utilities-quotes",
-      "pipe:yahoo-sector-real-estate-quotes",
       "pipe:alpaca-nasdaq100-quotes",
       "pipe:etrade-nasdaq100-quotes",
       "pipe:public-nasdaq100-quotes",

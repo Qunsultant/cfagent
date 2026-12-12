@@ -8,7 +8,7 @@
  * types, the shared mechanics and the ProviderCaptureStore
  * port live in src/data/providerCapturePorts.ts, and the
  * DO-SQLite implementation (these functions, unchanged) lives
- * in src/data/doSqliteProviderCaptureAdapter.ts. Production
+ * in src/data/doSqliteProviderCaptureAdapter.deprecated.ts. Production
  * wiring uses the port (D1 adapter) via
  * src/data/createProviderCapturePorts.ts.
  *
@@ -17,4 +17,4 @@
  * code should depend on the port, not on this shim.
  */
 export * from "../../data/providerCapturePorts";
-export * from "../../data/doSqliteProviderCaptureAdapter";
+export * from "../../data/doSqliteProviderCaptureAdapter.deprecated";
