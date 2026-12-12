@@ -98,7 +98,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | suprasub | [suprasub-supraway.md](supraways/suprasub-supraway.md) | 0 |
 | suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) | 2 |
 | supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
-| supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 0 |
+| supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
 | supraud | [supraud-supraway.md](supraways/supraud-supraway.md) | 1 |
 | supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 4 |
 | suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
@@ -252,7 +252,7 @@ the same change; external citations (issues, PRs) resolve here.
 |---|---|
 | SupraVia | Door ways: explicit API route, mesh door, chat/MCP door, schedule door, event door. |
 | SupraWho | Context ways: direct, delegated/narrowed, service, observed vs enforced where staged. |
-| SupraTik | Time ways: cron, interval, Run-now triggered, paused schedule. |
+| SupraTik | Time ways: cron, interval, Run-now triggered, paused schedule. One-scheduler way (supratik-SW-1): the only scheduling capability, a service, census-gated. Sourced-creation way (supratik-SW-2): one creation path, recorded source, refusal without one. D1-store way (supratik-SW-3): D1 only behind the port, fail closed, no fallback. Portable-engine way (supratik-SW-4): tick engine behind ports, host a thin replaceable adapter. Barrel way (supratik-SW-5): `@supra/tik` only, alias + registry + pin in agreement. |
 | SupraQue | Signal ways: event trigger, stage event, queue/DLQ carriage. |
 | SupraFlo | Execution ways: residency, exec-mode axes, lifecycle controls, replay/resume/re-run. |
 | SupraSet | Value ways: settings/env/default resolution, named refusal on missing config. |

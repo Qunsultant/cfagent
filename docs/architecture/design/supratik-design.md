@@ -1,0 +1,219 @@
+# SupraTik scheduling design
+
+Program: #7407 (SupraTik delivery programme; epic #6861). Capability:
+SupraTik (TekHub-owned, `docs/supra/suprahub.md`). Capability document:
+`docs/supra/supratik.md`. Ways: `docs/supra/supraways/supratik-supraway.md`.
+This document is the living design record for the scheduling consolidation.
+Every slice PR updates the status table below in the same PR that moves code;
+a slice that changes the design updates this document first, in that PR.
+
+## Problem
+
+Scheduling lived inside agents. The tick, the callbacks, goal firing,
+schedule CRUD, and the schedule stores sat in the OrchestratorAgent and then
+the ScheduledAgent Durable Object, with state in DO storage. Schedules could
+be created through several paths with unsourced ids, consumers could arm
+their own timers, and the Worker schedules handler cannot reach DO storage —
+Trigger Now, resume, and fire fail there today (#7594). One capability, a
+scattered implementation, and a DO dependency under deterministic work.
+
+## Design principles
+
+1. One of everything: one scheduler, one schedule-creation path, one store,
+   one tick engine, one barrel (`@supra/tik` + pin test).
+2. A service, never an agent/DO: SupraTik owns when work starts and nothing
+   else. Execution, journal, and run records are SupraFlo's; no deterministic
+   scheduling code lives in an agent or a Durable Object.
+3. D1 only, fail closed: schedule state lives in D1 behind the ScheduleStore
+   port; no DO fallback, no KV fallback. A store move creates the D1 tables
+   empty — existing rows are not copied.
+4. Portable engine, thin host: the tick engine runs behind tick, schedule
+   store, run ledger, and budget ports and never calls a DO, reads
+   `ctx.storage`, touches an `*_AGENT` binding, or arms an alarm. The host is
+   a replaceable adapter; Worker Cron, a Queues consumer, or croner can host
+   the same engine with zero engine changes.
+5. Move, never copy; deprecate in place, never delete: superseded scheduling
+   code stays as `.deprecated.ts` / `@deprecated` pointing at its successor,
+   with zero implementation left behind.
+6. No behaviour change in move slices: same firings, same records, same
+   provenance. Restructuring only; existing tests move with the code.
+7. Externalized config: system schedule definitions and loop-settings
+   defaults live in config files; chat/UX overrides are stored in D1. No
+   hardcoded cadences or defaults in code.
+8. Broker/provider neutral: the tenant's broker and data-provider selections
+   are recorded on the schedule and used at firing. No broker or provider is
+   assumed; there is no silent fallback.
+9. Basic guidelines (owner, 2026-12-11): conformance, compliance, alignment;
+   SupraHub homes with barrel/alias/registry, ports-only, structure flexible
+   for renaming/reorg, all SupraHub folders created/used; libraries and
+   frameworks over custom code; V2 API/MCP/services with field-level Zod, one
+   schema → API + MCP; Drizzle schema the single source of truth,
+   drizzle-kit generate only, never hand-written migrations, no row copies;
+   no DO dependence, no deterministic code in agents or DOs; full-stack,
+   platform-wide, permanent; deprecation in place (`.deprecated.ts`, zero
+   implementation left behind); ADD.md compliance (AOP, OTEL); no hardcoded
+   values — externalized/configurable + UX-managed; SupraTik is the only
+   scheduling capability and it is a service — never SupraFlo, never an
+   agent/DO; capabilities learned from `docs/supra/` and optimized as
+   touched. Fleet first. Regression first.
+
+## Structure
+
+Built on main today (`src/supra/supratik/`, 22 files, landed via #7572):
+
+```
+src/supra/supratik/
+  index.ts                  barrel — only import surface (@supra/tik)
+  config/index.ts           externalized configuration, one home per value
+  core/                     tick, callbacks, jobs, goals, retention,
+                            research, copilot, autopilot, audit
+  ports/                    tick, scheduleStore, runLedger, budget
+  adapters/                 d1 (production), do (deprecated, the drain)
+  doors/                    schedules routes, jobs dispatch, MCP
+```
+
+The filed final state is #7406: `config/` split by concern, `core/` split by
+subdomain (tick, callbacks, jobs, goals, controls, tasks, maintenance,
+census), the full ports/adapters set, and the doors. The gap is named
+honestly: the built tree is the first slice. The controls, tasks,
+maintenance, and census modules still live in `src/services/` and
+`src/agents/orchestrator/`, re-pointed at the capability rather than moved;
+the full move and the #7260 import migration are still ahead. The tick host
+adapter is still the ScheduledAgent DO; the dispatcher move that swaps it
+for Worker Cron / Queues / croner is un-deferred and not yet filed. Wiring
+outside the tree: the `@supra/tik` alias (tsconfig + vite), the SupraReg
+module-binding entry, D1 tables in `src/data/drizzleSchema.ts`, externalized
+config (`config/system-schedules.json`), and the Schedules panels.
+
+## SupraWays (consumption contract)
+
+Numbering is capability-scoped (`supratik-SW-<n>`, owner ruling 2026-12-11).
+Full definitions: `docs/supra/supraways/supratik-supraway.md`.
+
+### The one-scheduler way (supratik-SW-1)
+
+SupraTik is the only scheduling capability — a service on Workers/D1, never
+an agent, never a Durable Object. Every scheduler, trigger, and alarm site
+in the platform is registered in the scheduler census; a new site outside
+SupraTik fails the census gate until it is dispositioned in the register in
+the same PR. Nothing schedules except through SupraTik: a consumer registers
+a schedule or asks for a dispatch; it never arms its own timer. Grounded by
+the census register and gate (slice 1, PR #7229).
+
+**Intent:** one owner of "when work starts" so cadence, dedup, and evidence
+never fork per caller. **Determinism:** deterministic census measurement
+over the tree on every run. **Dispatch:** registration-time gate; firings
+dispatch through the tick port. **Residency:** Workers/D1; the tick host
+adapter is the one remaining DO residency, removed by the dispatcher-move
+slice. **Exec mode:** fail closed on an unregistered site. **Attendance:**
+unattended; disposition is a reviewed register entry. **Evidence:** the
+census register + `tests/scheduler_census_6861.test.ts`.
+
+### The sourced-creation way (supratik-SW-2)
+
+A schedule is created through one path and only with a recorded source —
+kind, job identity, arming origin. Generated row ids are minted by the one
+helper (`sch_<uuid>`); the unified creators refuse a row with no source; the
+heartbeat alarm carries its source at arming and in the display rule.
+Legacy rows stored without a source are untouched: creation is refused,
+history is never rewritten. Grounded by slice 1 (PR #7229).
+
+**Intent:** every schedule answers "who armed this and why" from its own
+record. **Determinism:** deterministic refusal; one id-minting helper.
+**Dispatch:** creation doors (UX, API, MCP) converge on the one creator.
+**Residency:** D1 schedule store. **Exec mode:** fail closed on a sourceless
+create. **Attendance:** unattended; provenance is visible on the record.
+**Evidence:** provenance on the schedule record +
+`tests/schedule_creation_source_6861.test.ts`.
+
+### The D1-store way (supratik-SW-3)
+
+Schedule state lives in D1 only, behind the ScheduleStore port, and fails
+closed when the binding is absent — no DO fallback, no KV fallback, ever.
+The DO `unified_schedules` table and the `"goals"` KV key are never read or
+written. A store move creates the D1 tables empty; existing rows are not
+copied. Grounded by `src/supra/supratik/ports/scheduleStore.ts`; retention
+(#7216), options-discovery stores (#7217), and loop settings (#7481) moved
+the same way, each with its pin test.
+
+**Intent:** one store of record the Worker can read without a DO hop.
+**Determinism:** deterministic fail-closed refusal. **Dispatch:** reads and
+writes through the port only. **Residency:** D1. **Exec mode:** throw named
+when unbound; never silently degrade to a second store. **Attendance:**
+unattended. **Evidence:** the port contract +
+`tests/supratik_retention_d1_7216.test.ts`,
+`tests/issue_7217_supratik_options_stores.test.ts`,
+`tests/supratik_loop_settings_d1_7481.test.ts`.
+
+### The portable-engine way (supratik-SW-4)
+
+The tick engine runs behind ports — tick dispatch, schedule store, run
+ledger, budget — and the engine itself never calls a Durable Object, never
+reads `ctx.storage`, never touches an `*_AGENT` binding, never arms an
+alarm. The host is a thin adapter that wires the ports; the tick port
+carries no host identity, so Worker Cron, a Queues consumer, or croner can
+host the same engine with zero engine changes. Today the host adapter is
+still the ScheduledAgent DO; swapping it is the dispatcher-move slice. The
+port discipline is built; the swap is not claimed here. Grounded by the
+barrel and ports on main (#7215 via #7572).
+
+**Intent:** the dispatcher is replaceable; scheduling semantics never fork
+per host. **Determinism:** same engine, same dispatch list, pinned rider
+order, whatever hosts it. **Dispatch:** tick port; a rider with a direct
+door runs in process, the rest fall through to the deprecated stub fetch —
+named, never silently dropped. **Residency:** engine portable, data in D1,
+host residency is the adapter's. **Exec mode:** direct doors first, named
+fallback. **Attendance:** unattended. **Evidence:** the port contracts in
+`src/supra/supratik/ports/` + `tests/supratik_barrel_7215.test.ts`.
+
+### The barrel way (supratik-SW-5)
+
+Consumers address `@supra/tik`, never a file inside `src/supra/supratik/`.
+One barrel, one alias map (tsconfig + vite), one SupraReg module-binding
+entry, kept in agreement by pin test; everything inside the tree can be
+reorganized behind the barrel without a consumer change. Grounded by
+decision 12 (`docs/architecture/design/single-registry-module-resolution.md`)
+as landed in #7215.
+
+**Intent:** one import surface so the capability's internals stay free to
+move. **Determinism:** build-time agreement check. **Dispatch:** n/a (build
+rule). **Residency:** n/a. **Exec mode:** the pin fails the build on
+disagreement or a deep import. **Attendance:** unattended. **Evidence:** the
+SupraReg module-binding entry + `tests/supratik_barrel_7215.test.ts`.
+
+## Capabilities used / not used
+
+Used: SupraFlo (execution residency — SupraTik dispatches, SupraFlo runs),
+SupraRec (run ledger and firing evidence), SupraReg (barrel module binding),
+SupraSet (externalized config), SupraVia (schedule doors), SupraQue
+(dispatch signals), SupraWho (identity at the doors).
+Not used: SupraTap (ingest — opposite direction), SupraRes (screening —
+consumer only), SupraCap / SupraPre (allocation and risk decisions are
+never SupraTik's).
+
+## Slice status (updated by every slice PR)
+
+| Slice | State |
+|---|---|
+| Slice 1 — census gate, heartbeat source, one creation path (#6861) | merged (PR #7229) |
+| #7215 — OrchestratorAgent removal, `src/supra/supratik/` tree, barrel | merged (PR #7572); Deploy check, §15, closure outstanding |
+| #7216 — retention data to D1 | merged (PR #7516); cutover pending |
+| #7217 — options-discovery stores to D1 | merged (PR #7568), issue closed; cutover pending |
+| #7218 — D3 job definitions | merged (PR #7246); closure outstanding |
+| #7420 — externalized system schedule definitions | merged (PR #7430); Deploy check, §15, closure outstanding |
+| #7481 — loop-settings D1 home | merged (PR #7493); Deploy check, §15 outstanding |
+| #7491 — coded message for the Worker host-unavailable error | merging (PR #7582) |
+| #7424 — watchdog markers to D1 | open; PR #7488 dirty, v3 next |
+| #7425 — ScreenerAgent Worker door | open, not started |
+| #7427 / #7428 / #7429 — externalization follow-ups | open |
+| #7492 — routable URLs for Schedules action buttons | covered by #7494 (merged PR #7500); close pending |
+| #7584 — feed host-residency leg removal | open; rides on #6796 |
+| #7585 — one job catalogue with default schedules | open, filed |
+| #7594 — schedules actions work from the Worker handler | open, filed; references #7421 |
+| #7406 — full directory move | open; first slice landed, full move ahead |
+| Dispatcher move — tick off the ScheduledAgent DO | un-deferred 2026-12-11, not yet filed |
+| #7596 — this design record and the SupraWays | this PR |
+
+Merges are sequenced one PR at a time through the Merge Queue, never over
+red. A merge is not a deploy: live proof waits for the Deploy run and the
+owner's browser instruction, and no live proof is claimed until then.
