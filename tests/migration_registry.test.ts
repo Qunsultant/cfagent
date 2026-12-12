@@ -15,14 +15,14 @@ import {
   planMigrationStatements,
   planPreCutoverReconciliation,
 } from "../scripts/ci/predeploy-d1-migrate.mjs";
-import * as migrationRunner from "../src/data/migrationRunner";
+import * as migrationRunner from "../src/data/migrationRunner.deprecated";
 import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   migrateD1Database,
   type DataMigration,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as {
@@ -125,7 +125,7 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its INSERTs seed the job-definition rows the definition FKs need.
     // #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) runs too;
     // its DDL adds the broker column only (no new table; no data migration).
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

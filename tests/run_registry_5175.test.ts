@@ -39,8 +39,8 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   doIndexSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue";
-import { D1_CATALOGUE } from "../src/data/schemaComponent/d1Catalogue";
+} from "../src/data/schemaComponent/doCatalogue.deprecated";
+import { D1_CATALOGUE } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 import { DoSqliteRunRegistryStore } from "../src/data/doSqliteRunRegistryAdapter";
 import {
   createInMemoryRunRegistryPorts,

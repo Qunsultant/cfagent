@@ -61,7 +61,7 @@ import {
   ormIndexSql,
   ormTableSql,
   ormTransactionTenantAlterSql,
-} from "./schemaComponent/ormCatalogue";
+} from "./schemaComponent/ormCatalogue.deprecated";
 
 /** The eight mas_* tables shared by the ORM and the orchestrator. */
 export const SHARED_MAS_TABLES = [

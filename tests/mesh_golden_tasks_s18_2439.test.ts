@@ -90,7 +90,7 @@ import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import { D1MeshEvalAdapter } from "../src/data/d1MeshEvalAdapter";
 import { meshEvalStoreForEnv } from "../src/data/createMeshEvalPorts";
 import { agentMeshEvalResults } from "../src/data/drizzleSchema";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
 import { getTableName } from "drizzle-orm";
 import {
   MESH_CAPABILITY_DOORS,

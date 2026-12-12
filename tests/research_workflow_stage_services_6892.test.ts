@@ -38,7 +38,7 @@ import { makeFakeR2Bucket } from "./helpers/fakeR2";
 import type { Env } from "../src/types";
 import { createResearchStorePortsFromD1 } from "../src/data/createResearchStoreD1Ports";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner.deprecated";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { RESEARCH_SETTING_PREFIX } from "../src/services/researchConfig";

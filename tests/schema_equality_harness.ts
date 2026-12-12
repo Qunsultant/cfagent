@@ -39,10 +39,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
-import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue";
-import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue";
-import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue";
+import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { DO_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doCatalogue.deprecated";
+import { ORM_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/ormCatalogue.deprecated";
+import { REMAINDER_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { createCatalogue } from "../src/data/schemaComponent/catalogue";
 import type { SchemaCatalogue } from "../src/data/schemaComponent/catalogue";
 import type { CatalogueEntry } from "../src/data/schemaComponent/catalogueTypes";
@@ -61,12 +61,12 @@ import {
   isEmptyDiff,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
-import type { UncreatableLayer } from "../src/data/schemaComponent/recreatePlanner";
+import type { UncreatableLayer } from "../src/data/schemaComponent/recreatePlanner.deprecated";
 import {
   legOfEntry,
   renameTarget,
   type RecreateLeg,
-} from "../src/data/schemaComponent/recreateRunner";
+} from "../src/data/schemaComponent/recreateRunner.deprecated";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -199,11 +199,18 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  The table is D1-only (no new overlap). Re-seeded via
  *  computeCombinedUnion. #7402 S3 (migration 0008) re-seeds it:
  *  the broker column on mas_strategy_profiles only (no new table;
- *  no data migration). Re-seeded via computeCombinedUnion. Merged sha recomputed from
- *  the merged fixture file (sha256 of the file bytes,
- *  CRLF-normalized). */
+ *  no data migration). Re-seeded via computeCombinedUnion.
+ *  #6118 (S4 join tables) re-seeds it: the three join tables
+ *  (agent_bundle_members, agent_calibration_falsifying_outcomes,
+ *  agent_bulk_move_targets) and their three reverse indexes join the
+ *  D1 plane; the three JSON FK columns leave the parent tables.
+ *  D1 tables 226 → 229, D1 indexes 156 → 159; combined 227 → 230
+ *  tables, 192 → 195 indexes. Re-seeded via computeCombinedUnion.
+ *  Merged sha recomputed from the merged fixture file (sha256 of the
+ *  file bytes, LF-normalized — see fixtureSha256 in
+ *  schema_equality_all_planes.test.ts). */
 export const COMBINED_FIXTURE_SHA256 =
-  "b1804654c4d23b69498db6e1269eeb5d088f870cfa57062f42cc9377ed20280d";
+  "2d87a60b9dd40f46d226c76c84c8c1a94b485ac3c6f47efb577278025c556663";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

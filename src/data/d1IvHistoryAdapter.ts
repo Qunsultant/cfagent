@@ -52,7 +52,9 @@ export function createD1IvHistoryDb(d1: D1Database): IvHistoryDb {
   return createDrizzleD1Db(d1, { schema: { agentIvHistory } });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureIvHistorySchema(
   db: IvHistoryDb,
 ): Promise<number[]> {

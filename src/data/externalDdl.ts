@@ -7,7 +7,7 @@ import {
   RUNNER_BOOKKEEPING_SQL,
   SEEDS_SQL,
   splitSqlBreakpoints,
-} from "./migrations";
+} from "./migrations/index.deprecated";
 import type {
   CatalogueEntry,
   SchemaPlane,
@@ -236,7 +236,8 @@ function getParsed(): ParsedExternalDdl {
   const laterSchemaSql = GENERATED_SQL_MIGRATIONS.filter(
     (migration) =>
       migration.version > 2 &&
-      migration.tag !== "0006_key_atomization_6117",
+      migration.tag !== "0006_key_atomization_6117" &&
+      migration.tag !== "0010_join_tables_6118",
   ).map((migration) => migration.sql);
   const allSchemaStatements = [
     ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
@@ -320,7 +321,8 @@ function getParsed(): ParsedExternalDdl {
     laterMigrationSeedStatements: GENERATED_SQL_MIGRATIONS.filter(
       (m) =>
         m.version > 2 &&
-        m.tag !== "0006_key_atomization_6117",
+        m.tag !== "0006_key_atomization_6117" &&
+        m.tag !== "0010_join_tables_6118",
     ).flatMap((m) =>
       m.statements
         .filter((s) => classifyDdlStatement(s).kind === "seed")
@@ -468,6 +470,13 @@ export function findLegacyAlterSql(table: string, column: string): string {
 
 export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   const parsed = getParsed();
+  // Table-rebuild migrations (the #6117 0006 pattern, reused by S4
+  // #6118 0010) re-issue a table's DDL statements, so their codes
+  // would duplicate the initial schema's.
+  // They are excluded from the catalogue in getParsed (like 0006):
+  // their changes already live in the updated initial schema, and
+  // the catalogue is the current schema — so no dedup is needed here
+  // and a duplicate code would be a real error, not a rebuild.
   const entries: CatalogueEntry[] = [];
   for (const stmt of parsed.allSchemaStatements) {
     const info = classifyDdlStatement(stmt);

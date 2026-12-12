@@ -35,7 +35,7 @@ import { describe, expect, it } from "vitest";
 import { getTableColumns, getTableName, isTable } from "drizzle-orm";
 import {
   DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { externalTableSql } from "../src/data/externalDdl";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import {
@@ -290,7 +290,7 @@ describe("provenance merge — refresh writes IDP fields only (#5160)", () => {
 
 describe("externalized DDL — IDP attributes on the profile (#5160)", () => {
   it("carries the rebuilt profile + lookup-index table, and both tables exist in the drizzle schema", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const indexSql = externalTableSql("agent_identity_attribute_index");
     const profileSql = externalTableSql("agent_user_profiles");
     expect(indexSql).toContain("agent_identity_attribute_index");

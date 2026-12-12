@@ -17,7 +17,7 @@ import {
   type RecordOutcomeInput,
   type ScenarioRecord,
 } from "./goalScenarioPorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import {
   newGoalRecordId,
   newPlatformRowId,

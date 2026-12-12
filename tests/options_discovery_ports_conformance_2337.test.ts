@@ -90,7 +90,7 @@ import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
 import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter";
 import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
 import { agentIvHistory } from "../src/data/drizzleSchema";
 import type { StrategyProfileSpec } from "../src/trading/options/strategyProfile";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";
@@ -961,7 +961,7 @@ describe("#2337 structural pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns", () => {

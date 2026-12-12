@@ -25,7 +25,7 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
 import { externalTableSql } from "../src/data/externalDdl";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 
 function makeHarness() {
   const stores = createInMemoryJobPipelineStores();

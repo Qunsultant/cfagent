@@ -36,6 +36,7 @@ export function createD1StoreOperatorsDb(d1: D1Database): StoreOperatorsDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0032 if
  * unapplied. No seeding: unlike the price catalogue, there is
  * no default operator set — an empty store list plus an empty

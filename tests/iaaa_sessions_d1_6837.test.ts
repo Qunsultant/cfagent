@@ -51,7 +51,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   iaaaIdentityAliases,
@@ -220,7 +220,7 @@ describe("sessions family on D1 (#6837)", () => {
       "totalLogins",
       "totalSessions",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(externalTableSql("iaaa_sessions")).toContain("iaaa_sessions");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);

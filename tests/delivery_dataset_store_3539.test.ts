@@ -45,7 +45,7 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { externalTableSql } from "../src/data/externalDdl";
 import { jobDeliveryDatasets } from "../src/data/drizzleSchema";
 import type {
@@ -371,7 +371,7 @@ describe("delivery-dataset store conformance (#3539)", () => {
   });
 
   it("job_delivery_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(externalTableSql("job_delivery_datasets")).toContain("job_delivery_datasets");
     const mock = new MockD1Database();
     const applied = await ensureDeliveryDatasetSchema(

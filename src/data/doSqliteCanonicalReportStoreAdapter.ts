@@ -23,8 +23,8 @@ import type {
   CanonicalReportWritePort,
   InsertCanonicalReportRow,
 } from "./canonicalReportStorePorts";
-import { doStatementSql } from "./schemaComponent/doCatalogue";
-import { remainderStatementSql } from "./schemaComponent/remainderCatalogue";
+import { doStatementSql } from "./schemaComponent/doCatalogue.deprecated";
+import { remainderStatementSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 import {
   createStructuredLogger,

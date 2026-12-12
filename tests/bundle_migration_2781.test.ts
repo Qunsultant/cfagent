@@ -15,8 +15,8 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
+} from "../src/data/migrationRunner.deprecated";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
 import { createD1ProductBundleDb } from "../src/data/d1ProductBundleAdapter";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 
@@ -64,7 +64,9 @@ class MockD1Database {
 
 describe("migration 0053 — commercial product bundles (#2781)", () => {
   it("defines the commercial product bundle tables in externalized DDL", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // S4 (#6118): 11 migrations (0000-0010); 0010 is the S4 join-tables
+    // migration, renumbered from 0007 after main landed 0007/0008/0009.
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(INITIAL_SCHEMA_SQL).toContain("agent_product_bundles");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_purchases");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_bundle_entitlements");
@@ -91,7 +93,6 @@ describe("migration 0053 — commercial product bundles (#2781)", () => {
       expect.arrayContaining([
         "id",
         "name",
-        "member_product_ids",
         "price_usd",
         "period_days",
         "included_runs_per_member",
@@ -100,6 +101,15 @@ describe("migration 0053 — commercial product bundles (#2781)", () => {
         "approved_at_ms",
         "active",
       ]),
+    );
+    // S4 (#6118): the JSON member list is gone from the bundle row —
+    // members live in the agent_bundle_members join table.
+    expect(bundleColumns).not.toContain("member_product_ids");
+    const memberColumns = (
+      mock.sqlite.prepare("PRAGMA table_info(agent_bundle_members)").all() as Array<{ name: string }>
+    ).map((c) => c.name);
+    expect(memberColumns).toEqual(
+      expect.arrayContaining(["bundle_id", "product_id"]),
     );
     const purchaseColumns = (
       mock.sqlite.prepare("PRAGMA table_info(agent_bundle_purchases)").all() as Array<{ name: string }>
@@ -123,7 +133,7 @@ describe("migration 0053 — commercial product bundles (#2781)", () => {
 
   it("drizzle schema maps the three bundle tables (DDL/schema parity)", () => {
     const tables = Object.values(drizzleSchema).filter(isTable);
-    for (const name of ["agent_product_bundles", "agent_bundle_purchases", "agent_bundle_entitlements"]) {
+    for (const name of ["agent_product_bundles", "agent_bundle_purchases", "agent_bundle_entitlements", "agent_bundle_members"]) {
       const found = tables.find((t) => getTableName(t) === name);
       expect(found).toBeDefined();
     }
@@ -131,7 +141,12 @@ describe("migration 0053 — commercial product bundles (#2781)", () => {
     expect(bundles.approvalStatus.name).toBe("approval_status");
     expect(bundles.approvedBy.name).toBe("approved_by");
     expect(bundles.approvedAtMs.name).toBe("approved_at_ms");
-    expect(bundles.memberProductIds.name).toBe("member_product_ids");
+    // S4 (#6118): the JSON member list is gone from the bundle row —
+    // members live in the agent_bundle_members join table.
+    expect(bundles.memberProductIds).toBeUndefined();
+    const members = tables.find((t) => getTableName(t) === "agent_bundle_members") as unknown as Record<string, { name: string }>;
+    expect(members.bundleId.name).toBe("bundle_id");
+    expect(members.productId.name).toBe("product_id");
     const purchases = tables.find((t) => getTableName(t) === "agent_bundle_purchases") as unknown as Record<string, { name: string }>;
     expect(purchases.providerSubscriptionId.name).toBe("provider_subscription_id");
     expect(purchases.providerPaymentRef.name).toBe("provider_payment_ref");

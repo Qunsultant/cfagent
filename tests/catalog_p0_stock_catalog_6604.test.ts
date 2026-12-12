@@ -27,8 +27,8 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
+} from "../src/data/migrationRunner.deprecated";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
   strategies,
@@ -135,7 +135,7 @@ describe("externalized stock strategy catalog schema (#6604)", () => {
     const db = createDrizzleD1Db(mock as unknown as D1Database, {
       schema: { strategies, strategyVersions, strategyUsage },
     }) as unknown as MigrationDb;
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const applied = await applyMigrations(db);
     expect(applied.length).toBeGreaterThan(0);
     const again = await applyMigrations(db);

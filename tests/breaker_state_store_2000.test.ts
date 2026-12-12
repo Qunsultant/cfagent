@@ -15,7 +15,7 @@ import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerSta
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import type { BreakerPersistedState, BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice 1). */
@@ -160,7 +160,7 @@ describe("breaker state store port contract (#2000 slice 2)", () => {
     const mock = new MockD1Database(true);
     const db = createD1BreakerStateStoreDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const store = new D1BreakerStateStoreAdapter(db);
     await store.save(row("yahoo"));
     expect((await store.load("yahoo"))?.transitionSeq).toBe(4);

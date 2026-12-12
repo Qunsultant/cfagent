@@ -54,7 +54,7 @@ import { withRequestObservability } from "../src/observability/aspects";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
 import {
   handleSloRoutes,
   OTEL_SLO_ROUTE,
@@ -368,7 +368,7 @@ describe("migration 0079: tenant SLO threshold columns (#5425)", () => {
     expect(ddl).toContain("slo_uptime_target_ratio");
     expect(ddl).toContain("slo_p95_latency_max_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too.
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

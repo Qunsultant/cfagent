@@ -34,8 +34,8 @@ import {
 } from "../src/data/createSynthesizedSourcePorts";
 import { agentSynthesizedSource } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
+import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
 import type { SynthesizedSchedule } from "../src/agentic/jobSynthesis";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 0). */
@@ -132,7 +132,7 @@ describe("synthesized-records source home (#7167)", () => {
     const mock = new MockD1Database(true);
     const db = createD1SynthesizedSourceDb(mock as any);
     const applied = await applyMigrations(db as any);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_synthesized_source'",

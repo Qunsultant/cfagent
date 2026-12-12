@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (227 tables / 192 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (230 tables / 195 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -160,9 +160,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7402 S3 adds migration 0008 (broker ALTER only, no new
     // table — no data migration; the broker ALTER reconciles into
     // the profile table): tables unchanged at 227, indexes
-    // unchanged at 192.
-    expect(Object.keys(model.tables).length).toBe(227);
-    expect(Object.keys(model.indexes).length).toBe(192);
+    // unchanged at 192. S4 (#6118) then adds the three join tables
+    // + three reverse indexes: 230 tables / 195 indexes.
+    expect(Object.keys(model.tables).length).toBe(230);
+    expect(Object.keys(model.indexes).length).toBe(195);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -255,7 +256,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // run index is dropped from the DO plane too, so the union drops
       // it — the actual D1 execution no longer has it).
       // #7402 S3 adds migration 0008 (broker column on mas_strategy_profiles only, no new table): d1 tables unchanged at 226, d1 indexes unchanged at 156.
-      d1: [226, 156],
+      // #6118 (S4 join tables) re-seeds it: d1 tables 226 → 229 and
+      // d1 indexes 156 → 159 (three join tables + three reverse
+      // indexes; the three JSON FK columns leave the parent tables).
+      d1: [229, 159],
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],

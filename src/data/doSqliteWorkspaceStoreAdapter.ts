@@ -5,7 +5,7 @@
  * contains zero above-layer SQL `.exec(` calls beyond its single `ActorStatePort` shim.
  */
 
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 export interface WorkspaceSqlLike {
   exec(sql: string, ...params: unknown[]): Iterable<unknown>;
 }

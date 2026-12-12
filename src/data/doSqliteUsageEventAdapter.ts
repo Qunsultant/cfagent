@@ -16,8 +16,8 @@ import type {
   UsageEventRow,
 } from "./canonicalReportStorePorts";
 import { DuplicateUsageEventError } from "./canonicalReportStorePorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 const TABLE = "usage_events";
 

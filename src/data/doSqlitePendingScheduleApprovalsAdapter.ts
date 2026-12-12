@@ -14,7 +14,7 @@
  * shape as the paused-schedule upsert pair.
  */
 import type { SqlStorage } from "../orm";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type { PendingScheduleApproval } from "../services/agentScheduleCapability";
 
 export const PENDING_SCHEDULE_APPROVALS_TABLE = "pending_schedule_approvals";

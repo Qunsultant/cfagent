@@ -284,7 +284,7 @@ describe("stockscr #7146 pins", () => {
       entries: Array<{ tag: string }>;
     };
     expect(journal.entries.map((e) => e.tag)).toContain("0004_spine_default_parents");
-    expect(read("src/data/migrations/index.ts")).toContain("0004_spine_default_parents");
+    expect(read("src/data/migrations/index.deprecated.ts")).toContain("0004_spine_default_parents"); // S4 (#6118) renamed migrations/index.ts → index.deprecated.ts (gitops §22).
   });
 
   it("one fix — the engine terminal record is best-effort by contract, never fatal", () => {

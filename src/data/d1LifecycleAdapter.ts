@@ -79,6 +79,7 @@ export function createD1LifecycleDb(d1: D1Database, env?: ForeignKeysEnv): Lifec
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0015 (ledger + rules) and
  * migration 0031 (attribution store, #2657) if unapplied. The rule seed
  * lives IN the migration SQL (data, not a code constant); nothing here

@@ -53,7 +53,7 @@ import { DO_DML_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doDmlEntri
 import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
 import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";
 import { SchemaErrorCode } from "../src/data/schemaComponent/schemaErrors";
-import { doTableSql } from "../src/data/schemaComponent/doCatalogue";
+import { doTableSql } from "../src/data/schemaComponent/doCatalogue.deprecated";
 import type { SqlStorage } from "../src/data/repositoryPorts";
 
 /** Real-SQLite SqlStorage (the conformance file's shape). */

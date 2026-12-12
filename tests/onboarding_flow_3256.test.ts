@@ -15,7 +15,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getTableName, isTable } from "drizzle-orm";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
@@ -58,7 +58,7 @@ function stubFetch(handler: (url: string, init?: RequestInit) => Response) {
 
 describe("migration 0042 — onboarding state (#3256)", () => {
   it("is registered with a CREATE TABLE for agent_onboarding_state, and the table exists in the drizzle schema", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const ddl = externalTableSql("agent_onboarding_state");
     expect(ddl).toContain("CREATE TABLE IF NOT EXISTS `agent_onboarding_state`");
     expect(ddl).toContain("`user_login` text PRIMARY KEY NOT NULL");
