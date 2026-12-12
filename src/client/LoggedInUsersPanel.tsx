@@ -18,8 +18,8 @@
  * audited — a revoke whose audit write failed is shown as such,
  * never as a clean success.
  *
- * All calls go through src/client/loggedInUsersApi.ts (apiFetch,
- * the #71 rule). Counts are rendered with their basis: the
+ * All calls go through src/client/loggedInUsersApi.ts (typed
+ * client, #7390 slice 7). Counts are rendered with their basis: the
  * coverage note states that loginCount counts retained audit
  * events only, so the panel never presents it as a lifetime
  * total.

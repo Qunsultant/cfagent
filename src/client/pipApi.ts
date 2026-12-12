@@ -8,10 +8,12 @@
  * through the live AttributeProvider — never another user's.
  *
  * Nothing here decides authorization: the panel renders whatever the
- * server reports. All calls go through apiFetch (the #71 rule).
+ * server reports. All calls go through the typed
+ * `createPlatformApiClient` client (#7390 slice 7): the path and
+ * response are typed against the generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface PipSchemaGroup {
   fields: string[];
@@ -232,15 +234,14 @@ function parsePipState(value: unknown): PipState {
 }
 
 export async function fetchPipState(): Promise<PipState> {
-  const res = await apiFetch("/api/security/pip");
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const { data, error, response } = await platformApiClient.GET("/api/security/pip");
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
     const message =
       typeof body?.error === "string" && body.error !== ""
         ? body.error
         : "Failed to load PIP state.";
     throw new Error(message);
   }
-  const body = (await res.json().catch(() => null)) as unknown;
-  return parsePipState(body);
+  return parsePipState(data);
 }
