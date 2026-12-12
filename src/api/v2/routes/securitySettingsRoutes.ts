@@ -23,6 +23,7 @@ import {
   IdpProfileConfigWriteSchema,
 } from "../../../supra/suprasec/config/idpSchemas";
 import {
+  GovernedHaltRowSchema,
   GovernedHaltStateResponseSchema,
   GovernedHaltWriteSchema,
 } from "../../../supra/suprasec/config/governanceSchemas";
