@@ -312,12 +312,14 @@ describe("group universe jobs (#6799)", () => {
     expect(wiki.root.steps[0].params.indices).toEqual([
       ...INDEX_REFRESH_INDICES.wikipedia,
     ]);
-    expect(wiki.root.schedule.interval).toBe("every 10080 minutes");
+    // #7523: the monthly default (43200) — the former weekly
+    // (10080) / daily (1440) seed cadences are retired.
+    expect(wiki.root.schedule.interval).toBe("every 43200 minutes");
     expect(byId.get("holdings-universe")!.root.schedule.interval).toBe(
-      "every 1440 minutes",
+      "every 43200 minutes",
     );
     expect(byId.get("listings-universe")!.root.schedule.interval).toBe(
-      "every 10080 minutes",
+      "every 43200 minutes",
     );
   });
 

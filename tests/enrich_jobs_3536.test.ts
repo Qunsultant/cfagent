@@ -126,26 +126,15 @@ describe("the element vocabulary (#3536)", () => {
   it("the built-in registry carries one enrich job per quotes feed job", () => {
     const registry = buildEnrichJobRegistry({});
     const ids = registry.list().map((j) => j.id).sort();
+    // #7523 — the feed catalogue collapses 28 → 13 (the 15
+    // fixed-universe quotes jobs retire), so the quotes-derived
+    // enrich jobs collapse 19 → 4: one parameterized job per
+    // (source, dataset), universe per run.
     expect(ids).toEqual([
       "alpaca-nasdaq100-quotes-enrich",
       "etrade-nasdaq100-quotes-enrich",
       "public-nasdaq100-quotes-enrich",
-      "yahoo-dow-quotes-enrich",
       "yahoo-nasdaq100-quotes-enrich",
-"yahoo-sector-communication-services-quotes-enrich",
-      "yahoo-sector-consumer-discretionary-quotes-enrich",
-"yahoo-sector-consumer-staples-quotes-enrich",
-      "yahoo-sector-energy-quotes-enrich",
-"yahoo-sector-financials-quotes-enrich",
-"yahoo-sector-health-care-quotes-enrich",
-      "yahoo-sector-industrials-quotes-enrich",
-"yahoo-sector-information-technology-quotes-enrich",
-      "yahoo-sector-materials-quotes-enrich",
-"yahoo-sector-real-estate-quotes-enrich",
-"yahoo-sector-utilities-quotes-enrich",
-      "yahoo-sp100-quotes-enrich",
-      "yahoo-sp400-quotes-enrich",
-      "yahoo-sp500-quotes-enrich"
     ]);
     const yahoo = registry.get("yahoo-nasdaq100-quotes-enrich")!;
     expect(yahoo.enrichFrom).toEqual([
@@ -164,11 +153,10 @@ describe("the element vocabulary (#3536)", () => {
       { feedJobId: "yahoo-nasdaq100-technicals", sourceId: "yahoo", dataset: "technicals", universe: "nasdaq100" },
       { feedJobId: "yahoo-nasdaq100-sentiment", sourceId: "yahoo", dataset: "sentiment", universe: "nasdaq100" },
     ]);
-    expect(registry.get("yahoo-sp100-quotes-enrich")!.enrichFrom).toEqual([
-      { feedJobId: "yahoo-nasdaq100-fundamentals", sourceId: "yahoo", dataset: "fundamentals", universe: "sp100" },
-      { feedJobId: "yahoo-nasdaq100-technicals", sourceId: "yahoo", dataset: "technicals", universe: "sp100" },
-      { feedJobId: "yahoo-nasdaq100-sentiment", sourceId: "yahoo", dataset: "sentiment", universe: "sp100" },
-    ]);
+    // #7523 — a retired lineage has no enrich job: the SP100
+    // quotes job is served by the parameterized Yahoo quotes
+    // enrich job with a universe run input, not by its own job.
+    expect(registry.get("yahoo-sp100-quotes-enrich")).toBeUndefined();
     expect(registry.forFeedJob("yahoo-nasdaq100-quotes")?.id).toBe(
       "yahoo-nasdaq100-quotes-enrich",
     );
@@ -466,5 +454,89 @@ describe("the run service (#3536)", () => {
       reason: "join_dataset_missing",
       symbols: [],
     });
+  });
+
+  it("joins the input artifact's universe, not the definition's default (#7523)", async () => {
+    // The parameterized feed job pulled SP500, so the enrich run's
+    // input is the SP500 copy — even though the enrich definition's
+    // universe is still the Nasdaq-100 default. Before #7523 the
+    // joins were pinned to the definition's universe and would have
+    // joined SP500 quotes with Nasdaq-100 fundamentals.
+    const datasetStore = new InMemoryFeedDatasetStore();
+    await datasetStore.store(
+      feedInput("feed-sp500", T0, {
+        universe: {
+          kind: "index",
+          index: "sp500",
+          label: "S&P 500",
+          snapshotDate: "2026-11-02",
+          sourceLabel: "Wikipedia (S&P 500 table)",
+          size: 2,
+        },
+      }),
+    );
+    const fundamentalsRow = (peTrailing: number) => ({
+      symbol: "AAPL",
+      fundamentals: {
+        marketCap: 3_000_000_000,
+        peTrailing,
+        peForward: 25,
+        targetMeanPrice: 132,
+        recommendationKey: "buy",
+      },
+    }) as unknown as FeedDatasetStoreInput["fundamentals"][number];
+    await datasetStore.store(
+      feedInput("feed-f-sp500", T0, {
+        jobId: "yahoo-nasdaq100-fundamentals",
+        dataset: "fundamentals",
+        quotes: [],
+        universe: {
+          kind: "index",
+          index: "sp500",
+          label: "S&P 500",
+          snapshotDate: "2026-11-02",
+          sourceLabel: "Wikipedia (S&P 500 table)",
+          size: 2,
+        },
+        fundamentals: [fundamentalsRow(99)],
+      }),
+    );
+    await datasetStore.store(
+      feedInput("feed-f-nasdaq100", T0, {
+        jobId: "yahoo-nasdaq100-fundamentals",
+        dataset: "fundamentals",
+        quotes: [],
+        fundamentals: [fundamentalsRow(28.5)],
+      }),
+    );
+    const enrichedStore = new InMemoryEnrichedDatasetStore();
+    const registry = new EnrichJobRegistry();
+    registry.register(
+      def({
+        elements: ["peTrailing"],
+        enrichFrom: [
+          {
+            feedJobId: "yahoo-nasdaq100-fundamentals",
+            sourceId: "yahoo",
+            dataset: "fundamentals",
+            universe: "nasdaq100",
+          },
+        ],
+      }),
+    );
+    const result = await runEnrichJob(
+      registry,
+      { datasetStore, enrichedStore },
+      def().id,
+      { nowMs: T0 },
+    );
+    // Partial: the join covers AAPL but the input's MSFT has no
+    // fundamentals row in either copy — the miss is a gap, not a
+    // failure. The joined value is what matters: 99 is the SP500
+    // copy, 28.5 would have been the Nasdaq-100 copy.
+    expect(result.status).toBe("partial");
+    const artifact = await enrichedStore.latestUsable(def().id);
+    const aapl = artifact?.rows.find((r) => r.symbol === "AAPL")!;
+    expect(aapl.features.peTrailing).toBe(99);
   });
 });

@@ -539,7 +539,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     // FAILURE_IDENTITY_READ_FAILED) + 4 (#5119 research codes) + 2
     // (#5229: SUCCESS_REFERRAL_RULES_READ +
     // SUCCESS_REFERRAL_RULES_UPDATED).
-    expect(Object.keys((outcomeCatalog as { outcomes: Record<string, unknown> }).outcomes)).toHaveLength(279); // #5607 (G-5/G-6): +7 payment-assurance / commercial codes; +1 (#5867: FAILURE_COMMERCIAL_AUDIT_REQUIRED); +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE)
+    expect(Object.keys((outcomeCatalog as { outcomes: Record<string, unknown> }).outcomes)).toHaveLength(303); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7 payment-assurance / commercial codes; +1 (#5867: FAILURE_COMMERCIAL_AUDIT_REQUIRED); +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE)
   });
 
   it("the OAuth scopes request trading.write (the connect grant must cover placement)", () => {

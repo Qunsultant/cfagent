@@ -200,29 +200,20 @@ async function runFeed(h: Harness, jobId = "yahoo-nasdaq100-quotes") {
 
 describe("enrich pipeline catalog + resolution (#3536)", () => {
   it("carries one enrich job per quotes feed job", () => {
+    // #7523 — 19 → 4: one parameterized enrich job per (source,
+    // dataset); the retired lineages run through the parameterized
+    // job with the universe riding the feed input artifact.
     expect(ENRICH_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
       "yahoo-nasdaq100-quotes-enrich",
-      "yahoo-sp100-quotes-enrich",
-      "yahoo-sp500-quotes-enrich",
-      "yahoo-dow-quotes-enrich",
-      "yahoo-sp400-quotes-enrich",
-      "yahoo-sector-energy-quotes-enrich",
-      "yahoo-sector-materials-quotes-enrich",
-      "yahoo-sector-industrials-quotes-enrich",
-      "yahoo-sector-consumer-discretionary-quotes-enrich",
-      "yahoo-sector-consumer-staples-quotes-enrich",
-      "yahoo-sector-health-care-quotes-enrich",
-      "yahoo-sector-financials-quotes-enrich",
-      "yahoo-sector-information-technology-quotes-enrich",
-      "yahoo-sector-communication-services-quotes-enrich",
-      "yahoo-sector-utilities-quotes-enrich",
-      "yahoo-sector-real-estate-quotes-enrich",
       "alpaca-nasdaq100-quotes-enrich",
       "etrade-nasdaq100-quotes-enrich",
       "public-nasdaq100-quotes-enrich",
     ]);
     expect(resolveEnrichJob("yahoo nasdaq100 enrich")?.jobId).toBe(ENRICH_ID);
-    expect(resolveEnrichJob("sp100 enrich")?.jobId).toBe("yahoo-sp100-quotes-enrich");
+    // #7523 — a retired lineage name refuses: the SP100 enrich job
+    // is served by the parameterized Yahoo enrich job, whose universe
+    // rides its feed input artifact.
+    expect(resolveEnrichJob("sp100 enrich")).toBeNull();
     expect(resolveEnrichJob("enrich alpaca")?.jobId).toBe("alpaca-nasdaq100-quotes-enrich");
     expect(resolveEnrichJob(ENRICH_ID)?.jobId).toBe(ENRICH_ID);
     // The bare source name inherits the FEED catalog's own
@@ -236,7 +227,7 @@ describe("enrich pipeline catalog + resolution (#3536)", () => {
 
   it("every catalog definition resolves as a valid J1 job definition", () => {
     const raws = buildAllEnrichPipelineJobDefinitions({});
-    expect(raws).toHaveLength(19);
+    expect(raws).toHaveLength(4); // #7523: 19 → 4.
     for (const raw of raws) {
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("enrich");
@@ -270,7 +261,8 @@ describe("enrich pipeline catalog + resolution (#3536)", () => {
     });
     // #4065 pin update: three options-chains jobs join the plane.
     // #6799: nasdaq universe job -> three group universe jobs (+2).
-    expect(registrations).toHaveLength(47);
+    // #7523: the plane collapses 47 → 17 (feed 13 + enrich 4).
+    expect(registrations).toHaveLength(17);
     expect(specs.map((s) => s.jobId)).toContain(ENRICH_ID);
   });
 });
