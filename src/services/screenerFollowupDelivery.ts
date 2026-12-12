@@ -11,17 +11,19 @@
  * owns policy (allowlist/skip); this module owns sending.
  */
 
+import {
+  ETradeWebhookService,
+  deliverScreenerToSlack,
+} from "@supra/pub";
 import type { Env } from "../types";
 import type { DatabaseORM } from "../orm";
 import type { ScreenerAgent } from "../agents/screener-agent";
 import { ETradeEmailTradingService } from "../trading";
-import { ETradeWebhookService } from "./tradingWebhooks";
 import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
 } from "./cfpayA2A";
-import { deliverScreenerToSlack } from "@supra/pub";
 import {
   formatFollowupDeliveryText,
   followupDeliveryEmailSubject,

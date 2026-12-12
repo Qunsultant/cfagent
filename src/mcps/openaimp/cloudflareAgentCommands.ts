@@ -20,7 +20,7 @@ import {
   resolveEtradePreviewMode,
 } from "../../config/etradeModes";
 import { BrowserService } from "../../services/browserAgent";
-import { ETradeWebhookService } from "../../services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import { SandboxService } from "../../services/sandboxAgent";
 import type {
   SandboxExecutionRequest,

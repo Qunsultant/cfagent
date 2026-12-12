@@ -66,7 +66,7 @@ import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
-import { createDeliverySuppressor } from "../workflows/screenDeliverySuppression";
+import { createDeliverySuppressor } from "@supra/pub";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
 import { envStrings } from "../workflows/envStrings";

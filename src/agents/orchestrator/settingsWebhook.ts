@@ -47,7 +47,7 @@ import {
 import {
   SETTINGS_WEBHOOK_SOURCE,
   type SettingsChangeKind,
-} from "../settingsWebhookNotify";
+} from "@supra/pub";
 import type { ScreenerExecutionContext } from "./scheduleMaintenance";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

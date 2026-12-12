@@ -3,7 +3,7 @@
  *
  * A "delivery identity" is the stable id a screener run is delivered under.
  * It is the left half of the suppression key (`<runId>::<destination>` in
- * src/workflows/screenDeliverySuppression.ts) and the event subject, so it
+ * src/supra/suprapub/core/suppression.ts) and the event subject, so it
  * decides whether two deliveries are the same one.
  *
  * The bug this module closes: the scheduled identity was

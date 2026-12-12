@@ -31,7 +31,7 @@ import {
   canonicalResearchWebhookBody,
   type ScheduledReportHit,
 } from "../../../services/scheduledReports";
-import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
+import type { SettingsChangeNotifier } from "@supra/pub";
 import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import { REPORT_CONFIRMATION_TTL_MS } from "../../../agents/orchestrator/reportConfirmationTtl";
 import {

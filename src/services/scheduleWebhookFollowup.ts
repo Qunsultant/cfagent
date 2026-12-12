@@ -7,7 +7,7 @@
  * chain. This module is pure domain code (no DO access, no fetch, no
  * env reads): the capability allow-list, the submission builder, and
  * the mint ledger-record builder. The edge handler
- * (src/server/routes/scheduleWebhook.ts) owns HMAC/throttle/replay;
+ * (src/supra/suprapub/doors/scheduleWebhook.ts) owns HMAC/throttle/replay;
  * the DO route (src/server/routes/handlers/schedules.ts) owns identity, PDP,
  * and the submitAsyncJob call.
  *

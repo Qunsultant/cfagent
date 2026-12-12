@@ -13,7 +13,7 @@
  *
  * The suppression DEFINITION (what a duplicate is, the key
  * shape, the claim/release discipline) lives in
- * src/workflows/screenDeliverySuppression.ts; this module
+ * src/supra/suprapub/core/suppression.ts; this module
  * owns only the SQL: one row per claimed (runId,
  * destination) pair in the DO SQLite store, so a claim
  * survives an instance eviction and a resubmitted deliver
@@ -31,7 +31,7 @@
  * can never fail on a key that is already present.
  */
 import type { SqlStorage } from "./repositoryPorts";
-import type { DeliverySuppressionStore } from "../workflows/screenDeliverySuppression";
+import type { DeliverySuppressionStore } from "@supra/pub";
 import { remainderTableSql } from "./schemaComponent/remainderCatalogue";
 
 /** One row per claimed (runId, destination) pair. */

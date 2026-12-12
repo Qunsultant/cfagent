@@ -1613,7 +1613,7 @@ export async function handleSchedulesRoutes(
 
     // Issue #3311 — webhook-triggered scheduling: a workflow step
     // calls POST /schedules/webhook/followup (via the HMAC edge in
-    // src/server/routes/scheduleWebhook.ts) and the scheduler mints a
+    // src/supra/suprapub/doors/scheduleWebhook.ts) and the scheduler mints a
     // scheduled follow-up job/sub-job on the async-job chain. The
     // branch sits FIRST: no other branch may swallow this path.
     //

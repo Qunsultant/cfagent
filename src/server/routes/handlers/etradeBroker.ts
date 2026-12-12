@@ -103,7 +103,7 @@ export interface EtradeBrokerRouteDeps {
   /** Issue #2482: settings writer for the persisted environment selection (optional; the switch fails closed without it). */
   writeSetting?(key: string, value: string): void;
   /** #3471: settings-change notifier (see brokerEnvironment.ts). */
-  notifySettingsChanged?: import("../../../agents/settingsWebhookNotify").SettingsChangeNotifier;
+  notifySettingsChanged?: import("@supra/pub").SettingsChangeNotifier;
   /** Audit writer (owner: OrchestratorAgent - was `this.audit`). */
   audit(
     type: string,

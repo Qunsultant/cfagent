@@ -12,6 +12,10 @@
  * original inline block returned.
  */
 
+import {
+  deliverGatedSlack,
+  createDeliverySuppressor,
+} from "@supra/pub";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
   DynamicOptionsScreener,
@@ -37,7 +41,6 @@ import {
 import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { deliverGatedSlack } from "@supra/pub";
 import { recordOptionsRunOutcome, storeOptionsCanonicalReport } from "../../../services/optionsServeRecord";
 import { resolveTenantProviders, type BrokerId } from "../../../services/tenantProviders";
 import type { Env } from "../../../types";
@@ -67,9 +70,6 @@ import {
 } from "../../../workflows/manualOptionsScreen";
 import { createSqlStageClaimStore } from "../../../data/stageClaimsStore";
 import { createSqlDeliverySuppressionStore } from "../../../data/deliveryClaimsStore";
-import {
-  createDeliverySuppressor,
-} from "../../../workflows/screenDeliverySuppression";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";

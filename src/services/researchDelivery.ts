@@ -256,7 +256,7 @@ export async function deliverResearchReport(
   try {
     const webhookUrl = (deps.env as any).OUTBOUND_WEBHOOK_URL;
     if (webhookUrl) {
-      const { ETradeWebhookService } = await import("./tradingWebhooks");
+      const { ETradeWebhookService } = await import("@supra/pub");
       const webhook = new ETradeWebhookService(deps.getOrm?.(), deps.env, opts.userLogin);
       await webhook.dispatchOutboundWebhook("research.completed", {
         runId: report.runId,

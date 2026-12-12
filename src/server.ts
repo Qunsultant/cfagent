@@ -1,3 +1,7 @@
+import {
+  handleScheduleWebhookRoutes,
+  handleManagedWebhookRoutes,
+} from "@supra/pub/edge";
 import type { Env } from "./types";
 
 import { createIngressApp } from "./api/v2/app";
@@ -62,8 +66,6 @@ import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRou
 import { handleLedgerGraphqlRoutes } from "./server/routes/ledgerGraphql";
 import { handleTradingScheduleRoutes, handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleMessagingSagaRoutes, handleMessagingSocialRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
-import { handleScheduleWebhookRoutes } from "./server/routes/scheduleWebhook";
-import { handleManagedWebhookRoutes } from "./server/routes/managedWebhooks";
 import { handlePlatformTelemetryRoutes, handlePlatformRetrievalRoutes, handlePlatformMcpRoutes, handlePlatformPaymentsRoutes, handlePlatformBrowserRoutes } from "./server/routes/platform";
 import { handleOtelRoutes } from "./server/routes/otel";
 import { handleOtelArchiveRoutes } from "./server/routes/otelArchive";

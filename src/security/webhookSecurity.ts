@@ -31,7 +31,7 @@ export function timingSafeEqual(a: string, b: string): boolean {
  * Callers that need to distinguish "not configured" from "bad
  * signature" check for the secret themselves before calling (the
  * /nlq/webhook route answers 503; the trading webhook processors
- * answer 503 — see src/services/tradingWebhooks.ts).
+ * answer 503 — see src/supra/suprapub/adapters/tradingWebhooks.ts).
  */
 export async function verifyHmacSha256Signature(
   rawBody: string,
