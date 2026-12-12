@@ -57,6 +57,7 @@ import {
   pauseSchedule,
   resumeSchedule,
   SERVICE_UNREACHABLE_MESSAGE,
+  serviceCodedMessage,
   serviceMessage,
   triggerSchedule,
   updateSchedule,
@@ -658,7 +659,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       return result;
     } catch (err) {
       log.warn("schedules.action.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
       return null;
     }
   };
@@ -727,7 +728,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       // Issue #7320 — the bulk failure shows the service's message
       // (or the fixed transport notice); the raw failure goes to OTEL.
       log.warn("schedules.bulk.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setBulkBusy(false);
       setBulkTarget(null);
@@ -785,7 +786,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       setEmptyModalOpen(true);
     } catch (err) {
       log.warn("schedules.empty.preview.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setEmptyBusy(false);
     }
@@ -819,7 +820,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       });
     } catch (err) {
       log.warn("schedules.empty.confirm.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setEmptyBusy(false);
       setEmptyModalOpen(false);
@@ -851,7 +852,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       setResetModalOpen(true);
     } catch (err) {
       log.warn("schedules.reset.preview.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setResetBusy(false);
     }
@@ -909,7 +910,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       });
     } catch (err) {
       log.warn("schedules.reset.confirm.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
     } finally {
       setResetBusy(false);
       setResetModalOpen(false);
