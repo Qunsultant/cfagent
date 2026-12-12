@@ -94,7 +94,7 @@ The matrix below provides a comparative evaluation across all 11 component categ
   2. *Vector Schema Mismatches:* Incompatible embedding dimensionalities (1536 vs 768) corrupting semantic memory lookup.
 
 ### 3.6 Serve Components (API Gateway, Protocol Translators & Webhooks)
-* **Code References:** `src/server.ts` (2,701 LOC), `src/mcp/commands.ts` (1,084 LOC), `src/mcp/goalChainCommands.ts` (613 LOC), `src/mcp/index.ts` (493 LOC), `src/services/tradingWebhooks.ts` (413 LOC), `src/mcp/etradeCommands.ts` (300 LOC), `src/services/cfpayA2A.ts` (198 LOC), `src/security/iaaaGates.ts` (52 LOC), `src/security/iaaaPdpSeam.ts` (55 LOC).
+* **Code References:** `src/server.ts` (2,701 LOC), `src/mcp/commands.ts` (1,084 LOC), `src/mcp/goalChainCommands.ts` (613 LOC), `src/mcp/index.ts` (493 LOC), `src/supra/suprapub/adapters/tradingWebhooks.ts` (413 LOC), `src/mcp/etradeCommands.ts` (300 LOC), `src/services/cfpayA2A.ts` (198 LOC), `src/security/iaaaGates.ts` (52 LOC), `src/security/iaaaPdpSeam.ts` (55 LOC).
 * **Role & Functionality:** Acts as the unified edge ingress. Dispatches HTTP REST requests, exposes Model Context Protocol (MCP) tools for LLM agent interaction, handles Agent-to-Agent (A2A) protocol exchanges, processes incoming webhooks, and enforces IAAA Policy Decision Point (PDP) security gates.
 * **Key Operational Risks:**
   1. *Monolithic Router Instability:* Single unhandled exception in `server.ts` taking down all web API and webhook listeners.

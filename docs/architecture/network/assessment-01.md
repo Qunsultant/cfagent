@@ -35,7 +35,7 @@ This document delivers a canonical, evidence-backed network architecture assessm
 4. **Static Asset Bypass:** Non-dynamic assets (`/assets/*`, `/favicon.ico`) are served directly at the Cloudflare CDN edge layer without invoking Worker CPU cycles, reducing latency and worker execution overhead.
 
 ### 1.4 Primary Risks & Network Structural Gaps
-1. **Webhook Outbound SSRF Exposure:** Outbound HTTP webhook dispatches (`src/services/screenerSlackDelivery.ts`, `src/services/tradingWebhooks.ts`) perform direct `fetch()` calls without strictly blocking private RFC 1918 or Cloudflare internal metadata IP ranges.
+1. **Webhook Outbound SSRF Exposure:** Outbound HTTP webhook dispatches (`src/services/screenerSlackDelivery.ts`, `src/supra/suprapub/adapters/tradingWebhooks.ts`) perform direct `fetch()` calls without strictly blocking private RFC 1918 or Cloudflare internal metadata IP ranges.
 2. **Sub-Agent Network Egress Limits:** Sub-agents running within Durable Objects possess ambient outgoing `fetch()` capabilities without network-level egress filtering policies or target domain allowlists.
 3. **Connection Rate Limiting at Network Layer:** While application-level rate limiting exists (`src/security/rateLimiter.ts`), connection-level IP rate limiting relies solely on Cloudflare default WAF settings.
 

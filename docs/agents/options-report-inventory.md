@@ -42,7 +42,7 @@ Seven delivery paths exist, and each formats its own message:
 | Docs & Reports | canonical `mas_reports` row + `/reports` browse + semantic search | `src/services/scheduledReports.ts`, `reportSemanticIndex.ts` |
 | Slack | file upload (PDF plus any `delivery.files`) and Block Kit message | `src/services/screenerSlackDelivery.ts` |
 | Email | attachment through `cfpaySendEmailWithAttachments` | `src/services/screenerFollowupDelivery.ts` |
-| Webhook | outbound payload with artifact links | `src/services/tradingWebhooks.ts` |
+| Webhook | outbound payload with artifact links | `src/supra/suprapub/adapters/tradingWebhooks.ts` |
 | MCP / A2A | structured response + A2A file delivery | `src/agents/optionsRpc.ts` bindings, `screenerA2aDispatch.ts` |
 | Chat / Copilot | structured options card | `src/client/chat/OptionsStrategyCard.tsx` |
 

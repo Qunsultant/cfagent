@@ -86,7 +86,7 @@ whether a run was delivered, and no single place that decides "deliver once".
    duplicate-suppression discipline: the delivery-dataset store
    (src/data/deliveryDatasetPorts.ts — one record per (report, channel)
    pair, resume re-delivers only what did not complete) plus the ONE
-   suppressor (src/workflows/screenDeliverySuppression.ts, #3943 — a
+   suppressor (src/supra/suprapub/core/suppression.ts, #3943 — a
    (runId, destination) claim; a re-run never re-sends).
 10. `deliverPipelineJobs.ts` (deliver.apply step) — delegates to the
     `screenerDeliverOutcome` sink, wired TWICE by host:
@@ -171,7 +171,7 @@ to SupraFlo, not moved to D1.
 - The delivery-dataset port (src/data/deliveryDatasetPorts.ts): one record
   per (report, channel) pair; resume re-delivers only what did not
   complete. The D1 adapter is the production residency.
-- The ONE suppressor (src/workflows/screenDeliverySuppression.ts, #3943):
+- The ONE suppressor (src/supra/suprapub/core/suppression.ts, #3943):
   (runId, destination) claims; a re-run never re-sends. The D1 claims
   adapter (src/data/d1DeliveryClaimsAdapter.ts, migration 0097) is the
   production store.

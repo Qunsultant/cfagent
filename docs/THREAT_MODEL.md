@@ -10,7 +10,7 @@ threats we design against and where each mitigation lives in the code.
 
 - Inbound webhooks: E*TRADE broker notifications, TradingView alerts
   (`src/security/webhookSecurity.ts`, `src/security/webhookReplay.ts`,
-  `src/services/tradingWebhooks.ts`).
+  `src/supra/suprapub/adapters/tradingWebhooks.ts`).
 - The NLQ webhook edge route: `POST /nlq/webhook`
   (and aliases `/api/trading/nlq/webhook`, `/api/nlq/webhook` — all three
   delegate to the single-owner `handleNlqWebhookRequest`, issue #313) in

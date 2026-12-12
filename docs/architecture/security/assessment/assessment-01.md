@@ -36,7 +36,7 @@ This document provides an evidence-backed, current-state security architecture a
 ### 1.4 Primary Risks & Structural Gaps
 1. **Agent Delegation Scope (Agentic Risk):** Delegated task execution across sub-agents lacks explicit resource-bound access tokens; sub-agents run with ambient orchestrator privileges.
 2. **Multi-Tenant Isolation at Data Layer:** Tenant isolation relies on application-level `WHERE tenant_id = ?` query constraints rather than database-enforced row-level security or storage partitioning.
-3. **SSRF Risk in External Webhooks:** Outbound webhook dispatchers (`src/services/screenerSlackDelivery.ts`, `src/services/tradingWebhooks.ts`) require strict IP/host allowlisting to prevent Server-Side Request Forgery against internal Cloudflare infrastructure.
+3. **SSRF Risk in External Webhooks:** Outbound webhook dispatchers (`src/services/screenerSlackDelivery.ts`, `src/supra/suprapub/adapters/tradingWebhooks.ts`) require strict IP/host allowlisting to prevent Server-Side Request Forgery against internal Cloudflare infrastructure.
 4. **Supply Chain CI/CD Rulesets:** Branch protection settings on `main` and secret exposure prevention rely on provider settings that must be audited and pinned in workflow configurations.
 
 ---

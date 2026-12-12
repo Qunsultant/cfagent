@@ -33,8 +33,8 @@ and never fail the operation they instrument. Verified writers:
 | Orchestrator routing/jobs | varies | `src/agents/orchestrator.ts` (`audit()`) |
 | Scheduled tasks | varies | `src/services/scheduledTasks.ts` |
 | Storage retention pass | `storage.retention` (per-run summary) | `src/security/storageRetention.ts` (issue #255) |
-| TradingView webhook | provider event | `src/services/tradingWebhooks.ts` (`processTradingViewAlert`) |
-| E*TRADE broker webhook | `ETRADE_<eventType>` | `src/services/tradingWebhooks.ts` (`processETradeBrokerWebhook`) |
+| TradingView webhook | provider event | `src/supra/suprapub/adapters/tradingWebhooks.ts` (`processTradingViewAlert`) |
+| E*TRADE broker webhook | `ETRADE_<eventType>` | `src/supra/suprapub/adapters/tradingWebhooks.ts` (`processETradeBrokerWebhook`) |
 | NLQ execution seam | `nlq.executed` / `nlq.error` | `src/agents/nlq.ts` (`auditNlqExecution`, issue #257) — one row per execution; payload carries domain/count/duration/source only, never the raw query text |
 | Agent scheduling actions | `schedule.created` / `schedule.cancelled` | `src/agents/nlq.ts` (`executeSchedulingAction`) |
 

@@ -86,7 +86,7 @@ SupraWho context where acting identity is required.
 
 External webhooks enter through one managed door (#7156):
 `POST /api/webhooks/:endpointId`. The endpoint is registered data
-(`config/webhook-endpoints.json`, read by `src/config/webhookEndpoints.ts`):
+(`config/webhook-endpoints.json`, read by `src/supra/suprapub/core/config.ts`):
 it names the Worker secret that verifies it, the event types it may carry,
 its consumer family, and its body/timestamp/replay/throttle limits. Ingress
 verifies the HMAC signature fail-closed before parsing, validates the

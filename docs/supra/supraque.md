@@ -90,7 +90,7 @@ that reader's validation, not copied into this document as a second list.
 | Queues | `JOB_PIPELINE_EVENTS`; screener event/delivery queues; Worker consumers | Cloudflare Queues, supralab.md §3 |
 | DLQs | Named dead-letter entries for undeliverable signals | Cloudflare DLQs, supralab.md §3 |
 | Replay/audit state | D1 replay/audit state where recorded | D1, supralab.md §3 |
-| Webhook delivery | `webhook.received` claim-check envelopes on `job-pipeline-events`; registered-consumer routing; retry on routing failure; `no_handler` DLQ landing with envelope persisted; replay re-drives to `job-pipeline-events` | `src/supra/supraque/webhookDelivery.ts`, #7156 |
+| Webhook delivery | `webhook.received` claim-check envelopes on `job-pipeline-events`; registered-consumer routing; retry on routing failure; `no_handler` DLQ landing with envelope persisted; replay re-drives to `job-pipeline-events` | `src/supra/suprapub/adapters/webhookDelivery.ts` (moved under #7579 slice 2; envelope semantics unchanged), #7156 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,

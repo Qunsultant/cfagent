@@ -357,7 +357,7 @@ check enforced on every send.
   `tenant + schedule + run` at send time via `TenantChannelStore.getTenantWebhookUrl` /
   `setTenantWebhookUrl`, `GET|PUT|PATCH /platform-channels/:id/webhook-url`,
   `TENANT_WEBHOOK_URLS_JSON`, and `resolveAndVerifyWebhookRecipientAtDelivery`
-  across every webhook layer (including `dispatchOutboundWebhook` in `src/services/tradingWebhooks.ts`),
+  across every webhook layer (including `dispatchOutboundWebhook` in `src/supra/suprapub/adapters/tradingWebhooks.ts`),
   refusing + auditing (`delivery.recipient_refused`) any unmapped or mismatched URL.
 - **Delivery claims:** a dedupe/claim store exists; claim scoping
   (per tenant+run?) was not isolated (§8).

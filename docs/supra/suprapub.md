@@ -143,8 +143,17 @@ display synthesis or a channel log scrape.
   (alias + lint boundary); the `src/services/` homes are deleted.
   Design record: `docs/architecture/design/suprapub-design.md`;
   SW-59 (delivery way) / SW-60 (channel way) in
-  `docs/supra/supraways/suprapub-supraway.md`. Email, webhook, social,
-  agent-resident remainder, and doors follow as slices 2–6.
+  `docs/supra/supraways/suprapub-supraway.md`.
+- #7579 slice 2 — foundation + webhook: `core/` (contract, channels,
+  destinations, suppression, suppressor, webhook endpoint config),
+  `ports/` (transport, claim store, destination), `doors/` (delivery
+  door catalogue on V2 API + MCP consuming the merged door pattern;
+  managed/schedule webhook edge doors) exist with files in them; Slack
+  and webhook sit behind the one transport port; webhook transports
+  moved from `src/services/`, `src/agents/`, and `src/supra/supraque/`
+  with old homes deleted. The API/MCP schema mechanism is CTO-owned
+  (#7600) and consumed, never rebuilt. Email, social, agent-resident
+  remainder, and config/UX convergence follow.
 
 **Open:**
 

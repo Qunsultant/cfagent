@@ -28,7 +28,7 @@ fixes above); they were recorded, not deleted, in this slice.
 since shipped as well:
 
 - Inbound replay cache: `src/security/webhookReplay.ts` plus the
-  TradingView/E*TRADE nonce-claim path in `src/services/tradingWebhooks.ts`
+  TradingView/E*TRADE nonce-claim path in `src/supra/suprapub/adapters/tradingWebhooks.ts`
   (replay → 409). Slack verification keeps its 5-minute timestamp window
   (`src/security/webhookSecurity.ts`).
 - Email domain allowlist: `EMAIL_TO_ALLOWED_DOMAINS` via
