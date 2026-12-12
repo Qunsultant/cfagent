@@ -45,7 +45,7 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
  */
 
 const ROOT = process.cwd();
-const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes"];
+const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes", "src/supra/suprapub/doors"];
 const GATEWAY_MODULE = "src/services/cloudflareActorGateway.ts";
 
 const BANNED_CALL_NAMES = new Set(["actorGateway", "idFromName", "idFromString", "getAgentByName"]);
@@ -264,7 +264,7 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Reaches the gateway only through the allowlisted schedules handler (direct exception).",
     owner: "#4237 / #6928",
   },
-  "src/server/routes/scheduleWebhook.ts": {
+  "src/supra/suprapub/doors/scheduleWebhook.ts": {
     reason: "Reaches the gateway only through the allowlisted schedules handler (direct exception).",
     owner: "#4237 / #6928",
   },

@@ -28,7 +28,7 @@ import {
   verifySlackSignature,
 } from "../src/security/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import type { Env } from "../src/types";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo
@@ -232,7 +232,7 @@ describe("source pins (#140)", () => {
   });
 
   it("both trading processors name their missing-secret configuration error", () => {
-    const webhooks = src("services/tradingWebhooks.ts");
+    const webhooks = src("supra/suprapub/adapters/tradingWebhooks.ts");
     expect(webhooks).toContain("TRADINGVIEW_WEBHOOK_SECRET is not configured");
     expect(webhooks).toContain("ETRADE_WEBHOOK_SECRET is not configured");
   });

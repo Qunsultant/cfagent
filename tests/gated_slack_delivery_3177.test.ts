@@ -20,14 +20,16 @@
  *    passes through untouched so the direct leg's SLACK_CHANNEL_ID
  *    fallback still applies.
  */
+import {
+  deliverGatedSlack,
+  deliverScreenerToSlack,
+} from "@supra/pub";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   channelDisabledError,
   channelGateFromConfig,
   resolveTenantChannelGate,
 } from "../src/services/tenantChannelGate";
-import { deliverGatedSlack } from "@supra/pub";
-import { deliverScreenerToSlack } from "@supra/pub";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 
 const mockMaster = vi.mocked(deliverScreenerToSlack);

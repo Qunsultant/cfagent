@@ -15,6 +15,11 @@
  *   `FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED` AND audited
  *   (`delivery.recipient_refused`) at that layer, with zero transport sends.
  */
+import {
+  deliverGatedSlack,
+  createDeliverySuppressor,
+  scopedDeliveryClaimRunId,
+} from "@supra/pub";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   verifyChannelRecipient,
@@ -28,15 +33,10 @@ import {
   deliverDiscoveryDirect,
   type ScreeningDeliveryTransport,
 } from "../src/services/screeningDelivery";
-import { deliverGatedSlack } from "@supra/pub";
 import {
   publishScreenerCompleted,
   publishScreenerFailed,
 } from "../src/events/screenerPublishers";
-import {
-  createDeliverySuppressor,
-  scopedDeliveryClaimRunId,
-} from "../src/workflows/screenDeliverySuppression";
 import {
   resolveScreenerFollowupConfig,
   type ScreenerRunOutcome,

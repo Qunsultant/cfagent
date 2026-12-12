@@ -17,7 +17,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import {
   WEBHOOK_REPLAY_TTL_MS,
   deriveTradingViewNonce,

@@ -25,7 +25,7 @@ import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsSto
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
-} from "../src/workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   executeAsyncJob,
   getAsyncJob,

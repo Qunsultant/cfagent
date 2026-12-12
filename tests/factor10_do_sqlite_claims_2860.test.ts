@@ -27,7 +27,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsStore";
 import { createSqlStageClaimStore } from "../src/data/stageClaimsStore";
-import { createDeliverySuppressor } from "../src/workflows/screenDeliverySuppression";
+import { createDeliverySuppressor } from "@supra/pub";
 import {
   makeDoSqliteStorage,
   makeDoSqliteFileStorage,

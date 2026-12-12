@@ -123,7 +123,7 @@ describe("Agent Mesh S13 (#2412) — channel registry completeness", () => {
     expect(channel.gate).toContain("INBOUND_SCHEDULE_WEBHOOK_SECRET");
     expect(channel.gate).toContain("task:create");
     expect(channel.parity).toContain("Follow-up minting only");
-    expect(channel.adapter).toContain("src/server/routes/scheduleWebhook");
+    expect(channel.adapter).toContain("src/supra/suprapub/doors/scheduleWebhook");
   });
 
   it("Slack's posture is converged (no longer MIXED) and its adapter is the shared channel handler", () => {

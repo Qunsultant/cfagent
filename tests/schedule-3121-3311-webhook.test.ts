@@ -11,7 +11,7 @@
  *  2. Submission + mint-record builders (src/services/scheduleWebhookFollowup.ts)
  *     — pure: capability allow-list, runAt parsing, per-capability
  *     requirements, §4 linkage, ledger-row shape.
- *  3. Edge handler (src/server/routes/scheduleWebhook.ts) — throttle,
+ *  3. Edge handler (src/supra/suprapub/doors/scheduleWebhook.ts) — throttle,
  *     503 unconfigured, 401 bad/stale signature, 400 bad body, 413
  *     oversize, 409 replay, forward with trusted identity only.
  *  4. Worker routing (§17.3) — the route fires through server.ts
@@ -75,7 +75,7 @@ import {
 import {
   handleScheduleWebhookRequest,
   SCHEDULE_WEBHOOK_ROUTE,
-} from "../src/server/routes/scheduleWebhook";
+} from "@supra/pub/edge";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,

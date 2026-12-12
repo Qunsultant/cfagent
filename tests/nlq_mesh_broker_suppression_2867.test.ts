@@ -19,7 +19,7 @@ import { planStockScreenRun } from "../src/workflows/stockScreenPlanner";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
-} from "../src/workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import { shardableUniverses } from "../src/trading";
 
 describe("shardsForUniverse (broker shard policy)", () => {

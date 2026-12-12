@@ -80,7 +80,7 @@ vi.mock("../src/data/createAuditEventPorts", () => ({
   ensureAuditEventSchema: async () => [],
 }));
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import { verifyHmacSha256Signature } from "../src/security/webhookSecurity";
 import { DispatchTradingWebhookCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
 import { executionCardPresentation } from "../src/client/executionCard";
@@ -156,7 +156,7 @@ describe("F20 — dispatchOutboundWebhook signing honesty", () => {
   });
 
   it("source pin: the published default secret exists nowhere in src/", () => {
-    expect(src("services/tradingWebhooks.ts")).not.toContain("default_trading_secret");
+    expect(src("supra/suprapub/adapters/tradingWebhooks.ts")).not.toContain("default_trading_secret");
   });
 });
 

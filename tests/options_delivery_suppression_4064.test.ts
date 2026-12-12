@@ -2,7 +2,7 @@
 /**
  * Issue #4064 — options delivery suppression: the options deliver
  * stage (the manual entry's deliver fn) consults the ONE suppressor
- * module (src/workflows/screenDeliverySuppression.ts) with an
+ * module (src/supra/suprapub/core/suppression.ts) with an
  * injected store, claiming (runId, destination) pairs in the
  * screener's key space, so a re-run/replay of a delivered options
  * report never re-sends to the same destination. The contract:
@@ -22,17 +22,18 @@
  *    so a claim survives a second suppressor built over the
  *    same store.
  */
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { MockD1Database } from "./mock-d1";
-import { DatabaseSync } from "node:sqlite";
-import { createManualOptionsScreenDelivery } from "../src/workflows/manualOptionsScreen";
-import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
   type DeliverySuppressionStore,
   type DeliverySuppressor,
-} from "../src/workflows/screenDeliverySuppression";
+  deliverGatedSlack,
+} from "@supra/pub";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { MockD1Database } from "./mock-d1";
+import { DatabaseSync } from "node:sqlite";
+import { createManualOptionsScreenDelivery } from "../src/workflows/manualOptionsScreen";
+import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsStore";
 import { executeOptionsScreen } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -57,7 +58,6 @@ vi.mock("../src/services/optionsRunEmail", async (importOriginal) => {
   };
 });
 
-import { deliverGatedSlack } from "@supra/pub";
 import { sendOptionsRunEmail } from "../src/services/optionsRunEmail";
 
 const mockSlack = vi.mocked(deliverGatedSlack);

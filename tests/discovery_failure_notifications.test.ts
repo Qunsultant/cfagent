@@ -7,11 +7,13 @@
  * to anyone not watching the app. These tests pin the fan-out for the
  * discovery variants, and the audited skip when no channel is configured.
  */
+import {
+  deliverGatedSlack,
+  ETradeWebhookService,
+} from "@supra/pub";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
-import { deliverGatedSlack } from "@supra/pub";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
 import type { Env } from "../src/types";
 
 const mockDeliverGatedSlack = vi.mocked(deliverGatedSlack);

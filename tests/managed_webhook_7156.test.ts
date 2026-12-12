@@ -10,23 +10,21 @@
  *    ones with their envelope for replay, and retries real failures;
  *  - a job-pipeline-events dead letter replays to its source queue.
  */
-import { describe, expect, it, vi } from "vitest";
 import {
   readWebhookEndpoints,
   resolveWebhookEndpoint,
   validateWebhookEndpointRegistry,
   type WebhookEndpointConfig,
-} from "../src/config/webhookEndpoints";
+  buildWebhookEnvelope,
+  type WebhookDelivery,
+} from "@supra/pub";
+import { handleManagedWebhookRequest } from "@supra/pub/edge";
+import { describe, expect, it, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
 import { createJobPipelineEventsHandler } from "../src/messaging/jobPipelineEventsConsumer";
 import type { MessageEnvelope, MessageProducer } from "../src/messaging/messagingPorts";
 import { MemoryReplayStore } from "../src/security/webhookReplay";
 import { handleDlqRoutes } from "../src/server/routes/handlers/dlq";
-import { handleManagedWebhookRequest } from "../src/server/routes/managedWebhooks";
-import {
-  buildWebhookEnvelope,
-  type WebhookDelivery,
-} from "../src/supra/supraque/webhookDelivery";
 import {
   handleManagedWebhookIngress,
   type WebhookIngressDeps,

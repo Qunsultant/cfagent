@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   checkSlackWebhookRateLimit,
   isSlackWebhookUrl,
   SLACK_WEBHOOK_MAX_REQUESTS,
+  ETradeWebhookService,
 } from "@supra/pub";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { resetRateLimits } from "../src/security/rateLimiter";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
 import { BrowserService, type TransactionSnapData } from "../src/services/browserAgent";
 
 /**

@@ -15,7 +15,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   createAsyncDeliverySuppressor,
-} from "../src/workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   deliverOnce,
   createSupraPubSuppressor,
@@ -188,10 +188,19 @@ describe("suprapub deliver-once (#7165)", () => {
           `${file} must not contain a fallback (no fallback at all, #7165)`,
         ).not.toMatch(/fallback/i);
       }
-      expect(
-        content,
-        `${file} must not build an in-memory suppressor`,
-      ).not.toContain("createAsyncDeliverySuppressor");
+      // #7579 slice 2: the claim seam itself moved into
+      // core/suppression.ts (its one home); the production path
+      // (core/deliver.ts, core/suppressor.ts) must never build the
+      // in-memory async suppressor — D1 is the only production store.
+      if (
+        file.endsWith("core/deliver.ts") ||
+        file.endsWith("core/suppressor.ts")
+      ) {
+        expect(
+          content,
+          `${file} must not build an in-memory suppressor`,
+        ).not.toContain("createAsyncDeliverySuppressor");
+      }
     }
   });
 });
