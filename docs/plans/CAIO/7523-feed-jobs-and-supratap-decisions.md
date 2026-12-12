@@ -400,3 +400,26 @@ chains, 4 deliver, seeding, 6 ops). Consolidation programme:
   still expected 28 catalogue jobs and flagged 5 deep imports
   this branch added — catalogue is 13 (#7523 collapse) and the
   imports now go through @supra/tap.
+
+## 20. Rebase onto f53f9c8 + capability-scoped ways (2026-12-11 evening)
+
+- Owner go 21:35 EST: pins, commit, push, re-check CI. Cycle fix
+  committed (`isSeededFeedJobId` in SupraTap seeds; SupraTik
+  delegates; `scheduleKinds` imports `@supra/tap/seeds`).
+- Rebased 19 commits onto main `f53f9c836` (#7589 SupraWay
+  per-capability split, #7543 options catalog, #7534 SupraExp,
+  #7583). Conflicts resolved as unions: deprecations ledger,
+  census arithmetic (651+1+4=656), typed-client ceilings (main
+  slices 5+6+#7543), alias maps (@supra/exp + capability aliases,
+  one @supra/tik), eslint boundary (feed + SupraExp).
+- SupraWay ruling applied: seeding way SW-59 -> supratap-SW-1 in
+  `docs/supra/supraways/supratap-supraway.md`; permanent-job way
+  SW-60 -> supraflo-SW-8 in `docs/supra/supraways/supraflo-supraway.md`;
+  citations renamed; no global numbers claimed.
+- Tier 1: typecheck clean, pins 31 files/527 tests, affected
+  suites green after three rebase-induced pin repairs (nav-config
+  moved by #7534, deprecated-set sort order, jobsApi wrapper
+  sites 2->1 after ledger-runs typed migration).
+- Snapshot-push limits: `.github/workflows/ci.yml` (main-side
+  Playwright gate) and 17 e2e PNG snapshots cannot ride the
+  connector push; PR tree differs from local by exactly those.
