@@ -152,7 +152,7 @@ import {
   type FollowupReportResult,
   type ScreenerRunOutcome,
 } from "../../services/screenerFollowups";
-import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "./config/pipelinePolicy";
+import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supra/set";
 import {
   recordKeylessOptionsServeWith,
   runFollowupDeliver,

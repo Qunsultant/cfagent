@@ -261,6 +261,30 @@ const PUB_BOUNDARY_PATTERNS = [
   },
 ];
 const PUB_BOUNDARY_FILES = ["src/**/*.ts", "src/**/*.tsx"];
+/**
+ * #7627 (+ #7188, configuration boundary) — the SupraSet barrel
+ * boundary, mirroring SupraPub above. Outside code imports the
+ * configuration capability only through the @supra/set barrel
+ * (src/supra/supraset/index.ts); deep imports by path or alias
+ * are a defect.
+ */
+const SET_BOUNDARY_PATTERNS = [
+  {
+    group: ["**/supra/supraset", "**/supra/supraset/**"],
+    message:
+      "Configuration boundary (#7627): import SupraSet only through the @supra/set barrel; no deep imports into src/supra/supraset/.",
+  },
+  {
+    group: [
+      "@supra/set/core/*",
+      "@supra/set/ports/*",
+      "@supra/set/adapters/*",
+      "@supra/set/doors/*",
+    ],
+    message:
+      "Configuration boundary (#7627): no deep imports through the @supra/set alias — use the @supra/set barrel.",
+  },
+];
 
 export default [
   {
@@ -363,7 +387,7 @@ export default [
   {
     // #7579 (+ #7188, delivery boundary) — same rule for SupraPub.
     files: PUB_BOUNDARY_FILES,
-    ignores: ["src/supra/suprapub/**"],
+    ignores: ["src/supra/suprapub/**", "src/supra/supraset/**"],
     rules: {
       // Flat config replaces (not merges) a rule for overlapping files,
       // so this entry carries the feed patterns as well.
@@ -373,6 +397,7 @@ export default [
           ...FEED_BOUNDARY_PATTERNS,
           ...SUPRAEXP_BOUNDARY_PATTERNS,
           ...PUB_BOUNDARY_PATTERNS,
+          ...SET_BOUNDARY_PATTERNS,
         ] },
       ],
     },

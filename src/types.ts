@@ -584,7 +584,7 @@ export interface Env {
   OUTBOUND_RATE_LIMIT_MAX_WAIT_MS?: string;
   // Issue #6278 — the pipeline policy's per-fetch timeout budget
   // in ms (optional; default 15000 — see
-  // src/supra/supraflo/config/pipelinePolicy.ts resolveFetchTimeoutMs). The
+  // src/supra/supraset/core/pipelinePolicy.ts (@supra/set) resolveFetchTimeoutMs). The
   // provider reads this same knob for the per-request
   // AbortSignal.timeout in throttledFetch; the settings key
   // pipeline.fetchTimeoutMs overrides it where the resolver runs.

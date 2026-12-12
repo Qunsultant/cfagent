@@ -1,5 +1,7 @@
 /**
- * User request quota policy configuration (issue #7322, SupraSet).
+ * User request quota policy configuration (issue #7322, SupraSet;
+ * home: #7627 under CAIO #7313, moved from
+ * src/supra/supraflo/config/quotaPolicy.ts).
  *
  * The one canonical definition of the per-user report-run quota
  * values (enabled, daily, weekly, monthly) — the #2842 policy that
@@ -27,7 +29,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 
 /** Issue #7322 — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "supra/supraflo/config/quotaPolicy",
+  component: "supra/supraset/core/quotaPolicy",
 });
 
 /**

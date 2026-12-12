@@ -49,7 +49,7 @@ import {
   DEFAULT_PIPELINE_POLICY,
   RETRY_BUCKET_NAMES,
   isRetryBucketName,
-} from "../src/supra/supraflo/config/pipelinePolicy";
+} from "@supra/set";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";
 import { buildJobConfigFromSpec } from "../src/services/jobDefinitionSpecBuilder";

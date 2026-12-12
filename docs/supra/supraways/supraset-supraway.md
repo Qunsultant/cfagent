@@ -12,3 +12,25 @@ Env, exec mode, context, and selections all resolve through the one platform res
 **Intent:** one resolver for env, exec mode, context, and selections. **Determinism:** deterministic — the same session/request resolves to the same context on every call; a pin test fails the build on a second resolver or a direct env read in business code. **Dispatch:** any door. **Residency:** as the resolver's. **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the one resolver, the resolved context on the run record, the pin test, named refusals.
 
 The way is defined by #7320; its mechanism is `resolvePlatformContext` (session-cached, re-resolves only on sign-in / subscription-change / role-change / tenant-change) + SupraSet value resolution + SupraReg canonical-id resolution. CEO owns env / exec / context / resolvers. Added 2026-12-10 by #3837.
+
+### The settings-family way (supraset-SW-2)
+
+Every configurable family declares itself once in the SupraSet
+settings-family registry (`src/supra/supraset/core/settingsContract.ts`):
+canonical id, owning capability, the one key list, the recorded
+defaults, and the write validator that refuses unknown or
+out-of-range writes by name. Doors, routes, panels, and resolvers
+enumerate the registry — never a second list. Resolution is
+settings > env > recorded default for every family; an unknown
+family or key refuses by name, and a refused batch write persists
+nothing.
+
+**Intent:** one declaration per family, one resolution path per
+value. **Determinism:** deterministic — the same stored settings,
+env, and defaults resolve identically on every surface.
+**Dispatch:** V2 REST door + MCP tool from one strict Zod schema
+(supravia-SW-2), registered in the SupraVia door catalogue.
+**Residency:** R2 default; no DO in the config path.
+**Evidence:** `tests/supraset_foundation_7627.test.ts` (home layout,
+zero old-path imports, family contract, door round-trip and named
+refusal, door-catalogue registration). Added by #7627.

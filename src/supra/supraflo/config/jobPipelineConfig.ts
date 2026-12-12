@@ -25,7 +25,7 @@ import {
   type JobScheduleConfig,
   type ResolvedJobConfig,
 } from "../../../data/jobPipelinePorts";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "./pipelinePolicy";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 
 /** Coded pipeline errors (AOP coded messages): the code is the contract, the message is for humans. */
 export type JobPipelineErrorCode =

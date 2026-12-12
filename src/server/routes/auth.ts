@@ -46,7 +46,7 @@ import { rotateUserSessionsForEnv, sessionRotationCookie } from "../../security/
 import { invalidatePlatformContextForPrincipal } from "../../security/platformContextInvalidate";
 import { createD1QuotaPort } from "../../data/d1QuotaAdapter";
 import { createD1McpStore } from "../../data/d1McpStore";
-import { readUserRequestQuotaSettingsFromStore } from "../../supra/supraflo/config/quotaPolicy";
+import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import type { UserRequestQuotaAsyncPort } from "../../data/userRequestQuotaPorts";
 import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "../../security/userRequestQuota";
 import type { UserRequestQuotaOverride } from "../../data/userRequestQuotaPorts";

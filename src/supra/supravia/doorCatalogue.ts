@@ -90,3 +90,16 @@ export const SUPRAVIA_REGISTRY_ENTRY = {
   module: "src/supra/supravia/index.ts",
   surfaces: ["api", "mcp"],
 } as const;
+
+/** SupraSet door registration (#7627): settings read/write doors,
+ * one schema feeding REST + MCP (supravia-SW-2). */
+export const SUPRASET_DOOR_ENTRY = {
+  name: "supraset",
+  alias: "@supra/set",
+  module: "src/supra/supraset/index.ts",
+  surfaces: ["api", "mcp"],
+  doors: [
+    { method: "GET", path: "/api/v2/set/settings/{family}", mcpTool: "set_settings_read" },
+    { method: "POST", path: "/api/v2/set/settings/{family}", mcpTool: "set_settings_write" },
+  ],
+} as const;
