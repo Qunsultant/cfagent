@@ -1980,7 +1980,7 @@ export class JobPipelineControl {
           originRunId: live.currentRunId,
           scopePath: live.checkpoint?.scopePath ?? opts.scopePath ?? "",
           scheduleId: live.runScheduleId ?? null,
-          asyncJobId: live.runAsyncJobId ?? null,
+          asyncJobId: live.stageCheckpoint?.chainId ?? live.runAsyncJobId ?? null,
           workflowInstanceId: opts.workflowInstanceId,
           resuming: true,
           runInstanceKey: runKey,
@@ -2196,7 +2196,7 @@ export class JobPipelineControl {
       originRunId: runId,
       scopePath: instance.checkpoint?.scopePath ?? opts.scopePath ?? "",
       scheduleId: instance.runScheduleId ?? null,
-      asyncJobId: instance.runAsyncJobId ?? null,
+      asyncJobId: instance.stageCheckpoint?.chainId ?? instance.runAsyncJobId ?? null,
       // The replay re-stamps the same id: the proof survives a
       // second eviction of the same workflow instance.
       workflowInstanceId: opts.workflowInstanceId,
@@ -4009,7 +4009,10 @@ export class JobPipelineControl {
       // this run, so the record links to its bridge row; null means
       // no async job dispatched this run, never a laundered id.
       scheduleId: instance.runScheduleId ?? null,
-      asyncJobId: instance.runAsyncJobId ?? null,
+      // #7523 — the chain identity joins the ledger here (plain
+      // column, no FK): the checkpoint chainId seeded at dispatch,
+      // never the run_async_job_id FK column (frozen, no writer).
+      asyncJobId: instance.stageCheckpoint?.chainId ?? instance.runAsyncJobId ?? null,
       workflowId: instance.currentRunId,
       ...(outcome === "failed" ? { error: error ?? "job run failed" } : {}),
       ...(outcome === "cancelled" ? { detail: "job_cancelled" } : {}),
@@ -4318,8 +4321,13 @@ export class JobPipelineControl {
             kind: opts.kind,
             units: [],
             // #7523 — the chain identity rides the checkpoint, not
-            // the run_async_job_id FK column.
-            ...(opts.runInputs?.chainId ? { chainId: opts.runInputs.chainId } : {}),
+            // the run_async_job_id FK column. The dispatch identity
+            // is runInputs.chainId when supplied, else the dispatch's
+            // asyncJobId (the #4357 join key); without this seed the
+            // terminal record and resume path read null.
+            ...((opts.runInputs?.chainId ?? opts.asyncJobId ?? undefined)
+              ? { chainId: opts.runInputs?.chainId ?? opts.asyncJobId ?? undefined }
+              : {}),
           },
       stageDesired: opts.resuming ? instance.stageDesired : null,
       lastError: null,

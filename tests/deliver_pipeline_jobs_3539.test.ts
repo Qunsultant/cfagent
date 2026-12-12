@@ -398,15 +398,18 @@ describe("the generate → deliver chain on the plane (#3539)", () => {
 });
 
 describe("deliver refusals on the plane (#3539)", () => {
-  it("no persisted generated input: the run fails DELIVER_INPUT_MISSING and both records agree", async () => {
+  it("no persisted generated input: the run fails DELIVER_INPUT_MISSING and the engine ledger records it — no delivery row (#7523)", async () => {
     const h = await makeHarness();
     const dispatch = await h.control.runJob(DELIVER_ID);
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
     expect(outcome.error).toContain("DELIVER_INPUT_MISSING");
     expect(h.runStore.listByJob(DELIVER_ID)[0]?.outcome).toBe("failure");
-    const recorded = await h.deliveryStore!.latest(DELIVER_ID);
-    expect(recorded?.run.codedError).toBe("DELIVER_INPUT_MISSING");
+    // #7523: the delivery row's input_artifact_id is a NOT NULL FK
+    // to generated datasets, so a no-input failure stores NO
+    // delivery row (an empty id could never land) — the coded
+    // failure lives in the engine ledger, artifactId is null.
+    expect(await h.deliveryStore!.latest(DELIVER_ID)).toBeUndefined();
     expect(await h.deliveryStore!.latestUsable(DELIVER_ID)).toBeUndefined();
   });
 

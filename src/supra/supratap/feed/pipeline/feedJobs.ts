@@ -176,10 +176,39 @@ export function resolveRunUniverse(
 }
 
 /**
+ * #7523 — the display label for a published index, carried once
+ * here now that the per-universe jobs are retired: those jobs
+ * were the only carriers of labels like "S&P 500", and the
+ * collapse must not degrade every non-default universe's artifact
+ * label to its raw id. Values are the labels the retired jobs
+ * carried (verified against main). Universes that never had a
+ * feed job (russell2000/1000/3000, tech, etf, lev_etf) keep the
+ * honest raw-id fallback below — no label is invented for them.
+ */
+export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> = {
+  nasdaq100: "Nasdaq-100",
+  sp100: "S&P 100",
+  sp500: "S&P 500",
+  dow: "Dow Jones Industrial Average",
+  sp400: "S&P MidCap 400",
+  "sector-energy": "Energy",
+  "sector-materials": "Materials",
+  "sector-industrials": "Industrials",
+  "sector-consumer-discretionary": "Consumer Discretionary",
+  "sector-consumer-staples": "Consumer Staples",
+  "sector-health-care": "Health Care",
+  "sector-financials": "Financials",
+  "sector-information-technology": "Information Technology",
+  "sector-communication-services": "Communication Services",
+  "sector-utilities": "Utilities",
+  "sector-real-estate": "Real Estate",
+};
+
+/**
  * #3930 — the display label for a run's universe: the
  * registry's own label when a job covers that universe, else
- * the index id itself (the honest identifier, never a
- * fabricated label).
+ * the index's display label above, else the index id itself
+ * (the honest identifier, never a fabricated label).
  */
 export function labelForRunUniverse(
   registry: FeedJobRegistry,
@@ -187,7 +216,7 @@ export function labelForRunUniverse(
 ): string {
   return (
     registry.list().find((j) => j.universe.index === universeIndex)?.universe
-      .label ?? universeIndex
+      .label ?? INDEX_DISPLAY_LABELS[universeIndex] ?? universeIndex
   );
 }
 
