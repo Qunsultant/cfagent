@@ -13,8 +13,32 @@ services:
       - HOST=0.0.0.0
       - PORT=8787
       - WRANGLER_PERSIST_PATH=/app/.wrangler/state
+      - TEKHUB_URL=http://tekhub:8788
     volumes:
       - suprahub_wrangler_state:/app/.wrangler/state
+    depends_on:
+      - tekhub
+    restart: unless-stopped
+
+  # tekhub platform worker (#7631) — TekHub shared runtime
+  # (SupraFlo/SupraTik/SupraQue/SupraVia/SupraPub). Internal only:
+  # no published port, no subdomain; suprahub is the one public
+  # entry and reaches it over the HTTP contract at http://tekhub:8788.
+  tekhub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tekhub-miniflare
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8788
+    command: ["npx", "wrangler", "dev", "-c", "wrangler.tekhub.jsonc", "--ip", "0.0.0.0", "--port", "8788", "--local", "--show-interactive-dev-session=false"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
     restart: unless-stopped
 
   # Drizzle Gateway (#7146) — a self-hosted, web-based database browser for
