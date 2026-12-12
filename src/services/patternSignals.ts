@@ -30,7 +30,7 @@
  *
  * Long-only, one position, exactly like the sandbox simulation.
  */
-import { listFileDefinitions } from "../data/catalogDefinitions";
+import { listFileDefinitions } from "@supra/reg/seeding";
 
 export type SandboxStrategyId =
   | "sma_crossover"
@@ -46,7 +46,7 @@ export type SandboxStrategyId =
  * the census stock remainder; their retirement is slice 3.
  */
 export const SANDBOX_STRATEGY_IDS: readonly SandboxStrategyId[] = [
-  ...listFileDefinitions("strategy", "stock")
+  ...listFileDefinitions("strategy", "equity")
     .map((definition) => definition.id)
     .filter(
       (id): id is SandboxStrategyId =>

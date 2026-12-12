@@ -34,7 +34,6 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
-import { handleCatalogRoutes } from "../catalog";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
 import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
@@ -542,9 +541,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // pipeline branches whose DO state has no D1 home yet — §6.1/§6.2
     // fallback: only catalog + config move in this slice).
     if (
-      (path === "/api/trading/options/catalog" ||
-        path === "/trading/options/catalog" ||
-        path === "/api/trading/options/config" ||
+      (path === "/api/trading/options/config" ||
         path === "/trading/options/config") &&
       request.method === "GET"
     ) {
@@ -557,11 +554,6 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         env,
       );
       const subPath = path.replace(/^\/api/, "");
-      if (subPath === "/trading/options/catalog") {
-        const catalogRes = await handleCatalogRoutes({ env, userLogin }, request, url, subPath);
-        if (catalogRes) return catalogRes;
-        return Response.json({ error: "catalog_unavailable", message: "Options catalog unavailable." }, { status: 503 });
-      }
       const optionsRes = await handleEtradeOptionsRoutes(undefined, undefined, {
         env,
         requestedEnv,

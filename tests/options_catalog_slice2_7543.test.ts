@@ -9,7 +9,7 @@ import { initTestD1Sqlite } from "./mock-d1";
 import {
   handleCatalogRoutes,
   type CatalogRouteDeps,
-} from "../src/server/routes/handlers/catalog";
+} from "@supra/reg";
 
 class MockD1Database {
   readonly db = new DatabaseSync(":memory:");
@@ -129,7 +129,7 @@ describe("options catalog slice 2 (#7543)", () => {
   });
 
   it("catalog path has no DO-shaped deps or DO-shell dispatch", () => {
-    const handler = readFileSync("src/server/routes/handlers/catalog.ts", "utf8");
+    const handler = readFileSync("src/supra/suprareg/api/catalogRoutes.ts", "utf8");
     const ops = readFileSync("src/server/routes/opsDataApi.ts", "utf8");
     const dispatch = readFileSync("src/supra/supravia/routeDispatch.ts", "utf8");
     const doors = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
@@ -147,6 +147,7 @@ describe("options catalog slice 2 (#7543)", () => {
   it("PatternsPanel loader no longer filters options out", () => {
     const panel = readFileSync("src/client/PatternsPanel.tsx", "utf8");
     expect(panel).not.toContain('defs.filter((d) => d.kind === "stock")');
+    expect(panel).not.toContain('defs.filter((d) => d.kind === "equity")');
     expect(panel).toContain("loadCatalogFileDefinitions");
   });
 });

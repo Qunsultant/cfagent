@@ -1,6 +1,6 @@
 /**
- * Issue #6870 (Epic #6853, Slice 4B — Catalog, Broker Limits & Data Providers APIs):
- * Stateless Worker router for `/api/catalog/*`, `/api/broker/limits`, and
+ * Issue #6870 (Epic #6853, Slice 4B — Broker Limits & Data Providers APIs):
+ * Stateless Worker router for `/api/broker/limits` and
  * `/api/data-providers*` backed by D1 (`AGENT_DB`) via `buildDataProviderPorts`
  * and `D1McpStore`.
  */
@@ -11,12 +11,10 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handleCatalogRoutes } from "../catalog";
 import { handleBrokerLimitRoutes } from "./handlers/brokerLimits";
 import { handleDataProviderRoutes } from "./handlers/dataProviders";
 
 const OPS_DATA_PREFIXES = [
-  "/api/catalog/",
   "/api/broker/limits",
   "/api/data-providers",
 ] as const;
@@ -63,15 +61,6 @@ export async function handleOpsDataWorkerRoutes(
   const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
   const subUrl = new URL(normalizedRequest.url);
 
-  if (path.startsWith("/api/catalog/")) {
-    const res = await handleCatalogRoutes(
-      { env, userLogin },
-      normalizedRequest,
-      subUrl,
-      subPath,
-    );
-    if (res) return res;
-  }
 
   if (path === "/api/broker/limits") {
     const settingsMap = await loadWorkerSettingsMap(env, userLogin);
