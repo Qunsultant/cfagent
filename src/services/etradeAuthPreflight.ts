@@ -35,7 +35,7 @@ import {
   type ETradeTokenIdentity,
 } from "../security/etradeOAuth";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { deliverGatedSlack } from "./gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import type { ScreenerRunOutcome } from "./screenerFollowups";
 import {
   formatTraceBlock,

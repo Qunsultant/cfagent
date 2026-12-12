@@ -231,6 +231,36 @@ const SUPRAEXP_BOUNDARY_PATTERNS = [
       "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel.",
   },
 ];
+/**
+ * #7579 (+ #7188, delivery boundary) — the SupraPub barrel boundary.
+ *
+ * Outside code imports the delivery capability only through the
+ * @supra/pub barrel (src/supra/suprapub/index.ts), mirroring the feed
+ * boundary above. Deep imports into the capability's internals — by
+ * path or through the alias — are a defect. Slice 1 scopes this to
+ * src/**: two pin tests intercept internal adapter modules
+ * (gated_slack_delivery_3177, slack_cfpay_a2a_delivery) and keep their
+ * internal mock/spy paths until the doors slice; tightening to tests/**
+ * is a #7579 loose end.
+ */
+const PUB_BOUNDARY_PATTERNS = [
+  {
+    group: ["**/supra/suprapub", "**/supra/suprapub/**"],
+    message:
+      "Delivery boundary (#7579): import the delivery capability only through the @supra/pub barrel; no deep imports into src/supra/suprapub/.",
+  },
+  {
+    group: [
+      "@supra/pub/core/*",
+      "@supra/pub/ports/*",
+      "@supra/pub/adapters/*",
+      "@supra/pub/doors/*",
+    ],
+    message:
+      "Delivery boundary (#7579): no deep imports through the @supra/pub alias — use the @supra/pub barrel.",
+  },
+];
+const PUB_BOUNDARY_FILES = ["src/**/*.ts", "src/**/*.tsx"];
 
 export default [
   {
@@ -327,6 +357,23 @@ export default [
       "no-restricted-imports": [
         "error",
         { patterns: [...FEED_BOUNDARY_PATTERNS, ...SUPRAEXP_BOUNDARY_PATTERNS] },
+      ],
+    },
+  },
+  {
+    // #7579 (+ #7188, delivery boundary) — same rule for SupraPub.
+    files: PUB_BOUNDARY_FILES,
+    ignores: ["src/supra/suprapub/**"],
+    rules: {
+      // Flat config replaces (not merges) a rule for overlapping files,
+      // so this entry carries the feed patterns as well.
+      "no-restricted-imports": [
+        "error",
+        { patterns: [
+          ...FEED_BOUNDARY_PATTERNS,
+          ...SUPRAEXP_BOUNDARY_PATTERNS,
+          ...PUB_BOUNDARY_PATTERNS,
+        ] },
       ],
     },
   },

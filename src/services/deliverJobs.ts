@@ -112,7 +112,7 @@ import {
   normalizeJobRunTrigger,
 } from "../data/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "./generateJobs";
-import { deliverScreenerToSlack } from "./screenerSlackDelivery";
+import { deliverScreenerToSlack } from "@supra/pub";
 import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "./cfpayA2A";
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "../security/webhookReplay";

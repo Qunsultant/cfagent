@@ -43,7 +43,8 @@
       "@supra/exp": [
         "./src/supra/supraexp/index.ts"
       ],
-      "@supra/res": ["./src/supra/suprares/index.ts"]
+      "@supra/res": ["./src/supra/suprares/index.ts"],
+      "@supra/pub": ["./src/supra/suprapub/index.ts"]
     }
   },
   "include": [

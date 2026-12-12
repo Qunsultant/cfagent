@@ -46,12 +46,12 @@ import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
 } from "../services/cfpayA2A";
-import { deliverScreenerToSlack } from "../services/screenerSlackDelivery";
-import { deliverGatedSlack } from "../services/gatedSlackDelivery";
+import { deliverScreenerToSlack } from "@supra/pub";
+import { deliverGatedSlack } from "@supra/pub";
 import {
   createSupraPubSuppressor,
   deliverOnce,
-} from "../supra/suprapub";
+} from "@supra/pub";
 import { checkScreenerDeliveryConfig } from "../services/screenerDeliveryConfig";
 import {
   getStoredEmailDestination,

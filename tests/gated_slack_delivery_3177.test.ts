@@ -26,14 +26,14 @@ import {
   channelGateFromConfig,
   resolveTenantChannelGate,
 } from "../src/services/tenantChannelGate";
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
-import { deliverScreenerToSlack } from "../src/services/screenerSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
+import { deliverScreenerToSlack } from "@supra/pub";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 
 const mockMaster = vi.mocked(deliverScreenerToSlack);
 const mockResolveGate = vi.mocked(resolveTenantChannelGate);
 
-vi.mock("../src/services/screenerSlackDelivery", async (importOriginal) => {
+vi.mock("../src/supra/suprapub/adapters/screenerSlackDelivery", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,

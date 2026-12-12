@@ -31,7 +31,7 @@ import type { DatabaseORM } from "../orm";
 import { ETradeEmailTradingService } from "../trading";
 import { validateEmailRecipient } from "../security/webhookReplay";
 import { cfpaySendEmail, getCfpayConfig } from "./cfpayA2A";
-import { deliverScreenerToSlack } from "./screenerSlackDelivery";
+import { deliverScreenerToSlack } from "@supra/pub";
 import { ETradeWebhookService } from "./tradingWebhooks";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import {

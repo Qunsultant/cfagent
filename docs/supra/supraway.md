@@ -184,6 +184,14 @@ Every change that touches a capability maintains that capability's record in the
 **Intent:** the catalogue and capability docs always state the landed truth, so the next agent follows them without interpretation. **Determinism:** deterministic — the doc state matches main after every merge. **Dispatch:** n/a (build rule). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** capability doc, design doc, and way entries updated in the same PR as the code. **Enforcement (defined):** the Policy Gate process-documentation check requires the PR body to name the capability docs updated or state why none apply; a census pin fails on a capability directory without its `docs/supra/<capability>.md` home. Build rides the next code PR under epic #7048.
 
 
+### The delivery way (suprapub-SW-1)
+
+Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11); its mechanism is `deliverOnce` (#7165) + the D1 claim store `mas_delivery_claims`, with channel adapters consolidating into `src/supra/suprapub/` slice by slice (slice 1: Slack). Steward: TekHub, CTO lane. Former global id SW-59.
+
+### The channel way (suprapub-SW-2)
+
+A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry (SupraReg). Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a door of its own. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11). Steward: TekHub, CTO lane. Former global id SW-60.
+
 ### Former global numbering — mapping
 
 Existing citations to the former global `SW-<n>` numbering resolve through
@@ -241,6 +249,8 @@ the same change; external citations (issues, PRs) resolve here.
 | SW-56 | supraset-SW-1 | The resolution way |
 | SW-57 | suprasec-SW-1 | The identity way |
 | SW-58 | supraexp-SW-2 | The client-to-server communication way |
+| SW-59 | suprapub-SW-1 | The delivery way |
+| SW-60 | suprapub-SW-2 | The channel way |
 | SW-61 | suprahub-SW-6 | The AOP-by-default way |
 | SW-62 | suprahub-SW-7 | The split-on-touch way |
 | SW-63 | suprahub-SW-8 | The move-on-touch way |
@@ -258,7 +268,7 @@ the same change; external citations (issues, PRs) resolve here.
 | SupraSet | Value ways: settings/env/default resolution, named refusal on missing config. |
 | SupraReg | Selection ways: catalogue/spec/vocabulary/picker resolution by canonical id. One-schema generation: MCP `inputSchema` and the API spec derived from the same zod schemas (#7055); the explorer catalogue is a generated view of the spec (#7056). |
 | SupraRec | Evidence ways: checkpointed stage record, stamped run detail, malformed-row refusal. |
-| SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. |
+| SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. Delivery way (suprapub-SW-1): one exactly-once delivery path through SupraPub only. Channel way (suprapub-SW-2): channels are adapters behind the one transport port. |
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (supraexp-SW-1): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
@@ -999,6 +1009,8 @@ that reader's validation, not copied into this document as a second list.
 | Identity way (suprasec-SW-1) | Authenticate once, authorize at the door, stamp the actor on every consequential action | the one identity resolution per request + the actor on run/audit records |
 | Client-to-server communication way (supraexp-SW-2) | One transport per channel — typed v2 client for request/response, WebSocket for chat, A2A server-side, MCP server-side only; the wrapper validates the payload shape | the one typed client + the generated spec + the #3837 `listSchedules` pin |
 | AOP-by-default way (suprahub-SW-6) | Cross-cutting concerns applied by default through the framework; no fallbacks, fail closed with a coded outcome | the outcome catalog + resolver; Policy Gate check (k) + conformance pins (defined; build rides a code PR) |
+| Delivery way (suprapub-SW-1) | Every run's outputs delivered through SupraPub only — one invocation per run per channel, claimed before sending, SupraRec evidence after; nothing sends itself | the SupraRec delivery record + pin tests proving no sender outside `src/supra/suprapub/` |
+| Channel way (suprapub-SW-2) | A channel is an adapter behind the one transport port, registered in SupraReg; no channel owns a contract, store, config, or door | registry pin test + the suprapub-SW-1 delivery record naming the channel adapter |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways; SupraAud audit ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
