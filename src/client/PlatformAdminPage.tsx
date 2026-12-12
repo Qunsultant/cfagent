@@ -15,7 +15,7 @@ import { NavIcons } from "./components/NavigationMenu";
  * Issue #3121 S2 folded two sections into the schedules home
  * (`?tab=schedules`): `scheduled-goals` → `view=goals`
  * (ScheduledGoalsPanel) and `jobs` → `view=runs`
- * (ScheduleRunLedgerPanel). Issue #4561 finished the job: the last
+ * (the run ledger, since #7523 on Workflows). Issue #4561 finished the job: the last
  * schedule outpost, `background-tasks` → `view=background-tasks`
  * (AsyncJobsPanel), moved to the home too, and the goals/runs links
  * left the platform-admin sub-menu. Their old addresses redirect

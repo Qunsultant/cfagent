@@ -132,7 +132,14 @@ import {
   withFeedDeadline,
 } from "@supra/tap";
 import {
+  buildSeedingJobDefinition,
+  ensureSeedingJobDefinition,
+  seedingStepDepsForHost,
+} from "@supra/flo";
+import { resolveSeedingCadenceMinutes } from "@supra/set";
+import {
   buildFeedJobSurfaceView,
+  createFileFeedDefinitionsStore,
   ensureFeedPipelineJobs,
   feedFirstPipelineStores,
   optionsChainsShardKeys,
@@ -380,7 +387,26 @@ function pipelineStores(
   // chooses the definitions store.
   const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? false;
   if (useStoredDefinitions) {
-    return createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps));
+    // Issue #7523 (supratap-SW-1) — DB-first with file fallback: the D1
+    // definitions store reads through to the file-composed store
+    // for ids D1 does not hold, so an emptied D1 never fails a run.
+    // Writes still go to D1 (the seeding job owns them). The
+    // seeding job's own definition composes here too, so the
+    // monthly SupraTik dispatch resolves from file until the first
+    // seed run writes its D1 row.
+    return feedFirstPipelineStores(
+      createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps)),
+      true,
+      createFileFeedDefinitionsStore(
+        envStrings(deps.env),
+        deps.feedJobConfig,
+        [
+          buildSeedingJobDefinition(
+            resolveSeedingCadenceMinutes(envStrings(deps.env)),
+          ),
+        ],
+      ),
+    );
   }
   const cached = gatedStoresByDeps.get(deps);
   if (cached && cached.useStoredDefinitions === false) return cached.stores;
@@ -939,6 +965,15 @@ export function createScheduledAgentPipelineControl(
       // Issue #5237: research steps (`analyze.ooda` and `evaluate.apply`) compose
       // into the shared registry in the scheduled-agent residency.
       createDefaultResearchStepDeps(),
+      undefined,
+      // Issue #7523: the seeding step composes here too — over the
+      // raw D1 definitions store, so the drift read sees D1 alone.
+      seedingStepDepsForHost(
+        deps.env,
+        createJobPipelineStoresFromD1(pipelineDb(execution, universal, deps)).definitions,
+        envStrings(deps.env),
+        deps.feedJobConfig,
+      ),
     ),
     invocation: "sync",
     // Issue #4782 S3 — the policy resolves from the host env (the
@@ -1057,12 +1092,23 @@ export async function ensureScheduledAgentPipelineJobs(
   void execution;
   void universal;
   const feed = await ensureScheduledAgentFeedJobs(execution, universal, deps, control);
+  // Issue #7523 (one run place, 2026-12-11) — the seeding job is
+  // ensured with every other family on the host, exactly as the
+  // workflow flow already ensures it, so the one dispatch door
+  // (runPipelineJob) and the Workflows catalogue (listPipelineJobs)
+  // carry it like any other seeded definition. File-first this
+  // composes in memory; switch ON the layered file fallback already
+  // resolves it and the ensure defines nothing (no runtime D1 write).
+  const seeding = await ensureSeedingJobDefinition(
+    control,
+    resolveSeedingCadenceMinutes(envStrings(deps.env)),
+  );
   const enrich = await ensureScheduledAgentEnrichJobs(execution, universal, deps, control);
   const analyze = await ensureScheduledAgentAnalyzeJobs(execution, universal, deps, control);
   const generate = await ensureScheduledAgentGenerateJobs(execution, universal, deps, control);
   const deliver = await ensureScheduledAgentDeliverJobs(execution, universal, deps, control);
   const chains = await ensureScheduledAgentChainJobs(execution, universal, deps, control);
-  return [...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
+  return [...feed, seeding, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
 }
 
 /**
@@ -2218,6 +2264,14 @@ export async function runPipelineJob(
   const runDispatch = async (): Promise<PipelineRunOutcome> => {
     const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
     await ensurePipelineJobs(execution, universal, deps, control);
+    // Issue #7523 (one dispatch door) — a chain dispatched here
+    // refreshes its definition from the stored stage definitions
+    // first, exactly as runPipelineChain does, so the one door
+    // runs every catalogue definition (chains included) and no
+    // caller needs a second run verb to get a fresh chain.
+    if (buildPipelineChainRegistry(envStrings(deps.env)).forId(jobId)) {
+      await refreshPipelineChainDefinition(execution, universal, deps, control, jobId);
+    }
     // Issue #6682 — the one run-input carrier: bound inputs define an
     // ephemeral per-run job through the same bind → build → define
     // sequence as the define route; the run then dispatches that
@@ -2401,6 +2455,13 @@ export async function resumePipelineJob(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
   await ensurePipelineJobs(execution, universal, deps, control);
+  // Issue #7523 (one dispatch door) — a chain resume refreshes its
+  // definition from the stored stage definitions first, exactly as
+  // runPipelineJob and the retired chain verbs do, so the uniform
+  // verb never executes a stale composition.
+  if (buildPipelineChainRegistry(envStrings(deps.env)).forId(jobId)) {
+    await refreshPipelineChainDefinition(execution, universal, deps, control, jobId);
+  }
   // Issue #4171/#6715 — a feed resume executes in the configured residency.
   if (isFeedPipelineJobId(execution, universal, deps, jobId)) {
     const outcome = await dispatchFeedJob(execution, universal, deps, jobId, {
@@ -2456,6 +2517,13 @@ export async function retryPipelineJob(
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps, opts?.userLogin);
   await ensurePipelineJobs(execution, universal, deps, control);
+  // Issue #7523 (one dispatch door) — a chain retry refreshes its
+  // definition from the stored stage definitions first, exactly as
+  // runPipelineJob and the retired chain verbs do, so the uniform
+  // verb never executes a stale composition.
+  if (buildPipelineChainRegistry(envStrings(deps.env)).forId(jobId)) {
+    await refreshPipelineChainDefinition(execution, universal, deps, control, jobId);
+  }
   // Issue #4171/#6715 — a feed retry executes in the configured residency.
   if (isFeedPipelineJobId(execution, universal, deps, jobId)) {
     const outcome = await dispatchFeedJob(execution, universal, deps, jobId, {

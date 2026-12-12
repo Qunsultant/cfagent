@@ -5,7 +5,7 @@
  * renders directly from the shell (`Chat.tsx` `TAB_CONTENT`), NOT through
  * the Platform Admin page — the six moved sections live in their own hub
  * now. Its views are the sub-route scheme in `dataHubView.ts`:
- * data-providers (DataProvidersPanel + BYOK cards), feeds (FeedsPanel),
+ * data-providers (DataProvidersPanel + BYOK cards),
  * data-lifecycle (DataLifecyclePanel), downloads (DownloadsPanel),
  * pipeline-policy (PipelinePolicyPanel, #6147 S3).
  *
@@ -18,7 +18,6 @@
 import { useEffect, useState } from "react";
 import { Card, CardHeader, Grid, PageSection, PageTemplate, Tabs, TabPanel, type TabOption } from "./components/ui";
 import { DataProvidersPanel } from "./DataProvidersPanel";
-import { FeedsPanel } from "./FeedsPanel";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { DataLifecyclePanel } from "./DataLifecyclePanel";
 import { DownloadsPanel } from "./DownloadsPanel";
@@ -99,13 +98,6 @@ export function DataHubHome({ userLogin }: DataHubHomeProps = {}) {
             <AlpacaSignInCard activeEnv="paper" collapsedWhenConfigured={false} />
             <AlpacaSignInCard activeEnv="live" collapsedWhenConfigured={false} />
           </Grid>
-        </Card>
-      </TabPanel>
-
-      <TabPanel idBase="data-hub" tabId="feeds" active={deepLink.view === "feeds"}>
-        <Card>
-          <CardHeader title="Feeds" subtitle="The stored-index feed family on the one pipeline" />
-          <FeedsPanel />
         </Card>
       </TabPanel>
 

@@ -9,7 +9,7 @@
  * list (SchedulesPanel incl. ScheduledOptionsManager), create
  * (ScheduleCreatePanel — the one creation view, #7320 S2),
  * trigger-now (ScheduleTriggerPanel — the one trigger surface, #7494),
- * runs/ledger (ScheduleRunLedgerPanel over the S1 ledger), goals
+ * goals
  * (ScheduledGoalsPanel — S3: goal schedules on the S1 primitives,
  * provenance + consolidated-ledger runs, no second read path), queue
  * (ScheduleQueueView — platform-admin gated at the route),
@@ -47,7 +47,6 @@ import { ScheduleCreatePanel } from "./ScheduleCreatePanel";
 import { ScheduleTriggerPanel } from "./ScheduleTriggerPanel";
 import { ScheduleAuditTrailPanel } from "./ScheduleAuditTrailPanel";
 import { ScheduledGoalsPanel } from "./ScheduledGoalsPanel";
-import { ScheduleRunLedgerPanel } from "./ScheduleRunLedgerPanel";
 import { ScheduleChannelFlagsPanel } from "./ScheduleChannelFlagsPanel";
 import { ScheduleControlsPanel } from "./ScheduleControlsPanel";
 import { ScheduleQueueView } from "./ScheduleQueueView";
@@ -140,6 +139,9 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
             }
             focusScheduleId={deepLink.scheduleId}
           />
+          {/* #7523 — the run ledger moved to Workflows (one ledger);
+              the schedule audit trail stays with schedules, here. */}
+          <ScheduleAuditTrailPanel activeEnv={activeEnv} userLogin={userLogin} />
         </div>
         </Card>
       </TabPanel>
@@ -169,29 +171,6 @@ export function SchedulesHome({ userLogin, onPreviewTrade }: SchedulesHomeProps 
             activeEnv={activeEnv}
             focusScheduleId={deepLink.scheduleId}
             scope={deepLink.scope}
-          />
-        </div>
-        </Card>
-      </TabPanel>
-
-      <TabPanel idBase="schedules-home" tabId="runs" active={deepLink.view === "runs"}>
-        <Card>
-          {/* Issue #4330 — the tab scrolls on both axes; the shell clips otherwise. */}
-          <div className="ui-scroll-frame">
-          <CardHeader
-            title="Run ledger"
-            meta={<span className="ui-meta-sm">Every run with its schedule, async-job, and workflow linkage</span>}
-          />
-          <ScheduleRunLedgerPanel
-            scheduleId={deepLink.scheduleId}
-            runId={deepLink.runId}
-            kind={deepLink.kind}
-          />
-          {/* Issue #7320 S2 — the audit trail's one home is this view:
-              it moved here from the list view, below the ledger. */}
-          <ScheduleAuditTrailPanel
-            activeEnv={activeEnv}
-            userLogin={userLogin}
           />
         </div>
         </Card>

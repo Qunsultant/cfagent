@@ -10,7 +10,8 @@
  * - `view=data-providers` (default): the market-data provider provisioning
  *   lifecycle (`DataProvidersPanel`) plus the BYOK provider-credential cards
  *   (`AlpacaSignInCard` TEST + PROD) — moved here from Platform Admin.
- * - `view=feeds`: the stored-index feed family (`FeedsPanel`).
+ * - feeds left in #7523: jobs and runs live on Workflows (the old
+ *   address redirects there, filtered to feeds).
  * - `view=data-lifecycle`: clean state, platform bootstrap & tenant
  *   bootstrap (`DataLifecyclePanel`) — moved here from Platform Admin.
  * - `view=downloads`: parameters & export (`DownloadsPanel`) — moved here
@@ -37,11 +38,10 @@ import { parseRawViewFromSearch, resolveView } from "./viewResolution";
 export const DATA_HUB_TAB = "data-hub";
 
 /** The consolidated home's views. */
-export type DataHubView = "data-providers" | "feeds" | "data-lifecycle" | "downloads" | "pipeline-policy";
+export type DataHubView = "data-providers" | "data-lifecycle" | "downloads" | "pipeline-policy";
 
 export const DATA_HUB_VIEWS: readonly DataHubView[] = [
   "data-providers",
-  "feeds",
   "data-lifecycle",
   "downloads",
   "pipeline-policy",
@@ -49,7 +49,6 @@ export const DATA_HUB_VIEWS: readonly DataHubView[] = [
 
 export const DATA_HUB_VIEW_LABELS: Record<DataHubView, string> = {
   "data-providers": "Data Providers",
-  feeds: "Feeds",
   "data-lifecycle": "Data Lifecycle",
   downloads: "Parameters & Export",
   "pipeline-policy": "Pipeline Policy",

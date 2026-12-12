@@ -59,6 +59,14 @@ import {
 } from "../../src/services/sweepWatchdogSchedule";
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../../src/services/scheduleWatchdog";
 import { resolveJobDefinition } from "../../src/supra/supraflo/config/jobPipelineConfig";
+import { buildAllEnrichPipelineJobDefinitions } from "../../src/services/enrichPipelineJobs";
+import { buildAllAnalyzePipelineJobDefinitions } from "../../src/services/analyzePipelineJobs";
+import { buildAllGeneratePipelineJobDefinitions } from "../../src/services/generatePipelineJobs";
+import { buildAllDeliverPipelineJobDefinitions } from "../../src/services/deliverPipelineJobs";
+import { buildAllChainPipelineJobDefinitions } from "../../src/services/chainPipelineJobs";
+import { buildSeedingJobDefinition } from "../../src/supra/supraflo/core/seeding/seedingJob";
+import { resolveSeedingCadenceMinutes } from "../../src/supra/supraset/core/seedingConfig";
+import { getBuiltinScheduledGoals } from "../../src/config/builtinScheduledGoals";
 import type { JobDefinition } from "../../src/data/jobPipelinePorts";
 
 /**
@@ -151,20 +159,28 @@ export function buildJobDefinitionSeedRows(): JobDefinitionSeedRow[] {
     add(toSeedDefinition(raw));
   }
 
-  // 3. One definition per screener family derivative, sharing the
-  //    screener spec's root (they are stages of the screener).
-  const screenerSpec = specs.find((s) => s.id === "screener");
-  if (!screenerSpec) {
-    throw new Error('Job definition catalog has no "screener" spec — cannot seed the family derivatives.');
+  // 3. #7523 — every downstream family definition, built by each
+  //    family's own builder: enrich / analyze / generate / deliver
+  //    for every lineage (their dataset tables FK to these ids and
+  //    to the provider), plus the chain (pipe:*) definitions. The
+  //    old seed carried only nasdaq100 enrich/analyze/generate
+  //    derivatives sharing the screener root, so chain and deliver
+  //    runs failed the instance definition FK on a cold DB.
+  for (const raw of [
+    ...buildAllEnrichPipelineJobDefinitions({}),
+    ...buildAllAnalyzePipelineJobDefinitions({}),
+    ...buildAllGeneratePipelineJobDefinitions({}),
+    ...buildAllDeliverPipelineJobDefinitions({}),
+    ...buildAllChainPipelineJobDefinitions({}),
+  ]) {
+    add(toSeedDefinition(raw));
   }
-  const nasdaqQuotes = FEED_PIPELINE_CATALOG.filter(
-    (e) => e.dataset === "quotes" && e.jobId.endsWith("-nasdaq100-quotes"),
-  );
-  for (const entry of nasdaqQuotes) {
-    for (const derivative of familyDerivatives(entry.jobId)) {
-      add(toSeedDefinition(buildJobConfigFromSpec(screenerSpec, derivative, {}, {})));
-    }
-  }
+
+  // 3b. #7523 — the seeding job itself. Its first run stamps
+  //     run_definition_version=1 on the instance before its step
+  //     self-seeds, so without this row the seeding job could
+  //     never run its first run on a cold DB.
+  add(toSeedDefinition(buildSeedingJobDefinition(resolveSeedingCadenceMinutes({}))));
 
   // 4. One minimal definition per maintenance ledger identity.
   const maintenance: Array<{ jobId: string; name: string }> = [
@@ -181,6 +197,17 @@ export function buildJobDefinitionSeedRows(): JobDefinitionSeedRow[] {
       name: "Schedule watchdog heartbeat (maintenance ledger identity)",
     },
   ];
+  // #7523 — the built-in scheduled goals write ledger rows under
+  // their goal ids; without definition rows those records FK-fail
+  // silently. opportunity-hunt already arrives via the catalog.
+  for (const goal of getBuiltinScheduledGoals()) {
+    if (!seen.has(goal.id)) {
+      maintenance.push({
+        jobId: goal.id,
+        name: `${goal.name} (maintenance ledger identity)`,
+      });
+    }
+  }
   for (const { jobId, name } of maintenance) {
     add(
       toSeedDefinition({
