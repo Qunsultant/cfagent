@@ -27,7 +27,7 @@ import { templateRoutes } from "./template_route_tree";
 
 const NAV_CONFIG = JSON.parse(
 <<<<<<< origin/main
-  readFileSync(join(__dirname, "..", "src", "client", "nav-config.json"), "utf8"),
+  readFileSync(join(__dirname, "..", "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
 =======
   readFileSync(join(__dirname, "..", "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
 >>>>>>> origin/fix/7534-supraexp-folder-v2
