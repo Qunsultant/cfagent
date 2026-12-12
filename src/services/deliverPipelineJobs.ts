@@ -53,7 +53,7 @@ import {
 import type {
   AsyncDeliverySuppressor,
   DeliverySuppressor,
-} from "../workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,

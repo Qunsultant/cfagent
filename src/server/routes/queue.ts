@@ -42,7 +42,7 @@ import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueue
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import { WebhookNoHandlerError } from "../../supra/supraque/webhookDelivery";
+import { WebhookNoHandlerError } from "@supra/pub";
 import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";

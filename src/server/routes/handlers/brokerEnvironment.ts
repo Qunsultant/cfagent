@@ -27,7 +27,7 @@
 
 import type { Env } from "../../../types";
 import type { TradingMode } from "../../../config/modeSwitch";
-import type { SettingsChangeNotifier } from "../../../agents/settingsWebhookNotify";
+import type { SettingsChangeNotifier } from "@supra/pub";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 

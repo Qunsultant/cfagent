@@ -21,6 +21,13 @@
  */
 
 import {
+  ETradeWebhookService,
+  deliverScreenerToSlack,
+  deliverGatedSlack,
+  createSupraPubSuppressor,
+  deliverOnce,
+} from "@supra/pub";
+import {
   ScreenerEventBus,
   type ScreenerCompletedEvent,
   type ScreenerFailedEvent,
@@ -31,7 +38,6 @@ import { getReportPdf, r2OnlyBlobMetaStorage } from "../services/reportBlobStore
 import { ETradeSlackTradingService } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../trading";
-import { ETradeWebhookService } from "../services/tradingWebhooks";
 import {
   absoluteReportUrl,
   screenerReportUrl,
@@ -46,12 +52,6 @@ import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
 } from "../services/cfpayA2A";
-import { deliverScreenerToSlack } from "@supra/pub";
-import { deliverGatedSlack } from "@supra/pub";
-import {
-  createSupraPubSuppressor,
-  deliverOnce,
-} from "@supra/pub";
 import { checkScreenerDeliveryConfig } from "../services/screenerDeliveryConfig";
 import {
   getStoredEmailDestination,

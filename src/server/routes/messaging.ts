@@ -39,7 +39,7 @@ import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFro
 import { sanitizeInboundText } from "../../security/promptInjectionSanitize";
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
 import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "../../security/webhookReplay";
-import { ETradeWebhookService } from "../../services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

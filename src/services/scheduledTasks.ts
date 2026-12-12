@@ -8,6 +8,10 @@
  * - Persistent scheduled task reminders with SQLite auditing.
  */
 
+import {
+  ETradeWebhookService,
+  deliverGatedSlack,
+} from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
 import { DatabaseORM, type SqlStorage } from "../orm";
@@ -167,7 +171,6 @@ import {
   cfpaySendEmailWithAttachments,
 } from "./cfpayA2A";
 import { ETradeEmailTradingService } from "../trading";
-import { ETradeWebhookService } from "./tradingWebhooks";
 import { ScreenerEventBus } from "../events/screenerEvents";
 import {
   screenerOutcomeFromEvent,
@@ -186,7 +189,6 @@ import {
   getStoredEmailDestination,
   resolveEmailDestination,
 } from "./userEmailDestination";
-import { deliverGatedSlack } from "@supra/pub";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
 import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";

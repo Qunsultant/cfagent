@@ -77,7 +77,7 @@
  *   only the rest are attempted — so the engine's retry /
  *   resume re-runs the step safely. Every send ALSO claims
  *   its (runId, destination) pair through the ONE suppressor
- *   module (src/workflows/screenDeliverySuppression.ts,
+ *   module (src/supra/suprapub/core/suppression.ts,
  *   #3943) with an injected store — the screener's key
  *   space — so a re-run/replay with the same run id never
  *   re-sends even when the delivery dataset store cannot
@@ -90,6 +90,14 @@
  * throw (unknown job id — a caller bug; an unknown channel
  * name in configuration — a configuration bug).
  */
+import {
+  deliverScreenerToSlack,
+  ETradeWebhookService,
+  createDeliverySuppressor,
+  deliveryDestinationFor,
+  type AsyncDeliverySuppressor,
+  type DeliverySuppressor,
+} from "@supra/pub";
 import { scrubFailureMessage, type DataProviderId, type IndexId } from "../trading";
 import type {
   GeneratedDatasetArtifact,
@@ -112,20 +120,12 @@ import {
   normalizeJobRunTrigger,
 } from "../data/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "./generateJobs";
-import { deliverScreenerToSlack } from "@supra/pub";
 import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "./cfpayA2A";
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "../security/webhookReplay";
-import { ETradeWebhookService } from "./tradingWebhooks";
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import {
-  createDeliverySuppressor,
-  deliveryDestinationFor,
-  type AsyncDeliverySuppressor,
-  type DeliverySuppressor,
-} from "../workflows/screenDeliverySuppression";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

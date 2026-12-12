@@ -16,7 +16,7 @@ import { auditEventPort } from "../data/createAuditEventPorts";
 import {
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
-} from "../workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   inferTenantFromDeliveryId,
   resolveAndVerifySlackRecipientAtDelivery,

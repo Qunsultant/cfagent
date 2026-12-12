@@ -47,7 +47,7 @@ import {
   parseWebhookDelivery,
   WEBHOOK_RECEIVED_EVENT_TYPE,
   type WebhookDelivery,
-} from "../supra/supraque/webhookDelivery";
+} from "@supra/pub";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -675,7 +675,7 @@ export interface TenantWebhookUrlConfigEntry {
  * Issue #4611 (G21) — Resolve and verify an outbound webhook URL against its
  * `tenant + schedule + run` binding at send time.
  *
- * Signing (`dispatchOutboundWebhook` in `src/services/tradingWebhooks.ts`) is transport-integrity
+ * Signing (`dispatchOutboundWebhook` in `src/supra/suprapub/adapters/tradingWebhooks.ts`) is transport-integrity
  * only; recipient authorization is enforced here before any payload is signed or
  * transmitted:
  * - When per-tenant / per-schedule webhook URL mapping is active (via `channelGate`,

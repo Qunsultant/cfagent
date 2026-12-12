@@ -26,7 +26,7 @@
  * fails with a named error instead of duplicating.
  *
  * The key discipline stays in the ONE module
- * (src/workflows/screenDeliverySuppression.ts): the door
+ * (src/supra/suprapub/core/suppression.ts): the door
  * takes the structured (runId, destination) pair and names
  * the pair in its results, so no caller parses a key
  * string back apart. No joined key string exists anywhere
@@ -35,7 +35,7 @@
 import {
   type AsyncDeliverySuppressor,
   type DeliverySuppressor,
-} from "../workflows/screenDeliverySuppression";
+} from "@supra/pub";
 
 /** One (runId, destination) pair, structured — never a parsed key string. */
 export interface DeliveryClaimInput {

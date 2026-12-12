@@ -331,7 +331,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A comment reference only: the file schedules nothing and sends nothing — accounted for so the marker scan stays total.",
   },
   {
-    file: "src/server/routes/managedWebhooks.ts",
+    file: "src/supra/suprapub/doors/managedWebhooks.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "declared-consumer",
