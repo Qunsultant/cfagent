@@ -761,7 +761,13 @@ export async function runDeliverJob(
         0,
       ),
     };
-    const artifact = await deps.deliveryStore.store({
+    // #7523 — no input artifact: the delivery row's
+    // input_artifact_id is NOT NULL FK to generated datasets, so
+    // storing with "" could never land and the coded failure was
+    // lost with a throw. Skip the artifact store; the engine
+    // ledger records the coded failure, artifactId is null.
+    const artifact = partial.inputArtifact
+      ? await deps.deliveryStore.store({
       jobId: def.id,
       generateJobId: def.generateJobId,
       analyzeJobId: def.analyzeJobId,
@@ -803,8 +809,9 @@ export async function runDeliverJob(
         codedError: partial.codedError,
         errorMessage: partial.errorMessage,
       },
-      nowIso: finishedAt,
-    });
+          nowIso: finishedAt,
+        })
+      : null;
     if (partial.status === "failed") {
       structuredLog.warn(DELIVER_JOB_RUN_FAILED, {
         message: `[deliverJobs] ${partial.codedError ?? "DELIVER_RUN_FAILED"}: deliver job "${def.id}" run ${runId} failed (${partial.errorMessage ?? "no detail"})`,
@@ -817,7 +824,7 @@ export async function runDeliverJob(
       jobId: def.id,
       runId,
       status: partial.status,
-      artifactId: artifact.id,
+      artifactId: artifact?.id ?? null,
       requested: partial.requested,
       received: partial.received,
       failed: partial.failed,
