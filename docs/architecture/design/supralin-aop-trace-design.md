@@ -1,5 +1,13 @@
 # AOP P1 build design — #2216 trace block + #1969 catalog rendering
 
+**Status as of promotion (2026-12-11):** design record, built:
+`src/services/screenerTrace.ts` and `tests/screener_traceinfo_2216.test.ts`
+(plus the wrapper test) are in the promoted tree, and the guard alert
+renders from the catalog with the trace block. #2216 remains open at
+promotion and owns any remaining trace coverage; the wider catalog-rendering
+programme is #1969 (open). The branch/worktree lines below are the
+2026-10-29 build context.
+
 Branch: `feat-screener-traceinfo-2216` (from main eebb61e). Claim: #2216 comment 6488848624.
 Worktree: `~/workspace/aop-p1-inventory` (main eebb61e code; npm ci green).
 

@@ -1,5 +1,20 @@
 # #6528 Phase 1 recount — contexts, resolvers, vars, read sites
 
+**Status as of promotion (2026-12-11):** historical snapshot on `e5541ff`
+(2026-11-25), completed as a record. The pins this recount seeded have
+landed (`tests/worker_var_count_6528.test.ts`,
+`tests/universal_context_census_6528.test.ts`,
+`tests/universal_resolver_census_6528.test.ts`, all in `test:pins`); the
+landed pin headers and `docs/architecture/survey/6528-census-seed.md` are
+the authority for the seeded numbers, which supersede this recount where
+they differ (context seed 211, not 209; resolver seed 596, not 594 — the pin
+scan found a fourth interface declaration this recount missed). The §5
+recommendations were decided at seed time in those headers (server
+`OfferContext` excluded; 51 live vars / 53 keys; secrets count recorded, not
+pinned from code). Later phases moved the totals (Phase 5, #6983: contexts
+211 → 128). #6528 remains open; any remaining census work is owned there.
+Counts below are the 2026-11-25 measurement, not current state.
+
 - **Worktree:** `~/workspace/universal-context-docs`, HEAD `e5541ff` (`test(6509): align Public chat wiring with the neutral tools`, 2026-11-25 18:23 UTC)
 - **Baseline:** surveys written against main `3e516f1c` (docs in `docs/architecture/survey/`: `context-survey-rca-plan.md`, `resolvers-and-issues-survey.md`, `copies-and-overlaps.md`, plus `domain-attribution.md` / `target-state-counts.md`)
 - **Task:** read-only recount for Qunsultant/cfagent issue #6528 (Phase 1 Config: census + pins). No repo files modified, no branches/PRs/issues, no `git push`.
@@ -302,3 +317,17 @@ Grouped check (survey §1.5 groups, reproduced): AI Search 6; Stock Copilot 2; a
 - **Vars / read sites:** `wrangler.jsonc` `vars` block parsed by key (53 keys); per-var reads counted by five regexes over all 2,068 `src/` files (direct `env.VAR`, `env?.VAR` + aliased `?.VAR`, `env["VAR"]`, `readSettingRaw("VAR")`, `process.env` forms) plus a full `env[` inventory (57 lines) and constant/template/map/engine resolution for the dynamic forms; `readSettingRaw` literal keys inventoried (3 distinct keys, none a var name); `tests/`/`scripts/` checked for production reads (only test assignments found).
 - **Known residual uncertainties (inherited, not introduced by this recount):** Tier A "17 reported / 15 itemized" (±2 unitemized shapes, never named); security "21" has 1 unitemized member (2 candidates, both present); config-77 decomposition (18 vs 16 JSON files; which 7/9 misc objects); the resolver DI-fallback boundary (±4–6); the distinct-questions estimate (~306) was not recounted (out of scope for this task — only definitions were recounted).
 - **Post-baseline commits in range** (from the log output received before the fetch notice; not re-verified by diff): 7 commits — #6482 (alarm-loop configuration; the source of all 7 new resolvers + 3 new `src/config/` files) and #6506–#6509 (options vocabulary/economics, broker-neutral research-provider names, broker-neutral MCP tools; no new counted definitions).
+
+## Outcome (promotion, 2026-12-11)
+
+- Found: the recount above (209 contexts by the survey's applied practice,
+  594 resolvers, 51 live vars, complete read-site accounting).
+- Decided/landed: the three census pins landed and are in `test:pins`;
+  seed reconciliations are recorded in the pin headers and
+  `6528-census-seed.md` (211 contexts seeded; 596 resolvers seeded).
+  Phase 3 moved the text vars into the config file (var pin now asserts
+  the hard cap); Phase 5 (#6983) retired the 83 DI bags (211 → 128).
+- Remains open: #6528 (open at promotion) owns any further census work;
+  the resolver-dedup programme that follows Phase 5 is a separate issue,
+  not this recount. The residual uncertainties in §6 are historical:
+  the pins, not this document, are the current measurement.

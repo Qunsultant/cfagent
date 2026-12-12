@@ -1,5 +1,17 @@
 # #7047 Part 1 — Diagnosis: Stock Hub shows no results
 
+**Status as of promotion (2026-12-11):** historical diagnosis (2026-12-03).
+The fix shape proposed below (rewire the Worker dispatchers to the DO-bound
+accessors) was superseded by the owner's end-state ruling:
+residency-agnostic code on the unified pipeline workflow, no DO in the
+execution path, no history migration. That landed as #7131 (PR #7142 merged
+2026-12-03); its live-verification gaps were then diagnosed in
+`suprares-7146-rca.md` and addressed under #7146. #7047, #7131 and #7146
+remain open at promotion (live proof / close decisions owed); retiring the
+remaining screener-agent surface is #5828. One stale line below: #6983/PR
+#7032 is described as unmerged — it merged 2026-12-02. The diagnosis itself
+stands as verified in `suprares-7047-verification.md`.
+
 **Issue:** Qunsultant/cfagent #7047, Part 1 only (Part 2, Opportunity Hunt immutable headers, is fixed separately under #7125 — not touched here).
 **Base:** current main `1a619cfdb` (fetched fresh 2026-12-03; diagnosis worktree `~/workspace/7047-diag`).
 **Status:** READ-ONLY diagnosis. No file changed, no PR, no screen run, no deploy.

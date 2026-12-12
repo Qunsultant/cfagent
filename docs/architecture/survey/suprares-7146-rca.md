@@ -1,5 +1,20 @@
 # #7146 RCA — the five #7131 live-verification gaps
 
+**Status as of promotion (2026-12-11):** the five gaps below were addressed
+in code under #7146 (D1 read-back, job-status routes `GET /api/jobs` and
+`GET /api/jobs/{id}`, free-coverage probe on the Copilot door, D1-backed
+runs/confirmations surfaces — all present in the promoted tree). #7146
+remains open: live verification and the completion report are still owed,
+and a later root cause was proven on 2026-12-11 — a standalone feed job
+fails inserting an index list because the member rows go in one unchunked
+insert (`dml.d1.mas_index_lists.insert` in
+`src/data/schemaComponent/dmlEntries.ts`, still unchunked in this tree)
+exceeding the D1 bound-parameter cap (100 per query). The chunked-insert fix
+(at most 16 member rows per statement, same batch) is designed and pending
+the owner's ruling; it is owned by #7146. Gap 5's schedule creation remains
+an owner-session operational step under #7146. The gap analysis below is the
+2026-12-03 record.
+
 Date: 2026-12-03. Base: main 9d53a438f (includes #7131 merge 2c3ea9d26).
 Verification: device browser, agent.openaimp.com, signed in as OpenAIMP, 2026-12-03 16:34–16:52 EST.
 Verdict: NOT verified end-to-end. The unified job executes; its results never reach the D1 read path.

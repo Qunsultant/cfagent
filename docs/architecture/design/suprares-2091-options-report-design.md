@@ -1,5 +1,16 @@
 # #2091 build design — scheduled options report with all-strategy logic
 
+**Status as of promotion (2026-12-11):** design record, built and closed:
+#2091 is closed at promotion. The designed pieces are in the promoted tree
+(`src/trading/optionsReportMatrix.ts`;
+`tests/options_all_strategies_2091.test.ts`,
+`tests/options_report_matrix_2091.test.ts`,
+`tests/options_chain_record_2091.test.ts`). The header line below ("issue
+stays OPEN pending live proof") is the 2026-10-28 plan and is superseded by
+the closure. Out-of-scope items below (far-expiry widening, generationId
+unification, CSV matrix views) were not built here and need their own issue
+if pursued.
+
 Owner-assigned 2026-10-28. Status update on #2091 posts after merge + post-merge
 verification; the issue stays OPEN pending live proof (a scheduled firing showing
 artifacts in Docs).

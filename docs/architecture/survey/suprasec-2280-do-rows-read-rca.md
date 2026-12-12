@@ -1,6 +1,18 @@
 # Durable Objects rows-read RCA — why login went down (2026-10-29)
 
-Status: living record, consolidated on the incident issue.
+**Status as of promotion (2026-12-11):** incident RCA, completed as a
+record; #2280 remains open and owns every remediation item not marked
+shipped below. Verified in the promoted tree since: item 1's seek indexes
+exist (`src/data/frameworkQueueIndexSchema.ts` — `idx_cf_agents_jobs_time`
+plus the exclusive/singleflight companions), and the D1 schema carries
+`idx_mas_async_jobs_status_created` and `idx_mas_events_created`. Items 2,
+3, 7, 8, 9 and 10 are not proven landed from the repo and stay owned by
+#2280 (with #1819 for the alert/measurement side); the §8 questions (queue
+row count, dominant statement, per-table split) were not answered in this
+record and remain #2280's to close with measurement. The measured evidence
+below is the 2026-10-29 incident state.
+
+Status: completed incident record (promoted 2026-12-11); open remediation is owned by #2280 — see the promotion status line above.
 Issue: [#2280](https://github.com/OpenAIMP/cfagent/issues/2280).
 Related: [#1819](https://github.com/OpenAIMP/cfagent/issues/1819) (instrumentation and the
 session-scoped alert), [#329](https://github.com/OpenAIMP/cfagent/issues/329) (session-store read

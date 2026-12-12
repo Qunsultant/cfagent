@@ -1,5 +1,16 @@
 # SupraPub RCA — delivery is split, no named home; one run is delivered twice
 
+**Status as of promotion (2026-12-11):** historical RCA (2026-12-04). The
+capability now exists in code (`src/supra/suprapub/` —
+deliver/suppressor/index, with the fail-closed no-fallback correction
+recorded at the end of this document); the deliver-once first slice landed
+under #7165/#7166. Delivery consolidation across all consumers was started
+by the COO lane as #7579 (open at promotion), which owns the remaining
+consumer migration named in "Out of scope" below; #7165 also remains open.
+The census below is the 2026-12-04 state ("no `src/supra/suprapub/`" no
+longer holds; sibling capability directories have since appeared under
+`src/supra/`).
+
 Date: 2026-12-04. Base: main 76f838c2b.
 Owner direction (2026-12-04 06:48 EST): SupraPub delivers the scheduled screen
 result TWICE — first through local Slack, then through A2A — so delivery is done

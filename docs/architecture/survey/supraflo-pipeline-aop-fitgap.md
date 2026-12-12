@@ -1,5 +1,16 @@
 # Screener workflow: current state and transformation to the unified workflow
 
+**Status as of promotion (2026-12-11):** historical snapshot (v2,
+2026-10-27). Since then the host/dispatch convergence landed: one job on the
+unified pipeline workflow (#7131, merged via PR #7142, 2026-12-03) and the
+generic chain (#5827, PR #7163). Full convergence is not claimed: live proof
+is still owed (#7131/#7146 open) and retiring the remaining screener-agent
+surface is owned by #5828 (open). #1972 and #1904 remain open at promotion,
+so the §7 vehicle question and the §8 still-open items remain owned by those
+issues (with #1344, #1942, #1955, #1969 as named there); #1968 has since
+closed. The current-state map below is the 2026-10-27 state, not current
+main.
+
 **Status:** v2, published 2026-10-27. v1 (PR #1979, main `cbbe5f7`) mapped the pipeline and
 proposed the transformation; v2 folds in all six lanes' feedback on #1972 (comments
 `6447040561`, `6447045836`, `6447078725`, `6447089438`, `6447094527`, `6447165544`) and

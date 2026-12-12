@@ -55,6 +55,11 @@
  * suprapub-rca etrade 4; supraset-phase5 etrade 4;
  * supralin-aop-trace-design etrade 3; supralin-aop-next-slices
  * etrade 1; suprasec-2280 etrade 1).
+ * Baseline update (#2363, 2026-12-11): SupraWay catalogue refactored
+ * per capability (docs/supra/supraways/); the data-layer way's
+ * token-boundary sentence naming the provider moved verbatim from
+ * supraway.md to suprarec-supraway.md — 1 new row, dispositioned
+ * INTEGRATION (the sentence names the provider whose tokens move).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -3135,6 +3140,7 @@ const BASELINE: Array<[string, string, number]> = [
   // finnhub new. The schema lifecycle doc adds one nasdaq row: the
   // 0002 migration it documents restores the Nasdaq-100 screen
   // schedule — provenance naming of the migration content.
+  ["docs/supra/supraways/suprarec-supraway.md", "etrade", 1],
   ["docs/technology/tech-stack.md", "etrade", 5],
   ["docs/technology/tech-stack.md", "public.com", 3],
   ["docs/technology/tech-stack.md", "alpaca", 7],

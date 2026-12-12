@@ -1,5 +1,16 @@
 # Phase 5 survey synthesis — verified on main 34956a8 (2026-12-01)
 
+**Status as of promotion (2026-12-11):** historical pre-build survey
+(2026-12-01). Phase 5 landed: PR #7032 merged 2026-12-02 — all 83 DI bags
+retired, mode vocabulary unified (17 families, `level` retired), census 211
+→ 128, exactly the delta predicted in the Census section below; the stale
+`CanonicalReportSeedContext` pin row was removed in the same landing. #6983
+remains open only for live proof and the close decision. The out-of-scope
+items below (B1/B2/B4/B7/B8, resolver dedup, identity) were not folded into
+Phase 5 and remain owned by #6983's follow-up record / their own sub-issues;
+resolver dedup (587 → 106) is the separate later issue sequenced after Phase
+5. Inventory lines below describe the pre-Phase-5 tree, not current main.
+
 Worktree: ~/workspace/universal-context-phase5, branch feat/6983-retire-di-bags-unify-mode-vocabulary, base main 34956a8.
 Issue: #6983 (filed 2026-12-01T10:02:46Z). Issue body: ~/workspace/config-phase5-issue-body.md.
 Survey docs: ~/workspace/your_files/*.md (esp. target-state-counts.md §1.2-§1.4, §1.6; per-domain-end-state.md D1, D6).

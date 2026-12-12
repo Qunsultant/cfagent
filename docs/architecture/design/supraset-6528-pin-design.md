@@ -1,5 +1,19 @@
 # #6528 Phase 1 (Config: census + pins) — pin design
 
+**Status as of promotion (2026-12-11):** design record, built. All three
+pins landed (`tests/worker_var_count_6528.test.ts`,
+`tests/universal_context_census_6528.test.ts`,
+`tests/universal_resolver_census_6528.test.ts`) and are in `test:pins`; the
+six survey documents landed in `docs/architecture/survey/`. The §5 open
+reconciliation items were settled at seed time and are recorded in the pin
+headers and `6528-census-seed.md`: text vars 51 live / 53 keys (Phase 3
+later moved them into the config file and the var pin now asserts the hard
+cap, 1 live key); resolvers seeded at 596 (the pin scan found a fourth
+interface declaration — neither 586 nor 587); distinct questions recorded as
+the 285–320 range, never asserted exact; the 2 unitemized Tier A shapes
+carried as a recorded allowance in the context pin. #6528 remains open and
+owns any further census work. Design text below is the pre-build record.
+
 Read-only research. Worktree: `~/workspace/universal-context-docs`, main `e5541ff`
 (`test(6509)` tip; survey docs staged untracked). No repo files modified, no
 branches/PRs/issues created. All live-issue reads via the public GitHub API,
@@ -1003,3 +1017,15 @@ both pins exist and run under the full suite.)
 8. Open items §5.1–§5.2 (52-vs-53, 586-vs-587) resolved on the PR base
    and recorded in the PR body — the seed numbers in the landed files are
    the PR-base recount, not the `3e516f1c` survey numbers.
+
+## Outcome (promotion, 2026-12-11)
+
+- Found/designed: the three-pin design above, with §5 reconciliation items
+  named rather than silently picked.
+- Landed: all three pins, in `test:pins`, seeded from the PR-base recount
+  (contexts 211, resolvers 596, vars 51 live / 53 keys); survey documents
+  landed alongside. Phase 3 (#6550) turned the var ceiling into the hard
+  cap; Phase 5 (#6983) lowered the context census 211 → 128.
+- Remains open: #6528 owns further census work. The §6.2 Tier 1 gap
+  (two inventory pins outside `test:pins`) is recorded here as found; the
+  three new pins did not become a further gap.

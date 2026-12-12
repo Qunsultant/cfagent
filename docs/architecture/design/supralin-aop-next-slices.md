@@ -1,5 +1,18 @@
 # AOP P1 — next slices inventory (recorded 2026-10-29, after #2224 pin fix)
 
+**Status as of promotion (2026-12-11):** historical inventory (2026-10-29).
+Outcomes since: #2224 merged (the UI-banner design investigation below
+already records the post-merge state); the UI-banner slice #2247 has closed,
+and the client now renders catalog messages (`codedMessage` uses exist under
+`src/client/`), so the "renders NOTHING from the catalog" line below is the
+2026-10-29 state, not current. The email slice's subject builder
+(`followupDeliveryEmailSubject`) still builds from counts in this tree;
+catalog rendering for email remains owned by #1969 (open), and the
+false-delivered defect remains #1941 (open). The guard-blocked-run UI
+visibility question below was #2247's to verify at build; #2247 is closed,
+and any residual visibility gap is owned by #1969. #2255/#2262 notes stand
+as recorded.
+
 P1 bar (from #1969 expansion comment 6488823624): every emission of a
 cataloged code renders FROM the catalog across Slack, UI banner, audit,
 and email; coded audit emissions carry code + message + structured payload.

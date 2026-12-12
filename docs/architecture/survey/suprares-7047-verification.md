@@ -1,5 +1,12 @@
 # #7047 Part 1 — Re-verification on latest main
 
+**Status as of promotion (2026-12-11):** completed verification record
+(2026-12-03 head `0db6575a2`). Verdict stands as written below. The remedy
+that followed was the owner's end-state unification (#7131, PR #7142), not
+the dispatcher rewiring the diagnosis proposed; remaining live proof is
+owned by #7047/#7131/#7146 (all open at promotion) and screener-agent
+retirement by #5828.
+
 **Diagnosis under test:** `~/workspace/7047-part1-diagnosis.md` (base main `1a619cfdb`).
 **Verified against:** `0db6575a22ce50d1f792d3ff1418869314611b21` — "fix(hunt): stamp the verified login on a fresh request, not the incoming one (#7123)", 2026-12-03 05:31:47 UTC. Main had moved past the `c85adad08` head named in the task by one commit (`0db6575a2`, the #7123/#7125 hunt fix, i.e. Part 2's fix). That commit touches the hunt path only.
 **Method:** read-only. `git show origin/main:<path>` for every cited site; `git diff --name-only` and `git log` over the range `1a619cfdb..0db6575a2` for every diagnosis path. No file changed, no PR, no screen run, no deploy.

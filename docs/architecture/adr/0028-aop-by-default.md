@@ -53,8 +53,9 @@ approved it.
 - Migration slices are sequenced from the inventory, not from ad-hoc
   cleanup; orphaned domains surface in #2299 instead of staying
   ownerless.
-- The 15-factor methodology is cited as named, not defined here; its
-  definition remains #1449's item, awaiting the owner.
+- The 15-factor methodology is cited as named, not defined here. Its
+  definition home has since landed (`docs/architecture/code/dbc-and-15-factor.md`)
+  and #1449 is closed; this ADR's citation stands unchanged.
 
 ## Alternatives considered
 
@@ -65,3 +66,11 @@ approved it.
   domains go to #2299).
 - A new default surface for all defaults (rejected: reuse before building;
   the three existing surfaces already cover deployment, codes, runtime).
+
+## Status as of promotion (2026-12-11)
+
+Accepted and in force (owner mandate 2026-11-06). This promotion is the
+ADR's entry into the record; per decision 6 it is not rewritten — a future
+change supersedes it with a new ADR. Enforcement rides the Policy Gate
+check (k) and the conformance pins; the migration inventory remains
+tracked under #2363 (open), with orphaned domains in #2299.
