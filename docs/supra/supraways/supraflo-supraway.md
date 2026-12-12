@@ -78,3 +78,13 @@ D1 is authoritative for deterministic work; no DO-to-D1 migration or backfill, e
 **Intent:** one store, one engine, one record for every deterministic job. **Determinism:** deterministic — the same input always produces the same outcome and the same D1 record. **Dispatch:** scheduled, manual, triggered, copilot, autopilot, event, replay/resume. **Residency:** R2 workflow. All sync and async deterministic work runs on SupraFlo R2; R1 sync-host is not a deterministic-work residency. R3 in-memory is tests only. **Exec mode:** concurrency, pacing, delivery, and shape per definition; durability durable. Delivery sync or async are modes over the one dispatch — the mode changes only the run-time, never behaviour or outcome. **Attendance:** as the job's. **Evidence:** the D1 run record naming R2 + the boundary gate test (`tests/unidirectional_do_boundary.test.ts`).
 
 The way is defined by ADR 0044. **Enforcement:** the DO boundary gate test plus the D1 run record naming R2 residency. Implementation state: remaining DO reads/writes on deterministic paths are removed by the DO-independence programme (#7378). Added 2026-12-08 by #7378.
+
+### The permanent-job way (supraflo-SW-8)
+
+There are no one-time jobs. A job that must run once is a permanent job with a trigger: the deploy step, the SupraTik schedule, or the on-demand trigger dispatches the same permanent definition every time. A migration is DDL, never a job; a bootstrap seeder is a seeding job, never a one-off script; a manual fix is a run of the permanent job, never a throwaway invocation. Deleting a job's definition is a retirement with a named successor, never a silent removal.
+
+**Intent:** every execution is repeatable, observable, and recorded — nothing runs outside the ledger. **Determinism:** deterministic — the same definition and inputs always produce the same run record. **Dispatch:** as the permanent job's triggers. **Residency:** as the job's. **Exec mode:** as the job's. **Attendance:** as the job's. **Evidence:** the SupraRec ledger row for every run, including the first; the absence of one-time job definitions in the catalogue.
+
+The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
+
+**Enforcement:** every job definition registers in SupraReg against the one engine; a pin test fails on a one-time/bootstrap job definition outside the permanent catalogue; every run, including the first, carries a SupraRec ledger row. Added 2026-12-10 by #7523; renumbered from the former global SW-60 under the per-capability catalogue (owner direction 2026-12-11).
