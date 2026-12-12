@@ -32,7 +32,7 @@ import {
   type AlertReport,
   type AlertingPortDeps,
 } from "../src/observability/otelAlerting";
-import type { EmailSender } from "../src/services/emailSenderPorts";
+import type { EmailSender } from "@supra/pub";
 import type { SlackPostFn } from "../src/agents/social/delivery";
 
 function makeSlackPost(): {

@@ -121,7 +121,7 @@ import {
 } from "../data/jobRunRecordPorts";
 import { buildGenerateJobRegistry } from "./generateJobs";
 import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "./cfpayA2A";
-import { createEmailSender } from "./cloudflareEmailSender";
+import { createEmailSender } from "@supra/pub";
 import { validateEmailRecipient } from "../security/webhookReplay";
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";

@@ -40,11 +40,11 @@ import {
 } from "../src/data/d1LifecycleAdapter";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
 import { digestDayKey, type LifecycleStore } from "../src/data/lifecyclePorts";
-import type { EmailSender } from "../src/services/lifecycleEmail";
+import type { LifecycleEmailSender } from "@supra/pub";
 import {
   sendDueDigests,
   shouldFireDigestPass,
-} from "../src/services/lifecycleDigestPass";
+} from "@supra/pub";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,
@@ -114,7 +114,7 @@ async function makeD1Store(): Promise<D1LifecycleAdapter> {
   return adapter;
 }
 
-const okSender = (): EmailSender & { calls: Array<{ to: string; subject: string; body: string }> } => {
+const okSender = (): LifecycleEmailSender & { calls: Array<{ to: string; subject: string; body: string }> } => {
   const calls: Array<{ to: string; subject: string; body: string }> = [];
   return {
     calls,
@@ -550,7 +550,7 @@ describe("preferences/opt-out E2E verification (#2659)", () => {
 
   it("unsubscribe suppresses the next send", async () => {
     const { ctx } = await setup();
-    const { signUnsubscribeToken } = await import("../src/services/lifecycleEmail");
+    const { signUnsubscribeToken } = await import("@supra/pub");
     await prefs(ctx, { userId: "u1", tenantId: "t1", digestEnabled: true });
     const token = await signUnsubscribeToken("route-test-secret", "u1", "t1");
     const unsub = await call(ctx, "POST", "/payments/agentic/commercial/lifecycle/unsubscribe", null, { token });

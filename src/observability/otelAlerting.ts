@@ -80,8 +80,8 @@ import {
 } from "./otelMessages";
 import { createStructuredLogger, type StructuredLogger } from "./structuredLogger";
 import { createObservabilitySink } from "./createObservabilityPorts";
-import { createEmailSender } from "../services/cloudflareEmailSender";
-import type { EmailSender } from "../services/emailSenderPorts";
+import { createEmailSender } from "@supra/pub";
+import type { EmailSender } from "@supra/pub";
 import type { Env } from "../types";
 import {
   fetchSlackPost,

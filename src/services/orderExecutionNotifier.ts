@@ -13,7 +13,7 @@
 
 import { vocabularyDefaults } from "../config/vocabulary";
 import { createDeliverChannelSenders } from "./deliverJobs";
-import { getStoredEmailDestination, resolveEmailDestination } from "./userEmailDestination";
+import { getStoredEmailDestination, resolveEmailDestination } from "@supra/pub";
 import { channelDisabledError, resolveTenantChannelGate } from "./tenantChannelGate";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

@@ -324,12 +324,12 @@ import {
   sendDailyDigest,
   sendWelcomeBestEffort,
   signUnsubscribeToken,
-  type EmailSender,
-} from "../../../services/lifecycleEmail";
+  type LifecycleEmailSender,
+} from "@supra/pub";
 import {
   createLifecycleEmailSender,
   resolveLifecycleEmailTier,
-} from "../../../services/lifecycleDigestPass";
+} from "@supra/pub";
 import { digestDayKey, expiredBalanceFor } from "../../../data/lifecyclePorts";
 import { getServiceUserLogin } from "../../../security/serviceIdentity";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
@@ -1210,7 +1210,7 @@ export async function handleAgenticPaymentsRoutes(
   // Issue #6798 — the sender lives in the digest module now
   // (createLifecycleEmailSender); the route calls it, the
   // DiscreteJobWorkflow executor calls the same function.
-  const lifecycleSender = (): EmailSender | null =>
+  const lifecycleSender = (): LifecycleEmailSender | null =>
     createLifecycleEmailSender(deps.env);
   // Issue #2208: unsubscribe-token secret (NAME only — the value
   // is a worker secret, never in code). Unbound means digests go

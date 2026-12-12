@@ -38,7 +38,7 @@ import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../data/seedGovernanceRoute";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import type { GovernedHaltState } from "../../data/governedHalt";
-import { userEmailDestinationStore, normalizeEmailDestination } from "../../services/userEmailDestination";
+import { userEmailDestinationStore, normalizeEmailDestination } from "@supra/pub";
 import { clearSessionCookie } from "../../session";
 import { invalidateSessionCache } from "../../security/sessionCache";
 import { resolveIdleTimeoutMs } from "../../security/sessionPolicy";
@@ -86,7 +86,7 @@ import { validateIdpProfileConfig } from "../../security/idpProfileConfig";
 import type { IdpProfileConfigShape } from "../../config/idpProfile";
 import { toUserProfileView } from "../../services/userProfile";
 import { listApiKeys, mintApiKey, revokeApiKey } from "../../security/apiKeys";
-import { sendProvisioningWelcome } from "../../services/provisioningWelcome";
+import { sendProvisioningWelcome } from "@supra/pub";
 
 import { commercialPath } from "../../data/commercialUrlCatalog";
 
@@ -541,7 +541,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
     // can only read or change their own record). Session-gated
     // (unauthenticated -> 401); the stored value outranks the
     // deployment-global SCREENER_EMAIL_TO / OPTIONS_EMAIL_TO at
-    // delivery time (see src/services/userEmailDestination.ts). GET
+    // delivery time (see src/supra/suprapub/adapters/userEmailDestination.ts). GET
     // reports only the stored value plus whether an env fallback exists
     // (names only — the global value itself is never returned).
     if (path === "/api/user/email-destination") {

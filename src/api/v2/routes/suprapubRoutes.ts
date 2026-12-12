@@ -6,7 +6,9 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   SupraPubDoorCatalogueSchema,
+  SupraPubEmailChannelSchema,
   supraPubDoorCatalogue,
+  supraPubEmailChannel,
 } from "@supra/pub/doors";
 import type { V2HonoEnv } from "../authMiddleware";
 import { V2ErrorSchema } from "../schemas";
@@ -37,6 +39,33 @@ export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         );
       }
       return c.json(supraPubDoorCatalogue(), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/api/v2/pub/email",
+      tags: ["SupraPub"],
+      summary: "SupraPub email channel descriptor (configured transports, API + MCP surfaces)",
+      responses: {
+        200: {
+          description: "SupraPub email channel descriptor",
+          content: { "application/json": { schema: SupraPubEmailChannelSchema } },
+        },
+        401: {
+          description: "Authentication required",
+          content: { "application/json": { schema: V2ErrorSchema } },
+        },
+      },
+    }),
+    (c) => {
+      if (!c.get("caller")) {
+        return c.json(
+          { ok: false as const, code: "unauthenticated", error: "Authentication required." },
+          401,
+        );
+      }
+      return c.json(supraPubEmailChannel(c.env), 200);
     },
   );
 }

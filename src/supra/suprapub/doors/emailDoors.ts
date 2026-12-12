@@ -1,0 +1,80 @@
+/**
+ * SupraPub email door operation (#7579 slice 3): one strict
+ * per-field Zod schema shared by REST + MCP (supravia-SW-2) —
+ * MCP inputSchema and OpenAPI generated from it, never
+ * hand-written. Short capability slug standard (owner ruling
+ * 2026-12-12): REST `/api/v2/pub/email`, MCP `pub_email_channel`.
+ * Registered in the one door catalogue
+ * (src/supra/supravia/doorCatalogue.ts SUPRAPUB_REGISTRY_ENTRY).
+ *
+ * Read-only channel descriptor: which email transports are
+ * configured (booleans only — never a secret value, never an
+ * address). Sending stays on the delivery path (SW-59); this
+ * door sends nothing.
+ */
+import { z } from "zod";
+
+export const SupraPubEmailChannelSchema = z.object({
+  ok: z.literal(true),
+  capability: z.literal("SupraPub"),
+  channel: z.literal("email"),
+  transports: z.object({
+    cloudflareEmailBinding: z.boolean(),
+    cfpayEmail: z.boolean(),
+  }),
+  doors: z.array(
+    z.object({
+      name: z.string(),
+      surface: z.enum(["api", "mcp"]),
+      path: z.string(),
+      description: z.string(),
+    }),
+  ),
+});
+
+export type SupraPubEmailChannel = z.infer<typeof SupraPubEmailChannelSchema>;
+
+/** Env half the descriptor reads — presence only, never values. */
+export interface SupraPubEmailChannelEnv {
+  EMAIL?: { send?: unknown };
+  CFPAY_OUTBOUND_TOKEN?: unknown;
+  DASHBOARD_API_KEY_IS_A2A_TOKEN?: unknown;
+  CFPAY_A2A_TOKEN?: unknown;
+}
+
+function configured(value: unknown): boolean {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+export function supraPubEmailChannel(
+  env: SupraPubEmailChannelEnv | undefined | null,
+): SupraPubEmailChannel {
+  return {
+    ok: true,
+    capability: "SupraPub",
+    channel: "email",
+    transports: {
+      cloudflareEmailBinding: typeof env?.EMAIL?.send === "function",
+      // Same outbound-token precedence as getCfpayConfig
+      // (src/services/cfpayA2A.ts) — presence only.
+      cfpayEmail:
+        configured(env?.CFPAY_OUTBOUND_TOKEN) ||
+        configured(env?.DASHBOARD_API_KEY_IS_A2A_TOKEN) ||
+        configured(env?.CFPAY_A2A_TOKEN),
+    },
+    doors: [
+      {
+        name: "pub_email_channel",
+        surface: "api",
+        path: "/api/v2/pub/email",
+        description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+      },
+      {
+        name: "pub_email_channel",
+        surface: "mcp",
+        path: "/mcp/v2",
+        description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+      },
+    ],
+  };
+}

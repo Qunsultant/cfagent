@@ -224,7 +224,7 @@
  * standalone, CANONICAL), each the single home for its bound
  * (`DISCRETE_JOB_AWAIT_TIMEOUT_MS` / `DISCRETE_JOB_POLL_MS`, the
  * #4848 manual-route bound and its 1 s poll) — and
- * `resolveLifecycleEmailTier` (`src/services/lifecycleDigestPass.ts`,
+ * `resolveLifecycleEmailTier` (`src/supra/suprapub/adapters/lifecycleDigestPass.ts`,
  * standalone, CANONICAL), the digest tier resolver moved verbatim
  * out of the commercial route's closure so the route and the
  * DiscreteJobWorkflow executor resolve the same tier from one home
@@ -902,7 +902,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/judgeScoreFeedback.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/judgeScoreFeedback.ts", "resolveInt", "standalone", 1, "CANONICAL"],
   ["src/services/judgeScoreFeedback.ts", "resolveJudgeScoreFeedbackPolicy", "standalone", 1, "CANONICAL"],
-  ["src/services/lifecycleDigestPass.ts", "resolveLifecycleEmailTier", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/lifecycleDigestPass.ts", "resolveLifecycleEmailTier", "standalone", 1, "CANONICAL"],
   ["src/services/marketDataService.ts", "resolveMarketDataQuotes", "standalone", 1, "CANONICAL"],
   ["src/services/memoryConsolidation.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/memoryConsolidation.ts", "resolveMemoryConsolidationPolicy", "standalone", 1, "CANONICAL"],
@@ -911,7 +911,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/meteredPaymentGate.ts", "resolveMeteredTier", "standalone", 1, "CANONICAL"],
   ["src/services/nativeMonetization.ts", "resolveChargePricing", "class-method", 1, "CANONICAL"],
   ["src/services/optionsProviderContext.ts", "resolveTenantProviderContext", "standalone", 1, "CANONICAL"],
-  ["src/services/optionsRunEmail.ts", "resolveOptionsRunEmailRecipient", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/optionsRunEmail.ts", "resolveOptionsRunEmailRecipient", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAccount", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAction", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
@@ -926,7 +926,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/portfolioRisk.ts", "resolvePositionsSnapshot", "standalone", 1, "CANONICAL"],
   ["src/services/providerConnections.ts", "resolveScreenExecutionContext", "standalone", 1, "CANONICAL"],
   ["src/services/providerConnections.ts", "resolveScreenSelection", "standalone", 1, "CANONICAL"],
-  ["src/services/provisioningWelcome.ts", "resolveTier", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/provisioningWelcome.ts", "resolveTier", "standalone", 1, "CANONICAL"],
   ["src/services/publicData.ts", "resolveAccountId", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveGatewayProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveMeterProvenance", "standalone", 1, "CANONICAL"],
@@ -1003,7 +1003,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/upgradeOffers.ts", "resolveOffer", "standalone", 1, "CANONICAL"],
   ["src/services/usageBillingSurface.ts", "resolveRefundProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/usageBillingSurface.ts", "resolveSubscriptionProvenance", "standalone", 1, "CANONICAL"],
-  ["src/services/userEmailDestination.ts", "resolveEmailDestination", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/userEmailDestination.ts", "resolveEmailDestination", "standalone", 1, "CANONICAL"],
   ["src/services/versionMoves.ts", "resolveBulkMovePopulation", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchChain", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchProvider", "standalone", 1, "CANONICAL"],

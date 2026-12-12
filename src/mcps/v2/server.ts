@@ -21,7 +21,7 @@ import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "../../supra/supraflo/asyncJobCatalogue";
-import { supraPubDoorCatalogue } from "@supra/pub/doors";
+import { supraPubDoorCatalogue, supraPubEmailChannel } from "@supra/pub/doors";
 
 export interface V2McpToolMeta {
   name: string;
@@ -48,6 +48,12 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:read",
     executionMode: "sync",
     description: "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
+  },
+  {
+    name: "pub_email_channel",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
   },
   {
     name: "flo_async_jobs_catalogue",
@@ -139,6 +145,15 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       inputSchema: z.object({}),
     },
     async () => jsonToolResult({ ...supraPubDoorCatalogue() }),
+  );
+
+  server.registerTool(
+    "pub_email_channel",
+    {
+      description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+      inputSchema: z.object({}),
+    },
+    async () => jsonToolResult({ ...supraPubEmailChannel(env) }),
   );
 
   server.registerTool(

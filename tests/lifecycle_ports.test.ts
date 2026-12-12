@@ -69,8 +69,8 @@ import {
   sendWelcomeBestEffort,
   signUnsubscribeToken,
   verifyUnsubscribeToken,
-  type EmailSender,
-} from "../src/services/lifecycleEmail";
+  type LifecycleEmailSender,
+} from "@supra/pub";
 import {
   convertReferralCreditsForRun,
   convertReferralCreditsForRunPartial,
@@ -145,7 +145,7 @@ async function makeD1Store(): Promise<D1LifecycleAdapter> {
   return adapter;
 }
 
-const okSender = (): EmailSender & { calls: Array<{ to: string; subject: string; body: string }> } => {
+const okSender = (): LifecycleEmailSender & { calls: Array<{ to: string; subject: string; body: string }> } => {
   const calls: Array<{ to: string; subject: string; body: string }> = [];
   return {
     calls,
@@ -363,14 +363,14 @@ describe("referral credit expiry helpers (#5229)", () => {
 
 describe("lifecycle email service (#2208)", () => {
   it("welcome send failure never throws and never blocks the caller", async () => {
-    const throwing: EmailSender = {
+    const throwing: LifecycleEmailSender = {
       send: async () => {
         throw new Error("transport down");
       },
     };
     const result = await sendWelcomeBestEffort({ sender: throwing, email: "u@example.com", userId: "u1" });
     expect(result).toEqual({ sent: false, reason: "send-failed" });
-    const failing: EmailSender = { send: async () => ({ ok: false, error: "rejected" }) };
+    const failing: LifecycleEmailSender = { send: async () => ({ ok: false, error: "rejected" }) };
     await expect(
       sendWelcomeBestEffort({ sender: failing, email: "u@example.com", userId: "u1" }),
     ).resolves.toEqual({ sent: false, reason: "send-failed" });
@@ -613,8 +613,8 @@ describe("lifecycle structural pins (#2208)", () => {
   it("port and service modules import no store client", () => {
     for (const file of [
       "data/lifecyclePorts.ts",
-      "services/lifecycleEmail.ts",
-      "services/lifecycleDigestPass.ts",
+      "supra/suprapub/adapters/lifecycleEmail.ts",
+      "supra/suprapub/adapters/lifecycleDigestPass.ts",
       "services/referralCredits.ts",
     ]) {
       const imports = importLines(file).join("\n");
