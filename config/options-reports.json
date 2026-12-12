@@ -92,7 +92,7 @@
         "bullish"
       ],
       "strategies": [
-        "long_call",
+        "leaps_call",
         "put_credit_spread",
         "iron_condor"
       ],

@@ -151,6 +151,9 @@
       "researchNames": [
         "cash_secured_put"
       ],
+      "researchOutlooks": ["bullish"],
+      "researchOrder": 3,
+      "researchGate": "ownership",
       "collections": [
         {
           "id": "pullback_reversion",

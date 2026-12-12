@@ -11,7 +11,7 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handleCatalogRoutes } from "./handlers/catalog";
+import { handleCatalogRoutes } from "../catalog";
 import { handleBrokerLimitRoutes } from "./handlers/brokerLimits";
 import { handleDataProviderRoutes } from "./handlers/dataProviders";
 
@@ -64,10 +64,12 @@ export async function handleOpsDataWorkerRoutes(
   const subUrl = new URL(normalizedRequest.url);
 
   if (path.startsWith("/api/catalog/")) {
-    const res = await handleCatalogRoutes(undefined, undefined, {
-        env,
-        getScreenerExecutionContext: async () => ({ userLogin }),
-      }, normalizedRequest, subUrl, subPath, userLogin);
+    const res = await handleCatalogRoutes(
+      { env, userLogin },
+      normalizedRequest,
+      subUrl,
+      subPath,
+    );
     if (res) return res;
   }
 

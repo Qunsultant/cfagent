@@ -245,7 +245,7 @@ function detectStrategies(question: string): OptionStrategyType[] {
   if (/iron\s+condor/.test(q)) found.add("iron_condor");
   if (/straddle/.test(q)) found.add("long_straddle");
   if (/strangle/.test(q)) found.add("long_strangle");
-  if (/long\s+call/.test(q)) found.add("long_call");
+  if (/long\s+call/.test(q)) found.add("leaps_call");
   if (/long\s+put/.test(q)) found.add("long_put");
   return [...found];
 }
