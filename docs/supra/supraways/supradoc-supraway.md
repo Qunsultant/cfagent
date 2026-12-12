@@ -1,4 +1,106 @@
-# SupraDoc — SupraWays
+# SupraDoc SupraWays — how to build, optimize, and consume SupraDoc
+
+Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`).
+Design record: [`docs/architecture/design/supradoc-design.md`](../../../architecture/design/supradoc-design.md).
+Capability definition: [`docs/supra/supradoc.md`](../supradoc.md).
+Catalogue: [`docs/supra/supraway.md`](../supraway.md).
+
+Numbering is capability-scoped (`supradoc-SW-<n>`), per the settled
+catalogue (owner direction 2026-12-11), so lanes updating concurrently
+cannot collide. SupraDoc's ways are supradoc-SW-1, supradoc-SW-2,
+supradoc-SW-3, supradoc-SW-4, supradoc-SW-5.
+
+## The generation build way (supradoc-SW-3)
+
+SupraDoc is built as one parameterized engine, never as per-family
+generators. Report type and format are data — parameters of the one
+`generate.apply` stage. Building on SupraDoc means registering: a new report
+type registers one content renderer and its storage keys; a new format
+registers one format renderer; neither forks the engine, the canonical
+writer, the fetch, or the serve/verify seam. Format engines are FOSS
+libraries (`pdf-lib`, `@e965/xlsx`, `csv-stringify`), never hand-rolled;
+JSON is the stored form, not a renderer. New code lands in the capability
+home (`src/supra/supradoc/`, standard `core/ ports/ adapters/ doors/`
+layout, one barrel, `@supra/doc` alias) behind ports; configuration is
+externalized (SupraSet), never hardcoded. A slice that moves code updates
+the design record's status table in the same PR, and a slice that changes
+the design updates the design record first, in that PR. Grounded by the
+engine on main (`src/supra/supradoc/engine.ts`, `registry.ts`,
+`generateApply.ts`) and the generation contract in `docs/supra/supradoc.md` §3.
+
+**Intent:** every report type and format is a registration, so the platform
+has exactly one generation path to build on. **Determinism:** deterministic
+rendering — a pure function of the persisted analyzed artifact +
+configuration, no LLM, no live fetch, no clock reads in renderers (J5);
+identical input + identical configuration ⇒ identical bodies, golden-file
+tested. **Dispatch:** SupraFlo stage (`generate.apply`) on R2; scheduled
+generation via SupraTik only. **Residency:** R2; D1 canonical row + R2
+artifact bytes, no DO. **Exec mode:** register → generate → write canonical
+copy → serve/verify; a format that cannot be produced fails by name with the
+reason (SW-54), never silently skipped. **Attendance:** unattended;
+operator exceptions via the one report UX. **Evidence:** the canonical row
++ artifact keys, per-format statuses, the conformance record
+(`pdfConformance.ts`), and pin tests proving no generator exists outside
+`src/supra/supradoc/`.
+
+## The generation optimize way (supradoc-SW-4)
+
+SupraDoc is optimized by consolidation into the engine, never by adding a
+parallel path. Every optimization is a move: a per-family tabular leg, a
+second fetch path, a bypassed registration, or an agent-turn generation
+moves behind the one port and the old path is retired in the same slice,
+with grep proving zero remaining imports. Move slices change no behaviour —
+same report bodies, same canonical rows, same artifact keys; existing tests
+move with the code, and golden files prove the bodies did not change.
+Optimization targets are named in the design record's slice table (tabular
+legs, OODA generate stage, goal-artifact registration, `publishDocument`
+port, layout conformance, doors/config convergence); a slice not in the
+table updates the table first. Render observability (duration, bytes,
+failure rate by type × format, one OTEL span per render) is how an
+optimization proves it helped; an optimization with no before/after evidence
+is a refactor claim, not a result. Deprecation is in place
+(`.deprecated.ts`, successor named, ledger entry) until deletion is
+owner-decided — ReportAssetAgent is the standing example (#7539).
+
+**Intent:** generation gets faster, cheaper, and more conformant by
+converging on the one engine, so every family benefits from each
+optimization exactly once. **Determinism:** behaviour-preserving moves;
+golden-file determinism tests across the type × format matrix are the proof.
+**Dispatch:** as supradoc-SW-3. **Residency:** R2. **Exec mode:** move → verify
+identical bodies → retire old path, in one slice; never copy-and-keep.
+**Attendance:** unattended. **Evidence:** before/after render metrics,
+golden-file results, grep proof of zero old-path imports, and the updated
+slice status table.
+
+## The generation consume way (supradoc-SW-5)
+
+Consumers call the SupraDoc port; nothing generates, fetches, or serves a
+report except through SupraDoc. A consumer (agent, pipeline, family,
+surface) requests generation by canonical parameters — report type, formats,
+configuration, and the persisted analyzed artifact — and receives the
+canonical report id + artifact keys + per-format statuses. It never calls a
+renderer, a writer, or an R2 key directly. Reads go through the one fetch
+by key, owner-scoped, behind a SupraVia door; listing goes through the D1
+read projection. Nothing is delivered that the serve/verify seam has not
+verified; delivery itself is SupraPub's, memory is SupraKno's, rendering
+for the human is SupraExp's, and the content a report claims is SupraRes's —
+the consumer composes those capabilities, it does not absorb them. Chat
+consumes by canonical id + summary + link (owner decision 2026-12-03); there
+is no chat renderer. A missing format, an unverified artifact, or another
+owner's report is a coded refusal by name (SW-54), never an empty success.
+
+**Intent:** one consumption contract so every surface gets the same verified
+canonical copy and no consumer forks generation, fetch, or serve.
+**Determinism:** deterministic request → canonical id; the same generation
+id is idempotent and returns the same canonical copy. **Dispatch:** direct
+port call / SupraFlo stage; doors are API v2 + MCP from one Drizzle-Zod
+schema. **Residency:** R2. **Exec mode:** request → generate (or reuse
+canonical copy) → verify → hand off to SupraPub/SupraKno/SupraExp.
+**Attendance:** unattended; human approval where the consuming journey
+requires it (SupraExp), never inside generation. **Evidence:** the canonical
+row naming type, formats, statuses, and owner; the SupraRec delivery record
+when delivered; pin tests proving no consumer imports engine internals
+outside the barrel.
 
 Ways owned by SupraDoc. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supradoc-SW-<n>`) so lanes updating concurrently cannot collide.
 
