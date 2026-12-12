@@ -1,5 +1,5 @@
 /**
- * Issue #7523 — the SupraFlo seeding job (SW-59): the ONE place
+ * Issue #7523 — the SupraFlo seeding job (supratap-SW-1): the ONE place
  * that writes seed data into D1.
  *
  * The job reads the seed files (SupraTap: providers, capability
@@ -13,10 +13,10 @@
  *
  * The job runs on SupraFlo (R2 residency) with one SupraRec
  * ledger row per run (the engine's run record). It is triggered
- * three ways only (SW-59): at deploy as a post-deploy step before
+ * three ways only (supratap-SW-1): at deploy as a post-deploy step before
  * serving traffic, on schedule via SupraTik (monthly, for drift
  * repair), and on demand from UX (platform admins and tenant
- * admins). It is a permanent job, not a one-time job (SW-60).
+ * admins). It is a permanent job, not a one-time job (supraflo-SW-8).
  *
  * The job also seeds its OWN definition into D1 (self-seed), so
  * after the first run the monthly SupraTik dispatch resolves
@@ -63,7 +63,7 @@ export const SEED_RUN_STEP = "seed.run";
 export function buildSeedingJobDefinition(cadenceMinutes: number): unknown {
   return {
     jobId: SEEDING_JOB_ID,
-    name: "SupraFlo seeding — seed files to D1 (SW-59)",
+    name: "SupraFlo seeding — seed files to D1 (supratap-SW-1)",
     root: {
       kind: "seed",
       steps: [{ step: SEED_RUN_STEP, params: {} }],

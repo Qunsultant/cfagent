@@ -1,6 +1,6 @@
 /**
  * Issue #7523 — the feed-job seed file: the ONE list of the feed jobs
- * that exist (SW-59). The SupraFlo seeding job reads this list and
+ * that exist (supratap-SW-1). The SupraFlo seeding job reads this list and
  * writes the job definitions into D1 (job_pipeline_definitions)
  * idempotently; the door, the MCP `run_feed_job` command, and the
  * feed dropdowns all read THIS list — one list, no second catalogue
@@ -18,7 +18,7 @@
  * Yahoo quotes job with a `universe` run input, via
  * `RETIRED_FEED_JOB_ALIASES`.
  *
- * Seed timing (SW-59): the seeding job runs (1) at deploy as a
+ * Seed timing (supratap-SW-1): the seeding job runs (1) at deploy as a
  * post-deploy step before serving traffic, (2) on schedule via
  * SupraTik (monthly) for drift repair, (3) on demand from UX.
  * Runtime reads are DB-first with file fallback to this list
@@ -219,6 +219,11 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     indices: INDEX_REFRESH_INDICES.listings,
   },
 ];
+
+/** True when the id names one of the seeded feed jobs that exist. */
+export function isSeededFeedJobId(jobId: string): boolean {
+  return FEED_JOB_SEEDS.some((entry) => entry.jobId === jobId);
+}
 
 /**
  * The 15 fixed-universe Yahoo quotes jobs retired in #7523. Each is

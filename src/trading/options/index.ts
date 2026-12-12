@@ -14,10 +14,7 @@ export * from "./unifiedOptionsService";
 export * from "./opportunityScanner";
 export * from "./llmComparison";
 export * from "./llmIdeas";
-export * from "./strategies/catalog";
+export * from "./strategies";
 export * from "./strategies/directionTags";
-export * from "./strategies/registry";
-export * from "./strategies/template";
 export * from "./strategies/ledger";
-export * from "./strategies/types";
 

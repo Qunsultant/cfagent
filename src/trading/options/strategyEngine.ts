@@ -1,5 +1,5 @@
 import type { ScreenedOptionContractItem } from "../../types";
-import { defaultRegistry, buildNameLedger } from "./strategies/catalog";
+import { defaultRegistry, buildNameLedger } from "./strategies";
 import { contractKey, MULTIPLIER } from "./strategies/legs";
 import { EvaluationLedger, runAcceptanceRules, runNoViewAcceptanceRules } from "./strategies/ledger";
 import { filterDefinitionsByMode, resolveStrategyMode } from "./strategyChoice";

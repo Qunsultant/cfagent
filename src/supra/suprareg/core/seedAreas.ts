@@ -1,6 +1,6 @@
 /**
  * Issue #7523 — SupraReg seed areas: the seed files are registered
- * here, one logical name per seed area (SW-59). The seeding job
+ * here, one logical name per seed area (supratap-SW-1). The seeding job
  * reads the areas from this registry — one list, no second shape —
  * and the inventory doc (`docs/architecture/data/seeding-inventory.md`)
  * enumerates the same areas with their verified tables and rows.

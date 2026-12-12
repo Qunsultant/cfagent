@@ -20,7 +20,7 @@
  * derived from it in the same order, so the classification is
  * identical.
  */
-import { FEED_JOB_SEEDS } from "@supra/tap/seeds";
+import { FEED_JOB_SEEDS, isSeededFeedJobId } from "@supra/tap/seeds";
 
 /** The SupraTik list filter id for the feed schedules. */
 export const FEED_SCHEDULE_FILTER_ID = "feeds";
@@ -30,7 +30,7 @@ export const FEED_SCHEDULE_FILTER_LABEL = "Feeds";
 
 /** True when the job id is one of the 13 seeded feed jobs. */
 export function isFeedJobSchedule(jobId: string): boolean {
-  return FEED_JOB_SEEDS.some((entry) => entry.jobId === jobId);
+  return isSeededFeedJobId(jobId);
 }
 
 /** The feed job ids, in catalogue order (the bulk actions' scope). */

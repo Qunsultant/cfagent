@@ -1,5 +1,5 @@
 /**
- * Issue #7523 — SupraTap seed files (SW-59): the ONE canonical lists
+ * Issue #7523 — SupraTap seed files (supratap-SW-1): the ONE canonical lists
  * the SupraFlo seeding job reads and the door, the MCP command, and
  * the feed dropdowns read — one list per area, no second shape.
  *

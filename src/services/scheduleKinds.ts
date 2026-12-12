@@ -8,10 +8,24 @@
  * names a catalogue job takes that job's kind, and the rule table is the
  * fallback for callbacks the catalogue does not name.
  *
- * Classification is by the recorded callback name and the schedule's type —\n * the only fields the store carries. A callback that matches no rule is\n * `other`: a schedule is never dropped and never guessed into a family.\n *\n * Issue #7523 — the feeds kind: a `runPipelineJobSchedule` row whose\n * payload names one of the 13 seeded feed jobs classifies as `feeds`,\n * before the catalogue consult (the catalogue names that callback\n * `other`). A row with no feed job id falls through to the catalogue,\n * so the 5880-P05 pin still holds.\n */
+ * Classification is by the recorded callback name and the schedule's type —
+ * the only fields the store carries. A callback that matches no rule is
+ * `other`: a schedule is never dropped and never guessed into a family.
+ *
+ * Issue #7523 — the feeds kind: a `runPipelineJobSchedule` row whose
+ * payload names one of the 13 seeded feed jobs classifies as `feeds`,
+ * before the catalogue consult (the catalogue names that callback
+ * `other`). A row with no feed job id falls through to the catalogue,
+ * so the 5880-P05 pin still holds. The membership predicate is read
+ * from the sanctioned seed entry (`@supra/tap/seeds`), never through
+ * the whole `@supra/tik` barrel: this pure classifier sits inside the
+ * pipeline engine's import graph, and the full scheduling barrel
+ * cycles back into that graph (module-evaluation failure, #7523
+ * rebase onto #7215).
+ */
 import type { ScheduleListKind } from "../config/scheduleListModes";
 import { jobCatalogueEntryForCallback } from "../config/jobCatalogue";
-import { isFeedJobSchedule } from "@supra/tik";
+import { isSeededFeedJobId } from "@supra/tap/seeds";
 
 /** The fields classification reads — never the whole record. */
 export interface ScheduleKindCandidate {
@@ -129,7 +143,7 @@ export function classifyScheduleKind(
         payload &&
         typeof payload === "object" &&
         typeof payload.jobId === "string" &&
-        isFeedJobSchedule(payload.jobId)
+        isSeededFeedJobId(payload.jobId)
       ) {
         return "feeds";
       }

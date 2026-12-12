@@ -168,7 +168,7 @@ export interface FeedPipelineCatalogEntry {
 /**
  * The feed-job catalog — every pipeline feed job, in surface
  * order. Derived from the ONE seed list (`FEED_JOB_SEEDS`,
- * `src/supra/supratap/seeds/feedJobs.ts`, SW-59, #7523): the seed
+ * `src/supra/supratap/seeds/feedJobs.ts`, supratap-SW-1, #7523): the seed
  * file lists which feed jobs exist, and this catalogue is that
  * list in surface shape — no second catalogue, no drift between
  * the two. The 15 fixed-universe Yahoo quotes jobs retired in
@@ -472,7 +472,7 @@ export function feedFirstPipelineStores(
 }
 
 /**
- * Issue #7523 (SW-59) — the file-composed definitions store: every
+ * Issue #7523 (supratap-SW-1) — the file-composed definitions store: every
  * feed job from the ONE seed list, resolved once into `JobDefinition`
  * objects over a plain map. Synchronous construction, async seam —
  * the store is built at host composition, before any run, so no
@@ -589,7 +589,7 @@ function withUniverseTriggerRepaired<T>(
  * (re-declaring on every host boot must not churn definition
  * versions). Returns the job ids ensured, in catalog order.
  *
- * Issue #7523 (SW-59) — the two branches have different meanings
+ * Issue #7523 (supratap-SW-1) — the two branches have different meanings
  * now. File-first (switch OFF): the definitions are composed into
  * the control's in-memory store from the file catalogue (read-only
  * composition — the D1 `stores` are never touched). Stored
@@ -681,7 +681,7 @@ export async function ensureFeedPipelineJobs(
     }
     return ensured;
   }
-  // Issue #7523 (SW-59) — the stored branch (switch ON) is
+  // Issue #7523 (supratap-SW-1) — the stored branch (switch ON) is
   // READ-ONLY: no runtime code writes D1 definition rows. The
   // seeding job owns every D1 write (deploy / SupraTik monthly /
   // on-demand) and reads the drift itself
@@ -725,7 +725,7 @@ export interface FeedPipelineSeedDrift {
 }
 
 /**
- * Issue #7523 (SW-59) — read the seeding drift for the feed jobs:
+ * Issue #7523 (supratap-SW-1) — read the seeding drift for the feed jobs:
  * one listDefinitions read, no writes. The seeding job calls this
  * against the D1 definitions store to decide what to write. The
  * store MUST be the D1 primary, never a layered composition: the

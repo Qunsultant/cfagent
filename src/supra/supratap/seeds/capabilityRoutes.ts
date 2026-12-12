@@ -4,7 +4,7 @@
  * on #1116) — the routes the current stock/options screeners actually
  * run.
  *
- * This file is the seed source (SW-59): the SupraFlo seeding job
+ * This file is the seed source (supratap-SW-1): the SupraFlo seeding job
  * reads these rows and writes them into D1 (agent_data_provider_routes)
  * idempotently. No route for `news`: nothing serves it yet, and
  * resolution fails explicitly rather than inventing an assignment.
