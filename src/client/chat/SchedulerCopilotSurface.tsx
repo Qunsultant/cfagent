@@ -9,7 +9,7 @@ import {
 import { useBrokerEnvironment } from "../brokerEnvironment";
 import { SchedulesPanel } from "../SchedulesPanel";
 import { ScheduledGoalsPanel } from "../ScheduledGoalsPanel";
-import { ScheduleRunLedgerPanel } from "../ScheduleRunLedgerPanel";
+import { WorkflowRunsPanel } from "../WorkflowRunsPanel";
 import {
   Badge,
   Button,
@@ -64,7 +64,8 @@ export function SchedulerCopilotSurface({ userLogin }: { userLogin: string }) {
           <ScheduledGoalsPanel embedded />
         </TabPanel>
         <TabPanel idBase="scheduler-copilot" tabId="runs" active={activeView === "runs"}>
-          <ScheduleRunLedgerPanel />
+          {/* #7523 — the one ledger component, embedded */}
+          <WorkflowRunsPanel />
         </TabPanel>
         <TabPanel idBase="scheduler-copilot" tabId="approvals" active={activeView === "approvals"}>
           <ScheduleApprovalsPanel userLogin={userLogin} />

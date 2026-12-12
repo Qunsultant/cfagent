@@ -19,6 +19,7 @@ import { registerSchedulesRunsRoutes, handleUnifiedSchedulesRunsRoutes } from ".
 import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "./routes/iaaaRoutes";
 import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "./routes/authPublicRoutes";
 import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
+import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
 import { registerAgentsChatRoutes, handleUnifiedAgentsChatRoutes } from "./routes/agentsChatRoutes";
 import { registerSagaRoutes, handleUnifiedSagaRoutes } from "./routes/sagaRoutes";
@@ -37,6 +38,7 @@ function getUnifiedDomainSpecApp() {
     registerIaaaRoutes(app);
     registerAuthPublicRoutes(app);
     registerCommercialRoutes(app);
+    registerDataProvidersRoutes(app);
     registerTradingRoutes(app);
     registerAgentsChatRoutes(app);
     registerSagaRoutes(app);
@@ -56,6 +58,7 @@ function getDomainDispatchers() {
     handleUnifiedIaaaRoutes,
     handleUnifiedAuthPublicRoutes,
     handleUnifiedCommercialRoutes,
+    handleUnifiedDataProvidersRoutes,
     handleUnifiedTradingRoutes,
     handleUnifiedAgentsChatRoutes,
     handleUnifiedSagaRoutes,

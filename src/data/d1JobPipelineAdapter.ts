@@ -159,18 +159,31 @@ export class D1JobPipelineStores implements JobPipelineStores {
         definitionJson: row.definitionJson,
         updatedAt: definition.updatedAt,
       });
-      await this.db
-        .insert(jobPipelineDefinitions)
-        .values(row)
-        .onConflictDoUpdate({
-          target: jobPipelineDefinitions.jobId,
-          set: {
-            name: row.name,
-            definitionJson: row.definitionJson,
-            version: row.version,
-            updatedAt: row.updatedAt,
-          },
-        });
+      // #7523 — the pointer never moves backwards: ensuring an
+      // older version row (the engine's FK parent for a run
+      // executing a file-composed definition) must not revert a
+      // newer stored definition. The version row below is still
+      // appended either way. Read-then-write, no sql template
+      // (#4384 DML catalogue pin).
+      const existing = await this.db
+        .select({ version: jobPipelineDefinitions.version })
+        .from(jobPipelineDefinitions)
+        .where(eq(jobPipelineDefinitions.jobId, definition.jobId))
+        .limit(1);
+      if (!existing.length || existing[0].version <= definition.version) {
+        await this.db
+          .insert(jobPipelineDefinitions)
+          .values(row)
+          .onConflictDoUpdate({
+            target: jobPipelineDefinitions.jobId,
+            set: {
+              name: row.name,
+              definitionJson: row.definitionJson,
+              version: row.version,
+              updatedAt: row.updatedAt,
+            },
+          });
+      }
       // Issue #5865 — append-only history: the pointer row above can be
       // overwritten, this one cannot. A re-save of the same version is a
       // no-op, so a retry never forks the history.
@@ -257,6 +270,12 @@ export class D1JobPipelineStores implements JobPipelineStores {
             currentRunId: row.currentRunId,
             runStartedAt: row.runStartedAt,
             runTrigger: row.runTrigger,
+            // #7523 — kind/origin/provenance land on re-save too;
+            // omitting them silently dropped the executeRun stamp
+            // on the pre-existing row (the common case).
+            runKind: row.runKind,
+            runOriginId: row.runOriginId,
+            runProvenanceJson: row.runProvenanceJson,
             // Issue #4357 — the join key MUST survive a re-save:
             // settle paths reload the instance from the store and
             // stamp its terminal record from it.

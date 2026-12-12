@@ -34,6 +34,7 @@ import {
   type SystemsResponse,
 } from "./jobsApi";
 import type { JobRunRecord } from "../services/jobRunRecords";
+import { classifyScheduleKind } from "../services/scheduleKinds";
 
 export interface JobsPanelProps {
   embedded?: boolean;
@@ -345,7 +346,7 @@ export function JobsPanel({ embedded = false }: JobsPanelProps = {}) {
             header: "Actions",
             render: (s: ScheduleListItem) => (
               <span>
-                <Button size="sm" variant="secondary" disabled={!!busy || !!s.paused} onClick={() => void withBusy(`trigger-${s.id}`, () => triggerSchedule(s.id).then(() => {}))}>
+                <Button size="sm" variant="secondary" disabled={!!busy || !!s.paused || classifyScheduleKind(s) === "feeds"} title={classifyScheduleKind(s) === "feeds" ? "Feed jobs run from Workflows" : undefined} onClick={() => void withBusy(`trigger-${s.id}`, () => triggerSchedule(s.id).then(() => {}))}>
                   Run now
                 </Button>{" "}
                 <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void withBusy(`pause-${s.id}`, () => (s.paused ? resumeSchedule(s.id) : pauseSchedule(s.id)))}>

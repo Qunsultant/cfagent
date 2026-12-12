@@ -21,6 +21,7 @@
  * format bodies the run generated (this family's "rows").
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
+import { assertD1ValueSize } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobGeneratedDatasets } from "./drizzleSchema";
@@ -100,7 +101,7 @@ export class D1GeneratedDatasetStore implements GeneratedDatasetStore {
       status: artifact.run.status,
       asOf: artifact.run.finishedAt,
       rowsPersisted: generatedFormatCount(artifact),
-      artifactJson: JSON.stringify(artifact),
+      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
     });
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);

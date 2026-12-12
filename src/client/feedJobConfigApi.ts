@@ -11,10 +11,14 @@
  * registered jobs with their effective cadence/stale values and
  * sources. POST writes only the values the caller passes; the
  * server validates each entry fail-closed (400 naming the key).
+ *
+ * Issue #7523 — both calls go through `createPlatformApiClient`
+ * (typed over the generated OpenAPI spec); the `ApiFailure` is
+ * translated into `FeedJobConfigApiError` so callers keep the
+ * status + server message contract.
  */
-import { apiFetch } from "./apiFetch";
-
-const BASE = "/api/data-providers/feed-jobs/config";
+import { apiTyped, type ApiFailure } from "./jobsApi";
+import { platformApiClient } from "./v2/apiClient";
 
 export type FeedJobConfigSource = "env" | "d1" | "file";
 
@@ -31,6 +35,9 @@ export interface FeedJobConfigJobView {
   staleAfterMinutes: number;
   cadenceSource: FeedJobConfigSource;
   staleSource: FeedJobConfigSource;
+  /** #7416 — per-job options-chains shard count + its source. */
+  optionsChainsShards: number;
+  optionsChainsShardsSource: FeedJobConfigSource;
 }
 
 export interface FeedJobConfigView {
@@ -47,33 +54,69 @@ export class FeedJobConfigApiError extends Error {
   }
 }
 
-async function readError(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => ({}))) as {
-    error?: unknown;
+/**
+ * Normalize the generated spec's config view into `FeedJobConfigView`:
+ * the spec type carries the response schema's catchall (`value` reads
+ * optional there), so the view is built field-by-field rather than
+ * cast — a missing `value`/`source` never reaches a renderer.
+ */
+function toFeedJobConfigView(data: unknown): FeedJobConfigView {
+  const raw = (data ?? {}) as {
+    config?: Record<string, { value?: unknown; source?: string }>;
+    jobs?: Array<Record<string, unknown>>;
   };
-  return typeof body.error === "string" && body.error.length > 0
-    ? body.error
-    : `Feed-job config request failed (${response.status}).`;
+  const config: Record<string, FeedJobConfigEntry> = {};
+  for (const [key, entry] of Object.entries(raw.config ?? {})) {
+    const source = entry?.source;
+    config[key] = {
+      value: entry?.value,
+      source: source === "env" || source === "d1" || source === "file" ? source : "file",
+    };
+  }
+  const jobs: FeedJobConfigJobView[] = (raw.jobs ?? []).map((j) => ({
+    id: String(j.id ?? ""),
+    sourceId: String(j.sourceId ?? ""),
+    dataset: String(j.dataset ?? ""),
+    cadenceMinutes: Number(j.cadenceMinutes ?? 0),
+    staleAfterMinutes: Number(j.staleAfterMinutes ?? 0),
+    cadenceSource: (j.cadenceSource === "env" || j.cadenceSource === "d1" ? j.cadenceSource : "file") as FeedJobConfigSource,
+    staleSource: (j.staleSource === "env" || j.staleSource === "d1" ? j.staleSource : "file") as FeedJobConfigSource,
+    optionsChainsShards: Number(j.optionsChainsShards ?? 0),
+    optionsChainsShardsSource: (j.optionsChainsShardsSource === "env" || j.optionsChainsShardsSource === "d1" ? j.optionsChainsShardsSource : "file") as FeedJobConfigSource,
+  }));
+  return { config, jobs };
 }
 
 export async function getFeedJobConfig(): Promise<FeedJobConfigView> {
-  const response = await apiFetch(BASE);
-  if (!response.ok) {
-    throw new FeedJobConfigApiError(response.status, await readError(response));
+  try {
+    const data = await apiTyped(
+      platformApiClient.GET("/api/data-providers/feed-jobs/config", {}),
+    );
+    return toFeedJobConfigView(data);
+  } catch (err) {
+    const failure = err as ApiFailure;
+    throw new FeedJobConfigApiError(
+      failure.status ?? 500,
+      failure.message || "Feed-job config request failed.",
+    );
   }
-  return (await response.json()) as FeedJobConfigView;
 }
 
 export async function saveFeedJobConfig(
   values: Record<string, unknown>,
 ): Promise<FeedJobConfigView> {
-  const response = await apiFetch(BASE, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ values }),
-  });
-  if (!response.ok) {
-    throw new FeedJobConfigApiError(response.status, await readError(response));
+  try {
+    const data = await apiTyped(
+      platformApiClient.POST("/api/data-providers/feed-jobs/config", {
+        body: { values },
+      }),
+    );
+    return toFeedJobConfigView(data);
+  } catch (err) {
+    const failure = err as ApiFailure;
+    throw new FeedJobConfigApiError(
+      failure.status ?? 500,
+      failure.message || "Feed-job config request failed.",
+    );
   }
-  return (await response.json()) as FeedJobConfigView;
 }
