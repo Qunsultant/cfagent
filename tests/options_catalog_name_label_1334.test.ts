@@ -7,9 +7,9 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { MockD1Database } from "./mock-d1";
-import { handleCatalogRoutes } from "../src/server/catalog";
+import { handleCatalogRoutes } from "@supra/reg";
 import { defaultRegistry } from "../src/trading";
-import { resolveCatalogStrategyLabels } from "../src/client/catalog";
+import { resolveCatalogStrategyLabels } from "@supra/reg/client";
 import { STRATEGY_LIBRARY } from "./strategyCatalogFixture";
 
 async function loadedDeps() {

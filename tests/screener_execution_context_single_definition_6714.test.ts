@@ -5,7 +5,7 @@
  *
  * Phase 4 retires the 5 structural mirrors of the canonical
  * `ScreenerExecutionContext` (scheduleMaintenance.ts) and fixes
- * the 2 inline shadows. A 6th mirror — `src/server/routes/handlers/catalog.ts`,
+ * the 2 inline shadows. A 6th mirror — `src/supra/suprareg/api/catalogRoutes.ts`,
  * added by #6604 — was retired the same way, then the site itself
  * was retired by #7543 (catalog path carries no execution context),
  * so it leaves the former-mirror list; the pin's "exactly one definition" holds on the
