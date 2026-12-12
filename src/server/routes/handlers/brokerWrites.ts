@@ -26,7 +26,11 @@
 import { TradingPlatformRegistry, brokerSupports } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 import {
@@ -129,8 +133,14 @@ export async function handleBrokerWritesRoutes(
 
   const broker = await resolveTenantBroker(deps.env);
   const userLogin = request.headers.get("x-user-login") || "";
-  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader (deps is BrokerReadsRouteDeps, which carries the field);
+  // the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
 
   if ((wantsAlertDetail || wantsAlertDelete) && !brokerSupports(broker, "alerts")) {
     return unsupportedResponse(broker, "Alerts");
