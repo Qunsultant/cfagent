@@ -26,11 +26,7 @@ import { join } from "node:path";
 import { templateRoutes } from "./template_route_tree";
 
 const NAV_CONFIG = JSON.parse(
-<<<<<<< origin/main
   readFileSync(join(__dirname, "..", "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
-=======
-  readFileSync(join(__dirname, "..", "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
->>>>>>> origin/fix/7534-supraexp-folder-v2
 ) as { routes: { id: string; url: string }[] };
 
 const NAV_URL_BY_ID = new Map(NAV_CONFIG.routes.map((r) => [r.id, r.url]));
