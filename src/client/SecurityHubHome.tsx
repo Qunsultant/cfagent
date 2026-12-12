@@ -30,6 +30,7 @@ import {
   AdminAccessSection,
   type PlatformAdminUser,
 } from "./PlatformAdminPanel";
+import { platformApiClient } from "./v2/apiClient";
 import { navigateToTab, subscribeToRouteChanges } from "./router";
 import {
   SECURITY_HUB_TAB,
@@ -80,18 +81,26 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
     setRequesting(true);
     setAccessStatus("");
     try {
-      const res = await globalThis.fetch("/api/iaaa/access-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestedRole: "tenant-admin" }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (res.status === 201) {
+      // #7390 slice 7 — the access request goes through the typed
+      // `createPlatformApiClient` client; the 201/409 branches read
+      // `response.status`, as before.
+      const { data, error, response } = await platformApiClient.POST(
+        "/api/iaaa/access-request",
+        { body: { requestedRole: "tenant-admin" } },
+      );
+      const message =
+        (error as { error?: unknown } | undefined)?.error ??
+        (data as { error?: unknown } | undefined)?.error;
+      if (response.status === 201) {
         setAccessStatus("Access requested — pending admin approval.");
-      } else if (res.status === 409) {
+      } else if (response.status === 409) {
         setAccessStatus("You already have a pending access request.");
       } else {
-        setAccessStatus(data.error || "Access request was not submitted.");
+        setAccessStatus(
+          typeof message === "string" && message
+            ? message
+            : "Access request was not submitted.",
+        );
       }
     } catch {
       setAccessStatus("Access request was not submitted.");

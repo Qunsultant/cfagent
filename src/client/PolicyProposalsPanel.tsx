@@ -23,7 +23,7 @@
  * scope is a carried question, so this panel edits role grants
  * only and says so.
  *
- * All calls go through src/client/policyProposalsApi.ts (apiFetch, the #71 rule).
+ * All calls go through src/client/policyProposalsApi.ts (typed client, #7390 slice 7).
  */
 
 import { useCallback, useEffect, useState } from "react";

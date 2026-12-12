@@ -6,10 +6,12 @@
  * coverage. Platform-admin only server-side (403 otherwise, audited).
  *
  * Nothing here decides authorization: the panel renders whatever the
- * server reports. All calls go through apiFetch (the #71 rule).
+ * server reports. All calls go through the typed
+ * `createPlatformApiClient` client (#7390 slice 7): the path and
+ * response are typed against the generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface PdpPolicySourceInfo {
   source: "code" | "snapshot";
@@ -99,15 +101,14 @@ function parsePdpState(value: unknown): PdpState {
 }
 
 export async function fetchPdpState(): Promise<PdpState> {
-  const res = await apiFetch("/api/security/pdp");
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const { data, error, response } = await platformApiClient.GET("/api/security/pdp");
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
     const message =
       typeof body?.error === "string" && body.error !== ""
         ? body.error
         : "Failed to load PDP state.";
     throw new Error(message);
   }
-  const body = (await res.json().catch(() => null)) as unknown;
-  return parsePdpState(body);
+  return parsePdpState(data);
 }

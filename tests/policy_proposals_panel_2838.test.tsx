@@ -24,35 +24,64 @@ const ACTIVE = {
 
 const posted: Array<{ url: string; body: unknown }> = [];
 
-vi.mock("../src/client/apiFetch", () => ({
-  apiFetch: vi.fn(async (input: string, init?: RequestInit) => {
-    const url = String(input);
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    if (init?.method === "POST") posted.push({ url, body });
-    if (url === "/api/iaaa/policy-proposals") {
-      return Response.json({ ok: true, proposals: [], skippedCorrupt: 0 });
-    }
-    if (url === "/api/iaaa/policy-proposals/active") {
-      return Response.json({ ok: true, active: ACTIVE, source: "compiled" });
-    }
-    if (url === "/api/iaaa/policy-proposals/propose") {
-      return Response.json({
-        ok: true,
-        proposal: {
-          proposalId: "prop-1",
-          status: "proposed",
-          proposer: "admin-1",
-          proposedSnapshot: body.snapshot,
-          beforeRef: "iaaa-authorization-1:aaaa",
-          afterRef: "iaaa-authorization-1:bbbb",
-          tenantScope: "platform",
-          correlationId: "corr-1",
-          createdAtMs: 1000,
-        },
-      });
-    }
-    return new Response("not found", { status: 404 });
-  }),
+// #7390 slice 7: the panel's API module now calls the typed client,
+// so the mock moves from `../src/client/apiFetch` to
+// `../src/client/v2/apiClient` (the ui_banner_catalog_2247
+// precedent). The mock answers in the openapi-fetch shape
+// ({data, error, response}); POST bodies arrive parsed, not JSON.
+vi.mock("../src/client/v2/apiClient", () => ({
+  platformApiClient: {
+    GET: vi.fn(async (path: string) => {
+      if (path === "/api/iaaa/policy-proposals") {
+        return {
+          data: { ok: true, proposals: [], skippedCorrupt: 0 },
+          error: undefined,
+          response: Response.json({}),
+        };
+      }
+      if (path === "/api/iaaa/policy-proposals/active") {
+        return {
+          data: { ok: true, active: ACTIVE, source: "compiled" },
+          error: undefined,
+          response: Response.json({}),
+        };
+      }
+      return {
+        data: undefined,
+        error: { error: "not found" },
+        response: new Response("not found", { status: 404 }),
+      };
+    }),
+    POST: vi.fn(async (path: string, opts?: { body?: unknown }) => {
+      const body = (opts?.body ?? {}) as { snapshot?: unknown };
+      if (opts?.body !== undefined) posted.push({ url: path, body: opts.body });
+      if (path === "/api/iaaa/policy-proposals/propose") {
+        return {
+          data: {
+            ok: true,
+            proposal: {
+              proposalId: "prop-1",
+              status: "proposed",
+              proposer: "admin-1",
+              proposedSnapshot: body.snapshot,
+              beforeRef: "iaaa-authorization-1:aaaa",
+              afterRef: "iaaa-authorization-1:bbbb",
+              tenantScope: "platform",
+              correlationId: "corr-1",
+              createdAtMs: 1000,
+            },
+          },
+          error: undefined,
+          response: Response.json({}),
+        };
+      }
+      return {
+        data: undefined,
+        error: { error: "not found" },
+        response: new Response("not found", { status: 404 }),
+      };
+    }),
+  },
 }));
 
 let container: HTMLDivElement;

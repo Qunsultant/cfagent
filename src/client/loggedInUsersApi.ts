@@ -6,14 +6,16 @@
  * The server scopes every list (platform admin: all tenants;
  * tenant admin: their tenant only) and enforces every revoke;
  * this client only renders what the server returns and surfaces
- * refusals. All calls go through apiFetch (the #71 rule).
+ * refusals. All calls go through the typed `createPlatformApiClient`
+ * client (#7390 slice 7): the path, body and response are typed
+ * against the generated OpenAPI spec.
  *
  * Privacy: the payload carries identity, tenant, times, counts,
  * and status only — no tokens, secrets, or payloads — and this
  * client renders nothing beyond it.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface LoggedInSessionView {
   sessionId: string;
@@ -159,21 +161,35 @@ function parseUser(value: unknown): LoggedInUserView {
   };
 }
 
-async function readError(res: Response, fallback: string): Promise<Error> {
-  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
-  const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
-  return new Error(message);
+/**
+ * #7390 slice 7 — typed-call helper: the request goes through
+ * `createPlatformApiClient`; a failure throws the service's error
+ * message, or the call-site fallback when the body carries none.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+  fallback: string,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
+    const message =
+      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    throw new Error(message);
+  }
+  return (data ?? {}) as T;
 }
 
 export async function fetchLoggedInUsers(): Promise<LoggedInUsersResponse> {
-  const res = await apiFetch("/api/iaaa/logged-in-users");
-  if (!res.ok) throw await readError(res, "Failed to load logged-in users.");
-  const body = (await res.json().catch(() => null)) as {
+  const body = await apiTyped<{
     users?: unknown;
     coverage?: unknown;
     scope?: unknown;
     tenantId?: unknown;
-  } | null;
+  }>(
+    platformApiClient.GET("/api/iaaa/logged-in-users"),
+    "Failed to load logged-in users.",
+  );
   if (!body || !Array.isArray(body.users) || !isRecord(body.coverage)) {
     throw new Error("Logged-in-users response was malformed.");
   }
@@ -203,18 +219,15 @@ export async function fetchLoggedInUsers(): Promise<LoggedInUsersResponse> {
 export async function revokeLoggedInSession(
   sessionId: string,
 ): Promise<RevokeLoggedInSessionResult> {
-  const res = await apiFetch("/api/iaaa/logged-in-users/revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sessionId }),
-  });
-  if (!res.ok) throw await readError(res, "Failed to revoke session.");
-  const body = (await res.json().catch(() => null)) as {
+  const body = await apiTyped<{
     revokedSessionId?: unknown;
     audited?: unknown;
     revokeBoundMs?: unknown;
     revokeBoundNote?: unknown;
-  } | null;
+  }>(
+    platformApiClient.POST("/api/iaaa/logged-in-users/revoke", { body: { sessionId } }),
+    "Failed to revoke session.",
+  );
   if (!body || typeof body.revokedSessionId !== "string" || typeof body.revokeBoundMs !== "number") {
     throw new Error("Session-revoke response was malformed.");
   }
@@ -299,18 +312,18 @@ function parseQuotaWindow(value: unknown): QuotaWindowView {
  * renders what the server returns and surfaces refusals.
  */
 export async function fetchQuotaUsage(userLogin?: string): Promise<QuotaUsageResponse> {
-  const path = userLogin !== undefined
-    ? `/api/iaaa/quota-usage?userLogin=${encodeURIComponent(userLogin)}`
-    : "/api/iaaa/quota-usage";
-  const res = await apiFetch(path);
-  if (!res.ok) throw await readError(res, "Failed to load quota usage.");
-  const body = (await res.json().catch(() => null)) as {
+  const body = await apiTyped<{
     scope?: unknown;
     userLogin?: unknown;
     tenantPartition?: unknown;
     usage?: unknown;
     overrides?: unknown;
-  } | null;
+  }>(
+    platformApiClient.GET("/api/iaaa/quota-usage", {
+      params: { query: userLogin !== undefined ? { userLogin } : {} },
+    }),
+    "Failed to load quota usage.",
+  );
   if (
     !body || typeof body.scope !== "string" || typeof body.userLogin !== "string" ||
     typeof body.tenantPartition !== "string" || !isRecord(body.usage) || !Array.isArray(body.overrides)
@@ -344,13 +357,10 @@ export async function grantQuotaOverride(input: {
   extraRuns: number;
   reason: string;
 }): Promise<GrantQuotaOverrideResult> {
-  const res = await apiFetch("/api/iaaa/quota-usage/override", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  if (!res.ok) throw await readError(res, "Failed to grant quota override.");
-  const body = (await res.json().catch(() => null)) as { override?: unknown; audited?: unknown } | null;
+  const body = await apiTyped<{ override?: unknown; audited?: unknown }>(
+    platformApiClient.POST("/api/iaaa/quota-usage/override", { body: input }),
+    "Failed to grant quota override.",
+  );
   if (!body) throw new Error("Quota override response was malformed.");
   return { ok: true, override: parseQuotaOverride(body.override), audited: body.audited === true };
 }
