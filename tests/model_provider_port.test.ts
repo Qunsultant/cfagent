@@ -131,8 +131,10 @@ describe("embeddings named refusal locally (option B)", () => {
   });
 
   it("cloud path unchanged: embeddings run through the binding when configured for Workers AI", async () => {
-    const ai = { run: async () => ({ data: [[0.1, 0.2]] }) };
-    const vm = vectorMemoryForEnv({ AI: ai } as unknown as Env, vectorize);
+    const vm = vectorMemoryForEnv(
+      { AI: { run: async () => ({ data: [[0.1, 0.2]] }) } } as unknown as Env,
+      vectorize,
+    );
     await expect(vm.embedText("hello")).resolves.toEqual([0.1, 0.2]);
   });
 });
