@@ -192,9 +192,6 @@ describe("4110-P06 the retired addresses still redirect to the home (#4110)", ()
       tab: "schedules",
       view: "goals",
     });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({
-      tab: "schedules",
-      view: "runs",
-    });
+    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({ tab: "workflow-runs" }); // #7523
   });
 });

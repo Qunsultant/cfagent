@@ -581,7 +581,9 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
         expect(def.elements).toContain(element);
       }
     }
-    expect(registry.list()).toHaveLength(19);
+    // #7523: one enrich job per quotes source (4), each
+    // parameterized by the run's universe — no per-universe copies.
+    expect(registry.list()).toHaveLength(4);
   });
 
   it("the technicals join knob opts one job out of the history elements", () => {
@@ -796,17 +798,15 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
         { symbol: "MSFT", bars: risingBars("MSFT") },
       ]),
     );
+    // #7523: one parameterized quotes job serves every universe,
+    // so the feed artifact persists under the same job id with
+    // its own universe — the run's universe is the input
+    // artifact's universe, read per run. Only the sp100 copies
+    // are stored here: the run enriches the sp100 input.
     await datasetStore.store(
       feedArtifact("feed-sp", T0, {
         index: "sp100",
-        jobId: "yahoo-sp100-quotes",
         quotes: [quoteRow("AAPL"), quoteRow("XOM", { price: 90, lastPrice: 90 })],
-      }),
-    );
-    await datasetStore.store(
-      feedArtifact("feed-nq", T0, {
-        index: "nasdaq100",
-        quotes: [quoteRow("AAPL"), quoteRow("MSFT")],
       }),
     );
     await datasetStore.store(
@@ -815,24 +815,12 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
         { symbol: "XOM", peTrailing: 12 },
       ]),
     );
-    await datasetStore.store(
-      fundamentalsArtifact("feed-f-nq", T0, "nasdaq100", [
-        { symbol: "AAPL", peTrailing: 28.5 },
-        { symbol: "MSFT", peTrailing: 22 },
-      ]),
-    );
-    // #3932: and the sentiment join for both universes, so both
-    // enrich runs complete on all three joins.
+    // #3932: and the sentiment join for the run's universe, so the
+    // enrich run completes on all three joins.
     await datasetStore.store(
       sentimentArtifact("feed-s-sp", T0, "sp100", [
         { symbol: "AAPL", label: "bullish", score: 1 },
         { symbol: "XOM", label: "neutral", score: 0 },
-      ]),
-    );
-    await datasetStore.store(
-      sentimentArtifact("feed-s-nq", T0 + 60_000, "nasdaq100", [
-        { symbol: "AAPL", label: "bullish", score: 1 },
-        { symbol: "MSFT", label: "bearish", score: -0.5 },
       ]),
     );
     const enrichedStore = new InMemoryEnrichedDatasetStore();
@@ -840,11 +828,11 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
     const sp100 = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "yahoo-sp100-quotes-enrich",
+      "yahoo-nasdaq100-quotes-enrich",
       { runId: "enrich-sp100-tech-1", nowMs: T0 },
     );
     expect(sp100.status).toBe("completed");
-    const spArtifact = await enrichedStore.latestUsable("yahoo-sp100-quotes-enrich");
+    const spArtifact = await enrichedStore.latestUsable("yahoo-nasdaq100-quotes-enrich");
     expect(spArtifact?.rows.find((r) => r.symbol === "AAPL")?.features.rsi).toBe(100);
     expect(spArtifact?.rows.find((r) => r.symbol === "XOM")?.features.atr).toBe(2);
   });
@@ -869,7 +857,9 @@ describe("every chain folds the technicals node in (#3931)", () => {
         chain.deliverJobId,
       ]);
     }
-    expect(registry.list()).toHaveLength(19);
+    // #7523: one chain per quotes source (4) — the 15
+    // per-universe chains are retired; universe is a run input.
+    expect(registry.list()).toHaveLength(4);
   });
 
   it("the chain's technicals node runs with the chain's universe", () => {
@@ -881,7 +871,7 @@ describe("every chain folds the technicals node in (#3931)", () => {
         children?: Array<unknown>;
       };
     }>;
-    expect(raws).toHaveLength(19);
+    expect(raws).toHaveLength(4);
     const walk = (raw: (typeof raws)[number]) => {
       const nodes: Array<{ step?: string; params?: Record<string, unknown> }> = [];
       let node: (typeof raw)["root"] | undefined = raw.root;
@@ -904,11 +894,14 @@ describe("every chain folds the technicals node in (#3931)", () => {
         (n) => n.params?.feedJobId === TECH_ID,
       )?.params,
     ).toMatchObject({ feedJobId: TECH_ID, universe: "nasdaq100" });
+    // #7523: the per-universe sp100 chain is retired; the one
+    // parameterized Yahoo chain carries the default universe and
+    // takes the run's universe as input.
     expect(
-      walk(byId.get("pipe:yahoo-sp100-quotes")!).find(
+      walk(byId.get("pipe:yahoo-nasdaq100-quotes")!).find(
         (n) => n.params?.feedJobId === TECH_ID,
       )?.params,
-    ).toMatchObject({ feedJobId: TECH_ID, universe: "sp100" });
+    ).toMatchObject({ feedJobId: TECH_ID, universe: "nasdaq100" });
     // The alpaca chain now carries eight nodes (fundamentals,
     // technicals, and sentiment fold in, #3932).
     expect(walk(byId.get("pipe:alpaca-nasdaq100-quotes")!)).toHaveLength(8);

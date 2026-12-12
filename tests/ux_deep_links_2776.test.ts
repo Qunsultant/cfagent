@@ -347,7 +347,7 @@ describe("Surface-tab catalog (issue #2776, expanded scope)", () => {
       // Issue #4561: the schedules surface lists the home's five views; #4574 adds the sixth;
       // #7320 S2 adds runs/goals/queue/background-tasks/dead-letter-queue/flags; #7494 adds
       // create + trigger-now — nine views, in tab order.
-      ["schedules", "src/client/SchedulesHome.tsx", ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]],
+      ["schedules", "src/client/SchedulesHome.tsx", ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]],
     ];
     for (const [surface, file, values] of checks) {
       const source = readFileSync(join(ROOT, file), "utf8");

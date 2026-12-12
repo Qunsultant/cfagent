@@ -31,8 +31,9 @@ describe("4330-P01 one frame per sub-tab", () => {
   it("wraps every tab panel's card content", () => {
     // Issue #7320 S2: the create view adds the eighth frame.
     // Issue #7494: the trigger-now view adds the ninth frame.
-    expect(home.split('className="ui-scroll-frame"').length - 1).toBe(9);
-    for (const view of ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]) {
+    // Issue #7523: the runs ledger folds into Workflows — eight views.
+    expect(home.split('className="ui-scroll-frame"').length - 1).toBe(8);
+    for (const view of ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"]) {
       expect(home).toContain(`tabId="${view}"`);
     }
   });

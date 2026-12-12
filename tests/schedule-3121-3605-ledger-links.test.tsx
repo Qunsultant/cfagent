@@ -33,7 +33,7 @@ function read(rel: string): string {
   return readFileSync(join(here, "..", rel), "utf8").replace(/\r\n/g, "\n");
 }
 
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel";
+import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import { AsyncJobResultViewer } from "../src/client/AsyncJobResultViewer";
 
 const LINKED_RUN = {
@@ -188,12 +188,12 @@ describe("3605-P04 One job-detail view — the shared viewer, used by both panel
   it("the queue panel and the ledger both render the shared AsyncJobResultViewer", () => {
     const queue = read("src/client/AsyncJobsPanel.tsx");
     expect(queue).toContain("AsyncJobResultViewer");
-    const ledger = read("src/client/ScheduleRunLedgerPanel.tsx");
+    const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
     expect(ledger).toContain("AsyncJobResultViewer");
   });
 
   it("the ledger fetches no job detail itself — the fetch lives in the viewer only", () => {
-    const ledger = read("src/client/ScheduleRunLedgerPanel.tsx");
+    const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
     expect(ledger).not.toContain("fetch(`/api/jobs/");
     expect(ledger).not.toContain('fetch("/api/jobs/');
     const viewer = read("src/client/AsyncJobResultViewer.tsx");
