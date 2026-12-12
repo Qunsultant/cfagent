@@ -86,7 +86,7 @@ function countOccurrences(haystack: string, needle: string): number {
 describe("route template gate (#3136)", () => {
   it("every nav route has a template entry; every template entry names a nav route", () => {
     const navConfig = JSON.parse(
-      readFileSync(join(HERE, "src", "client", "nav-config.json"), "utf8"),
+      readFileSync(join(HERE, "src", "supra", "supraexp", "config", "nav-config.json"), "utf8"),
     );
     const routeIds: string[] = navConfig.routes.map(
       (r: { id: string }) => r.id,

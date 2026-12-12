@@ -100,7 +100,7 @@ afterEach(async () => {
 describe("#2120 slice 1 nav registration (source pins)", () => {
   it("ROUTES has the search entry with the designed shape", () => {
     // Route table data now lives in nav-config.json (issue #2977).
-    const data = JSON.parse(src("client/nav-config.json")) as {
+    const data = JSON.parse(src("supra/supraexp/config/nav-config.json")) as {
       routes: {
         id: string;
         category: string;
@@ -125,7 +125,7 @@ describe("#2120 slice 1 nav registration (source pins)", () => {
   });
 
   it("pre-hub ROUTES ids are all still present (superset)", () => {
-    const data = JSON.parse(src("client/nav-config.json")) as {
+    const data = JSON.parse(src("supra/supraexp/config/nav-config.json")) as {
       routes: { id: string }[];
     };
     const ids = new Set(data.routes.map((r) => r.id));

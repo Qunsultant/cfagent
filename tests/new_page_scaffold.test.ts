@@ -27,7 +27,7 @@ import { execFileSync } from "node:child_process";
 const HERE = join(__dirname, "..");
 const SCRIPT = join(HERE, "scripts", "new-page.mjs");
 const SOURCES = [
-  "src/client/nav-config.json",
+  "src/supra/supraexp/config/nav-config.json",
   "src/client/Chat.tsx",
   "src/client/components/NavigationMenu.tsx",
   "tests/ux_conformance_gates_3047.test.ts",
@@ -73,7 +73,7 @@ function cleanup(tmp: string): void {
  * baseline + 1 for the --nav case.
  */
 const REPO_NAV_ROUTES = (
-  JSON.parse(readFileSync(join(HERE, "src/client/nav-config.json"), "utf8")) as {
+  JSON.parse(readFileSync(join(HERE, "src/supra/supraexp/config/nav-config.json"), "utf8")) as {
     routes: { navEntry?: unknown }[];
   }
 ).routes.filter((r) => r.navEntry !== undefined);
@@ -97,7 +97,7 @@ describe("new-page scaffold (issues #3080, #3137)", () => {
         "--category", "Platform",
         "--issue", "3080",
       ]);
-      const nav = JSON.parse(read(tmp, "src/client/nav-config.json")) as {
+      const nav = JSON.parse(read(tmp, "src/supra/supraexp/config/nav-config.json")) as {
         routes: { id: string; navEntry?: unknown }[];
       };
       const ids = nav.routes.map((r) => r.id);
@@ -197,7 +197,7 @@ describe("new-page scaffold (issues #3080, #3137)", () => {
         "--icon", "Tasks",
         "--badge", "Probe",
       ]);
-      const nav = JSON.parse(read(tmp, "src/client/nav-config.json")) as {
+      const nav = JSON.parse(read(tmp, "src/supra/supraexp/config/nav-config.json")) as {
         routes: { id: string; navEntry?: { navOrder: number; badge: string; badgeType: string } }[];
       };
       const entry = nav.routes.find((r) => r.id === "scaffold-nav-probe")!.navEntry!;
