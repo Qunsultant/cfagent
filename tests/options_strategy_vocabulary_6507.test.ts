@@ -19,8 +19,8 @@ import {
   allResearchStructureNames,
   catalogIdsForResearchStructure,
   researchStructureForCatalogId,
-} from "../src/shared/optionsStrategyVocabulary";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+} from "../src/shared/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 import { strategyLabel } from "../src/trading/options/strategyEngine";
 import { structuresForOutlook } from "../src/services/researchPipeline";
 import type { Outlook } from "../src/services/researchGates";

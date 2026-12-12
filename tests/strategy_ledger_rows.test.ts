@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildStrategyLedgerRows } from "../src/agents/nlqOptionsStrategy";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 
 describe("strategy ledger rows", () => {
   const evaluations = [

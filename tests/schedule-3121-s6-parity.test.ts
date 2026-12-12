@@ -362,7 +362,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames plus the five #7543 options-catalog renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -392,6 +392,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/mcpEndpointsData.deprecated.ts",
       "src/client/options/optionsResearch.deprecated.css",
       "src/client/options/strategyDiscovery.deprecated.css",
+      "src/client/options/strategyLibrary.deprecated.ts",
       "src/client/optionsResearch.deprecated.css",
       "src/client/portfolioRiskPanel.deprecated.css",
       "src/client/reports.deprecated.css",
@@ -411,7 +412,11 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/errors/errorAspects.deprecated.ts",
       "src/errors/errorCatalog.deprecated.json",
       "src/security/csrf.deprecated.ts",
+      "src/services/researchStructureArms.deprecated.ts",
       "src/services/scheduleManagement.deprecated.ts",
+      "src/shared/optionsStrategyVocabulary.deprecated.ts",
+      "src/trading/options/strategies/catalog.deprecated.ts",
+      "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
       "src/workflows/screenerWorkflow.deprecated.ts",
       "src/workflows/screenerWorkflowFlow.deprecated.ts",
       "src/workflows/startScheduledShardedChain.deprecated.ts",

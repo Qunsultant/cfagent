@@ -64,7 +64,7 @@ import type {
 } from "./options/strategyEngine";
 import type { StrategyScreenFilter } from "./options/strategyRiskAgent";
 import type { UnifiedOptionsRequest } from "./options/unifiedOptionsService";
-import { defaultRegistry } from "./options/strategies/catalog";
+import { defaultRegistry } from "./options/strategies";
 import { MAX_SAVED_REQUESTS_PER_RUN } from "./options/discoveryRunStore";
 
 /* ------------------------------------------------------------------ */

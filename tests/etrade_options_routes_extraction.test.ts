@@ -74,7 +74,6 @@ describe("E*TRADE options route inventory (extraction #374)", () => {
       'path.endsWith("/trading/options/llm-ideas")',
       'path.endsWith("/trading/options/compare")',
       'path.endsWith("/trading/options/recommend")',
-      'path.endsWith("/trading/options/catalog")',
       'path.endsWith("/trading/options/strategies")',
       'path.endsWith("/trading/options/screen")',
       'path.endsWith("/trading/options/unified")',

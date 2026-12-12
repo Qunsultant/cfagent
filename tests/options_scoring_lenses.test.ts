@@ -85,7 +85,7 @@ function request(overrides: Partial<StrategyRequest> = {}): StrategyRequest {
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 1_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "call_debit_spread"],
+    allowedStrategies: ["protective_put", "call_debit_spread"],
     ...overrides,
   };
 }
@@ -137,7 +137,7 @@ describe("absorbed lenses in candidate scoring (issue #29)", () => {
   });
 
   it("computes cushion from the nearest breakeven distance (client formula)", () => {
-    const result = recommendOptionStrategies(makeContracts(), request({ allowedStrategies: ["long_call"] }));
+    const result = recommendOptionStrategies(makeContracts(), request({ allowedStrategies: ["protective_put"] }));
     const candidate = result.candidates[0];
     const cushionPct = Math.min(...candidate.breakevens.map((b) => Math.abs(b - candidate.underlyingPrice)))
       / candidate.underlyingPrice * 100;
