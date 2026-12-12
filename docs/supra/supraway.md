@@ -637,6 +637,14 @@ The client reaches the server through exactly one transport per channel, chosen 
 
 The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439), CTO lane; SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
 
+### The AOP-by-default way (SW-61)
+
+Cross-cutting concerns — exception handling, coded messages, logging, externalized configuration, security, and transaction management — are applied by default through the framework at composition boundaries, never hand-rolled per feature. A new surface inherits the aspects; it does not re-implement them, and it does not opt out silently. There are no literal fallbacks: a missing value, an unconfigured channel, or an unresolvable selection fails closed with a coded outcome from the one catalog (SW-54), named so the caller can act on it. Configuration is read through the one config path (SupraSet), never by direct environment reads in domain code. The way is the operating pattern behind ADR 0028 (AOP by default, owner mandate 2026-11-06, #2363): AOP is the rule for all new work, not a per-slice choice.
+
+**Intent:** every cross-cutting concern handled once, uniformly, by default. **Determinism:** deterministic — the same failure yields the same coded outcome on every surface; enforcement is mechanical, not review-only. **Dispatch:** n/a — the way governs how code is written, not how work is dispatched. **Residency:** as the caller's. **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the outcome catalog + single resolver (#2381), the success catalog + audit rendering (#2371), ADD.md Standards conformance naming AOP, and the drafted enforcement — Policy Gate check (k) (no new raw throws, no new raw `console.log`, ADD.md conformance line, no new direct env reads) plus conformance pins ratcheting the backlog counts down. The gate check and pins are drafted; their build is pending and rides a code PR — this entry does not claim they exist yet.
+
+The way is defined by #2363 (owner mandate 2026-11-06); its mechanism is the aspect framework at composition boundaries + the outcome catalog, with Policy Gate check (k) and the conformance pins as the named enforcement once built. Steward: OrgHub stewards the catalogue; each aspect is owned by the hub whose capability it serves. Added 2026-12-11. Numbering note: SW-59 and SW-60 are claimed in flight by other lanes (#7574 SW-59; #7581 SW-59/SW-60); this way takes SW-61 to avoid the collision.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -654,7 +662,7 @@ The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (SW-54) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), the coded-failure way (SW-54), the data-layer way (SW-55), the resolution way (SW-56), the identity way (SW-57), and the client-to-server communication way (SW-58). |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), the coded-failure way (SW-54), the data-layer way (SW-55), the resolution way (SW-56), the identity way (SW-57), the client-to-server communication way (SW-58), and the AOP-by-default way (SW-61). |
 
 ## 4. Proposed vs landed
 
@@ -1276,6 +1284,7 @@ that reader's validation, not copied into this document as a second list.
 | Resolution way (SW-56) | One platform resolver for env, exec mode, context, and selections; missing config is a named refusal, never a silent default | `resolvePlatformContext` + the resolved context on the run record |
 | Identity way (SW-57) | Authenticate once, authorize at the door, stamp the actor on every consequential action | the one identity resolution per request + the actor on run/audit records |
 | Client-to-server communication way (SW-58) | One transport per channel — typed v2 client for request/response, WebSocket for chat, A2A server-side, MCP server-side only; the wrapper validates the payload shape | the one typed client + the generated spec + the #3837 `listSchedules` pin |
+| AOP-by-default way (SW-61) | Cross-cutting concerns applied by default through the framework; no fallbacks, fail closed with a coded outcome | the outcome catalog + resolver; Policy Gate check (k) + conformance pins (drafted, build pending) |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways; SupraAud audit ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
