@@ -52,7 +52,6 @@ import {
   FlowSummaryResponseSchema,
   LedgerRunsQuerySchema,
   LedgerRunsResponseSchema,
-  OptionsCatalogResponseSchema,
   OptionsChainsUnavailableResponseSchema,
   OptionsConfigBodySchema,
   OptionsConfigResponseSchema,
@@ -394,20 +393,6 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       summary: "Read voice trading session greeting",
       handler: wrapTradingEdge,
       responseSchema: TradingVoiceGreetingResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/trading/options/catalog",
-      summary: "List options strategy catalog",
-      handler: wrapTradingEdge,
-      responseSchema: OptionsCatalogResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/trading/options/catalog",
-      summary: "List options strategy catalog (bare alias)",
-      handler: wrapTradingEdge,
-      responseSchema: OptionsCatalogResponseSchema,
     },
     {
       method: "get",
