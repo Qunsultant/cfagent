@@ -17,7 +17,7 @@ import {
   manualDeliveryIdentity,
   scheduledDeliveryIdentity,
 } from "../src/services/deliveryIdentity";
-import { createDeliverySuppressor } from "../src/workflows/screenDeliverySuppression";
+import { createDeliverySuppressor } from "@supra/pub";
 
 const MINUTE = "2026-11-15T12:34:56.789Z";
 

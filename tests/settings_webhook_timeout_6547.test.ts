@@ -24,7 +24,7 @@ import {
   deliverSettingsChangeWebhook,
   resolveSettingsWebhookTimeoutMs,
   type SettingsChange,
-} from "../src/agents/settingsWebhookNotify";
+} from "@supra/pub";
 import { THINK_WEBHOOK_SECRET_ENV } from "../src/actors/thinkPortMapping";
 
 const LOGIN = "owner@example.com";
@@ -76,12 +76,11 @@ describe("6547-P01 a hung delivery settles within the bound", () => {
     const { ns } = hangingNamespace();
     const env = {
       [THINK_WEBHOOK_SECRET_ENV]: SECRET,
-      ORCHESTRATOR_AGENT: ns,
       [SETTINGS_WEBHOOK_TIMEOUT_ENV_VAR]: "25",
     };
     const started = Date.now();
 
-    const out = await deliverSettingsChangeWebhook(env as never, change);
+    const out = await deliverSettingsChangeWebhook(env as never, change, ns as never);
 
     // Settled, bounded, and honest: the write stands, the delivery did not.
     expect(out.delivered).toBe(false);
@@ -96,9 +95,9 @@ describe("6547-P02 the request carries an abort signal", () => {
     await deliverSettingsChangeWebhook(
       {
         [THINK_WEBHOOK_SECRET_ENV]: SECRET,
-        ORCHESTRATOR_AGENT: ns,
-      } as never,
+        } as never,
       change,
+      ns as never,
     );
 
     expect(received).toHaveLength(1);
@@ -130,9 +129,9 @@ describe("6547-P04 a healthy delivery is unchanged", () => {
     const out = await deliverSettingsChangeWebhook(
       {
         [THINK_WEBHOOK_SECRET_ENV]: SECRET,
-        ORCHESTRATOR_AGENT: ns,
-      } as never,
+        } as never,
       change,
+      ns as never,
     );
 
     expect(out).toEqual({ delivered: true });

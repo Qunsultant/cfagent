@@ -42,7 +42,7 @@ import {
   createDeliverySuppressor,
   deliveryDestinationFor,
   type AsyncDeliverySuppressionStore,
-} from "../src/workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   createDeliveryClaimsDoor,
   createDoorDeliverySuppressor,

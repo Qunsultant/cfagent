@@ -29,7 +29,7 @@ import {
   resolveAndVerifyWebhookRecipientAtDelivery,
   type ChannelRecipientAuditPayload,
 } from "../src/services/channelRecipientVerification";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
 import {
   deliverDiscoveryDirect,

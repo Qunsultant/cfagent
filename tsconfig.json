@@ -44,6 +44,8 @@
         "./src/supra/supraexp/index.ts"
       ],
       "@supra/res": ["./src/supra/suprares/index.ts"],
+      "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
+      "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],
       "@supra/pub": ["./src/supra/suprapub/index.ts"]
     }
   },

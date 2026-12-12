@@ -50,7 +50,7 @@ import {
   createSettingsChangeNotifier,
   deliverSettingsChangeWebhook,
   type SettingsChange,
-} from "../src/agents/settingsWebhookNotify";
+} from "@supra/pub";
 import {
   COPILOT_SELECTION_STATE_KEY,
   handleSettingsWebhook,
@@ -204,8 +204,8 @@ describe("settings-change webhook delivery (#3471)", () => {
 
   it("delivers a signed POST to the login's own instance at /webhooks/settings, fact-of-change payload only", async () => {
     const { ns, received } = fakeNamespace();
-    const env = { [THINK_WEBHOOK_SECRET_ENV]: SECRET, ORCHESTRATOR_AGENT: ns };
-    const out = await deliverSettingsChangeWebhook(env as never, change);
+    const env = { [THINK_WEBHOOK_SECRET_ENV]: SECRET };
+    const out = await deliverSettingsChangeWebhook(env as never, change, ns as never);
     expect(out).toEqual({ delivered: true });
     expect(received).toHaveLength(1);
     expect(received[0].name).toBe(LOGIN);
@@ -225,7 +225,7 @@ describe("settings-change webhook delivery (#3471)", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       const { ns, received } = fakeNamespace();
-      const out = await deliverSettingsChangeWebhook({ ORCHESTRATOR_AGENT: ns } as never, change);
+      const out = await deliverSettingsChangeWebhook({} as never, change, ns as never);
       expect(out.delivered).toBe(false);
       expect(out.reason).toContain("secret");
       expect(received).toHaveLength(0);
@@ -245,8 +245,8 @@ describe("settings-change webhook delivery (#3471)", () => {
   it("reports a refused delivery (the instance's 503) without throwing", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { ns } = fakeNamespace(() => new Response("Webhook secret not configured", { status: 503 }));
-    const env = { [THINK_WEBHOOK_SECRET_ENV]: SECRET, ORCHESTRATOR_AGENT: ns };
-    const out = await deliverSettingsChangeWebhook(env as never, change);
+    const env = { [THINK_WEBHOOK_SECRET_ENV]: SECRET };
+    const out = await deliverSettingsChangeWebhook(env as never, change, ns as never);
     expect(out.delivered).toBe(false);
     expect(out.reason).toContain("503");
   });
@@ -261,10 +261,11 @@ describe("settings-change webhook delivery (#3471)", () => {
     const { ns, received } = fakeNamespace();
     const deferred: Array<Promise<unknown>> = [];
     const notify = createSettingsChangeNotifier(
-      { [THINK_WEBHOOK_SECRET_ENV]: SECRET, ORCHESTRATOR_AGENT: ns } as never,
+      { [THINK_WEBHOOK_SECRET_ENV]: SECRET } as never,
       (p) => {
         deferred.push(p);
       },
+      ns as never,
     );
     expect(() => notify(change)).not.toThrow();
     expect(deferred).toHaveLength(1);
@@ -600,11 +601,11 @@ describe("end to end through the real PortThink channel (#3471 on #3474)", () =>
       { [THINK_WEBHOOK_SECRET_ENV]: SECRET },
     );
     const { ns } = fakeNamespace((req) => receiver.fetch(req));
-    const env = { [THINK_WEBHOOK_SECRET_ENV]: SECRET, ORCHESTRATOR_AGENT: ns };
+    const env = { [THINK_WEBHOOK_SECRET_ENV]: SECRET };
     const deferred: Array<Promise<unknown>> = [];
     const notify = createSettingsChangeNotifier(env as never, (p) => {
       deferred.push(p);
-    });
+    }, ns as never);
 
     const { ctx } = switchCtx({ notifySettingsChanged: notify });
     // First switch (TEST, the already-stored value): the delivery
@@ -637,7 +638,7 @@ describe("end to end through the real PortThink channel (#3471 on #3474)", () =>
   it("with the secret unset the switch still succeeds and nothing is delivered (the #3473 floor owns convergence)", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { ns, received } = fakeNamespace();
-    const notify = createSettingsChangeNotifier({ ORCHESTRATOR_AGENT: ns } as never);
+    const notify = createSettingsChangeNotifier({} as never, undefined, ns as never);
     const { store, ctx } = switchCtx({ notifySettingsChanged: notify });
     const res = await handleEnvironmentSwitch(undefined, undefined, ctx, apiPost("/api/environment/switch", { environment: "live" }, LOGIN));
     expect(res.status).toBe(200);

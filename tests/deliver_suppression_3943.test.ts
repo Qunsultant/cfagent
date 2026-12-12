@@ -2,7 +2,7 @@
 /**
  * Issue #3943 — delivery suppression re-homed onto the J
  * deliver stage: the J stage consults the ONE suppressor
- * module (src/workflows/screenDeliverySuppression.ts) with
+ * module (src/supra/suprapub/core/suppression.ts) with
  * an injected store, claiming (runId, destination) pairs in
  * the screener's key space, so a re-run/replay of a
  * delivered report never re-sends to the same destination.
@@ -38,7 +38,7 @@ import {
   deliveryDestinationFor,
   type DeliverySuppressionStore,
   type DeliverySuppressor,
-} from "../src/workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   DELIVER_APPLY_STEP,
   registerDeliverStep,

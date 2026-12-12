@@ -58,6 +58,8 @@ export default defineConfig({
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
       { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
+      { find: "@supra/pub/doors", replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts") },
+      { find: "@supra/pub/edge", replacement: configPath("./src/supra/suprapub/doors/webhookDoors.ts") },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
       { find: "@", replacement: configPath("./src") },
       // Issue #7215 (decision 12): SupraTik is addressed by its
@@ -87,6 +89,8 @@ export default defineConfig({
       "@supra/tap": configPath("./src/supra/supratap/feed/index.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
+      "@supra/pub/doors": configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
+      "@supra/pub/edge": configPath("./src/supra/suprapub/doors/webhookDoors.ts"),
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are

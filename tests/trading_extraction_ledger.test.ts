@@ -224,7 +224,7 @@ const CONSTRUCTION_LEDGER: Record<string, number> = {
   "services/scheduledTasks.ts": 2,
   "services/screenerStageServices.ts": 1,
   "services/thinkHarness.ts": 1,
-  "services/tradingWebhooks.ts": 1,
+  "supra/suprapub/adapters/tradingWebhooks.ts": 1,
 };
 
 describe("trading extraction ledger (issue #291 T0)", () => {

@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { ScreenerEventBus } from "../src/events/screenerEvents";
 import { registerScreenerPublishers } from "../src/events/screenerPublishers";
-import { ETradeWebhookService } from "../src/services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

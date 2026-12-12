@@ -85,7 +85,7 @@
  * module, hence 0 separate resolvers by the §2.1 counting rule.
  *
  * Issue #6547 (2026-11-26) raises the baseline 596 → 597 with ONE row:
- * `resolveSettingsWebhookTimeoutMs` (`src/agents/settingsWebhookNotify.ts`,
+ * `resolveSettingsWebhookTimeoutMs` (`src/supra/suprapub/adapters/settingsWebhookNotify.ts`,
  * standalone, CANONICAL) — the single home for the settings-change
  * delivery's bound. It is a NEW question (the delivery's timeout), not a
  * second answer to an existing one: before it, that bound had no resolver
@@ -333,7 +333,7 @@
  * one home.
  * Issue #7156 (2026-12-06) moves the baseline 646 → 648 with TWO new
  * rows: `resolveWebhookEndpoint` and `resolveWebhookEndpointSecret`
- * (`src/config/webhookEndpoints.ts`, standalone, CANONICAL) — the
+ * (`src/supra/suprapub/core/config.ts`, standalone, CANONICAL) — the
  * single home for NEW questions no existing resolver answers (which
  * registered managed-webhook endpoint an id names, and which Worker
  * secret verifies it; the registry itself is data,
@@ -511,7 +511,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
   ["src/agents/screenerAgentName.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"],
-  ["src/agents/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/agents/social/briefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/agents/social/config.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
   ["src/agents/social/delivery.ts", "resolveSocialSlackChannel", "standalone", 1, "CANONICAL"],
@@ -676,8 +676,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/vocabulary.ts", "resolveJobSubset", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveProviderDataset", "standalone", 1, "CANONICAL"],
   ["src/config/vocabulary.ts", "resolveValue", "standalone", 1, "CANONICAL"],
-  ["src/config/webhookEndpoints.ts", "resolveWebhookEndpoint", "standalone", 1, "CANONICAL"],
-  ["src/config/webhookEndpoints.ts", "resolveWebhookEndpointSecret", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpoint", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/core/config.ts", "resolveWebhookEndpointSecret", "standalone", 1, "CANONICAL"],
   ["src/config/workflowRunsStageRead.ts", "resolveWorkflowRunsStageReadLimit", "standalone", 1, "CANONICAL"],
   ["src/data/auditPolicyPorts.ts", "resolveAuditPolicy", "standalone", 1, "CANONICAL"],
   ["src/data/commercialPorts.ts", "resolveUnlimitedFreeGrantUpdate", "standalone", 1, "CANONICAL"],
