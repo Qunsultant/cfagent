@@ -52,8 +52,6 @@ import {
   platformChainSource,
   type RiskProfile,
   type StrategyScreenFilter,
-  defaultRegistry,
-  REQUESTED_STRATEGY_NAMES,
   type StrategyRequest,
 } from "../../../trading";
 import {
@@ -66,7 +64,6 @@ import {
   strategyRecordControlFields,
 } from "../../../trading";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../../config/etapiConfig";
-import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { resolveAiModelName } from "../../../agents/model";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
@@ -662,32 +659,6 @@ export async function handleEtradeOptionsRoutes(
         requestedEnv: deps.requestedEnv,
         // Issue #1661: DO blob handle for full capture on this leg.
         storage: deps.agentCtx?.storage,
-      });
-    }
-
-    // Unified Options Strategy Catalog (Single source of truth: 74 registered strategies & 114 aliases)
-    // Issue #1334: emit BOTH name and label — the Scanner browser list
-    // and StrategyLibraryModal render `label`, and the previous shape
-    // carried only `name`, so every strategy name rendered blank.
-    if (path.endsWith("/trading/options/catalog") && request.method === "GET") {
-      const list = defaultRegistry.list().map((s) => ({
-        id: s.id,
-        name: s.label,
-        label: s.label,
-        category: s.category,
-        description: s.description,
-        aliases: s.aliases,
-        theses: s.theses,
-        usesStock: s.usesStock,
-        multiExpiry: s.multiExpiry,
-      }));
-      return Response.json({
-        success: true,
-        count: list.length,
-        total: list.length,
-        strategies: list,
-        aliases: REQUESTED_STRATEGY_NAMES,
-        demoCalibratedChainsEnabled: isDemoCalibratedChainsEnabled(),
       });
     }
 

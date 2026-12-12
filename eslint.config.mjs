@@ -206,6 +206,32 @@ const FEED_BOUNDARY_FILES = [
 ];
 
 /**
+ * #7534 (+ #7188, SupraExp boundary) — the SupraExp barrel boundary.
+ *
+ * Outside code imports SupraExp only through the @supra/exp barrel
+ * (src/supra/supraexp/index.ts). Deep imports into the capability's
+ * internals — by path, including type-only imports (the barrel
+ * re-exports the registry data, so no deep import is ever needed) — are
+ * a defect: a move would silently break the importer instead of
+ * changing one registry entry. This is the #7412 enforcement pattern
+ * for this boundary; platform-wide enforcement stays open on #7188.
+ *
+ * Deep imports through the alias (@supra/exp/<directory>/…) are banned
+ * the same way — use the barrel, never a directory under the alias.
+ */
+const SUPRAEXP_BOUNDARY_PATTERNS = [
+  {
+    group: ["**/supra/supraexp", "**/supra/supraexp/**"],
+    message:
+      "SupraExp boundary (#7534): import SupraExp only through the @supra/exp barrel; no deep imports into src/supra/supraexp/.",
+  },
+  {
+    group: ["@supra/exp/*"],
+    message:
+      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel.",
+  },
+];
+/**
  * #7579 (+ #7188, delivery boundary) — the SupraPub barrel boundary.
  *
  * Outside code imports the delivery capability only through the
@@ -320,13 +346,18 @@ export default [
     },
   },
   {
-    // #7412 (+ #7188, feed boundary) — outside files must not deep-import
-    // the feed capability; the capability's own files are exempt (they
-    // import each other relatively behind the barrel).
+    // #7412 (+ #7188, feed boundary) and #7534 (SupraExp boundary) —
+    // outside files must not deep-import either capability; each
+    // capability's own files are exempt (they import each other
+    // relatively behind the barrel). One block, one rule: a second
+    // block setting no-restricted-imports would override this one.
     files: FEED_BOUNDARY_FILES,
-    ignores: ["src/supra/supratap/feed/**"],
+    ignores: ["src/supra/supratap/feed/**", "src/supra/supraexp/**"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: FEED_BOUNDARY_PATTERNS }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...FEED_BOUNDARY_PATTERNS, ...SUPRAEXP_BOUNDARY_PATTERNS] },
+      ],
     },
   },
   {
@@ -338,7 +369,11 @@ export default [
       // so this entry carries the feed patterns as well.
       "no-restricted-imports": [
         "error",
-        { patterns: [...FEED_BOUNDARY_PATTERNS, ...PUB_BOUNDARY_PATTERNS] },
+        { patterns: [
+          ...FEED_BOUNDARY_PATTERNS,
+          ...SUPRAEXP_BOUNDARY_PATTERNS,
+          ...PUB_BOUNDARY_PATTERNS,
+        ] },
       ],
     },
   },

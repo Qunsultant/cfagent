@@ -32,13 +32,12 @@ import {
   type RawOptionsIdeasResponse,
 } from "../src/trading/options/llmIdeas";
 
-// Derived, never a fixed date: ~seven weeks out from the run, matching
-// the stub thesis. A fixed expiry rots into the DTE gate and the
-// priced candidate is filtered (PR #7581 shard 4/4).
-const EXPIRY_DATE = new Date(Date.now() + 49 * 24 * 60 * 60 * 1000);
-const EXPIRY = EXPIRY_DATE.toISOString().slice(0, 10);
-const EXPIRY_COMPACT = EXPIRY.replaceAll("-", "");
 const NOW = Date.now();
+// Seven weeks out, computed — a fixed calendar expiry becomes a
+// DTE-gate time bomb as real time approaches it (#7543 CI).
+const EXPIRY_DATE = new Date(NOW + 49 * 24 * 60 * 60 * 1000);
+const EXPIRY = EXPIRY_DATE.toISOString().slice(0, 10);
+const EXPIRY_COMPACT = EXPIRY.replace(/-/g, "");
 
 function snapshot(): KernelSnapshot {
   return {

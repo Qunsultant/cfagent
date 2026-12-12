@@ -56,6 +56,7 @@ export default defineConfig({
       { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
       { find: "@supra/tap", replacement: configPath("./src/supra/supratap/feed/index.ts") },
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
+      { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
       { find: "@", replacement: configPath("./src") },
@@ -85,6 +86,7 @@ export default defineConfig({
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
       "@supra/tap": configPath("./src/supra/supratap/feed/index.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
+      "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are
