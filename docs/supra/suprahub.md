@@ -47,6 +47,8 @@ Notes on ownership:
 - **SupraBox — InvHub** (decided 2026-12-02: the sandbox's main use is evaluation in the investment pipeline; SupraBox is sandboxing, not research).
 - **All 29 ownable capabilities are assigned; none are open.** Assigned ownership covers 29 of 29 ownable capabilities.
 
+The base platform composed from §2, §2.2, and the TekHub shared runtime is **SupraPod** — defined in [`suprapod.md`](suprapod.md), with the remaining capabilities as buyable extensions.
+
 ## 2. Common capabilities — the shared substrate
 
 The five capabilities below are the shared substrate: common capabilities every platform needs. They are **defined and built once and only once**, with their **SupraWay** — the named operating pattern for how to build, maintain, and use each one — and **consumed by every hub**. They are stated once here and not repeated under every hub in §3.
