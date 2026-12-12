@@ -32,8 +32,12 @@ import {
   type RawOptionsIdeasResponse,
 } from "../src/trading/options/llmIdeas";
 
-const EXPIRY = "2026-12-18";
 const NOW = Date.now();
+// Seven weeks out, computed — a fixed calendar expiry becomes a
+// DTE-gate time bomb as real time approaches it (#7543 CI).
+const EXPIRY_DATE = new Date(NOW + 49 * 24 * 60 * 60 * 1000);
+const EXPIRY = EXPIRY_DATE.toISOString().slice(0, 10);
+const EXPIRY_COMPACT = EXPIRY.replace(/-/g, "");
 
 function snapshot(): KernelSnapshot {
   return {
@@ -42,7 +46,7 @@ function snapshot(): KernelSnapshot {
     chainProvenance: "live",
     underlyingPrice: 100,
     quotes: {
-      "AAA:20261218:C100": { bid: 2.0, ask: 2.2, iv: 0.3, volume: 100, openInterest: 200 },
+      [`AAA:${EXPIRY_COMPACT}:C100`]: { bid: 2.0, ask: 2.2, iv: 0.3, volume: 100, openInterest: 200 },
     },
   };
 }
@@ -51,17 +55,17 @@ function stubResponse(): LlmGeneratorResponse {
   return {
     model: "stub-llm",
     answer: "A long call expresses upside with defined risk for a bullish outlook on AAA, with the strike near spot and about seven weeks to expiry.",
-    contractSymbols: ["AAA:20261218:C100", "AAA:20261218:C999"],
+    contractSymbols: [`AAA:${EXPIRY_COMPACT}:C100`, `AAA:${EXPIRY_COMPACT}:C999`],
     contractDetails: [
       {
-        symbol: "AAA:20261218:C100",
+        symbol: `AAA:${EXPIRY_COMPACT}:C100`,
         expiration: EXPIRY,
-        contract: { optionType: "CALL", strikePrice: 100, symbol: "AAA:20261218:C100", bid: 2.0, ask: 2.2, impliedVolatility: 0.3, volume: 100, openInterest: 200 },
+        contract: { optionType: "CALL", strikePrice: 100, symbol: `AAA:${EXPIRY_COMPACT}:C100`, bid: 2.0, ask: 2.2, impliedVolatility: 0.3, volume: 100, openInterest: 200 },
       },
       {
-        symbol: "AAA:20261218:C999",
+        symbol: `AAA:${EXPIRY_COMPACT}:C999`,
         expiration: EXPIRY,
-        contract: { optionType: "CALL", strikePrice: 999, symbol: "AAA:20261218:C999", bid: 0, ask: 0 },
+        contract: { optionType: "CALL", strikePrice: 999, symbol: `AAA:${EXPIRY_COMPACT}:C999`, bid: 0, ask: 0 },
       },
     ],
   };
@@ -83,7 +87,7 @@ describe("RecommendationService.discoverLlmIdeas (#1639, D8)", () => {
     expect(result.attrition.generated).toBe(2);
     // The priced idea survives, ranked first in generation order.
     expect(result.candidates).toHaveLength(1);
-    expect(result.candidates[0].id).toBe("llm:AAA:20261218:C100");
+    expect(result.candidates[0].id).toBe(`llm:AAA:${EXPIRY_COMPACT}:C100`);
     expect(result.candidates[0].provenance).toBe("llm");
     expect(result.candidates[0].builderId).toBe("llm-idea");
     expect(result.candidates[0].model).toBe("stub-llm");
@@ -95,7 +99,7 @@ describe("RecommendationService.discoverLlmIdeas (#1639, D8)", () => {
     // gate rejects it outright (recorded in rejected, never fabricated
     // into a candidate) — the kernel does not carry legless ideas as
     // Unverified candidates.
-    expect(result.rejected.map((r) => r.id)).toContain("llm:AAA:20261218:C999");
+    expect(result.rejected.map((r) => r.id)).toContain(`llm:AAA:${EXPIRY_COMPACT}:C999`);
   });
 
   it("an empty generation yields no candidates and records the limitation", async () => {
@@ -115,20 +119,20 @@ describe("llmIdeas → LlmIdeaBuilder mapping (#1639, D8)", () => {
     const raw: RawOptionsIdeasResponse = {
       model: "stub-llm",
       answer: "A long call expresses upside.",
-      contractSymbols: ["AAA:20261218:C100"],
+      contractSymbols: [`AAA:${EXPIRY_COMPACT}:C100`],
       contractWarnings: [],
       contractDetails: [
         {
-          symbol: "AAA:20261218:C100",
+          symbol: `AAA:${EXPIRY_COMPACT}:C100`,
           expiration: EXPIRY,
-          contract: { optionType: "CALL", strikePrice: 100, symbol: "AAA:20261218:C100", bid: 2.0, ask: 2.2, lastPrice: 2.1, impliedVolatility: 0.3, volume: 10, openInterest: 20 },
+          contract: { optionType: "CALL", strikePrice: 100, symbol: `AAA:${EXPIRY_COMPACT}:C100`, bid: 2.0, ask: 2.2, lastPrice: 2.1, impliedVolatility: 0.3, volume: 10, openInterest: 20 },
         },
       ],
     };
     const mapped = mapRawOptionsIdeasToLlmGeneratorResponse(raw);
     expect(mapped.model).toBe("stub-llm");
     expect(mapped.answer).toBe("A long call expresses upside.");
-    expect(mapped.contractSymbols).toEqual(["AAA:20261218:C100"]);
+    expect(mapped.contractSymbols).toEqual([`AAA:${EXPIRY_COMPACT}:C100`]);
     expect(mapped.contractDetails).toHaveLength(1);
     expect(mapped.contractDetails![0].contract.strikePrice).toBe(100);
     expect(mapped.contractDetails![0].contract.bid).toBe(2.0);
