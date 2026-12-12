@@ -24,7 +24,7 @@
  * (ADR 0022 D-F.5).
  */
 
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 /** Minimal SQL surface the marker needs from a DO instance. */
 export interface DoSchemaSql {
   exec(query: string, ...params: unknown[]): Iterable<Record<string, unknown>>;

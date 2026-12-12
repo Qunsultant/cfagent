@@ -1,11 +1,19 @@
 /**
+ * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
+ * Superseded by Drizzle (`src/data/drizzleSchema.ts`): one ORM.
+ * This file is FROZEN: no new features, no new consumers; delete
+ * only when it has zero consumers and the owner decides (see
+ * `docs/architecture/transition/deprecations.md`).
+ */
+
+/**
  * @deprecated Issue #7279 — ORM/framework index DDL superseded by src/data/externalDdl.ts
  * (`src/data/ddl/do/do_framework_indexes.sql`, `src/data/ddl/do/do_legacy_compat.sql`,
  * and `src/data/migrations/0000_initial_schema.sql`).
  */
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry } from "./catalogueTypes";
-import { findLatestD1CreateTableEntry } from "./d1Catalogue";
+import { findLatestD1CreateTableEntry } from "./d1Catalogue.deprecated";
 import {
   externalIndexSql,
   findLegacyAlterSql,

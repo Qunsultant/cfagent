@@ -12,7 +12,7 @@ import type {
   AdaptationAuditStore,
   AdaptationRecord,
 } from "./adaptationAuditPorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteAdaptationAuditStore implements AdaptationAuditStore {
   constructor(private readonly sql: AdaptationAuditSqlExecutor) {}

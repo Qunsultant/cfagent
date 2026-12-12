@@ -70,6 +70,7 @@ export function createD1ProfileDb(d1: D1Database): ProfileDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0050 (the
  * agent_user_profiles table + the agent_profile_idempotency_keys
  * table), migration 0068 (the contact email column), and

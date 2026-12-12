@@ -1271,7 +1271,6 @@ export const agentCalibrationDecisions = sqliteTable("agent_calibration_decision
   dimension: text("dimension").notNull(),
   sliceKey: text("slice_key").notNull(),
   snapshotJson: text("snapshot_json").notNull(),
-  falsifyingOutcomeIdsJson: text("falsifying_outcome_ids_json").notNull(),
   calibrationNote: text("calibration_note").notNull(),
   proposedBy: text("proposed_by").notNull(),
   proposedAtMs: integer("proposed_at_ms").notNull(),
@@ -1289,6 +1288,35 @@ export const agentCalibrationDecisions = sqliteTable("agent_calibration_decision
 },
   (table) => [
     index("agent_calibration_decisions_tenant_actor_prompt_idx").on(table.tenantId, table.actorKey, table.promptKey, table.status),
+  ],
+);
+
+/**
+ * S4 (#6118) — the calibration falsifying-outcome join table:
+ * one row per falsifying outcome of a calibration decision.
+ * Replaces `agent_calibration_decisions.falsifying_outcome_ids_json`
+ * (JSON array, dropped — owner-ruled DROP, no backfill; the join
+ * table starts empty). The `tenant_id` column is carried solely
+ * to complete the composite FK to `agent_thesis_realizations`
+ * (whose PK is `(tenant_id, outcome_id)`); `outcome_id` is the
+ * projection's encoded `${runId}:${symbol}:${structure}` key,
+ * referenced as-is (atomizing it is a future slice, not S4).
+ */
+export const agentCalibrationFalsifyingOutcomes = sqliteTable(
+  "agent_calibration_falsifying_outcomes",
+  {
+    decisionId: text("decision_id").notNull().references(() => agentCalibrationDecisions.id),
+    tenantId: text("tenant_id").notNull(),
+    outcomeId: text("outcome_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.decisionId, table.outcomeId] }),
+    foreignKey({
+      name: "fk_agent_calibration_falsifying_outcomes_realization",
+      columns: [table.tenantId, table.outcomeId],
+      foreignColumns: [agentThesisRealizations.tenantId, agentThesisRealizations.outcomeId],
+    }),
+    index("idx_agent_calibration_falsifying_outcomes_outcome").on(table.tenantId, table.outcomeId),
   ],
 );
 
@@ -1703,15 +1731,15 @@ export const agentSubscriptions = sqliteTable("agent_subscriptions", {
  * Commercial product bundles (#2781, Monetization Phase 2.15)
  * on D1. Bundles are OPERATOR DATA, not code: operators create
  * them; no bundle, price, or combination is hardcoded anywhere.
- * member_product_ids is a JSON array of catalog product ids
- * (`family:PayPerUse`), ≥2, unique. This schema MAPS the
- * tables; it does not create them — DDL authority lives in
- * migration 0053 (src/data/migrationRunner.ts).
+ * Bundle members live in the `agent_bundle_members` join table
+ * (one row per member product, ≥2, unique) — S4 (#6118) replaced
+ * the `member_product_ids` JSON array. DDL authority is the
+ * schema-first path: this file + generated migration SQL,
+ * applied by `scripts/ci/predeploy-d1-migrate.mjs`.
  */
 export const agentProductBundles = sqliteTable("agent_product_bundles", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  memberProductIds: text("member_product_ids").notNull(),
   priceUSD: real("price_usd").notNull(),
   periodDays: integer("period_days").notNull(),
   includedRunsPerMember: integer("included_runs_per_member").notNull(),
@@ -1722,6 +1750,23 @@ export const agentProductBundles = sqliteTable("agent_product_bundles", {
   createdAtMs: integer("created_at_ms").notNull(),
   updatedAtMs: integer("updated_at_ms").notNull(),
 });
+
+/**
+ * S4 (#6118) — the bundle-member join table: one row per member
+ * product of a bundle. Replaces
+ * `agent_product_bundles.member_product_ids` (JSON array,
+ * dropped — owner-ruled DROP, no backfill; the join table starts
+ * empty). The PK `(bundle_id, product_id)` enforces uniqueness
+ * (a product appears once per bundle); the reverse index serves
+ * "which bundles contain this product" (the entitlement read).
+ */
+export const agentBundleMembers = sqliteTable("agent_bundle_members", {
+  bundleId: text("bundle_id").notNull().references(() => agentProductBundles.id),
+  productId: text("product_id").notNull().references(() => agentProducts.id),
+}, (table) => [
+  primaryKey({ columns: [table.bundleId, table.productId] }),
+  index("idx_agent_bundle_members_product_id").on(table.productId),
+]);
 
 /**
  * Verified bundle purchases (#2781) on D1. One row per verified
@@ -2649,7 +2694,6 @@ export const agentBulkMoves = sqliteTable("agent_bulk_moves", {
   id: text("id").primaryKey(),
   productId: text("product_id").notNull().references(() => agentProducts.id),
   segmentScope: text("segment_scope"),
-  targetVersionIdsJson: text("target_version_ids_json").notNull(),
   movedBy: text("moved_by").notNull(),
   reason: text("reason"),
   status: text("status").notNull(),
@@ -2663,6 +2707,24 @@ export const agentBulkMoves = sqliteTable("agent_bulk_moves", {
     index("agent_bulk_moves_product_id_fk_idx").on(table.productId),
   ],
 );
+
+/**
+ * S4 (#6118) — the bulk-move target table: one row per segment of
+ * a bulk move. Replaces `agent_bulk_moves.target_version_ids_json`
+ * (JSON object mapping segment → target version id, dropped —
+ * owner-ruled DROP, no backfill; the table starts empty). The
+ * value is a segment → version MAP, not an array, so the segment
+ * IS the key (PK `(bulk_move_id, segment)`); the reverse index
+ * serves "which moves target this version".
+ */
+export const agentBulkMoveTargets = sqliteTable("agent_bulk_move_targets", {
+  bulkMoveId: text("bulk_move_id").notNull().references(() => agentBulkMoves.id),
+  segment: text("segment").notNull(),
+  targetVersionId: text("target_version_id").notNull().references(() => productVersions.id),
+}, (table) => [
+  primaryKey({ columns: [table.bulkMoveId, table.segment] }),
+  index("idx_agent_bulk_move_targets_version_id").on(table.targetVersionId),
+]);
 
 /**
  * Q7 audit-policy mechanism (#2183, sub-issue of #2012).

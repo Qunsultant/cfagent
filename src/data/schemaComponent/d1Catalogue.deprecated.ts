@@ -1,4 +1,13 @@
 /**
+ * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
+ * Superseded by `src/data/drizzleSchema.ts` and
+ * `src/data/migrations/*.sql` (the one schema definition).
+ * This file is FROZEN: no new features, no new consumers; delete
+ * only when it has zero consumers and the owner decides (see
+ * `docs/architecture/transition/deprecations.md`).
+ */
+
+/**
  * @deprecated Issue #7279 — superseded by src/data/drizzleSchema.ts and
  * src/data/externalDdl.ts (`drizzle-kit generate` files in `src/data/migrations/*.sql`).
  *
@@ -17,7 +26,7 @@ import {
 import {
   GENERATED_SQL_MIGRATIONS,
   splitSqlBreakpoints,
-} from "../migrations";
+} from "../migrations/index.deprecated";
 
 /** @deprecated Derived from `src/data/migrations/*.sql` (#7279). */
 export const D1_CATALOGUE_ENTRIES: CatalogueEntry[] =
@@ -50,7 +59,10 @@ function normalizeDdlStatement(statement: string): string {
  */
 const codesByVersion: Record<number, readonly string[]> = {};
 for (const migration of GENERATED_SQL_MIGRATIONS) {
-  if (migration.tag === "0006_key_atomization_6117") {
+  if (
+    migration.tag === "0006_key_atomization_6117" ||
+    migration.tag === "0011_join_tables_6118"
+  ) {
     codesByVersion[migration.version] = [];
     continue;
   }

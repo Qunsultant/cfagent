@@ -1,11 +1,20 @@
 /**
+ * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
+ * Superseded by the D1 schema (`src/data/drizzleSchema.ts` and
+ * `src/data/migrations/*.sql`): DO application tables are gone.
+ * This file is FROZEN: no new features, no new consumers; delete
+ * only when it has zero consumers and the owner decides (see
+ * `docs/architecture/transition/deprecations.md`).
+ */
+
+/**
  * @deprecated Issue #7279 — DO SQLite schema entries superseded by src/data/externalDdl.ts
  * (`src/data/migrations/*.sql` and `src/data/ddl/do/do_legacy_compat.sql`).
  * Recorded in `docs/architecture/transition/deprecations.md`.
  */
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry } from "./catalogueTypes";
-import { findLatestD1CreateTableEntry } from "./d1Catalogue";
+import { findLatestD1CreateTableEntry } from "./d1Catalogue.deprecated";
 import {
   externalIndexSql,
   externalTableIndexStatements,

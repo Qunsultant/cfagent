@@ -26,7 +26,9 @@ export function createD1ShardJobDb(d1: unknown) {
   return createDrizzleD1Db(d1 as never, { schema: { agentShardJobs } });
 }
 
-/** Create agent_shard_jobs if absent (idempotent; safe to call per request). */
+/** Create agent_shard_jobs if absent (idempotent; safe to call per request).
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureShardJobSchema(db: D1ShardJobDb): Promise<void> {
   void db;
   // D1 DDL runs pre-deployment (#7331)

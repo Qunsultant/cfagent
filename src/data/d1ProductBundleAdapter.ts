@@ -21,10 +21,11 @@
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   agentBundleEntitlements,
+  agentBundleMembers,
   agentBundlePurchases,
   agentProductBundles,
 } from "./drizzleSchema";
@@ -44,6 +45,7 @@ import { executeDml } from "./schemaComponent/dmlExecutor";
 /** Drizzle D1 database object carrying the bundle tables. */
 export type ProductBundleDb = DrizzleD1Database<{
   agentProductBundles: typeof agentProductBundles;
+  agentBundleMembers: typeof agentBundleMembers;
   agentBundlePurchases: typeof agentBundlePurchases;
   agentBundleEntitlements: typeof agentBundleEntitlements;
 }>;
@@ -53,26 +55,50 @@ export function createD1ProductBundleDb(d1: D1Database, env?: ForeignKeysEnv): P
   return createDrizzleD1Db(d1, {
     schema: {
       agentProductBundles,
+      agentBundleMembers,
       agentBundlePurchases,
       agentBundleEntitlements,
     },
   }, { env });
 }
 
-/** Idempotent schema-ensure: applies migration 0053 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0053 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureProductBundleSchema(db: ProductBundleDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
 }
 
-function toBundle(raw: typeof agentProductBundles.$inferSelect): ProductBundleRecord {
-  let memberProductIds: string[] = [];
-  try {
-    const parsed: unknown = JSON.parse(raw.memberProductIds);
-    if (Array.isArray(parsed)) memberProductIds = parsed.filter((m): m is string => typeof m === "string");
-  } catch {
-    memberProductIds = [];
-  }
+/** S4 (#6118) — bundle members now live in the `agent_bundle_members`
+ * join table (one row per member product). One indexed query by
+ * `bundle_id` returns a bundle's members; no JSON is parsed. */
+async function getMemberProductIds(db: ProductBundleDb, bundleId: string): Promise<string[]> {
+  const rows = await db
+    .select({ productId: agentBundleMembers.productId })
+    .from(agentBundleMembers)
+    .where(eq(agentBundleMembers.bundleId, bundleId));
+  return rows.map((r) => r.productId);
+}
+
+/** S4 (#6118) — members for many bundles in one indexed query
+ * (no N+1 per bundle when listing). Returns bundle id → member ids. */
+async function getMemberProductIdsForBundles(
+  db: ProductBundleDb,
+  bundleIds: string[],
+): Promise<Map<string, string[]>> {
+  const byBundle = new Map<string, string[]>();
+  for (const id of bundleIds) byBundle.set(id, []);
+  if (bundleIds.length === 0) return byBundle;
+  const rows = await db
+    .select({ bundleId: agentBundleMembers.bundleId, productId: agentBundleMembers.productId })
+    .from(agentBundleMembers)
+    .where(inArray(agentBundleMembers.bundleId, bundleIds));
+  for (const row of rows) byBundle.get(row.bundleId)?.push(row.productId);
+  return byBundle;
+}
+
+function toBundle(raw: typeof agentProductBundles.$inferSelect, memberProductIds: string[]): ProductBundleRecord {
   return {
     id: raw.id,
     name: raw.name,
@@ -154,20 +180,27 @@ export class D1ProductBundleAdapter implements ProductBundleStore {
       updatedAtMs: now,
     };
     try {
-      await this.db.insert(agentProductBundles).values({
-        id: record.id,
-        name: record.name,
-        memberProductIds: JSON.stringify(record.memberProductIds),
-        priceUSD: record.priceUSD,
-        periodDays: record.periodDays,
-        includedRunsPerMember: record.includedRunsPerMember,
-        approvalStatus: "proposed",
-        approvedBy: null,
-        approvedAtMs: null,
-        active: 1,
-        createdAtMs: record.createdAtMs,
-        updatedAtMs: record.updatedAtMs,
-      });
+      // S4 (#6118) — the bundle row and its member rows land in ONE
+      // batch (atomic): a bundle with no member rows is not written.
+      // The member list is rows in `agent_bundle_members`, never JSON.
+      await this.db.batch([
+        this.db.insert(agentProductBundles).values({
+          id: record.id,
+          name: record.name,
+          priceUSD: record.priceUSD,
+          periodDays: record.periodDays,
+          includedRunsPerMember: record.includedRunsPerMember,
+          approvalStatus: "proposed",
+          approvedBy: null,
+          approvedAtMs: null,
+          active: 1,
+          createdAtMs: record.createdAtMs,
+          updatedAtMs: record.updatedAtMs,
+        }),
+        ...record.memberProductIds.map((productId) =>
+          this.db.insert(agentBundleMembers).values({ bundleId: record.id, productId }),
+        ),
+      ]);
     } catch {
       const existing = await this.getBundle(id);
       if (existing) throw new BusinessError("FAILURE_COMMERCIAL_CONFLICT"); // #5606 (G-3)
@@ -194,7 +227,9 @@ export class D1ProductBundleAdapter implements ProductBundleStore {
       .from(agentProductBundles)
       .where(eq(agentProductBundles.id, bundleId))
       .limit(1);
-    return rows.length === 0 ? null : toBundle(rows[0]);
+    if (rows.length === 0) return null;
+    const memberProductIds = await getMemberProductIds(this.db, bundleId);
+    return toBundle(rows[0], memberProductIds);
   }
 
   async listBundles(activeOnly: boolean): Promise<ProductBundleRecord[]> {
@@ -208,7 +243,11 @@ export class D1ProductBundleAdapter implements ProductBundleStore {
           .select()
           .from(agentProductBundles)
           .orderBy(asc(agentProductBundles.createdAtMs), asc(agentProductBundles.id));
-    return rows.map(toBundle);
+    const membersByBundle = await getMemberProductIdsForBundles(
+      this.db,
+      rows.map((r) => r.id),
+    );
+    return rows.map((row) => toBundle(row, membersByBundle.get(row.id) ?? []));
   }
 
   async deactivateBundle(bundleId: string): Promise<ProductBundleRecord> {

@@ -16,8 +16,8 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations";
+} from "../src/data/migrationRunner.deprecated";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations/index.deprecated";
 import {
   assertOfferSuppressionInput,
   assertOfferTrigger,
@@ -152,7 +152,7 @@ describe("offer suppressions + product rank externalized schema (#3246 / #7279)"
     expect(INITIAL_SCHEMA_SQL).toContain("`agent_offer_suppressions`");
     expect(INITIAL_SCHEMA_SQL).toContain("`rank` integer");
     expect(SEEDS_SQL).toContain("rank = 1 WHERE id = 'prod-free'");
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it("applies on an empty store: the D1 adapter round-trips and prod-free reads rank 1", async () => {

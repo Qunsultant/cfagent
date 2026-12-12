@@ -14,8 +14,8 @@ import type {
   PolicyVerdictPort,
   PolicyVerdictRecentRow,
 } from "./orchestratorTablePorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 /** The DoSqliteReportConfirmationStore ensureColumn pattern, for this table. */
 function ensureColumn(sql: OrchestratorTableSqlExecutor, column: string): void {

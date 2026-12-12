@@ -102,7 +102,9 @@ export function createD1ProposalsDb(d1: D1Database): IaaaProposalsDb {
   });
 }
 
-/** Idempotent schema-ensure: applies migration 0106 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0106 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureIaaaProposalsSchema(
   db: IaaaProposalsDb,
 ): Promise<number[]> {
@@ -1030,6 +1032,7 @@ export function createD1ProposalsKv(db: IaaaProposalsDb): KvLike {
           unknownKeyError("proposals", key),
         );
       }
+      // eslint-disable-next-line drizzle/enforce-delete-with-where -- not a Drizzle delete: this is the key-value store's delete-by-key.
       return target.delete(key);
     },
     putIfAbsent: async (key, value) => {

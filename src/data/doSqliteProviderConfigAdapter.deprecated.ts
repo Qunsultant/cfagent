@@ -48,7 +48,7 @@
  * half-provisioned provider can never serve data.
  */
 import type { SqlStorage } from "../orm";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type { DataProviderCapability, DataProviderId } from "../trading";
 import {
   DEFAULT_CAPABILITY_ROUTES,
@@ -65,7 +65,7 @@ import {
   type ProviderConfigWrite,
   type ProviderLifecycleState,
 } from "./providerConfigPorts";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 export function ensureProviderConfigTable(sql: SqlStorage): void {
   sql.exec(doTableSql("mas_data_providers"));

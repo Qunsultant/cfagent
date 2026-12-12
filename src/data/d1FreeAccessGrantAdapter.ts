@@ -35,6 +35,7 @@ export function createD1FreeAccessGrantDb(d1: D1Database): FreeAccessGrantDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0064 (the
  * agent_free_access_grants table) alone. The table is
  * standalone — no prerequisite chain: it references no other

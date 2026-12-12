@@ -26,7 +26,7 @@ import {
   masDeliveryClaims,
 } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
-import { GENERATED_SQL_MIGRATIONS, splitSqlBreakpoints } from "../src/data/migrations";
+import { GENERATED_SQL_MIGRATIONS, splitSqlBreakpoints } from "../src/data/migrations/index.deprecated";
 
 type Table = Parameters<typeof getTableConfig>[0];
 

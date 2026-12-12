@@ -1,3 +1,12 @@
+/**
+ * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
+ * Superseded by `scripts/ci/predeploy-d1-migrate.mjs`, which reads
+ * the migration SQL files directly and does not use this module.
+ * This file is FROZEN: no new features, no new consumers; delete
+ * only when it has zero consumers and the owner decides (see
+ * `docs/architecture/transition/deprecations.md`).
+ */
+
 import journal from "./meta/_journal.json";
 import m0000 from "./0000_initial_schema.sql";
 import m0001 from "./0001_seeds.sql";
@@ -10,6 +19,7 @@ import m0007 from "./0007_job_definition_seeds.sql";
 import m0008 from "./0008_async_jobs_d1_ledger_7505.sql";
 import m0009 from "./0009_strategy_profiles_broker.sql";
 import m0010 from "./0010_same_exodus.sql";
+import m0011 from "./0011_join_tables_6118.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -48,8 +58,9 @@ const SQL_BY_TAG: Record<string, string> = {
   "0006_key_atomization_6117": m0006,
   "0007_job_definition_seeds": m0007,
   "0008_async_jobs_d1_ledger_7505": m0008,
-    "0009_strategy_profiles_broker": m0009,
+  "0009_strategy_profiles_broker": m0009,
   "0010_same_exodus": m0010,
+  "0011_join_tables_6118": m0011,
 };
 
 export const DRIZZLE_JOURNAL: {

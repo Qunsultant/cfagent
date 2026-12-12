@@ -65,6 +65,7 @@ export function createD1JournalDb(d1: D1Database, env?: ForeignKeysEnv): Journal
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0009 if unapplied,
  * then seeds the minimal chart (INSERT OR IGNORE — re-seeding is
  * a no-op). Money paths ensure; read paths may skip ensure when

@@ -35,6 +35,7 @@ export function createD1BillingPolicyDb(d1: D1Database): BillingPolicyDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0014 if
  * unapplied, then seeds the proposed policy rows (INSERT
  * OR IGNORE — re-seeding is a no-op, so an operator-edited

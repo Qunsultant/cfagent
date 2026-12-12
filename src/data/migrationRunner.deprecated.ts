@@ -1,4 +1,13 @@
 /**
+ * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
+ * Superseded by `scripts/ci/predeploy-d1-migrate.mjs`: schema is
+ * created pre-deploy only, on demand by an operator, never by
+ * application code. This file is FROZEN: no new features, no new
+ * consumers; delete only when it has zero consumers and the owner
+ * decides (see `docs/architecture/transition/deprecations.md`).
+ */
+
+/**
  * Externalized Drizzle Kit SQL migration runner (#7279).
  *
  * Schema DDL lives exclusively in the Drizzle schema (`src/data/drizzleSchema.ts`)
@@ -31,7 +40,7 @@ import {
   GENERATED_SQL_MIGRATIONS,
   splitSqlBreakpoints,
   type GeneratedSqlMigration,
-} from "./migrations";
+} from "./migrations/index.deprecated";
 
 /** Legacy migration descriptor shape retained for explicit test migrations. */
 export interface DataMigration {

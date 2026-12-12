@@ -1,4 +1,13 @@
 /**
+ * @deprecated S4 (#6118) — deprecated by rename (gitops §22).
+ * Superseded by `scripts/ci/predeploy-d1-migrate.mjs`: schema is
+ * created pre-deploy only; there is no runtime recreate. This file
+ * is FROZEN: no new features, no new consumers; delete only when
+ * it has zero consumers and the owner decides (see
+ * `docs/architecture/transition/deprecations.md`).
+ */
+
+/**
  * #4282 P5 — production recreate runner.
  *
  * The operator surface for the recreate (route + client) runs through
@@ -87,10 +96,10 @@
  * the real store agree on it (the probe test proves it against
  * real SQLite).
  */
-import { D1_CATALOGUE_ENTRIES } from "./d1Catalogue";
-import { DO_CATALOGUE_ENTRIES } from "./doCatalogue";
-import { ORM_CATALOGUE_ENTRIES } from "./ormCatalogue";
-import { REMAINDER_CATALOGUE_ENTRIES } from "./remainderCatalogue";
+import { D1_CATALOGUE_ENTRIES } from "./d1Catalogue.deprecated";
+import { DO_CATALOGUE_ENTRIES } from "./doCatalogue.deprecated";
+import { ORM_CATALOGUE_ENTRIES } from "./ormCatalogue.deprecated";
+import { REMAINDER_CATALOGUE_ENTRIES } from "./remainderCatalogue.deprecated";
 import { createCatalogue, type SchemaCatalogue } from "./catalogue";
 import type { CatalogueEntry, StatementKind } from "./catalogueTypes";
 import {
@@ -107,14 +116,14 @@ import {
   type SchemaModel,
   type SchemaTable,
 } from "./equalityHarness";
-import type { UncreatableLayer } from "./recreatePlanner";
+import type { UncreatableLayer } from "./recreatePlanner.deprecated";
 import {
   d1BatchTransactionBackend,
   withTransaction,
   type D1BatchDatabase,
   type TransactionOutcome,
 } from "../../aspects/transactionAspect";
-import { MIGRATION_BATCH_CHUNK_SIZE } from "../migrationRunner";
+import { MIGRATION_BATCH_CHUNK_SIZE } from "../migrationRunner.deprecated";
 import { classifyDdlStatement } from "../externalDdl";
 
 export type RecreateLeg = "d1" | "do";
