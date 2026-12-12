@@ -306,7 +306,12 @@ export function registerWorkflowRunDoorRoutes(
           } : null,
         });
       }
-      jobs.sort((a, b) => a.family.localeCompare(b.family) || a.jobId.localeCompare(b.jobId));
+      // #7654 — logical pipeline sequence, not alphabetical:
+      // seed -> feed -> enrich -> analyze -> generate ->
+      // evaluate -> deliver -> store -> serve, then the rest.
+      const FAMILY_ORDER = ["seed", "feed", "enrich", "analyze", "generate", "evaluate", "deliver", "store", "serve", "chain", "research", "screener", "options"];
+      const rank = (f: string) => { const i = FAMILY_ORDER.indexOf(f); return i === -1 ? FAMILY_ORDER.length : i; };
+      jobs.sort((a, b) => rank(a.family) - rank(b.family) || a.family.localeCompare(b.family) || a.jobId.localeCompare(b.jobId));
       return c.json({ count: jobs.length, jobs }, 200);
     },
   );

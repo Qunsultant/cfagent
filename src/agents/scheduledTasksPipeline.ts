@@ -2582,6 +2582,10 @@ export async function getPipelineRunStages(
   void execution;
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps);
+  // #7654 — ensure definitions like every sibling door; without
+  // it getJobStages threw job_not_found before reading the D1
+  // checkpoint and the ledger showed Stages (0).
+  await ensurePipelineJobs(execution, universal, deps, control);
   const limit = resolveWorkflowRunsStageReadLimit({
     WORKFLOW_RUNS_STAGE_READ_LIMIT: (deps.env as unknown as Record<string, string | undefined>)
       .WORKFLOW_RUNS_STAGE_READ_LIMIT,

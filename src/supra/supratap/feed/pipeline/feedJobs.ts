@@ -441,12 +441,12 @@ export const FEED_JOB_DEFAULTS = {
   optionsChainsContractLimit: 10000,
   optionsChainsSnapshotSymbolLimit: 100,
   /**
-   * #7422 — the definitions switch file default: OFF. Feed runs
-   * resolve from the file catalogue; the stored D1 definitions
-   * registry is never read or written. Configurable (env >
-   * D1 row > this default).
+   * #7654 — stored definitions are mandatory (retires #7422 OFF):
+   * files are the seed source, seeding writes pristine D1 rows,
+   * and the instance composite FK requires the definition-version
+   * parent row. File-only definitions broke seeding Run Now.
    */
-  useStoredDefinitions: false,
+  useStoredDefinitions: true,
 } as const;
 
 /**

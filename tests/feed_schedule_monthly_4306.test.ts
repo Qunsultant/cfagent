@@ -110,8 +110,8 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
       optionsChainsContractPageCap: 5,
       optionsChainsContractLimit: 10000,
       optionsChainsSnapshotSymbolLimit: 100,
-      // #7422 — the definitions switch file default: OFF.
-      useStoredDefinitions: false,
+      // #7654 — stored definitions mandatory.
+      useStoredDefinitions: true,
     });
     const registry = buildFeedJobRegistry({});
     for (const job of registry.list()) {

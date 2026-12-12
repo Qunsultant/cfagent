@@ -433,3 +433,6 @@ chains, 4 deliver, seeding, 6 ops). Consolidation programme:
   suprahub SW-59/60 delivery/channel (#7579) plus
   capability-scoped seeding ways. Tier 1: typecheck clean,
   pins 31/527, affected 8 files/97 tests. #CAIO-quns
+
+## 2026-12-12 — #7654 stored definitions mandatory
+Owner: FK/3NF integrity stays; file-only definitions do not work; seeding writes pristine D1 rows from files; switch OFF retired. Feed data persists in mas_feed_datasets (artifact_json), not mas_feed_snapshots. Stage detail must read checkpoint records.
