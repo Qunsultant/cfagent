@@ -168,6 +168,8 @@
  * endpoint registry): inventory 22, enumerated 74, recorded total 81.
  * Issue #7420 adds `config/system-schedules.json` (the system-schedule
  * definitions): inventory 23, enumerated 75, recorded total 82.
+ * Issue #7631 adds `config/platform-workers.json` (the platform-worker
+ * registry): inventory 24, enumerated 76, recorded total 83.
  *
  * Unitemized Tier A allowance (SEED GAP, flagged not hidden):
  * the survey reports 17 Tier A definitions but itemizes 15 by name; the 2
@@ -226,10 +228,10 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
   "CONFIG-ENTRY",
 ]);
 
-/** Recorded census data (see the header — 82 and 2 are recorded, not recomputed). */
-const RECORDED_CONFIG_TOTAL = 82;
+/** Recorded census data (see the header — 83 and 2 are recorded, not recomputed). */
+const RECORDED_CONFIG_TOTAL = 83;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 135; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY)
+const RECORDED_APP_CREATED_TOTAL = 136; // #7631: + config/platform-workers.json (platform-worker registry data, CONFIG-ENTRY) // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY)
 
 /** [file, name, kind, disposition] — shrink-only baseline (48 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
@@ -395,7 +397,7 @@ const MODES_FILES: string[] = [
   "src/config/screenerModes.ts",
 ];
 
-/** The 23 `config/*.json` files (one entry each in the 82). */
+/** The 24 `config/*.json` files (one entry each in the 83). */
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
@@ -410,6 +412,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/order-capabilities.json",
   "config/otel.json",
   "config/platform-context.json",
+  "config/platform-workers.json",
   "config/profile-limits.json",
   "config/public-data.json",
   "config/quality-gates.json",
@@ -725,9 +728,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(23);
+    expect(CONFIG_JSON_FILES.length).toBe(24);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(23);
+    expect(jsonOnDisk.length).toBe(24);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

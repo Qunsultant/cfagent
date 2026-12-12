@@ -46,7 +46,26 @@
       "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
       "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],
-      "@supra/pub": ["./src/supra/suprapub/index.ts"]
+      "@supra/pub": ["./src/supra/suprapub/index.ts"],
+      "@supra/rec": ["./src/supra/suprarec/index.ts"],
+      "@supra/who": ["./src/supra/suprawho/index.ts"],
+      "@supra/pay": ["./src/supra/suprapay/index.ts"],
+      "@supra/sku": ["./src/supra/suprasku/index.ts"],
+      "@supra/que": ["./src/supra/supraque/index.ts"],
+      "@supra/cap": ["./src/supra/supracap/index.ts"],
+      "@supra/sim": ["./src/supra/suprasim/index.ts"],
+      "@supra/box": ["./src/supra/suprabox/index.ts"],
+      "@supra/kno": ["./src/supra/suprakno/index.ts"],
+      "@supra/lin": ["./src/supra/supralin/index.ts"],
+      "@supra/rev": ["./src/supra/suprarev/index.ts"],
+      "@supra/sub": ["./src/supra/suprasub/index.ts"],
+      "@supra/soc": ["./src/supra/suprasoc/index.ts"],
+      "@supra/mkt": ["./src/supra/supramkt/index.ts"],
+      "@supra/exe": ["./src/supra/supraexe/index.ts"],
+      "@supra/syn": ["./src/supra/suprasyn/index.ts"],
+      "@supra/pre": ["./src/supra/suprapre/index.ts"],
+      "@supra/aud": ["./src/supra/supraaud/index.ts"],
+      "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },
   "include": [

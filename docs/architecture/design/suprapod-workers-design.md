@@ -35,3 +35,28 @@ parallel doc change); this record covers the worker mechanism only.
   `suprahub` depends on it, `TEKHUB_URL=http://tekhub:8788`.
 - Cloud parity: `wrangler.tekhub.jsonc` (name `tekhub`, no routes).
   Production deploy remains owner-held; local Docker proof only.
+
+## Capability directory structure (#7631, owner-directed 2026-12-12)
+
+One home per ownable capability under `src/supra/<capability>/` with
+`core/ ports/ adapters/ doors/` + `index.ts` barrel, `@supra/<alias>`
+(tsconfig + vite), and an ESLint barrel boundary. Structure only: no
+code moves, no behaviour change; capability code converges into its
+home through ports in later slices. The one index is
+`src/supra/structureIndex.ts` (29 ownable per suprahub.md; base 12
+per suprapod.md), pinned by `tests/supra_structure_index_7631.test.ts`.
+
+- Created (18): SupraRec, SupraWho (substrate); SupraPay, SupraSku
+  (shared); SupraQue (runtime); SupraCap, SupraSim, SupraBox,
+  SupraKno, SupraLin, SupraRev, SupraSub, SupraSoc, SupraMkt,
+  SupraExe, SupraSyn, SupraPre, SupraAud (extensions).
+- Existing, gaps filled: SupraDoc (structure + alias), SupraExp,
+  SupraFlo, SupraVia, SupraTap (core/ports/adapters/doors),
+  SupraRes (core). SupraPub and SupraTik already complete.
+- In-flight, registered not duplicated: SupraReg (CIO #7625),
+  SupraSet (COO #7629), SupraSec (CBO #7577). CDO #7624 creates no
+  suprarec home (verified file list), so SupraRec structure lands
+  here; its ledger code convergence is CDO's follow-on.
+- Known conflict, flagged not resolved: CEO PR #7632 states SupraPod
+  base 17; suprapod.md on main states base 12. This slice follows
+  main.
