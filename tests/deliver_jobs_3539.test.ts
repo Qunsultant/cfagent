@@ -345,7 +345,7 @@ describe("deliver service (#3539)", () => {
     expect(byChannel.get("ux")?.status).toBe("delivered");
   });
 
-  it("missing persisted input refuses by name, failed run recorded first", async () => {
+  it("missing persisted input refuses by name, no artifact stored (#7523)", async () => {
     const generatedStore = new InMemoryGeneratedDatasetStore();
     const deliveryStore = new InMemoryDeliveryDatasetStore();
     const registry = buildDeliverJobRegistry(EMAIL_ENV);
@@ -358,10 +358,11 @@ describe("deliver service (#3539)", () => {
     );
     expect(result.status).toBe("failed");
     expect(result.codedError).toBe(DELIVER_JOB_CODES.inputMissing);
-    expect(result.artifactId).toBeTruthy();
+    // #7523: no-input deliver stores no artifact; the coded
+    // failure lives in the engine ledger, not a delivery row.
+    expect(result.artifactId).toBeNull();
     const recorded = await deliveryStore.latest(JOB);
-    expect(recorded?.run.status).toBe("failed");
-    expect(recorded?.run.codedError).toBe(DELIVER_JOB_CODES.inputMissing);
+    expect(recorded).toBeUndefined();
     expect(spy.calls.slack).toHaveLength(0);
   });
 

@@ -43,6 +43,7 @@ import {
   buildFeedStatus,
   readFeedQuotes,
   resolveFeedJobCadenceMinutes,
+  resolveFeedJobWithUniverse,
   runFeedJob,
   FeedJobError,
   FEED_JOB_CODES,
@@ -326,6 +327,9 @@ describe("feed job contract + registry (#3530 S1)", () => {
     // resolution order is registration order), and every assertion
     // about the YAHOO job's own contract below is the original S1
     // pin, unchanged.
+    // #7523: the 15 fixed-universe Yahoo quotes jobs are retired;
+    // one parameterized Yahoo quotes job serves every universe
+    // through a `universe` run input.
     expect(jobs.map((j) => j.id)).toEqual([
       "yahoo-nasdaq100-quotes",
       "yahoo-nasdaq100-fundamentals",
@@ -333,21 +337,6 @@ describe("feed job contract + registry (#3530 S1)", () => {
       // #3932: one parameterized sentiment job (one definition,
       // parameterized by universe — no per-universe copies).
       "yahoo-nasdaq100-sentiment",
-      "yahoo-sp100-quotes",
-      "yahoo-sp500-quotes",
-      "yahoo-dow-quotes",
-      "yahoo-sp400-quotes",
-      "yahoo-sector-energy-quotes",
-      "yahoo-sector-materials-quotes",
-      "yahoo-sector-industrials-quotes",
-      "yahoo-sector-consumer-discretionary-quotes",
-      "yahoo-sector-consumer-staples-quotes",
-      "yahoo-sector-health-care-quotes",
-      "yahoo-sector-financials-quotes",
-      "yahoo-sector-information-technology-quotes",
-      "yahoo-sector-communication-services-quotes",
-      "yahoo-sector-utilities-quotes",
-      "yahoo-sector-real-estate-quotes",
       "alpaca-nasdaq100-quotes",
       "etrade-nasdaq100-quotes",
       "public-nasdaq100-quotes",
@@ -372,9 +361,11 @@ describe("feed job contract + registry (#3530 S1)", () => {
       dataset: "fundamentals",
       elements: ["fundamentals"],
     });
-    expect(registry.get("yahoo-sp100-quotes")?.universe).toMatchObject({
-      kind: "index",
-      index: "sp100",
+    // #7523: the retired "yahoo-sp100-quotes" name resolves to the
+    // one parameterized Yahoo quotes job with its universe.
+    expect(resolveFeedJobWithUniverse("yahoo-sp100-quotes")).toMatchObject({
+      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      universe: "sp100",
     });
   });
 

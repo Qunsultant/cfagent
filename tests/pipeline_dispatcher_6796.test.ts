@@ -93,7 +93,7 @@ describe("the Worker-side pipeline dispatcher (#6796)", () => {
   it("lists the feed surface statuses without the DO", async () => {
     const dispatcher = getPipelineDispatcher(workerEnv());
     const views = await dispatcher.listFeedJobSurfaceStatuses();
-    expect(views).toHaveLength(28); // #6799: 26 feed jobs + 2 group universe jobs (nasdaq -> 3 groups)
+    expect(views).toHaveLength(13); // #7523: 13 parameterized jobs (15 fixed-universe retired)
     expect(views[0]!.jobId).toBe("yahoo-nasdaq100-quotes");
   });
 

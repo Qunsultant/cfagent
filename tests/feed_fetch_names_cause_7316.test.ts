@@ -15,6 +15,10 @@
  * 1. A provider throw records FEED_FETCH_FAILED with the scrubbed cause
  *    on the run result AND on the stored run record.
  * 2. The feed.pull step error names the cause in the job history.
+ * 3. (#7523) An unconfigured provider is refused up front:
+ *    FEED_JOB_NOT_CONFIGURED, recorded, with no fetch attempted —
+ *    the "unconfigured" candidate from the Dec 7 run is named
+ *    before the fetch, never hidden behind FEED_FETCH_FAILED.
  */
 import { describe, expect, it } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -71,6 +75,19 @@ function throwingProvider(): DataProvider {
   };
 }
 
+function unconfiguredProvider(calls: { fetch: number }): DataProvider {
+  return {
+    id: "alpaca",
+    name: "Alpaca",
+    capabilities: ["quotes"],
+    isConfigured: () => false,
+    getQuotesBatch: async () => {
+      calls.fetch += 1;
+      throw ALPACA_THROW;
+    },
+  };
+}
+
 describe("feed failure names its cause (#7316)", () => {
   it("runFeedJob: a provider throw records FEED_FETCH_FAILED with the cause on the result and the stored run", async () => {
     const datasetStore = new InMemoryFeedDatasetStore();
@@ -96,6 +113,30 @@ describe("feed failure names its cause (#7316)", () => {
     expect(artifact?.run.errorMessage ?? "").toContain(
       "Alpaca batch quotes HTTP 401",
     );
+  });
+
+  it("runFeedJob: an unconfigured provider is refused up front — FEED_JOB_NOT_CONFIGURED, no fetch attempted", async () => {
+    const datasetStore = new InMemoryFeedDatasetStore();
+    const calls = { fetch: 0 };
+    const result = await runFeedJob(
+      buildFeedJobRegistry({}),
+      {
+        provider: unconfiguredProvider(calls),
+        universeStore: await nasdaq100UniverseStore(),
+        datasetStore,
+      },
+      ALPACA_NASDAQ100_QUOTES_JOB_ID,
+      { runId: "feed-run-7316-unconfigured", now: () => new Date(T0) },
+    );
+    expect(result.status).toBe("failed");
+    expect(result.codedError).toBe(FEED_JOB_CODES.jobNotConfigured);
+    expect(result.requested).toBe(4);
+    expect(result.received).toBe(0);
+    expect(result.errorMessage ?? "").toContain("not configured");
+    expect(calls.fetch).toBe(0);
+    const artifact = await datasetStore.latest("alpaca", "quotes");
+    expect(artifact?.run.codedError).toBe(FEED_JOB_CODES.jobNotConfigured);
+    expect(artifact?.run.errorMessage ?? "").toContain("not configured");
   });
 
   it("feed.pull: the step error names the cause in the job history", async () => {

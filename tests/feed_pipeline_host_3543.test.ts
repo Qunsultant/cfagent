@@ -178,13 +178,14 @@ describe("pipeline host wiring (#3543)", () => {
     // join the plane - every stage family gains its four sector members.
     // #4250 pin update (§7): the last three GICS sector Yahoo quotes jobs
     // join the plane - every stage family gains its three sector members.
-    expect(pipelineJobIds()).toHaveLength(28); // #6799: 26 feed jobs + 2 group universe jobs (nasdaq -> 3 groups)
-    expect(pipelineEnrichJobIds()).toHaveLength(19);
-    expect(pipelineAnalyzeJobIds()).toHaveLength(19);
-    expect(pipelineGenerateJobIds()).toHaveLength(19);
-    expect(pipelineDeliverJobIds()).toHaveLength(19);
-    expect(pipelineChainJobIds()).toHaveLength(19);
+    expect(pipelineJobIds()).toHaveLength(13); // #7523: 13 parameterized feed jobs
+    expect(pipelineEnrichJobIds()).toHaveLength(4); // #7523: 19 -> 4
+    expect(pipelineAnalyzeJobIds()).toHaveLength(4); // #7523: 19 -> 4
+    expect(pipelineGenerateJobIds()).toHaveLength(4); // #7523: 19 -> 4
+    expect(pipelineDeliverJobIds()).toHaveLength(4); // #7523: 19 -> 4
+    expect(pipelineChainJobIds()).toHaveLength(4); // #7523: 19 -> 4
     const ids = [
+      "supraflo-seeding", // #7523 permanent seeding job
       ...pipelineJobIds(),
       ...pipelineEnrichJobIds(),
       ...pipelineAnalyzeJobIds(),
@@ -200,17 +201,15 @@ describe("pipeline host wiring (#3543)", () => {
     // monthly interval; the enrich/analyze/generate/deliver families
     // keep their own 60-minute defaults, untouched by S1.
     const monthlyIds = new Set([
+      "supraflo-seeding",
       ...pipelineJobIds(),
       ...pipelineChainJobIds(),
     ]);
     // #6799: the three group universe jobs keep their own refresh
     // cadences (wikipedia weekly, holdings daily, listings weekly),
     // not the monthly dataset cadence.
-    const universeIntervals = new Map([
-      ["wikipedia-universe", "every 10080 minutes"],
-      ["holdings-universe", "every 1440 minutes"],
-      ["listings-universe", "every 10080 minutes"],
-    ]);
+    // #7523 owner monthly-default: universe jobs monthly too.
+    const universeIntervals = new Map<string, string>();
     for (const id of ids) {
       const spec = specs.find((s) => s.jobId === id);
       expect(spec).toBeDefined();

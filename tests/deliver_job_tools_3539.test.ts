@@ -272,7 +272,9 @@ describe("deliver-job copilot tools (#3539)", () => {
     const result = (await new RunDeliverJobCommand().execute({ source: "deliver alpaca" }, context)) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("DELIVER_INPUT_MISSING");
-    expect(result.status.deliver.state).toBe("ready"); // the failed run IS recorded
+    // #7523: no-input failure stores no artifact (input FK); the
+    // coded failure is in the engine ledger, state stays never-run.
+    expect(result.status.deliver.state).toBe("never-run");
     expect(result.status.deliver.snapshot).toBeNull(); // but no usable copy exists
   });
 
@@ -284,7 +286,7 @@ describe("deliver-job copilot tools (#3539)", () => {
     expect(status.jobId).toBe(DELIVER_ID);
     expect(status.deliver.snapshot.inputRunId).toBeTruthy();
     const list = (await new ListDeliverJobsCommand().execute({}, context)) as any;
-    expect(list.jobs).toHaveLength(19);
+    expect(list.jobs).toHaveLength(4); // #7523: 19 → 4.
     expect(list.jobs.map((j: any) => j.jobId)).toContain(DELIVER_ID);
   });
 

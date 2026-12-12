@@ -49,6 +49,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
   resolveFeedJob,
+  resolveFeedJobWithUniverse,
 } from "@supra/tap";
 import type {
   DataProvider,
@@ -223,21 +224,9 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
       // #3932: one parameterized sentiment job (one definition,
       // parameterized by universe — no per-universe copies).
       "yahoo-nasdaq100-sentiment",
-      "yahoo-sp100-quotes",
-      "yahoo-sp500-quotes",
-      "yahoo-dow-quotes",
-      "yahoo-sp400-quotes",
-      "yahoo-sector-energy-quotes",
-      "yahoo-sector-materials-quotes",
-      "yahoo-sector-industrials-quotes",
-      "yahoo-sector-consumer-discretionary-quotes",
-      "yahoo-sector-consumer-staples-quotes",
-      "yahoo-sector-health-care-quotes",
-      "yahoo-sector-financials-quotes",
-      "yahoo-sector-information-technology-quotes",
-      "yahoo-sector-communication-services-quotes",
-      "yahoo-sector-utilities-quotes",
-      "yahoo-sector-real-estate-quotes",
+      // #7523: the 15 fixed-universe Yahoo quotes jobs are retired;
+      // one parameterized Yahoo quotes job serves every universe
+      // through a `universe` run input (see RETIRED_FEED_JOB_ALIASES).
       "alpaca-nasdaq100-quotes",
       "etrade-nasdaq100-quotes",
       "public-nasdaq100-quotes",
@@ -266,7 +255,14 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
     expect(resolveFeedJob("wikipedia")?.jobId).toBe("wikipedia-universe");
     expect(resolveFeedJob("holdings")?.jobId).toBe("holdings-universe");
     expect(resolveFeedJob("listings")?.jobId).toBe("listings-universe");
-    expect(resolveFeedJob("SP100")?.jobId).toBe("yahoo-sp100-quotes");
+    // #7523: a retired fixed-universe name no longer names a job
+    // of its own — it resolves through the retired-alias map to
+    // the one parameterized Yahoo quotes job with its universe.
+    expect(resolveFeedJob("SP100")).toBeNull();
+    expect(resolveFeedJobWithUniverse("SP100")).toMatchObject({
+      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      universe: "sp100",
+    });
     expect(resolveFeedJob("fundamentals")?.jobId).toBe("yahoo-nasdaq100-fundamentals");
     expect(resolveFeedJob("alpaca-nasdaq100-quotes")?.jobId).toBe("alpaca-nasdaq100-quotes");
     expect(resolveFeedJob("run the yahoo feed job")?.jobId).toBe("yahoo-nasdaq100-quotes");
@@ -281,7 +277,9 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
     // #6799: the standalone nasdaq universe job is replaced by
     // three group universe jobs (wikipedia / holdings / listings),
     // so the catalog grows by two.
-    expect(raws).toHaveLength(28);
+    // #7523: the 15 fixed-universe Yahoo quotes jobs retire, so
+    // the catalog is 13 parameterized jobs.
+    expect(raws).toHaveLength(13);
     for (const raw of raws) {
       const resolved = resolveJobDefinition(raw);
       expect(resolved.root.kind).toBe("feed");
@@ -307,7 +305,9 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
     });
     const first = await ensureFeedPipelineJobs(control, stores, {});
     // #4065 pin update: three options-chains jobs join the plane.
-    expect(first).toHaveLength(28); // #6799: 26 + 2 group universe jobs (nasdaq → 3 groups)
+    // #7523: 13 parameterized jobs (the 15 fixed-universe Yahoo
+    // quotes jobs retired).
+    expect(first).toHaveLength(13); // #6799: 26 + 2 group universe jobs (nasdaq → 3 groups), minus 15 retired in #7523
     const versions = new Map<string, number>();
     for (const def of await stores.definitions.listDefinitions()) {
       versions.set(def.jobId, def.version);
@@ -506,7 +506,8 @@ describe("feed job management through the control plane (#3535)", () => {
     });
     // #4065 pin update: three options-chains jobs join the plane.
     // #6799: +2 (nasdaq universe job → three group universe jobs).
-    expect(registrations).toHaveLength(28);
+    // #7523: 13 parameterized jobs (15 fixed-universe retired).
+    expect(registrations).toHaveLength(13);
     expect(specs.every((s) => s.nodePath === "")).toBe(true);
     expect(specs.map((s) => s.jobId).sort()).toEqual(
       FEED_PIPELINE_CATALOG.map((e) => e.jobId).sort(),

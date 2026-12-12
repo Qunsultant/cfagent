@@ -16,7 +16,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel";
+import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
 
 let container: HTMLDivElement | null = null;
 let root: Root | null = null;

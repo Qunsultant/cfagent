@@ -133,6 +133,10 @@ describe("job-definition seeds (#7146)", () => {
     sqlite.exec(
       "CREATE TABLE job_pipeline_instances (job_id TEXT PRIMARY KEY, run_definition_version INTEGER NOT NULL, FOREIGN KEY (job_id, run_definition_version) REFERENCES job_pipeline_definition_versions(job_id, version));",
     );
+    // #7523: migration 0007 also seeds the system capture user.
+    sqlite.exec(
+      "CREATE TABLE users (tenant_id TEXT, user_login TEXT, internal_user_id TEXT, display_name TEXT, email TEXT, created_at TEXT, PRIMARY KEY (tenant_id, user_login));",
+    );
     sqlite.exec(
       "CREATE TABLE job_run_records (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL REFERENCES job_pipeline_definitions(job_id));",
     );
