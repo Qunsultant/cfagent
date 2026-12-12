@@ -329,7 +329,7 @@ Execution workflows perform side-effecting operations, money movement, order sub
   - **Email**: Receives inbound emails, parses trade intents, and emails `.xlsx` quantitative workbooks.
   - **One-Click Approval Link**: Generates secure, HMAC-signed approval URLs (`/trade/approve?orderId=...`) for instant mobile execution.
   - **Voice**: Full-duplex WebSocket audio session for conversational trading.
-* **Enabling Components**: `ETradeSlackTradingService` (`src/trading/slack/agent.ts`), `ETradeEmailTradingService` (`src/trading/email/agent.ts`), `ETradeVoiceTradingService` (`src/trading/voice/agent.ts`), `ETradeWebhookService` (`src/services/tradingWebhooks.ts`).
+* **Enabling Components**: `ETradeSlackTradingService` (`src/trading/slack/agent.ts`), `ETradeEmailTradingService` (`src/trading/email/agent.ts`), `ETradeVoiceTradingService` (`src/trading/voice/agent.ts`), `ETradeWebhookService` (`src/supra/suprapub/adapters/tradingWebhooks.ts`).
 * **REST Endpoints**: `POST /slack/events`, `POST /slack/interactions`, `GET /trade/approve`, `POST /api/trading/reports/email`, `POST /api/trading/reports/webhook`
 * **MCP Tools**: `dispatch_trading_webhook`
 

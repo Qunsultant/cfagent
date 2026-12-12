@@ -338,7 +338,7 @@ export interface paths {
                             setups: {
                                 symbol: string;
                                 /** @enum {string} */
-                                strategy: "sma_crossover" | "rsi_reversal" | "mean_reversion" | "breakout";
+                                strategy: "mean_reversion" | "sma_crossover" | "rsi_reversal" | "breakout";
                                 /** @enum {string} */
                                 direction: "entry" | "exit";
                                 lastClose: number;
@@ -459,7 +459,7 @@ export interface paths {
                             setups: {
                                 symbol: string;
                                 /** @enum {string} */
-                                strategy: "sma_crossover" | "rsi_reversal" | "mean_reversion" | "breakout";
+                                strategy: "mean_reversion" | "sma_crossover" | "rsi_reversal" | "breakout";
                                 /** @enum {string} */
                                 direction: "entry" | "exit";
                                 lastClose: number;
@@ -35608,6 +35608,64 @@ export interface paths {
                             surfaces: ("api" | "mcp")[];
                             operations: string[];
                             operationCount: number;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/pub/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraPub delivery door catalogue (channels, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraPub delivery door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            capability: "SupraPub";
+                            channels: ("slack" | "email" | "webhook")[];
+                            doors: {
+                                name: string;
+                                /** @enum {string} */
+                                surface: "api" | "mcp" | "edge";
+                                path: string;
+                                description: string;
+                            }[];
                         };
                     };
                 };

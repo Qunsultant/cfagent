@@ -15,7 +15,7 @@ import type { SettingsPort } from "../../data/settingsReadPorts";
 import type { DatabaseORM } from "../../orm";
 import type { Env } from "../../types";
 import { defaultStockScreenProvider, ETradeEmailTradingService } from "../../trading";
-import { ETradeWebhookService } from "../../services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import type { ParentScreenReportInput } from "../../workflows/workflowPorts";
 import { resolveStockReportFormatStatus } from "../../services/stockReportFormatStatus";
 import {

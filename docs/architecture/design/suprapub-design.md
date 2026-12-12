@@ -125,14 +125,21 @@ consumer only).
 
 | Slice | Channel | State |
 |---|---|---|
-| 1 | Slack | PR #7590 filed (#7579); replacement for superseded PR #7581 |
-| 2 | Email | not started |
-| 3 | Webhook | not started |
+| 1 | Slack | merged PR #7595 |
+| 2 | Foundation + webhook | this slice (#7579): core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
+| 3 | Email | not started |
 | 4 | Social | not started |
 | 5 | Agent-resident remainder | not started |
-| 6 | Doors + config/UX convergence | not started |
+| 6 | Config/UX convergence | not started |
 
-Order is owner-directed (2026-12-11): Slack first, with Slack delivery
-verified working before and after the move; then email, webhook, social,
-remainder. Live verification is blocked while deploy is held by the owner;
+Order is owner-directed: Slack first (verified working before and after
+the move), then foundation + webhook (2026-12-11/12 reorder), then
+email, social, remainder. The API/MCP door + schema mechanism is
+CTO-owned (PR #7600); SupraPub consumes it and builds no parallel
+mechanism — doors here are thin consumers of the merged V2 pattern,
+and the #7600 schema-bridge consumption step lands when it merges.
+Verified not delivery, left in place: `nativeWebhook` (payments
+inbound recognition), `scheduleWebhookFollowup` (scheduling domain
+core), `settingsWebhook` (orchestrator inbound receiver; its sender
+half moved). Live verification is blocked while deploy is held by the owner;
 a merge is not a deploy and no live proof is claimed until then.
