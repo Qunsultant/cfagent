@@ -78,3 +78,51 @@ D1 is authoritative for deterministic work; no DO-to-D1 migration or backfill, e
 **Intent:** one store, one engine, one record for every deterministic job. **Determinism:** deterministic — the same input always produces the same outcome and the same D1 record. **Dispatch:** scheduled, manual, triggered, copilot, autopilot, event, replay/resume. **Residency:** R2 workflow. All sync and async deterministic work runs on SupraFlo R2; R1 sync-host is not a deterministic-work residency. R3 in-memory is tests only. **Exec mode:** concurrency, pacing, delivery, and shape per definition; durability durable. Delivery sync or async are modes over the one dispatch — the mode changes only the run-time, never behaviour or outcome. **Attendance:** as the job's. **Evidence:** the D1 run record naming R2 + the boundary gate test (`tests/unidirectional_do_boundary.test.ts`).
 
 The way is defined by ADR 0044. **Enforcement:** the DO boundary gate test plus the D1 run record naming R2 residency. Implementation state: remaining DO reads/writes on deterministic paths are removed by the DO-independence programme (#7378). Added 2026-12-08 by #7378.
+
+### Screener execution way (supraflo-SW-8)
+
+Screener execution runs on SupraFlo and nowhere else: pipeline jobs,
+sharding, run dispatch, and queue consumption move out of
+ScreenerAgent into `src/supra/supraflo/` in the #5828 deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+The stage services SupraRes provides execute as SupraFlo stages; no
+stage runs inside a Durable Object, and no second executor appears for
+screens. **Intent:** one engine executes every screen.
+**Determinism:** as the job definition's. **Dispatch:** scheduled,
+manual, triggered, event — all through the one dispatch.
+**Residency:** R2 workflow; D1 records, R2 artifact bodies.
+**Evidence:** the D1 run record naming R2 for every screen run.
+**Enforcement:** the DO boundary gate test
+(`tests/unidirectional_do_boundary.test.ts`) plus the #5828 compiler
+proof that no caller reaches the agent. Added 2026-12-12 by #5828.
+
+### Build, consume, optimize way (supraflo-SW-9)
+
+SupraFlo is built, consumed, and optimized the one way. **Build:**
+Flex structure `src/supra/supraflo/{ports,adapters,doors,config,
+index.ts}`; one class, one capability — larger files are removed or
+refactored on touch, each responsibility its own small module
+(suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
+truth, drizzle-kit generated migrations only, drizzle-zod door
+schemas, one schema generating the V2 API and MCP tool
+(suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
+prepare, schemaComponent DML entries, DO SQLite, hand-written
+migrations or schemas — are converted, never carried. **Consume:**
+through registered ports and doors only, resolved in SupraReg,
+identity and context enforced at the door (SupraSec, SupraWho);
+no consumer imports internals or reaches a host object.
+**Optimize:** measures recorded in SupraRec, SupraAud verdict over
+the evidence, improvement candidates evaluated independently and
+promoted only on verified net benefit; each improvement lands in
+this way file with pattern and enforcement (suprahub-SW-9). This
+way governs execution in the #5828 ScreenerAgent deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one way to build, consume, and improve SupraFlo.
+**Determinism:** deterministic core; generation determinism for
+doors and migrations. **Evidence:** the barrel, the generated
+migration and schemas, the registry entry, the ledger measures.
+**Enforcement:** barrel/import pins, generated-migration discipline,
+door-schema pins, and the #5828 inventory naming every converted
+variation. Added 2026-12-12 by #5828.

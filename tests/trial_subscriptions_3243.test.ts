@@ -131,7 +131,7 @@ async function adapters(): Promise<Array<{ name: string; subs: SubscriptionStore
 
 describe("migration 0041 — plan trial days (#3243)", () => {
   it("is consolidated in DRIZZLE_MIGRATIONS with trial_days on agent_subscription_plans", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(externalTableSql("agent_subscription_plans")).toContain("trial_days");
   });
 

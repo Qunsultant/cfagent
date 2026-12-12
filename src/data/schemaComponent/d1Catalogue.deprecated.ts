@@ -61,7 +61,7 @@ const codesByVersion: Record<number, readonly string[]> = {};
 for (const migration of GENERATED_SQL_MIGRATIONS) {
   if (
     migration.tag === "0006_key_atomization_6117" ||
-    migration.tag === "0010_join_tables_6118"
+    migration.tag === "0011_join_tables_6118"
   ) {
     codesByVersion[migration.version] = [];
     continue;

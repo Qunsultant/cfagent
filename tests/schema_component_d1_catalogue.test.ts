@@ -40,7 +40,7 @@ async function buildModelFromSql(statements: string[]): Promise<SchemaModel> {
 }
 
 describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () => {
-  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, 0005_useful_princess_powerful.sql, 0006_key_atomization_6117.sql, 0007_job_definition_seeds.sql, 0009_strategy_profiles_broker.sql, and recreate_seeds.sql", () => {
+  it("catalogues every statement generated in 0000_initial_schema.sql, 0001_seeds.sql, 0002_restore_stock_market_screen.sql, 0003_schedule_tick_history.sql, 0004_spine_default_parents.sql, 0005_useful_princess_powerful.sql, 0006_key_atomization_6117.sql, 0007_job_definition_seeds.sql, 0009_strategy_profiles_broker.sql, 0010_same_exodus.sql, and recreate_seeds.sql", () => {
     const catalogue = buildD1Catalogue();
     // Post-0001 migrations, classified the same way the catalogue
     // classifies them: CREATE TABLE/INDEX and ALTER TABLE statements are schema
@@ -54,13 +54,14 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     // has atomic keys. Version 8 (0007 job definition seeds, data-only)
     // contributes 104 seed statements. Version 9 (0008 async jobs ledger); version 10 (0009 profile broker)
     // contributes one ALTER schema entry (the broker ADD COLUMN) only — no new
-    // table, no data migration. (Issue #7353, #7320 slice 2, #7146, #7481, #6117, #7402 S3.)
+    // table, no data migration. Version 11 (0010 same exodus, DDL, #7424)
+    // contributes two schema statements. (Issue #7353, #7320 slice 2, #7146, #7481, #6117, #7402 S3, #7424.)
     const laterStatements = GENERATED_SQL_MIGRATIONS
       .filter(
         (m) =>
           m.version > 2 &&
           m.tag !== "0006_key_atomization_6117" &&
-          m.tag !== "0010_join_tables_6118",
+          m.tag !== "0011_join_tables_6118",
       )
       .flatMap((m) => m.statements);
     const laterSchemaStatements = laterStatements.filter((s) =>
@@ -99,11 +100,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
     expect(codes.size).toBe(expectedTotal);
   });
 
-  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
+  it("maps migration versions [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] contiguously to DRIZZLE_MIGRATIONS with only recreate seeds excluded", () => {
     const versions = Object.keys(D1_MIGRATION_CODES)
       .map(Number)
       .sort((a, b) => a - b);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
     const allCodes = new Set<string>();
     for (const version of versions) {
@@ -151,11 +152,11 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
 
   it("assembles each DRIZZLE_MIGRATIONS SQL script from its catalogue codes", () => {
     const catalogue = buildD1Catalogue();
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     for (const migration of DRIZZLE_MIGRATIONS) {
       if (
         migration.tag === "0006_key_atomization_6117" ||
-        migration.tag === "0010_join_tables_6118"
+        migration.tag === "0011_join_tables_6118"
       ) {
         continue;
       }
@@ -190,7 +191,7 @@ describe("D1 catalogue — Drizzle-generated SQL (#7279, retires #4282 P1)", () 
           (m) =>
             m.version > 2 &&
             m.tag !== "0006_key_atomization_6117" &&
-            m.tag !== "0010_join_tables_6118",
+            m.tag !== "0011_join_tables_6118",
         )
         .flatMap((m) => splitSqlBreakpoints(m.sql)),
     ]);

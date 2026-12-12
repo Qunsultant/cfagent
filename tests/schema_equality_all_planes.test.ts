@@ -72,7 +72,7 @@ function fixtureSha256(name: string): string {
 }
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (230 tables / 195 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (232 tables / 195 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -160,9 +160,12 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // #7402 S3 adds migration 0008 (broker ALTER only, no new
     // table — no data migration; the broker ALTER reconciles into
     // the profile table): tables unchanged at 227, indexes
-    // unchanged at 192. S4 (#6118) then adds the three join tables
-    // + three reverse indexes: 230 tables / 195 indexes.
-    expect(Object.keys(model.tables).length).toBe(230);
+    // unchanged at 192. #7424 adds migration 0010 (watchdog
+    // markers: schedule_watchdog_first_seen + goal_firing_markers,
+    // 2 tables, D1-only — no new overlap): tables 227 → 229,
+    // indexes unchanged at 192. S4 (#6118) then adds the three join
+    // tables + three reverse indexes: 232 tables / 195 indexes.
+    expect(Object.keys(model.tables).length).toBe(232);
     expect(Object.keys(model.indexes).length).toBe(195);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
@@ -255,11 +258,11 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // by the new composite PKs); do indexes 41 → 40 (the artifacts
       // run index is dropped from the DO plane too, so the union drops
       // it — the actual D1 execution no longer has it).
-      // #7402 S3 adds migration 0008 (broker column on mas_strategy_profiles only, no new table): d1 tables unchanged at 226, d1 indexes unchanged at 156.
-      // #6118 (S4 join tables) re-seeds it: d1 tables 226 → 229 and
+      // #7402 S3 adds migration 0008 (broker column on mas_strategy_profiles only, no new table): d1 tables unchanged at 226, d1 indexes unchanged at 156. #7424 adds migration 0010 (watchdog markers: 2 tables, no indexes): d1 tables 226 → 228, d1 indexes unchanged at 156.
+      // #6118 (S4 join tables) re-seeds it: d1 tables 228 → 231 and
       // d1 indexes 156 → 159 (three join tables + three reverse
       // indexes; the three JSON FK columns leave the parent tables).
-      d1: [229, 159],
+      d1: [231, 159],
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],

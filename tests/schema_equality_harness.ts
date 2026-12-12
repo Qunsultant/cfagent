@@ -200,17 +200,20 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  computeCombinedUnion. #7402 S3 (migration 0008) re-seeds it:
  *  the broker column on mas_strategy_profiles only (no new table;
  *  no data migration). Re-seeded via computeCombinedUnion.
- *  #6118 (S4 join tables) re-seeds it: the three join tables
+ *  #7424 (migration 0010) re-seeds it: schedule_watchdog_first_seen +
+ *  goal_firing_markers. Both tables are D1-only (no new overlap).
+ *  Re-seeded via computeCombinedUnion. #6118 (S4 join tables,
+ *  migration 0011) re-seeds it: the three join tables
  *  (agent_bundle_members, agent_calibration_falsifying_outcomes,
  *  agent_bulk_move_targets) and their three reverse indexes join the
  *  D1 plane; the three JSON FK columns leave the parent tables.
- *  D1 tables 226 → 229, D1 indexes 156 → 159; combined 227 → 230
+ *  D1 tables 228 → 231, D1 indexes 156 → 159; combined 229 → 232
  *  tables, 192 → 195 indexes. Re-seeded via computeCombinedUnion.
  *  Merged sha recomputed from the merged fixture file (sha256 of the
  *  file bytes, LF-normalized — see fixtureSha256 in
  *  schema_equality_all_planes.test.ts). */
 export const COMBINED_FIXTURE_SHA256 =
-  "2d87a60b9dd40f46d226c76c84c8c1a94b485ac3c6f47efb577278025c556663";
+  "39c3b6757ee9ed29057831e3dae675b6dfc17fa78d004d8cfa6078fd60d598a5";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

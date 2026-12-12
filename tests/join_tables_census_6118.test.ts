@@ -75,10 +75,10 @@ describe("S4 join tables census pin (#6118)", () => {
     expect(columnNames(agentBulkMoves)).not.toContain("target_version_ids_json");
   });
 
-  it("migration 0010 creates the three join tables and drops the JSON columns, with no backfill", () => {
-    const m0010 = GENERATED_SQL_MIGRATIONS.find((m) => m.tag === "0010_join_tables_6118");
-    expect(m0010).toBeDefined();
-    const sql = m0010!.sql;
+  it("migration 0011 creates the three join tables and drops the JSON columns, with no backfill", () => {
+    const m0011 = GENERATED_SQL_MIGRATIONS.find((m) => m.tag === "0011_join_tables_6118");
+    expect(m0011).toBeDefined();
+    const sql = m0011!.sql;
     // The join tables are created.
     expect(sql).toContain("CREATE TABLE IF NOT EXISTS `agent_bundle_members`");
     expect(sql).toContain("CREATE TABLE IF NOT EXISTS `agent_calibration_falsifying_outcomes`");

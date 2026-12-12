@@ -85,7 +85,15 @@ function getCachedInitSql(): string {
     path.join(MIGRATIONS_DIR, "0009_strategy_profiles_broker.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
-  // Issue #6118 — 0010 is upgrade-only too; the fresh schema already has the
+  // Issue #7424 — version 11 (0010_same_exodus.sql) creates the
+  // watchdog marker tables (schedule_watchdog_first_seen,
+  // goal_firing_markers). The fixture carries them, exactly like
+  // production after deploy.
+  const watchdogMarkersSql = readFileSync(
+    path.join(MIGRATIONS_DIR, "0010_same_exodus.sql"),
+    "utf8",
+  ).replaceAll("--> statement-breakpoint", ";");
+  // Issue #6118 — 0011 is upgrade-only too; the fresh schema already has the
   // three join tables and no JSON columns, so the fixture records it without
   // running its table rebuilds.
   const bookkeepingSql = readFileSync(path.join(DDL_DIR, "bookkeeping.sql"), "utf8").replaceAll(
@@ -102,10 +110,11 @@ function getCachedInitSql(): string {
     `${loopSettingsSql};\n` +
     `${asyncJobsSql};\n` +
       `${profilesBrokerSql};\n` +
+    `${watchdogMarkersSql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
-    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_join_tables_6118.sql');\n` +
-    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_async_jobs_d1_ledger_7505', 1), ('0009_strategy_profiles_broker', 1), ('0010_join_tables_6118', 1);\n`;
+    `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_same_exodus.sql'), ('0011_join_tables_6118.sql');\n` +
+    `INSERT OR IGNORE INTO __drizzle_migrations (hash, created_at) VALUES ('0000_initial_schema', 1), ('0001_seeds', 1), ('0002_restore_stock_market_screen', 1), ('0003_schedule_tick_history', 1), ('0004_spine_default_parents', 1), ('0005_useful_princess_powerful', 1), ('0006_key_atomization_6117', 1), ('0007_job_definition_seeds', 1), ('0008_async_jobs_d1_ledger_7505', 1), ('0009_strategy_profiles_broker', 1), ('0010_same_exodus', 1), ('0011_join_tables_6118', 1);\n`;
   return cachedInitSql;
 }
 
