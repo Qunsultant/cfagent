@@ -73,10 +73,13 @@ export function createUnifiedOpenApiHono<
   app.use(async (c, next) => {
     const { tracer, flush } = doorTracer(c.env as Env);
     await httpInstrumentationMiddleware({ tracer })(c as never, next);
+    // Export failure is catalog-logged inside the pipeline; it must
+    // never fail the request or surface as an unhandled rejection.
+    const safeFlush = () => flush().catch(() => undefined);
     try {
-      c.executionCtx.waitUntil(flush());
+      c.executionCtx.waitUntil(safeFlush());
     } catch {
-      await flush();
+      await safeFlush();
     }
   });
 
