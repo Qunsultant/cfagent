@@ -125,7 +125,7 @@ consumer only).
 
 | Slice | Channel | State |
 |---|---|---|
-| 1 | Slack | in progress (#7579) |
+| 1 | Slack | PR #7581 filed (#7579) |
 | 2 | Email | not started |
 | 3 | Webhook | not started |
 | 4 | Social | not started |
