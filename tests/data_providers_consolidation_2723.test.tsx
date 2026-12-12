@@ -167,17 +167,7 @@ describe("Data Providers consolidation & tabular presentation (#2723)", () => {
       "Provider",
       "Lifecycle & State",
       "Health & Telemetry",
-      "Feed Jobs",
-      // #3536 pin update (§7): the Enrich Jobs column joins the table.
-      "Enrich Jobs",
-      // #3537 pin update (§7): the Analyze Jobs column joins the table.
-      "Analyze Jobs",
-      // #3538 pin update (§7): the Generate Jobs column joins the table.
-      "Generate Jobs",
-      // #3539 pin update (§7): the Deliver Jobs column joins the table.
-      "Deliver Jobs",
-      // #3540 pin update (§7): the Pipeline column joins the table.
-      "feedsrc — Feed chain",
+      // #7523: job columns removed — Data Providers is config/credentials only; jobs live in Workflows.
       "Capabilities & Routes",
       "Connectivity & Session",
       "Actions",
