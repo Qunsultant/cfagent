@@ -54,16 +54,19 @@ export default defineConfig({
       { find: "@supra/via", replacement: configPath("./src/supra/supravia/index.ts") },
       { find: "@supra/tap/commands", replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts") },
       { find: "@supra/tap/registry", replacement: configPath("./src/supra/supratap/feed/registry.ts") },
-      { find: "@supra/tap", replacement: configPath("./src/supra/supratap/feed/index.ts") },
+      { find: "@supra/tap/seeds", replacement: configPath("./src/supra/supratap/seeds/index.ts") },
+      { find: "@supra/tap", replacement: configPath("./src/supra/supratap/index.ts") },
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
       { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
-      { find: "@", replacement: configPath("./src") },
-      // Issue #7215 (decision 12): SupraTik is addressed by its
-      // stable name, never by path — the barrel is the only
-      // importable entry.
       { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
+      { find: "@supra/rec", replacement: configPath("./src/supra/suprarec/index.ts") },
+      { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
+      { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
+      { find: "@supra/who", replacement: configPath("./src/supra/suprawho/index.ts") },
+      { find: "@supra/sec", replacement: configPath("./src/supra/suprasec/index.ts") },
+      { find: "@", replacement: configPath("./src") },
     ],
   },
   // @ts-expect-error vitest configuration options
@@ -84,10 +87,17 @@ export default defineConfig({
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
-      "@supra/tap": configPath("./src/supra/supratap/feed/index.ts"),
+      "@supra/tap/seeds": configPath("./src/supra/supratap/seeds/index.ts"),
+      "@supra/tap": configPath("./src/supra/supratap/index.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
+      "@supra/tik": configPath("./src/supra/supratik/index.ts"),
+      "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
+      "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
+      "@supra/set": configPath("./src/supra/supraset/index.ts"),
+      "@supra/who": configPath("./src/supra/suprawho/index.ts"),
+      "@supra/sec": configPath("./src/supra/suprasec/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are
       // still ThinkWorkflow by ADR 0004 W13.

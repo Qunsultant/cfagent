@@ -95,7 +95,7 @@ import {
   DoSqliteEnrichedDatasetStore,
 } from "../src/data/doSqliteEnrichedDatasetAdapter";
 import { SqlEnrichmentStore } from "../src/data/doSqliteEnrichmentAdapter";
-import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter";
+import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter.deprecated";
 import {
   GENERATED_DATASETS_DDL,
   GENERATED_DATASETS_INDEX_DDL,
@@ -121,11 +121,11 @@ import { DoSqliteOutcomeTrackingStore } from "../src/data/doSqliteOutcomeTrackin
 import { SqlPausedScheduleStore } from "../src/data/doSqlitePausedScheduleAdapter.deprecated";
 import { SqlPendingScheduleApprovalStore } from "../src/data/doSqlitePendingScheduleApprovalsAdapter";
 import { DoSqlitePolicyVerdictStore } from "../src/data/doSqlitePolicyVerdictAdapter";
-import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter";
+import { ensureCaptureTable } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
 import {
   ensureProviderConfigTable,
   ensureProviderRoutingTable,
-} from "../src/data/doSqliteProviderConfigAdapter";
+} from "../src/data/doSqliteProviderConfigAdapter.deprecated";
 import { DoSqliteReportConfirmationStore } from "../src/data/doSqliteReportConfirmationAdapter";
 import {
   DoSqliteResearchSettingsStore,
@@ -457,7 +457,7 @@ async function driveAll(): Promise<BaseCapture[]> {
     callEnsure(new DoSqliteEnrichedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
   cap("SqlEnrichmentStore", "doSqliteEnrichmentAdapter.ts", "ensureTables()", (rec) =>
     new SqlEnrichmentStore(rec as never).ensureTables());
-  cap("SqlFeedSnapshotStore", "doSqliteFeedSnapshotAdapter.ts", "ensureTables() [private]", (rec) =>
+  cap("SqlFeedSnapshotStore", "doSqliteFeedSnapshotAdapter.deprecated.ts", "ensureTables() [private]", (rec) =>
     callEnsure(new SqlFeedSnapshotStore(rec as never) as unknown as AnyStore, "ensureTables"));
   cap("DoSqliteGeneratedDatasetStore", "doSqliteGeneratedDatasetAdapter.ts", "ensureSchema() [private]", (rec) =>
     callEnsure(new DoSqliteGeneratedDatasetStore(rec as never) as unknown as AnyStore, "ensureSchema"));
@@ -509,11 +509,11 @@ async function driveAll(): Promise<BaseCapture[]> {
     new SqlPendingScheduleApprovalStore(rec as never).loadAll());
   cap("DoSqlitePolicyVerdictStore", "doSqlitePolicyVerdictAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqlitePolicyVerdictStore(rec as never).ensureSchema());
-  cap("ensureCaptureTable", "doSqliteProviderCaptureAdapter.ts", "ensureCaptureTable(sql)", (rec) =>
+  cap("ensureCaptureTable", "doSqliteProviderCaptureAdapter.deprecated.ts", "ensureCaptureTable(sql)", (rec) =>
     ensureCaptureTable(rec as never));
-  cap("ensureProviderConfigTable", "doSqliteProviderConfigAdapter.ts", "ensureProviderConfigTable(sql)", (rec) =>
+  cap("ensureProviderConfigTable", "doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderConfigTable(sql)", (rec) =>
     ensureProviderConfigTable(rec as never));
-  cap("ensureProviderRoutingTable", "doSqliteProviderConfigAdapter.ts", "ensureProviderRoutingTable(sql)", (rec) =>
+  cap("ensureProviderRoutingTable", "doSqliteProviderConfigAdapter.deprecated.ts", "ensureProviderRoutingTable(sql)", (rec) =>
     ensureProviderRoutingTable(rec as never));
   cap("DoSqliteReportConfirmationStore", "doSqliteReportConfirmationAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqliteReportConfirmationStore(rec as never).ensureSchema());
@@ -605,7 +605,7 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSqliteDiscoverySetupAdapter.ts",
   "data/doSqliteEnrichedDatasetAdapter.ts",
   "data/doSqliteEnrichmentAdapter.ts",
-  "data/doSqliteFeedSnapshotAdapter.ts",
+  "data/doSqliteFeedSnapshotAdapter.deprecated.ts",
   "data/doSqliteGeneratedDatasetAdapter.ts",
   "data/doSqliteGoalScenarioAdapter.ts",
   "data/doSqliteIndexListAdapter.ts",
@@ -622,8 +622,8 @@ const DO_DELEGATED_FILES: string[] = [
   "data/doSqlitePausedScheduleAdapter.deprecated.ts",
   "data/doSqlitePendingScheduleApprovalsAdapter.ts",
   "data/doSqlitePolicyVerdictAdapter.ts",
-  "data/doSqliteProviderCaptureAdapter.ts",
-  "data/doSqliteProviderConfigAdapter.ts",
+  "data/doSqliteProviderCaptureAdapter.deprecated.ts",
+  "data/doSqliteProviderConfigAdapter.deprecated.ts",
   "data/doSqliteReportConfirmationAdapter.ts",
   "data/doSqliteResearchStoreAdapter.ts",
   "data/doSqliteReselectionAdapter.ts",
