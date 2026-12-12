@@ -864,15 +864,18 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/stepExecutionPolicy.ts", "resolveStepExecutionConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveCap", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobCount", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobStaleMinutes", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveRunUniverse", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveUniverseListWithHydration", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedDispatchShape.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveFeedJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveFeedJobWithUniverse", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndices", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
@@ -886,6 +889,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/seedingConfig.ts", "resolveSeedingCadenceMinutes", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
   ["src/services/jobPipelineControlFactory.ts", "JobPipelineControlOtelResolver", "resolver-type", 1, "CANONICAL"],
@@ -1570,10 +1574,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #7216 adds ONE new row (`resolveRetentionD1`, the D1 retention
     //  bundle resolver): 650 → 651.
     //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
-    //  in place, DUPLICATE-NAME): 651 → 652.
-    //  Implied copies at the seeded total: 652 − 318 = 334 … 652 − 283 = 369.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(334);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(369);
+    //  in place, DUPLICATE-NAME) and #7523 adds FOUR new rows:
+    //  651 → 656. Implied copies: 656 − 318 = 338 … 656 − 283 = 373.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(338);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(373);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1634,12 +1638,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(652); // #7543 adds ONE deprecated-resolver row: 651 → 652.
+    expect(baselineTotal).toBe(656); // #7543 adds ONE deprecated-resolver row and #7523 adds FOUR new rows: 651 → 656.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(618); // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 + #7216 rows
+    expect(byKind.get("standalone")).toBe(622); // prior rows + #7543 1 + #7523 4 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

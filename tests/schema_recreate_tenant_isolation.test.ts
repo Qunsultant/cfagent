@@ -156,12 +156,12 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
     // #7402 S3 adds migration 0008 (broker ALTER entry, one step; no new table): 739 → 740.
     // (The two 0007s collided — journal idx 7 + index.ts m0007 — and the
     // profiles migration was renumbered 0007 → 0008 to resolve it.)
-    // #7424 adds migration 0010 (watchdog markers: 2 tables, no indexes): 754 → 756. #7558 adds migration 0011 (catalog kind equity rename, one step): 756 → 757.
-    expect(first.summary.totalSteps).toBe(757);
-    expect(first.summary.executed).toBe(757);
+    // #7424 adds migration 0010 (watchdog markers: 2 tables, no indexes): 754 → 756.
+    expect(first.summary.totalSteps).toBe(759); // #7523: 0007 +2 (system user, declared schedules); #7558 adds migration 0011 (catalog kind equity rename, one step): 758 -> 759.
+    expect(first.summary.executed).toBe(759);
     expect(first.summary.failed).toBe(0);
     expect(first.summary.skipped).toBe(0);
-    expect(first.executed).toHaveLength(757);
+    expect(first.executed).toHaveLength(759);
     expect(first.failed).toEqual([]);
     expect(first.skipped).toEqual([]);
     // Uncreatable layers are deployment facts, not changes: they are
@@ -335,8 +335,8 @@ describe("recreate + tenant isolation (#4282 P4)", () => {
       partial.summary.executed +
         partial.summary.failed +
         partial.summary.skipped,
-    ).toBe(757);
-    expect(partial.summary.totalSteps).toBe(757);
+    ).toBe(759);
+    expect(partial.summary.totalSteps).toBe(759);
     // The degradation is VISIBLE, never silent: the post-run equality
     // check fails. The missing indexes are exactly the failed step's
     // index plus the indexes of the skipped steps (the run stopped in

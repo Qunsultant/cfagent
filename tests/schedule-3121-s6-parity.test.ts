@@ -205,7 +205,6 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
       "create",
       // Issue #7494: the trigger-now view joins the home, third after create.
       "trigger-now",
-      "runs",
       "goals",
       "queue",
       "background-tasks",
@@ -213,32 +212,29 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
       // Issue #4260: the flags view joins the home (ninth view).
       "flags",
     ]);
-    for (const view of ["list", "create", "trigger-now", "runs", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
+    for (const view of ["list", "create", "trigger-now", "goals", "queue", "background-tasks", "dead-letter-queue", "flags"] as const) {
       expect(parseSchedulesDeepLink(`?tab=schedules&view=${view}`).view).toBe(
         view,
       );
     }
-    expect(normalizeSchedulesHomeView("ledger")).toBe("runs");
+    expect(normalizeSchedulesHomeView("ledger")).toBe("list"); // #7523
     expect(normalizeSchedulesHomeView("nonsense")).toBe("list");
     expect(parseSchedulesDeepLink("?tab=schedules&schedule=abc").view).toBe(
       "list",
     );
-    expect(parseSchedulesDeepLink("?tab=schedules&run=job_1").view).toBe(
-      "runs",
-    );
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs&run=job_1")).toEqual({ tab: "workflow-runs", params: { job: "job_1" } });
   });
 
   it("SchedulesHome renders each view's consolidated panel", () => {
     const home = source("src/client/SchedulesHome.tsx");
     expect(home).toContain("SchedulesPanel");
-    expect(home).toContain("ScheduleRunLedgerPanel");
+    expect(home).not.toContain("ScheduleRunLedgerPanel"); // #7523
     expect(home).toContain("ScheduledGoalsPanel");
     expect(home).toContain("ScheduleQueueView");
     expect(home).toContain("AsyncJobsPanel");
     expect(home).toContain("DlqPanel");
     expect(home).toContain("ScheduleChannelFlagsPanel");
     expect(home).toContain('deepLink.view === "list"');
-    expect(home).toContain('deepLink.view === "runs"');
     expect(home).toContain('deepLink.view === "goals"');
     expect(home).toContain('deepLink.view === "queue"');
     expect(home).toContain('deepLink.view === "background-tasks"');
@@ -256,10 +252,7 @@ describe("S6-P05 six surfaces reachable through the consolidated path", () => {
     expect(
       legacySchedulesRedirect("?tab=platform-admin&view=scheduled-goals"),
     ).toEqual({ tab: "schedules", view: "goals" });
-    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({
-      tab: "schedules",
-      view: "runs",
-    });
+    expect(legacySchedulesRedirect("?tab=platform-admin&view=jobs")).toEqual({ tab: "workflow-runs" });
     expect(
       legacySchedulesRedirect(
         "?tab=platform-admin&view=iaaa-admin&iaaaTab=queue",
@@ -362,7 +355,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     }
   });
 
-  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames plus the five #7543 options-catalog renames plus the six #7558 Supra-home renames", () => {
+  it("the deprecated set is exactly the three known AOP files plus the five #3123 renames plus the #4192 screener-flow rename plus the #4280 chain-start rename plus the #7131 screener rename plus the twenty #5178 S-U7 CSS renames plus the #7387 CSRF retire rename plus the #7402 S3 strategy-profile port rename plus the two #7214 ReportAssetAgent renames plus the five #7543 options-catalog renames plus the six #7558 Supra-home renames plus the two #7523 one-run-place renames", () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(join(dir), { withFileTypes: true })) {
@@ -381,6 +374,8 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/agents/orchestrator/meshResearchDoor.deprecated.ts",
       "src/agents/report-asset-agent.deprecated.ts",
       "src/agents/reportAssetA2aDispatch.deprecated.ts",
+      "src/client/FeedsPanel.deprecated.tsx",
+      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/accountPanels.deprecated.css",
       "src/client/agenticWalletPanel.deprecated.css",
       "src/client/agentsPanel.deprecated.css",
@@ -388,6 +383,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/catalog/index.deprecated.ts",
       "src/client/dataProvidersPanel.deprecated.css",
       "src/client/docsAndReports.deprecated.css",
+      "src/client/feedsFamily.deprecated.ts",
       "src/client/iaaaAdminPanel.deprecated.css",
       "src/client/loggedInUsersPanel.deprecated.css",
       "src/client/mcpEndpointsData.deprecated.ts",
@@ -406,7 +402,10 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/client/workflowRuns.deprecated.css",
       "src/client/workflowsHub.deprecated.css",
       "src/data/doSqliteAsyncJobAdapter.deprecated.ts",
+      "src/data/doSqliteFeedSnapshotAdapter.deprecated.ts",
       "src/data/doSqlitePausedScheduleAdapter.deprecated.ts",
+      "src/data/doSqliteProviderCaptureAdapter.deprecated.ts",
+      "src/data/doSqliteProviderConfigAdapter.deprecated.ts",
       "src/data/inMemoryPausedScheduleAdapter.deprecated.ts",
       "src/data/pausedSchedulePorts.deprecated.ts",
       "src/data/strategyProfilePorts.deprecated.ts",

@@ -106,6 +106,10 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
       // #7245 — the options-chains shard-count default (one
       // symbol per unit at the default universe size).
       optionsChainsShards: 100,
+      // #7416 — the Alpaca options-chains fetch caps.
+      optionsChainsContractPageCap: 5,
+      optionsChainsContractLimit: 10000,
+      optionsChainsSnapshotSymbolLimit: 100,
       // #7422 — the definitions switch file default: OFF.
       useStoredDefinitions: false,
     });
@@ -128,29 +132,32 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
 });
 
 describe("monthly interval at the platform boundary (#4306 S1)", () => {
-  it("every one of the 25 built dataset feed definitions carries every 43200 minutes", () => {
+  it("every one of the 10 built dataset feed definitions carries every 43200 minutes", () => {
     const raws = buildAllFeedPipelineJobDefinitions({});
-    // #6799: 25 dataset jobs + 3 group universe jobs (the standalone
+    // #6799: 10 dataset jobs + 3 group universe jobs (the standalone
     // nasdaq universe job is subsumed by the wikipedia group job).
-    expect(raws).toHaveLength(28);
+    // #7523: the 15 fixed-universe Yahoo quotes jobs retired.
+    expect(raws).toHaveLength(13);
     const isUniverse = (raw: unknown) =>
       ((raw as { jobId?: unknown }).jobId as string).endsWith("-universe");
     const datasets = raws.filter((raw) => !isUniverse(raw));
-    expect(datasets).toHaveLength(25);
+    expect(datasets).toHaveLength(10);
     for (const raw of datasets) {
       expect(intervalMinutesOf(raw)).toBe(43200);
     }
-    // #6799 — the group universe jobs refresh on their own cadences
-    // (freshness §5: wikipedia weekly, holdings daily, listings
-    // weekly), not the monthly dataset cadence.
+    // #7523 — the group universe jobs also run monthly: the
+    // owner rule (2026-12-10) is a monthly default for ANY job.
     const universes = new Map(
       raws
         .filter(isUniverse)
         .map((raw) => [(raw as { jobId: string }).jobId, raw]),
     );
-    expect(intervalMinutesOf(universes.get("wikipedia-universe"))).toBe(10080);
-    expect(intervalMinutesOf(universes.get("holdings-universe"))).toBe(1440);
-    expect(intervalMinutesOf(universes.get("listings-universe"))).toBe(10080);
+    // #7523: the monthly default applies to every job — the
+    // universe jobs' former weekly (10080) / daily (1440) seed
+    // cadences are retired with the fixed-universe jobs.
+    expect(intervalMinutesOf(universes.get("wikipedia-universe"))).toBe(43200);
+    expect(intervalMinutesOf(universes.get("holdings-universe"))).toBe(43200);
+    expect(intervalMinutesOf(universes.get("listings-universe"))).toBe(43200);
   });
 
   it("no built interval exceeds the 30-day SDK cap; the dataset jobs sit exactly on it", () => {

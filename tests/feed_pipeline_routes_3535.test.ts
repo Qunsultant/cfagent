@@ -218,27 +218,12 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const res = await callRoute(ctx, "GET", "/data-providers/yahoo/feed-jobs");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { jobs: FeedJobSurfaceView[] };
+    // #7523: 19 fixed-universe Yahoo jobs -> 4 parameterized jobs.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
       "yahoo-nasdaq100-quotes",
       "yahoo-nasdaq100-fundamentals",
       "yahoo-nasdaq100-technicals",
-      // #3932: the parameterized sentiment job (one definition).
       "yahoo-nasdaq100-sentiment",
-      "yahoo-sp100-quotes",
-      "yahoo-sp500-quotes",
-      "yahoo-dow-quotes",
-      "yahoo-sp400-quotes",
-      "yahoo-sector-energy-quotes",
-      "yahoo-sector-materials-quotes",
-      "yahoo-sector-industrials-quotes",
-      "yahoo-sector-consumer-discretionary-quotes",
-      "yahoo-sector-consumer-staples-quotes",
-      "yahoo-sector-health-care-quotes",
-      "yahoo-sector-financials-quotes",
-      "yahoo-sector-information-technology-quotes",
-      "yahoo-sector-communication-services-quotes",
-      "yahoo-sector-utilities-quotes",
-      "yahoo-sector-real-estate-quotes",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/feed-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: FeedJobSurfaceView[] };
@@ -256,7 +241,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(Array.isArray(yahoo.feedJobs)).toBe(true);
-    expect(yahoo.feedJobs).toHaveLength(19);
+    expect(yahoo.feedJobs).toHaveLength(4); // #7523 parameterized
     expect(yahoo.feedJobs[0]).toMatchObject({ jobId: YAHOO_NASDAQ100_QUOTES_JOB_ID, feed: { state: "never-run" } });
   });
 

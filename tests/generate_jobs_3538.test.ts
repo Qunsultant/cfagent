@@ -169,23 +169,10 @@ describe("the report / format vocabulary (#3538)", () => {
 
   it("the built-in registry carries one generate job per analyze job", () => {
     const registry = buildGenerateJobRegistry({});
+    // #7523: one parameterized generate job per provider (19 -> 4);
+    // universe is a run input, not a job per universe.
     expect(registry.list().map((j) => j.id)).toEqual([
       "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-      "yahoo-sp100-quotes-enrich-analyze-generate",
-      "yahoo-sp500-quotes-enrich-analyze-generate",
-      "yahoo-dow-quotes-enrich-analyze-generate",
-      "yahoo-sp400-quotes-enrich-analyze-generate",
-      "yahoo-sector-energy-quotes-enrich-analyze-generate",
-      "yahoo-sector-materials-quotes-enrich-analyze-generate",
-      "yahoo-sector-industrials-quotes-enrich-analyze-generate",
-      "yahoo-sector-consumer-discretionary-quotes-enrich-analyze-generate",
-      "yahoo-sector-consumer-staples-quotes-enrich-analyze-generate",
-      "yahoo-sector-health-care-quotes-enrich-analyze-generate",
-      "yahoo-sector-financials-quotes-enrich-analyze-generate",
-      "yahoo-sector-information-technology-quotes-enrich-analyze-generate",
-      "yahoo-sector-communication-services-quotes-enrich-analyze-generate",
-      "yahoo-sector-utilities-quotes-enrich-analyze-generate",
-      "yahoo-sector-real-estate-quotes-enrich-analyze-generate",
       "alpaca-nasdaq100-quotes-enrich-analyze-generate",
       "etrade-nasdaq100-quotes-enrich-analyze-generate",
       "public-nasdaq100-quotes-enrich-analyze-generate",

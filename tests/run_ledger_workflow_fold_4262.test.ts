@@ -130,15 +130,15 @@ describe("4262S2-P03 honest status mapping", () => {
 
 describe("4262S2-P04 the old address is a folded view", () => {
   it("redirects workflow-runs to the one ledger with kind=workflow", () => {
-    expect(legacySchedulesRedirect("?tab=workflow-runs")).toEqual({
-      tab: "schedules",
-      view: "runs",
-      params: { kind: "workflow" },
+    // #7523 reverses #4262's direction: Workflows IS the one ledger.
+    expect(legacySchedulesRedirect("?tab=workflow-runs")).toBeNull();
+    expect(legacySchedulesRedirect("?tab=schedules&view=runs&kind=workflow")).toEqual({
+      tab: "workflow-runs", params: {},
     });
   });
 
   it("leaves every other address alone", () => {
-    expect(legacySchedulesRedirect("?tab=schedules&view=runs")).toBeNull();
+    expect(legacySchedulesRedirect("?tab=schedules&view=list")).toBeNull();
     expect(legacySchedulesRedirect("?tab=chat")).toBeNull();
   });
 });
