@@ -46,7 +46,11 @@ describe("gateway routing coverage (#1741)", () => {
   });
 
   it("createWorkersAI appears only in the model layer and the gateway executors", () => {
-    const allowed = new Set(["agents/model.ts", "gateway/cfGatewayExecutor.ts", "gateway/directExecutor.ts"]);
+    const allowed = new Set([
+      "agents/model/adapters/workersAiAdapter.ts",
+      "gateway/cfGatewayExecutor.ts",
+      "gateway/directExecutor.ts",
+    ]);
     const offenders: string[] = [];
     for (const file of walk(SRC)) {
       const rel = relative(SRC, file);
