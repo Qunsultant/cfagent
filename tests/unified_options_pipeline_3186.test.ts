@@ -140,7 +140,7 @@ describe("unified opportunities through the pipeline (#3186 step 3e)", () => {
       requestedEnv: undefined,
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
-      getScreenerAgent: () => fakeAgent,
+      getScreenerDoors: () => fakeAgent,
     } as never;
 
     const request = new Request("http://localhost/api/options/unified", {

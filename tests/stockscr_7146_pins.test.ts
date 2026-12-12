@@ -219,7 +219,7 @@ describe("stockscr #7146 pins", () => {
       "async function latestScreenerRunsFromD1(",
       "\n}\n",
     );
-    expect(stripComments(latestFn)).not.toContain("getScreenerAgent");
+    expect(stripComments(latestFn)).not.toContain("getScreenerDoors");
     expect(stripComments(latestFn)).not.toContain("getHistory");
     // The dead DO write for the scheduled last-runs list is gone.
     expect(stripComments(read("src/agents/orchestrator/scheduledCallbacks.ts"))).not.toContain(
@@ -252,9 +252,12 @@ describe("stockscr #7146 pins", () => {
     expect(stripComments(read("src/services/screenerStageServices.ts"))).not.toContain(
       "DEFAULT_SCREENER_CONFIG",
     );
-    expect(stripComments(read("src/agents/screener-agent.ts"))).not.toContain(
-      "DEFAULT_SCREENER_CONFIG",
-    );
+    // #5828: screener-agent.ts deleted with the DO; the doors
+    // live home carries no literal config either.
+    expect(existsSync(join(ROOT, "src/agents/screener-agent.ts"))).toBe(false);
+    expect(
+      stripComments(read("src/supra/suprares/doors/screenerDoors.ts")),
+    ).not.toContain("DEFAULT_SCREENER_CONFIG");
   });
 
   it("Gap 5 — the scheduled leg runs on the one engine seam with a coverage-only gate", () => {

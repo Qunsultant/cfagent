@@ -73,7 +73,7 @@ describe("stockscr runtime invariants (#7131)", () => {
       '"/screener/report.pdf"',
     );
     expect(latest).toContain("latestScreenerRunsFromD1");
-    expect(latest).not.toContain("getScreenerAgent");
+    expect(latest).not.toContain("getScreenerDoors");
     expect(latest).not.toContain("getHistory");
     // The D1 reader is the canonical-report adapter, source "screener".
     expect(handler).toContain("createAuditReportAdapter");
@@ -131,10 +131,10 @@ describe("stockscr runtime invariants (#7131)", () => {
     // The handlers' DO-bound deps are optional (mount-provided), so a
     // typed `{ env }` / `{ env, audit }` object satisfies the interface.
     expect(read("src/server/routes/handlers/screenerResearch.ts")).toContain(
-      "getScreenerAgent?(userLogin?: string)",
+      "getScreenerDoors?(userLogin?: string)",
     );
     expect(read("src/server/routes/handlers/reports.ts")).toContain(
-      "getScreenerAgent?(userLogin?: string)",
+      "getScreenerDoors?(userLogin?: string)",
     );
   });
 });

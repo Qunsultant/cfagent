@@ -217,7 +217,7 @@ const CONSTRUCTION_LEDGER: Record<string, number> = {
   "server/routes/handlers/etradeOptions.ts": 6,
   "server/routes/handlers/etradeOptionsNoView.ts": 1,
   "server/routes/handlers/watchlists.ts": 5,
-  "agents/screener-agent.ts": 3,
+  "agents/screener-agent.deprecated.ts": 3,
   "mcps/openaimp/cloudflareAgentCommands.ts": 1,
   "mcps/openaimp/etradeCommands.ts": 6,
   "mcps/openaimp/index.ts": 1,

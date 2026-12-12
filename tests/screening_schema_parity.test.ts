@@ -1011,7 +1011,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       env: { MONETIZATION_ENABLED: "false" } as any,
       getOrm: () => ({}) as any,
       audit: () => { },
-      getScreenerAgent: () => fakeScreenerAgent,
+      getScreenerDoors: () => fakeScreenerAgent,
       runStockScreenViaEngine: delegateSeamFake(fakeScreenerAgent.runScreen),
       persistScreenerReportCanonical: () => { },
     } as any;
@@ -1088,7 +1088,7 @@ describe("#959 REST interactive screen routes share the schemas", () => {
       },
       ensureTables: () => sql,
       audit: () => { },
-      getScreenerAgent: () => fakeScreenerAgent,
+      getScreenerDoors: () => fakeScreenerAgent,
       requestedEnv: undefined,
     } as any;
   }
