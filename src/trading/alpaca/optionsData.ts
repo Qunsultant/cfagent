@@ -37,8 +37,11 @@ import type { OptionRequestBudget } from "../interfaces";
 import type { TradingMode } from "../../config/modeSwitch";
 import { normalizeAlpacaBaseUrl, withAlpacaCredentials } from "./credentials";
 import {
+  FEED_JOB_DEFAULTS,
+  FEED_JOB_OPTIONS_CHAINS_KNOBS,
   FEED_JOB_TIMEOUT_KNOBS,
   FEED_JOB_TIMEOUTS,
+  resolveFeedJobCount,
   resolveFeedJobTimeoutMs,
 } from "@supra/tap";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -71,6 +74,17 @@ export interface AlpacaOptionsConfig {
    * callers) that omit it fall back to FEED_JOB_TIMEOUTS.fetchMs.
    */
   fetchTimeoutMs?: number;
+  /**
+   * Issue #7416 (#7523) — the options-chains fetch caps, resolved
+   * in `buildAlpacaOptionsConfig` from their FEED_JOB_* env knobs
+   * (defaults FEED_JOB_DEFAULTS.optionsChains*: 5 / 10000 / 100);
+   * an explicit constructor argument wins over the knob. Literal
+   * configs (tests, direct callers) that omit them fall back to
+   * the file defaults.
+   */
+  contractPageCap?: number;
+  contractLimit?: number;
+  snapshotSymbolLimit?: number;
   /**
    * Issue #3515 S1: the shared Alpaca outbound limiter (the platform
    * adapter passes its provider's `outboundLimiter`). When supplied,
@@ -105,14 +119,16 @@ export interface AlpacaOptionQuoteRow {
   impliedVolatility?: number;
 }
 
-const CONTRACT_PAGE_CAP = 5;
-const CONTRACT_LIMIT = 10000;
 /**
- * Issue #6208: the multi-contract snapshots endpoint's `symbols`
- * parameter takes at most 100 symbols (Alpaca docs). An expiry
- * routinely has 100–400 contracts, so the fetch chunks to this size.
+ * Issue #7416 (#7523): the options-chains fetch caps were code
+ * literals here (contract pages 5, contracts per page 10000,
+ * snapshot chunk 100). They live canonically in FEED_JOB_DEFAULTS
+ * (src/supra/supratap/feed/pipeline/feedJobs.ts) and resolve
+ * through buildAlpacaOptionsConfig (env knob > file default) and
+ * the feed-job config resolver (env > D1 > file); the fetch
+ * functions below read them off the config, falling back to the
+ * file defaults for literal configs built by hand.
  */
-const SNAPSHOT_SYMBOL_LIMIT = 100;
 /** Upstream error bodies are logged server-side, truncated so a large body cannot flood logs. */
 const UPSTREAM_ERROR_LOG_LIMIT = 500;
 
@@ -202,12 +218,22 @@ export function resolveAlpacaTradingBase(
  * `fetchTimeoutMs`: an explicit argument wins; otherwise the
  * FEED_JOB_FETCH_MS env knob, resolved via resolveFeedJobTimeoutMs
  * against the FEED_JOB_TIMEOUTS.fetchMs default.
+ *
+ * `caps` (#7416): the options-chains fetch caps — an explicit
+ * value wins; otherwise its FEED_JOB_OPTIONS_CHAINS_* env knob,
+ * resolved via resolveFeedJobCount against the
+ * FEED_JOB_DEFAULTS.optionsChains* default.
  */
 export function buildAlpacaOptionsConfig(
   env: Env | undefined,
   rateLimiter?: AlpacaOptionsConfig["rateLimiter"],
   overrideEnv?: TradingMode,
   fetchTimeoutMs?: number,
+  caps?: {
+    contractPageCap?: number;
+    contractLimit?: number;
+    snapshotSymbolLimit?: number;
+  },
 ): AlpacaOptionsConfig {
   const safeEnv = (env ?? {}) as Env;
   // Issue #7245: normalize FIRST — one credential path for the provider.
@@ -242,6 +268,29 @@ export function buildAlpacaOptionsConfig(
     // "unset", not a deliberate blank that would omit the required parameter.
     feed: resolvedEnv.ALPACA_OPTIONS_FEED || DEFAULT_OPTIONS_FEED,
     fetchTimeoutMs: resolvedFetchTimeoutMs,
+    // #7416 — the options-chains fetch caps: explicit wins, else
+    // the env knob, else the FEED_JOB_DEFAULTS file default.
+    contractPageCap:
+      caps?.contractPageCap ??
+      resolveFeedJobCount(
+        resolvedEnv as unknown as Record<string, unknown>,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.contractPageCap,
+        FEED_JOB_DEFAULTS.optionsChainsContractPageCap,
+      ),
+    contractLimit:
+      caps?.contractLimit ??
+      resolveFeedJobCount(
+        resolvedEnv as unknown as Record<string, unknown>,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.contractLimit,
+        FEED_JOB_DEFAULTS.optionsChainsContractLimit,
+      ),
+    snapshotSymbolLimit:
+      caps?.snapshotSymbolLimit ??
+      resolveFeedJobCount(
+        resolvedEnv as unknown as Record<string, unknown>,
+        FEED_JOB_OPTIONS_CHAINS_KNOBS.snapshotSymbolLimit,
+        FEED_JOB_DEFAULTS.optionsChainsSnapshotSymbolLimit,
+      ),
     rateLimiter,
   };
 }
@@ -301,10 +350,10 @@ export async function fetchAlpacaOptionContracts(
   const rows: AlpacaOptionContractRow[] = [];
   let pageToken: string | undefined;
 
-  for (let page = 0; page < CONTRACT_PAGE_CAP; page++) {
+  for (let page = 0; page < (cfg.contractPageCap ?? FEED_JOB_DEFAULTS.optionsChainsContractPageCap); page++) {
     const query = new URLSearchParams();
     query.set("underlying_symbols", params.symbol.trim().toUpperCase());
-    query.set("limit", String(CONTRACT_LIMIT));
+    query.set("limit", String(cfg.contractLimit ?? FEED_JOB_DEFAULTS.optionsChainsContractLimit));
     if (params.chainType === "CALL") query.set("type", "call");
     if (params.chainType === "PUT") query.set("type", "put");
     if (params.expiryYear && params.expiryMonth && params.expiryDay) {
@@ -380,11 +429,13 @@ export async function fetchAlpacaOptionContracts(
  * quote for this contract", never as zero.
  *
  * Issue #6208: the request is chunked into ≤100-symbol calls
- * (SNAPSHOT_SYMBOL_LIMIT) and the results merged — one unchunked call
- * for a large expiry is rejected with HTTP 400. Each chunk takes its
- * own rate-limiter token, as every fetch does. A failed chunk logs
- * the upstream body server-side and still throws the short,
- * broker-named message the caller sees (module header rule).
+ * (the snapshotSymbolLimit cap, default 100 — the Alpaca
+ * multi-contract snapshots endpoint limit) and the results merged
+ * — one unchunked call for a large expiry is rejected with
+ * HTTP 400. Each chunk takes its own rate-limiter token, as every
+ * fetch does. A failed chunk logs the upstream body server-side
+ * and still throws the short, broker-named message the caller
+ * sees (module header rule).
  */
 export async function fetchAlpacaOptionSnapshots(
   cfg: AlpacaOptionsConfig,
@@ -397,8 +448,10 @@ export async function fetchAlpacaOptionSnapshots(
   // were fetched above, so this is still before any request is sent.
   assertAlpacaOptionCredentialsConfigured(cfg);
 
-  for (let i = 0; i < symbols.length; i += SNAPSHOT_SYMBOL_LIMIT) {
-    const chunk = symbols.slice(i, i + SNAPSHOT_SYMBOL_LIMIT);
+  const snapshotSymbolLimit =
+    cfg.snapshotSymbolLimit ?? FEED_JOB_DEFAULTS.optionsChainsSnapshotSymbolLimit;
+  for (let i = 0; i < symbols.length; i += snapshotSymbolLimit) {
+    const chunk = symbols.slice(i, i + snapshotSymbolLimit);
     const query = new URLSearchParams();
     query.set("symbols", chunk.join(","));
     if (cfg.feed) query.set("feed", cfg.feed);

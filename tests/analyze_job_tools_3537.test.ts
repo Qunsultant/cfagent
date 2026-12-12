@@ -235,7 +235,7 @@ describe("analyze-job copilot tools (#3537)", () => {
     expect(status.jobId).toBe(ANALYZE_ID);
     expect(status.analyze.snapshot.inputRunId).toBeTruthy();
     const list = (await new ListAnalyzeJobsCommand().execute({}, context)) as any;
-    expect(list.jobs).toHaveLength(19);
+    expect(list.jobs).toHaveLength(4); // #7523: 19 → 4 (see analyze_pipeline_jobs).
     expect(list.jobs.map((j: any) => j.jobId)).toContain(ANALYZE_ID);
   });
 

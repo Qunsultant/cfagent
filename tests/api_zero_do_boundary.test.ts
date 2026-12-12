@@ -284,7 +284,7 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       "/api/data-providers/test-id/analyze-jobs/test-id/test-id",
       "/api/data-providers/test-id/deliver-jobs/test-id/test-id",
       "/api/data-providers/test-id/enrich-jobs/test-id/test-id",
-      "/api/data-providers/test-id/feed-jobs/test-id/test-id",
+      // #7523: feed-jobs path is claimed by the typed Worker route now.
       "/api/data-providers/test-id/generate-jobs/test-id/test-id",
       "/api/data-providers/test-id/pipeline-chains/test-id/test-id",
       "/api/data-providers/test-id/test-id",

@@ -176,10 +176,39 @@ export function resolveRunUniverse(
 }
 
 /**
+ * #7523 — the display label for a published index, carried once
+ * here now that the per-universe jobs are retired: those jobs
+ * were the only carriers of labels like "S&P 500", and the
+ * collapse must not degrade every non-default universe's artifact
+ * label to its raw id. Values are the labels the retired jobs
+ * carried (verified against main). Universes that never had a
+ * feed job (russell2000/1000/3000, tech, etf, lev_etf) keep the
+ * honest raw-id fallback below — no label is invented for them.
+ */
+export const INDEX_DISPLAY_LABELS: Readonly<Record<string, string>> = {
+  nasdaq100: "Nasdaq-100",
+  sp100: "S&P 100",
+  sp500: "S&P 500",
+  dow: "Dow Jones Industrial Average",
+  sp400: "S&P MidCap 400",
+  "sector-energy": "Energy",
+  "sector-materials": "Materials",
+  "sector-industrials": "Industrials",
+  "sector-consumer-discretionary": "Consumer Discretionary",
+  "sector-consumer-staples": "Consumer Staples",
+  "sector-health-care": "Health Care",
+  "sector-financials": "Financials",
+  "sector-information-technology": "Information Technology",
+  "sector-communication-services": "Communication Services",
+  "sector-utilities": "Utilities",
+  "sector-real-estate": "Real Estate",
+};
+
+/**
  * #3930 — the display label for a run's universe: the
  * registry's own label when a job covers that universe, else
- * the index id itself (the honest identifier, never a
- * fabricated label).
+ * the index's display label above, else the index id itself
+ * (the honest identifier, never a fabricated label).
  */
 export function labelForRunUniverse(
   registry: FeedJobRegistry,
@@ -187,7 +216,7 @@ export function labelForRunUniverse(
 ): string {
   return (
     registry.list().find((j) => j.universe.index === universeIndex)?.universe
-      .label ?? universeIndex
+      .label ?? INDEX_DISPLAY_LABELS[universeIndex] ?? universeIndex
   );
 }
 
@@ -316,6 +345,42 @@ export function feedJobOptionsChainsShardsValue(
   return resolveMinutesKnob(env, jobId, "OPTIONS_CHAINS_SHARDS", fallback);
 }
 
+/**
+ * #7416 (#7523) — the Alpaca options-chains fetch caps, as env
+ * knobs: contract pages per underlying, contracts per page, and
+ * symbols per snapshot chunk. Resolved by
+ * buildAlpacaOptionsConfig (env knob > FEED_JOB_DEFAULTS) and by
+ * the feed-job config resolver (env > D1 row > file default) —
+ * the timeouts precedent (#4312), not a second shape.
+ */
+export const FEED_JOB_OPTIONS_CHAINS_KNOBS = {
+  contractPageCap: "FEED_JOB_OPTIONS_CHAINS_CONTRACT_PAGE_CAP",
+  contractLimit: "FEED_JOB_OPTIONS_CHAINS_CONTRACT_LIMIT",
+  snapshotSymbolLimit: "FEED_JOB_OPTIONS_CHAINS_SNAPSHOT_SYMBOL_LIMIT",
+} as const;
+
+/**
+ * #7416 — resolve one positive-integer count from its env knob.
+ * Absent or invalid ⇒ the fallback — the resolveMinutesKnob
+ * idiom, never a throw for a bad env string (the D1/route path
+ * throws by name instead, via the ports validator).
+ */
+export function resolveFeedJobCount(
+  env: Record<string, unknown>,
+  knob: string,
+  fallback: number,
+): number {
+  const raw = env[knob];
+  if (raw === undefined) return fallback;
+  const parsed =
+    typeof raw === "number"
+      ? raw
+      : typeof raw === "string"
+        ? Number.parseInt(raw, 10)
+        : Number.NaN;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export const YAHOO_NASDAQ100_QUOTES_JOB_ID = "yahoo-nasdaq100-quotes";
 export const YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID = "yahoo-nasdaq100-fundamentals";
 export const YAHOO_NASDAQ100_TECHNICALS_JOB_ID = "yahoo-nasdaq100-technicals";
@@ -363,6 +428,18 @@ export const FEED_JOB_DEFAULTS = {
    * `s0`..`sN-1` from it.
    */
   optionsChainsShards: 100,
+  /**
+   * #7416 — the Alpaca options-chains fetch caps (were code
+   * literals in src/trading/alpaca/optionsData.ts):
+   * contractPageCap 5 (bounded pagination — an unbounded crawl
+   * against a large chain is a cost defect), contractLimit
+   * 10000 (contracts per page), snapshotSymbolLimit 100 (the
+   * #6208 Alpaca multi-contract snapshots endpoint limit).
+   * Configurable (env > D1 row > this default).
+   */
+  optionsChainsContractPageCap: 5,
+  optionsChainsContractLimit: 10000,
+  optionsChainsSnapshotSymbolLimit: 100,
   /**
    * #7422 — the definitions switch file default: OFF. Feed runs
    * resolve from the file catalogue; the stored D1 definitions
@@ -424,24 +501,13 @@ function nasdaq100QuotesJob(
  * provider adapter declares quotes + a batch form — the dataset
  * contract this family runs against; Public's legs allow quotes +
  * optionsChains per its adapter, so its quotes job is in scope
- * per #3530/#3533). #3876 registers the S&P 500 quotes universe
- * on the same contract, immediately after the S&P 100 job.
- * #3905 registers the Dow quotes universe on the same contract,
- * immediately after the S&P 500 job.
- * #4193 registers the S&P 400 quotes universe on the same contract,
- * immediately after the Dow job.
- * #4216 registers the four GICS sector quotes universes (Energy,
- * Materials, Industrials, Consumer Discretionary) on the same
- * contract, immediately after the S&P 400 job — #3667 sectors
- * slice 1, in the file's own SECTOR_IDS (GICS code) order.
- * #4225 registers the next four GICS sector quotes universes
- * (Consumer Staples, Health Care, Financials, Information
- * Technology) on the same contract, immediately after the slice-1
- * jobs — #3667 sectors slice 2, in the same SECTOR_IDS order.
- * #4250 registers the last three GICS sector quotes universes
- * (Communication Services, Utilities, Real Estate) on the same
- * contract, immediately after the slice-2 jobs — #3667 sectors
- * slice 3, in the same SECTOR_IDS order.
+ * per #3530/#3533). #3876 registered the S&P 500 quotes universe,
+ * #3905 the Dow quotes universe, #4193 the S&P 400 quotes universe,
+ * and #4216/#4225/#4250 the eleven GICS sector quotes universes —
+ * all RETIRED in #7523: the one parameterized Yahoo quotes job
+ * above serves every universe through a run's `universe` input,
+ * and a retired name still resolves through
+ * `RETIRED_FEED_JOB_ALIASES` (see `resolveFeedJobWithUniverse`).
  *
  * The Nasdaq provider declares screenUniverse only — it has NO
  * quotes job here (S2 finding, #3530: its dataset is the US
@@ -542,193 +608,15 @@ export function buildFeedJobRegistry(
       FEED_JOB_DEFAULTS.staleAfterMinutes,
     ),
   });
-  registry.register({
-    id: YAHOO_SP100_QUOTES_JOB_ID,
-    sourceId: "yahoo",
-    dataset: "quotes",
-    elements: ["quotes"],
-    universe: { kind: "index", index: "sp100", label: "S&P 100" },
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_SP100_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
-    staleAfterMinutes: resolveFeedJobStaleMinutes(
-      env,
-      YAHOO_SP100_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.staleAfterMinutes,
-    ),
-  });
-  registry.register({
-    id: YAHOO_SP500_QUOTES_JOB_ID,
-    sourceId: "yahoo",
-    dataset: "quotes",
-    elements: ["quotes"],
-    universe: { kind: "index", index: "sp500", label: "S&P 500" },
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_SP500_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
-    staleAfterMinutes: resolveFeedJobStaleMinutes(
-      env,
-      YAHOO_SP500_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.staleAfterMinutes,
-    ),
-  });
-  registry.register({
-    id: YAHOO_DOW_QUOTES_JOB_ID,
-    sourceId: "yahoo",
-    dataset: "quotes",
-    elements: ["quotes"],
-    universe: { kind: "index", index: "dow", label: "Dow Jones Industrial Average" },
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_DOW_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
-    staleAfterMinutes: resolveFeedJobStaleMinutes(
-      env,
-      YAHOO_DOW_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.staleAfterMinutes,
-    ),
-  });
-  registry.register({
-    id: YAHOO_SP400_QUOTES_JOB_ID,
-    sourceId: "yahoo",
-    dataset: "quotes",
-    elements: ["quotes"],
-    universe: { kind: "index", index: "sp400", label: "S&P MidCap 400" },
-    cadenceMinutes: resolveFeedJobCadenceMinutes(
-      env,
-      YAHOO_SP400_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.cadenceMinutes,
-    ),
-    staleAfterMinutes: resolveFeedJobStaleMinutes(
-      env,
-      YAHOO_SP400_QUOTES_JOB_ID,
-      FEED_JOB_DEFAULTS.staleAfterMinutes,
-    ),
-  });
-  // #4216 — one Yahoo quotes job per S1 GICS sector, on the same
-  // contract as the S&P 400 job. Each universe is the sector's
-  // stored list (the S&P 500 table filtered by its GICS Sector
-  // column, #2962); the label is the GICS name.
-  for (const [jobId, index, label] of [
-    [YAHOO_SECTOR_ENERGY_QUOTES_JOB_ID, "sector-energy", "Energy"],
-    [YAHOO_SECTOR_MATERIALS_QUOTES_JOB_ID, "sector-materials", "Materials"],
-    [
-      YAHOO_SECTOR_INDUSTRIALS_QUOTES_JOB_ID,
-      "sector-industrials",
-      "Industrials",
-    ],
-    [
-      YAHOO_SECTOR_CONSUMER_DISCRETIONARY_QUOTES_JOB_ID,
-      "sector-consumer-discretionary",
-      "Consumer Discretionary",
-    ],
-  ] as const) {
-    registry.register({
-      id: jobId,
-      sourceId: "yahoo",
-      dataset: "quotes",
-      elements: ["quotes"],
-      universe: { kind: "index", index, label },
-      cadenceMinutes: resolveFeedJobCadenceMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.cadenceMinutes,
-      ),
-      staleAfterMinutes: resolveFeedJobStaleMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.staleAfterMinutes,
-      ),
-    });
-  }
-  // #4225 — one Yahoo quotes job per S2 GICS sector, on the same
-  // contract as the S1 jobs. Each universe is the sector's stored
-  // list (the S&P 500 table filtered by its GICS Sector column,
-  // #2962); the label is the GICS name.
-  for (const [jobId, index, label] of [
-    [
-      YAHOO_SECTOR_CONSUMER_STAPLES_QUOTES_JOB_ID,
-      "sector-consumer-staples",
-      "Consumer Staples",
-    ],
-    [
-      YAHOO_SECTOR_HEALTH_CARE_QUOTES_JOB_ID,
-      "sector-health-care",
-      "Health Care",
-    ],
-    [
-      YAHOO_SECTOR_FINANCIALS_QUOTES_JOB_ID,
-      "sector-financials",
-      "Financials",
-    ],
-    [
-      YAHOO_SECTOR_INFORMATION_TECHNOLOGY_QUOTES_JOB_ID,
-      "sector-information-technology",
-      "Information Technology",
-    ],
-  ] as const) {
-    registry.register({
-      id: jobId,
-      sourceId: "yahoo",
-      dataset: "quotes",
-      elements: ["quotes"],
-      universe: { kind: "index", index, label },
-      cadenceMinutes: resolveFeedJobCadenceMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.cadenceMinutes,
-      ),
-      staleAfterMinutes: resolveFeedJobStaleMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.staleAfterMinutes,
-      ),
-    });
-  }
-  // #4250 — one Yahoo quotes job per S3 GICS sector, on the same
-  // contract as the S1/S2 jobs. Each universe is the sector's stored
-  // list (the S&P 500 table filtered by its GICS Sector column,
-  // #2962); the label is the GICS name.
-  for (const [jobId, index, label] of [
-    [
-      YAHOO_SECTOR_COMMUNICATION_SERVICES_QUOTES_JOB_ID,
-      "sector-communication-services",
-      "Communication Services",
-    ],
-    [
-      YAHOO_SECTOR_UTILITIES_QUOTES_JOB_ID,
-      "sector-utilities",
-      "Utilities",
-    ],
-    [
-      YAHOO_SECTOR_REAL_ESTATE_QUOTES_JOB_ID,
-      "sector-real-estate",
-      "Real Estate",
-    ],
-  ] as const) {
-    registry.register({
-      id: jobId,
-      sourceId: "yahoo",
-      dataset: "quotes",
-      elements: ["quotes"],
-      universe: { kind: "index", index, label },
-      cadenceMinutes: resolveFeedJobCadenceMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.cadenceMinutes,
-      ),
-      staleAfterMinutes: resolveFeedJobStaleMinutes(
-        env,
-        jobId,
-        FEED_JOB_DEFAULTS.staleAfterMinutes,
-      ),
-    });
-  }
+  // Issue #7523 — the 15 fixed-universe Yahoo quotes jobs are
+  // retired: sp100, sp500, dow, sp400, and the 11 GICS sector
+  // quotes jobs. The ONE parameterized Yahoo quotes job above
+  // (`yahoo-nasdaq100-quotes`, parameterizedUniverse) serves every
+  // universe through a run's `universe` input; a retired name still
+  // resolves through `RETIRED_FEED_JOB_ALIASES` (see
+  // `resolveFeedJobWithUniverse`) so an old caller naming `sp500`
+  // pulls the S&P 500 list. The constants stay exported above for
+  // lineage; no registry definition uses them.
   registry.register(
     nasdaq100QuotesJob(env, ALPACA_NASDAQ100_QUOTES_JOB_ID, "alpaca"),
   );
@@ -1414,6 +1302,29 @@ export async function runFeedJob(
 
   // 3. Fetch through the port. Captures fire inside the
   //    capture-wired adapter under this run's id.
+  // #7316 (#7523) — the pre-flight: an unwired provider is refused
+  // by name BEFORE any fetch, so the run records
+  // FEED_JOB_NOT_CONFIGURED instead of the provider's own throw
+  // surfacing as FEED_FETCH_FAILED. The 2026-12-07 Alpaca 0/25
+  // run never named its cause — the exact throw was masked by the
+  // #7296 ledger failure — and "unconfigured" was one of the three
+  // candidates; the pre-flight names it up front instead of
+  // letting it hide behind a fetch failure. Providers that carry
+  // no isConfigured (older fakes) skip the check, never fail it.
+  if (
+    typeof deps.provider.isConfigured === "function" &&
+    !deps.provider.isConfigured()
+  ) {
+    return record({
+      status: "failed",
+      quotes: [],
+      requested: symbols.length,
+      missingSymbols: symbols,
+      codedError: FEED_JOB_CODES.jobNotConfigured,
+      errorMessage: `Feed job "${def.id}" cannot run on this host — provider "${def.sourceId}" is not configured. The run was refused rather than fetching through an unwired path.`,
+      universe,
+    });
+  }
   // #3992 PR-3: the batch await is raced against the fetch
   // bound; a timeout is discriminated in the catch and records
   // FEED_FETCH_TIMEOUT, distinctly from FEED_FETCH_FAILED.

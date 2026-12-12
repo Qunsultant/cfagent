@@ -11,9 +11,21 @@
  * Classification is by the recorded callback name and the schedule's type —
  * the only fields the store carries. A callback that matches no rule is
  * `other`: a schedule is never dropped and never guessed into a family.
+ *
+ * Issue #7523 — the feeds kind: a `runPipelineJobSchedule` row whose
+ * payload names one of the 13 seeded feed jobs classifies as `feeds`,
+ * before the catalogue consult (the catalogue names that callback
+ * `other`). A row with no feed job id falls through to the catalogue,
+ * so the 5880-P05 pin still holds. The membership predicate is read
+ * from the sanctioned seed entry (`@supra/tap/seeds`), never through
+ * the whole `@supra/tik` barrel: this pure classifier sits inside the
+ * pipeline engine's import graph, and the full scheduling barrel
+ * cycles back into that graph (module-evaluation failure, #7523
+ * rebase onto #7215).
  */
 import type { ScheduleListKind } from "../config/scheduleListModes";
 import { jobCatalogueEntryForCallback } from "../config/jobCatalogue";
+import { isSeededFeedJobId } from "@supra/tap/seeds";
 
 /** The fields classification reads — never the whole record. */
 export interface ScheduleKindCandidate {
@@ -118,7 +130,24 @@ export function classifyScheduleKind(
   const type = typeof s.type === "string" ? s.type.trim().toLowerCase() : "";
   if (type === "delayed") return "queued";
   if (rules === SCHEDULE_KIND_RULES) {
+    // #7523 — a pipeline-job schedule for a feed job is a feed
+    // schedule, before the catalogue consult (which names the
+    // runPipelineJobSchedule callback "other"). The payload
+    // carries the job id (scheduled-agent.ts: the callback
+    // refuses a payload without one, so a missing id is never
+    // a feed schedule — it falls through below).
     const callback = typeof s.callback === "string" ? s.callback.trim() : "";
+    if (callback === "runPipelineJobSchedule") {
+      const payload = s.payload as { jobId?: unknown } | null | undefined;
+      if (
+        payload &&
+        typeof payload === "object" &&
+        typeof payload.jobId === "string" &&
+        isSeededFeedJobId(payload.jobId)
+      ) {
+        return "feeds";
+      }
+    }
     if (callback) {
       const entry = jobCatalogueEntryForCallback(callback);
       if (entry) return entry.kind;
@@ -138,6 +167,7 @@ export function countSchedulesByKind<T extends ScheduleKindCandidate>(
   const counts = {
     stocks: 0,
     options: 0,
+    feeds: 0,
     strategy: 0,
     goal: 0,
     payment: 0,

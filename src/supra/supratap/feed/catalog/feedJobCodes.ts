@@ -45,5 +45,12 @@ export const FEED_JOB_CODES = {
   symbolsUnsupported: "FEED_SYMBOLS_UNSUPPORTED",
   /** #4304 — the provider verify probe exceeded its named bound. */
   verifyTimeout: "FEED_VERIFY_TIMEOUT",
+  /**
+   * #7413 (#7523) — the feed job's provider is not wired on this
+   * host: the run is refused rather than fetching through an
+   * unwired path. (Was a raw string literal in the data-providers
+   * handler; named here so the code-side vocabulary is the leaf.)
+   */
+  jobNotConfigured: "FEED_JOB_NOT_CONFIGURED",
 } as const;
 export type FeedJobCode = (typeof FEED_JOB_CODES)[keyof typeof FEED_JOB_CODES];

@@ -349,6 +349,12 @@ export interface StageRunnerCheckpoint {
    */
   trigger?: JobRunTrigger;
   kind?: JobRunKind;
+  /**
+   * #7523 — the run's chain identity, stamped at dispatch from the
+   * run inputs. Optional so earlier checkpoints still parse; a
+   * resume reads it from here, never from the async-job FK column.
+   */
+  chainId?: string;
 }
 
 /**
