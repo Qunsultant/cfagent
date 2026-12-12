@@ -87,7 +87,7 @@ import type {
   FeedSnapshotStore,
 } from "../src/data/feedSnapshotPorts";
 import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
-import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter";
+import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter.deprecated";
 import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";

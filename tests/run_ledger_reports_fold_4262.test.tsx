@@ -18,7 +18,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { attachReportRuns } from "../src/client/runLedgerReportRuns";
 import { legacySchedulesRedirect } from "../src/client/schedulesHomeView";
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel";
+import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -140,10 +140,10 @@ describe("4262S4-P02 artifact states survive the fold", () => {
 
 describe("4262S4-P03 the docs address is a folded view", () => {
   it("redirects ?tab=docs to the ledger with kind=reports", () => {
+    // #7523: the one ledger is Workflows; reports stay a filter.
     expect(legacySchedulesRedirect("?tab=docs")).toEqual({
-      tab: "schedules",
-      view: "runs",
-      params: { kind: "reports" },
+      tab: "workflow-runs",
+      params: { reports: "only" },
     });
   });
 });

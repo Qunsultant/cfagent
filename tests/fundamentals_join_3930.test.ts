@@ -547,7 +547,9 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
         expect(def.elements).toContain(element);
       }
     }
-    expect(registry.list()).toHaveLength(19);
+    // #7523: one enrich job per quotes source (4), each
+    // parameterized by the run's universe — no per-universe copies.
+    expect(registry.list()).toHaveLength(4);
   });
 
   it("the join knob opts one job out (quotes-only preserved) and falls back to auto on bad values", () => {
@@ -631,7 +633,7 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
     });
   });
 
-  it("the join matches the enrich job's universe, never the newest artifact in the bucket", async () => {
+  it("the join matches the run's universe, never the newest artifact in the bucket", async () => {
     const datasetStore = new InMemoryFeedDatasetStore();
     // The sp100 fundamentals copy is stored FIRST, the nasdaq100
     // copy second (newest) — an unfiltered "newest wins" join
@@ -664,17 +666,14 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
       { symbol: "AAPL", label: "bullish", score: 1 },
       { symbol: "MSFT", label: "bearish", score: -0.5 },
     ]));
+    // #7523: one parameterized quotes job serves every universe,
+    // so both feed artifacts persist under the same job id with
+    // their own universe — the run's universe is the input
+    // artifact's universe, read per run.
     await datasetStore.store(
       feedArtifact("feed-sp", T0, {
         index: "sp100",
-        jobId: "yahoo-sp100-quotes",
         quotes: [quoteRow("AAPL"), quoteRow("XOM", { price: 90, lastPrice: 90 })],
-      }),
-    );
-    await datasetStore.store(
-      feedArtifact("feed-nq", T0, {
-        index: "nasdaq100",
-        quotes: [quoteRow("AAPL"), quoteRow("MSFT")],
       }),
     );
     const enrichedStore = new InMemoryEnrichedDatasetStore();
@@ -682,13 +681,19 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
     const sp100 = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "yahoo-sp100-quotes-enrich",
+      "yahoo-nasdaq100-quotes-enrich",
       { runId: "enrich-sp100-1", nowMs: T0 },
     );
     expect(sp100.status).toBe("completed");
-    const spArtifact = await enrichedStore.latestUsable("yahoo-sp100-quotes-enrich");
+    const spArtifact = await enrichedStore.latestUsable("yahoo-nasdaq100-quotes-enrich");
     expect(spArtifact?.rows.find((r) => r.symbol === "AAPL")?.features.peTrailing).toBe(99.5);
     expect(spArtifact?.rows.find((r) => r.symbol === "XOM")?.features.peTrailing).toBe(12);
+    await datasetStore.store(
+      feedArtifact("feed-nq", T0, {
+        index: "nasdaq100",
+        quotes: [quoteRow("AAPL"), quoteRow("MSFT")],
+      }),
+    );
     const nasdaq = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
@@ -708,7 +713,6 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
     await datasetStore.store(
       feedArtifact("feed-sp", T0, {
         index: "sp100",
-        jobId: "yahoo-sp100-quotes",
         quotes: [quoteRow("AAPL"), quoteRow("XOM", { price: 90, lastPrice: 90 })],
       }),
     );
@@ -717,11 +721,11 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
     const result = await runEnrichJob(
       registry,
       { datasetStore, enrichedStore },
-      "yahoo-sp100-quotes-enrich",
+      "yahoo-nasdaq100-quotes-enrich",
       { runId: "enrich-sp100-2", nowMs: T0 },
     );
     expect(result.status).toBe("partial");
-    const artifact = await enrichedStore.latestUsable("yahoo-sp100-quotes-enrich");
+    const artifact = await enrichedStore.latestUsable("yahoo-nasdaq100-quotes-enrich");
     expect(artifact?.gaps).toContainEqual({
       element: "peTrailing",
       reason: "join_dataset_missing",
@@ -758,55 +762,23 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
         universe: "nasdaq100",
       },
     ]);
-    expect(
-      byId.get("yahoo-sp100-quotes-enrich")!.root.steps[0]!.params.enrichFrom,
-    ).toEqual([
-      {
-        feedJobId: FUND_ID,
-        sourceId: "yahoo",
-        dataset: "fundamentals",
-        universe: "sp100",
-      },
-      {
-        feedJobId: TECH_ID,
-        sourceId: "yahoo",
-        dataset: "technicals",
-        universe: "sp100",
-      },
-      {
-        feedJobId: SENT_ID,
-        sourceId: "yahoo",
-        dataset: "sentiment",
-        universe: "sp100",
-      },
-    ]);
-    expect(ENRICH_PIPELINE_CATALOG).toHaveLength(19);
+    // #7523: one parameterized enrich job per quotes source — the
+    // sp100 copy of the definition is retired; the run's universe
+    // is the input artifact's, not a second definition.
+    expect(ENRICH_PIPELINE_CATALOG).toHaveLength(4);
   });
 });
 
 describe("the chains fold the parameterized fundamentals node (#3930)", () => {
   it("every chain declares the fundamentals job and its own universe", () => {
     const registry = buildPipelineChainRegistry({});
-    expect(registry.list()).toHaveLength(19);
+    // #7523: one chain per quotes source (4) — the 15
+    // per-universe chains are retired; universe is a run input.
+    expect(registry.list()).toHaveLength(4);
     for (const chain of registry.list()) {
       expect(chain.fundamentalsJobId).toBe(FUND_ID);
     }
     expect(registry.forId("pipe:yahoo-nasdaq100-quotes")!.universeIndex).toBe("nasdaq100");
-    expect(registry.forId("pipe:yahoo-sp100-quotes")!.universeIndex).toBe("sp100");
-    expect(registry.forId("pipe:yahoo-sp500-quotes")!.universeIndex).toBe("sp500");
-    expect(registry.forId("pipe:yahoo-dow-quotes")!.universeIndex).toBe("dow");
-    expect(registry.forId("pipe:yahoo-sp400-quotes")!.universeIndex).toBe("sp400");
-    expect(registry.forId("pipe:yahoo-sector-energy-quotes")!.universeIndex).toBe("sector-energy");
-    expect(registry.forId("pipe:yahoo-sector-materials-quotes")!.universeIndex).toBe("sector-materials");
-    expect(registry.forId("pipe:yahoo-sector-industrials-quotes")!.universeIndex).toBe("sector-industrials");
-    expect(registry.forId("pipe:yahoo-sector-consumer-discretionary-quotes")!.universeIndex).toBe("sector-consumer-discretionary");
-    expect(registry.forId("pipe:yahoo-sector-consumer-staples-quotes")!.universeIndex).toBe("sector-consumer-staples");
-    expect(registry.forId("pipe:yahoo-sector-health-care-quotes")!.universeIndex).toBe("sector-health-care");
-    expect(registry.forId("pipe:yahoo-sector-financials-quotes")!.universeIndex).toBe("sector-financials");
-    expect(registry.forId("pipe:yahoo-sector-information-technology-quotes")!.universeIndex).toBe("sector-information-technology");
-    expect(registry.forId("pipe:yahoo-sector-communication-services-quotes")!.universeIndex).toBe("sector-communication-services");
-    expect(registry.forId("pipe:yahoo-sector-utilities-quotes")!.universeIndex).toBe("sector-utilities");
-    expect(registry.forId("pipe:yahoo-sector-real-estate-quotes")!.universeIndex).toBe("sector-real-estate");
     expect(registry.forId("pipe:alpaca-nasdaq100-quotes")!.universeIndex).toBe("nasdaq100");
     expect(registry.forId("pipe:etrade-nasdaq100-quotes")!.universeIndex).toBe("nasdaq100");
     expect(registry.forId("pipe:public-nasdaq100-quotes")!.universeIndex).toBe("nasdaq100");
@@ -821,7 +793,7 @@ describe("the chains fold the parameterized fundamentals node (#3930)", () => {
         children?: Array<unknown>;
       };
     }>;
-    expect(raws).toHaveLength(19);
+    expect(raws).toHaveLength(4);
     const walk = (raw: (typeof raws)[number]) => {
       const nodes: Array<{ step?: string; params?: Record<string, unknown> }> = [];
       let node: (typeof raw)["root"] | undefined = raw.root;
@@ -844,16 +816,19 @@ describe("the chains fold the parameterized fundamentals node (#3930)", () => {
         (n) => n.params?.feedJobId === FUND_ID,
       )?.params,
     ).toMatchObject({ feedJobId: FUND_ID, universe: "nasdaq100" });
+    // #7523: the per-universe sp100 chain is retired; the one
+    // parameterized Yahoo chain carries the default universe and
+    // takes the run's universe as input.
     expect(
-      walk(byId.get("pipe:yahoo-sp100-quotes")!).find(
+      walk(byId.get("pipe:yahoo-nasdaq100-quotes")!).find(
         (n) => n.params?.feedJobId === FUND_ID,
       )?.params,
-    ).toMatchObject({ feedJobId: FUND_ID, universe: "sp100" });
+    ).toMatchObject({ feedJobId: FUND_ID, universe: "nasdaq100" });
     // The alpaca chain now carries eight nodes (fundamentals,
     // technicals, and sentiment fold in, #3931/#3932).
     expect(walk(byId.get("pipe:alpaca-nasdaq100-quotes")!)).toHaveLength(8);
     expect(walk(byId.get("pipe:yahoo-nasdaq100-quotes")!)).toHaveLength(8);
-    expect(CHAIN_PIPELINE_CATALOG).toHaveLength(19);
+    expect(CHAIN_PIPELINE_CATALOG).toHaveLength(4);
   });
 });
 

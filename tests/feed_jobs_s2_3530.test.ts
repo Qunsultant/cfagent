@@ -277,8 +277,9 @@ describe("feed job registry (#3530 S2)", () => {
   it("carries the Yahoo job unchanged plus the E*TRADE and Alpaca Nasdaq-100 quotes jobs", () => {
     const registry = buildFeedJobRegistry({});
     // Composed with #3535 (pipeline J2): the registry also carries the J2 jobs
-    // (yahoo fundamentals, yahoo SP100, public quotes) on the same contract —
+    // (yahoo fundamentals, public quotes) on the same contract —
     // the S2 jobs below are asserted unchanged within the composed list.
+    // #7523: the 15 fixed-universe Yahoo quotes jobs are retired.
     expect(registry.list().map((j) => j.id).sort()).toEqual([
       "alpaca-nasdaq100-quotes",
       // #4065: one options-chains job per optionsChains-serving
@@ -288,27 +289,12 @@ describe("feed job registry (#3530 S2)", () => {
       "etrade-options-chains",
       "public-nasdaq100-quotes",
       "public-options-chains",
-      "yahoo-dow-quotes",
       "yahoo-nasdaq100-fundamentals",
       "yahoo-nasdaq100-quotes",
       // #3932: one parameterized sentiment job (one definition,
       // parameterized by universe — no per-universe copies).
       "yahoo-nasdaq100-sentiment",
       "yahoo-nasdaq100-technicals",
-"yahoo-sector-communication-services-quotes",
-      "yahoo-sector-consumer-discretionary-quotes",
-"yahoo-sector-consumer-staples-quotes",
-      "yahoo-sector-energy-quotes",
-"yahoo-sector-financials-quotes",
-"yahoo-sector-health-care-quotes",
-      "yahoo-sector-industrials-quotes",
-"yahoo-sector-information-technology-quotes",
-      "yahoo-sector-materials-quotes",
-"yahoo-sector-real-estate-quotes",
-"yahoo-sector-utilities-quotes",
-      "yahoo-sp100-quotes",
-      "yahoo-sp400-quotes",
-      "yahoo-sp500-quotes",
     ]);
     for (const [id, sourceId] of [
       ["etrade-nasdaq100-quotes", "etrade"],
@@ -396,7 +382,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     expect(capturedSymbols).toEqual([...SYMBOLS].sort());
   });
 
-  it("no live token (REAL production construction, sandbox env, no token anywhere): typed FEED_NO_QUOTES_RETURNED failure, nothing usable persisted", async () => {
+  it("no live token (REAL production construction, sandbox env, no token anywhere): typed FEED_JOB_NOT_CONFIGURED failure, nothing usable persisted", async () => {
     const sql = new MockSqlStorage();
     ensureCaptureTable(sql);
     const provider = createETradeDataProviderFromEnv(
@@ -412,22 +398,16 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
       { runId: "feed-run-etrade-notoken", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
-    expect(result.codedError).toBe(FEED_JOB_CODES.noQuotesReturned);
+    // #7316 (#7523): the pre-flight refuses an unwired provider
+    // by name before any fetch — no wire attempt, no capture row.
+    expect(result.codedError).toBe(FEED_JOB_CODES.jobNotConfigured);
     expect(result.received).toBe(0);
     const artifact = await datasetStore.latest("etrade", "quotes");
     expect(artifact?.run.status).toBe("failed");
-    expect(artifact?.run.codedError).toBe(FEED_JOB_CODES.noQuotesReturned);
+    expect(artifact?.run.codedError).toBe(FEED_JOB_CODES.jobNotConfigured);
     expect(await datasetStore.latestUsable("etrade", "quotes")).toBeUndefined();
-    // The attempt still leaves its audit capture (the adapter's
-    // no-wire-response path): one provider-result row, never a
-    // fabricated wire payload.
     const captures = listCapturesByRun(sql, "primary", "feed-run-etrade-notoken");
-    expect(captures).toHaveLength(1);
-    expect(captures[0]).toMatchObject({
-      providerId: "etrade",
-      capability: "quotes",
-      rawKind: "provider-result",
-    });
+    expect(captures).toHaveLength(0);
   });
 
   it("live-shape token failure (the surface throws): typed FEED_FETCH_FAILED failure, scrubbed, never rethrown", async () => {
@@ -598,7 +578,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
     expect((await datasetStore.latest("alpaca", "quotes"))?.quotes).toHaveLength(1);
   });
 
-  it("missing credentials (REAL provider, empty env): the run fails FEED_FETCH_FAILED carrying the no-substitute honesty, nothing usable persisted", async () => {
+  it("missing credentials (REAL provider, empty env): the run fails FEED_JOB_NOT_CONFIGURED carrying the no-substitute honesty, nothing usable persisted", async () => {
     const provider = createAlpacaDataProvider(
       new AlpacaMarketDataProvider({} as Env),
       {} as Env,
@@ -611,9 +591,11 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
       { runId: "feed-run-alpaca-nocreds", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
-    expect(result.codedError).toBe(FEED_JOB_CODES.fetchFailed);
+    // #7316 (#7523): the pre-flight refuses an unwired provider
+    // by name before any fetch.
+    expect(result.codedError).toBe(FEED_JOB_CODES.jobNotConfigured);
     const artifact = await datasetStore.latest("alpaca", "quotes");
-    expect(artifact?.run.errorMessage ?? "").toMatch(/no static, generated, or synthetic substitute/);
+    expect(artifact?.run.errorMessage ?? "").toMatch(/is not configured/);
     expect(await datasetStore.latestUsable("alpaca", "quotes")).toBeUndefined();
 
     const status = await buildFeedStatus(
@@ -622,7 +604,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
       T0,
     );
     expect(status.state).toBe("ready"); // a run exists…
-    expect(status.lastRun).toMatchObject({ status: "failed", codedError: FEED_JOB_CODES.fetchFailed });
+    expect(status.lastRun).toMatchObject({ status: "failed", codedError: FEED_JOB_CODES.jobNotConfigured });
     expect(status.snapshot).toBeNull(); // …but no usable copy is claimed
   });
 });
@@ -840,22 +822,24 @@ describe("feed routes (#3530 S2)", () => {
     const res = await callRoute(ctx, "POST", "/data-providers/etrade/feed-run", {});
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
+    // #7316 (#7523): the pre-flight refuses the unwired provider
+    // by name before any fetch.
     expect(body.run).toMatchObject({
       status: "failed",
-      codedError: FEED_JOB_CODES.noQuotesReturned,
+      codedError: FEED_JOB_CODES.jobNotConfigured,
     });
     expect(body.feed.lastRun).toMatchObject({ status: "failed" });
     expect(body.feed.snapshot).toBeNull();
   });
 
-  it("POST alpaca feed-run through the DEFAULT wiring with no credentials configured: recorded FEED_FETCH_FAILED run", async () => {
+  it("POST alpaca feed-run through the DEFAULT wiring with no credentials configured: recorded FEED_JOB_NOT_CONFIGURED run", async () => {
     const { ctx } = await makeCtx();
     const res = await callRoute(ctx, "POST", "/data-providers/alpaca/feed-run", {});
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.run).toMatchObject({
       status: "failed",
-      codedError: FEED_JOB_CODES.fetchFailed,
+      codedError: FEED_JOB_CODES.jobNotConfigured,
     });
     expect(body.feed.snapshot).toBeNull();
   });

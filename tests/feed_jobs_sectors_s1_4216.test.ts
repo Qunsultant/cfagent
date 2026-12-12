@@ -41,7 +41,7 @@ import {
 } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { resolveFeedJob } from "@supra/tap";
+import { resolveFeedJob, resolveFeedJobWithUniverse } from "@supra/tap";
 import type {
   DataProvider,
   DataResult,
@@ -155,50 +155,33 @@ function fakeProvider(result: QuoteResult[] | Error): {
 
 describe("sector Yahoo quotes feed jobs (#4216)", () => {
   for (const s of SECTORS) {
-    it(`the built-in registry lists the ${s.label} quotes job on the Yahoo quotes contract`, () => {
+    it(`the fixed-universe ${s.label} job is retired; parameterized Yahoo job serves it (#7523)`, () => {
       const registry = buildFeedJobRegistry({});
-      const job = registry.get(s.constant);
-      expect(job).toBeDefined();
-      expect(job?.id).toBe(s.jobId);
-      expect(job?.sourceId).toBe("yahoo");
-      expect(job?.dataset).toBe("quotes");
-      expect(job?.elements).toEqual(["quotes"]);
-      expect(job?.universe).toMatchObject({
-        kind: "index",
-        index: s.index,
-        label: s.label,
-      });
-      expect(job?.cadenceMinutes).toBeGreaterThan(0);
-      expect(job?.staleAfterMinutes).toBeGreaterThan(
-        job?.cadenceMinutes ?? 0,
-      );
-      expect(registry.list().map((j) => j.id)).toContain(s.jobId);
+      expect(registry.get(s.constant)).toBeUndefined();
+      const job = registry.get("yahoo-nasdaq100-quotes");
+      expect(job?.parameterizedUniverse).toBe(true);
+      expect(registry.list().map((j) => j.id)).not.toContain(s.jobId);
     });
 
-    it(`the enrich registry derives ${s.jobId}-enrich from the new feed job`, () => {
-      const enrich = buildEnrichJobRegistry({});
-      const job = enrich.get(`${s.jobId}-enrich`);
-      expect(job).toBeDefined();
-      expect(job?.feedJobId).toBe(s.jobId);
+    it(`no ${s.jobId}-enrich job is derived (#7523)`, () => {
+      expect(buildEnrichJobRegistry({}).get(`${s.jobId}-enrich`)).toBeUndefined();
     });
 
-    it(`the analyze registry derives ${s.jobId}-enrich-analyze from the enrich job`, () => {
-      const analyze = buildAnalyzeJobRegistry({});
-      const job = analyze.get(`${s.jobId}-enrich-analyze`);
-      expect(job).toBeDefined();
-      expect(job?.enrichJobId).toBe(`${s.jobId}-enrich`);
+    it(`no ${s.jobId}-enrich-analyze job is derived (#7523)`, () => {
+      expect(buildAnalyzeJobRegistry({}).get(`${s.jobId}-enrich-analyze`)).toBeUndefined();
     });
   }
 
   it("surface resolution: sector names resolve to the new jobs; existing resolutions are unchanged", () => {
     for (const s of SECTORS) {
-      expect(resolveFeedJob(s.slug)?.jobId).toBe(s.jobId);
-      expect(resolveFeedJob(s.index)?.jobId).toBe(s.jobId);
-      expect(resolveFeedJob(`yahoo sector ${s.slug}`)?.jobId).toBe(s.jobId);
+      expect(resolveFeedJobWithUniverse(s.slug)?.entry.jobId).toBe("yahoo-nasdaq100-quotes");
+      expect(resolveFeedJobWithUniverse(s.slug)?.universe).toBe(s.index);
+      expect(resolveFeedJobWithUniverse(s.index)?.universe).toBe(s.index);
+      expect(resolveFeedJobWithUniverse(`yahoo sector ${s.slug}`)?.universe).toBe(s.index);
     }
-    expect(resolveFeedJob("sp400")?.jobId).toBe("yahoo-sp400-quotes");
-    expect(resolveFeedJob("dow")?.jobId).toBe("yahoo-dow-quotes");
-    expect(resolveFeedJob("sp500")?.jobId).toBe("yahoo-sp500-quotes");
+    expect(resolveFeedJobWithUniverse("sp400")?.universe).toBe("sp400");
+    expect(resolveFeedJobWithUniverse("dow")?.universe).toBe("dow");
+    expect(resolveFeedJobWithUniverse("sp500")?.universe).toBe("sp500");
     expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-nasdaq100-quotes");
     expect(resolveFeedJob("yahoo quotes")?.jobId).toBe(
       "yahoo-nasdaq100-quotes",
@@ -224,8 +207,8 @@ describe("runFeedJob sector Yahoo quotes jobs (#4216)", () => {
           universeStore: await sectorUniverseStore(s.index, s.label),
           datasetStore,
         },
-        s.jobId,
-        { runId: `feed-run-${s.slug}-happy`, now: () => new Date(T0) },
+        "yahoo-nasdaq100-quotes",
+        { runId: `feed-run-${s.slug}-happy`, now: () => new Date(T0), universe: s.index as never },
       );
       expect(result.status).toBe("completed");
       expect(result.requested).toBe(3);
@@ -234,7 +217,7 @@ describe("runFeedJob sector Yahoo quotes jobs (#4216)", () => {
       expect(calls).toHaveLength(1);
       expect(calls[0].symbols).toEqual(SYMBOLS);
       const artifact = await datasetStore.latest("yahoo", "quotes");
-      expect(artifact?.jobId).toBe(s.jobId);
+      expect(artifact?.jobId).toBe("yahoo-nasdaq100-quotes");
       expect(
         artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
       ).toEqual(SYMBOLS);
@@ -259,8 +242,8 @@ describe("runFeedJob sector Yahoo quotes jobs (#4216)", () => {
           universeStore: new InMemoryIndexListStore(),
           datasetStore,
         },
-        s.jobId,
-        { runId: `feed-run-${s.slug}-nouniverse`, now: () => new Date(T0) },
+        "yahoo-nasdaq100-quotes",
+        { runId: `feed-run-${s.slug}-nouniverse`, now: () => new Date(T0), universe: s.index as never },
       );
       expect(result.status).toBe("failed");
       expect(result.codedError).toBe(FEED_JOB_CODES.universeMissing);

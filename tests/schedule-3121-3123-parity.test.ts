@@ -547,7 +547,7 @@ describe("3123-P06 one merged read", () => {
 
   it("the panels use the one merged read and nothing else for run history", () => {
     for (const panel of [
-      "src/client/ScheduleRunLedgerPanel.tsx",
+      "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
       "src/client/JobsPanel.tsx",
       "src/client/ScheduledGoalsPanel.tsx",
     ]) {

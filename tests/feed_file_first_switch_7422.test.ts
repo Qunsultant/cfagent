@@ -40,9 +40,12 @@ import { buildFeedJobRegistry, FEED_JOB_DEFAULTS } from "@supra/tap";
 import {
   buildAllFeedPipelineJobDefinitions,
   createFeedStepRegistry,
+  createFileFeedDefinitionsStore,
+  effectiveFeedJobDefinition,
   ensureFeedPipelineJobs,
   feedFirstPipelineStores,
   FEED_PIPELINE_CATALOG,
+  listFeedPipelineSeedDrift,
 } from "@supra/tap";
 import { FEED_JOB_CONFIG_KEYS } from "@supra/tap";
 import {
@@ -265,7 +268,7 @@ describe("the in-memory definitions store (#7422)", () => {
 });
 
 describe("the file-first ensure (#7422)", () => {
-  it("OFF seeds all 28 feed jobs without ever touching a broken definitions store", async () => {
+  it("OFF seeds all 13 feed jobs without ever touching a broken definitions store", async () => {
     const controlStores = createInMemoryJobPipelineStores();
     const control = makeControl(controlStores);
     const broken = brokenStores();
@@ -299,9 +302,14 @@ describe("the file-first ensure (#7422)", () => {
     expect(v2!.version).toBe(v1!.version);
   });
 
-  it("ON still syncs through the passed stores", async () => {
+  it("ON is read-only: ensure returns the catalogue ids, writes nothing to the passed stores, and the definition resolves through the layered file fallback (#7523)", async () => {
     const stores = createInMemoryJobPipelineStores();
-    const control = makeControl(stores);
+    const layered = feedFirstPipelineStores(
+      stores,
+      true,
+      createFileFeedDefinitionsStore({}),
+    );
+    const control = makeControl(layered);
     const config = resolveFeedJobConfig(
       {},
       [{ key: SWITCH_KEY, valueJson: "true", updatedAtMs: Date.now() }],
@@ -309,12 +317,17 @@ describe("the file-first ensure (#7422)", () => {
     expect(config.useStoredDefinitions).toBe(true);
     const ensured = await ensureFeedPipelineJobs(control, stores, {}, config);
     expect(ensured).toEqual(FEED_PIPELINE_CATALOG.map((e) => e.jobId));
+    // No runtime D1 write: the seeding job owns definition rows.
     expect(
       await stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
-    ).not.toBeNull();
+    ).toBeNull();
+    // The definition still resolves — from the file fallback.
+    expect(
+      await control.getDefinition("yahoo-nasdaq100-quotes"),
+    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
   });
 
-  it("ON repairs a stored DISABLED universe schedule, keeping the stored interval (#7358)", async () => {
+  it("ON flags a stored DISABLED universe schedule as seed drift, and the effective definition repairs it keeping the stored interval (#7358, #7523)", async () => {
     const stores = createInMemoryJobPipelineStores();
     const control = makeControl(stores);
     const config = resolveFeedJobConfig(
@@ -323,19 +336,37 @@ describe("the file-first ensure (#7422)", () => {
     );
     expect(config.useStoredDefinitions).toBe(true);
     // A stale stored copy: disabled, re-timed by an operator.
-    const defs = buildAllFeedPipelineJobDefinitions({}, config);
-    const wiki = defs.find(
+    // The FILE definition (enabled, monthly) stays untouched —
+    // it is the `raw` the effective definition is computed from.
+    const fileWiki = buildAllFeedPipelineJobDefinitions({}, config).find(
       (d) => (d as { jobId: string }).jobId === "wikipedia-universe",
     ) as Record<string, any>;
+    const wiki = structuredClone(fileWiki) as Record<string, any>;
     wiki.root.schedule = { enabled: false, interval: "every 60 minutes" };
     await control.defineJob(wiki);
 
+    // The ensure itself no longer repairs anything (#7523: the
+    // ON branch is read-only — the seeding job owns the repair).
     await ensureFeedPipelineJobs(control, stores, {}, config);
-
     const after = await stores.definitions.getDefinition("wikipedia-universe");
     expect(
       (after!.rawConfig as { root?: { schedule?: unknown } }).root?.schedule,
-    ).toEqual({ enabled: true, interval: "every 60 minutes" });
+    ).toEqual({ enabled: false, interval: "every 60 minutes" });
+
+    // The drift read flags it, and the effective definition is
+    // the repair the seeding job writes.
+    const drift = await listFeedPipelineSeedDrift(stores.definitions, {}, config);
+    expect(drift.stale).toContain("wikipedia-universe");
+    const stored = await stores.definitions.getDefinition("wikipedia-universe");
+    const effective = effectiveFeedJobDefinition(
+      fileWiki,
+      stored,
+      "wikipedia-universe",
+    ) as { root: { schedule: unknown } };
+    expect(effective.root.schedule).toEqual({
+      enabled: true,
+      interval: "every 60 minutes",
+    });
   });
 });
 
@@ -448,38 +479,49 @@ describe("the dispatcher door list under the switch (#7422)", () => {
     expect(res.status).toBe(200);
   }
 
-  it("OFF serves all 28 feed views with zero D1 definitions queries", async () => {
+  it("OFF serves all 13 feed views with zero D1 definitions queries", async () => {
     const d1 = new MockD1Database();
     const spy = spyDefinitionsQueries(d1);
     const dispatcher = getPipelineDispatcher(workerEnv(d1));
     const views = await dispatcher.listFeedJobSurfaceStatuses();
-    expect(views).toHaveLength(28);
+    expect(views).toHaveLength(13); // #7523: 13 parameterized jobs
     expect(views.map((v) => v.jobId).sort()).toEqual(
       FEED_PIPELINE_CATALOG.map((e) => e.jobId).sort(),
     );
     expect(spy.count()).toBe(0);
   });
 
-  it("ON syncs the catalogue rows into D1 and reads them back", async () => {
+  it("ON reads D1 first and still serves every view from the file fallback on an empty D1 (#7523)", async () => {
     const d1 = new MockD1Database();
     await setSwitchOn(d1);
     const spy = spyDefinitionsQueries(d1);
     const dispatcher = getPipelineDispatcher(workerEnv(d1));
     const views = await dispatcher.listFeedJobSurfaceStatuses();
-    expect(views).toHaveLength(28);
+    expect(views).toHaveLength(13); // #7523: 13 parameterized jobs
     expect(spy.count()).toBeGreaterThan(0);
+    // No runtime FEED row write: the seeding job owns feed
+    // definition rows, so no feed catalogue id has a D1 row — the
+    // views come from the file fallback. (The other stage
+    // families' ensures still write their own rows: 4 enrich +
+    // 4 analyze + 4 generate + 4 deliver + 4 chains = 20.)
     const rowCount = (
       d1.sqlite
         .prepare('select count(*) as n from "job_pipeline_definitions"')
         .get() as { n: number }
     ).n;
-    expect(rowCount).toBeGreaterThanOrEqual(28);
+    expect(rowCount).toBe(20);
+    const rows = d1.sqlite
+      .prepare('select "job_id" from "job_pipeline_definitions"')
+      .all() as Array<{ job_id: string }>;
+    const feedIds = new Set(FEED_PIPELINE_CATALOG.map((e) => e.jobId));
+    expect(rows.map((r) => r.job_id).filter((id) => feedIds.has(id))).toEqual([]);
     const feedRow = d1.sqlite
       .prepare(
         'select "job_id" from "job_pipeline_definitions" where "job_id" = ?',
       )
       .get("yahoo-nasdaq100-quotes") as { job_id: string } | null;
-    expect(feedRow?.job_id).toBe("yahoo-nasdaq100-quotes");
+    expect(feedRow).toBeUndefined(); // the mock returns undefined for no row
+    expect(views.map((v) => v.jobId)).toContain("yahoo-nasdaq100-quotes");
   });
 });
 
@@ -601,7 +643,7 @@ describe("the workflow deps under the switch (#7422)", () => {
     expect(spy.count()).toBeGreaterThan(0);
   });
 
-  it("ON + flag: definitions stay D1", async () => {
+  it("ON + flag: definitions read D1 first with the file fallback (#7523)", async () => {
     const d1 = new MockD1Database();
     const spy = spyDefinitionsQueries(d1);
     const env = { AGENT_DB: d1 as unknown as Env["AGENT_DB"] } as Env;
@@ -614,9 +656,11 @@ describe("the workflow deps under the switch (#7422)", () => {
       applyDefinitionsSwitch: true,
     });
     expect(deps.definitionsFromFile).toBeUndefined();
+    // #7523: ON composes DB-first with file fallback, so a missing
+    // stored definition still resolves — from the file catalogue.
     expect(
       await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toBeNull();
+    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
     expect(spy.count()).toBeGreaterThan(0);
   });
 });
