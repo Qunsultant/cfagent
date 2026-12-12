@@ -28,7 +28,7 @@ vi.mock("../src/services/etradeAuthPreflight", () => ({
   fireAuthEpisodeAlertOnce: async () => {},
 }));
 
-vi.mock("../src/services/gatedSlackDelivery", () => ({
+vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
   deliverGatedSlack: async () => ({ ok: true }),
 }));
 

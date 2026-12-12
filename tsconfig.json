@@ -40,7 +40,8 @@
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"
       ],
-      "@supra/res": ["./src/supra/suprares/index.ts"]
+      "@supra/res": ["./src/supra/suprares/index.ts"],
+      "@supra/pub": ["./src/supra/suprapub/index.ts"]
     }
   },
   "include": [

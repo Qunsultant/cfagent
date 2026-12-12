@@ -6,7 +6,7 @@
 import type { DatabaseORM } from "../orm";
 import type { Env } from "../types";
 import { ETradeEmailTradingService } from "../trading";
-import { deliverGatedSlack } from "./gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { ExecutionContext } from "../security/executionContext";

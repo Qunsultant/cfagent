@@ -50,7 +50,7 @@
  * that the client bundle the rebuild is reachable from cannot hold
  * (#4066).
  */
-import { deliverGatedSlack } from "../services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,

@@ -71,7 +71,7 @@ import { resolveAiModelName } from "../../../agents/model";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 import type { ScreenerAgent } from "../../../agents/screener-agent";
-import { deliverGatedSlack } from "../../../services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
 import { type PanelDiscoveryResult } from "../../../services/recommendationKernel";
 import {

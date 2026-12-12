@@ -37,7 +37,7 @@ import {
 import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { deliverGatedSlack } from "../../../services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { recordOptionsRunOutcome, storeOptionsCanonicalReport } from "../../../services/optionsServeRecord";
 import { resolveTenantProviders, type BrokerId } from "../../../services/tenantProviders";
 import type { Env } from "../../../types";

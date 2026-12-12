@@ -3,7 +3,7 @@ import {
   checkSlackWebhookRateLimit,
   isSlackWebhookUrl,
   SLACK_WEBHOOK_MAX_REQUESTS,
-} from "../src/services/slackWebhookRateLimit";
+} from "@supra/pub";
 import { resetRateLimits } from "../src/security/rateLimiter";
 import { ETradeWebhookService } from "../src/services/tradingWebhooks";
 import { BrowserService, type TransactionSnapData } from "../src/services/browserAgent";

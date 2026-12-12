@@ -3,7 +3,7 @@ import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsRe
 import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
 import { fetchSupraDocArtifact } from "../src/supra/supradoc/fetch";
 import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
-import { deliverScreenerToSlackA2A } from "../src/services/screenerSlackDelivery";
+import { deliverScreenerToSlackA2A } from "@supra/pub";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import type { OptionScreenResult, ScreenerRunResult } from "../src/types";
 

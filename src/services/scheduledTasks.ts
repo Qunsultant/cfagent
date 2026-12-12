@@ -186,7 +186,7 @@ import {
   getStoredEmailDestination,
   resolveEmailDestination,
 } from "./userEmailDestination";
-import { deliverGatedSlack } from "./gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
 import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";

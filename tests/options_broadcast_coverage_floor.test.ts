@@ -43,7 +43,7 @@ import {
   type ScreenerRunOutcome,
 } from "../src/services/screenerFollowups";
 import type { OptionsPartialQualification } from "../src/trading/options/opportunityScanner";
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
@@ -74,7 +74,7 @@ const mockDeliverGatedSlack = vi.mocked(deliverGatedSlack);
 // fixtures are the pin test's chainFor shape, which the scanner
 // pipeline parses (selectedExpiry as a string, legs with `strike`).
 
-vi.mock("../src/services/gatedSlackDelivery", () => ({
+vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
   deliverGatedSlack: vi.fn(async () => ({ ok: true as const })),
 }));
 

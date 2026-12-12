@@ -17,7 +17,7 @@ import {
 import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
 import { channelGateFromConfig } from "../src/services/tenantChannelGate";
 import { resolveAndVerifySlackRecipientAtDelivery } from "../src/services/channelRecipientVerification";
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
 import {
   deliverDiscoveryDirect,

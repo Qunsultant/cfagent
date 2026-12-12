@@ -2085,7 +2085,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/feed/pipeline/feedProviderWiring.ts", "yahoo", 7],
   ["src/services/feedSnapshotJob.ts", "etrade", 4],
   ["src/services/fitDiscoveryRunner.ts", "etrade", 4],
-  ["src/services/gatedSlackDelivery.ts", "etrade", 1],
+  ["src/supra/suprapub/adapters/gatedSlackDelivery.ts", "etrade", 1],
   ["src/services/generatePipelineJobs.ts", "alpaca", 2],
   ["src/services/generatePipelineJobs.ts", "yahoo", 3],
   ["src/services/goalDrivenScreen.ts", "etrade", 2],
