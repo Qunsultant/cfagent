@@ -146,6 +146,7 @@ import {
 } from "../security/attributionEnvelope";
 import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
+import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
@@ -1238,6 +1239,8 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private asyncJobsContext(): AsyncJobsDeps {
+    // Issue #7506 — arming lives on ScheduledAgent/SupraTik (item-7 NLQ
+    // precedent); retirement lives in the SupraTik service.
     return {
       env: this.env,
       agentCtx: this.ctx,
@@ -1249,7 +1252,7 @@ export class OrchestratorAgent extends PortThink {
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
-      schedule: (when, callback, payload, options) => this.schedule(when, callback as keyof this, payload, options),
+      schedule: (when, callback, payload, options) => this.scheduledAgentSchedule().schedule(when, callback, payload, options),
       // Issue #6100: forward the caller's resolved envelope.
       audit: (type, agent, payload, envelope) => this.audit(type, agent, payload, envelope),
       getOrm: () => this.getOrm(),
@@ -1587,41 +1590,9 @@ export class OrchestratorAgent extends PortThink {
    * the ScheduledAgent door, with the schedule's owner as the acting
    * login. A payload without a job id throws: a dispatch never guesses.
    */
-  /**
-   * Issue #3121 (SupraTik phase 1, item 7) — the ScheduledAgent door,
-   * resolved lazily. actorGateway.stub throws when the binding is not
-   * configured, and the orchestrator builds its schedule capability
-   * eagerly (handleA2A, chat-turn helpers) for operations that never
-   * touch scheduling — an eager resolve would break every A2A call
-   * on an env without the binding. Resolving on first use keeps a
-   * missing binding from breaking unrelated dispatches; a schedule
-   * operation still fails closed at first use, with the same named
-   * ActorGateway error. The proxy is transparent (own-keys and
-   * descriptors forward too), so method calls, property reads, and
-   * the alarms-port / run-callback wrappers see the real stub.
-   */
+  /** Issue #7506 — lazy ScheduledAgent door proxy: SupraTik service (SRP). */
   private lazyScheduledAgentStub<T>(): T {
-    let resolved: T | undefined;
-    const resolve = (): T =>
-      (resolved ??= actorGateway.stub<T>(this.env.SCHEDULED_AGENT, "default"));
-    return new Proxy({} as Record<string | symbol, unknown>, {
-      get(_target, prop) {
-        const stub = resolve();
-        const value = (stub as Record<string | symbol, unknown>)[prop];
-        return typeof value === "function"
-          ? (value as (...args: unknown[]) => unknown).bind(stub)
-          : value;
-      },
-      has(_target, prop) {
-        return prop in (resolve() as Record<string | symbol, unknown>);
-      },
-      ownKeys() {
-        return Reflect.ownKeys(resolve() as object);
-      },
-      getOwnPropertyDescriptor(_target, prop) {
-        return Reflect.getOwnPropertyDescriptor(resolve() as object, prop);
-      },
-    }) as unknown as T;
+    return createLazyScheduledAgentStub<T>(this.env.SCHEDULED_AGENT);
   }
 
   /**
@@ -1786,7 +1757,12 @@ export class OrchestratorAgent extends PortThink {
     this.ensureTables();
 
     try {
-      await this.recoverQueuedAsyncJobs();
+      // Issue #7506 (fix) — retirement lives in the SupraTik service (SRP).
+      await retireAsyncJobAlarmsOnStart({
+        recoverQueued: () => this.recoverQueuedAsyncJobs(),
+        listSchedules: () => this.listSchedules(),
+        cancelSchedule: (id) => this.cancelSchedule(id),
+      });
     } catch (error) {
       structuredLog.error("orchestrator.on_start_queued_async_jobs_reschedule_failed", {
         message: "[OrchestratorAgent][onStart] Could not reschedule queued async jobs:",
@@ -2502,7 +2478,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (recoverQueuedAsyncJobs);
-  private async recoverQueuedAsyncJobs(): Promise<void> {
+  private async recoverQueuedAsyncJobs() {
     return recoverQueuedAsyncJobs(undefined, undefined, this.asyncJobsContext());
   }
 
@@ -2550,7 +2526,7 @@ export class OrchestratorAgent extends PortThink {
     // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
     // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
     // an alarm armed on this host keeps firing; the run is recorded once,
-    // on ScheduledAgent. The arming moves in item 5.
+    // on ScheduledAgent. Arming moved there in #7506.
     return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
   }
 
