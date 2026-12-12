@@ -100,7 +100,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
 | supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
 | supraud | [supraud-supraway.md](supraways/supraud-supraway.md) | 1 |
-| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 4 |
+| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 7 |
 | suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
 
 ### Cross-cutting ways (index series)
@@ -263,6 +263,8 @@ the same change; external citations (issues, PRs) resolve here.
 | SupraVia | Door ways: explicit API route, mesh door, chat/MCP door, schedule door, event door. |
 | SupraWho | Context ways: direct, delegated/narrowed, service, observed vs enforced where staged. |
 | SupraTik | Time ways: cron, interval, Run-now triggered, paused schedule. One-scheduler way (supratik-SW-1): the only scheduling capability, a service, census-gated. Sourced-creation way (supratik-SW-2): one creation path, recorded source, refusal without one. D1-store way (supratik-SW-3): D1 only behind the port, fail closed, no fallback. Portable-engine way (supratik-SW-4): tick engine behind ports, host a thin replaceable adapter. Barrel way (supratik-SW-5): `@supra/tik` only, alias + registry + pin in agreement. |
+| SupraDoc | Generation ways: screener report (supradoc-SW-1), build, consume, optimize (supradoc-SW-2), generation build (supradoc-SW-3), generation optimize (supradoc-SW-4), generation  consume (supradoc-SW-5) — one parameterized engine, type + format as data, consumers call the port only. Defined in [`supraways/supradoc-supraway.md`](supraways/supradoc-supraway.md). |
+| SupraRSI | Agentic ways: build (suprarsi-SW-1), optimize (suprarsi-SW-2), consume (suprarsi-SW-3) — one agentic lifecycle, registered tools/channels/MCP servers, model access by configuration, metered budgets. Defined in [`supraways/suprarsi-supraway.md`](supraways/suprarsi-supraway.md). |
 | SupraQue | Signal ways: event trigger, stage event, queue/DLQ carriage. |
 | SupraFlo | Execution ways: residency, exec-mode axes, lifecycle controls, replay/resume/re-run. |
 | SupraSet | Value ways: settings/env/default resolution, named refusal on missing config. |

@@ -10,10 +10,12 @@
  * approved change is applied through the secrets channel, then
  * confirmed here — the panel never writes the env var.
  *
- * All calls go through apiFetch (the #71 rule).
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 
 export interface BootstrapProposalInfo {
   proposalId: string;
@@ -108,28 +110,33 @@ function parseProposal(value: unknown): BootstrapProposalInfo {
   };
 }
 
-async function readError(res: Response, fallback: string): Promise<Error> {
-  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
-  const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
-  return new Error(message);
-}
-
-async function postJson(path: string, body: unknown): Promise<Record<string, unknown>> {
-  const res = await apiFetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw await readError(res, `Request to ${path} failed.`);
-  const parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+/**
+ * #7390 slice 7 — typed-call helper: the request goes through
+ * `createPlatformApiClient`; a failure throws the service's error
+ * message, or the call-site fallback when the body carries none.
+ * A malformed (empty) body throws, as the old postJson did.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+  fallback: string,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (!response.ok) {
+    const body = error as { error?: unknown } | undefined;
+    const message =
+      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    throw new Error(message);
+  }
+  const parsed = (data ?? null) as T | null;
   if (!parsed) throw new Error("Bootstrap-proposal response was malformed.");
   return parsed;
 }
 
 export async function fetchBootstrapProposals(): Promise<BootstrapProposalInfo[]> {
-  const res = await apiFetch("/api/iaaa/bootstrap-proposals");
-  if (!res.ok) throw await readError(res, "Failed to load bootstrap proposals.");
-  const body = (await res.json().catch(() => null)) as { proposals?: unknown } | null;
+  const body = await apiTyped<{ proposals?: unknown }>(
+    platformApiClient.GET("/api/iaaa/bootstrap-proposals"),
+    "Failed to load bootstrap proposals.",
+  );
   if (!body || !Array.isArray(body.proposals)) {
     throw new Error("Bootstrap-proposal response was malformed.");
   }
@@ -137,9 +144,10 @@ export async function fetchBootstrapProposals(): Promise<BootstrapProposalInfo[]
 }
 
 export async function fetchBootstrapCurrent(): Promise<BootstrapCurrentInfo> {
-  const res = await apiFetch("/api/iaaa/bootstrap-proposals/current");
-  if (!res.ok) throw await readError(res, "Failed to load current bootstrap list.");
-  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const body = await apiTyped<Record<string, unknown>>(
+    platformApiClient.GET("/api/iaaa/bootstrap-proposals/current"),
+    "Failed to load current bootstrap list.",
+  );
   if (
     !body ||
     !Array.isArray(body.entries) ||
@@ -174,11 +182,12 @@ export async function proposeBootstrapChange(
   identifier: string,
   reason: string,
 ): Promise<BootstrapProposalInfo> {
-  const body = await postJson("/api/iaaa/bootstrap-proposals/propose", {
-    action,
-    identifier,
-    reason,
-  });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/bootstrap-proposals/propose", {
+      body: { action, identifier, reason },
+    }),
+    "Request to /api/iaaa/bootstrap-proposals/propose failed.",
+  );
   return parseProposal(body.proposal);
 }
 
@@ -186,15 +195,23 @@ export async function approveBootstrapProposal(
   proposalId: string,
   exceptionReason?: string,
 ): Promise<BootstrapProposalInfo> {
-  const body = await postJson("/api/iaaa/bootstrap-proposals/approve", {
-    proposalId,
-    ...(exceptionReason !== undefined && exceptionReason !== "" ? { exceptionReason } : {}),
-  });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/bootstrap-proposals/approve", {
+      body: {
+        proposalId,
+        ...(exceptionReason !== undefined && exceptionReason !== "" ? { exceptionReason } : {}),
+      },
+    }),
+    "Request to /api/iaaa/bootstrap-proposals/approve failed.",
+  );
   return parseProposal(body.proposal);
 }
 
 export async function rejectBootstrapProposal(proposalId: string): Promise<BootstrapProposalInfo> {
-  const body = await postJson("/api/iaaa/bootstrap-proposals/reject", { proposalId });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/bootstrap-proposals/reject", { body: { proposalId } }),
+    "Request to /api/iaaa/bootstrap-proposals/reject failed.",
+  );
   return parseProposal(body.proposal);
 }
 
@@ -202,10 +219,15 @@ export async function confirmBootstrapApplied(
   proposalId: string,
   applicationNote?: string,
 ): Promise<BootstrapProposalInfo> {
-  const body = await postJson("/api/iaaa/bootstrap-proposals/confirm-applied", {
-    proposalId,
-    ...(applicationNote !== undefined && applicationNote !== "" ? { applicationNote } : {}),
-  });
+  const body = await apiTyped<{ proposal?: unknown }>(
+    platformApiClient.POST("/api/iaaa/bootstrap-proposals/confirm-applied", {
+      body: {
+        proposalId,
+        ...(applicationNote !== undefined && applicationNote !== "" ? { applicationNote } : {}),
+      },
+    }),
+    "Request to /api/iaaa/bootstrap-proposals/confirm-applied failed.",
+  );
   return parseProposal(body.proposal);
 }
 

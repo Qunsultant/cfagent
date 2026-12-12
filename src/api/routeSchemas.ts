@@ -72,6 +72,10 @@ const MembershipSchema = z
   .object({
     membershipId: z.string(),
     internalUserId: z.string(),
+    // #6164 — login resolved server-side via the alias record, or null
+    // when no alias exists. The overview handler adds it to every
+    // membership it returns.
+    login: z.string().nullable().optional(),
     tenantId: z.string(),
     workspaceId: z.string().optional(),
     roleBindings: z.array(RoleBindingSchema),
@@ -87,7 +91,11 @@ const AdminAuditEventViewSchema = z
     timestamp: z.number().describe("Epoch milliseconds."),
     type: z.string(),
     actorPrincipalId: z.string(),
+    // #6164 — actor login resolved server-side, null when no alias exists.
+    actorLogin: z.string().nullable().optional(),
     initiatingPrincipalId: z.string(),
+    // #6164 — initiating login resolved server-side, null when no alias exists.
+    initiatingLogin: z.string().nullable().optional(),
     action: z.string(),
     decision: z.string(),
     outcome: z.string(),
@@ -145,6 +153,20 @@ const IaaaOverviewResponseSchema = z
       platformGenesisOccurred: z.boolean(),
     }),
     recentAuditEvents: z.array(AdminAuditEventViewSchema),
+    // #2173 — system-wide admin counts + per-tenant breakdown, added
+    // by the overview handler alongside the caller's own data.
+    adminCounts: z
+      .object({
+        platformAdmins: z.number(),
+        tenantAdminsTotal: z.number(),
+        tenantAdminsByTenant: z.array(
+          z.object({
+            tenantId: z.string(),
+            count: z.number(),
+          }),
+        ),
+      })
+      .optional(),
   })
   .meta({ id: "IaaaOverviewResponse" });
 

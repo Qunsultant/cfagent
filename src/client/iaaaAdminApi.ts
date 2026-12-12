@@ -7,12 +7,14 @@
  * module never decides authorization — a 403 here means the server
  * refused, never a client bug.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule).
- * The panel renders only payloads that pass isAdminOverview; a 403
- * body ("not an admin") or garbage must never reach the table.
+ * All calls go through the typed `createPlatformApiClient` client
+ * (#7390 slice 7): the path, body and response are typed against the
+ * generated OpenAPI spec. The panel renders only payloads that pass
+ * isAdminOverview; a 403 body ("not an admin") or garbage must never
+ * reach the table.
  */
 
-import { apiFetch } from "./apiFetch";
+import { platformApiClient } from "./v2/apiClient";
 import { isInternalUserId } from "./identityDisplay";
 
 export interface AdminRoleBindingView {
@@ -199,29 +201,54 @@ export function isAdminOverview(value: unknown): value is AdminOverview {
   return true;
 }
 
-async function send<T>(path: string): Promise<T> {
-  const resp = await apiFetch(path);
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) {
-    // Issue #7320 — the failure carries the HTTP status and the parsed
-    // body (the ApiFailure shape jobsApi uses), so callers classify
-    // the outcome structurally (a 403 is "not an admin") and render
-    // the service's message via `serviceMessage` — never by matching
-    // text in the thrown message.
-    const err = new Error(data.error || `Request failed (${resp.status})`) as Error & {
-      status?: number;
-      data?: unknown;
-    };
-    err.status = resp.status;
-    err.data = data;
+/**
+ * The error the typed helpers throw: the message plus the HTTP status
+ * and the parsed body, so callers classify the outcome structurally
+ * (a 403 is "not an admin") and render the service's message via
+ * `serviceMessage` — never by matching text in the thrown message.
+ * Same shape as the jobsApi pattern (issue #7320).
+ */
+export type ApiFailure = Error & { status?: number; data?: unknown };
+
+/**
+ * #7390 slice 7 — the typed-call helper: the request goes through
+ * `createPlatformApiClient`, so the path, body and response are typed
+ * against the generated OpenAPI spec, and a failure throws the
+ * `ApiFailure` shape (`status` + parsed body on `!ok` or
+ * `ok === false` or `success === false`). No 202 polling here: the
+ * typed client does not poll, and the membership-grant 202 receipt
+ * ({ok, pending, proposalId}) is read from the typed `data` by
+ * grantMembershipApi below — a 202 from a migrated route surfaces
+ * as data, never a silent wait.
+ */
+async function apiTyped<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await call;
+  const body: unknown = response.ok ? (data ?? {}) : error;
+  const bodyFailed =
+    body !== null &&
+    typeof body === "object" &&
+    ((body as { ok?: unknown }).ok === false ||
+      (body as { success?: unknown }).success === false);
+  if (!response.ok || bodyFailed) {
+    const message =
+      body !== null &&
+      typeof body === "object" &&
+      typeof (body as { error?: unknown }).error === "string"
+        ? (body as { error: string }).error
+        : `HTTP ${response.status}`;
+    const err = new Error(message) as ApiFailure;
+    err.status = response.status;
+    err.data = body;
     throw err;
   }
-  return data;
+  return body as T;
 }
 
 /** Fetch the overview; throws on 401/403/500 with the server message. */
 export async function fetchAdminOverview(): Promise<AdminOverview> {
-  const data = await send<unknown>("/api/iaaa/overview");
+  const data = await apiTyped<unknown>(platformApiClient.GET("/api/iaaa/overview"));
   if (!isAdminOverview(data)) throw new Error("Unexpected IAAA overview response.");
   return data;
 }
@@ -259,7 +286,9 @@ function isAccessRequestView(value: unknown): value is AccessRequestView {
 }
 
 export async function fetchAccessRequests(): Promise<AccessRequestView[]> {
-  const data = await send<{ requests?: unknown }>("/api/iaaa/access-requests");
+  const data = await apiTyped<{ requests?: unknown }>(
+    platformApiClient.GET("/api/iaaa/access-requests"),
+  );
   if (!Array.isArray(data.requests) || !data.requests.every(isAccessRequestView)) {
     throw new Error("Unexpected access-request list response.");
   }
@@ -278,19 +307,10 @@ export interface MembershipMutationBinding {
   workspaceId?: string;
 }
 
-async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const resp = await apiFetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
-  return data;
-}
-
 export async function fetchMemberships(): Promise<AdminMembershipView[]> {
-  const data = await send<{ memberships?: unknown }>("/api/iaaa/memberships");
+  const data = await apiTyped<{ memberships?: unknown }>(
+    platformApiClient.GET("/api/iaaa/memberships"),
+  );
   if (!Array.isArray(data.memberships) || !data.memberships.every(isMembership)) {
     throw new Error("Unexpected membership list response.");
   }
@@ -313,11 +333,20 @@ export async function grantMembershipApi(
   pending?: boolean;
   proposalId?: string;
 }> {
-  const data = await postJson<{ membership?: unknown; welcome?: unknown; pending?: unknown; proposalId?: unknown }>("/api/iaaa/membership/grant", {
-    ...(isInternalUserId(target) ? { internalUserId: target } : { login: target }),
-    roleBindings,
-    ...(email ? { email } : {}),
-  });
+  const data = await apiTyped<{
+    membership?: unknown;
+    welcome?: unknown;
+    pending?: unknown;
+    proposalId?: unknown;
+  }>(
+    platformApiClient.POST("/api/iaaa/membership/grant", {
+      body: {
+        ...(isInternalUserId(target) ? { internalUserId: target } : { login: target }),
+        roleBindings,
+        ...(email ? { email } : {}),
+      },
+    }),
+  );
   // Issue #3155 (Q9): an admin-role grant proposed by the first
   // approver returns 202 with no membership — that is a pending
   // proposal, not an error. The panel shows an awaiting notice.
@@ -336,16 +365,19 @@ export async function grantMembershipApi(
 }
 
 export async function revokeMembershipApi(membershipId: string): Promise<void> {
-  await postJson("/api/iaaa/membership/revoke", { membershipId });
+  await apiTyped<unknown>(
+    platformApiClient.POST("/api/iaaa/membership/revoke", { body: { membershipId } }),
+  );
 }
 
 export async function editMembershipApi(
   membershipId: string,
   roleBindings: MembershipMutationBinding[],
 ): Promise<{ membership: AdminMembershipView; oldRevoked: boolean }> {
-  const data = await postJson<{ membership?: unknown; oldRevoked?: unknown }>(
-    "/api/iaaa/membership/edit",
-    { membershipId, roleBindings },
+  const data = await apiTyped<{ membership?: unknown; oldRevoked?: unknown }>(
+    platformApiClient.POST("/api/iaaa/membership/edit", {
+      body: { membershipId, roleBindings },
+    }),
   );
   if (!isMembership(data.membership) || typeof data.oldRevoked !== "boolean") {
     throw new Error("Unexpected edit response.");
@@ -375,7 +407,9 @@ function isDeactivationReport(value: unknown): value is DeactivationReport {
 
 /** Self-service deactivation: the server always targets the caller's own session identity. */
 export async function deactivateSelf(): Promise<DeactivationReport> {
-  const data = await postJson<unknown>("/api/iaaa/deactivate", { confirm: "deactivate" });
+  const data = await apiTyped<unknown>(
+    platformApiClient.POST("/api/iaaa/deactivate", { body: { confirm: "deactivate" } }),
+  );
   if (!isDeactivationReport(data)) throw new Error("Unexpected deactivation response.");
   return data;
 }
@@ -385,10 +419,14 @@ export async function offboardPrincipalApi(
   internalUserId: string,
   login?: string,
 ): Promise<DeactivationReport> {
-  const data = await postJson<unknown>("/api/iaaa/offboard", {
-    internalUserId,
-    ...(login ? { login } : {}),
-  });
+  const data = await apiTyped<unknown>(
+    platformApiClient.POST("/api/iaaa/offboard", {
+      body: {
+        internalUserId,
+        ...(login ? { login } : {}),
+      },
+    }),
+  );
   if (!isDeactivationReport(data)) throw new Error("Unexpected offboard response.");
   return data;
 }
@@ -397,13 +435,11 @@ export async function decideAccessRequest(
   requestId: string,
   decision: "approve" | "deny",
 ): Promise<AccessRequestView> {
-  const resp = await apiFetch("/api/iaaa/access-request/decision", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requestId, decision }),
-  });
-  const data = (await resp.json().catch(() => ({}))) as { request?: unknown; error?: string };
-  if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`);
+  const data = await apiTyped<{ request?: unknown; error?: string }>(
+    platformApiClient.POST("/api/iaaa/access-request/decision", {
+      body: { requestId, decision },
+    }),
+  );
   if (!isAccessRequestView(data.request)) throw new Error("Unexpected access-request decision response.");
   return data.request;
 }
