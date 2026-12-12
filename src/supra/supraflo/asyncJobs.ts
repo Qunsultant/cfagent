@@ -119,7 +119,7 @@ import {
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
   type DeliverySuppressor,
-} from "../../workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import {
   inferTenantFromDeliveryId,
   resolveAndVerifySlackRecipientAtDelivery,

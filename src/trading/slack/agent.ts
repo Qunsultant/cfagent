@@ -48,7 +48,7 @@ import {
   type SagaJourneyBinding,
 } from "../../workflows/sagaJourneyGate";
 import { ETradeEmailTradingService } from "../email/agent";
-import { ETradeWebhookService } from "../../services/tradingWebhooks";
+import { ETradeWebhookService } from "@supra/pub";
 import { BrowserService } from "../../services/browserAgent";
 import { validateEmailRecipient } from "../../security/webhookReplay";
 import { sanitizeInboundText } from "../../security/promptInjectionSanitize";

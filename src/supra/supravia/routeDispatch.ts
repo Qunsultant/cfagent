@@ -40,7 +40,7 @@ import { createReportConfirmationAdapter } from "../../data/createReportConfirma
 import {
   createSettingsChangeNotifier,
   type SettingsChangeNotifier,
-} from "../../agents/settingsWebhookNotify";
+} from "@supra/pub";
 import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
@@ -208,7 +208,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // best-effort and logged (settingsWebhookNotify.ts).
   const notifySettingsChanged =
     deps.notifySettingsChanged ??
-    createSettingsChangeNotifier(deps.env, (promise) => deps.ctx.waitUntil(promise));
+    createSettingsChangeNotifier(deps.env, (promise) => deps.ctx.waitUntil(promise), deps.env.ORCHESTRATOR_AGENT as never);
 
   // Issue #359-01: reports + HITL routes are handled by
   // src/server/routes/handlers/reports.ts. Invoked at this exact position in the
