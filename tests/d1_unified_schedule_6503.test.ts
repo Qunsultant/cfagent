@@ -123,7 +123,7 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     const mock = new MockD1Database(true);
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const again = await applyMigrations(db as unknown as MigrationDb);
     expect(again).toEqual([]);
     const tables = mock.sqlite
@@ -290,6 +290,7 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
       .prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations")
       .all() as Array<{ n: number }>;
     expect(rows[0].n).toBe(11); // The fixture is fully migrated through 0010; 0006 is recorded without running its upgrade-only rebuild, and 0007 is recorded without populating the 52 definition rows. Issue #7353 — version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
+    expect(rows[0].n).toBe(11); // The fixture is fully migrated through 0009; 0006 is recorded without running its upgrade-only rebuild, and 0007 is recorded without populating the 52 definition rows. Issue #7353 — version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker); version 12 (0011 catalog kind equity, #7558; 0010 reserved for CDO S4) is recorded too.
   });
 
   it("ensureUnifiedScheduleSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {

@@ -14,7 +14,7 @@
  *   it never reaches the broker preview and there is no IV input
  *   on the ticket because the order does not need one.
  */
-import type { StrategyDefinition } from "../catalog";
+import type { StrategyDefinition } from "@supra/reg/client";
 import type { TradeOrderLeg } from "./tradeOrderContext";
 
 /** Model-only IV, mirroring discovery's default (27.5%). Discarded by the mapping. */

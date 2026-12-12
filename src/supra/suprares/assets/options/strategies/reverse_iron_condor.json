@@ -1,0 +1,164 @@
+{
+  "id": "reverse_iron_condor",
+  "kind": "options",
+  "name": "Reverse Iron Condor",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Put debit spread plus call debit spread.",
+      "outputs": [
+        "large_move"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "condor",
+      "aliases": [
+        "Inverse Iron Condor"
+      ],
+      "theses": [
+        "large_move"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 4,
+      "riskType": "Defined",
+      "subtitle": "Buy Inner OTM Wings + Sell Outer Wings",
+      "thumbnail": "M 0 12 L 25 12 L 40 40 L 60 40 L 75 12 L 90 12",
+      "legs": [
+        {
+          "strikes": 4,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 1,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 2,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 3,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "reverse_iron_condor",
+          "name": "Inverse Iron Condor",
+          "category": "Volatility",
+          "subtitle": "Buy Inner OTM Wings + Sell Outer Wings",
+          "description": "Defined-risk breakout structure profiting from sharp moves beyond either side.",
+          "theses": [
+            "directional"
+          ],
+          "riskType": "Defined",
+          "legsCount": 4,
+          "thumbnail": "M 0 12 L 25 12 L 40 40 L 60 40 L 75 12 L 90 12",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.9
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.95
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.05
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.1
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts reverse_iron_condor"
+    }
+  },
+  "gates": {}
+}

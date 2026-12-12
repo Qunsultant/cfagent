@@ -26,10 +26,10 @@ import {
 import {
   createD1CatalogDb,
   D1CatalogStore,
-} from "../src/data/d1CatalogAdapter";
-import { CatalogService } from "../src/services/catalogService";
-import { CatalogUnknownIdError } from "../src/data/catalogPorts";
-import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/server/catalog";
+} from "@supra/reg";
+import { CatalogService } from "@supra/reg";
+import { CatalogUnknownIdError } from "@supra/reg";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "@supra/reg";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */
@@ -95,10 +95,10 @@ async function seedService(service: CatalogService): Promise<void> {
 }
 
 describe("P0 §4 exit criteria", () => {
-  it("C1: list(kind=stock) returns exactly the 5 seeded entries; get returns each full definition", async () => {
+  it("C1: list(kind=equity) returns exactly the 5 seeded entries; get returns each full definition", async () => {
     const { service, db } = await makeService();
     await seedService(service);
-    const listed = await service.list("stock");
+    const listed = await service.list("equity");
     expect(listed.map((e) => e.id).sort()).toEqual([
       "baseBreakout",
       "mean_reversion",
@@ -118,7 +118,7 @@ describe("P0 §4 exit criteria", () => {
       env: { AGENT_DB: db },
       userLogin: "alice",
     } as unknown as CatalogRouteDeps;
-    const url = new URL("http://localhost/api/catalog/entries?kind=stock");
+    const url = new URL("http://localhost/api/catalog/entries?kind=equity");
     const res = await handleCatalogRoutes(ctx, new Request(url, { method: "GET" }), url, url.pathname);
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as { entries: Array<{ id: string }> };
