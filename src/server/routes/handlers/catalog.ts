@@ -12,6 +12,9 @@
  *   GET  /api/catalog/definitions                  — the bundled file
  *        definitions with per-id sync state (in D1? definition
  *        matches?) for the panel's one-click load
+ *   POST /api/catalog/definitions/load             — sync file
+ *        definitions into D1 (draft first; explicit activation)
+ *   GET  /api/trading/options/catalog              — D1 options view
  *   PUT  /api/catalog/entries/<id>                 — new version
  *        (draft, for review) body { definition, gates, changeReason? }
  *
@@ -21,10 +24,9 @@
  * file yet — the panel shows the distinction and exports the JSON
  * to promote a tested entry to a file.
  *
- * Identity: the caller's login comes from the instance's screener
- * execution context, the stockCopilot-routes shape — without a
- * verified login there is no "own instance" to read or write, so
- * the route answers 401 fail-closed. The catalog lever
+ * Identity: the caller's verified login comes from the Worker auth
+ * context. Without it there is no authorized catalog caller, so the
+ * route answers 401 fail-closed. No Durable Object is in this path. The catalog lever
  * (`CATALOG_D1_ENABLED=false`) answers 503: the store is off, the
  * route refuses rather than reading code definitions. An unbound
  * AGENT_DB answers 503 the same way (the factory throws
@@ -54,16 +56,18 @@ import {
   getLayer,
 } from "../../../data/catalogDefinitions";
 import { buildCatalogPorts } from "../../../data/createCatalogPorts";
-import { CatalogService } from "../../../services/catalogService";
+import {
+  CatalogService,
+  canonicalCatalogJson,
+  catalogVersionStamp,
+} from "../../../services/catalogService";
+import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import type { Env } from "../../../types";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
 
-/** The subset of OrchestratorAgent surface these handlers need. */
+/** Worker-native catalog route dependencies: env + verified identity only. */
 export interface CatalogRouteDeps {
   env: Env;
-  getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
+  userLogin: string | null | undefined;
 }
 
 const CATALOG_STATUSES: CatalogEntryStatus[] = [
@@ -111,22 +115,6 @@ function isCatalogEntryInput(value: unknown): value is CatalogEntryInput {
   );
 }
 
-/** Canonical JSON: object keys sorted recursively, so a definition
- * round-tripped through D1 compares equal to the file it came from
- * regardless of key order at write time. */
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
-  }
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-      a.localeCompare(b),
-    );
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
 /** Mark an entry file-backed when its id is a file definition. */
 function markFileBacked(entry: CatalogEntry): CatalogEntry {
   return { ...entry, fileBacked: FILE_DEFINITION_IDS.has(entry.id) };
@@ -139,30 +127,46 @@ function isGatesObject(value: unknown): value is CatalogGates {
   );
 }
 
+function detailsRecord(entry: CatalogEntry): Record<string, unknown> {
+  const details = entry.definition.details;
+  return details && typeof details === "object" ? details : {};
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+/** D1 entry projected to the established options-catalog contract, with legs/specs. */
+function optionsCatalogView(entry: CatalogEntry) {
+  const details = detailsRecord(entry);
+  const specs = Array.isArray(details.legs) ? details.legs : [];
+  return {
+    id: entry.id,
+    name: entry.name,
+    label: entry.name,
+    category: typeof details.category === "string" ? details.category : "multi",
+    description: entry.definition.outputContract.thesis,
+    aliases: stringArray(details.aliases),
+    theses: stringArray(details.theses),
+    usesStock: details.usesStock === true,
+    multiExpiry: details.multiExpiry === true,
+    legs: specs,
+    specs,
+    version: entry.version,
+    status: entry.status,
+  };
+}
+
 /**
- * Handles the catalog routes. Returns a Response on match, null
- * when no path matches (the orchestrator then continues its
- * sequential matching).
+ * Handles the Worker-native catalog routes. Returns a Response on
+ * match, null when no path matches.
  */
 export async function handleCatalogRoutes(
-  // #6983: the composed pair leads every handler signature.
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
   deps: CatalogRouteDeps,
   request: Request,
   url: URL,
   path: string,
-  _sessionId: string,
 ): Promise<Response | null> {
-  void execution;
-  void universal;
-  // Live shape (issue #6604 follow-up): the Worker strips the
-  // "/api" prefix before forwarding to this agent
-  // (src/server/routes/core.ts: subPath = path.replace(/^\/api/, "")),
-  // so the DO-facing path is "/catalog/entries", never
-  // "/api/catalog/entries". Match the stripped path — endsWith
-  // also matches the full path, so direct callers passing
-  // "/api/catalog/entries" keep working.
   const listMatch = path.endsWith("/catalog/entries") && request.method === "GET";
   const createMatch = path.endsWith("/catalog/entries") && request.method === "POST";
   const entryMatch = /\/catalog\/entries\/([^/]+)$/.exec(path);
@@ -171,18 +175,15 @@ export async function handleCatalogRoutes(
   const setStatusMatch = statusMatch !== null && request.method === "POST";
   const updateMatch = entryMatch !== null && request.method === "PUT";
   const definitionsMatch = path.endsWith("/catalog/definitions") && request.method === "GET";
-  if (!listMatch && !createMatch && !getOneMatch && !setStatusMatch && !updateMatch && !definitionsMatch) {
+  const loadDefinitionsMatch = path.endsWith("/catalog/definitions/load") && request.method === "POST";
+  const optionsCatalogMatch = path.endsWith("/trading/options/catalog") && request.method === "GET";
+  if (!listMatch && !createMatch && !getOneMatch && !setStatusMatch && !updateMatch && !definitionsMatch && !loadDefinitionsMatch && !optionsCatalogMatch) {
     return null;
   }
 
-  // Fail closed: without the instance's verified login context
-  // there is no "own instance" to read or write.
-  const executionContext = await deps
-    .getScreenerExecutionContext()
-    .catch(() => undefined);
-  const userLogin = executionContext?.userLogin;
+  const userLogin = deps.userLogin;
   if (!userLogin) {
-    return Response.json({ error: "Authentication required" }, { status: 401 });
+    return Response.json({ error: "catalog_unauthorized", message: "Authentication required" }, { status: 401 });
   }
 
   let service: CatalogService;
@@ -237,8 +238,8 @@ export async function handleCatalogRoutes(
             definitionMatches:
               current === undefined
                 ? null
-                : canonicalJson(current.definition) === canonicalJson(file.definition) &&
-                  canonicalJson(current.gates) === canonicalJson(file.gates),
+                : canonicalCatalogJson(current.definition) === canonicalCatalogJson(file.definition) &&
+                  canonicalCatalogJson(current.gates) === canonicalCatalogJson(file.gates),
             currentVersion: current?.version ?? null,
             currentStatus: current?.status ?? null,
           };
@@ -248,10 +249,76 @@ export async function handleCatalogRoutes(
 
     if (listMatch) {
       const kind = url.searchParams.get("kind");
+      if (kind !== null && kind !== "stock" && kind !== "options") {
+        return Response.json(
+          { error: CATALOG_INVALID_DEFINITION, message: "kind must be stock or options" },
+          { status: 400 },
+        );
+      }
       const entries = await service.list(
         kind === "stock" || kind === "options" ? kind : undefined,
       );
-      return Response.json({ entries: entries.map(markFileBacked) });
+      return Response.json({
+        entries: entries.map(markFileBacked),
+        catalogVersion: catalogVersionStamp(entries),
+      });
+    }
+
+    if (loadDefinitionsMatch) {
+      const body: unknown = await request.json().catch(() => ({}));
+      const parsed = (body && typeof body === "object" ? body : {}) as {
+        kind?: unknown;
+        activate?: unknown;
+        activateKinds?: unknown;
+      };
+      const kind = parsed.kind === "stock" || parsed.kind === "options" ? parsed.kind : undefined;
+      if (parsed.kind !== undefined && !kind) {
+        return Response.json(
+          { error: CATALOG_INVALID_DEFINITION, message: "kind must be stock or options" },
+          { status: 400 },
+        );
+      }
+      const activateKinds = new Set<"stock" | "options">();
+      if (Array.isArray(parsed.activateKinds)) {
+        for (const value of parsed.activateKinds) {
+          if (value === "stock" || value === "options") activateKinds.add(value);
+        }
+      }
+      if (parsed.activate === true && kind) activateKinds.add(kind);
+      const files = CATALOG_FILE_DEFINITIONS.filter((file) => !kind || file.kind === kind);
+      const result = await service.syncFileDefinitions(files, {
+        actor: userLogin,
+        activateKinds: [...activateKinds],
+      });
+      return Response.json({
+        ...result,
+        entries: result.entries.map(markFileBacked),
+        catalogVersion: catalogVersionStamp(result.entries),
+      });
+    }
+
+    if (optionsCatalogMatch) {
+      const entries = (await service.list("options")).filter((entry) => entry.status === "active");
+      if (entries.length === 0) {
+        return Response.json(
+          {
+            error: "catalog_not_loaded",
+            message: "No active options catalog entries in D1 — load the file definitions first.",
+          },
+          { status: 503 },
+        );
+      }
+      const strategies = entries.map(optionsCatalogView);
+      const aliases = Array.from(new Set(strategies.flatMap((s) => [s.label, ...s.aliases]))).sort();
+      return Response.json({
+        success: true,
+        count: strategies.length,
+        total: strategies.length,
+        strategies,
+        aliases,
+        catalogVersion: catalogVersionStamp(entries),
+        demoCalibratedChainsEnabled: isDemoCalibratedChainsEnabled(),
+      });
     }
 
     if (createMatch) {

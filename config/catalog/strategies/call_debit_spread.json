@@ -140,6 +140,8 @@
       "researchNames": [
         "bull_call_spread"
       ],
+      "researchOutlooks": ["bullish"],
+      "researchOrder": 1,
       "collections": [
         {
           "id": "trend_breakout",

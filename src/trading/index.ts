@@ -175,7 +175,7 @@ export * from "./options/syntheticChains";
 export * from "./options/llmComparison";
 export * from "./options/recommendationAgent";
 export * from "./options/strategyRiskAgent";
-export * from "./options/strategies/catalog";
+export * from "./options/strategies";
 export * from "./options/strategies/ledger";
 export * from "./email/agent";
 export * from "./slack/agent";
