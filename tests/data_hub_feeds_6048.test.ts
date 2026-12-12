@@ -1,5 +1,8 @@
+// #7523: the family projection is deprecated in place (the Feeds page
+// is dropdown-driven from the seeded list); this pin stays with the
+// frozen module per gitops §22 — no file may be deleted.
 import { describe, expect, it } from "vitest";
-import { FEEDS_FAMILY, storedIndexFeedJobs } from "../src/client/feedsFamily";
+import { FEEDS_FAMILY, storedIndexFeedJobs } from "../src/client/feedsFamily.deprecated";
 import type { DataProvidersList, FeedJobView } from "../src/client/dataProvidersApi";
 
 function job(over: Partial<FeedJobView> & Pick<FeedJobView, "jobId" | "sourceId">): FeedJobView {

@@ -512,7 +512,7 @@ function appendActiveSet(
  * TransactionRunner (the step-2 seam — this module cannot
  * import the aspect itself; the runner provider is the
  * client-safe resolution point). The gating mirrors
- * doSqliteFeedSnapshotAdapter exactly: a storage object with
+ * doSqliteFeedSnapshotAdapter.deprecated exactly: a storage object with
  * transactionSync AND a registered runner turn the wrap on;
  * anything else runs the transition sequentially, which is the
  * pre-#2346 behaviour.

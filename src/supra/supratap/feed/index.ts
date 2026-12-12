@@ -25,6 +25,7 @@
  */
 export * from "./catalog/feedJobCodes";
 export * from "./catalog/feedPipelineJobs";
+export * from "../seeds/index";
 export * from "./config/feedJobConfig";
 export * from "./config/feedJobResidency";
 export * from "./config/feedJobTimeouts";

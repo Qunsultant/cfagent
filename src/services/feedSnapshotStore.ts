@@ -3,7 +3,7 @@
  * SHIM. The feed-snapshot store moved behind its port in the
  * data layer:
  *   - port + types + resolver: src/data/feedSnapshotPorts.ts
- *   - DO-SQLite adapter: src/data/doSqliteFeedSnapshotAdapter.ts
+ *   - DO-SQLite adapter: src/data/doSqliteFeedSnapshotAdapter.deprecated.ts
  *   - in-memory adapter: src/data/inMemoryFeedSnapshotAdapter.ts
  * This module re-exports the layer so every existing import
  * path and call signature is preserved (ADR 0022 §22 shim
@@ -27,5 +27,5 @@
  * silently no-op in the shared mock).
  */
 export * from "../data/feedSnapshotPorts";
-export { SqlFeedSnapshotStore } from "../data/doSqliteFeedSnapshotAdapter";
+export { SqlFeedSnapshotStore } from "../data/doSqliteFeedSnapshotAdapter.deprecated";
 export { InMemoryFeedSnapshotStore } from "../data/inMemoryFeedSnapshotAdapter";
