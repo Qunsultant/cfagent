@@ -282,6 +282,35 @@ The fullest single discussion to date. Decisions:
   suprares/ folder; #7568's d1StrategyProfileAdapter must compose with CLO's
   profiles home, not duplicate it.
 
+### 2026-12-11 evening — Slice 2 merged; #7558 confirmed and started
+
+- **Slice 2 (#7543) merged** 2026-12-11 ~20:31 EST via PR #7583 (main
+  `ed29ebc667cd`); §17 verified, §15 posted, issue closed. The 73 canonical
+  options definitions load into D1 and serve via the catalog API and the
+  client cached view; old versions deprecated in place, census-pinned.
+  Production caveat: options entries exist in prod D1 only once the load
+  runs (panel or POST definitions/load); until then the API answers 503
+  `catalog_not_loaded`.
+- **Owner confirmed all three #7558 questions** 2026-12-11 21:08 EST and
+  directed the build to start: (1) industry folder names confirmed —
+  `taxonomy/` (was vocabulary), `components/` (was picker), `integrity/`
+  (was census), `seeding/` (was seed); (2) asset universe is its own
+  sub-issue of #6606 filed after #7558 merges, not folded into the move;
+  (3) the build-standard conformance checklist is pin-test acceptance for
+  #7558: v2 routes only with the legacy handler deprecated in place and no
+  bridge; ORM-only data access, pin fails on inline SQL; DrizzleKit-numbered
+  migrations; all catalog files under `suprareg/` + `suprares/` with
+  barrel-only imports; zero DO in the path; census pin fails if a retired
+  loser id appears in live code or fixtures.
+- **Build standard** (owner, 2026-12-11, binding): data layer through the
+  ORM (Drizzle), no inline SQL; v2 APIs (Hono/Zod/Scalar, OpenAPI contract);
+  Supra home folder structure; barrel-only imports. Slice 2's legacy Worker
+  handler and scattered homes were non-conforming; conformance lands in
+  #7558, and every future slice builds to standard from the start.
+- **Migration numbering:** the #7558 kind-alignment data migration
+  (`strategies.kind` stock → equity) is **0011** — 0010 is CDO S4's number
+  (flagged in #agentic-org, owner-relayed 2026-12-11 21:23 EST).
+
 ---
 
 ## Working basis (authorized, correctable)
@@ -338,11 +367,12 @@ The fullest single discussion to date. Decisions:
 
 ## Current state and next steps
 
-- **Options catalog Phase A:** slice 1 merged. Slice 2 (#7543) building; this
-  document lands inside its PR. Then the SupraReg/SupraRes home move (sub-issue
-  under #6606), slice 3 stock cleanup (#7544), slice 4 usage+MCP (#7545), slice 5
-  load progress (#7546), slice 6 unified control with OODA first (#7547). Discuss
-  after each PR.
+- **Options catalog Phase A:** slices 1–2 merged (#7554, #7583). #7558
+  SupraReg/SupraRes home + conformance building (owner go 2026-12-11
+  21:08 EST); asset-universe sub-issue files after it merges. Then slice 3
+  stock cleanup (#7544), slice 4 usage+MCP (#7545), slice 5 load progress
+  (#7546), slice 6 unified control with OODA first (#7547). Discuss after
+  each PR.
 - **Human review gate** after slice 6: owner confirms data, control, and OODA
   rendering before Phase B (screener #7548, OODA 73/73 via #6363, Discovery #7549,
   kernel #7550 after #6642, seed jobs #7551).
