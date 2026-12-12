@@ -118,7 +118,7 @@ const ADAPTER_FILES: Array<[string, number]> = [
   // the CREATE TABLE + CREATE INDEX + ALTER_ADD_BROKER DDL sites stay.
   ["src/data/doSqliteIvHistoryAdapter.ts", 0],
   ["src/data/doSqliteStrategyProfileAdapter.ts", 2],
-  ["src/data/doSqliteFeedSnapshotAdapter.ts", 2],
+  ["src/data/doSqliteFeedSnapshotAdapter.deprecated.ts", 2],
   ["src/data/doSqlitePausedScheduleAdapter.deprecated.ts", 7],
   // 8 at step 2; 5 since #2390 (step 4g): the killswitch
   // SELECT + DELETE/INSERT pair left this adapter for the

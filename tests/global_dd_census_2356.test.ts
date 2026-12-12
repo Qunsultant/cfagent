@@ -570,9 +570,9 @@ const PORTED_TABLES = [
  * appearing anywhere else fails the pin.
  */
 const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<string, string> }> = {
-  mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.ts"] },
-  mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.ts"] },
-  mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.ts"] },
+  mas_data_providers: { layer: ["src/data/doSqliteProviderConfigAdapter.deprecated.ts"] },
+  mas_data_provider_routes: { layer: ["src/data/doSqliteProviderConfigAdapter.deprecated.ts"] },
+  mas_data_captures: { layer: ["src/data/doSqliteProviderCaptureAdapter.deprecated.ts"] },
   // #7279: DDL moved out of d1Catalogue.ts / doCatalogue.ts / ormCatalogue.ts into externalized .sql files.
   mas_opportunity_scans: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_discovery_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },

@@ -109,7 +109,7 @@ const SERVED_TODAY: Array<{ provider: string; dataset: string; capability: strin
 describe("#5494 feed provider × dataset matrix", () => {
   it("P01 every registered feed job's pair resolves, and the capability is one the job declares", () => {
     const jobs = buildFeedJobRegistry({}).list();
-    expect(jobs.length).toBeGreaterThan(10);
+    expect(jobs.length).toBe(10); // #7523 parameterized: 4 quotes + 3 gap-fill + 3 options
     for (const job of jobs) {
       const resolved = resolveProviderDataset(job.sourceId, job.dataset);
       expect(resolved.ok, `${job.id}: ${job.sourceId}×${job.dataset}`).toBe(true);

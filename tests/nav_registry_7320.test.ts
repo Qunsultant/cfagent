@@ -54,7 +54,7 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
   });
 
   it("every sub-menu item carries a url (a ?tab= address, or a new-tab path)", () => {
-    expect(subItems.length).toBe(106);
+    expect(subItems.length).toBe(105); // #7523: feeds sub-item retired
     for (const { parent, item } of subItems) {
       expect(typeof item.url).toBe("string");
       const isTabAddress = item.url.startsWith("?tab=");
@@ -90,6 +90,12 @@ describe("registry: urls are unique where they must be (#7320)", () => {
     const routeUrlToId = new Map(routes.map((r: any) => [r.url, r.id]));
     for (const { item } of subItems) {
       if (!routeUrlToId.has(item.url)) continue;
+      // #7523: the schedules "runs" sub-item points at the Workflows
+      // ledger route — the one ledger lives there now.
+      if (item.id === "runs") {
+        expect(routeUrlToId.get(item.url)).toBe("workflow-runs");
+        continue;
+      }
       expect(item.id).toBe(routeUrlToId.get(item.url));
     }
   });

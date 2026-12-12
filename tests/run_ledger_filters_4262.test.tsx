@@ -21,7 +21,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel";
+import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
 import {
   DEFAULT_RUN_LEDGER_FILTER,
   DEFAULT_RUN_LEDGER_FILTERS,
