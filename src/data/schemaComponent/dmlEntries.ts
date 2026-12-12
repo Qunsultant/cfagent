@@ -280,7 +280,18 @@ const INDEX_LIST_ENTRIES: DmlCatalogueEntry[] = [
           sector: typeof member.sector === "string" ? member.sector : null,
           exchange: typeof member.exchange === "string" ? member.exchange : null,
         }));
-      return db.batch([insertList, db.insert(masIndexMembers).values(memberRows)]);
+      // #7523 — D1 binds at most 100 parameters per STATEMENT
+      // (Cloudflare's limit); a batch is one atomic query whose
+      // statements each obey it. One row per insert statement, all
+      // in the same batch: parameters per statement equal that
+      // row's columns, so no universe size and no ordinary column
+      // addition can cross the limit. No chunk size, no knob. The
+      // old single multi-row insert bound 101 x 6 = 606 for
+      // a 101-member index and failed every cold or stale feed run.
+      return db.batch([
+        insertList,
+        ...memberRows.map((row) => db.insert(masIndexMembers).values(row)),
+      ] as unknown as Parameters<typeof db.batch>[0]);
     },
   },
   {
@@ -722,7 +733,13 @@ const BATCH_ENTRIES: DmlCatalogueEntry[] = [
             ),
         );
         if (indexRows.length > 0) {
-          statements.push(db.insert(agentIdentityAttributeIndex).values(indexRows));
+          // #7523 — one row per statement (D1 100 bound
+          // parameters per statement); same atomic batch.
+          statements.push(
+            ...indexRows.map((row) =>
+              db.insert(agentIdentityAttributeIndex).values(row),
+            ),
+          );
         }
       }
       return db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
