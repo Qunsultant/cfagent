@@ -70,6 +70,7 @@ export interface TestTimeouts {
   /** client_mounts_without_buffer_7213.test.tsx — "imports and mounts Chat with globalThis.Buffer deleted". */
   clientMountsWithoutBufferMs: number;
   /** cross_store_consistency_pin_4935.test.ts — "P-A: every projection call is in the audited census". */
+  coldDbRunPathMs: number;
   crossStoreConsistencyPinAMs: number;
   /** cross_store_consistency_pin_4935.test.ts — "P-D: reconcile entry points are referenced only from operator paths". */
   crossStoreConsistencyPinDMs: number;
@@ -143,6 +144,7 @@ export const TEST_TIMEOUT_DEFAULTS: TestTimeouts = {
   apiZeroDoBoundaryClaimedPathsMs: 120_000,
   brokerEnvironmentClientStaleKeysMs: 120_000,
   clientMountsWithoutBufferMs: 60_000,
+  coldDbRunPathMs: 120_000,
   crossStoreConsistencyPinAMs: 120_000,
   crossStoreConsistencyPinDMs: 120_000,
   dataFoundationOnLegOutcomeMs: 120_000,
@@ -186,6 +188,7 @@ export const TEST_TIMEOUT_KNOBS: Record<keyof TestTimeouts, string> = {
   apiZeroDoBoundaryClaimedPathsMs: "TEST_TIMEOUT_API_ZERO_DO_BOUNDARY_CLAIMED_PATHS_MS",
   brokerEnvironmentClientStaleKeysMs: "TEST_TIMEOUT_BROKER_ENVIRONMENT_CLIENT_STALE_KEYS_MS",
   clientMountsWithoutBufferMs: "TEST_TIMEOUT_CLIENT_MOUNTS_WITHOUT_BUFFER_MS",
+  coldDbRunPathMs: "TEST_TIMEOUT_COLD_DB_RUN_PATH_MS",
   crossStoreConsistencyPinAMs: "TEST_TIMEOUT_CROSS_STORE_CONSISTENCY_PIN_A_MS",
   crossStoreConsistencyPinDMs: "TEST_TIMEOUT_CROSS_STORE_CONSISTENCY_PIN_D_MS",
   dataFoundationOnLegOutcomeMs: "TEST_TIMEOUT_DATA_FOUNDATION_ON_LEG_OUTCOME_MS",

@@ -8,4 +8,13 @@ Capability doc: [`../supratap.md`](../supratap.md). Catalogue index: [`../supraw
 
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
-SupraTap owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraTap way joins this file as `supratap-SW-1` with pattern and enforcement defined, approved on entry.
+
+### The seeding way (supratap-SW-1)
+
+Seed data lives in seed FILES, one per seed area, under the owning capability; one permanent SupraFlo job reads those files and writes the rows into D1 idempotently; runtime reads are DB-first with a read-only file fallback, so an emptied DB never fails a run. The seed job runs on exactly three triggers — at deploy as a post-deploy step before serving traffic, on schedule via SupraTik (monthly) for drift repair, and on demand from UX — and records one SupraRec ledger row per run. Runtime code never writes seed data into the DB: no ensure-branch, no bootstrap seeder, no migration-time data load beyond the deploy-time DDL path for the same rows. The seed files are the single source: the door, the MCP commands, and the UX dropdowns all read the same seeded list, and a drift read (missing / stale / retired-live) is the job's input, never a second catalogue shape.
+
+**Intent:** one seeding place, so the platform never serves an empty state for data that exists in code. **Determinism:** deterministic — the same seed files always produce the same rows; a second run writes zero rows. **Dispatch:** deploy post-deploy step, SupraTik schedule, on-demand trigger. **Residency:** R2 workflow. **Exec mode:** one `seed.run` step; idempotent writes, counted per area. **Attendance:** unattended. **Evidence:** the SupraRec ledger row per run carrying the per-area counts, plus the drift pin proving the seeded rows match the deploy-time DDL rows.
+
+The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
+
+**Enforcement:** the seeding job is the only writer of seed rows (runtime seeding writes are removed and pinned absent); the drift pin proves seeded rows match the deploy-time DDL rows; one SupraRec ledger row per run carries per-area counts. Added 2026-12-10 by #7523; renumbered from the former global SW-59 under the per-capability catalogue (owner direction 2026-12-11).
