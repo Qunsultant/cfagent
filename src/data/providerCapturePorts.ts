@@ -17,7 +17,7 @@
  * agent_data_captures), per D-0's deciding factor. Adapters:
  * d1ProviderCaptureAdapter.ts (production),
  * inMemoryProviderCaptureAdapter.ts (test double),
- * doSqliteProviderCaptureAdapter.ts (the legacy DO store
+ * doSqliteProviderCaptureAdapter.deprecated.ts (the legacy DO store
  * behind the same port).
  *
  * This module carries the record types, the shared mechanics

@@ -568,6 +568,10 @@ function feedJobConfigJobs(
     staleAfterMinutes: snapshot.staleAfterMinutes(def.id),
     cadenceSource: snapshot.cadenceSource(def.id),
     staleSource: snapshot.staleSource(def.id),
+    // #7416 — the per-job options-chains shard count (the route
+    // write path and the UX edit opened in the same change).
+    optionsChainsShards: snapshot.optionsChainsShards(def.id),
+    optionsChainsShardsSource: snapshot.optionsChainsShardsSource(def.id),
   }));
   for (const entry of FEED_PIPELINE_CATALOG) {
     if (entry.dataset !== "universe") continue;
@@ -579,6 +583,8 @@ function feedJobConfigJobs(
       staleAfterMinutes: snapshot.staleAfterMinutes(entry.jobId),
       cadenceSource: snapshot.cadenceSource(entry.jobId),
       staleSource: snapshot.staleSource(entry.jobId),
+      optionsChainsShards: snapshot.optionsChainsShards(entry.jobId),
+      optionsChainsShardsSource: snapshot.optionsChainsShardsSource(entry.jobId),
     });
   }
   return rows;
@@ -822,7 +828,7 @@ function feedStartUnavailableResponse(): Response {
     {
       error:
         "The pipeline host does not expose the feed dispatch start seam; the run was refused rather than queued behind an executor that could die before starting it.",
-      code: "FEED_JOB_NOT_CONFIGURED",
+      code: FEED_JOB_CODES.jobNotConfigured,
     },
     { status: 500 },
   );
@@ -836,7 +842,7 @@ async function awaitFeedOutcome(
 ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
   if (!door.awaitFeedPipelineJobDispatch) {
     throw new Error(
-      "FEED_JOB_NOT_CONFIGURED: the pipeline host does not expose the feed dispatch outcome seam; the started run's outcome cannot be read.",
+      `${FEED_JOB_CODES.jobNotConfigured}: the pipeline host does not expose the feed dispatch outcome seam; the started run's outcome cannot be read.`,
     );
   }
   return door.awaitFeedPipelineJobDispatch(jobId, dispatchId, residency);
@@ -884,7 +890,7 @@ function codedErrorOf(error: unknown): string | null {
  */
 function outcomeRefusalCode(error: string | undefined): string | null {
   if (!error) return null;
-  for (const code of ["FEED_JOB_NOT_CONFIGURED", FEED_JOB_CODES.jobNotFound]) {
+  for (const code of [FEED_JOB_CODES.jobNotConfigured, FEED_JOB_CODES.jobNotFound]) {
     if (new RegExp(`\\b${code}\\b`).test(error)) return code;
   }
   return null;
@@ -912,9 +918,9 @@ async function readRunInputs(request: Request): Promise<Record<string, unknown> 
 }
 
 function feedRunRefusalResponse(code: string | null, message: string): Response {
-  if (code === "FEED_JOB_NOT_CONFIGURED" || code === "feed_job_in_memory_residency_unavailable") {
+  if (code === FEED_JOB_CODES.jobNotConfigured || code === "feed_job_in_memory_residency_unavailable") {
     return Response.json(
-      { error: message, code: "FEED_JOB_NOT_CONFIGURED" },
+      { error: message, code: FEED_JOB_CODES.jobNotConfigured },
       { status: 500 },
     );
   }
@@ -1548,7 +1554,7 @@ export async function handleDataProviderRoutes(
         return Response.json(
           {
             error: "No feed-dataset store is wired on this deployment.",
-            code: "FEED_JOB_NOT_CONFIGURED",
+            code: FEED_JOB_CODES.jobNotConfigured,
           },
           { status: 500 },
         );
@@ -1624,7 +1630,7 @@ export async function handleDataProviderRoutes(
           {
             error:
               "The pipeline host is not bound on this deployment; the run was refused rather than dispatched through an unwired path.",
-            code: "FEED_JOB_NOT_CONFIGURED",
+            code: FEED_JOB_CODES.jobNotConfigured,
           },
           { status: 500 },
         );
@@ -1635,7 +1641,7 @@ export async function handleDataProviderRoutes(
           {
             error:
               "Feed-job wiring is incomplete on this host (the dataset store the run's outcome is read from is missing); the run was refused rather than dispatching a run this surface cannot report.",
-            code: "FEED_JOB_NOT_CONFIGURED",
+            code: FEED_JOB_CODES.jobNotConfigured,
           },
           { status: 500 },
         );
@@ -1815,7 +1821,7 @@ export async function handleDataProviderRoutes(
           {
             error:
               "The pipeline host is not bound on this deployment; the action was refused rather than dispatched through an unwired path.",
-            code: "FEED_JOB_NOT_CONFIGURED",
+            code: FEED_JOB_CODES.jobNotConfigured,
           },
           { status: 500 },
         );
@@ -1896,7 +1902,7 @@ export async function handleDataProviderRoutes(
           {
             error:
               "The pipeline host is not bound on this deployment; the action was refused rather than dispatched through an unwired path.",
-            code: "FEED_JOB_NOT_CONFIGURED",
+            code: FEED_JOB_CODES.jobNotConfigured,
           },
           { status: 500 },
         );

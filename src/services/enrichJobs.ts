@@ -1254,8 +1254,26 @@ export async function runEnrichJob(
     });
   }
 
+  // #7523 — the run's universe is the INPUT artifact's universe:
+  // the feed job is parameterized, so the enrich job enriches
+  // whatever universe the feed job last pulled. The joins read the
+  // dataset copy for THAT universe — never the definition's default
+  // universe (which would join one universe's quotes with
+  // another universe's fundamentals) and never the bucket's
+  // newest copy. A symbols-kind
+  // input names no stored list, so it falls back to the definition's
+  // universe. This is the #3930 rule with the run's universe in
+  // place of the job's: one parameterized job per (source, dataset),
+  // universe per run.
+  const runUniverseIndex =
+    inputArtifact.universe.kind === "index"
+      ? inputArtifact.universe.index
+      : def.universe.index;
+
   // The snapshot series: the input bucket's history (the same
-  // read that resolved the input — reads never fetch).
+  // read that resolved the input — reads never fetch), restricted
+  // to the run's universe when the input names a stored list, so
+  // the history elements never blend two universes' series.
   const seriesArtifacts = await deps.datasetStore.listRuns(
     def.sourceId,
     def.dataset,
@@ -1268,11 +1286,7 @@ export async function runEnrichJob(
       source.feedJobId,
       source.sourceId,
       source.dataset,
-      // #3930: the join reads the dataset copy for the enrich
-      // job's universe (the source names it explicitly, else
-      // the enrich job's own universe) — never the bucket's
-      // newest copy, which may belong to another universe.
-      source.universe ?? def.universe.index,
+      runUniverseIndex,
     );
     if (join) joinArtifacts.set(source.feedJobId, join);
   }
@@ -1295,7 +1309,13 @@ export async function runEnrichJob(
 
   const computation = computeEnrichment({
     inputArtifact: effectiveInput,
-    seriesArtifacts: seriesArtifacts.filter((a) => a.jobId === def.feedJobId),
+    seriesArtifacts: seriesArtifacts.filter(
+      (a) =>
+        a.jobId === def.feedJobId &&
+        (inputArtifact.universe.kind !== "index" ||
+          a.universe.kind !== "index" ||
+          a.universe.index === runUniverseIndex),
+    ),
     joinArtifacts,
     elements,
     seriesPeriod: opts.seriesPeriod,

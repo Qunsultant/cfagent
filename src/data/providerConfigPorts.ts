@@ -13,7 +13,7 @@
  * client, no env binding, no SQL. Adapters:
  * d1ProviderConfigAdapter.ts (production), 
  * inMemoryProviderConfigAdapter.ts (test double),
- * doSqliteProviderConfigAdapter.ts (the legacy DO store,
+ * doSqliteProviderConfigAdapter.deprecated.ts (the legacy DO store,
  * sync-shaped, behind the same port).
  *
  * The types and seeds moved here from
@@ -36,6 +36,13 @@ import type {
   DataProviderId,
   Tier,
 } from "../trading";
+
+// Issue #7523 (supratap-SW-1) — the seed constants' canonical home is now
+// the SupraTap seed files (`src/supra/supratap/seeds/`); this module
+// re-exports them so every existing importer keeps resolving to the
+// same symbols. The seeding job is the only writer of these rows.
+export { DEFAULT_PROVIDER_SEEDS } from "../supra/supratap/seeds/providers";
+export { DEFAULT_CAPABILITY_ROUTES } from "../supra/supratap/seeds/capabilityRoutes";
 
 /** The legacy DO table names (the D1 tables are agent_data_*). */
 export const PROVIDER_CONFIG_TABLE = "mas_data_providers";
@@ -105,82 +112,6 @@ export interface CapabilityRouteInput {
   /** Omitted on upsert: the stored tier is preserved (a fresh row starts freemium). */
   minTier?: Tier;
 }
-
-/**
- * The five owner-set providers (epic #1116, decision comment
- * 6358627401) in owner precedence order. Lifecycle states reflect
- * reality at seed time: the four existing providers are
- * "configured"; "public" is a descriptor only — "registered", no
- * adapter until its integration slice. NOTHING is seeded
- * "enabled": enablement is a deliberate lifecycle act (P4), never
- * a seed default.
- */
-export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
-  {
-    id: "etrade",
-    adapterKind: "etrade-service",
-    lifecycleState: "configured",
-    enabled: false,
-    precedence: 1,
-    // Per-user OAuth tokens live in the SessionStore "etrade" namespace
-    // (etrade:token:<ENV>:<login>, #1066) — a reference, never a value.
-    credentialRef: "sessionstore:etrade:token",
-    config: { tokenNamespace: "etrade", environments: ["TEST", "PROD"] },
-  },
-  {
-    id: "public",
-    adapterKind: "public",
-    lifecycleState: "registered",
-    enabled: false,
-    precedence: 2,
-    credentialRef: null,
-    config: {},
-  },
-  {
-    id: "yahoo",
-    adapterKind: "yahoo-finance",
-    lifecycleState: "configured",
-    enabled: false,
-    precedence: 3,
-    credentialRef: null, // public endpoints + crumb session; no credentials
-    config: {},
-  },
-  {
-    id: "nasdaq",
-    adapterKind: "nasdaq-listings",
-    lifecycleState: "configured",
-    enabled: false,
-    precedence: 4,
-    credentialRef: null, // public listings feed; no credentials
-    config: {},
-  },
-  {
-    id: "alpaca",
-    adapterKind: "alpaca-market-data",
-    lifecycleState: "configured",
-    enabled: false,
-    precedence: 5,
-    // Deploy-time Worker env keys (marketDataResearch.ts reads ALPACA_API_KEY
-    // et al.) — the env var NAME is the reference, never the value.
-    credentialRef: "env:ALPACA_API_KEY",
-    config: { dataUrl: "https://data.alpaca.markets" },
-  },
-];
-
-/**
- * TODAY's screening composition (owner correction, comment
- * 6358714200 on #1116) — the routes the current stock/options
- * screeners actually run. No route for `news`: nothing serves it
- * yet, and resolution fails explicitly rather than inventing an
- * assignment.
- */
-export const DEFAULT_CAPABILITY_ROUTES: readonly CapabilityRouteInput[] = [
-  { capability: "screenUniverse", primaryProviderId: "nasdaq", gapFillProviderId: null, minTier: "freemium" },
-  { capability: "historicalBars", primaryProviderId: "yahoo", gapFillProviderId: null, minTier: "freemium" },
-  { capability: "quotes", primaryProviderId: "etrade", gapFillProviderId: null, minTier: "freemium" },
-  { capability: "optionsChains", primaryProviderId: "etrade", gapFillProviderId: null, minTier: "freemium" },
-  { capability: "fundamentals", primaryProviderId: "yahoo", gapFillProviderId: null, minTier: "freemium" },
-];
 
 /**
  * One write in a transactional write set: a FINAL row (computed
