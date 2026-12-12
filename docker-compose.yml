@@ -31,7 +31,7 @@ services:
   # read-write; add it in the Gateway UI as a SQLite connection (under
   # .wrangler/state/v3/d1).
   drizzle-gateway:
-    image: ghcr.io/drizzle-team/gateway:latest
+    image: ghcr.io/drizzle-team/gateway:1.8.0
     container_name: drizzle-gateway
     profiles:
       - tools
