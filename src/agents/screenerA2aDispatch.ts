@@ -1,32 +1,31 @@
 /**
- * Issue #2223 (final slice) — ScreenerAgent A2A dispatch.
+ * Screener A2A dispatch — the thin shell (#5828; #2223 final slice
+ * origin).
  *
- * Serves the screener card's operations for real, following the
- * TradingAgent template and the payments dispatch shape: extract
- * the operation from the body, dispatch (never throws), wrap the
- * result in an outcome with a mandatory human-readable text part.
+ * Serves the screener card's operations as Worker service dispatch:
+ * no Durable Object, no logic, data, schema, or state of its own.
+ * Envelope extraction and error-token mapping live here; every
+ * operation delegates — run_screen / run_goal_screen to the one
+ * engine seams, latest / history / list_tasks to the SupraRes doors
+ * (src/supra/suprares/doors/screenerDoors.ts, D1 run records and
+ * the D1 task ledger). Anything this shell can do is doable without
+ * it through those same doors (agent-independence, suprahub-SW-15).
  *
- * Instance discipline (SURVEY §1.3): A2A resolution lands on the
- * service instance "default" only when a service identity is
- * configured (src/a2a/resolution.ts). This dispatch completes the
- * contract: run operations are attributed to getServiceUserLogin(env)
- * explicitly — a caller-supplied userLogin in the body is overridden,
- * never trusted — and fail closed (not_configured) when no service
- * identity exists, instead of letting the class throw on a virgin
- * instance or attribute the run to nobody. The request's test seam
- * (yahooDeps) and the scheduled layer's data-mode label
+ * Identity discipline: run and read operations are attributed to
+ * getServiceUserLogin(env) explicitly — a caller-supplied userLogin
+ * in the body is overridden, never trusted — and fail closed
+ * (not_configured) when no service identity exists. The request's
+ * test seam (yahooDeps) and the scheduled layer's data-mode label
  * (yahooDataMode) are not in the accepted field set: an A2A caller
  * cannot inject a fetcher or stamp a run with a data mode.
  *
- * A completed run whose own record says success:false (e.g. zero
- * quotes — the class "fails honestly" with success:false + error,
- * screener-agent.ts) surfaces as a dispatch failure with the record
- * attached; a partial run (partial qualification) stays a success —
- * it is a qualified report, never a failure (issue #462).
- *
- * The executor has no module-local default: the methods are
- * ScreenerAgent-bound, so the class injects its bound methods and
- * the dispatch fails honestly when no executor is configured.
+ * Gates: the isScreenRunning in-flight probe is retired with the
+ * DO (#5828) — no D1 equivalent gates admission. The quota charge
+ * stays: run_screen charges through the engine seam's D1
+ * chargeScreenQuota gate (SupraPay, deterministic in D1); goal
+ * quota charges inside the goal seam. A completed run whose own
+ * record says success:false surfaces as a dispatch failure with
+ * the record attached; a partial run stays a success (#462).
  */
 import type { TradingMode } from "../config/modeSwitch";
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
@@ -35,12 +34,14 @@ import type { Env } from "../types";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
 import type { ScreeningProviderAssetClass } from "../trading";
 import { defaultUniverseId } from "../config/defaultUniverse";
-import type { ScreenerRunRequest, ScreenerRunResult } from "./screener-agent";
+import type {
+  ScreenerRunRequest,
+  ScreenerRunResult,
+} from "../supra/suprares/ports/screenerPorts";
 import {
   aggregateShardResults,
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
-  type ScreenEngineAgentGates,
 } from "../workflows/runStockScreenViaEngine";
 import {
   runGoalScreenViaEngine,
@@ -48,9 +49,9 @@ import {
 } from "../workflows/runGoalScreenViaEngine";
 import { workflowTenantId } from "../workflows/screenerWorkflowRoutes";
 import type { GoalScreenSubmissionInput } from "../services/goalScreenWorkflowSubmission";
-import type { SqlStorage } from "../data/repositoryPorts";
 import type { StockScreenRunSpec } from "../workflows/stockScreenRunSpec";
 import type { ScreenerTask } from "../services/screenerTaskLedger";
+import { createScreenerDoors } from "../supra/suprares/doors/screenerDoors";
 import type { ScenarioDefinition } from "../services/goalScenarioEngine";
 
 /**
@@ -68,6 +69,14 @@ export const SCREENER_A2A_OPERATIONS = [
 
 export type ScreenerA2AOperation = (typeof SCREENER_A2A_OPERATIONS)[number];
 
+/**
+ * How many D1 ledger tasks the goal read-back scans for the run's
+ * idempotency key. The value the DO-era dispatch scanned (200),
+ * named here so the bound is one visible constant, not a literal
+ * buried in the read-back.
+ */
+export const GOAL_TASK_READBACK_LIMIT = 200;
+
 type ScreenerA2AErrorToken =
   | "missing_operation"
   | "unknown_operation"
@@ -78,7 +87,7 @@ type ScreenerA2AErrorToken =
 /**
  * Map the local error tokens onto AGENT_ERROR_CATALOG keys (the
  * slice-1 pattern): request-shape and configuration failures are
- * ERR_UNKNOWN_AGENT_ERROR; executor failures are
+ * ERR_UNKNOWN_AGENT_ERROR; delegation failures are
  * ERR_TOOL_EXECUTION_FAILED. No catalog keys are invented here.
  */
 const SCREENER_A2A_CATALOG_CODES: Record<ScreenerA2AErrorToken, AgentErrorCode> = {
@@ -109,35 +118,36 @@ export interface ScreenerA2ADataResult {
   error?: string;
 }
 
-/** The ScreenerAgent method surface the dispatch delegates to. */
-export interface ScreenerA2AExecutor {
-  /**
-   * Issue #4278: run_screen no longer delegates to the agent's
-   * runScreen — it goes through the one engine seam, so the
-   * direct method is gone from this interface (keeping it would
-   * invite the next bypass). The seam admits through the gates
-   * below; they are optional on the interface so older executors
-   * keep compiling, but run_screen fails closed without them.
-   *
-   * Issue #4279: run_goal_screen likewise no longer delegates to
-   * the agent's runGoalScreen — it goes through the one goal seam
-   * (runGoalScreenViaEngine, injected on the deps below). The
-   * direct method is gone from this interface for the same reason.
-   */
-  isScreenRunning?: ScreenEngineAgentGates["isScreenRunning"];
-  chargeScreenQuota?: ScreenEngineAgentGates["chargeScreenQuota"];
-  getLatest(): Promise<ScreenerRunResult | null>;
-  getHistory(): Promise<ScreenerRunResult[]>;
-  listScreenerTasks(limit?: number): Promise<ScreenerTask[]>;
+/**
+ * The SupraRes doors this shell delegates reads to (#5828): D1 run
+ * records (latest/history, service-login filtered) and the D1 task
+ * ledger (list_tasks). Implemented by createScreenerDoors(env) in
+ * src/supra/suprares/doors/screenerDoors.ts; injectable for tests.
+ */
+export interface ScreenerA2ADoors {
+  getLatest(userLogin: string): Promise<ScreenerRunResult | null>;
+  getHistory(userLogin: string, limit?: number): Promise<ScreenerRunResult[]>;
+  listScreenerTasks(userLogin: string, limit?: number): Promise<ScreenerTask[]>;
 }
 
 export interface ScreenerA2ADeps {
   /**
-   * The bound ScreenerAgent methods, injected by the class. No
-   * module-local default exists; without one the dispatch fails
-   * honestly instead of fabricating a result.
+   * The SupraRes read doors. Optional: absent, the dispatch builds
+   * the real doors from env (createScreenerDoors); tests inject a
+   * fake. The field never selects a different data home.
    */
-  executor?: ScreenerA2AExecutor;
+  doors?: ScreenerA2ADoors;
+  /**
+   * The D1 quota gate run_screen charges through, forwarded to the
+   * engine seam. Optional: absent, the seam charges through its
+   * own D1 chargeScreenQuota port (the one production charge path);
+   * tests inject a stub. There is no isScreenRunning gate (#5828).
+   */
+  chargeScreenQuota?: (input: {
+    userLogin: string;
+    tenantId?: string;
+    runId: string;
+  }) => Promise<void> | void;
   /**
    * Issue #4278: the one engine seam run_screen runs through.
    * Optional: absent, the dispatch calls the real seam; tests
@@ -148,17 +158,11 @@ export interface ScreenerA2ADeps {
   /**
    * Issue #4279: the one goal seam run_goal_screen runs through.
    * Optional: absent, the dispatch calls the real seam; tests
-   * inject a fake. Same idiom as runStockScreenViaEngine.
+   * inject a fake. Same idiom as runStockScreenViaEngine. The
+   * goal read-back is a D1 record check through the doors above —
+   * no DO SQL store is bound here (#5828).
    */
   runGoalScreenViaEngine?: RunGoalScreenViaEngine;
-  /**
-   * Issue #4279: the DO SQL store the goal seam reads the
-   * canonical row back from. Bound by the class (the dispatch
-   * itself holds no storage); absent, run_goal_screen fails
-   * closed as not configured instead of returning a result it
-   * cannot read back.
-   */
-  getSql?: () => SqlStorage;
 }
 
 /**
@@ -250,7 +254,8 @@ async function executeOperation(
   env: Env,
   deps: ScreenerA2ADeps,
 ): Promise<{ result: unknown; failureError?: string }> {
-  const executor = deps.executor!;
+  const doors =
+    deps.doors ?? createScreenerDoors(env as unknown as Record<string, unknown>);
   const seam = deps.runStockScreenViaEngine;
   switch (operation) {
     case "screener.run_screen": {
@@ -301,8 +306,8 @@ async function executeOperation(
         }
         req.portfolioContext = args.portfolioContext;
       }
-      // Issue #4278: run_screen goes through the one engine seam
-      // (was executor.runScreen). The spec carries trigger /
+      // Issue #4278: run_screen goes through the one engine seam.
+      // The spec carries trigger /
       // filters; the overrides carry provider, sector, caps, and
       // symbols. Deliver is false: the operation returns the
       // result to the A2A caller, and no bridge delivery exists
@@ -311,13 +316,10 @@ async function executeOperation(
       // Universe ALL fans out on the engine — the direct path
       // screened ZERO symbols for ALL (resolveUniverse refuses
       // it) — and the shards aggregate back into the one ALL
-      // result this operation has always returned. The gates are
-      // fail-closed: a run without them cannot be admitted.
-      if (!executor.isScreenRunning || !executor.chargeScreenQuota) {
-        throw new Error(
-          "screener.run_screen requires the executor's isScreenRunning + chargeScreenQuota gates — refusing to run ungated or uncharged (issue #4278).",
-        );
-      }
+      // result this operation has always returned. Admission
+      // gates: no isScreenRunning probe (#5828 — retired with the
+      // DO); the D1 chargeScreenQuota gate inside the seam is the
+      // admission charge, fail-closed before any start.
       const runEngine = seam ?? runStockScreenViaEngine;
       const spec: StockScreenRunSpec = {
         source: "mesh",
@@ -333,6 +335,9 @@ async function executeOperation(
         env,
         spec,
         userLogin,
+        ...(deps.chargeScreenQuota
+          ? { chargeScreenQuota: deps.chargeScreenQuota }
+          : {}),
         ...(req.environment !== undefined ? { environment: req.environment } : {}),
         ...(req.portfolioContext !== undefined ? { portfolioContext: req.portfolioContext } : {}),
         commandOverrides: {
@@ -347,7 +352,7 @@ async function executeOperation(
         outcome.results.length === 1
           ? outcome.results[0]
           : aggregateShardResults(outcome.results, "ALL");
-      // The class's own honest-failure shape: success:false + error.
+      // The run record's honest-failure shape: success:false + error.
       // The record stays attached so the caller sees what ran.
       if (result && result.success === false) {
         return { result, failureError: result.error ?? "The screen run reported success:false." };
@@ -399,20 +404,15 @@ async function executeOperation(
         }
         provider = args.provider;
       }
-      // Issue #4279: run_goal_screen goes through the one goal seam
-      // (was executor.runGoalScreen). The submission carries the
-      // A2A caller's base filters onto the goal command, so the
-      // migration does not silently drop them; delivery is absent,
-      // exactly as the direct path (the dispatch returns the result
-      // to the A2A caller — it never delivered). The read-back needs
-      // the DO SQL store: without the class's getSql the run cannot
-      // be read back, so the operation fails closed as not
-      // configured instead of returning a result it cannot read.
-      if (!deps.getSql) {
-        throw new ScreenerA2ANotConfiguredError(
-          `Operation "${operation}" requires the dispatch's getSql store binding — refusing to run a goal screen whose result cannot be read back (issue #4279).`,
-        );
-      }
+      // Issue #4279/#5828: run_goal_screen goes through the one goal
+      // seam. The submission carries the A2A caller's base filters
+      // onto the goal command, so the migration does not silently
+      // drop them; delivery is absent, exactly as the direct path
+      // (the dispatch returns the result to the A2A caller — it
+      // never delivered). The read-back is a D1 record check: the
+      // seam reads the canonical D1 run record, and readTask below
+      // resolves the ledger task through the SupraRes doors — no DO
+      // SQL store (getSql) is bound or consulted.
       const submission: GoalScreenSubmissionInput = {
         jobId: idempotencyKey,
         source: "a2a",
@@ -432,21 +432,29 @@ async function executeOperation(
       const result = await runGoal({
         env,
         submission,
-        getSql: deps.getSql,
         readTask: async (key) => {
-          const tasks = await executor.listScreenerTasks(200);
+          const tasks = await doors.listScreenerTasks(
+            userLogin,
+            GOAL_TASK_READBACK_LIMIT,
+          );
           return tasks.find((t) => t.idempotencyKey === key) ?? null;
         },
       });
       return { result };
     }
-    case "screener.latest":
-      return { result: await executor.getLatest() };
-    case "screener.history":
-      return { result: await executor.getHistory() };
-    case "screener.list_tasks": {
+    case "screener.latest": {
+      const userLogin = serviceLoginOrFail(env, operation);
+      return { result: await doors.getLatest(userLogin) };
+    }
+    case "screener.history": {
+      const userLogin = serviceLoginOrFail(env, operation);
       const limit = positiveNumberArg(args, "limit", operation);
-      return { result: await executor.listScreenerTasks(limit) };
+      return { result: await doors.getHistory(userLogin, limit) };
+    }
+    case "screener.list_tasks": {
+      const userLogin = serviceLoginOrFail(env, operation);
+      const limit = positiveNumberArg(args, "limit", operation);
+      return { result: await doors.listScreenerTasks(userLogin, limit) };
     }
   }
 }
@@ -481,11 +489,6 @@ export async function dispatchScreenerA2A(
   }
   const op = operation as ScreenerA2AOperation;
   try {
-    if (!deps.executor) {
-      // The methods live on ScreenerAgent; without the class's
-      // injected executor there is no honest way to serve this.
-      throw new Error("Screener executor is not configured for this dispatch context.");
-    }
     const { result, failureError } = await executeOperation(op, args, env, deps);
     if (failureError !== undefined) {
       return {
@@ -541,7 +544,7 @@ function successText(data: ScreenerA2ADataResult): string {
   switch (data.operation) {
     case "screener.run_screen": {
       const partial = result?.partial ? " (qualified partial: incomplete quote set)" : "";
-      return `screener.run_screen completed: scanned ${typeof result?.totalScanned === "number" ? result.totalScanned : 0} symbol(s), ${typeof result?.matchedCount === "number" ? result.matchedCount : 0} matched${partial}. The run is recorded on the service instance.`;
+      return `screener.run_screen completed: scanned ${typeof result?.totalScanned === "number" ? result.totalScanned : 0} symbol(s), ${typeof result?.matchedCount === "number" ? result.matchedCount : 0} matched${partial}. The run is recorded under the service identity.`;
     }
     case "screener.run_goal_screen": {
       const task = (result?.task ?? {}) as Record<string, unknown>;
@@ -549,10 +552,10 @@ function successText(data: ScreenerA2ADataResult): string {
     }
     case "screener.latest":
       return data.result === null
-        ? "screener.latest completed: no screen run has been recorded on the service instance yet."
-        : "screener.latest completed: the most recent screen run on the service instance is attached.";
+        ? "screener.latest completed: no screen run has been recorded for the service identity yet."
+        : "screener.latest completed: the most recent screen run for the service identity is attached.";
     case "screener.history":
-      return `screener.history completed: ${Array.isArray(data.result) ? data.result.length : 0} recorded run(s) on the service instance.`;
+      return `screener.history completed: ${Array.isArray(data.result) ? data.result.length : 0} recorded run(s) for the service identity.`;
     case "screener.list_tasks":
       return `screener.list_tasks completed: ${Array.isArray(data.result) ? data.result.length : 0} screener task(s).`;
     default:

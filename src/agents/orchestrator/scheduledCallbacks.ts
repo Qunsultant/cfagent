@@ -7,6 +7,7 @@
  * ScheduledCallbacksContext.
  */
 
+import { screenerEventsQueue } from "../../config/screenerEventsQueue";
 import type { TradingMode } from "../../config/modeSwitch";
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
@@ -24,7 +25,6 @@ import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { ScheduleWatchdogSweepResult } from "./scheduleWatchdog";
 import { resolveScheduledLogin, type ScreenerExecutionContext } from "./scheduleMaintenance";
 import { getPipelineDispatcher } from "../pipelineDispatcher";
-import { createScreenerAgentDoor } from "../scheduledTasksPipelineDoors";
 import { workflowStageId } from "../../services/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "../../security/auditChain";
@@ -549,7 +549,7 @@ export async function autonomousMarketScreen(
     // Scheduled callbacks have no authenticated HTTP headers. Use the
     // identity and environment saved from the user's schedules requests.
     const service = new ScheduledTasksService(deps.env, orm, resolvedLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env },
-      undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
+      undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, undefined, {});
     const res = await service.autonomousMarketScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
@@ -796,7 +796,7 @@ export async function autonomousGoalScreen(
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });
     }
     const resolvedLogin = dispatch.login;
-    const service = new ScheduledTasksService(deps.env, deps.getOrm(), resolvedLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env }, undefined, deps.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) });
+    const service = new ScheduledTasksService(deps.env, deps.getOrm(), resolvedLogin, createOptionsDiscoveryPorts({ sql: deps.agentCtx.storage.sql, storage: deps.agentCtx.storage }).scanRuns, undefined, undefined, undefined, deps.scheduleScreenerFollowups, { sql: deps.agentCtx.storage.sql, blobStorage: deps.agentCtx.storage as any, env: deps.env }, undefined, screenerEventsQueue(deps.env), undefined, undefined, undefined, undefined, {});
     const res = await service.autonomousGoalScreen({ ...payload, userLogin: resolvedLogin, environment, trigger });
     if ((res as any).skipped) {
       return (outcome = { outcome: "skipped", detail: "service skipped" });
@@ -970,7 +970,7 @@ export async function autonomousStrategyDiscovery(
       // Issue #4275: the firer's engine run record is durable in
       // the host DO (runStockScreenViaEngine seam: none).
       undefined, deps.agentCtx.storage.sql,
-      undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(deps.env) },
+      undefined, undefined, {},
     );
     const res = await service.autonomousStrategyDiscovery({ ...payload, userLogin: resolvedLogin, environment });
     if ((res as any).skipped) {

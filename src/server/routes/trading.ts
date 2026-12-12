@@ -16,6 +16,7 @@
  * part of the dispatch contract.
  */
 
+import { createScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { Env } from "../../types";
 import { getBuiltinScheduledGoals } from "../../config/builtinScheduledGoals";
 import { OPERATION_CATALOG } from "../../orchestrate";
@@ -565,11 +566,8 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const optionsRes = await handleEtradeOptionsRoutes(undefined, undefined, {
         env,
         requestedEnv,
-        getScreenerAgent: () => {
-          throw new Error(
-            "Options config is served Worker-side: no ScreenerAgent is available on this path.",
-          );
-        },
+        getScreenerDoors: (login?: string) =>
+          createScreenerDoors(env as never, { userLogin: login ?? userLogin }),
       }, request, url, subPath, userLogin);
       if (optionsRes) return optionsRes;
       return Response.json({ error: "Options endpoint unavailable." }, { status: 500 });

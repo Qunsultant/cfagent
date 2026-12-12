@@ -12,6 +12,12 @@ import {
   reportAssetA2AOutcome,
 } from "./reportAssetDispatch";
 import { createSupraDocReportAssetExecutor } from "../supra/supradoc/reportAssets";
+import {
+  dispatchScreenerA2A,
+  screenerA2AOutcome,
+} from "../agents/screenerA2aDispatch";
+import { createScreenerDoors } from "../supra/suprares/doors/screenerDoors";
+import { getServiceUserLogin } from "../security/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
   formatTraceparent,
@@ -20,7 +26,9 @@ import {
 import { childContextOfTraceparent } from "../observability/meshTrace";
 
 /**
- * Route an incoming A2A request to the right DO stub.
+ * Route an incoming A2A request to the right DO stub — or, for a
+ * thin-shell surface (#5828 screener), to its in-process Worker
+ * handler; no DO instance is resolved for a workerHandler entry.
  * GET /.well-known/agent-card.json → discovery
  * GET /a2a/<agent>/agent-card.json → per-agent card
  * POST /a2a/<agent> → JSON-RPC dispatch via handleA2A on the DO stub
@@ -88,9 +96,20 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // derivation); only the dispatch path changes, and only after
     // the edge auth above has passed.
     const isReportAsset = match[1] === "report-asset";
+    // #5828: screener is a thin shell — Worker service dispatch over
+    // SupraRes doors, no DO. It fails closed without a configured
+    // service identity (runs and reads are attributed to it; the
+    // dispatch enforces the same rule per operation).
+    const isScreenerShell = resolution.workerHandler === "screener";
+    if (isScreenerShell && !getServiceUserLogin(env)) {
+      return Response.json(
+        { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
+        { status: 500 },
+      );
+    }
     let stub: { handleA2A: (body: unknown, origin: string, attribution: unknown, traceparent: string) => Promise<{ text?: string; data?: unknown }> } | null = null;
-    if (!isReportAsset) {
-      const namespace = (env as any)[resolution.binding];
+    if (!isReportAsset && !isScreenerShell) {
+      const namespace = resolution.binding ? (env as any)[resolution.binding] : undefined;
       if (!namespace) return new Response(`Binding not configured: ${resolution.binding}`, { status: 500 });
 
       // The instance name comes from the resolution map, not the URL:
@@ -159,7 +178,12 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // report-asset never reaches a DO stub: it dispatches
     // in-process through the SupraDoc seam (#7214).
     let outcome: { text?: string; data?: unknown };
-    if (isReportAsset) {
+    if (isScreenerShell) {
+      const dispatch = await dispatchScreenerA2A(env, body, {
+        doors: createScreenerDoors(env),
+      });
+      outcome = screenerA2AOutcome(dispatch);
+    } else if (isReportAsset) {
       const dispatch = await dispatchReportAssetA2A(
         env,
         body,

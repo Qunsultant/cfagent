@@ -77,7 +77,7 @@ import {
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 import type { Env } from "../../../types";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ResearchAgent } from "../../../agents/research-agent";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 
@@ -553,8 +553,8 @@ export interface ScreenerResearchRouteDeps {
    * surface (latest / report.pdf / report.xlsx / report.csv) is D1/R2
    * and needs none of these.
    */
-  /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent - was `this.getScreenerAgent`). */
-  getScreenerAgent?(userLogin?: string): ScreenerAgent;
+  /** ScreenerDoors accessor (owner: OrchestratorAgent.getScreenerDoors - was `this.getScreenerDoors`). */
+  getScreenerDoors?(userLogin?: string): ScreenerDoors;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext - was `this.getScreenerExecutionContext`). */
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
   /** ResearchAgent accessor (owner: OrchestratorAgent.getResearchAgent - was `this.getResearchAgent`). */
@@ -741,7 +741,7 @@ export async function handleScreenerResearchRoutes(
   }
     // Issue #212/#261: latest screener runs (GET /api/screener/latest).
     // Issue #7131 — served from the D1 canonical report rows (source
-    // "screener", the SupraRec D1 ledger), never the ScreenerAgent DO
+    // "screener", the SupraRec D1 ledger), never the ScreenerDoors DO
     // history. The DO history (screener:history) stays frozen and
     // unread; new runs land in D1 from the cutover forward. An
     // unbound ledger is a coded 503, never a TypeError 500 and never
@@ -772,7 +772,7 @@ export async function handleScreenerResearchRoutes(
 
     // Issue #269: downloadable PDF report of the latest screener run.
     // Issue #7131 — served from R2 by the storage key the D1 canonical
-    // row carries (pdfKey), never the ScreenerAgent DO blob store.
+    // row carries (pdfKey), never the ScreenerDoors DO blob store.
     if (path.endsWith("/screener/report.pdf") && request.method === "GET") {
       try {
         const url = new URL(request.url);
@@ -802,7 +802,7 @@ export async function handleScreenerResearchRoutes(
 
     // Issue #1278 (#1173 R5): regenerate the latest run's PDF (the
     // recovery path for a run whose PDF generation failed). No
-    // re-screen — the ScreenerAgent re-runs the report pipeline for
+    // re-screen — the ScreenerDoors re-runs the report pipeline for
     // its stored latest run and records the outcome on it.
     // Issue #7131 — the DO report pipeline is retired from the Worker
     // path: when no agent is bound (the Worker dispatcher), this
@@ -813,7 +813,7 @@ export async function handleScreenerResearchRoutes(
       try {
         const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerDoors?.(ownerLogin);
         if (!agent) {
           return Response.json(
             { error: "Report regeneration is unavailable: the DO report pipeline is retired and no workflow regeneration exists yet." },
@@ -838,7 +838,7 @@ export async function handleScreenerResearchRoutes(
 
     // Downloadable XLSX report of the screener run (multi-tab: Screened Stocks + Formulas & Methodology).
     // Issue #7131 — served from R2 by the storage key the D1 canonical
-    // row carries (xlsxKey), never the ScreenerAgent DO blob store.
+    // row carries (xlsxKey), never the ScreenerDoors DO blob store.
     if (path.endsWith("/screener/report.xlsx") && request.method === "GET") {
       try {
         const url = new URL(request.url);
@@ -871,7 +871,7 @@ export async function handleScreenerResearchRoutes(
     // enforced in the agent getter — so this route cannot serve a
     // PDF/XLSX blob as CSV).
     // Issue #7131 — served from R2 by the storage key the D1 canonical
-    // row carries (csvKey), never the ScreenerAgent DO blob store.
+    // row carries (csvKey), never the ScreenerDoors DO blob store.
     if (path.endsWith("/screener/report.csv") && request.method === "GET") {
       try {
         const url = new URL(request.url);
@@ -900,7 +900,7 @@ export async function handleScreenerResearchRoutes(
     }
 
     // Issue #1335: goal-screen report artifacts (PDF + XLSX + CSV) —
-    // served from the ScreenerAgent blob store. The key must be
+    // served from the ScreenerDoors blob store. The key must be
     // goal_screen-namespaced (enforced again in the agent getter), so
     // a goal-screen link cannot read stock/options blobs.
     if (
@@ -917,7 +917,7 @@ export async function handleScreenerResearchRoutes(
         }
         const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerDoors?.(ownerLogin);
         if (!agent) {
           return Response.json({ error: "Goal-screen report unavailable: no screener agent is bound." }, { status: 503 });
         }
@@ -954,7 +954,7 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerDoors?.(ownerLogin);
         if (!agent) {
           return Response.json({ error: "Options XLSX report unavailable: no screener agent is bound." }, { status: 503 });
         }
@@ -983,7 +983,7 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key");
         const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        const agent = deps.getScreenerAgent?.(ownerLogin);
+        const agent = deps.getScreenerDoors?.(ownerLogin);
         if (!agent) {
           return Response.json({ error: "Options CSV report unavailable: no screener agent is bound." }, { status: 503 });
         }
@@ -1010,12 +1010,12 @@ export async function handleScreenerResearchRoutes(
         const key = url.searchParams.get("key") || url.searchParams.get("filename");
         const ownerLogin = request.headers.get("x-user-login") || (await deps.getScreenerExecutionContext?.())?.userLogin;
         if (!ownerLogin) return unauthenticatedResponse();
-        if (!deps.getScreenerAgent) {
+        if (!deps.getScreenerDoors) {
           return Response.json({ error: "Options report unavailable: no screener agent is bound." }, { status: 503 });
         }
         const pdf = key
-          ? await deps.getScreenerAgent?.(ownerLogin).getOptionsPdfByKey(key)
-          : await deps.getScreenerAgent?.(ownerLogin).getLatestOptionsPdf();
+          ? await deps.getScreenerDoors?.(ownerLogin).getOptionsPdfByKey(key)
+          : await deps.getScreenerDoors?.(ownerLogin).getLatestOptionsPdf();
         if (!pdf) {
           return Response.json({ error: "No options report available yet" }, { status: 404 });
         }
@@ -1997,7 +1997,7 @@ export async function handleScreenerResearchRoutes(
     // Consolidation C1 (issue #1201, epic #1151 R1): the goal-driven
     // screen's production entry — the #1096 unified stack (Phase 0
     // registry + Phase 3 goal-driven semantics) reachable from the
-    // hub and this route. The run executes via ScreenerAgent and is
+    // hub and this route. The run executes via ScreenerDoors and is
     // recorded on the canonical seams inside executeGoalScreenRun
     // (mas_reports + screening activity log + optional Phase 6
     // channel delivery). A stored scenario is resolved tenant-scoped
