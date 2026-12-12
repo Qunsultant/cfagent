@@ -57,7 +57,7 @@ import {
   buildScreenerJobDefinition,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type {
   DataProvider,
@@ -149,19 +149,6 @@ function fakeProvider(id: DataProvider["id"]): DataProvider {
   };
 }
 
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
-}
-
 function listing(symbol: string) {
   return {
     symbol,
@@ -215,13 +202,13 @@ async function makeHarness(): Promise<Harness> {
     publisher: messaging,
     subscriber: messaging,
   };
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // Issue #5828: the ScreenerAgent DO is deleted; the stage port is
+  // the workflow-resident stage services over D1/R2 ports.
+  const stageServices = createScreenerStageServices({} as any);
   const shardsFor = async (jobId: string) =>
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
   const screenerDeps: ScreenerStepDeps = {
-    agentFor: () => agent as never,
+    stageServices,
     quoteDepsFor: () => ({
       yahoo: { fetchYahooQuote: async (s: string) => quote(s) },
     }),

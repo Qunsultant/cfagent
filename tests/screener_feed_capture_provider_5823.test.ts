@@ -15,9 +15,9 @@
  * After this slice the step handler supplies the deps, bound over
  * the #3941 provider by `createScreenerFeedDepsFactories`, and the
  * engine stage methods refuse by name when the deps are absent —
- * no stage-time bind remains on the engine path. The bespoke flow
- * (`runScreenInner`) keeps its shared bind methods until slice 7
- * retires it; `screenLive` is untouched.
+ * no stage-time bind remains on the engine path. #5828 retired
+ * the bespoke flow (`runScreenInner`) with the ScreenerAgent DO;
+ * the stage services refuse by name the same way.
  *
  * The gated binds are slice 1's (`bindYahooScreenerDeps` et al.):
  * fresh capture serves with zero live calls, a miss fetches live
@@ -29,8 +29,8 @@ import type { FeedStepDeps } from "@supra/tap";
 import {
   createScreenerFeedDepsFactories,
 } from "../src/services/screenerPipelineJobs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
-import type { ScreenerRunRequest } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import type { ScreenerRunRequest } from "../src/supra/suprares/ports/screenerPorts";
 import { QuoteTrace } from "../src/trading";
 import {
   __resetQuoteCache,
@@ -177,19 +177,6 @@ function req(provider: ScreenerRunRequest["provider"]): ScreenerRunRequest {
     universe: "NASDAQ100",
     provider,
   };
-}
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
 }
 
 beforeEach(() => {
@@ -362,9 +349,7 @@ describe("screener feed deps over the #3941 provider (#5823)", () => {
 
 describe("engine stages without pre-bound deps refuse by name (#5823)", () => {
   it("screenFeedStage with no quoteDeps refuses SCREENER_QUOTE_DEPS_MISSING instead of binding at stage time", async () => {
-    const storage = new FakeStorage();
-    storage.map.set("screener:owner-login", "owner");
-    const agent = new ScreenerAgent({ storage } as any, {} as any);
+    const agent = createScreenerStageServices({} as any)("owner");
     await expect(
       agent.screenFeedStage("run-5823-feed", {
         request: req("yahoo"),
@@ -375,9 +360,7 @@ describe("engine stages without pre-bound deps refuse by name (#5823)", () => {
   });
 
   it("screenGatherStage with no historyDeps refuses SCREENER_HISTORY_DEPS_MISSING instead of binding at stage time", async () => {
-    const storage = new FakeStorage();
-    storage.map.set("screener:owner-login", "owner");
-    const agent = new ScreenerAgent({ storage } as any, {} as any);
+    const agent = createScreenerStageServices({} as any)("owner");
     const feedOutput = {
       timestamp: iso(T0),
       userLogin: "owner",

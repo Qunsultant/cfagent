@@ -18,13 +18,14 @@
  * - A hand-off without the field degrades to `positions-unavailable`
  *   in analyze, never a failure — the run itself never fails for a
  *   modifier.
- * - The legacy `runScreenInner` path keeps its own live fetch until
- *   slice 7 (#5828) retires it; this slice moves the engine path only.
+ * - #5828 retired the legacy `runScreenInner` path with the
+ *   ScreenerAgent DO; the stage services are the only home now.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
-import { loadPortfolioBook } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import { loadPortfolioBook } from "../src/services/portfolioBook";
+import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
 import type { PortfolioContextSnapshot } from "../src/services/portfolioContextRanking";
 
 // The run clock: today at midnight UTC (never a fixed calendar date).
@@ -70,23 +71,10 @@ function bars(): any[] {
   return out;
 }
 
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
-}
-
-function makeAgent(): ScreenerAgent {
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  return new ScreenerAgent({ storage } as any, {} as any);
+function makeAgent(): ScreenerAgentPort {
+  // #5828: the stage bodies live in the workflow-residency stage
+  // services; no DO storage backs them.
+  return createScreenerStageServices({} as any)("owner");
 }
 
 function request(over: Record<string, unknown> = {}): any {
@@ -189,8 +177,8 @@ describe("loadPortfolioBook (#5874) — the gather leg's fetch, pure at the seam
 describe("screenAnalysisStage (#5874) — the modifier reads the hand-off, never the broker", () => {
   it("a portfolio run with the book on the hand-off re-ranks + marks applied", async () => {
     const agent = makeAgent();
-    // Fresh run id: the per-run state has no broker client at all —
-    // if analyze still fetched live it could only answer no-broker.
+    // No broker client exists in the stage services at all — if
+    // analyze still fetched live it could only answer no-broker.
     const out = await agent.screenAnalysisStage("run-5874-pure", {
       request: request({ provider: "etrade", portfolioContext: true }),
       gatherOutput: gatherOutput({ provider: "etrade", portfolioBook: BOOK }),
@@ -285,16 +273,16 @@ describe("screenGatherStage (#5874) — the book rides the hand-off", () => {
 
 describe("wiring pins (#5874) — the fetch lives in gather, never in analyze", () => {
   it("analyze reads the hand-off book; gather loads it; analyze never fetches", () => {
-    const agent = src("agents/screener-agent.ts");
+    const agent = src("services/screenerStageServices.ts");
     const gatherStart = agent.indexOf("async screenGatherStage(");
-    const goalStart = agent.indexOf("async screenGoalStage(", gatherStart);
-    const gather = agent.slice(gatherStart, goalStart);
+    const analysisStart0 = agent.indexOf("async screenAnalysisStage(", gatherStart);
+    const gather = agent.slice(gatherStart, analysisStart0);
     expect(gather).toContain("loadPortfolioBook(");
     expect(gather).toContain("portfolioBook");
 
     const analysisStart = agent.indexOf("async screenAnalysisStage(");
-    const storeStart = agent.indexOf("async screenStoreStage(", analysisStart);
-    const analysis = agent.slice(analysisStart, storeStart);
+    const goalStart = agent.indexOf("async screenGoalStage(", analysisStart);
+    const analysis = agent.slice(analysisStart, goalStart);
     expect(analysis).toContain("gatherOutput.portfolioBook");
     expect(analysis).toContain("applyPortfolioContextToOpportunities(");
     expect(analysis).not.toContain("fetchPortfolioRemote");

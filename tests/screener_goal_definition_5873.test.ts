@@ -26,7 +26,8 @@ import {
   GOAL_COMPOSITION_STEPS,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
@@ -76,19 +77,6 @@ function bars(): MarketDataResearchHistoricalBar[] {
     });
   }
   return out;
-}
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
 }
 
 function listing(symbol: string) {
@@ -143,8 +131,7 @@ interface Harness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
   runStore: InMemoryJobRunRecordStore;
-  storage: FakeStorage;
-  agent: ScreenerAgent;
+  agent: ScreenerAgentPort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
@@ -169,9 +156,9 @@ async function makeHarness(opts: {
     publisher: messaging,
     subscriber: messaging,
   };
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // #5828: the agent port is the workflow-residency stage
+  // services now; no DO storage backs it.
+  const agent = createScreenerStageServices({} as any)("owner");
   const taskStore = new InMemoryScreenerTaskStore();
   const stored: unknown[] = [];
   const delivered: { payload: unknown; userLogin: string }[] = [];
@@ -259,7 +246,6 @@ async function makeHarness(opts: {
     control,
     stores,
     runStore,
-    storage,
     agent,
     taskStore,
     stored,
@@ -389,8 +375,9 @@ describe("goal definition builder (#5873)", () => {
 describe("goal dispatch on its own definition (#5873)", () => {
   it("a goal run executes the goal composition, never the market analyze step", async () => {
     const h = await makeHarness();
-    // The goal step exists on the agent port (the dispatch target for
-    // old stored definitions) but the composition never calls it.
+    // The goal step exists on the agent port (in workflow residency
+    // it refuses the legacy dispatch by name) but the composition
+    // never calls it.
     expect((h.agent as any).screenGoalStage).toBeTypeOf("function");
     const goalStageSpy = vi.spyOn(h.agent, "screenGoalStage");
     const analysisSpy = vi.spyOn(h.agent, "screenAnalysisStage");

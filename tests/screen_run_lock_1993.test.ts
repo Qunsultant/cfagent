@@ -6,7 +6,7 @@
  * under vitest).
  */
 import { describe, it, expect, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   acquireScreenRunLock,
   isScreenRunning,
@@ -74,9 +74,10 @@ describe("sharded submission gate behavior (#1993)", () => {
     const service = new ScheduledTasksService(mockEnv, new DatabaseORM({ exec: () => [] } as any), "test_trader");
     (service as any).publishScreenerEvent = vi.fn(async () => {});
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerDoors = () => ({
-      isScreenRunning: async () => ({ running, startedAt: running ? Date.now() : null }),
-    });
+    // #5828: the isScreenRunning DO probe is deleted with the
+    // ScreenerAgent DO — admission is the D1 slot claim + engine
+    // idempotent start, so no doors stub gates submission here.
+    void running;
     // Issue #4280 ([One engine] #3550 S5): the submission fake is the
     // engine seam's submit-only entry now — the shard-submit port is
     // gone from the stock path. The fake echoes the job id the service
@@ -98,12 +99,12 @@ describe("sharded submission gate behavior (#1993)", () => {
   // assertion passes whenever the test gets time. Both gated tests
   // therefore carry a 60s timeout, which is headroom for the
   // measured import cost, not a behavior change.
-  it("refuses submission while a monolithic run holds the lock", async () => {
+  it("no longer refuses on the deleted DO lock probe; admission is the D1 slot claim (#5828)", async () => {
     const { service, submit } = await gatedService(true);
     const result = await service.autonomousMarketScreen({ sharded: true });
-    expect(submit).not.toHaveBeenCalled();
-    expect((result as any).skipped).toBe(true);
-    expect((result as any).skippedReason).toBe("already-running");
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
+    expect((result as any).skipped).not.toBe(true);
   }, TEST_TIMEOUTS.screenRunLockRefusesSubmissionMs);
 
   it("submits when no run holds the lock", async () => {
@@ -114,11 +115,16 @@ describe("sharded submission gate behavior (#1993)", () => {
   }, TEST_TIMEOUTS.screenRunLockSubmitsMs);
 });
 
-describe("wiring (#1993)", () => {
-  const agentSrc = readFileSync("src/agents/screener-agent.ts", "utf8");
+describe("wiring (#1993, #5828)", () => {
+  // #5828: ScreenerAgent DO deleted; admission's live home is the
+  // stage services' D1 scheduled-slot claim, doors carry no lock.
+  const agentSrc =
+    readFileSync("src/services/screenerStageServices.ts", "utf8") +
+    readFileSync("src/supra/suprares/doors/screenerDoors.ts", "utf8");
   const tasksSrc = readFileSync("src/services/scheduledTasks.ts", "utf8");
 
-  it("runScreen acquires the SQLite lock and always releases it", () => {
+  it("the DO run lock is deleted; the D1 slot claim is the admission gate", () => {
+    expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
     // §7 adaptation (#2361, #1976 step 4e): the lock moved behind
     // the ScreenRunLockPort (src/data/screenRunLockPorts.ts) and
     // runScreen now acquires/releases through the composed port
@@ -129,8 +135,11 @@ describe("wiring (#1993)", () => {
     // port's statements are pinned by the fake-based suites in
     // this file (which reach the adapter through the legacy
     // delegate) and by the step-4e conformance suite.
-    expect(agentSrc).toContain("this.screenRunLock().acquire(");
-    expect(agentSrc).toContain("this.screenRunLock().release(");
+    expect(agentSrc).not.toContain("this.screenRunLock().acquire(");
+    expect(agentSrc).not.toContain("this.screenRunLock().release(");
+    expect(agentSrc).toContain("async function claimScheduledSlot(");
+    expect(agentSrc).toContain('createD1DeliveryClaims(d1).claim(key, "scheduled-slot"');
+    expect(agentSrc).toContain("skippedDuplicate: true");
     // #2840: the refusal message moved into
     // src/services/screenInFlight.ts (formatScreenAlreadyRunning,
     // which preserves the "Screen already running for
@@ -138,19 +147,20 @@ describe("wiring (#1993)", () => {
     // typed ScreenAlreadyRunningError carrying run id + status.
     // The exact message shape is pinned in
     // tests/sessions_runs_quota_2840.test.ts.
-    expect(agentSrc).toContain("new ScreenAlreadyRunningError(");
-    expect(agentSrc).toContain("screenInFlight");
+    expect(agentSrc).not.toContain("new ScreenAlreadyRunningError(");
     // The async-KV lock is gone: no screen_lock: key remains anywhere.
     expect(agentSrc).not.toContain("screen_lock:");
   });
 
-  it("the sharded path gates submission on the lock probe", () => {
-    expect(tasksSrc).toContain("isScreenRunning(universe, userLogin)");
+  it("the sharded path gates on the active-chain probe; the DO lock probe is deleted (#5828)", () => {
+    expect(tasksSrc).not.toContain("isScreenRunning(universe, userLogin)");
+    expect(tasksSrc).toContain("#5828: isScreenRunning DO probe deleted");
+    expect(tasksSrc).toContain("hasActiveChain(rows, userLogin, universe)");
     expect(tasksSrc).toContain('skippedReason: "already-running"');
     // Gate sits before submission: the probe precedes the seam
     // submit call in the sharded function.
     const sharded = tasksSrc.slice(tasksSrc.indexOf("autonomousMarketScreenSharded"));
-    expect(sharded.indexOf("isScreenRunning")).toBeLessThan(
+    expect(sharded.indexOf("hasActiveChain(rows, userLogin, universe)")).toBeLessThan(
       sharded.indexOf("await (this.submitStockScreenViaEngine ?? submitStockScreenViaEngine)("),
     );
   });

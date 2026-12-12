@@ -3,7 +3,7 @@ import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screene
 import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
 import { publishScreenerCompleted, publishScreenerFailed } from "../src/events/screenerPublishers";
 import { MockD1Database } from "./mock-d1";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import type { ScreenerCompletedEvent, ScreenerFailedEvent } from "../src/events/screenerEvents";
 import { PDFDocument } from "pdf-lib";
 

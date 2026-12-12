@@ -45,15 +45,19 @@
  *   - release does NOT ensure the table (as-found: it throws on a
  *     store where the lock table was never created).
  *
- *  ScreenerAgent lock wiring (the class composes the lock over its own
- *  ctx.storage.sql):
- *   - isScreenRunning on a fresh agent reports not-running and creates
- *     the lock table in the agent's own storage.
- *   - a lock held (via the module, same storage) makes the probe
- *     report running and makes runScreen reject with the
- *     operator-facing "Screen already running for <universe>" error
- *     before any screening work starts.
- *   - a stale held lock probes as not-running.
+ *  Screener lock wiring — RETIRED with the ScreenerAgent DO (#5828;
+ *  the DO-private probe/runScreen this section originally pinned are
+ *  deleted, not moved):
+ *   - the live homes (SupraRes doors, stage services, thin A2A
+ *     dispatch) carry no isScreenRunning probe and no runScreen,
+ *     and constructing them creates no lock table anywhere.
+ *   - admission is the D1 scheduled-slot claim + engine idempotent
+ *     start: a scheduled feed stage with AGENT_DB unbound refuses
+ *     by name (SCREENER_SCHEDULED_CLAIM_D1_UNBOUND) — a held DO-era
+ *     lock row neither gates it nor produces the old "Screen
+ *     already running" rejection.
+ *   - a stale held lock row is likewise inert (the module-level
+ *     staleness semantics above remain the lock's characterization).
  */
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -103,7 +107,9 @@ import {
   ResearchAgent,
   RESEARCH_DISCOVERY_LAST_RUN_KEY,
 } from "../src/agents/research-agent";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import { SCREENER_A2A_OPERATIONS } from "../src/agents/screenerA2aDispatch";
 import { evaluateResearchOutcome } from "../src/services/researchTaskLedger";
 import {
   SCREEN_RUN_LOCK_STALE_MS,
@@ -153,10 +159,6 @@ function makeCtx(sql: SqliteTestStorage): any {
 
 function makeResearchAgent(sql = new SqliteTestStorage()): ResearchAgent {
   return new ResearchAgent(makeCtx(sql), {} as any);
-}
-
-function makeScreenerAgent(sql = new SqliteTestStorage()): ScreenerAgent {
-  return new ScreenerAgent(makeCtx(sql), {} as any);
 }
 
 /** The lock module's callback shape, bound to a storage double. */
@@ -565,57 +567,79 @@ describe("characterization 4e: screen-run lock module over real sqlite", () => {
   });
 });
 
-describe("characterization 4e: ScreenerAgent lock wiring", () => {
-  it("fresh agent: probe reports not-running and creates the lock table in the agent's own storage", async () => {
+describe("characterization 4e: screener lock wiring — retired with the DO (#5828)", () => {
+  it("the live homes carry no isScreenRunning probe / runScreen and create no lock table", () => {
     const sql = new SqliteTestStorage();
-    const agent = makeScreenerAgent(sql);
-    // #2840: the probe also reports the in-flight run id + status
-    // (null / "idle" when nothing runs).
-    await expect(agent.isScreenRunning("nasdaq100", "owner")).resolves.toEqual({
-      running: false,
-      startedAt: null,
-      runId: null,
-      status: "idle",
-    });
-    expect(sql.tableNames()).toContain("screen_run_locks");
+    const doors = createScreenerDoors({}, { userLogin: "owner" });
+    const stages = createScreenerStageServices({} as any)("owner");
+    // The DO-private surface is deleted, not re-homed: neither the
+    // doors nor the stage port answers the probe or runs a screen,
+    // and the thin A2A shell serves no probe operation.
+    expect((doors as any).isScreenRunning).toBeUndefined();
+    expect((doors as any).runScreen).toBeUndefined();
+    expect((stages as any).isScreenRunning).toBeUndefined();
+    expect((stages as any).runScreen).toBeUndefined();
+    expect([...SCREENER_A2A_OPERATIONS]).toEqual([
+      "screener.run_screen",
+      "screener.run_goal_screen",
+      "screener.latest",
+      "screener.history",
+      "screener.list_tasks",
+    ]);
+    // No agent storage is touched: no lock table appears (the old
+    // fresh-agent probe created screen_run_locks in DO storage).
+    expect(sql.tableNames()).not.toContain("screen_run_locks");
   });
 
-  it("a held lock makes the probe report running and runScreen reject before any screening", async () => {
+  it("a held DO-era lock row does not gate admission — the D1 slot claim refuses by name when unbound", async () => {
     const sql = new SqliteTestStorage();
-    const agent = makeScreenerAgent(sql);
     const exec = lockSqlOver(sql);
     const held = acquireScreenRunLock(exec, "owner", "nasdaq100", Date.now());
     expect(held.acquired).toBe(true);
-    await expect(agent.isScreenRunning("nasdaq100", "owner")).resolves.toEqual({
-      running: true,
-      startedAt: held.startedAt,
-      runId: `screen:owner:nasdaq100:${held.startedAt}`,
-      status: "running",
-    });
-    await expect(agent.isScreenRunning("sp500", "owner")).resolves.toEqual({
-      running: false,
-      startedAt: null,
-      runId: null,
-      status: "idle",
-    });
+    const stages = createScreenerStageServices({} as any)("owner");
+    // Admission is the D1 scheduled-slot claim (#5828): with
+    // AGENT_DB unbound it fails closed by name — never the old
+    // DO-lock "Screen already running for nasdaq100" rejection,
+    // and the held row is not consulted.
     await expect(
-      agent.runScreen({ userLogin: "owner", universe: "nasdaq100" } as any)
-    ).rejects.toThrow("Screen already running for nasdaq100");
+      stages.screenFeedStage("run-2361", {
+        request: {
+          trigger: "scheduled",
+          userLogin: "owner",
+          universe: "nasdaq100",
+          provider: "yahoo",
+        } as any,
+        symbols: [],
+        timestamp: new Date().toISOString(),
+      }),
+    ).rejects.toThrow(/SCREENER_SCHEDULED_CLAIM_D1_UNBOUND/);
   });
 
-  it("a stale held lock probes as not-running", async () => {
+  it("a stale held lock row is inert; module staleness semantics are unchanged", async () => {
     const sql = new SqliteTestStorage();
-    const agent = makeScreenerAgent(sql);
     const exec = lockSqlOver(sql);
     const staleAt = Date.now() - SCREEN_RUN_LOCK_STALE_MS - 1000;
     const held = acquireScreenRunLock(exec, "owner", "nasdaq100", staleAt);
     expect(held.acquired).toBe(true);
-    await expect(agent.isScreenRunning("nasdaq100", "owner")).resolves.toEqual({
+    // The module still characterizes the row as stale/not-running…
+    expect(isScreenRunning(exec, "owner", "nasdaq100", Date.now())).toEqual({
       running: false,
       startedAt: staleAt,
-      runId: null,
-      status: "idle",
     });
+    // …and admission still answers from the D1 claim alone.
+    const stages = createScreenerStageServices({} as any)("owner");
+    await expect(
+      stages.screenFeedStage("run-2361-stale", {
+        request: {
+          trigger: "scheduled",
+          userLogin: "owner",
+          universe: "nasdaq100",
+          provider: "yahoo",
+        } as any,
+        symbols: [],
+        timestamp: new Date().toISOString(),
+      }),
+    ).rejects.toThrow(/SCREENER_SCHEDULED_CLAIM_D1_UNBOUND/);
   });
 });
 

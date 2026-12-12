@@ -5,7 +5,7 @@
  *  - the strategy report row model: ranked + best-trade + alternatives,
  *    de-duplicated by candidate id, AI rank/score/rationale joined by id;
  *  - the three renderers: CSV header/rows/escaping, XLSX tabs, a valid PDF;
- *  - ScreenerAgent.generateAndStoreStrategyReport: options key families,
+ *  - screener doors generateAndStoreStrategyReport (#5828, ex-ScreenerAgent): options key families,
  *    per-format statuses, and per-format failure isolation (a failed PDF
  *    never blocks the workbook or the CSV);
  *  - the run-summary read side: an `options_strategy` row's keys map to
@@ -24,7 +24,7 @@ import {
   strategyReportFileName,
   type StrategyReportInput,
 } from "../src/trading/strategyReport";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerDoors, type ScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
 
@@ -112,8 +112,22 @@ class XlsxFailingStorage extends FakeStorage {
   }
 }
 
-function makeAgent(storage: FakeStorage): ScreenerAgent {
-  return new ScreenerAgent({ storage } as any, {} as any);
+// Issue #5828: strategy artifacts are stored by the screener doors
+// through the SupraDoc writer seam (putArtifact); the fake storage
+// records the same { fileName, base64 } shape the DO blob store held.
+function makeDoors(storage: FakeStorage): ScreenerDoors {
+  return createScreenerDoors(
+    {},
+    {
+      putArtifact: async ({ key, fileName, bytes }) => {
+        await storage.put(key, {
+          fileName,
+          base64: Buffer.from(bytes).toString("base64"),
+        });
+        return { key, fileName, sha256: "" };
+      },
+    },
+  );
 }
 
 describe("strategy report row model (#2162)", () => {
@@ -280,10 +294,10 @@ describe("strategy report renderers (#2162)", () => {
   });
 });
 
-describe("ScreenerAgent strategy report storage (#2162)", () => {
+describe("screener doors strategy report storage (#2162, #5828)", () => {
   it("stores the three formats under the options key families and records their status", async () => {
     const storage = new FakeStorage();
-    const outcome = await makeAgent(storage).generateAndStoreStrategyReport(input());
+    const outcome = await makeDoors(storage).generateAndStoreStrategyReport(input());
 
     expect(outcome.pdfStatus).toBe("generated");
     expect(outcome.pdfKey).toMatch(/^options:pdf:strategy:[0-9a-f]{8}$/);
@@ -305,7 +319,7 @@ describe("ScreenerAgent strategy report storage (#2162)", () => {
 
   it("records a failed PDF without losing the workbook or the CSV", async () => {
     const storage = new PdfFailingStorage();
-    const outcome = await makeAgent(storage).generateAndStoreStrategyReport(input());
+    const outcome = await makeDoors(storage).generateAndStoreStrategyReport(input());
 
     expect(outcome.pdfStatus).toBe("failed");
     expect(outcome.pdfKey).toBeUndefined();
@@ -318,7 +332,7 @@ describe("ScreenerAgent strategy report storage (#2162)", () => {
 
   it("records a failed workbook from the catalog without losing the CSV or the PDF (#2262)", async () => {
     const storage = new XlsxFailingStorage();
-    const outcome = await makeAgent(storage).generateAndStoreStrategyReport(input());
+    const outcome = await makeDoors(storage).generateAndStoreStrategyReport(input());
 
     expect(outcome.xlsxStatus).toBe("failed");
     expect(outcome.xlsxKey).toBeUndefined();
@@ -331,7 +345,7 @@ describe("ScreenerAgent strategy report storage (#2162)", () => {
 
   it("records a failed CSV from the catalog without losing the workbook or the PDF (#2255)", async () => {
     const storage = new CsvFailingStorage();
-    const outcome = await makeAgent(storage).generateAndStoreStrategyReport(input());
+    const outcome = await makeDoors(storage).generateAndStoreStrategyReport(input());
 
     expect(outcome.csvStatus).toBe("failed");
     expect(outcome.csvKey).toBeUndefined();

@@ -39,30 +39,52 @@
  * ("never throws on a broken store") and tests/reports_d1_6101.test.ts.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-describe("ScreenerAgent.persistRun no longer writes mas_reports (#783 removal)", () => {
-  const src = readFileSync(path.join(repoRoot, "src/agents/screener-agent.ts"), "utf-8");
-  const start = src.indexOf("private async persistRun");
-  const persistRun = src.slice(start, start + 4000);
+describe("the live store path writes no mas_reports (#783 removal, #5828)", () => {
+  // #5828: ScreenerAgent.persistRun is deleted with the DO. The
+  // store stage (screenerStageServices) generates artifacts then
+  // stores through the canonical storeReport seam; latest/history
+  // read from D1 canonical records through the doors. Neither
+  // live home carries a second report home.
+  const stage = readFileSync(
+    path.join(repoRoot, "src/services/screenerStageServices.ts"),
+    "utf-8",
+  );
+  const doors = readFileSync(
+    path.join(repoRoot, "src/supra/suprares/doors/screenerDoors.ts"),
+    "utf-8",
+  );
+  const start = stage.indexOf("async screenStoreStage(");
+  const storeStage = stage.slice(start);
 
-  it("persistRun still exists and keeps the delivery cache (latest/history)", () => {
+  it("the agent is gone; the store stage generates before the canonical store", () => {
+    expect(existsSync(path.join(repoRoot, "src/agents/screener-agent.ts"))).toBe(false);
     expect(start).toBeGreaterThan(-1);
-    expect(persistRun).toContain("LATEST_KEY");
-    expect(persistRun).toContain("HISTORY_KEY");
+    const generate = storeStage.indexOf("await generateStockReportArtifacts({");
+    const store = storeStage.indexOf("await input.storeReport(payload, state.userLogin)");
+    expect(generate).toBeGreaterThan(-1);
+    expect(store).toBeGreaterThan(generate);
+    // Latest/history are door reads over D1, not DO cache keys.
+    expect(doors).toContain("async getLatest(");
+    expect(doors).toContain("async getHistory(");
+    expect(doors).toContain("LATEST_KEYS");
   });
 
-  it("persistRun contains no mas_reports persistence block", () => {
-    expect(persistRun).not.toContain("persistScheduledReportSql");
-    expect(persistRun).not.toContain("Failed to persist report metadata");
+  it("the store stage contains no mas_reports persistence block", () => {
+    expect(storeStage).not.toContain("persistScheduledReportSql");
+    expect(storeStage).not.toContain("Failed to persist report metadata");
+    expect(storeStage).not.toContain("private async persistRun");
   });
 
-  it("the whole agent carries no second report home", () => {
-    expect(src).not.toContain("persistScheduledReportSql");
-    expect(src).not.toContain("mas_reports");
+  it("neither live home carries a second report home", () => {
+    for (const src of [stage, doors]) {
+      expect(src).not.toContain("persistScheduledReportSql");
+      expect(src).not.toContain("mas_reports");
+    }
   });
 });

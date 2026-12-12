@@ -25,7 +25,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   createResearchStorePorts,
@@ -306,8 +306,16 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
   const read = (rel: string) =>
     readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
-  it("research-agent.ts and screener-agent.ts hold zero surface-1 and zero surface-2 sites", () => {
-    for (const rel of ["../src/agents/research-agent.ts", "../src/agents/screener-agent.ts"]) {
+  it("research-agent.ts and the screener live homes hold zero surface-1 and zero surface-2 sites (#5828)", () => {
+    // #5828: ScreenerAgent DO deleted (screener-agent.ts renamed
+    // .deprecated.ts, frozen); its live homes are the stage
+    // services + doors, which must hold the same zero.
+    expect(existsSync(new URL("../src/agents/screener-agent.ts", import.meta.url))).toBe(false);
+    for (const rel of [
+      "../src/agents/research-agent.ts",
+      "../src/services/screenerStageServices.ts",
+      "../src/supra/suprares/doors/screenerDoors.ts",
+    ]) {
       const text = read(rel);
       expect(text.match(SURFACE_1) ?? []).toEqual([]);
       expect(text.match(SURFACE_2) ?? []).toEqual([]);
@@ -342,8 +350,16 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
     expect(initialSql).toMatch(/CREATE TABLE `?screen_run_locks`?/i);
   });
 
-  it("the mas_learnings read in screener-agent.ts is untouched (audit R-1 fence)", () => {
-    const text = read("../src/agents/screener-agent.ts");
-    expect(text).toContain('getActiveLearnings(this.sql, "screener")');
+  it("the mas_learnings read is gone with the DO; learnings skip by name (#5828)", () => {
+    // The audit R-1 fence read lived on the deleted DO. Workflow
+    // residency reads applied learnings as [] with a named log
+    // until the learnings table moves — never a DO-sql read.
+    const text = read("../src/services/screenerStageServices.ts");
+    expect(text).not.toContain('getActiveLearnings(this.sql, "screener")');
+    expect(text).toContain("screenerStageServices.learnings_skipped");
+    expect(text).toContain("appliedLearnings: restore?.appliedLearnings ?? []");
+    expect(read("../src/supra/suprares/doors/screenerDoors.ts")).not.toContain(
+      "getActiveLearnings",
+    );
   });
 });

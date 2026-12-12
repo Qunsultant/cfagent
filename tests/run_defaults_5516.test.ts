@@ -120,7 +120,6 @@ describe("#5516 run-level defaults are externalized", () => {
       "src/agents/orchestrator/scheduledCallbacks.ts",
       "src/agents/orchestrator/reportDispatch.ts",
       "src/agents/screenerA2aDispatch.ts",
-      "src/agents/screener-agent.ts",
       "src/server/routes/handlers/brokerScreen.ts",
       "src/server/routes/handlers/schedules.ts",
       "src/agents/nlqOptionsStrategy.ts",

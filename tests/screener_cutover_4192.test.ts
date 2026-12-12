@@ -57,7 +57,8 @@ import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStore
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { SupraDocWriterDeps } from "../src/supra/supradoc/writer";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
 import {
   runScreenOnGenericHost,
   type ScreenerEngineDispatchDeps,
@@ -189,19 +190,6 @@ function bars(): MarketDataResearchHistoricalBar[] {
   return out;
 }
 
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
-}
-
 function listing(symbol: string) {
   return {
     symbol,
@@ -327,8 +315,7 @@ interface CutoverHarness {
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
   runStore: InMemoryJobRunRecordStore;
   shardStore: InMemoryShardJobAdapter;
-  storage: FakeStorage;
-  agent: ScreenerAgent;
+  stages: ScreenerAgentPort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
@@ -351,7 +338,7 @@ async function makeCutoverHarness(opts: {
   stockLeg?: ScreenerStepDeps["goalStockLeg"];
   optionsLeg?: ScreenerStepDeps["goalOptionsLeg"];
   goalArtifacts?: ScreenerStepDeps["goalArtifacts"];
-  /** Omit the injected composition fakes so the agent's production defaults run (the #4279 test). */
+  /** Omit the injected composition fakes so the stage port's production defaults run (the #4279 test). */
   omitCompositionDeps?: boolean;
   quoteDepsFor?: ScreenerStepDeps["quoteDepsFor"];
   supraDocWriter?: SupraDocWriterDeps | null;
@@ -371,9 +358,10 @@ async function makeCutoverHarness(opts: {
     publisher: messaging,
     subscriber: messaging,
   };
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // #5828: the ScreenerAgent DO is deleted; the stage port is the
+  // deterministic stage services (empty env: D1/R2 seams refuse or
+  // degrade by name, exactly as the DO-less residency does).
+  const stages = createScreenerStageServices({} as any)("owner");
   const taskStore = new InMemoryScreenerTaskStore();
   const stored: unknown[] = [];
   const delivered: { payload: unknown; userLogin: string }[] = [];
@@ -390,7 +378,7 @@ async function makeCutoverHarness(opts: {
   const shardsFor = async (jobId: string) =>
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
   const deps: ScreenerStepDeps = {
-    agentFor: () => agent as never,
+    stageServices: () => stages,
     quoteDepsFor:
       opts.quoteDepsFor ??
       (() => ({
@@ -423,7 +411,7 @@ async function makeCutoverHarness(opts: {
     // screener.goal step anymore). The artifacts dep is a failed-
     // status fake: this suite pins dispatch + collation, and the
     // real tail is covered by tests/goal_composition_nodes_6072.
-    // The ledger dep is always injected (it has no agent default —
+    // The ledger dep is always injected (it has no port default —
     // it refuses by name without a D1 ledger).
     goalTaskLedgerFor: () => new ScreenerTaskLedger(taskStore, { newId: () => "goal-task-4192" }),
     // Issue #6073 — the analyzed-artifact reader is a production-
@@ -571,8 +559,7 @@ async function makeCutoverHarness(opts: {
     stores,
     runStore,
     shardStore,
-    storage,
-    agent,
+    stages,
     taskStore,
     stored,
     delivered,
@@ -826,8 +813,10 @@ describe("dispatch switch (#4192)", () => {
 describe("goal-leg dispatch (#4192)", () => {
   it("runs the goal composition on the same six nodes, never the market runner", async () => {
     const h = await makeCutoverHarness();
-    const engineSpy = vi.spyOn(h.agent, "runGoalScreenOnEngine");
-    const goalStageSpy = vi.spyOn(h.agent, "screenGoalStage");
+    // #5828: runGoalScreenOnEngine died with the DO; screenGoalStage
+    // remains only as the named refusal on the stage port.
+    expect((h.stages as any).runGoalScreenOnEngine).toBeUndefined();
+    const goalStageSpy = vi.spyOn(h.stages, "screenGoalStage");
     const command = marketCommand({
       jobId: "goal-4192",
       // Goal parents are monolith (S1 pin: "is monolith with
@@ -851,7 +840,6 @@ describe("goal-leg dispatch (#4192)", () => {
       (h.stockLegCalls[0] as any)?.plan?.optionsFilter?.underlyingSymbols,
     ).toEqual(["AAPL"]);
     // The old goal dispatch is nowhere on the path.
-    expect(engineSpy).not.toHaveBeenCalled();
     expect(goalStageSpy).not.toHaveBeenCalled();
     expect(h.yahooCalls).toEqual([]);
     expect(h.stored).toHaveLength(1);
@@ -862,65 +850,38 @@ describe("goal-leg dispatch (#4192)", () => {
     expect(h.parentStored[0]?.goalScreen).toBe(true);
   });
 
-  it("the default composition bindings are the agent methods and the generic stock + options chains, never the direct runGoalScreen (#4279, #6073, #6074)", async () => {
+  it("the default composition bindings are the stage-port methods and the generic stock + options chains, never a direct DO run (#4279, #6073, #6074, #5828)", async () => {
     // Issue #6072 — the composition's production defaults live on
-    // the agent (quota charge, options-leg dispatch, artifact
-    // tail); the ledger dep is injected (it has no agent default —
-    // it refuses by name without a D1 ledger). runGoalScreenOnEngine
-    // is nowhere on the path anymore. Issue #6073 — the stock
-    // leg's default is no longer the agent method either: the leg
-    // runs the generic chain in-process (the spy below is mocked
-    // so a regression to the nested dispatch cannot do live work
-    // in this test, and is asserted never called), and the analyzed
-    // reader is the harness store, so the real leg screens AAPL
-    // through feed → enrich → analyze → generate. Issue #6074 —
-    // the options leg's default is the same: the leg runs the
-    // eight options-pipeline stages in-process on the harness
-    // registry (the spy below is mocked the same way and asserted
-    // never called), and the definition writer + screen reader are
-    // the harness stores, so the real leg screens AAPL through
-    // plan → chainFetch → enrich → screen → risk →
-    // persistCanonicalResults → shapeReport → deliver.
+    // the stage port (quota charge, artifact tail; #5828: the
+    // deterministic stage services, the DO is deleted); the ledger
+    // dep is injected (it has no port default — it refuses by name
+    // without a D1 ledger). runGoalScreenOnEngine / runGoalScreen
+    // are deleted with the DO (asserted absent below). Issue #6073
+    // — the stock leg runs the generic chain in-process and the
+    // analyzed reader is the harness store, so the real leg screens
+    // AAPL through feed → enrich → analyze → generate. Issue #6074
+    // — the options leg runs the eight options-pipeline stages
+    // in-process on the harness registry, and the definition writer
+    // + screen reader are the harness stores, so the real leg
+    // screens AAPL through plan → chainFetch → enrich → screen →
+    // risk → persistCanonicalResults → shapeReport → deliver.
     const h = await makeCutoverHarness({ omitCompositionDeps: true });
     const quotaSpy = vi
-      .spyOn(h.agent, "chargeGoalScreenQuota")
+      .spyOn(h.stages, "chargeGoalScreenQuota")
       .mockResolvedValue(undefined);
-    const stockSpy = vi.spyOn(h.agent, "runGoalStockLeg").mockResolvedValue({
-      assetClass: "stocks",
-      providerId: "stock-screen-workflow",
-      result: {
-        status: "matches_found",
-        totalScanned: 1,
-        totalScreened: 1,
-        matchedCount: 1,
-        filterApplied: {},
-        filterSummary: "",
-        stocks: [{ symbol: "AAPL" }],
-        scannedAt: iso(T0),
-      },
-    } as never);
-    const optionsSpy = vi.spyOn(h.agent, "runGoalOptionsLeg").mockResolvedValue({
-      assetClass: "options",
-      providerId: "options-screen-workflow",
-      result: {
-        status: "matches_found",
-        totalUnderlyingsScanned: 1,
-        matchedCount: 1,
-        contracts: [{ underlyingSymbol: "AAPL" }],
-      },
-    } as never);
+    // #5828: the DO leg/engine/direct methods are deleted — the
+    // stage port carries none of them for a regression to call.
+    expect((h.stages as any).runGoalStockLeg).toBeUndefined();
+    expect((h.stages as any).runGoalOptionsLeg).toBeUndefined();
+    expect((h.stages as any).runGoalScreenOnEngine).toBeUndefined();
+    expect((h.stages as any).runGoalScreen).toBeUndefined();
     const artifactsSpy = vi
-      .spyOn(h.agent, "generateGoalScreenArtifacts")
+      .spyOn(h.stages, "generateGoalScreenArtifacts")
       .mockResolvedValue({
         pdfStatus: "failed",
         xlsxStatus: "failed",
         csvStatus: "failed",
       });
-    const engineSpy = vi.spyOn(h.agent, "runGoalScreenOnEngine");
-    const directSpy = vi.spyOn(h.agent, "runGoalScreen").mockResolvedValue({
-      task: { id: "goal-task-direct" },
-      executed: true,
-    } as never);
     const command = marketCommand({
       jobId: "goal-4279",
       shards: [{ shardId: "s0", symbols: [listing("AAPL")] }],
@@ -959,19 +920,13 @@ describe("goal-leg dispatch (#4192)", () => {
     }
     expect(c.lifecycle).toBe("ReportGenerated");
     expect(quotaSpy).toHaveBeenCalledTimes(1);
-    // Issue #6073 — the nested stock dispatch never runs on the
-    // engine path anymore; the leg screened through the generic
-    // chain instead (the fake provider fetched AAPL once).
-    expect(stockSpy).not.toHaveBeenCalled();
+    // Issue #6073 — the leg screened through the generic chain
+    // (the fake provider fetched AAPL once).
     expect(h.quoteCalls).toContain("AAPL");
-    // Issue #6074 — the nested options dispatch never runs on the
-    // engine path anymore; the leg screened through the options
-    // nodes instead (the fake chain source fetched AAPL once).
-    expect(optionsSpy).not.toHaveBeenCalled();
+    // Issue #6074 — the leg screened through the options nodes
+    // (the fake chain source fetched AAPL once).
     expect(h.chainCalls).toContain("AAPL");
     expect(artifactsSpy).toHaveBeenCalledTimes(1);
-    expect(engineSpy).not.toHaveBeenCalled();
-    expect(directSpy).not.toHaveBeenCalled();
     expect(h.stored).toHaveLength(1);
     // Both legs succeeded through their defaults: the goal result
     // is complete with the chain's AAPL hit.
@@ -1016,7 +971,7 @@ describe("control-plane addressing from host surfaces — Q2 (#4192)", () => {
       runRecorder: jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
       publisher: null,
       steps: createScreenerStepRegistryRetired5828({
-        agentFor: () => h.agent as never,
+        stageServices: () => h.stages,
         storeReport: async () => {},
         deliverOutcome: async () => {},
       }),

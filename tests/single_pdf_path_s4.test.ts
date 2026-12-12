@@ -29,7 +29,7 @@
  *      no fabricated link) while the run itself still succeeds.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -478,19 +478,28 @@ describe("#1023 one PDF path — source pins", () => {
     expect(owner).not.toMatch(/generateResearchPdf\s*\(/);
   });
 
-  it("(b) persistRun has no direct-generator fallback; failure is recorded, not re-generated", () => {
-    const agent = readFileSync(join(SRC_ROOT, "agents/screener-agent.ts"), "utf8");
-    const start = agent.indexOf("private async persistRun");
+  it("(b) the store stage has no direct-generator fallback; failure is recorded, not re-generated (#5828)", () => {
+    // #5828: persistRun/generateRunPdf are deleted with the
+    // ScreenerAgent DO. The store stage reaches the PDF path only
+    // through the one generation module; regeneration (doors)
+    // only through the SupraDoc engine — intent (one PDF path,
+    // the pipeline's own error recorded, no fallback generation)
+    // unchanged, only the live homes moved.
+    expect(existsSync(join(SRC_ROOT, "agents/screener-agent.ts"))).toBe(false);
+    const stage = readFileSync(join(SRC_ROOT, "services/screenerStageServices.ts"), "utf8");
+    const start = stage.indexOf("async screenStoreStage(");
     expect(start).toBeGreaterThan(-1);
-    const region = agent.slice(start, start + 9000);
-    // Issue #2911 (G4): persistRun reaches the PDF path only through
-    // generateRunPdf (shared with regeneration); the pipeline call and
-    // the failure recording live in the one generation module, which
-    // this pin now checks directly — the intent (one PDF path, the
-    // pipeline's own error recorded, no fallback generation) is
-    // unchanged, only the file holding the call moved.
-    expect(region).toContain("this.generateRunPdf");
+    const region = stage.slice(start);
+    expect(region).toContain("await generateStockReportArtifacts({");
+    expect(region).toContain('formats: ["pdf", "xlsx", "csv"]');
+    expect(region).not.toContain("this.generateRunPdf");
     expect(region).not.toMatch(/generateScreenerPdf\s*\(/);
+    const doors = readFileSync(
+      join(SRC_ROOT, "supra/suprares/doors/screenerDoors.ts"),
+      "utf8",
+    );
+    expect(doors).toContain("await generateReport({");
+    expect(doors).not.toMatch(/generateScreenerPdf\s*\(/);
     const module = readFileSync(join(SRC_ROOT, "services/stockReportArtifacts.ts"), "utf8");
     expect(module).toContain("runReportPipeline(");
     expect(module).toContain('result.pdfStatus = "failed"');

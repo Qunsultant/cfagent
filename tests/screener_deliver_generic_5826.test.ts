@@ -60,7 +60,7 @@ import {
   screenerFamilyJobIds,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
@@ -75,19 +75,6 @@ import type { DataProvider,
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
-}
 
 function listing(symbol: string) {
   return {
@@ -332,9 +319,9 @@ interface ParityHarness {
 }
 
 async function makeParityHarness(): Promise<ParityHarness> {
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // #5828: the bespoke side's agent port is the workflow-residency
+  // stage services now; no DO storage backs it.
+  const agent = createScreenerStageServices({} as any)("owner");
   const bespokeSink = makeSink();
   const genericSink = makeSink();
   const stored: unknown[] = [];
@@ -619,7 +606,7 @@ describe("generic deliver carries screener delivery (#5826)", () => {
     const bespokeSink = makeSink();
     const genericSink = makeSink();
     const bespokeRegistry = createScreenerStepRegistryRetired5828({
-      agentFor: () => new ScreenerAgent({ storage: new FakeStorage() } as any, {} as any) as never,
+      agentFor: () => createScreenerStageServices({} as any)("owner") as never,
       storeReport: async () => {},
       deliverOutcome: bespokeSink.sink,
     });
@@ -699,12 +686,12 @@ describe("generic deliver carries screener delivery (#5826)", () => {
   });
 
   it("step parity, market: same output and same sink args", async () => {
-    // The bespoke side runs through the real agent stage; the
+    // The bespoke side runs through the real stage services; the
     // generic side through deliver.apply with the same sink.
     const bespokeSink = makeSink();
     const genericSink = makeSink();
     const bespokeRegistry = createScreenerStepRegistryRetired5828({
-      agentFor: () => new ScreenerAgent({ storage: new FakeStorage() } as any, {} as any) as never,
+      agentFor: () => createScreenerStageServices({} as any)("owner") as never,
       storeReport: async () => {},
       deliverOutcome: bespokeSink.sink,
     });
@@ -737,7 +724,7 @@ describe("generic deliver carries screener delivery (#5826)", () => {
     const bespokeSink = makeSink();
     const genericSink = makeSink();
     const bespokeRegistry = createScreenerStepRegistryRetired5828({
-      agentFor: () => new ScreenerAgent({ storage: new FakeStorage() } as any, {} as any) as never,
+      agentFor: () => createScreenerStageServices({} as any)("owner") as never,
       storeReport: async () => {},
       deliverOutcome: bespokeSink.sink,
     });

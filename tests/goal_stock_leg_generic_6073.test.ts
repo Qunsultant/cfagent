@@ -37,7 +37,8 @@ import {
   resolveGoalStockLegSymbols,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
@@ -106,19 +107,6 @@ function bars(): MarketDataResearchHistoricalBar[] {
     });
   }
   return out;
-}
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
 }
 
 function listing(symbol: string) {
@@ -202,7 +190,7 @@ function fakeProvider(id: DataProvider["id"], quoteCalls: string[]): DataProvide
 interface Harness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
-  agent: ScreenerAgent;
+  stages: ScreenerAgentPort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
@@ -248,9 +236,10 @@ async function makeHarness(opts: {
     publisher: messaging,
     subscriber: messaging,
   };
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // #5828: the ScreenerAgent DO is deleted; the stage port is the
+  // deterministic stage services (empty env: D1/R2 seams refuse or
+  // degrade by name, exactly as the DO-less residency does).
+  const stages = createScreenerStageServices({} as any)("owner");
   const stored: unknown[] = [];
   const delivered: { payload: unknown; userLogin: string }[] = [];
   const yahooCalls: string[] = [];
@@ -262,7 +251,7 @@ async function makeHarness(opts: {
   const shardsFor = async (jobId: string) =>
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
   const deps: ScreenerStepDeps = {
-    agentFor: () => agent as never,
+    stageServices: () => stages,
     quoteDepsFor: () => ({
       yahoo: {
         fetchYahooQuote: async (symbol: string) => {
@@ -357,7 +346,7 @@ async function makeHarness(opts: {
   return {
     control,
     stores,
-    agent,
+    stages,
     taskStore,
     stored,
     delivered,
@@ -528,7 +517,9 @@ describe("goal definition builder (#6073)", () => {
 describe("goal stock leg on generic nodes (#6073)", () => {
   it("an explicit-symbols goal run screens through the generic chain, never the nested dispatch", async () => {
     const h = await makeHarness();
-    const nestedSpy = vi.spyOn(h.agent, "runGoalStockLeg");
+    // #5828: the nested DO dispatch is deleted with the agent —
+    // the port carries no runGoalStockLeg to call.
+    expect((h.stages as any).runGoalStockLeg).toBeUndefined();
     const command = goalCommand();
     await h.control.defineJob(buildScreenerJobDefinition(command));
     const dispatch = await h.control.runJob("goal-6073");
@@ -540,8 +531,6 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     expect(tasks).toHaveLength(1);
     expect(tasks[0]?.status).toBe("completed");
 
-    // The nested dispatch never ran.
-    expect(nestedSpy).not.toHaveBeenCalled();
     // The bespoke quote path never ran for a goal command.
     expect(h.yahooCalls).toEqual([]);
     // The generic feed fetched the explicit symbols once each.
@@ -588,7 +577,9 @@ describe("goal stock leg on generic nodes (#6073)", () => {
 
   it("a symbol-less goal run screens the shared default universe", async () => {
     const h = await makeHarness({ seedUniverse: true });
-    const nestedSpy = vi.spyOn(h.agent, "runGoalStockLeg");
+    // #5828: the nested DO dispatch is deleted with the agent —
+    // the port carries no runGoalStockLeg to call.
+    expect((h.stages as any).runGoalStockLeg).toBeUndefined();
     const command = goalCommand({
       jobId: "goal-6073-default",
       shards: [{ shardId: "goal" }],
@@ -598,7 +589,6 @@ describe("goal stock leg on generic nodes (#6073)", () => {
     const dispatch = await h.control.runJob("goal-6073-default");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
-    expect(nestedSpy).not.toHaveBeenCalled();
     // The feed pulled the default universe's stored list.
     expect([...new Set(h.quoteCalls)].sort()).toEqual(["AAPL", "MSFT"]);
     const analyzed = await h.analyzedStore.latestUsable(

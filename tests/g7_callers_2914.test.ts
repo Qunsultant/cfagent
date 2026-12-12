@@ -22,16 +22,18 @@
  *    note's three conditions are met (stageChain-in-workflow,
  *    chain-run-model migration, channel plumbing) — see the
  *    broker header note.
- *  - Direct ScreenerAgent.runScreen lives only in the
- *    allow-listed files, each with its role named (agent
- *    internals, NLQ port call, workflow runner seams). Issue
+ *  - Direct .runScreen( lives only in the allow-listed files,
+ *    each with its role named (NLQ port call, workflow runner
+ *    seams); frozen .deprecated.ts files are excluded (#5828
+ *    deleted the ScreenerAgent DO). Issue
  *    #4278 removed every routed direct call: the REST routes,
  *    the scheduled service, the NLQ port, the premium sync
  *    path, and the A2A dispatch all run through the one engine
  *    seam now.
- *  - persistRun is delivery cache, not a recorder: its body
- *    writes LATEST/HISTORY + artifact keys and no canonical
- *    row; the capability inventory names the cache entry.
+ *  - Latest pointers are delivery cache, not a recorder: the
+ *    screener doors (#5828) serve LATEST_KEYS pointers over D1
+ *    canonical records and write no canonical row on read; the
+ *    capability inventory names the cache entry.
  *  - Goal execution stays goal-owned by dated decision
  *    (2026-11-03, recorded in the inventory entry): the
  *    goal engine screens thesis legs internally, goal
@@ -241,21 +243,20 @@ describe("caller pins (#2914)", () => {
     expect(read("services/scheduledTasks.ts")).not.toContain("planFeedStart");
   });
 
-  it("direct ScreenerAgent.runScreen lives only in allow-listed files", () => {
+  it("direct .runScreen( lives only in allow-listed live files (#5828)", () => {
     const allowed = new Map<string, string>([
       // Issue #4278: every routed direct call is gone — the REST
       // routes, the scheduled service, the NLQ port, the premium
       // sync path, and the A2A dispatch all run through the one
       // engine seam (runStockScreenViaEngine) now. What remains:
-      // The agent's own internals: definition, wiring, runShardedRetired5828 fan-out.
-      ["src/agents/screener-agent.ts", "agent internals"],
+      // Issue #5828: src/agents/screener-agent.ts is deleted; its
+      // frozen .deprecated.ts twin is excluded from the walk below.
       // Port calls, not agent calls: the NLQ executor calls the stock-screen port.
       ["src/agents/nlq/execution.ts", "port call (stockScreenPort)"],
       // Workflow execution seams: the adapter's canned steps
       // drive the injected runner (the test-only seam); the
       // retired flow stays listed while frozen.
       ["src/workflows/inMemoryWorkflowAdapter.ts", "workflow runner seam"],
-      ["src/workflows/screenerWorkflowFlow.deprecated.ts", "workflow runner seam"],
     ]);
     const offenders: string[] = [];
     /** Issue #4247 — allow-list keys use "/", the walk yields "\" on Windows. */
@@ -264,7 +265,8 @@ describe("caller pins (#2914)", () => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (entry.name.endsWith(".ts")) {
+        // Frozen deprecated files are not live callers (#5828).
+        else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".deprecated.ts")) {
           const text = readFileSync(path, "utf8");
           if (/\.runScreen\(/.test(text) && !/runScreenInner/.test(text.split(".runScreen(")[0].slice(-40))) {
             // Count only genuine .runScreen( sites (runScreenInner excluded by name).
@@ -279,15 +281,16 @@ describe("caller pins (#2914)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("persistRun is delivery cache, not a recorder", () => {
-    const text = read("agents/screener-agent.ts");
-    const start = text.indexOf("private async persistRun");
-    const end = text.indexOf("private async", start + 1);
-    const body = text.slice(start, end === -1 ? undefined : end);
-    expect(body).toContain("LATEST_KEY");
-    expect(body).toContain("HISTORY_KEY");
-    expect(body).not.toContain("mas_reports");
-    expect(body).not.toContain("storeReportAtGeneration");
+  it("latest pointers are delivery cache, not a recorder (#5828)", () => {
+    // The deleted agent's persistRun cache is gone; the doors read
+    // D1 canonical records and serve LATEST_KEYS artifact pointers,
+    // writing no canonical row on the read path.
+    const text = read("supra/suprares/doors/screenerDoors.ts");
+    expect(text).toContain("LATEST_KEYS");
+    expect(text).toContain("screener:latest.pdf");
+    expect(text).not.toContain("mas_reports");
+    expect(text).not.toContain("storeReportAtGeneration");
+    expect(text).not.toContain("persistRun");
   });
 
   it("the capability inventory reconciles the cache and records the goal decision", () => {

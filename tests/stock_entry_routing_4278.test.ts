@@ -39,7 +39,7 @@ import {
   runStockScreenViaEngine,
   type EngineScreenRunOutcome,
 } from "../src/workflows/runStockScreenViaEngine";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenAlreadyRunningError } from "../src/services/screenInFlight";
 import { UserRequestQuotaExceededError } from "../src/security/userRequestQuota";
 import { WorkflowError, type WorkflowCollation, type WorkflowJobCommand } from "../src/workflows/workflowPorts";
@@ -873,7 +873,6 @@ describe("allow list: no direct runScreen/runShardedRetired5828 remains in route
     const seams: Array<[string, string]> = [
       ["workflows/inMemoryWorkflowAdapter.ts", "in-memory/test seam"],
       ["workflows/screenerWorkflowFlow.deprecated.ts", "retired flow internals"],
-      ["agents/screener-agent.ts", "agent internals"],
     ];
     for (const [file] of seams) {
       const text = readFileSync(join("src", file), "utf8");

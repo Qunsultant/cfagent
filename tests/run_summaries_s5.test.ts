@@ -31,7 +31,7 @@ import {
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 import type { ScanRunSummary } from "../src/trading/options/scanRunStore";
 import type { DiscoveryRunSummary } from "../src/trading/options/discoveryRunStore";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 
 const TS = {
   discovery: "2026-10-22T11:00:00.000Z",

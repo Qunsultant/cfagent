@@ -13,7 +13,7 @@
  * neutral id when it was built on the neutral engine.
  */
 import { describe, it, expect, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createProductionScreeningRegistry } from "../src/services/screeningRuntime";
 import {
   NEUTRAL_STOCK_SCREENING_PROVIDER_ID,
@@ -91,25 +91,37 @@ describe("a goal run labels the engine that served it (#3272 S3)", () => {
   });
 });
 
-describe("the goal path is wired to the neutral engines (#3272 S3)", () => {
-  const source = readFileSync(new URL("../src/agents/screener-agent.ts", import.meta.url), "utf8");
+describe("the legacy goal dispatch is deleted with the DO (#5828)", () => {
+  // #5828: ScreenerAgent DO deleted; the neutral-engine goal
+  // wiring that lived in screener-agent.ts did not move to the
+  // stage services — screenGoalStage refuses the legacy dispatch
+  // by name (goal composition on generic nodes is the production
+  // path), so no E*TRADE-assuming fallback can run from here.
+  const source = readFileSync(
+    new URL("../src/services/screenerStageServices.ts", import.meta.url),
+    "utf8",
+  );
 
-  it("resolves the selected broker instead of assuming E*TRADE", () => {
-    expect(source).toContain("readTenantBrokerSelection(this.env)");
+  it("screener-agent.ts is gone and the goal stage refuses by name", () => {
+    expect(existsSync(new URL("../src/agents/screener-agent.ts", import.meta.url))).toBe(false);
+    expect(source).toContain("async screenGoalStage()");
+    expect(source).toContain("SCREENER_GOAL_STAGE_WORKFLOW_RESIDENCY_AGENT_BOUND");
+    expect(source).toContain("workflow residency runs goal composition on generic nodes");
   });
 
-  it("builds the stock leg and the chain source from that broker", () => {
-    expect(source).toContain("platformQuoteSource(goalPlatform)");
-    expect(source).toContain("platformChainSource(goalPlatform)");
-    expect(source).toContain("NeutralMarketScreener");
+  it("carries none of the deleted agent's broker-assuming wiring", () => {
+    expect(source).not.toContain("readTenantBrokerSelection(this.env)");
+    expect(source).not.toContain("platformQuoteSource(goalPlatform)");
+    expect(source).not.toContain("platformChainSource(goalPlatform)");
   });
 
-  it("passes the neutral provider id so the report cannot claim etrade-yahoo-stocks", () => {
-    expect(source).toContain("stockProviderId: NEUTRAL_STOCK_SCREENING_PROVIDER_ID");
+  it("does not label a goal run from the deleted dispatch", () => {
+    expect(source).not.toContain("stockProviderId: NEUTRAL_STOCK_SCREENING_PROVIDER_ID");
   });
 
-  it("refuses instead of falling back to E*TRADE when the broker has no chain source (#3460)", () => {
-    expect(source).toContain("createRefusingOptionsScreener(selectedBroker)");
+  it("refuses instead of falling back to E*TRADE (#3460, by deletion)", () => {
+    expect(source).not.toContain("createRefusingOptionsScreener(selectedBroker)");
+    expect(source).toContain("refuses the legacy dispatch by name");
   });
 });
 

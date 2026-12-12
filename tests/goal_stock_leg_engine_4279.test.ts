@@ -45,7 +45,7 @@ import {
   D1AuditReportAdapter,
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import type { StockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 
 function incomeScenario() {

@@ -27,7 +27,7 @@ import type {
   AnalyzedDatasetStoreInput,
 } from "../src/data/analyzedDatasetPorts";
 import type { DataProviderId, IndexId } from "../src/trading";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import type { ResearchReport } from "../src/services/researchPipeline";
 import type { DiscoveryReportInput } from "../src/trading/discoveryReportData";
