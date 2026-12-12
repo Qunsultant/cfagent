@@ -132,7 +132,7 @@ export type PresetGoalResult =
   | { id: string; status: "failed"; error: string };
 
 /** The error `api` throws: the message plus the HTTP status and the parsed body, so a caller can classify the outcome structurally (issue #6293 — the hunt panel renders the catalog message for a 408/500 via `asyncJobErrorCode`, never the raw transport text). Same shape as the dataProvidersApi pattern. */
-export type ApiFailure = Error & { status?: number; data?: unknown };
+export type ApiFailure = Error & { status?: number; data?: unknown; code?: string };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
@@ -168,7 +168,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
  * body is cast to the caller's local type, exactly as `api<T>`
  * already casts its parsed JSON.
  */
-async function apiTyped<T>(
+export async function apiTyped<T>(
   call: Promise<{ data?: unknown; error?: unknown; response: Response }>,
 ): Promise<T> {
   const { data, error, response } = await call;
@@ -188,6 +188,16 @@ async function apiTyped<T>(
     const err = new Error(message) as ApiFailure;
     err.status = response.status;
     err.data = body;
+    // Issue #7523 — carry the server's stable refusal code (the
+    // `send()` contract in dataProvidersApi.ts): callers branch on
+    // it (e.g. `auth_required` → the sign-in affordance).
+    if (
+      body !== null &&
+      typeof body === "object" &&
+      typeof (body as { code?: unknown }).code === "string"
+    ) {
+      err.code = (body as { code: string }).code;
+    }
     throw err;
   }
   return body as T;

@@ -91,6 +91,12 @@ export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly string[]>> = {
   providerTab: ["data-hub"],
   run: ["workflow-runs", "schedules"],
   q: ["workflow-runs"],
+  // #7523 — the one ledger's filters/deep links on Workflows.
+  job: ["workflow-runs"],
+  family: ["workflow-runs"],
+  scheduleId: ["workflow-runs"],
+  reports: ["workflow-runs"],
+  trigger: ["workflow-runs"],
   screenerTab: ["options", "stock-hub"],
   research: ["options"],
   discoveryView: ["options"],

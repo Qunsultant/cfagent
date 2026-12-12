@@ -108,7 +108,6 @@ export type SchedulesHomeView =
   | "list"
   | "create"
   | "trigger-now"
-  | "runs"
   | "goals"
   | "queue"
   | "background-tasks"
@@ -119,7 +118,6 @@ export const SCHEDULES_HOME_VIEWS: readonly SchedulesHomeView[] = [
   "list",
   "create",
   "trigger-now",
-  "runs",
   "goals",
   "queue",
   "background-tasks",
@@ -131,7 +129,6 @@ export const SCHEDULES_HOME_VIEW_LABELS: Record<SchedulesHomeView, string> = {
   list: "Schedules",
   create: "New schedule",
   "trigger-now": "Trigger now",
-  runs: "Run ledger",
   goals: "Goal schedules",
   queue: "Queue",
   "background-tasks": "Background Tasks",
@@ -159,9 +156,10 @@ export function normalizeSchedulesHomeView(
   value: unknown,
   hasRunId: boolean = false,
 ): SchedulesHomeView {
-  if (value === "ledger") return "runs";
+  // #7523 — runs/ledger left this home (the one ledger is Workflows;
+  // legacySchedulesRedirect sends those addresses there before render).
+  void hasRunId;
   if (isSchedulesHomeView(value)) return value;
-  if (hasRunId) return "runs";
   // #7320 S1: the default comes from the registry (the route's
   // defaultView), not a literal here.
   return getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView;
@@ -228,10 +226,10 @@ export function parseSchedulesDeepLink(search: string): SchedulesDeepLink {
     // `unknownView` for the explicit unknown-view state.
     ...resolveView(
       runId !== null
-        ? "runs"
+        ? getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView
         : (getDefaultView(SCHEDULES_HOME_TAB) as SchedulesHomeView),
       isSchedulesHomeView,
-      rawView === "ledger" ? "runs" : rawView,
+      rawView,
     ),
     scheduleId,
     runId,
@@ -265,20 +263,38 @@ export function legacySchedulesRedirect(search: string): LegacySchedulesRedirect
     return { tab: SCHEDULES_HOME_TAB, view: "goals" };
   }
   if (tab === "platform-admin" && view === "jobs") {
-    return { tab: SCHEDULES_HOME_TAB, view: "runs" };
+    return { tab: "workflow-runs" };
   }
-  // Issue #4262 (S2): the Workflow Runs address is a folded view of the one
-  // ledger. It keeps working as a deep link (the issue's change-management
-  // rule) and lands on the ledger with the workflow filter pre-set.
-  if (tab === "workflow-runs") {
-    return { tab: SCHEDULES_HOME_TAB, view: "runs", params: { kind: "workflow" } };
+  // Issue #7523 (owner 2026-12-11: one run place, one ledger) — the
+  // Schedules run ledger folded INTO Workflows, reversing #4262's
+  // direction. Deep-link semantics preserved: old run=<jobId> named a
+  // job's history (job=), schedule=<id> filters by schedule id, and
+  // the derived kind filter maps to family/reports/trigger.
+  if (tab === SCHEDULES_HOME_TAB && (view === "runs" || view === "ledger")) {
+    const out: Record<string, string> = {};
+    const run = params.get("run");
+    const schedule = params.get("schedule");
+    const kind = params.get("kind");
+    if (run) out.job = run;
+    if (schedule) out.scheduleId = schedule;
+    const familyByKind: Record<string, string> = {
+      stock: "stock", options: "options", goal: "goal",
+      strategy: "discovery", other: "other",
+    };
+    if (kind === "reports") out.reports = "only";
+    else if (kind === "autopilot" || kind === "copilot") out.trigger = kind;
+    else if (kind && familyByKind[kind]) out.family = familyByKind[kind];
+    // workflow/pipeline/ops/all: the whole ledger (those kinds were a
+    // derived split of the same engine rows; nothing is hidden).
+    return { tab: "workflow-runs", params: out };
   }
-  // Issue #4262 (S4): Docs & Reports was one row per run with its artifacts.
-  // The one ledger now carries both — the run and what it produced — so the
-  // address folds into it with the reports filter (existing links keep
-  // working, the issue's change-management rule).
+  // Issue #7523 — the Feeds page is gone; its address lands on the
+  // Workflows Jobs view filtered to feeds.
+  if (tab === "data-hub" && view === "feeds") {
+    return { tab: "workflow-runs", view: "jobs", params: { family: "feed" } };
+  }
   if (tab === "docs") {
-    return { tab: SCHEDULES_HOME_TAB, view: "runs", params: { kind: "reports" } };
+    return { tab: "workflow-runs", params: { reports: "only" } };
   }
   // Issue #4574 (U-07): the Queues page is retired into the home — its
   // dead-letter queue is the home's sixth view. The address redirects

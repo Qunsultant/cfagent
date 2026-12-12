@@ -12,7 +12,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { and, asc, eq, notInArray } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { agentSynthesizedSource } from "./drizzleSchema";
 import type {
   SynthesizedSourceRow,
@@ -118,29 +118,35 @@ export class D1SynthesizedSourceAdapter implements SynthesizedSourceStore {
           },
         }),
     );
-    // Delete rows this tenant no longer holds. An empty id set
-    // deletes every row for the tenant (NOT IN () is invalid SQL,
-    // so the empty case is a separate statement, not a predicate).
-    const ids = rows.map((row) => row.id);
-    const prune =
-      ids.length === 0
-        ? this.db
-            .delete(agentSynthesizedSource)
-            .where(eq(agentSynthesizedSource.tenantId, tenantId))
-        : this.db
-            .delete(agentSynthesizedSource)
-            .where(
-              and(
-                eq(agentSynthesizedSource.tenantId, tenantId),
-                notInArray(agentSynthesizedSource.id, ids),
-              ),
-            );
+    // Delete rows this tenant no longer holds. #7523 — one
+    // delete statement per stale row, never a bound NOT IN id
+    // list (D1 binds at most 100 parameters per statement, and
+    // a tenant's source count has no ceiling). Existing ids are
+    // read first; the deletes ride the same atomic batch as the
+    // upserts, so the sync still lands whole or not at all.
+    const held = new Set(rows.map((row) => row.id));
+    const existing = await this.db
+      .select({ id: agentSynthesizedSource.id })
+      .from(agentSynthesizedSource)
+      .where(eq(agentSynthesizedSource.tenantId, tenantId));
+    const prunes = existing
+      .filter((row) => !held.has(row.id))
+      .map((row) =>
+        this.db
+          .delete(agentSynthesizedSource)
+          .where(
+            and(
+              eq(agentSynthesizedSource.tenantId, tenantId),
+              eq(agentSynthesizedSource.id, row.id),
+            ),
+          ),
+      );
     // The batch is built dynamically (one upsert per row), so the
     // tuple type cannot be inferred — same cast as d1ProfileAdapter.
+    const statements = [...upserts, ...prunes];
+    if (statements.length === 0) return;
     await this.db.batch(
-      [...upserts, prune] as unknown as Parameters<
-        SynthesizedSourceDb["batch"]
-      >[0],
+      statements as unknown as Parameters<SynthesizedSourceDb["batch"]>[0],
     );
   }
 }
