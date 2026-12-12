@@ -3,8 +3,8 @@ import {
   deliverScreenerToSlack,
   deliverScreenerToSlackA2A,
   deliverScreenerToSlackDirect,
-} from "../src/services/screenerSlackDelivery";
-import * as slackFiles from "../src/services/slackFiles";
+} from "@supra/pub";
+import * as slackFiles from "../src/supra/suprapub/adapters/slackFiles";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { BrowserService } from "../src/services/browserAgent";
 import * as cfpayA2A from "../src/services/cfpayA2A";

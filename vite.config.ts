@@ -59,16 +59,14 @@ export default defineConfig({
       { find: "@supra/flo", replacement: configPath("./src/supra/supraflo/index.ts") },
       { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
+      { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
+      { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
       { find: "@supra/rec", replacement: configPath("./src/supra/suprarec/index.ts") },
       { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
       { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
       { find: "@supra/who", replacement: configPath("./src/supra/suprawho/index.ts") },
       { find: "@supra/sec", replacement: configPath("./src/supra/suprasec/index.ts") },
       { find: "@", replacement: configPath("./src") },
-      // Issue #7215 (decision 12): SupraTik is addressed by its
-      // stable name, never by path — the barrel is the only
-      // importable entry.
-      { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
     ],
   },
   // @ts-expect-error vitest configuration options
@@ -93,6 +91,7 @@ export default defineConfig({
       "@supra/tap": configPath("./src/supra/supratap/index.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp": configPath("./src/supra/supraexp/index.ts"),
+      "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
       "@supra/tik": configPath("./src/supra/supratik/index.ts"),
       "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),

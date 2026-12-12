@@ -47,6 +47,7 @@
         "./src/supra/supraexp/index.ts"
       ],
       "@supra/res": ["./src/supra/suprares/index.ts"],
+"@supra/pub": ["./src/supra/suprapub/index.ts"],
       "@supra/rec": [
         "./src/supra/suprarec/index.ts"
       ],
@@ -62,7 +63,7 @@
       "@supra/sec": [
         "./src/supra/suprasec/index.ts"
       ]
-    }
+          }
   },
   "include": [
     "src/**/*.ts",
