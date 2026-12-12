@@ -51,6 +51,24 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: 185 usages across 8 route files (`agentsChatRoutes.ts` 9, `commercialRoutes.ts` 6, `iaaaRoutes.ts` 69, `marketDataRoutes.ts` 29, `opsRoutes.ts` 14, `privacyUserRoutes.ts` 4, `schedulesRunsRoutes.ts` 40, `tradingRoutes.ts` 14) — each slice of #7388 retires its files' usages in turn.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice (Phase A end-state, per the #7388 end state).
 
+## 2026-12-10 — #7523 deprecates the three DO adapters in the feed / data-provider path
+
+- Files: `src/data/doSqliteProviderConfigAdapter.ts` → `src/data/doSqliteProviderConfigAdapter.deprecated.ts`; `src/data/doSqliteProviderCaptureAdapter.ts` → `src/data/doSqliteProviderCaptureAdapter.deprecated.ts`; `src/data/doSqliteFeedSnapshotAdapter.ts` → `src/data/doSqliteFeedSnapshotAdapter.deprecated.ts`
+- Date: 2026-12-10
+- Reason: Issue #7523 (sub of #7411) — one seeding place, R2 only, no DO calls. The provider-config and provider-capture DO adapters have D1 replacements; the feed-snapshot DO adapter does not yet — that gap is covered by existing #7334 (D1-only feed snapshots, open; related #7530), verified 2026-12-11 rather than duplicated, and not built here. Deprecated in place per gitops §22 — `@deprecated` with successor, frozen, no new consumers.
+- Replacement: D1 provider-config adapter (`src/data/d1ProviderConfigAdapter.ts`, via `createProviderConfigAdapter`) and D1 provider-capture adapter (`src/data/d1ProviderCaptureAdapter.ts`, via `createProviderCapturePorts`); the one SupraFlo seeding job writes provider configs from the seed files (`src/supra/supratap/seeds/`). No D1 snapshot adapter exists yet; #7334 builds the D1-only store.
+- Consumers at deprecation: live — the re-export shims (`src/trading/dataProviders/providerConfigStore.ts`, `src/trading/dataProviders/captureStore.ts`, `src/services/feedSnapshotStore.ts`), `src/services/optionsReportReplay.ts` (`listCapturesByRun`), `src/data/createOptionsDiscoveryPorts.ts` (`SqlFeedSnapshotStore`), plus the conformance/census tests that import them. All are frozen with the modules (no new callers); migration off the frozen modules is follow-up work, not this slice.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
+## 2026-12-11 — #7523 deprecates the stored-index feed family projection
+
+- File: `src/client/feedsFamily.ts` → `src/client/feedsFamily.deprecated.ts`
+- Date: 2026-12-11
+- Reason: Issue #7523 — the Feeds page is one dropdown-driven page (data-provider, then job type, from the seeded job list); the stored-index family filter (`FEEDS_FAMILY = "index100"`) has no UI consumer. Deprecated in place per gitops §22; no file may be deleted (Policy Gate (i)).
+- Replacement: `src/client/FeedsPanel.tsx` dropdowns over the seeded list served by GET /api/data-providers.
+- Consumers at deprecation: zero UI consumers; its pin only (`tests/data_hub_feeds_6048.test.ts`, kept running against the frozen module).
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## 2026-12-08 — #7387 retires the custom CSRF gate onto Hono built-in csrf middleware
 
 - File: `src/security/csrf.ts` → `src/security/csrf.deprecated.ts`
@@ -1222,3 +1240,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1` over `createWatchdogMarkerDb(this.env.AGENT_DB)`; pin test `tests/supratik_watchdog_markers_d1_7424.test.ts`.
 - Consumers at deprecation: no production caller uses the `storage`-only path — the OrchestratorAgent stub (`src/agents/orchestrator.ts:2572`) forwards to `ScheduledAgent.watchdogMissedSchedules`, whose context now passes `firstSeenStore`. The `storage` fallback stays only for the legacy watchdog tests that pass a Map-backed `storage` double (`tests/schedule_watchdog_orchestrator_3788.test.ts`, `tests/scheduled_goals_watchdog_3788.test.ts`). `goalFiringKey` and `SCHEDULE_WATCHDOG_FIRST_SEEN_KEY` stay defined (deprecated in place), never deleted.
 - Deletion condition: Zero `storage`-only callers plus an owner deletion decision plus a gate amendment. (The DO keys themselves are never deleted while the DO exists; the ScheduledAgent DO is only the thin tick host.)
+
+## 2026-12-11 — #7523 one run place, one ledger
+
+- Files deprecated by rename: `src/client/FeedsPanel.tsx` → `src/client/FeedsPanel.deprecated.tsx`; `src/client/ScheduleRunLedgerPanel.tsx` → `src/client/ScheduleRunLedgerPanel.deprecated.tsx`
+- Date: 2026-12-11
+- Reason: Owner direction 2026-12-11 — Workflows is the one place to run all jobs and the one run ledger; no Feeds page, no second Schedules ledger. Lossless mapping in `docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md` section 18.1.
+- Replacement: `src/client/WorkflowJobsPanel.tsx` (Jobs view: every seeded definition, Run + controls + uniform status) and `src/client/WorkflowRunsPanel.tsx` (the one ledger, feeds filter), over `GET /api/workflow-runs/catalogue`, `POST /api/workflow-runs/run|control`, and the canonical `GET /api/workflow-runs` read.
+- Consumers at deprecation: no UX consumers (routes/nav/views removed, old addresses redirect to Workflows). Existing tests pin the frozen ledger module per gitops §22; no new consumers.
+- Deletion condition: zero consumers plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
