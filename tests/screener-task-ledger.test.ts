@@ -1,14 +1,13 @@
 /**
  * Issue #607 (phase-2 P2-3.1) — durable task records for screener runs.
  *
- * Mirrors the research ledger contract (#577) for the screener's
- * async Durable Object storage world. Unit tests run the real ScreenerTaskLedger
- * over an in-memory async store; the wiring tests pin the agent
- * integration by source evidence (the repo idiom for DO code, which
- * vitest cannot instantiate): task creation precedes screening inside
- * runScreen, and completion/escalation/cancellation follow it, so
- * every caller (broker routes, orchestrator, scheduledTasks, and
- * runShardedRetired5828 via runScreen) is covered.
+ * Mirrors the research ledger contract (#577). Unit tests run the
+ * real ScreenerTaskLedger over an in-memory async store; the wiring
+ * tests pin the live integration by source evidence: since #5828
+ * deleted the ScreenerAgent DO, the ledger is the D1 ledger driven
+ * by the stage services (create/claim/start before screening,
+ * complete on the store leg, cancel on duplicate suppression) and
+ * swept/pruned through the screener doors.
  */
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
@@ -263,41 +262,35 @@ describe("evaluateScreenerOutcome (deterministic honesty checks)", () => {
 });
 
 describe("screener wiring (source evidence)", () => {
-  const agent = fs.readFileSync(
-    path.resolve(__dirname, "../src/agents/screener-agent.ts"),
+  // Issue #5828: src/agents/screener-agent.ts is deleted (the frozen
+  // .deprecated.ts twin is not a live home and is never pinned);
+  // the stage services own the ledger lifecycle.
+  const stage = fs.readFileSync(
+    path.resolve(__dirname, "../src/services/screenerStageServices.ts"),
     "utf8"
   );
-  const section = agent.slice(
-    agent.indexOf("async runScreen("),
-    agent.indexOf("async getLatest()")
-  );
 
-  it("ScreenerAgent persists the ledger in its own storage", () => {
-    expect(agent).toContain("ScreenerTaskLedger");
-    expect(agent).toContain("screener:task:");
-    for (const m of [
-      "createScreenerTask",
-      "beginScreenerTask",
-      "completeScreenerTask",
-      "failScreenerTask",
-    ]) {
-      expect(agent).toContain(m);
-    }
+  it("the deleted agent file stays deleted; the ledger is D1-resident", () => {
+    expect(
+      fs.existsSync(path.resolve(__dirname, "../src/agents/screener-agent.ts"))
+    ).toBe(false);
+    expect(stage).toContain("ScreenerTaskLedger");
+    expect(stage).toContain("createD1ScreenerTaskStore");
+    expect(stage).not.toContain("screener:task:");
   });
 
-  it("runScreen creates + begins before screening and resolves the task on every exit path", () => {
-    const createAt = section.indexOf("createScreenerTask");
-    const acquireAt = section.indexOf("acquireUniverse");
+  it("stage services create + claim + start before screening and resolve the task", () => {
+    const createAt = stage.indexOf("ledger.create(");
+    const acquireAt = stage.indexOf("acquireUniverse({");
     expect(createAt).toBeGreaterThan(-1);
-    expect(section).toContain("beginScreenerTask");
+    expect(stage).toContain("ledger.claim(");
+    expect(stage).toContain("ledger.start(");
     expect(createAt).toBeLessThan(acquireAt);
-    // Success, failure, and duplicate-suppression paths all resolve it.
-    expect(section).toContain("completeScreenerTask");
-    expect(section).toContain("failScreenerTask");
-    expect(section).toContain("cancelScreenerTask");
-    expect(section).toContain("evaluateScreenerOutcome");
-    // Shards flow through runScreen, so they are covered by construction.
-    expect(agent).toContain("this.runScreen({ ...req, universe })");
+    // Completion (with evaluation) on the store leg; duplicate
+    // scheduled delivery cancels the task.
+    expect(stage).toContain("evaluateScreenerOutcome");
+    expect(stage).toContain(")?.complete(state.taskId");
+    expect(stage).toContain(")?.cancel(state.taskId");
   });
 });
 
@@ -419,15 +412,16 @@ describe("stale detection and sweep (#615, R4)", () => {
     expect(await l.sweepStale(30 * MIN)).toEqual([]);
   });
 
-  it("exposes the operations on ScreenerAgent (source evidence)", () => {
-    const agent = fs.readFileSync(
-      path.join(process.cwd(), "src/agents/screener-agent.ts"),
+  it("exposes sweeping on the screener doors (source evidence, #5828)", () => {
+    const doors = fs.readFileSync(
+      path.join(process.cwd(), "src/supra/suprares/doors/screenerDoors.ts"),
       "utf8"
     );
-    expect(agent).toContain("findStaleScreenerTasks");
-    expect(agent).toContain("sweepStaleScreenerTasks");
-    expect(agent).toContain(".findStale(");
-    expect(agent).toContain(".sweepStale(");
+    expect(doors).toContain("sweepStaleScreenerTasks");
+    expect(doors).toContain(".sweepStale(");
+    // findStale stays a ledger-internal read behind the sweep;
+    // no door re-exposes the deleted agent's getter.
+    expect(doors).not.toContain("findStaleScreenerTasks");
   });
 });
 
@@ -532,12 +526,12 @@ describe("record retention / pruneExpired (#635)", () => {
     expect(await l.pruneExpired({ retentionMs: 5 * DAY })).toEqual([id]);
   });
 
-  it("exposes pruning on ScreenerAgent (source evidence)", () => {
-    const agent = fs.readFileSync(
-      path.join(process.cwd(), "src/agents/screener-agent.ts"),
+  it("exposes pruning on the screener doors (source evidence, #5828)", () => {
+    const doors = fs.readFileSync(
+      path.join(process.cwd(), "src/supra/suprares/doors/screenerDoors.ts"),
       "utf8"
     );
-    expect(agent).toContain("async pruneExpiredScreenerTasks(");
-    expect(agent).toContain(".pruneExpired(");
+    expect(doors).toContain("async pruneExpiredScreenerTasks(");
+    expect(doors).toContain(".pruneExpired(");
   });
 });

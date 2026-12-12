@@ -128,7 +128,7 @@ describe("manual panel route through the pipeline (#3186 step 3e)", () => {
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
-      getScreenerAgent: () => fakeAgent,
+      getScreenerDoors: () => fakeAgent,
     } as unknown as EtradeOptionsRouteDeps;
     const request = new Request(`https://agent.internal${path}`, {
       method: "POST",

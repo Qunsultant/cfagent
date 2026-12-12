@@ -717,7 +717,7 @@ describe("goal chain-mode submits the workflow (#4280)", () => {
     const runGoalScreen = vi.fn(async () => ({ executed: true, result: { status: "complete" } }));
     (service as unknown as Record<string, unknown>).audit = audit;
     (service as unknown as Record<string, unknown>).guardScheduledAuth = guard;
-    (service as unknown as Record<string, unknown>).getScreenerAgent = () => ({ runGoalScreen });
+    (service as unknown as Record<string, unknown>).getScreenerDoors = () => ({ runGoalScreen });
     return { service, audit, runGoalScreen };
   }
 
@@ -766,7 +766,7 @@ describe("market sharded submit through the seam (#4280)", () => {
     const publish = vi.fn(async () => {});
     (service as any).publishScreenerEvent = publish;
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({
+    (service as any).getScreenerDoors = () => ({
       isScreenRunning: async () => ({ running: false, startedAt: null }),
     });
     const submit = vi.fn(async (input: never) => {
@@ -823,15 +823,16 @@ describe("market sharded submit through the seam (#4280)", () => {
     expect((failed[0] as { error: string }).error).toContain("submit boom");
   });
 
-  it("a held lock refuses before the seam (already-running, fail-closed)", async () => {
+  it("the deleted DO lock probe no longer gates submission (#5828)", async () => {
     const { service, submit } = shardedService();
-    (service as unknown as Record<string, unknown>).getScreenerAgent = () => ({
+    (service as unknown as Record<string, unknown>).getScreenerDoors = () => ({
       isScreenRunning: async () => ({ running: true, startedAt: Date.now() }),
     });
     const result = await service.autonomousMarketScreen({ sharded: true });
-    expect(submit).not.toHaveBeenCalled();
-    expect((result as unknown as Record<string, unknown>).skipped).toBe(true);
-    expect((result as unknown as Record<string, unknown>).skippedReason).toBe("already-running");
+    // Admission is the D1 slot claim + engine idempotent start +
+    // active-chain probe; the fat-DO isScreenRunning probe is gone.
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
   });
 });
 

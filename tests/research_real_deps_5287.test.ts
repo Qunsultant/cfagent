@@ -79,7 +79,7 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
       }),
     );
     const ctx = {
-      getScreenerAgent: vi.fn(),
+      getScreenerDoors: vi.fn(),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish,

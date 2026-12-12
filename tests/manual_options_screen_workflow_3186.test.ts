@@ -127,7 +127,7 @@ describe("manual options screen through the one pipeline (#3186 step 3d)", () =>
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
-      getScreenerAgent: () => fakeAgent,
+      getScreenerDoors: () => fakeAgent,
       requestedEnv: undefined,
     } as never;
 
@@ -228,7 +228,7 @@ describe("manual options screen through the one pipeline (#3186 step 3d)", () =>
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
-      getScreenerAgent: () => fakeAgent,
+      getScreenerDoors: () => fakeAgent,
       requestedEnv: undefined,
     } as never;
 

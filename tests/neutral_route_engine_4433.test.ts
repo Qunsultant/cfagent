@@ -80,7 +80,7 @@ function ctx(seam: any): BrokerScreenRouteDeps {
     env: { APP_ENV: "paper" } as any,
     getOrm: () => undefined,
     readSettingRaw: () => null,
-    getScreenerAgent: () => agent as any,
+    getScreenerDoors: () => agent as any,
     runStockScreenViaEngine: seam,
   };
 }
