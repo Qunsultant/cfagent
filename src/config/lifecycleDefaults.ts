@@ -9,9 +9,9 @@
  * Values are UNCHANGED from the inline literals they replace (verified
  * by `tests/commercial_externalization_census_5230.test.ts`):
  * - limited digest items for a non-Subscribed tier: 3
- *   (`src/services/lifecycleEmail.ts`, the slice-3 digest cap, #2522);
+ *   (`src/supra/suprapub/adapters/lifecycleEmail.ts`, the slice-3 digest cap, #2522);
  * - digest highlight summary truncation: 280 chars
- *   (`src/services/digestContentProvider.ts`);
+ *   (`src/supra/suprapub/adapters/digestContentProvider.ts`);
  * - catalog teaser candidate cap: 3 (`src/data/productMarketing.ts`,
  *   the #1076 B1 teaser cap, following the slice-3 digest-cap
  *   precedent).

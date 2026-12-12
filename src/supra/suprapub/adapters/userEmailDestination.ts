@@ -28,22 +28,22 @@
  * strictly and reject invalid addresses instead of storing them.
  */
 
-import type { KvLike } from "../security/kvResilience";
-import type { Env } from "../types";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { KvLike } from "../../../security/kvResilience";
+import type { Env } from "../../../types";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import {
   USER_EMAIL_DESTINATION_KEY_PREFIX,
   createD1UserEmailDestinationDb,
   createD1UserEmailDestinationKv,
-} from "../data/d1UserEmailDestinationAdapter";
+} from "../../../data/d1UserEmailDestinationAdapter";
 
 /** Re-exported for the existing importers (tests, the D1 adapter). */
 export { USER_EMAIL_DESTINATION_KEY_PREFIX };
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/userEmailDestination",
+  component: "supra/suprapub/userEmailDestination",
 });
 
 

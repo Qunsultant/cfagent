@@ -38,19 +38,19 @@ import {
   digestDayKey,
   type LifecycleStore,
   type NotificationPreferences,
-} from "../data/lifecyclePorts";
-import type { StoreTier } from "../data/commercialPorts";
-import { LIFECYCLE_DEFAULTS } from "../config/lifecycleDefaults";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+} from "../../../data/lifecyclePorts";
+import type { StoreTier } from "../../../data/commercialPorts";
+import { LIFECYCLE_DEFAULTS } from "../../../config/lifecycleDefaults";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/lifecycleEmail",
+  component: "supra/suprapub/lifecycleEmail",
 });
 
 /** Minimal injected mail transport (cfpay A2A or env.EMAIL behind it). */
-export interface EmailSender {
+export interface LifecycleEmailSender {
   send(input: { to: string; subject: string; body: string }): Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -109,7 +109,7 @@ export function buildDigestEmail(
  * provisioning" guarantee, tested with a throwing sender.
  */
 export async function sendWelcomeBestEffort(input: {
-  sender: EmailSender;
+  sender: LifecycleEmailSender;
   email: string;
   userId: string;
   preferences?: NotificationPreferences;
@@ -153,7 +153,7 @@ export type DigestSendResult =
  */
 export async function sendDailyDigest(input: {
   store: LifecycleStore;
-  sender: EmailSender;
+  sender: LifecycleEmailSender;
   userId: string;
   tenantId: string;
   email: string;

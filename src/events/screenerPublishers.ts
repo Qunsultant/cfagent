@@ -12,7 +12,7 @@
  * - SLACK_BOT_TOKEN or SLACK_WEBHOOK_URL: local Slack fallback
  * - SCREENER_EMAIL_TO: enables email publishing (local fallback).
  *   Issue #488: the per-user stored destination (see
- *   src/services/userEmailDestination.ts) outranks both env vars;
+ *   src/supra/suprapub/adapters/userEmailDestination.ts) outranks both env vars;
  *   the run's explicit emailTo outranks the stored destination.
  * - OUTBOUND_WEBHOOK_URL: enables webhook publishing (local only;
  *   cfpay has no outbound webhook dispatch via A2A)
@@ -56,7 +56,7 @@ import { checkScreenerDeliveryConfig } from "../services/screenerDeliveryConfig"
 import {
   getStoredEmailDestination,
   resolveEmailDestination,
-} from "../services/userEmailDestination";
+} from "@supra/pub";
 import {
   inferTenantFromDeliveryId,
   resolveAndVerifySlackRecipientAtDelivery,

@@ -71,6 +71,24 @@
  * A2A), so there are no unregistered names to fix here. The one
  * {param} route (/api/enrichment/runs/{id}) declares requestParams.
  *
+ * Slice 5 (opsRoutes + tradingRoutes) removes 78 more slots: the
+ * 28 GenericDomain usages (ops 14 + trading 14) cover 93 free-form
+ * slots (ops 14 requestBody + 25 response200; trading 13
+ * requestBody + 41 response200 — the three bare `/trading/options/*`
+ * aliases carry 4 of them) minus the 15 that stay free-form by
+ * nature (the binary archive-object download, the two HTML
+ * approval pages + the 302 trade-approve confirm, the four opaque
+ * agent-state clear/reset acks, and the seven dead declarations
+ * with no handler branch anywhere in src/). Total 188 → 110 on the
+ * rebased tree (slice 6 landed first at 188; 228 → 150 was the
+ * pre-slice-6 base).
+ * Three verified corrections ride with the slice: GET
+ * /api/broker/connect/{broker} is added (the handler serves the
+ * status read on GET but the route declared POST only), POST
+ * /api/ids/resolve → GET (the handler serves GET only, returning
+ * the id resolution directly), and POST /api/telemetry/reconcile
+ * drops its requestBody (its handler reads no body); operation
+ * count 413 → 414 (one GET added, one POST→GET move).
  * Slice 6 (schedulesRunsRoutes) removes 40 more slots: the 40
  * GenericDomain usages in schedulesRunsRoutes (31 response200 + 9
  * requestBody) — no slot stays free-form by nature, so total
@@ -86,11 +104,34 @@
  * are the verified corrections). Auth-first, as
  * in slices 1/5: every slice-6 POST/PUT body is `.partial()` at the
  * route site (the session gate 401s before any body read; nested
- * objects are presence-free too — the #7523 transaction-snap
+ * objects are presence-free too — the slice-5 transaction-snap
  * lesson). Routes whose handler reads no body declare none
  * (slice-3 versionApprove precedent): the four approve/reject
  * decisions, the three {id} pause/resume/trigger singles, the goal
  * trigger, both reconciles, and the retention purge.
+ *
+ * Slice 7 (iaaa, iaaaRoutes — the LAST slice) removes 67 more
+ * slots: the 69 GenericDomain usages in iaaaRoutes (25 requestBody
+ * + 44 response200 slots in the spec) minus the 2 that stay
+ * free-form by nature (GET + POST /api/admin/service-user are dead
+ * declarations — no handler branch serves the bare path anywhere
+ * in src/ — kept declared with PassthroughResponseSchema and no
+ * requestBody, the slice-2 dead-route precedent). Total 188 → 121.
+ * The one ROUTE_SCHEMAS name referenced here (IaaaOverviewResponse)
+ * is registered, so there are no unregistered names to fix; the
+ * overview schema gains the handler's adminCounts block instead.
+ * GovernanceSeedHaltResponseSchema is reshaped ({halted, reason}
+ * matched nothing the handler emits — the handler answers
+ * {seeded, state: "halted" | "clear"}). POST /api/iaaa/delegations
+ * as declared is wrong (the handler treats the bare path as
+ * list-only and 405s POST) — it becomes POST
+ * /api/iaaa/delegations/create, with POST
+ * /api/iaaa/delegations/revoke added as its pair. Nine
+ * handler-served + UI-called service-user sub-paths are added
+ * (status, provision, tokens, tokens/rotate, tokens/revoke,
+ * etrade/start, etrade/verifier, etrade/revoke). No {param} routes
+ * exist in this area, so there is no path-params test; the four
+ *
  */
 
 import { describe, expect, it } from "vitest";
@@ -114,9 +155,13 @@ const SLICE_2_FILES = ["marketDataRoutes.ts"];
 const SLICE_3_FILES = ["privacyUserRoutes.ts", "commercialRoutes.ts"];
 /** Slice 4 (agentsChat): the agentsChat routes file. */
 const SLICE_4_FILES = ["agentsChatRoutes.ts"];
+/** Slice 5 (ops + trading): the ops + trading routes files. */
+const SLICE_5_FILES = ["opsRoutes.ts", "tradingRoutes.ts"];
 
 /** Slice 6 (schedules + runs): the schedulesRuns routes file. */
 const SLICE_6_FILES = ["schedulesRunsRoutes.ts"];
+/** Slice 7 (iaaa): the iaaa routes file. */
+const SLICE_7_FILES = ["iaaaRoutes.ts"];
 /** Data providers (#7523 data providers): the dataProviders routes file. */
 const FEED_7523_FILES = ["dataProvidersRoutes.ts"];
 const ALL_BRIDGED_FILES = [
@@ -179,7 +224,39 @@ const PASSTHROUGH_OPERATIONS = new Set([
   // slice's decision, not this slice's.
   "POST /a2a/rpc",
   "GET /api/mcp/servers",
-  "GET /api/mcp/tools",]);
+  "GET /api/mcp/tools",
+  // Slice 5 (ops + trading): the archive-object download answers
+  // bytes (application/x-ndjson), not JSON; the trade-approve
+  // confirm answers a 302 redirect and its GET + the email-approve
+  // GET answer HTML pages; the four clear/reset routes answer the
+  // agent's opaque session-state ack (no JSON body to document);
+  // the seven dead declarations have no handler branch anywhere in
+  // src/ and stay declared with the passthrough by the slice-2
+  // dead-route precedent (deletion is a later slice's decision).
+  "GET /api/otel/v1/archive/object",
+  "GET /trade/approve",
+  "POST /trade/approve",
+  "GET /api/trading/email/approve",
+  "POST /clear",
+  "POST /reset",
+  "POST /api/clear",
+  "POST /api/reset",
+  "GET /api/broker/gate",
+  "GET /api/trading/options/provider-gate",
+  "GET /api/watchlists",
+  "POST /api/watchlists",
+  "GET /api/environment",
+  "POST /api/environment",
+  "GET /api/integrations",
+  // Slice 7 (iaaa): GET + POST /api/admin/service-user are dead
+  // declarations — no handler branch serves the bare path anywhere
+  // in src/ (handleServiceUserRoutes returns null for it; the
+  // sub-paths carry the real surface). Kept declared with the
+  // passthrough response and no requestBody, the slice-2
+  // dead-route precedent; deletion is Phase C.
+  "GET /api/admin/service-user",
+  "POST /api/admin/service-user",
+]);
 
 /** Total GenericDomain* route-schema usages after slice 1 (192 baseline − 7). */
 const TOTAL_USAGES_AFTER_SLICE_1 = 185;
@@ -191,9 +268,18 @@ const TOTAL_USAGES_AFTER_SLICE_2 = 156;
 const TOTAL_USAGES_AFTER_SLICE_3 = 146;
 /** Total GenericDomain* route-schema usages after slice 4 (146 − 9). */
 const TOTAL_USAGES_AFTER_SLICE_4 = 137;
+/** Total GenericDomain* route-schema usages after slice 5 on the rebased tree
+ * (97 − 28): slice 6 landed first and took the total to 97, so the
+ * rebased slice-5 target is 69, measured on the rebased head. */
+const TOTAL_USAGES_AFTER_SLICE_5 = 69;
 
 /** Total GenericDomain* route-schema usages after slice 6 (137 − 40). */
 const TOTAL_USAGES_AFTER_SLICE_6 = 97;
+/** Total GenericDomain* route-schema usages after slice 7 on the rebased tree
+ * (69 − 69): slice 5 landed first and took the total to 69, so the
+ * rebased slice-7 target is 0 — Phase A complete, measured on the
+ * rebased head. */
+const TOTAL_USAGES_AFTER_SLICE_7 = 0;
 /** Total free-form spec slots after slice 1 (343 baseline − 30). */
 const TOTAL_FREE_FORM_AFTER_SLICE_1 = 313;
 
@@ -204,12 +290,23 @@ const TOTAL_FREE_FORM_AFTER_SLICE_2 = 285;
 const TOTAL_FREE_FORM_AFTER_SLICE_3 = 249;
 /** Total free-form spec slots after slice 4 (249 − 21). */
 const TOTAL_FREE_FORM_AFTER_SLICE_4 = 228;
+/** Total free-form spec slots after slice 5 on the rebased tree
+ * (188 − 78): slice 6 landed first and took the total to 188, so the
+ * rebased slice-5 target is 110, measured on the rebased head. */
+const TOTAL_FREE_FORM_AFTER_SLICE_5 = 110;
 
 /** Total free-form spec slots after slice 6 (228 − 40). */
 const TOTAL_FREE_FORM_AFTER_SLICE_6 = 188;
-/** Total GenericDomain* route-schema usages after data providers (#7523: 137 − 0 — the new file uses zero GenericDomain* references). */
+/** Total free-form spec slots after slice 7 on the rebased tree
+ * (110 − 67): slice 5 landed first and took the total to 110, so the
+ * rebased slice-7 target is 43, measured on the rebased head. */
+const TOTAL_FREE_FORM_AFTER_SLICE_7 = 43;
+/** #7523 data-providers ceilings as landed (137 / 228 on its base);
+ * slices 5 + 7 supersede them (0 / 43) — kept as the #7523 block's
+ * historical ceilings. Restored 2026-12-12: the #7523 landing had
+ * dropped the slice-5 pin block; this rebase restores slices 5 + 7
+ * alongside #7523. */
 const TOTAL_USAGES_AFTER_7523 = 137;
-/** Total free-form spec slots after data providers (#7523: 228 − 0 — every #7523 slot is a named-fields object; the config POST body's dynamic per-job keys ride a catchall inside a named `values` object, not a free-form slot). */
 const TOTAL_FREE_FORM_AFTER_7523 = 228;
 function countGenericUsages(file: string): number {
   const text = readFileSync(join(ROUTES_DIR, file), "utf-8");
@@ -644,6 +741,99 @@ describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)",
   });
 });
 
+describe("strict domain schemas 7388 — slice 5 ops + trading (opsRoutes, tradingRoutes)", () => {
+  it("slice-5 files contain zero GenericDomain* references", () => {
+    const offenders: string[] = [];
+    for (const file of SLICE_5_FILES) {
+      const n = countGenericReferences(file);
+      if (n > 0) offenders.push(`${file}: ${n}`);
+    }
+    console.log(`[7388 slice-5] GenericDomain references in slice-5 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("total GenericDomain* usages do not exceed the slice-5 baseline", () => {
+    const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
+    const total = perFile.reduce((sum, [, n]) => sum + n, 0);
+    console.log(`[7388 slice-5] GenericDomain usages total: ${total} (slice-3 target ${TOTAL_USAGES_AFTER_SLICE_3}, slice-5 target ${TOTAL_USAGES_AFTER_SLICE_5})`);
+    for (const [f, n] of perFile) console.log(`[7388 slice-5]   ${f}: ${n}`);
+    expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_5);
+  });
+
+  it("free-form spec slots: slice-5 operations are strict except documented passthroughs", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    const slots = measureFreeFormSlots(specText);
+    const slice5Ops = slots.filter((s) => {
+      const p = s.operation.split(" ").slice(1).join(" ");
+      return (
+        p === "/health" ||
+        p === "/api/health" ||
+        p === "/api/platform/nav-availability" ||
+        p.startsWith("/api/telemetry/") ||
+        p.startsWith("/api/otel/") ||
+        p === "/api/audit/history" ||
+        p === "/api/ids/resolve" ||
+        p.startsWith("/api/schema/") ||
+        p === "/api/admin/tenants" ||
+        p === "/api/maintenance/kv-wipe" ||
+        p === "/api/ops/usage-events-reconcile" ||
+        p.startsWith("/api/browser/") ||
+        p.startsWith("/browser/") ||
+        p === "/api/api-keys" ||
+        p.startsWith("/api/broker/") ||
+        (p.startsWith("/api/trading/") && !p.startsWith("/api/trading/nlq/")) ||
+        p === "/trading/options/catalog" ||
+        p === "/trading/options/config" ||
+        p === "/api/watchlists" ||
+        p.startsWith("/api/options/") ||
+        p === "/api/integrations" ||
+        p === "/api/environment" ||
+        p === "/trade/approve" ||
+        p === "/api/ledger/runs" ||
+        p === "/clear" ||
+        p === "/reset" ||
+        p === "/api/clear" ||
+        p === "/api/reset"
+      );
+    });
+    const unexpected = slice5Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
+    console.log(`[7388 slice-5] free-form slots total: ${slots.length} (slice-3 target ${TOTAL_FREE_FORM_AFTER_SLICE_3}, slice-5 target ${TOTAL_FREE_FORM_AFTER_SLICE_5})`);
+    console.log(`[7388 slice-5] free-form slots in slice-5 operations: ${slice5Ops.length} (${slice5Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(`[7388 slice-5] unexpected free-form slice-5 slots: ${unexpected.length}`);
+    expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_5);
+    expect(unexpected).toEqual([]);
+    for (const s of slice5Ops) {
+      expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+    }
+  });
+
+  it("slice-5 routes declare path parameters for every {param} route", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    // Same openapi-typescript shape as the slice-2 test: a declared
+    // path parameter types as a non-never `path` object on the
+    // operation's parameters. The connect route carries {broker} on
+    // both its GET (status read) and POST (credential submit);
+    // disconnect carries {broker} on POST; decide carries {id}.
+    const paramPaths: Array<[string, string, string[]]> = [
+      ["/api/broker/connect/{broker}", "get", ["broker: string"]],
+      ["/api/broker/connect/{broker}", "post", ["broker: string"]],
+      ["/api/broker/disconnect/{broker}", "post", ["broker: string"]],
+      ["/api/telemetry/decisions/{id}/decide", "post", ["id: string"]],
+    ];
+    for (const [p, method, params] of paramPaths) {
+      const idx = specText.indexOf(`"${p}": {`);
+      expect(idx).toBeGreaterThan(-1);
+      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      expect(methodIdx).toBeGreaterThan(-1);
+      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      expect(chunk).toContain("path: {");
+      expect(chunk).not.toContain("path?: never");
+      for (const param of params) {
+        expect(chunk).toContain(param);
+      }
+    }
+  });
+});
 describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRunsRoutes)", () => {
   it("slice-6 file contains zero GenericDomain* references", () => {
     const offenders: string[] = [];
@@ -722,6 +912,77 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
       const chunk = specText.slice(methodIdx, methodIdx + 800);
       expect(chunk).toContain("path: {");
       expect(chunk).not.toContain("path?: never");
+      for (const param of params) {
+        expect(chunk).toContain(param);
+      }
+    }
+  });
+});
+
+
+describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
+  it("slice-7 file contains zero GenericDomain* references", () => {
+    const offenders: string[] = [];
+    for (const file of SLICE_7_FILES) {
+      const n = countGenericReferences(file);
+      if (n > 0) offenders.push(`${file}: ${n}`);
+    }
+    console.log(`[7388 slice-7] GenericDomain references in slice-7 files: ${offenders.length === 0 ? 0 : offenders.join(", ")}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("total GenericDomain* usages do not exceed the slice-7 baseline", () => {
+    const perFile = ALL_BRIDGED_FILES.map((f) => [f, countGenericUsages(f)] as const);
+    const total = perFile.reduce((sum, [, n]) => sum + n, 0);
+    console.log(`[7388 slice-7] GenericDomain usages total: ${total} (slice-4 target ${TOTAL_USAGES_AFTER_SLICE_4}, slice-7 target ${TOTAL_USAGES_AFTER_SLICE_7})`);
+    for (const [f, n] of perFile) console.log(`[7388 slice-7]   ${f}: ${n}`);
+    expect(total).toBeLessThanOrEqual(TOTAL_USAGES_AFTER_SLICE_7);
+  });
+
+  it("free-form spec slots: slice-7 operations are strict except documented passthroughs", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    const slots = measureFreeFormSlots(specText);
+    const slice7Ops = slots.filter((s) => {
+      const p = s.operation.split(" ").slice(1).join(" ");
+      return (
+        p.startsWith("/api/iaaa/") ||
+        p === "/api/governance/seed-halt" ||
+        p.startsWith("/api/security/") ||
+        p.startsWith("/api/admin/service-user")
+      );
+    });
+    const unexpected = slice7Ops.filter((s) => !PASSTHROUGH_OPERATIONS.has(s.operation));
+    console.log(`[7388 slice-7] free-form slots total: ${slots.length} (slice-4 target ${TOTAL_FREE_FORM_AFTER_SLICE_4}, slice-7 target ${TOTAL_FREE_FORM_AFTER_SLICE_7})`);
+    console.log(`[7388 slice-7] free-form slots in slice-7 operations: ${slice7Ops.length} (${slice7Ops.map((s) => `${s.operation} [${s.kind}]`).join("; ")})`);
+    console.log(`[7388 slice-7] unexpected free-form slice-7 slots: ${unexpected.length}`);
+    expect(slots.length).toBeLessThanOrEqual(TOTAL_FREE_FORM_AFTER_SLICE_7);
+    expect(unexpected).toEqual([]);
+    for (const s of slice7Ops) {
+      expect(PASSTHROUGH_OPERATIONS.has(s.operation)).toBe(true);
+    }
+  });
+
+  it("slice-7 routes declare query parameters for every query-param route", () => {
+    const specText = readFileSync(SPEC_FILE, "utf-8");
+    // Same openapi-typescript shape as the path-params tests: a
+    // declared query parameter types as a non-never `query` object
+    // on the operation's parameters. All four query-param slice-7
+    // routes declare requestQuery; the {param} count in this area
+    // is zero, so there is no path-params test here.
+    const queryPaths: Array<[string, string, string[]]> = [
+      ["/api/iaaa/role-grants", "get", ["review?: string"]],
+      ["/api/iaaa/quota-usage", "get", ["userLogin?: string", "tenantId?: string"]],
+      ["/api/iaaa/identity/lookup", "get", ["attribute?: string", "value?: string", "tenantId?: string"]],
+      ["/api/iaaa/identity/profile", "get", ["internalUserId?: string", "tenantId?: string"]],
+    ];
+    for (const [p, method, params] of queryPaths) {
+      const idx = specText.indexOf(`"${p}": {`);
+      expect(idx).toBeGreaterThan(-1);
+      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      expect(methodIdx).toBeGreaterThan(-1);
+      const chunk = specText.slice(methodIdx, methodIdx + 1200);
+      expect(chunk).toContain("query?: {");
+      expect(chunk).not.toContain("query?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }

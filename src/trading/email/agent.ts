@@ -35,7 +35,7 @@ import {
 } from "../channels/signedLinks";
 import PostalMime from "postal-mime";
 import { SERVER_PALETTE } from "../../theme/serverPalette";
-import { createEmailSender } from "../../services/cloudflareEmailSender";
+import { createEmailSender } from "@supra/pub";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -962,7 +962,7 @@ export class ETradeEmailTradingService {
         : [attachment];
     // Issue #1778 (Adapter S4, program #1717): outbound sends go
     // through the one EmailSender port; the Cloudflare EMAIL
-    // implementation lives in services/cloudflareEmailSender.ts.
+    // implementation lives in supra/suprapub/adapters/cloudflareEmailSender.ts.
     // Fail-soft contract preserved: unbound binding -> false (the
     // factory returns null), send failure -> warn + false inside
     // the adapter. Recipient/subject validation above still throws.

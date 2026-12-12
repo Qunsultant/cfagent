@@ -71,12 +71,12 @@ interface PatternDef {
 const PATTERNS: Record<string, PatternDef> = {
   // Externalized by #5230 — baseline 0.
   digestItemCap: {
-    files: ["src/services/lifecycleEmail.ts"],
+    files: ["src/supra/suprapub/adapters/lifecycleEmail.ts"],
     regex: /LIMITED_DIGEST_ITEM_CAP\s*=\s*\d+/,
     note: "Free-tier digest item cap — lives in config/lifecycle-defaults.json (limitedDigestItemCap).",
   },
   digestHighlightMax: {
-    files: ["src/services/digestContentProvider.ts"],
+    files: ["src/supra/suprapub/adapters/digestContentProvider.ts"],
     regex: /DIGEST_HIGHLIGHT_SUMMARY_MAX\s*=\s*\d+/,
     note: "Digest highlight truncation — lives in config/lifecycle-defaults.json (digestHighlightSummaryMax).",
   },
@@ -230,14 +230,14 @@ describe("commercial externalization census (#5230)", () => {
 
   it("the four #5230 values are read from config, not literals", () => {
     const lifecycleEmail = readFileSync(
-      path.join(REPO_ROOT, "src/services/lifecycleEmail.ts"),
+      path.join(REPO_ROOT, "src/supra/suprapub/adapters/lifecycleEmail.ts"),
       "utf8",
     );
     expect(lifecycleEmail).toContain("LIFECYCLE_DEFAULTS");
     expect(lifecycleEmail).not.toMatch(/LIMITED_DIGEST_ITEM_CAP\s*=/);
 
     const digestProvider = readFileSync(
-      path.join(REPO_ROOT, "src/services/digestContentProvider.ts"),
+      path.join(REPO_ROOT, "src/supra/suprapub/adapters/digestContentProvider.ts"),
       "utf8",
     );
     expect(digestProvider).toContain("LIFECYCLE_DEFAULTS");

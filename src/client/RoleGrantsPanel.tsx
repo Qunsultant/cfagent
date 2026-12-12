@@ -21,7 +21,7 @@
  * every refusal, and a server refusal surfaces as an error
  * instead of a hidden element.
  *
- * All calls go through src/client/apiFetch.ts (the #71 rule).
+ * All calls go through src/client/roleGrantsApi.ts (typed client, #7390 slice 7).
  */
 
 import { useCallback, useEffect, useState } from "react";

@@ -27,8 +27,8 @@
  * real endpoint, and a server refusal surfaces as an error instead
  * of a hidden button.
  *
- * All calls go through src/client/bootstrapProposalsApi.ts (apiFetch,
- * the #71 rule).
+ * All calls go through src/client/bootstrapProposalsApi.ts (typed
+ * client, #7390 slice 7).
  */
 
 import { useCallback, useEffect, useState } from "react";

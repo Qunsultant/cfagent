@@ -77,7 +77,7 @@ import {
 } from "../src/data/createBucketPorts";
 import {
   userEmailDestinationStore,
-} from "../src/services/userEmailDestination";
+} from "@supra/pub";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { TEST_TIMEOUTS } from "../config/timeouts";

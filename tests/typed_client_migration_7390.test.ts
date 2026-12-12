@@ -115,6 +115,68 @@
  * for 202 reasons — unlike slice 2's ResearchRunsPanel runNow,
  * which stays because POST /api/research/run can answer a 202
  * async-job receipt. *
+ * Slice 5 (ops + trading) removes 23 census sites (5 direct + 17
+ * aliased + 1 wrapper): direct — otelConfigApi 2 (config GET+POST),
+ * otelArchiveApi 1 (archive list GET), otelSloApi 1 (SLO GET),
+ * voiceDeskClient 1 (voice turn POST); aliased — Chat 2 (schema
+ * tables GET + schema query POST), TradeHub 7 (email inbound POST,
+ * slack test POST, broker orders GET, order preview POST ×2, order
+ * execute POST, broker connect GET), TradingApprovalsQueue 2 (broker
+ * orders GET, order execute POST), EtapiConfigModal 3 (options
+ * config GET + POST ×2), StrategyDiscoveryPanel 1 (options config
+ * GET), ResearchReportActions 2 (slack test POST, voice turn POST);
+ * wrapper — jobsApi listAllRuns (ledger runs GET). Ceilings after
+ * slice 5: 102 / 65 / 20 / 187. The aliased ceiling drops by 15, not
+ * 17: ResearchReportActions' 2 sites call the local postJson helper,
+ * not bare fetch(, so the aliased counter never counted them. The 202
+ * question was checked, not assumed: no slice-5 POST answers 202 (the
+ * API-key mint answers 201 and the typed client returns undeclared
+ * 2xx bodies as `data`, the saga-202 precedent), so no slice-5 caller
+ * stays on apiFetch for 202 reasons.
+ *
+ * Slice 5 also migrates 11 literal global-fetch call sites (outside
+ * the census, named in the PR body): AuditVaultPage schema query
+ * POST, BrokerPanel order cancel POST, ScannerPanel options catalog
+ * GET ×2, accountBindingStore broker accounts GET,
+ * AutopilotControlCenter broker orders GET, platformContextStore
+ * nav-availability GET, AlpacaSignInCard broker connect GET + POST
+ * and disconnect POST. Three helper-wrapped in-spec call groups
+ * migrate through their own typed calls while their helpers stay
+ * for out-of-spec legs: apiKeysApi fetchApiKeys/mintApiKey (the
+ * DELETE revoke stays on the helper — its path is not declared),
+ * adminQueueApi previewKvWipe/confirmKvWipe (clear-table/schedules
+ * calls stay), accountApi cancelRemoteOrder (the dynamic
+ * endpoint-builder calls stay).
+ *
+ * Verified OUT in slice 5 (named in the PR body, not migrated):
+ * the dynamic-URL callers — accountApi endpoint-builder calls
+ * (positions/watchlists/create/save/delete/alerts/transactions/
+ * remoteOrders; the URL depends on the selected broker at runtime),
+ * portfolioRiskApi fetchPortfolioRisk (the neutral leg's URL is
+ * built per broker and its sub-paths are not declared),
+ * BrokerDynamicMenu apiFetch(url) (URL from connectStatusEndpoint),
+ * serverDiscovery fetchServerCatalog/fetchServerDiscovery (the
+ * injected fetchImpl is a fetch-shaped test seam; the typed client
+ * does not quack like fetch, so it cannot be the default), the
+ * PublicTokenCard token endpoints; OptionsResearchPanel run()
+ * (dynamic ternary over best-trade/compare/recommend — 2 of 3 legs
+ * not in spec); the not-in-spec routes and their callers
+ * (/api/broker/account-binding, /api/broker/orders/cancel-all,
+ * /api/broker/orders/history, /api/broker/alerts,
+ * /api/broker/activities, /api/broker/transactions/*,
+ * /api/trading/reports/*, /api/trading/options/regenerate|
+ * llm-ideas|best-trade|compare|comparison|strategies|screen|
+ * unified, /api/trading/setup-catalog,
+ * /api/options/strategy-reviews/decide, /api/options/flows/live|
+ * news|insider|congress, /api/options/latest,
+ * /api/maintenance/clear-table, /api/maintenance/events-export,
+ * /api/broker/etrade/environment, /api/environment/switch,
+ * /api/trading/settings/*, /api/audit, /api/memory,
+ * /api/trading/voice/ws, /slack/interactions (form-encoded),
+ * /api/market-data/alpaca/account); the otel archive-object URL
+ * builder (a link, not a call); the api-keys DELETE revoke and the
+ * otel config DELETE (paths not declared).
+ *
  * Slice 6 (schedules + runs) removes 25 census sites (2 direct +
  * 4 aliased + 19 wrapper): the direct `ScheduleRunLedgerPanel`
  * `/api/workflow-runs?limit=100` and `adminQueueApi`
@@ -133,11 +195,10 @@
  * sites stay on `api<T>`: `triggerResearchRun`
  * (`/api/research/run`, slice-2 area — it can answer a 202
  * async-job receipt and only apiFetch polls it through) and
- * `listAllRuns` (`/api/ledger/runs`, #7523 tradingRoutes area).
+ * `listAllRuns` (`/api/ledger/runs`, slice-5 tradingRoutes area).
  * `controlJobStage` (`/api/jobs/{jobId}/stages/...`, not in the
  * slice-6 spec) and `triggerSystemJob` (dynamic route, not in the
  * spec) also stay on bare `api()`. Ceilings after slice 6:
- * 100 / 76 / 2 / 178.
  * The 7 literal global-fetch sites ARE migrated in slice 6
  * (outside the census, named in the PR body):
  * `AsyncJobResultViewer` GET `/api/jobs/{jobId}`,
@@ -154,7 +215,7 @@
  * inject a mock — the serverDiscovery precedent). The 3
  * helper-wrapped `adminQueueApi` `postJson` sites (cancel-all x2,
  * create x1) move to a local `postTyped` helper; `postJson`
- * itself stays (it also serves #7523 maintenance sites).
+ * itself stays (it also serves slice-5 maintenance sites).
  * The 202 question was checked, not assumed: no slice-6 handler
  * answers 202 (all `Response.json` default 200; explicit statuses
  * only 400/401/403/404/409/500/502/503); no test pins a 202 for
@@ -170,7 +231,7 @@
  * the spec); `SchedulesPanel` / `ScheduledGoalsPanel` /
  * `ScheduledOptionsManager` / `AdminQueueWipePanel` (call
  * `jobsApi` helpers only, no direct fetch).
- * * Verified OUT in slice 2 (named in the PR body, not migrated):
+ * Verified OUT in slice 2 (named in the PR body, not migrated):
  * `ResearchRunsPanel` `runNow` POST `/api/research/run` (it can
  * answer a 202 async-job receipt under the #3309 contract and only
  * apiFetch polls it through — #5721; the typed client does not
@@ -217,6 +278,29 @@
  *   one call site.
  * - Scope: `src/client/**` only. `src/components/**` does not exist
  *   on this main; if it appears, this pin must grow to cover it.
+ *
+ * Slice 7 (iaaa — the LAST slice) removes 24 census sites (24
+ * direct): the eleven `*Api.ts` helper modules' apiFetch( sites
+ * (iaaaAdminApi 3, bootstrapProposalsApi 3, loggedInUsersApi 4,
+ * pdpApi 1, pepApi 1, pipApi 1, policyProposalsApi 3,
+ * roleGrantsApi 3, serviceUserApi 1, serviceTokensApi 1,
+ * idpProfileAdminApi 3). Five literal global-fetch sites outside
+ * the census migrate in the same slice (SecurityHubHome
+ * /api/iaaa/access-request; serviceUserApi etrade start/verifier/
+ * revoke + provision). Ceilings after slice 7: 76 / 76 / 2 / 154.
+ *
+ * The 202 question was checked, not assumed: three slice-7 handlers
+ * answer 202 with `{ok, pending, proposalId, approvers}` and NO
+ * jobId/statusUrl (role-grants/grant, membership/grant,
+ * membership/edit), so apiFetch's #3309 polling never engages for
+ * them — and openapi-fetch returns any 2xx body as `data`, so the
+ * typed client surfaces the pending receipt identically. The
+ * provision 202 is dead: provisionServiceUser never answers 202
+ * (no 202/jobId/statusUrl anywhere in the handler chain), so the
+ * raw-fetch comment claiming otherwise was stale; provision
+ * migrates and keeps its `response.status === 202` branch as a
+ * guard for the #3309 receipt contract.
+ *
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -227,17 +311,22 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const clientDir = join(repoRoot, "src", "client");
 
-/** Ceilings after slices 5+6 on the rebased tree (#7390), plus #7543
- * slice 2 (+2 catalogApi direct sites, v2 migration in #7558), plus
- * #7523 (feedJobConfigApi migrated fully, 2 direct sites out;
- * dataProvidersApi keeps its one apiFetch send() seam). Re-measured
- * on the #7523 rebase onto main; lower deliberately per slice. */
-const CEILING_DIRECT = 89; // #7558: catalogApi on typed platform client over v2 routes — 8 apiFetch sites leave src/client (97 -> 89).
+/** Ceilings after slices 5+6+7 on the rebased tree (#7390). Lower them
+ * deliberately per slice. Slice-6 state 100 / 76 / 2 / 178 minus slice 5's
+ * removals (5 direct, 15 aliased, 1 wrapper) = 95 / 61 / 1 / 157, plus
+ * #7543 slice 2's +2 catalogApi direct sites = 97 / 61 / 1 / 159, minus
+ * slice 7's removals (24 direct) = 73 / 61 / 1 / 135. To be verified by
+ * census on the rebased head. */
+// #7558 catalogApi typed-client migration removes 8 direct sites, 73 to 65 and 135 to 127. #7523 already in 97/159 base.
+const CEILING_DIRECT = 65; // #7543 slice 2: +2 catalogApi sites (load + entries-with-version); catalog routes are not in the v2 spec yet — v2 migration scoped in #7558, ceiling ratchets back down there.
 const CEILING_ALIASED = 61;
 const CEILING_WRAPPER = 1;
-const CEILING_TOTAL = 151; // #7558: see CEILING_DIRECT note (159 -> 151).
-const CEILING_DIRECT_7523 = 89;
-const CEILING_TOTAL_7523 = 151;
+const CEILING_TOTAL = 127; // #7543: see CEILING_DIRECT note.
+/** #7523 ceilings as landed (97 / 159 on its base); slice 7  + #7558 supersede
+ * them (65 / 127). Restored 2026-12-12 alongside the slice-5 pin block
+ * the #7523 landing had dropped. */
+const CEILING_DIRECT_7523 = 97;
+const CEILING_TOTAL_7523 = 159;
 function walkClient(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -333,6 +422,7 @@ describe("typed-client migration #7390 — untyped call-site ceilings", () => {
     expect(wrapper).toBeLessThanOrEqual(CEILING_WRAPPER);
     expect(direct + aliased + wrapper).toBeLessThanOrEqual(CEILING_TOTAL);
   });
+
 
   it("#7523: untyped call-site counts ratchet down (direct 102 -> 100, total 203 -> 201)", () => {
     const files = walkClient(clientDir);
@@ -584,6 +674,8 @@ describe("typed-client migration #7390 — slice 4 agentsChat", () => {
   });
 });
 
+// The five slice-4 tests below sit inside the slice-3 describe (not the
+// slice-4 describe, which closes just above) — the slice-4 layout on main.
   it("slice 4: search tabs call the typed client for their routes", () => {
     expect(read(join("search", "tabs", "SearchAgentTab.tsx"))).toContain(
       'platformApiClient.POST("/api/search/agent"',
@@ -639,11 +731,133 @@ describe("typed-client migration #7390 — slice 4 agentsChat", () => {
   });
 });
 
+describe("typed-client migration #7390 — slice 5 ops + trading", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 5: fully-migrated direct callers no longer use apiFetch (otelConfig DELETE stays: not in spec)", () => {
+    for (const file of [
+      "otelArchiveApi.ts",
+      "otelSloApi.ts",
+      "voiceDeskClient.ts",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+    // otelConfigApi: GET + POST go through the typed client; the
+    // DELETE stays on apiFetch (its path is not declared — only
+    // GET+POST /api/otel/v1/config are in the spec). Exactly one
+    // apiFetch( call remains.
+    const config = read("otelConfigApi.ts");
+    expect(config).not.toContain('apiFetch("/api/otel/v1/config")');
+    expect(config).not.toContain('apiFetch("/api/otel/v1/config",');
+    expect(config.match(/apiFetch\(/g)?.length ?? 0).toBe(1);
+    expect(config).toContain('method: "DELETE"');
+    expect(config).toContain("platformApiClient");
+  });
+
+  it("slice 5: jobsApi listAllRuns goes through the typed client (wrapper ceiling 21 -> 20)", () => {
+    const src = read("jobsApi.ts");
+    expect(src).not.toMatch(/api<[^;]*\/api\/ledger\/runs/);
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: Chat schema calls go through the typed client (click/impression + DELETEs stay: not in spec)", () => {
+    const src = read("Chat.tsx");
+    expect(src).not.toContain('fetch("/api/schema/tables")');
+    expect(src).not.toContain('fetch("/api/schema/query"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: TradeHub broker + omni calls go through the typed client (slack interactions stays: form-encoded)", () => {
+    const src = read("TradeHub.tsx");
+    for (const call of [
+      'fetch("/api/trading/email/inbound"',
+      'fetch("/api/trading/slack/test"',
+      'fetch("/api/broker/orders")',
+      'fetch("/api/broker/order/preview"',
+      'fetch("/api/broker/order/execute"',
+      'fetch(`/api/broker/connect/alpaca?environment=',
+    ]) {
+      expect(src).not.toContain(call);
+    }
+    expect(src).toContain('fetch("/slack/interactions"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: TradingApprovalsQueue broker calls go through the typed client", () => {
+    const src = read("TradingApprovalsQueue.tsx");
+    expect(src).not.toContain('fetch("/api/broker/orders")');
+    expect(src).not.toContain('fetch("/api/broker/order/execute"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: EtapiConfigModal + StrategyDiscoveryPanel config calls go through the typed client", () => {
+    const modal = read(join("options", "EtapiConfigModal.tsx"));
+    expect(modal).not.toContain('fetch("/api/trading/options/config"');
+    expect(modal).toContain("platformApiClient");
+    const panel = read(join("options", "StrategyDiscoveryPanel.tsx"));
+    expect(panel).not.toContain('fetch("/api/trading/options/config"');
+    expect(panel).toContain("platformApiClient");
+  });
+
+  it("slice 5: ResearchReportActions omni calls go through the typed client (reports/email + reports/webhook stay: not in spec)", () => {
+    const src = read("ResearchReportActions.tsx");
+    expect(src).not.toContain('postJson("/api/trading/slack/test"');
+    expect(src).not.toContain('postJson("/api/trading/voice/turn"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 5: literal global-fetch calls go through the typed client (outside the census)", () => {
+    const audit = read("AuditVaultPage.tsx");
+    expect(audit).not.toContain('fetch("/api/schema/query"');
+    expect(audit).toContain("platformApiClient");
+    const brokerPanel = read("BrokerPanel.tsx");
+    expect(brokerPanel).not.toContain('fetch("/api/broker/order/cancel"');
+    expect(brokerPanel).toContain("platformApiClient");
+    const scanner = read("ScannerPanel.tsx");
+    expect(scanner).not.toContain('fetch("/api/trading/options/catalog")');
+    expect(scanner).toContain("platformApiClient");
+    const binding = read("accountBindingStore.ts");
+    expect(binding).not.toContain('fetch("/api/broker/accounts")');
+    expect(binding).toContain("platformApiClient");
+    const autopilot = read("components/AutopilotControlCenter.tsx");
+    expect(autopilot).not.toContain('fetch("/api/broker/orders")');
+    expect(autopilot).toContain("platformApiClient");
+    const platformCtx = read("platformContextStore.ts");
+    expect(platformCtx).not.toContain('fetch("/api/platform/nav-availability")');
+    expect(platformCtx).toContain("platformApiClient");
+    const alpacaCard = read("AlpacaSignInCard.tsx");
+    expect(alpacaCard).not.toContain('fetch("/api/broker/connect/alpaca"');
+    expect(alpacaCard).not.toContain('fetch("/api/broker/disconnect/alpaca"');
+    expect(alpacaCard).toContain("platformApiClient");
+  });
+
+  it("slice 5: helper-wrapped in-spec calls go through the typed client (helpers stay for out-of-spec legs)", () => {
+    const apiKeys = read("apiKeysApi.ts");
+    // fetchApiKeys GET + mintApiKey POST no longer go through the
+    // send() helper; revokeApiKey DELETE stays on it (path not declared).
+    expect(apiKeys).not.toMatch(/send<[^;]*"\/api\/api-keys"/);
+    expect(apiKeys).toContain('`/api/api-keys/${encodeURIComponent(id)}`');
+    expect(apiKeys).toContain("platformApiClient");
+    const adminQueue = read("adminQueueApi.ts");
+    expect(adminQueue).not.toContain('postJson("/api/maintenance/kv-wipe"');
+    expect(adminQueue).toContain("platformApiClient");
+    const account = read("accountApi.ts");
+    expect(account).not.toContain('sendJson("/api/broker/order/cancel"');
+    expect(account).toContain("platformApiClient");
+  });
+});
 describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
   const read = (...segments: string[]) =>
     readFileSync(join(clientDir, ...segments), "utf8");
 
-  it("slice 6: jobsApi keeps exactly 1 api<T> wrapper site (research run; ledger runs migrated to the typed client by #7523)", () => {
+  // Rebase onto slice 5: slice 5 moved listAllRuns (/api/ledger/runs)
+  // from api<...> to the typed client, so only the research run
+  // still uses api<T> here (its own test asserts the ledger read
+  // is typed). Exactly 1 wrapper site remains.
+  it("slice 6: jobsApi keeps exactly 1 api<T> wrapper site (research run only)", () => {
     const jobsApi = read("jobsApi.ts");
     const wrapperSites = jobsApi.split("\n").filter((line) => {
       if (/function\s+api</.test(line)) return false;
@@ -660,7 +874,7 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
       }
       return line.includes("api<");
     });
-    expect(wrapperSites.length).toBe(1); // #7523: /api/ledger/runs now via platformApiClient.GET
+    expect(wrapperSites.length).toBe(1);
     expect(jobsApi).toContain('"/api/research/run"');
     expect(jobsApi).toContain("/api/ledger/runs");
     for (const path of [
@@ -760,6 +974,146 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(controls).not.toContain('fetch("/api/schedules/controls",');
     expect(controls).toContain("fetchScheduleControls");
     expect(controls).toContain("platformApiClient");
+  });
+});
+
+
+describe("typed-client migration #7390 — slice 7 iaaa", () => {
+  const read = (...segments: string[]) =>
+    readFileSync(join(clientDir, ...segments), "utf8");
+
+  it("slice 7: fully-migrated direct callers no longer use apiFetch", () => {
+    for (const file of [
+      "iaaaAdminApi.ts",
+      "bootstrapProposalsApi.ts",
+      "loggedInUsersApi.ts",
+      "pdpApi.ts",
+      "pepApi.ts",
+      "pipApi.ts",
+      "policyProposalsApi.ts",
+      "roleGrantsApi.ts",
+      "serviceUserApi.ts",
+      "serviceTokensApi.ts",
+      "idpProfileAdminApi.ts",
+    ]) {
+      const src = read(file);
+      expect(src).not.toContain("apiFetch(");
+      expect(src).toContain("platformApiClient");
+    }
+  });
+
+  it("slice 7: iaaaAdminApi calls the typed client for its routes", () => {
+    const src = read("iaaaAdminApi.ts");
+    expect(src).toContain('platformApiClient.GET("/api/iaaa/overview"');
+    expect(src).toContain('platformApiClient.GET("/api/iaaa/access-requests"');
+    expect(src).toContain('platformApiClient.GET("/api/iaaa/memberships"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/grant"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/revoke"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/membership/edit"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/deactivate"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/offboard"');
+    expect(src).toContain('platformApiClient.POST("/api/iaaa/access-request/decision"');
+  });
+
+  it("slice 7: proposal + grants + quota callers go through the typed client", () => {
+    expect(read("bootstrapProposalsApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/bootstrap-proposals"',
+    );
+    expect(read("bootstrapProposalsApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/bootstrap-proposals/propose"',
+    );
+    expect(read("policyProposalsApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/policy-proposals"',
+    );
+    expect(read("policyProposalsApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/policy-proposals/propose"',
+    );
+    expect(read("roleGrantsApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/role-grants"',
+    );
+    expect(read("roleGrantsApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/role-grants/grant"',
+    );
+    expect(read("loggedInUsersApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/logged-in-users"',
+    );
+    expect(read("loggedInUsersApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/quota-usage"',
+    );
+    expect(read("loggedInUsersApi.ts")).toContain(
+      'platformApiClient.POST("/api/iaaa/quota-usage/override"',
+    );
+  });
+
+  it("slice 7: security + identity callers go through the typed client", () => {
+    expect(read("pdpApi.ts")).toContain('platformApiClient.GET("/api/security/pdp"');
+    expect(read("pepApi.ts")).toContain('platformApiClient.GET("/api/security/pep"');
+    expect(read("pipApi.ts")).toContain('platformApiClient.GET("/api/security/pip"');
+    // The config GET spans two lines (path on its own line), so the
+    // pin checks the call and the path separately.
+    expect(read("idpProfileAdminApi.ts")).toContain("platformApiClient.GET(");
+    expect(read("idpProfileAdminApi.ts")).toContain(
+      '"/api/iaaa/identity-profile/config"',
+    );
+    expect(read("idpProfileAdminApi.ts")).toContain(
+      'platformApiClient.GET("/api/iaaa/identity/lookup"',
+    );
+  });
+
+  it("slice 7: service-user + tokens callers go through the typed client", () => {
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.GET("/api/admin/service-user/status"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/etrade/start"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/etrade/verifier"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/etrade/revoke"',
+    );
+    expect(read("serviceUserApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/provision"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.GET("/api/admin/service-user/tokens"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/tokens"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/tokens/rotate"',
+    );
+    expect(read("serviceTokensApi.ts")).toContain(
+      'platformApiClient.POST("/api/admin/service-user/tokens/revoke"',
+    );
+  });
+
+  it("slice 7: SecurityHubHome access-request goes through the typed client (outside the census)", () => {
+    const src = read("SecurityHubHome.tsx");
+    expect(src).not.toContain('globalThis.fetch("/api/iaaa/access-request"');
+    // The POST spans two lines (path on its own line), so the pin
+    // checks the call and the path separately.
+    expect(src).toContain("platformApiClient.POST(");
+    expect(src).toContain('"/api/iaaa/access-request"');
+    expect(src).toContain("platformApiClient");
+  });
+
+  it("slice 7: no slice-7 caller stays on apiFetch for 202 polling", () => {
+    // Three slice-7 handlers answer 202 with {ok, pending,
+    // proposalId, approvers} and NO jobId/statusUrl, so apiFetch's
+    // #3309 polling never engages for them — and openapi-fetch
+    // returns any 2xx body as data, so the typed client surfaces
+    // the pending receipt identically. The provision 202 is dead:
+    // provisionServiceUser never answers 202 anywhere in its chain.
+    for (const file of [
+      "iaaaAdminApi.ts",
+      "roleGrantsApi.ts",
+      "serviceUserApi.ts",
+    ]) {
+      expect(read(file)).not.toContain("apiFetch(");
+    }
   });
 });
 

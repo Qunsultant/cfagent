@@ -1,6 +1,6 @@
 /**
  * Issue #1778 (Adapter S4, program #1717) — the Cloudflare EMAIL
- * implementation of the EmailSender port (`emailSenderPorts.ts`).
+ * implementation of the EmailSender port (`ports/emailPorts.ts`, #7579 slice 3).
  *
  * This is the ONLY module in the repo that calls `EMAIL.send`.
  * Every other module reaches outbound email through the `EmailSender`
@@ -21,14 +21,14 @@ import type {
   EmailAttachment,
   EmailMessage,
   EmailSender,
-} from "./emailSenderPorts";
-import { AGENT_DIDS } from "../agents/did";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+} from "../ports/emailPorts";
+import { AGENT_DIDS } from "../../../agents/did";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/cloudflareEmailSender",
+  component: "supra/suprapub/cloudflareEmailSender",
 });
 
 /** The env half the adapter needs — the EMAIL binding, nothing else. */

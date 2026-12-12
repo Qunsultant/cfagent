@@ -38,21 +38,21 @@
 import {
   digestDayKey,
   type LifecycleStore,
-} from "../data/lifecyclePorts";
-import type { StoreTier } from "../data/commercialPorts";
+} from "../../../data/lifecyclePorts";
+import type { StoreTier } from "../../../data/commercialPorts";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
-} from "../data/createCommercialPorts";
+} from "../../../data/createCommercialPorts";
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../data/subscriptionPorts";
-import { cfpaySendEmail, getCfpayConfig } from "./cfpayA2A";
+} from "../../../data/createSubscriptionPorts";
+import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+import { cfpaySendEmail, getCfpayConfig } from "../../../services/cfpayA2A";
 import {
   sendDailyDigest,
-  type EmailSender,
+  type LifecycleEmailSender,
 } from "./lifecycleEmail";
 
 export type DigestPassUserReason =
@@ -79,7 +79,7 @@ export interface DigestPassSummary {
 
 export interface DigestPassInput {
   store: LifecycleStore;
-  sender: EmailSender;
+  sender: LifecycleEmailSender;
   tierResolver: (userId: string) => Promise<StoreTier>;
   itemsProvider: (userId: string, tenantId: string) => Promise<string[]>;
   unsubscribeUrlFor?: (userId: string, tenantId: string) => Promise<string | undefined>;
@@ -116,7 +116,7 @@ export function shouldFireDigestPass(
  * same sender from the same env. cfpay A2A email first, env.EMAIL fallback
  * — the research-delivery pattern. No new mail transport.
  */
-export function createLifecycleEmailSender(env: unknown): EmailSender | null {
+export function createLifecycleEmailSender(env: unknown): LifecycleEmailSender | null {
   const cfpay = getCfpayConfig(env);
   if (cfpay) {
     return {

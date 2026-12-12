@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
-} from "../src/services/optionsRunEmail";
+} from "@supra/pub";
 import { parseOptionsScreenRequest } from "../src/trading";
 
 const pdf = { bytes: new Uint8Array([1, 2, 3]), fileName: "options.pdf" };

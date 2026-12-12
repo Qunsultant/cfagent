@@ -28,22 +28,22 @@
  * recording the address alone never causes mail.
  */
 
-import { cfpaySendEmail, getCfpayConfig } from "./cfpayA2A";
+import { cfpaySendEmail, getCfpayConfig } from "../../../services/cfpayA2A";
 import {
   createCommercialAdapter,
   ensureCommercialSchema,
-} from "../data/createCommercialPorts";
+} from "../../../data/createCommercialPorts";
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../data/createSubscriptionPorts";
-import { resolveEffectiveTier } from "../data/subscriptionPorts";
-import type { StoreTier } from "../data/commercialPorts";
+} from "../../../data/createSubscriptionPorts";
+import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
+import type { StoreTier } from "../../../data/commercialPorts";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,
-} from "../data/createLifecyclePorts";
-import { sendWelcomeBestEffort, type EmailSender } from "./lifecycleEmail";
+} from "../../../data/createLifecyclePorts";
+import { sendWelcomeBestEffort, type LifecycleEmailSender } from "./lifecycleEmail";
 
 export interface ProvisioningWelcomeResult {
   /** A send was attempted (sender present and tier resolved). */
@@ -54,7 +54,7 @@ export interface ProvisioningWelcomeResult {
 
 type UnknownEnv = Record<string, unknown>;
 
-function buildSender(env: UnknownEnv): EmailSender | null {
+function buildSender(env: UnknownEnv): LifecycleEmailSender | null {
   const cfpay = getCfpayConfig(env);
   if (cfpay) {
     return {

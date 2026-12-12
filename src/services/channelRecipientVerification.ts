@@ -30,7 +30,7 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import { validateEmailRecipient } from "../security/webhookReplay";
 import type { Env } from "../types";
 import { UNRESOLVED_DELIVERY_TENANT } from "./deliveryIdentity";
-import { getStoredEmailDestination } from "./userEmailDestination";
+import { getStoredEmailDestination } from "@supra/pub";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/channelRecipientVerification",

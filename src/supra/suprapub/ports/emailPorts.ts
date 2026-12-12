@@ -4,7 +4,7 @@
  * Before S4, `src/trading/email/agent.ts` called the Cloudflare Email
  * Sending binding directly (`this.env.EMAIL.send(…)`) with no interface.
  * After S4 every send from that site goes through this interface, and
- * the Cloudflare implementation in `cloudflareEmailSender.ts` is the
+ * the Cloudflare implementation in `adapters/cloudflareEmailSender.ts` (#7579 slice 3) is the
  * ONLY module that calls `EMAIL.send`.
  *
  * This file carries types + the interface ONLY — no provider access.

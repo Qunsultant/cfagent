@@ -1,7 +1,7 @@
 /**
  * Issue #2981 (monetization Phase 2.18) — digest content provider.
  *
- * Unit tests for src/services/digestContentProvider.ts:
+ * Unit tests for src/supra/suprapub/adapters/digestContentProvider.ts:
  * - window: reports since the previous UTC day start, boundary included;
  * - order: newest first;
  * - line format: title + summary, summary truncated at 280 chars;
@@ -15,7 +15,7 @@ import {
   digestWindowStartMs,
   formatDigestHighlight,
   type DigestHighlightRow,
-} from "../src/services/digestContentProvider";
+} from "@supra/pub";
 import { LIFECYCLE_DEFAULTS } from "../src/config/lifecycleDefaults";
 
 const NOW = Date.parse("2026-11-04T09:30:00Z");

@@ -7,13 +7,13 @@
  * pipeline owns delivery, the bridge plans the email instead and
  * this helper is not called.
  */
-import type { CfpayA2AConfig } from "./cfpayA2A";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { CfpayA2AConfig } from "../../../services/cfpayA2A";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "services/optionsRunEmail",
+  component: "supra/suprapub/optionsRunEmail",
 });
 
 export const OPTIONS_PDF_CONTENT_TYPE = "application/pdf";

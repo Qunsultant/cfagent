@@ -4,7 +4,7 @@
  * `iaaa_user_email_destinations`).
  *
  * The destination a user set for delivery paths (see
- * src/services/userEmailDestination.ts) lived on the
+ * src/supra/suprapub/adapters/userEmailDestination.ts) lived on the
  * SessionStore DO. It moves to D1 as a KvLike over the new
  * table, so the existing store (`createUserEmailDestinationStore`)
  * is unchanged — only its backing kv changes. The columns

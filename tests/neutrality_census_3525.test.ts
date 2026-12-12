@@ -2074,7 +2074,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/chainPipelineJobs.ts", "alpaca", 1],
   ["src/services/chainPipelineJobs.ts", "yahoo", 1],
   ["src/services/checkoutPorts.ts", "etrade", 1],
-  ["src/services/cloudflareEmailSender.ts", "etrade", 2],
+  ["src/supra/suprapub/adapters/cloudflareEmailSender.ts", "etrade", 2],
   ["src/services/comparisonNlqRunner.ts", "etrade", 1],
   ["src/services/consolidatedCronEntries.ts", "etrade", 3],
   ["src/services/correlationService.ts", "yahoo", 1],
@@ -2217,7 +2217,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprapub/adapters/tradingWebhooks.ts", "etrade", 24],
   ["src/supra/suprapub/adapters/webhookTransport.ts", "etrade", 1],
   ["src/supra/suprapub/index.ts", "etrade", 1],
-  ["src/services/userEmailDestination.ts", "etrade", 1],
+  ["src/supra/suprapub/adapters/userEmailDestination.ts", "etrade", 1],
   ["src/services/webFetch.ts", "etrade", 2],
   ["src/services/workflowLifecycle.ts", "etrade", 1],
   ["src/services/workflowRuns.ts", "etrade", 1],
@@ -3507,7 +3507,17 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 19],
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
-  ["src/api/v2/domainSchemas.ts", "etrade", 14],
+  // #7388 slice 7 INTEGRATION: the service-user E*TRADE schemas
+  // (IaaaEtrade* start/verifier/revoke) name the provider the
+  // handler-served routes document; the route paths themselves carry
+  // the provider segment, so neutralizing the names would falsify
+  // the contract. Rows move 14 -> 24.
+  ["src/api/v2/domainSchemas.ts", "etrade", 24],
+  // #7388 slice 7 INTEGRATION: the iaaa route file declares the
+  // service-user E*TRADE routes (paths, summaries, response schemas)
+  // the handlers serve; the provider segment is the route's own
+  // name, not brand copy.
+  ["src/api/v2/routes/iaaaRoutes.ts", "etrade", 15],
   // #7388 slice 2 INTEGRATION: the quote-source schemas name the
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and

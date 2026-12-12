@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createEmailSender } from "../src/services/cloudflareEmailSender";
-import type { EmailSender } from "../src/services/emailSenderPorts";
+import { createEmailSender } from "@supra/pub";
+import type { EmailSender } from "@supra/pub";
 import { createBrowserRenderer } from "../src/services/cloudflareBrowserRenderer";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { BrowserService } from "../src/services/browserAgent";

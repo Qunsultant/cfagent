@@ -126,8 +126,8 @@ consumer only).
 | Slice | Channel | State |
 |---|---|---|
 | 1 | Slack | merged PR #7595 |
-| 2 | Foundation + webhook | this slice (#7579): core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
-| 3 | Email | not started |
+| 2 | Foundation + webhook | merged PR #7623: core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
+| 3 | Email | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned |
 | 4 | Social | not started |
 | 5 | Agent-resident remainder | not started |
 | 6 | Config/UX convergence | not started |
@@ -138,6 +138,11 @@ email, social, remainder. The API/MCP door + schema mechanism is
 CTO-owned (PR #7600); SupraPub consumes it and builds no parallel
 mechanism — doors here are thin consumers of the merged V2 pattern,
 and the #7600 schema-bridge consumption step lands when it merges.
+Door naming (owner ruling 2026-12-12): short capability slugs are the
+uniform naming standard — REST `/api/v2/<slug>/*` (pub, flo, via),
+MCP `<slug>_<operation>` (e.g. `pub_door_catalogue`,
+`pub_email_channel`). Existing doors/tools are not renamed.
+
 Verified not delivery, left in place: `nativeWebhook` (payments
 inbound recognition), `scheduleWebhookFollowup` (scheduling domain
 core), `settingsWebhook` (orchestrator inbound receiver; its sender
