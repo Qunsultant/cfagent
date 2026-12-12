@@ -572,7 +572,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/scheduledReports.ts",
   "src/services/scheduledTasks.ts",
   "src/services/screenerFollowupDelivery.ts",
-  "src/services/screenerSlackDelivery.ts",
+  "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
   "src/services/screeningActivity.ts",
   "src/services/screeningFlags.ts",
   "src/services/shardExecutors.ts",

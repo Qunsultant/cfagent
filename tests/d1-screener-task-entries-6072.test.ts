@@ -80,7 +80,7 @@ class MockD1Database {
 
 describe("6072 — D1 screener task entries", () => {
   it("6072-M1 externalized DDL carries agent_screener_task_entries", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(externalTableSql("agent_screener_task_entries")).toContain(
       "agent_screener_task_entries",
     );

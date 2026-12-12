@@ -27,7 +27,7 @@ import { AGENT_DIDS, createDidAttestation } from "../agents/did";
 import { ETradeService } from "./etrade";
 
 import { verifyHmacSha256Signature, assertSafeOutboundWebhookUrl } from "../security/webhookSecurity";
-import { checkSlackWebhookRateLimit, isSlackWebhookUrl } from "./slackWebhookRateLimit";
+import { checkSlackWebhookRateLimit, isSlackWebhookUrl } from "@supra/pub";
 import {
   resolveAndVerifyWebhookRecipientAtDelivery,
   type ChannelRecipientAuditFn,

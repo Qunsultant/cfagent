@@ -1,5 +1,6 @@
 /**
- * SupraTik core — watchdog first-seen + goal-firing markers (#7215).
+ * SupraTik core — watchdog first-seen + goal-firing markers
+ * (#7215 ports, #7424 D1 home).
  *
  * The ports the watchdog and the firing guard read through.
  * Both markers are small durable maps keyed by goal/schedule id:
@@ -12,18 +13,24 @@
  *   its finally, so a crashed isolate's marker goes stale after
  *   `GOAL_FIRING_STALE_MS` instead of double-firing.
  *
- * The ports are the seam the D1 swap lands on — `claimGoalFiring`
- * and the watchdog already take `readMarker` / `writeMarker` /
- * load-save callbacks, so no call site reads storage directly
- * anymore. The implementations below are still backed by the
- * host's DO storage: there is NO D1 home table for either marker
- * today (no `first_seen` / `goal_firing` table in
- * `src/data/drizzleSchema.ts`), and adding one is a migration —
- * migrations are #7393's scope, explicitly out of this slice.
- * That is recorded as an open decision in the #7215 PR body, not
- * as an exception: the markers move to D1 when their table
- * lands, behind these ports, with zero call-site changes.
+ * The D1 factories below are the live path (#7424): the tables
+ * live in D1 (`schedule_watchdog_first_seen`,
+ * `goal_firing_markers` in `src/data/drizzleSchema.ts`, schema
+ * file 0010) and start empty — no rows are copied from DO
+ * storage (the #6861 no-copy rule). The orphaned DO keys
+ * (SCHEDULE_WATCHDOG_FIRST_SEEN_KEY, goalFiring:<goalId>) become
+ * unreachable dead data. The DO-backed factories from #7215 stay
+ * deprecated in place behind the same interfaces, superseded by
+ * createFirstSeenStoreD1 / createGoalFiringMarkerStoreD1 in this
+ * file; no call site uses them.
  */
+import { eq } from "drizzle-orm";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
+import {
+  goalFiringMarkers,
+  scheduleWatchdogFirstSeen,
+} from "../../../data/drizzleSchema";
 import {
   claimGoalFiring,
   goalFiringKey,
@@ -53,9 +60,131 @@ export interface GoalFiringMarkerStore {
   writeMarker: (goalId: string, marker: GoalFiringMarker) => Promise<void>;
 }
 
+/** Drizzle D1 database object carrying the watchdog marker tables. */
+export type WatchdogMarkerDb = DrizzleD1Database<{
+  scheduleWatchdogFirstSeen: typeof scheduleWatchdogFirstSeen;
+  goalFiringMarkers: typeof goalFiringMarkers;
+}>;
+
+/** Build the Drizzle D1 database object from a bound D1 client. */
+export function createWatchdogMarkerDb(d1: D1Database): WatchdogMarkerDb {
+  return createDrizzleD1Db(d1, {
+    schema: { scheduleWatchdogFirstSeen, goalFiringMarkers },
+  });
+}
+
 /**
- * The DO-storage-backed first-seen store (deprecated path — see
- * the module header; the D1 swap lands behind this interface).
+ * The D1-backed first-seen store. Load fails closed to "unseen"
+ * (empty map, same as #7215's DO-backed factory): no finding can be
+ * attributed, but the sweep still runs. Save diffs against the
+ * stored rows — upserts new/changed stamps, deletes pruned ids.
+ */
+export function createFirstSeenStoreD1(db: WatchdogMarkerDb): FirstSeenStore {
+  return {
+    load: async () => {
+      try {
+        const rows = await db.select().from(scheduleWatchdogFirstSeen);
+        const out: Record<string, string> = {};
+        for (const row of rows) {
+          if (typeof row.firstSeenAt === "string" && row.firstSeenAt) {
+            out[row.id] = row.firstSeenAt;
+          }
+        }
+        return out;
+      } catch {
+        return {};
+      }
+    },
+    save: async (firstSeen) => {
+      const existing = await db.select().from(scheduleWatchdogFirstSeen);
+      const existingIds = new Set(existing.map((row) => row.id));
+      for (const id of existingIds) {
+        if (!(id in firstSeen)) {
+          await db
+            .delete(scheduleWatchdogFirstSeen)
+            .where(eq(scheduleWatchdogFirstSeen.id, id));
+        }
+      }
+      for (const [id, firstSeenAt] of Object.entries(firstSeen)) {
+        await db
+          .insert(scheduleWatchdogFirstSeen)
+          .values({ id, firstSeenAt })
+          .onConflictDoUpdate({
+            target: scheduleWatchdogFirstSeen.id,
+            set: { firstSeenAt },
+          });
+      }
+    },
+  };
+}
+
+function isMarkerRow(value: unknown): value is GoalFiringMarker {
+  if (typeof value !== "object" || value === null) return false;
+  const m = value as Record<string, unknown>;
+  return (
+    typeof m.runId === "string" &&
+    m.runId.length > 0 &&
+    typeof m.startedMs === "number" &&
+    Number.isFinite(m.startedMs) &&
+    (m.triggeredBy === "manual" || m.triggeredBy === "scheduled") &&
+    (m.status === "running" || m.status === "completed")
+  );
+}
+
+/**
+ * The D1-backed goal-firing marker store. A malformed row reads as
+ * "no marker" (the pure claim treats a non-marker the same way —
+ * fail-closed toward "no claim", never toward a silent duplicate).
+ */
+export function createGoalFiringMarkerStoreD1(
+  db: WatchdogMarkerDb,
+): GoalFiringMarkerStore {
+  return {
+    readMarker: async (goalId) => {
+      const rows = await db
+        .select()
+        .from(goalFiringMarkers)
+        .where(eq(goalFiringMarkers.goalId, goalId))
+        .limit(1);
+      const row = rows[0];
+      if (!row) return undefined;
+      const marker: GoalFiringMarker = {
+        runId: row.runId,
+        startedMs: row.startedMs,
+        triggeredBy: row.triggeredBy as GoalFiringMarker["triggeredBy"],
+        status: row.status as GoalFiringMarker["status"],
+      };
+      return isMarkerRow(marker) ? marker : undefined;
+    },
+    writeMarker: async (goalId, marker) => {
+      await db
+        .insert(goalFiringMarkers)
+        .values({
+          goalId,
+          runId: marker.runId,
+          startedMs: marker.startedMs,
+          triggeredBy: marker.triggeredBy,
+          status: marker.status,
+        })
+        .onConflictDoUpdate({
+          target: goalFiringMarkers.goalId,
+          set: {
+            runId: marker.runId,
+            startedMs: marker.startedMs,
+            triggeredBy: marker.triggeredBy,
+            status: marker.status,
+          },
+        });
+    },
+  };
+}
+
+/**
+ * The DO-storage-backed first-seen store.
+ *
+ * @deprecated #7424 — superseded by createFirstSeenStoreD1 above,
+ * the live path; this stays in place, unused, per the
+ * deprecated-never-deleted rule.
  */
 export function createFirstSeenStore(kv: MarkerKv): FirstSeenStore {
   return {
@@ -83,9 +212,11 @@ export function createFirstSeenStore(kv: MarkerKv): FirstSeenStore {
 }
 
 /**
- * The DO-storage-backed goal-firing marker store (deprecated
- * path — see the module header; the D1 swap lands behind this
- * interface).
+ * The DO-storage-backed goal-firing marker store.
+ *
+ * @deprecated #7424 — superseded by createGoalFiringMarkerStoreD1
+ * above, the live path; this stays in place, unused, per the
+ * deprecated-never-deleted rule.
  */
 export function createGoalFiringMarkerStore(
   kv: MarkerKv,

@@ -21,7 +21,7 @@ import {
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
 } from "./cfpayA2A";
-import { deliverScreenerToSlack } from "./screenerSlackDelivery";
+import { deliverScreenerToSlack } from "@supra/pub";
 import {
   formatFollowupDeliveryText,
   followupDeliveryEmailSubject,
