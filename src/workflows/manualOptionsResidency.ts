@@ -66,7 +66,7 @@ import {
 import {
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
-} from "../services/optionsRunEmail";
+} from "@supra/pub";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type { CanonicalReportStoreSeam } from "../services/generateJobs";
 import type { Env, OptionScreenerFilter } from "../types";

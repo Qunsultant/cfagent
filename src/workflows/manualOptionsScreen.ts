@@ -53,7 +53,7 @@ import {
 import {
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
-} from "../services/optionsRunEmail";
+} from "@supra/pub";
 import type {
   OptionsDeliverFn,
   OptionsShapeReportFn,

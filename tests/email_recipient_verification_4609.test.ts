@@ -21,7 +21,7 @@ import {
   publishScreenerCompleted,
   publishScreenerFailed,
 } from "../src/events/screenerPublishers";
-import { userEmailDestinationStore } from "../src/services/userEmailDestination";
+import { userEmailDestinationStore } from "@supra/pub";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
