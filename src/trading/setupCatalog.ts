@@ -13,11 +13,7 @@
  *  - the risk notes that always travel with it
  */
 
-export type SetupFamily =
-  | "trend_breakout"
-  | "pullback_reversion"
-  | "defined_risk_spread"
-  | "pmcc";
+export type SetupFamily = "trend_breakout" | "pullback_reversion";
 
 export interface SetupSignature {
   /** Human-readable market signature, e.g. "price above rising 50-day, volume expanding". */
@@ -52,7 +48,7 @@ const SETUPS: MarketSetup[] = [
       indicators: ["sma50", "volume_ratio", "high_52w_distance"],
       guardrails: { volumeRatioMin: 1.2 },
     },
-    pairedStrategies: ["long_call", "call_debit_spread", "bull_call_spread"],
+    pairedStrategies: ["leaps_call", "call_debit_spread"],
     riskNotes: [
       "Breakouts fail — size for the false-breakout case, not the continuation.",
       "Check earnings and catalysts inside the holding window before entry.",
@@ -69,48 +65,10 @@ const SETUPS: MarketSetup[] = [
       indicators: ["rsi", "sma20_distance", "sma50"],
       guardrails: { rsiMax: 30 },
     },
-    pairedStrategies: ["cash_secured_put", "put_credit_spread", "long_call"],
+    pairedStrategies: ["cash_secured_put", "put_credit_spread", "leaps_call"],
     riskNotes: [
       "Catching a falling knife — the trend is down until it isn't; define the invalidation first.",
       "Mean reversion needs a catalyst or support level, not just an oversold reading.",
-    ],
-  },
-  {
-    id: "defined_risk_spread",
-    label: "Defined-Risk Options Spreads",
-    description:
-      "Call spreads for bullish setups and put spreads for bearish ones — defined max loss, net credit or small debit.",
-    assetClass: "options",
-    signature: {
-      description: "Liquid options chain, IV rank elevated enough to sell premium, trend-aligned outlook.",
-      indicators: ["iv_rank", "option_volume", "bid_ask_spread"],
-      guardrails: { ivRankMin: 30 },
-    },
-    pairedStrategies: [
-      "call_debit_spread",
-      "put_debit_spread",
-      "call_credit_spread",
-      "put_credit_spread",
-    ],
-    riskNotes: [
-      "Defined risk is not low risk — the max loss is real and reachable.",
-      "Wide bid/ask spreads erase the edge; check liquidity before pricing.",
-    ],
-  },
-  {
-    id: "pmcc",
-    label: "PMCC (Poor Man's Covered Call)",
-    description:
-      "A longer-dated call paired with a shorter-dated short call — stock-like exposure for less capital.",
-    assetClass: "options",
-    signature: {
-      description: "Bullish outlook, liquid LEAPS chain plus a liquid near-term chain on the same underlying.",
-      indicators: ["iv_rank", "option_volume", "trend"],
-    },
-    pairedStrategies: ["poor_mans_covered_call"],
-    riskNotes: [
-      "The long call decays too — the short call income must outpace LEAPS theta.",
-      "Assignment on the short leg leaves a naked long call; have a roll plan.",
     ],
   },
 ];

@@ -58,7 +58,7 @@ function request(overrides: Partial<StrategyRequest> = {}): StrategyRequest {
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 1_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "call_debit_spread", "put_credit_spread"],
+    allowedStrategies: ["call_debit_spread", "put_credit_spread"],
     ...overrides,
   };
 }
@@ -108,8 +108,8 @@ describe("Strategy risk agent", () => {
 
   it("screens strategies by risk limits and reports reasons", () => {
     const { candidates } = agent.buildStrategies(makeContracts(), request());
-    const { matched, rejected } = agent.screenStrategies(candidates, { strategyTypes: ["long_call"], minProbabilityOfProfit: 0.01 });
-    expect(matched.every((c) => c.type === "long_call")).toBe(true);
+    const { matched, rejected } = agent.screenStrategies(candidates, { strategyTypes: ["call_debit_spread"], minProbabilityOfProfit: 0.01 });
+    expect(matched.every((c) => c.type === "call_debit_spread")).toBe(true);
     expect(rejected.some((r) => r.reason.includes("not in selected strategy types"))).toBe(true);
     expect(agent.screenStrategies(makeContracts().length ? candidates : [], { maxLegs: 1 }).matched.every((c) => c.legs.length === 1)).toBe(true);
   });

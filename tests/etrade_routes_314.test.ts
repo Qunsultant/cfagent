@@ -206,7 +206,7 @@ const VALID_STRATEGY_BODY = {
   minRewardRisk: 1,
   minDte: 30,
   maxDte: 90,
-  allowedStrategies: ["long_call", "long_put"],
+  allowedStrategies: ["protective_put", "long_put"],
   candidateLimit: 5,
 };
 

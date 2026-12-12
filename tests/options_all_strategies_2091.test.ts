@@ -61,7 +61,7 @@ function request(overrides: Partial<StrategyRequest> = {}): StrategyRequest {
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 1_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "long_put"],
+    allowedStrategies: ["leaps_call", "long_put"],
     ...overrides,
   };
 }
@@ -108,21 +108,21 @@ describe("All-strategy evaluation (#2091)", () => {
 
   it("builds the strategies-by-name rows from matrix cells", () => {
     const matrix = [
-      matrixRow("NVDA", [cell("long_call", 2, 88, "Long Call"), cell("long_put", 0, null)]),
-      matrixRow("AAPL", [cell("long_call", 1, 71, "Long Call")]),
+      matrixRow("NVDA", [cell("leaps_call", 2, 88, "Long Call"), cell("long_put", 0, null)]),
+      matrixRow("AAPL", [cell("leaps_call", 1, 71, "Long Call")]),
     ];
     const rows = buildStrategiesByNameRows(matrix);
     expect(rows).toHaveLength(2);
     expect(rows[0].symbol).toBe("NVDA");
-    expect(rows[0].passing.map((p) => p.strategyType)).toEqual(["long_call"]);
+    expect(rows[0].passing.map((p) => p.strategyType)).toEqual(["leaps_call"]);
     expect(rows[0].passing[0].bestComposite).toBe(88);
-    expect(rows[1].passing.map((p) => p.strategyType)).toEqual(["long_call"]);
+    expect(rows[1].passing.map((p) => p.strategyType)).toEqual(["leaps_call"]);
   });
 
   it("builds the names-by-strategy rows from the rollup", () => {
     const rollup: ScanTypeRollup[] = [
       {
-        strategyType: "long_call", symbolsEvaluated: 2, symbolsPassed: 2,
+        strategyType: "leaps_call", symbolsEvaluated: 2, symbolsPassed: 2,
         evaluatedCount: 3, passedCount: 3, rejectedCount: 1, rejectionReasons: {},
         bestOverall: { symbol: "NVDA", candidateId: "x", label: "Long Call", compositeScore: 88, score: 70, expirationDate: expiryDate, legs: [], netDebit: 1, maxLoss: 100, maxProfit: 200, maxProfitUnbounded: false, targetRewardRisk: 2, probabilityOfProfit: 0.6 },
       },
@@ -134,18 +134,18 @@ describe("All-strategy evaluation (#2091)", () => {
   });
 
   it("coverage names horizon-skipped strategies instead of dropping them", () => {
-    const matrix = [matrixRow("NVDA", [cell("long_call", 1, 80)])];
-    const coverage = buildStrategyCoverage(matrix, ["long_call", "leaps_call"], 45);
-    expect(coverage.evaluatedStrategyIds).toEqual(["long_call"]);
+    const matrix = [matrixRow("NVDA", [cell("covered_call", 1, 80)])];
+    const coverage = buildStrategyCoverage(matrix, ["covered_call", "leaps_call"], 45);
+    expect(coverage.evaluatedStrategyIds).toEqual(["covered_call"]);
     const skipped = coverage.notEvaluated.find((n) => n.id === "leaps_call");
     expect(skipped).toBeDefined();
     expect(skipped!.reason).toMatch(/expir|horizon/i);
   });
 
   it("coverage reports a built-no-candidate strategy without a horizon claim", () => {
-    const matrix = [matrixRow("NVDA", [cell("long_call", 1, 80)])];
-    const coverage = buildStrategyCoverage(matrix, ["long_call", "short_put"], 45);
-    const skipped = coverage.notEvaluated.find((n) => n.id === "short_put");
+    const matrix = [matrixRow("NVDA", [cell("leaps_call", 1, 80)])];
+    const coverage = buildStrategyCoverage(matrix, ["leaps_call", "cash_secured_put"], 45);
+    const skipped = coverage.notEvaluated.find((n) => n.id === "cash_secured_put");
     expect(skipped).toBeDefined();
     expect(skipped!.reason).not.toMatch(/expir|horizon/i);
   });

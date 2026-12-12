@@ -34,7 +34,7 @@
  */
 
 import rawConfig from "../../config/options-reports.json";
-import { defaultRegistry } from "./options/strategies/catalog";
+import { defaultRegistry } from "./options/strategies";
 import type { StrategyRegistry } from "./options/strategies/registry";
 
 export type ReportThesis = "bullish" | "bearish" | "range_bound" | "large_move";

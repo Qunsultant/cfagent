@@ -10,7 +10,7 @@
  * tagging the issue asks for).
  */
 
-import { defaultRegistry } from "./catalog";
+import { defaultRegistry } from "./catalogRuntime";
 import type { OptionThesis } from "../strategyEngine";
 import type { PriceRegime } from "../../../types";
 

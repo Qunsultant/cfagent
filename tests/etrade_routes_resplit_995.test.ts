@@ -105,8 +105,8 @@ const OPTIONS_CONDITIONS_BASELINE = [
   'endsWith("/trading/options/comparison/outcomes")',
   'endsWith("/trading/options/comparison")',
   'endsWith("/trading/options/recommend")',
-  // Issue #1334: one catalog condition — the dead second handler is gone.
-  'endsWith("/trading/options/catalog")',
+  // Issue #7543: the catalog condition left etradeOptions.ts — the
+  // Worker-native catalog handler (src/server/catalog.ts) serves it.
   'endsWith("/trading/options/strategies")',
   'endsWith("/trading/options/best-trade")',
   'endsWith("/best-trade")',

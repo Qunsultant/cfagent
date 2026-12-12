@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ScreenedOptionContractItem } from "../src/types";
 import { runPanelPipelineRetired4068 } from "../src/trading/options/index";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
-import type { ChainView, StrategyContext } from "../src/trading/options/strategies/types";
-import { STRATEGY_LIBRARY } from "../src/client/options/strategyLibrary";
+import { defaultRegistry } from "../src/trading/options/strategies";
+import type { ChainView, StrategyContext } from "../src/trading/options/strategies";
+import { STRATEGY_LIBRARY } from "./strategyCatalogFixture";
 import { FAQ_QUESTIONS } from "../src/client/workflowsFaqData";
 import { PLATFORM_WORKFLOWS_KNOWLEDGE } from "../src/services/platformKnowledge";
 
@@ -109,7 +109,7 @@ describe("cross-surface consistency (issue #29)", () => {
     const workflow = PLATFORM_WORKFLOWS_KNOWLEDGE.find((w) => w.id === "options-strategy-discovery");
     expect(workflow?.badge).toBe(`${defaultRegistry.list().length}-Strategy Catalog`);
     const scans = FAQ_QUESTIONS.map((q) => q.quickTakeaway ?? "").find((t) => t.includes("engine scans"));
-    expect(scans).toContain(`${STRATEGY_LIBRARY.length} strategies`);
+    expect(scans).toContain("catalog strategies");
   });
 });
 

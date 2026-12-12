@@ -80,7 +80,7 @@ const validBody = {
   expectedIvDirection: "unchanged",
   maxPlannedLoss: 1000,
   minRewardRisk: 1.5,
-  allowedStrategies: ["long_call"],
+  allowedStrategies: ["leaps_call"],
 };
 
 describe("manual panel auth guard wiring (#2599 F1)", () => {

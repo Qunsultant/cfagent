@@ -22,7 +22,7 @@ import { resolveOptionsReportScope } from "../src/trading/optionsReportScope";
 function candidate(over: Record<string, any> = {}) {
   return {
     id: "c-1",
-    type: "long_call",
+    type: "leaps_call",
     label: "Long Call",
     symbol: "NVDA",
     expirationDate: "2026-11-20",
@@ -62,15 +62,15 @@ describe("strategy report coverage (#2577)", () => {
   it("names every wanted strategy the report does not carry, with a reason", () => {
     const scope = resolveOptionsReportScope({
       thesis: "bullish",
-      strategies: ["long_call", "put_credit_spread", "iron_condor"],
+      strategies: ["leaps_call", "put_credit_spread", "iron_condor"],
     });
     const coverage = buildStrategyReportCoverage({
       scope,
-      reported: ["long_call", "put_credit_spread"],
-      evaluations: [{ id: "long_call" }, { id: "put_credit_spread" }, { id: "iron_condor" }],
+      reported: ["leaps_call", "put_credit_spread"],
+      evaluations: [{ id: "leaps_call" }, { id: "put_credit_spread" }, { id: "iron_condor" }],
     });
-    expect(coverage.wantedStrategyIds).toEqual(["long_call", "put_credit_spread", "iron_condor"]);
-    expect(coverage.reportedStrategyIds).toEqual(["long_call", "put_credit_spread"]);
+    expect(coverage.wantedStrategyIds).toEqual(["leaps_call", "put_credit_spread", "iron_condor"]);
+    expect(coverage.reportedStrategyIds).toEqual(["leaps_call", "put_credit_spread"]);
     const missing = coverage.notReported.find((entry) => entry.id === "iron_condor");
     expect(missing).toBeTruthy();
     expect(missing!.label).toBe("Iron Condor");
@@ -80,21 +80,21 @@ describe("strategy report coverage (#2577)", () => {
   });
 
   it("distinguishes 'evaluated but not ranked' from 'never evaluated'", () => {
-    const scope = resolveOptionsReportScope({ strategies: ["long_call", "long_put"] });
+    const scope = resolveOptionsReportScope({ strategies: ["leaps_call", "long_put"] });
     const coverage = buildStrategyReportCoverage({
       scope,
-      reported: ["long_call"],
-      evaluations: [{ id: "long_call" }, { id: "long_put" }],
+      reported: ["leaps_call"],
+      evaluations: [{ id: "leaps_call" }, { id: "long_put" }],
     });
     expect(coverage.notReported[0].reason).toContain("evaluated, but no ranked candidate");
   });
 
   it("names the horizon gap instead of blaming the chain", () => {
     const scope = resolveOptionsReportScope({
-      strategies: ["leaps_call", "long_call"],
+      strategies: ["leaps_call", "covered_call"],
       dte: { maxDte: 60 },
     });
-    const coverage = buildStrategyReportCoverage({ scope, reported: ["long_call"] });
+    const coverage = buildStrategyReportCoverage({ scope, reported: ["covered_call"] });
     expect(coverage.notReported[0].id).toBe("leaps_call");
     expect(coverage.notReported[0].reason).toContain("requires expiries beyond");
   });
@@ -102,19 +102,19 @@ describe("strategy report coverage (#2577)", () => {
   it("derives coverage from the request when the caller passes none", () => {
     const input = buildStrategyReportInput({
       action: "strategies",
-      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["long_call", "iron_condor"] },
+      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["leaps_call", "iron_condor"] },
       data: { ranked: [ranked("c-1", 1)] },
       symbol: "NVDA",
     });
     expect(input.coverage).toBeTruthy();
-    expect(input.coverage!.wantedStrategyIds.sort()).toEqual(["iron_condor", "long_call"]);
-    expect(input.coverage!.reportedStrategyIds).toEqual(["long_call"]);
+    expect(input.coverage!.wantedStrategyIds.sort()).toEqual(["iron_condor", "leaps_call"]);
+    expect(input.coverage!.reportedStrategyIds).toEqual(["leaps_call"]);
   });
 
   it("renders a Coverage sheet and a coverage summary in the workbook", () => {
     const input = buildStrategyReportInput({
       action: "strategies",
-      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["long_call", "iron_condor"] },
+      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["leaps_call", "iron_condor"] },
       data: { ranked: [ranked("c-1", 1)] },
       symbol: "NVDA",
     });
@@ -124,13 +124,13 @@ describe("strategy report coverage (#2577)", () => {
     const rows = XLSX.utils.sheet_to_json<Record<string, string>>(wb.Sheets.Coverage);
     expect(rows).toHaveLength(2);
     expect(rows.find((row) => row.strategy === "iron_condor")?.reported).toBe("no");
-    expect(rows.find((row) => row.strategy === "long_call")?.reported).toBe("yes");
+    expect(rows.find((row) => row.strategy === "leaps_call")?.reported).toBe("yes");
   });
 
   it("keeps the CSV contract unchanged (no coverage columns)", () => {
     const input = buildStrategyReportInput({
       action: "strategies",
-      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["long_call"] },
+      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["leaps_call"] },
       data: { ranked: [ranked("c-1", 1)] },
       symbol: "NVDA",
     });
@@ -143,7 +143,7 @@ describe("strategy report coverage (#2577)", () => {
   it("produces a valid PDF with the coverage section", async () => {
     const input = buildStrategyReportInput({
       action: "strategies",
-      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["long_call", "iron_condor"] },
+      request: { symbol: "NVDA", thesis: "bullish", allowedStrategies: ["leaps_call", "iron_condor"] },
       data: { ranked: [ranked("c-1", 1)] },
       symbol: "NVDA",
     });
