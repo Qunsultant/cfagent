@@ -44,3 +44,48 @@ D1 is the one data layer — one store, one schema, one migration discipline. A 
 **Intent:** one store, one schema, one migration discipline for every record. **Determinism:** deterministic — the same schema + migration produces the same store on every deploy; a pin test fails the build on a second store for the same record or a schema the DDL does not define. **Dispatch:** n/a. **Residency:** D1 (+ R2 for large bodies per suprares-SW-21). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the single Drizzle schema, the externalized DDL/DML, the migration records, the pin tests.
 
 The way is defined by #7320; its mechanism is the data layer on main (Drizzle schema, externalized DDL/DML, migrationReconciler) under the CDO lane. Boundary (Ceos 2026-12-07, superseding #462): the E*TRADE OAuth tokens move to D1 with everything else — the SessionStore DO does not keep them. Added 2026-12-10 by #3837.
+
+### Screener ledger way (suprarec-SW-4)
+
+Screener latest, history, and task records read the D1 run ledger and
+nothing else: `getLatest`, `getHistory`, and the task lifecycle leave
+ScreenerAgent in the #5828 deprecation and answer from SupraRec run
+records (design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+DO history stays frozen and unread; no data migration, no backfill
+(suprares-SW-7, suprares-SW-21). **Intent:** one ledger answers every
+screener read. **Determinism:** deterministic read over recorded runs.
+**Dispatch:** n/a. **Residency:** D1 (+ R2 artifact bodies).
+**Evidence:** latest/history responses naming D1 run ids.
+**Enforcement:** suprarec-SW-3 (one store, generated migrations) plus
+the #5828 compiler proof. Added 2026-12-12 by #5828.
+
+### Build, consume, optimize way (suprarec-SW-5)
+
+SupraRec is built, consumed, and optimized the one way. **Build:**
+Flex structure `src/supra/suprarec/{ports,adapters,doors,config,
+index.ts}`; one class, one capability — larger files are removed or
+refactored on touch, each responsibility its own small module
+(suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
+truth, drizzle-kit generated migrations only, drizzle-zod door
+schemas, one schema generating the V2 API and MCP tool
+(suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
+prepare, schemaComponent DML entries, DO SQLite, hand-written
+migrations or schemas — are converted, never carried. **Consume:**
+through registered ports and doors only, resolved in SupraReg,
+identity and context enforced at the door (SupraSec, SupraWho);
+no consumer imports internals or reaches a host object.
+**Optimize:** measures recorded in SupraRec, SupraAud verdict over
+the evidence, improvement candidates evaluated independently and
+promoted only on verified net benefit; each improvement lands in
+this way file with pattern and enforcement (suprahub-SW-9). This
+way governs the run ledger in the #5828 ScreenerAgent deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one way to build, consume, and improve SupraRec.
+**Determinism:** deterministic core; generation determinism for
+doors and migrations. **Evidence:** the barrel, the generated
+migration and schemas, the registry entry, the ledger measures.
+**Enforcement:** barrel/import pins, generated-migration discipline,
+door-schema pins, and the #5828 inventory naming every converted
+variation. Added 2026-12-12 by #5828.

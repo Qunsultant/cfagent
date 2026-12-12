@@ -37,3 +37,51 @@ The client reaches the server through exactly one transport per channel, chosen 
 **Intent:** one transport per channel between client and server, with the payload shape validated at the wrapper. **Determinism:** deterministic — the same call takes the same transport and yields the same validated shape on every run; a pin test fails the build on a direct `fetch(` in a panel, on an `apiFetch` import outside the legacy allow-list, on an MCP client in the browser, or on a wrapper that hands an unvalidated payload to a panel. **Dispatch:** per channel — REST via the typed client, streaming via WebSocket, agent-to-agent via A2A, MCP server-side only. **Residency:** as the server's (R2 for jobs). **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the one typed client + the generated spec, the apiFetch deprecation + per-family retirement, the WebSocket chat, the pin tests, the #3837 `listSchedules` pin.
 
 The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439), CTO lane; SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
+
+### Screener surface way (supraexp-SW-3)
+
+Screener panels, report views, schedule and run-status UI, and chat
+surfaces that invoke screens live in SupraExp
+(`src/supra/supraexp/`) and consume SupraRes, SupraRec, and SupraDoc
+through ports and the typed v2 client (supraexp-SW-2) — never the
+agent, never a Durable Object. Latest/history views read D1 run
+records; report links resolve through the SupraDoc serve seam, with
+no broken links left by the #5828 ScreenerAgent deprecation (design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one experience shell over capability doors.
+**Determinism:** deterministic rendering over recorded runs.
+**Dispatch:** REST via the typed client; streaming chat via its one
+transport. **Residency:** client over Worker doors. **Evidence:**
+panels answering from D1-backed doors with the agent binding removed.
+**Enforcement:** the supraexp-SW-2 transport pins plus the #5828
+behavior proof. Added 2026-12-12 by #5828.
+
+### Build, consume, optimize way (supraexp-SW-4)
+
+SupraExp is built, consumed, and optimized the one way. **Build:**
+Flex structure `src/supra/supraexp/{ports,adapters,doors,config,
+index.ts}`; one class, one capability — larger files are removed or
+refactored on touch, each responsibility its own small module
+(suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
+truth, drizzle-kit generated migrations only, drizzle-zod door
+schemas, one schema generating the V2 API and MCP tool
+(suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
+prepare, schemaComponent DML entries, DO SQLite, hand-written
+migrations or schemas — are converted, never carried. **Consume:**
+through registered ports and doors only, resolved in SupraReg,
+identity and context enforced at the door (SupraSec, SupraWho);
+no consumer imports internals or reaches a host object.
+**Optimize:** measures recorded in SupraRec, SupraAud verdict over
+the evidence, improvement candidates evaluated independently and
+promoted only on verified net benefit; each improvement lands in
+this way file with pattern and enforcement (suprahub-SW-9). This
+way governs experience surfaces in the #5828 ScreenerAgent deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one way to build, consume, and improve SupraExp.
+**Determinism:** deterministic core; generation determinism for
+doors and migrations. **Evidence:** the barrel, the generated
+migration and schemas, the registry entry, the ledger measures.
+**Enforcement:** barrel/import pins, generated-migration discipline,
+door-schema pins, and the #5828 inventory naming every converted
+variation. Added 2026-12-12 by #5828.

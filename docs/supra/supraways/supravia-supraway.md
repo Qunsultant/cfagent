@@ -47,3 +47,53 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 The one way to serve an API route (P2, #1024, programme #6439): the route is a framework-free contract handler (`src/api/handlers/` — `ApiRequest` in, `ApiResponse` out, `ApiError` for failures) plus one definition in the contract route table (`src/api/contractRoutes.ts` — method, path, family tags, summary, description, request/response zod schemas, response-schema registry key, auth mode). The one Hono adapter (`src/api/honoAdapter.ts`) mounts the table on one chanfana app: it resolves the auth context once per request (session first, service token second — `resolveApiCaller`, whose caller carries the wired session so no handler re-resolves auth), validates the JSON body against the definition's zod schema before the handler runs, maps errors to the one coded shape (`{ ok: false, code, error }`), and passes `env` through untouched (Durable Object bindings are `env` properties the adapter never touches — no DOs in the adapter path). The served spec gains the mounted routes from the adapter's chanfana document (`contractPaths()` in `src/security/openapiSpec.ts`, the hunt pattern); components are never merged from that document — the zod registry stays the one source for component schemas, and a pin test fails the build if a definition's response schema is not the registry's schema for its name (`tests/api_adapter_contract_1024.test.ts`). No handler imports the framework (same pin); no route runs behind both the adapter and the old router — a family cuts over cleanly, and the old router retires when the last family moves.
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same definition and zod schema produce the same mounted route and spec entry on every build. Evidence is the pin tests, the generated `/openapi.json`, and the adapter-served route (`GET /api/me`, the proof route).
+
+### Screener door way (supravia-SW-5)
+
+Every screener operation is a SupraVia door built the v2 way
+(supravia-SW-2): one strict per-field Zod schema per operation,
+generated from the Drizzle schema with drizzle-zod where the
+operation touches a table; REST, MCP `inputSchema`, and OpenAPI all
+generated from that schema. The A2A screener surface is preserved as
+Worker service dispatch over the same doors, and the product
+catalogue listing never reads the A2A card — listing is registry
+data, decoupled from the agentic surface. This is the door contract
+of the #5828 ScreenerAgent deprecation (design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one schema, every door generated. **Determinism:**
+generation determinism — same schema, same doors, every build.
+**Dispatch:** API, MCP, chat, schedule, event, A2A — named doors
+only. **Residency:** Worker. **Evidence:** the generated OpenAPI
+document, the served MCP catalogue, A2A answering with no DO bound.
+**Enforcement:** the supravia-SW-2 pin tests plus the #5828 compiler
+proof. Added 2026-12-12 by #5828.
+
+### Build, consume, optimize way (supravia-SW-6)
+
+SupraVia is built, consumed, and optimized the one way. **Build:**
+Flex structure `src/supra/supravia/{ports,adapters,doors,config,
+index.ts}`; one class, one capability — larger files are removed or
+refactored on touch, each responsibility its own small module
+(suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
+truth, drizzle-kit generated migrations only, drizzle-zod door
+schemas, one schema generating the V2 API and MCP tool
+(suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
+prepare, schemaComponent DML entries, DO SQLite, hand-written
+migrations or schemas — are converted, never carried. **Consume:**
+through registered ports and doors only, resolved in SupraReg,
+identity and context enforced at the door (SupraSec, SupraWho);
+no consumer imports internals or reaches a host object.
+**Optimize:** measures recorded in SupraRec, SupraAud verdict over
+the evidence, improvement candidates evaluated independently and
+promoted only on verified net benefit; each improvement lands in
+this way file with pattern and enforcement (suprahub-SW-9). This
+way governs doors in the #5828 ScreenerAgent deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one way to build, consume, and improve SupraVia.
+**Determinism:** deterministic core; generation determinism for
+doors and migrations. **Evidence:** the barrel, the generated
+migration and schemas, the registry entry, the ledger measures.
+**Enforcement:** barrel/import pins, generated-migration discipline,
+door-schema pins, and the #5828 inventory naming every converted
+variation. Added 2026-12-12 by #5828.

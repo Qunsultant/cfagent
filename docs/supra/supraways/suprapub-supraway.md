@@ -49,3 +49,49 @@ and config resolution. **Dispatch:** as suprapub-SW-1. **Residency:** R2.
 **Exec mode:** adapter invoked only by the core after a successful claim.
 **Attendance:** unattended. **Evidence:** registry pin test + the suprapub-SW-1
 delivery record naming the channel adapter used.
+
+### Screener delivery way (suprapub-SW-3)
+
+Screener outputs deliver through SupraPub and no other sender: the
+deliver stage and every send site inside ScreenerAgent move to the
+one delivery path in the #5828 deprecation (design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+One send path per output — a second Slack, email, or webhook send for
+the same run is the defect, removed at the source, never suppressed
+after the fact. **Intent:** one delivery, one sender, one record.
+**Determinism:** deterministic claim then channel adapter
+(suprapub-SW-1, suprapub-SW-2). **Dispatch:** as the run's.
+**Residency:** R2. **Evidence:** the delivery record naming the
+channel adapter used. **Enforcement:** the suprapub-SW-1 delivery
+claim plus the #5828 inventory row for every removed send site.
+Added 2026-12-12 by #5828.
+
+### Build, consume, optimize way (suprapub-SW-4)
+
+SupraPub is built, consumed, and optimized the one way. **Build:**
+Flex structure `src/supra/suprapub/{ports,adapters,doors,config,
+index.ts}`; one class, one capability — larger files are removed or
+refactored on touch, each responsibility its own small module
+(suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
+truth, drizzle-kit generated migrations only, drizzle-zod door
+schemas, one schema generating the V2 API and MCP tool
+(suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
+prepare, schemaComponent DML entries, DO SQLite, hand-written
+migrations or schemas — are converted, never carried. **Consume:**
+through registered ports and doors only, resolved in SupraReg,
+identity and context enforced at the door (SupraSec, SupraWho);
+no consumer imports internals or reaches a host object.
+**Optimize:** measures recorded in SupraRec, SupraAud verdict over
+the evidence, improvement candidates evaluated independently and
+promoted only on verified net benefit; each improvement lands in
+this way file with pattern and enforcement (suprahub-SW-9). This
+way governs delivery in the #5828 ScreenerAgent deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one way to build, consume, and improve SupraPub.
+**Determinism:** deterministic core; generation determinism for
+doors and migrations. **Evidence:** the barrel, the generated
+migration and schemas, the registry entry, the ledger measures.
+**Enforcement:** barrel/import pins, generated-migration discipline,
+door-schema pins, and the #5828 inventory naming every converted
+variation. Added 2026-12-12 by #5828.

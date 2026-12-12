@@ -98,3 +98,50 @@ move. **Determinism:** build-time agreement check. **Dispatch:** n/a (build
 rule). **Residency:** n/a. **Exec mode:** the pin fails the build on
 disagreement or a deep import. **Attendance:** unattended. **Evidence:** the
 SupraReg module-binding entry + `tests/supratik_barrel_7215.test.ts`.
+
+### Scheduled-screen claim way (supratik-SW-6)
+
+Scheduled screens are claimed in SupraTik, never inside an agent:
+triggers fire into SupraFlo (supratik-SW-1) and the slot claim is one
+D1 record keyed by userLogin + slot, replacing
+`claimScheduledExecution` and the `isScreenRunning` DO probe in the
+#5828 ScreenerAgent deprecation (design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+A second claim for the same slot refuses by the record, not by asking
+a Durable Object whether a screen is running. **Intent:** one claim,
+one record, no probe. **Determinism:** deterministic claim.
+**Dispatch:** cron, interval, and Run-now triggers. **Residency:**
+Workers + D1. **Evidence:** the claim row naming userLogin, slot, and
+run. **Enforcement:** the D1 claim's uniqueness plus the #5828
+behavior proof that scheduled sharded screens fire with no DO probe.
+Added 2026-12-12 by #5828.
+
+### Build, consume, optimize way (supratik-SW-7)
+
+SupraTik is built, consumed, and optimized the one way. **Build:**
+Flex structure `src/supra/supratik/{ports,adapters,doors,config,
+index.ts}`; one class, one capability — larger files are removed or
+refactored on touch, each responsibility its own small module
+(suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
+truth, drizzle-kit generated migrations only, drizzle-zod door
+schemas, one schema generating the V2 API and MCP tool
+(suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
+prepare, schemaComponent DML entries, DO SQLite, hand-written
+migrations or schemas — are converted, never carried. **Consume:**
+through registered ports and doors only, resolved in SupraReg,
+identity and context enforced at the door (SupraSec, SupraWho);
+no consumer imports internals or reaches a host object.
+**Optimize:** measures recorded in SupraRec, SupraAud verdict over
+the evidence, improvement candidates evaluated independently and
+promoted only on verified net benefit; each improvement lands in
+this way file with pattern and enforcement (suprahub-SW-9). This
+way governs scheduling and claims in the #5828 ScreenerAgent deprecation
+(design:
+[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+**Intent:** one way to build, consume, and improve SupraTik.
+**Determinism:** deterministic core; generation determinism for
+doors and migrations. **Evidence:** the barrel, the generated
+migration and schemas, the registry entry, the ledger measures.
+**Enforcement:** barrel/import pins, generated-migration discipline,
+door-schema pins, and the #5828 inventory naming every converted
+variation. Added 2026-12-12 by #5828.
