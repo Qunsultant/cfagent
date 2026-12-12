@@ -7,11 +7,11 @@
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
-import { handleCatalogRoutes, type CatalogRouteDeps } from "../src/server/catalog";
+import { handleCatalogRoutes, type CatalogRouteDeps } from "@supra/reg";
 import {
   getFileDefinition,
   type CatalogFileDefinition,
-} from "../src/data/catalogDefinitions";
+} from "@supra/reg";
 import { P0_SEED_ENTRIES } from "./fixtures/catalog-p0-seed-entries";
 
 /** Minimal in-memory D1 stand-in (the d1_unified_schedule_6503.test.ts shape). */
@@ -105,16 +105,16 @@ async function seedAll(ctx: CatalogRouteDeps): Promise<void> {
 describe("catalog routes (POST/GET /api/catalog/entries)", () => {
   it("GET list on an empty catalog returns []", async () => {
     const { ctx } = routeCtx();
-    const { request, url } = req("GET", "/api/catalog/entries?kind=stock");
+    const { request, url } = req("GET", "/api/catalog/entries?kind=equity");
     const res = await handleCatalogRoutes(ctx, request, url, url.pathname);
     expect(res?.status).toBe(200);
     expect(await res?.json()).toMatchObject({ entries: [] });
   });
 
-  it("POST creates the seed entries; GET list kind=stock returns exactly 5 rows", async () => {
+  it("POST creates the seed entries; GET list kind=equity returns exactly 5 rows", async () => {
     const { ctx } = routeCtx();
     await seedAll(ctx);
-    const { request, url } = req("GET", "/api/catalog/entries?kind=stock");
+    const { request, url } = req("GET", "/api/catalog/entries?kind=equity");
     const res = await handleCatalogRoutes(ctx, request, url, url.pathname);
     const body = (await res?.json()) as { entries: Array<{ id: string }> };
     expect(body.entries.map((e) => e.id)).toEqual([
@@ -319,7 +319,7 @@ describe("catalog routes (POST/GET /api/catalog/entries)", () => {
     expect(created?.status).toBe(201);
     const createdBody = (await created?.json()) as { entry: { fileBacked: boolean } };
     expect(createdBody.entry.fileBacked).toBe(false);
-    const { request, url } = req("GET", "/catalog/entries?kind=stock");
+    const { request, url } = req("GET", "/catalog/entries?kind=equity");
     const res = await handleCatalogRoutes(ctx, request, url, url.pathname);
     const body = (await res?.json()) as { entries: Array<{ id: string; fileBacked: boolean }> };
     expect(body.entries.find((e) => e.id === "trend_breakout")?.fileBacked).toBe(true);

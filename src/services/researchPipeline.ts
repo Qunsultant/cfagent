@@ -18,7 +18,7 @@ import {
   OPTIONS_STRATEGY_VOCABULARY,
   strategyVocabularyByResearchName,
   type OptionsStrategyVocabularyEntry,
-} from "../shared/catalog";
+} from "@supra/res/taxonomy";
 import type {
   ResearchLeg,
   StructureEconomics,
@@ -481,7 +481,7 @@ function draftThesis(
 /**
  * Structure selection is catalog data (#7543): entries declare
  * details.researchOutlooks / researchOrder / researchGate in
- * config/catalog/strategies/*.json; this filters and orders them.
+ * src/supra/suprares/assets/options/strategies/*.json; this filters and orders them.
  * Ownership/PMCC gates remain explicit run configuration.
  */
 export function structuresForOutlook(
