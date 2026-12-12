@@ -40,7 +40,7 @@ import { DEFAULT_SHARD_TIMEOUT_MS } from "../src/workflows/workflowPorts";
 import {
   DEFAULT_PIPELINE_POLICY,
   resolvePipelinePolicy,
-} from "../src/supra/supraflo/config/pipelinePolicy";
+} from "@supra/set";
 import { GOAL_SCREEN_AWAIT_DEADLINE_MS } from "../src/workflows/runGoalScreenViaEngine";
 import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { bindStageOverrides } from "../src/services/jobDefinitionParamBinders";

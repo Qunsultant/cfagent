@@ -37,7 +37,7 @@ import {
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
 import { deriveInternalUserId } from "../security/identityBinding";
-import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
+import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
 import type { OtelMetricsRecorder } from "../observability/otelMetricsRecorder";

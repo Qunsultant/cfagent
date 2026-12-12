@@ -29,7 +29,7 @@ import {
   retryAfterMsForError,
   withRetry,
 } from "../src/services/resilience";
-import { resolvePipelinePolicy } from "../src/supra/supraflo/config/pipelinePolicy";
+import { resolvePipelinePolicy } from "@supra/set";
 import {
   assessFeedGate,
   planAssembleShard,

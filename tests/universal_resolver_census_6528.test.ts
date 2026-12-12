@@ -912,9 +912,10 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAction", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
   ["src/services/pipelineChains.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/supra/supraflo/config/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/pipelinePolicy.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/manualDelivery.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/settingsContract.ts", "resolveSettingFamily", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveCurrentTenant", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveEffectiveTenantId", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolvePlatformIdentity", "standalone", 1, "CANONICAL"],
@@ -1571,9 +1572,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  bundle resolver): 650 → 651.
     //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
     //  in place, DUPLICATE-NAME): 651 → 652.
-    //  Implied copies at the seeded total: 652 − 318 = 334 … 652 − 283 = 369.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(334);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(369);
+    //  #7627 adds ONE row (`resolveSettingFamily`, the SupraSet
+    //  settings-family resolver; pipeline/manual-delivery rows move
+    //  supraflo/config → supraset/core, net zero): 652 → 653.
+    //  Implied copies at the seeded total: 653 − 318 = 335 … 653 − 283 = 370.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(335);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(370);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the

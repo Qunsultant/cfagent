@@ -30,7 +30,7 @@ import { assertExecutionModeSupported, resolveExecutionMode } from "../supra/sup
 import type { JobDefinitionPerStage } from "./jobDefinitionSpecBuilder";
 import { dataProviderDeclaredCapabilities } from "./optionsProviderContext";
 import { normalizeSymbolsInput } from "@supra/tap";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../supra/supraflo/config/pipelinePolicy";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 import type { StageRetryBucket } from "../workflows/stageRunnerPorts";
 
 export type JobDefinitionParams = Record<string, unknown>;

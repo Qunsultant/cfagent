@@ -14,7 +14,7 @@
 import { jobDefinitionSpec, listJobDefinitionSpecs, type JobDefinitionSpec } from "../../../config/jobDefinitionCatalog";
 import { resolveEnumSource } from "../../../config/jobDefinitionParamRegistry";
 import { axisValueIds } from "../../../config/vocabulary";
-import { RETRY_BUCKET_NAMES, isRetryBucketName } from "../../../supra/supraflo/config/pipelinePolicy";
+import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
 import type { StageRetryBucket } from "../../../workflows/stageRunnerPorts";
 import type { UniversalEnvContext } from "../../../config/environment";

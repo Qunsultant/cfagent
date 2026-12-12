@@ -51,11 +51,11 @@ import type {
 } from "../data/userRequestQuotaPorts";
 /**
  * Issue #7322 — the recorded defaults live in the SupraSet config
- * layer (src/supra/supraflo/config/quotaPolicy.ts), the one
+ * layer (src/supra/supraset/core/quotaPolicy.ts (@supra/set)), the one
  * canonical definition; re-exported here so existing importers
  * keep working.
  */
-import { DEFAULT_USER_REQUEST_QUOTA } from "../supra/supraflo/config/quotaPolicy";
+import { DEFAULT_USER_REQUEST_QUOTA } from "@supra/set";
 
 export { DEFAULT_USER_REQUEST_QUOTA };
 

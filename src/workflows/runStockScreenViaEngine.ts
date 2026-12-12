@@ -92,7 +92,7 @@ import { resolveCanonicalReportBody } from "../services/scheduledReports";
 import { projectedReportHit } from "../services/runLedgerReads";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
-import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
+import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import {
   checkAndChargeUserRequestQuotaAsync,
   resolveUserRequestQuota,

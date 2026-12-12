@@ -2,7 +2,7 @@
 
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Consolidation programme:**
-#6899 (open). **Reference resolver:** `src/supra/supraflo/config/pipelinePolicy.ts`.
+#6899 (open). **Reference resolver:** `src/supra/supraset/core/pipelinePolicy.ts` (`@supra/set`, #7627).
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
@@ -16,6 +16,20 @@ That is the target rule. It is not yet fully true on main: SupraFlo's
 configuration consolidation is programme #6899, and the pipeline-policy
 resolver still carries recorded code defaults today. This document states the
 boundary and the current state without claiming the programme is complete.
+
+**Foundation home landed (#7627, sub-issue of #7313):**
+`src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
+`@supra/set` barrel; pipeline-policy and quota-policy resolvers moved
+there (split by responsibility), old SupraFlo config homes deleted;
+one settings-family contract (`core/settingsContract.ts`); V2 doors
+`GET/POST /api/v2/set/settings/{family}` + MCP `set_settings_read`/
+`set_settings_write` (supravia-SW-2, registered in the SupraVia door
+catalogue) over the existing D1 settings store; SupraPub
+manual-delivery configuration resolves through SupraSet core.
+Design: [`../architecture/design/supraset-design.md`](../architecture/design/supraset-design.md).
+Still open: #6899 consolidation of remaining families, #7313 matrix,
+settings-key registration into SupraReg (after CIO #7625), SupraPub
+webhook config (after PR #7623).
 
 ## 1. The SupraSet contract
 
@@ -45,7 +59,7 @@ boundary and the current state without claiming the programme is complete.
 
 ### Pipeline policy resolver
 
-`resolvePipelinePolicy` (`src/supra/supraflo/config/pipelinePolicy.ts`) is the current
+`resolvePipelinePolicy` (`src/supra/supraset/core/pipelinePolicy.ts`) is the current
 reference implementation for pipeline operational policy. It resolves retry
 buckets, notification policy, manual delivery defaults, fetch timeout, wait
 and sleep bounds, stuck-unit bound, stage timeout, and parallel-shard cap
@@ -72,7 +86,7 @@ panel.
 
 `resolveUserRequestQuota` (`src/security/userRequestQuota.ts`) is the
 per-user report-run quota gate (#2842); its values resolve through the
-SupraSet layer (`src/supra/supraflo/config/quotaPolicy.ts`, #7322) on the
+SupraSet layer (`src/supra/supraset/core/quotaPolicy.ts`, #7322, home #7627) on the
 same pattern:
 
 ```text
@@ -217,11 +231,11 @@ that reader's validation, not copied into this document as a second list.
 
 | Product | Complete features | Evidence |
 |---|---|---|
-| Pipeline policy resolver (`PipelinePolicy`) | Retry buckets `acquisition`, `delivery`, `report`; each bucket `maxAttempts`, `baseDelayMs`, `maxDelayMs`, `jitterRatio`; notifications `enabled`, `slack`, `email`, `webhook`, events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered`; delivery `slack`, `email`, `emailTo`, `slackChannel`; `fetchTimeoutMs`, `waitDefaultTimeoutMs`, `sleepMaxDurationMs`, `stuckUnitAfterMs`, `stageTimeoutMs`, `maxParallelShards` | `src/supra/supraflo/config/pipelinePolicy.ts` |
+| Pipeline policy resolver (`PipelinePolicy`) | Retry buckets `acquisition`, `delivery`, `report`; each bucket `maxAttempts`, `baseDelayMs`, `maxDelayMs`, `jitterRatio`; notifications `enabled`, `slack`, `email`, `webhook`, events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered`; delivery `slack`, `email`, `emailTo`, `slackChannel`; `fetchTimeoutMs`, `waitDefaultTimeoutMs`, `sleepMaxDurationMs`, `stuckUnitAfterMs`, `stageTimeoutMs`, `maxParallelShards` | `src/supra/supraset/core/pipelinePolicy.ts` |
 | Pipeline settings keys | All 31 keys: `pipeline.retry.attempts`, `pipeline.retry.baseDelayMs`, `pipeline.retry.maxDelayMs`, `pipeline.retry.jitterRatio`, `pipeline.retry.acquisition.attempts`, `pipeline.retry.acquisition.baseDelayMs`, `pipeline.retry.acquisition.maxDelayMs`, `pipeline.retry.acquisition.jitterRatio`, `pipeline.retry.delivery.attempts`, `pipeline.retry.delivery.baseDelayMs`, `pipeline.retry.delivery.maxDelayMs`, `pipeline.retry.delivery.jitterRatio`, `pipeline.retry.report.attempts`, `pipeline.retry.report.baseDelayMs`, `pipeline.retry.report.maxDelayMs`, `pipeline.retry.report.jitterRatio`, `pipeline.notifications.enabled`, `pipeline.notify.slack`, `pipeline.notify.email`, `pipeline.notify.webhook`, `pipeline.notify.events`, `pipeline.delivery.slack`, `pipeline.delivery.email`, `pipeline.delivery.emailTo`, `pipeline.delivery.slackChannel`, `pipeline.fetchTimeoutMs`, `pipeline.waitDefaultTimeoutMs`, `pipeline.sleepMaxDurationMs`, `pipeline.stuckUnitAfterMs`, `pipeline.stageTimeoutMs`, `pipeline.maxParallelShards` | `PIPELINE_POLICY_SETTING_KEYS` |
 | Settings validation | Unknown-key refusal; empty-value refusal; attempts whole-number/range; delay whole-ms/range; jitter number/range; `maxParallelShards` 1..64; timeout/range validation by key | `validatePipelinePolicySetting` |
 | Settings surface | `GET /api/trading/settings/pipeline-policy`, `POST /api/trading/settings/pipeline-policy`, Pipeline Policy panel enumerating the same key list | `src/server/routes/pipelinePolicyWorkerApi.ts`, `src/client/PipelinePolicyPanel.tsx` |
-| User request quota policy (`UserRequestQuotaPolicy`) | `enabled`, `daily`, `weekly`, `monthly` limits; one shared per-user pool for screen + goalScreen runs; UTC calendar windows; fail-closed (unrecognized enabled enforces, invalid numeric falls back to the recorded default, counter-store failure refuses the run, charge at acceptance) | `resolveUserRequestQuota`, `src/supra/supraflo/config/quotaPolicy.ts`, #2842, #7322 |
+| User request quota policy (`UserRequestQuotaPolicy`) | `enabled`, `daily`, `weekly`, `monthly` limits; one shared per-user pool for screen + goalScreen runs; UTC calendar windows; fail-closed (unrecognized enabled enforces, invalid numeric falls back to the recorded default, counter-store failure refuses the run, charge at acceptance) | `resolveUserRequestQuota`, `src/supra/supraset/core/quotaPolicy.ts`, #2842, #7322 |
 | Quota settings keys | All 4 keys: `quota.enabled`, `quota.daily`, `quota.weekly`, `quota.monthly` | `QUOTA_POLICY_SETTING_KEYS` |
 | Quota settings validation | Unknown-key refusal; empty-value refusal; limits whole-number >= 1, no upper bound; enabled true/false; missing key refuses by name (`Missing quota config: quota.<key>`) | `validateUserRequestQuotaSetting` |
 | Quota settings surface | `GET /api/trading/settings/quota-policy`, `POST /api/trading/settings/quota-policy`, Quota Policy panel enumerating the same key list, mounted in the Data Hub pipeline-policy view | `src/server/routes/quotaPolicyWorkerApi.ts`, `src/client/QuotaPolicyPanel.tsx` |

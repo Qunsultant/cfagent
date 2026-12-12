@@ -21,6 +21,13 @@ import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "../../supra/supraflo/asyncJobCatalogue";
+import {
+  SupraSetDoorRefusal,
+  SupraSetSettingsFamilySchema,
+  createSupraSetSettingsStore,
+  readSupraSetSettings,
+  writeSupraSetSettings,
+} from "@supra/set";
 
 export interface V2McpToolMeta {
   name: string;
@@ -47,6 +54,18 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:read",
     executionMode: "sync",
     description: "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
+  },
+  {
+    name: "set_settings_read",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read a SupraSet settings family (stored values, recorded defaults, key list).",
+  },
+  {
+    name: "set_settings_write",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
   },
   {
     name: "v2_whoami",
@@ -132,6 +151,46 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       inputSchema: z.object({}),
     },
     async () => jsonToolResult({ ok: true, ...supraFloAsyncJobsCatalogue() }),
+  );
+
+  server.registerTool(
+    "set_settings_read",
+    {
+      description: "Read a SupraSet settings family (stored values, recorded defaults, key list).",
+      inputSchema: z.object({ family: SupraSetSettingsFamilySchema }),
+    },
+    async ({ family }) => {
+      if (!env.AGENT_DB) {
+        return jsonToolResult({ ok: false, code: "settings_unavailable", error: "SupraSet settings unavailable: AGENT_DB is not bound." });
+      }
+      const store = createSupraSetSettingsStore(env.AGENT_DB);
+      return jsonToolResult({ ok: true, ...(await readSupraSetSettings(store, caller.userLogin, family)) });
+    },
+  );
+
+  server.registerTool(
+    "set_settings_write",
+    {
+      description: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
+      inputSchema: z.object({
+        family: SupraSetSettingsFamilySchema,
+        settings: z.record(z.string(), z.string()),
+      }),
+    },
+    async ({ family, settings }) => {
+      if (!env.AGENT_DB) {
+        return jsonToolResult({ ok: false, code: "settings_unavailable", error: "SupraSet settings unavailable: AGENT_DB is not bound." });
+      }
+      const store = createSupraSetSettingsStore(env.AGENT_DB);
+      try {
+        return jsonToolResult({ ok: true, ...(await writeSupraSetSettings(store, caller.userLogin, family, settings)) });
+      } catch (err) {
+        if (err instanceof SupraSetDoorRefusal) {
+          return jsonToolResult({ ok: false, code: err.code, error: err.message });
+        }
+        throw err;
+      }
+    },
   );
 
   server.registerTool(
