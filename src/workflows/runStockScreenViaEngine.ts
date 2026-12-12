@@ -1,7 +1,7 @@
 /**
  * Issue #4278 ([One engine] #3550 S3) — the ONE shared seam every
  * direct stock-screen entry routes through instead of calling
- * ScreenerAgent.runScreen / runShardedRetired5828.
+ * ScreenerDoors.runScreen / runShardedRetired5828.
  *
  * One seam, no per-site reimplementation: start a market screen on
  * the engine and await its collation, mapped back to
@@ -25,7 +25,7 @@
  *      further. The charge dedupes by run id (alreadyCounted), so a
  *      retried start never double-charges the same run.
  *      Issue #7131: the in-flight probe (Gate 2) is GONE. The DO
- *      lock it probed (ScreenerAgent.isScreenRunning) is retired
+ *      lock it probed (ScreenerDoors.isScreenRunning) is retired
  *      with the DO runScreen path, and no D1 equivalent exists in
  *      this PR — the workflow id is per-run (timestamped job id),
  *      so a status probe cannot see another in-flight run, and the
@@ -63,7 +63,8 @@
  */
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
-import type { ScreenerRunResult } from "../agents/screener-agent";
+import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
+
 import type { ShardJobRow } from "../data/shardJobPorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { readJobHistory } from "../data/createShardJobPorts";
@@ -122,7 +123,7 @@ export interface ScreenEngineAgentGates {
   isScreenRunning: (
     universe: string,
     userLogin?: string,
-  ) => Promise<{ running: boolean; startedAt: number | null; runId: string | null; status: "running" | "idle" }>; // ScreenerAgent order: universe first
+  ) => Promise<{ running: boolean; startedAt: number | null; runId: string | null; status: "running" | "idle" }>; // ScreenerDoors order: universe first
   chargeScreenQuota: (input: {
     userLogin: string;
     tenantId?: string;
@@ -577,7 +578,7 @@ async function startStockScreenViaEngine(input: RunStockScreenViaEngineInput): P
   const trigger = workflowTriggerForSpec(spec);
   const shards = command.shards;
   // Issue #7131 — Gate 2 (the in-flight probe) is REMOVED. The DO
-  // lock it probed (ScreenerAgent.isScreenRunning) is retired with
+  // lock it probed (ScreenerDoors.isScreenRunning) is retired with
   // the DO runScreen path, and no D1 equivalent exists in this PR:
   // the workflow id is per-run (a timestamped job id), so a status
   // probe cannot see another in-flight run, and the announce row is

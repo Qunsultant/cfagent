@@ -124,7 +124,7 @@ describe("compare route through the pipeline (#3186 step 3e)", () => {
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
-      getScreenerAgent: () => ({}),
+      getScreenerDoors: () => ({}),
     } as unknown as EtradeOptionsRouteDeps;
     const path = "/api/trading/options/compare";
     const request = new Request(`https://agent.internal${path}`, {

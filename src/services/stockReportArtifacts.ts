@@ -3,8 +3,8 @@
  * (PDF + XLSX + CSV).
  *
  * Before this module, PDF went through the unified report pipeline
- * (#914/#680) inside ScreenerAgent.generateRunPdf, while XLSX and CSV
- * were generated inline in ScreenerAgent.persistRun and again (for shard
+ * (#914/#680) inside ScreenerDoors.generateRunPdf, while XLSX and CSV
+ * were generated inline in ScreenerDoors.persistRun and again (for shard
  * datasets) in the shard executor's tabular leg — three call sites, two
  * status languages, and a detail view with no CSV row at all. Every
  * stock artifact now flows through this module:
@@ -21,7 +21,7 @@
  * legs did: a successful leg sets key + "generated"; a failed leg sets
  * "failed" + a coded error and leaves no key, and never throws. The
  * PDF latest-pointer copy (fetch stored bytes, per-run + latest puts)
- * stays in ScreenerAgent.generateRunPdf, because it needs the agent's
+ * stays in ScreenerDoors.generateRunPdf, because it needs the agent's
  * ReportAssetAgent fallback — storage, not generation.
  *
  * A format the caller did not request records "never-attempted" (see
@@ -34,7 +34,8 @@
  * domain (#2621), not a second stock path.
  */
 
-import type { ScreenerRunResult } from "../agents/screener-agent";
+import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
+
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { resolvePipelinePolicy } from "../supra/supraflo/config/pipelinePolicy";
 import { getReportPdf, putReportPdf } from "./reportBlobStore";

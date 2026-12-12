@@ -436,7 +436,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/server/routes/handlers/schedules.ts",
   "src/server/routes/handlers/screenerResearch.ts",
   "src/agents/scheduled-agent.ts",
-  "src/agents/screener-agent.ts",
+  "src/agents/screenerA2aDispatch.ts",
   "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
   "src/agents/ticker-agent.ts",
   "src/agents/trading-agent.ts",

@@ -29,7 +29,8 @@ import {
   createScreenerStepRegistryRetired5828,
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
@@ -80,19 +81,6 @@ function bars(): MarketDataResearchHistoricalBar[] {
     });
   }
   return out;
-}
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
 }
 
 function listing(symbol: string) {
@@ -170,8 +158,7 @@ interface CompositionHarness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
   runStore: InMemoryJobRunRecordStore;
-  storage: FakeStorage;
-  agent: ScreenerAgent;
+  stages: ScreenerAgentPort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
@@ -196,9 +183,10 @@ async function makeHarness(opts: {
     publisher: messaging,
     subscriber: messaging,
   };
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // #5828: the ScreenerAgent DO is deleted; the stage port is the
+  // deterministic stage services (empty env: D1/R2 seams refuse or
+  // degrade by name, exactly as the DO-less residency does).
+  const stages = createScreenerStageServices({} as any)("owner");
   const taskStore = new InMemoryScreenerTaskStore();
   const stored: unknown[] = [];
   const delivered: { payload: unknown; userLogin: string }[] = [];
@@ -208,7 +196,7 @@ async function makeHarness(opts: {
   const stockLegCalls: unknown[] = [];
   const optionsLegCalls: unknown[] = [];
   const deps: ScreenerStepDeps = {
-    agentFor: () => agent as never,
+    stageServices: () => stages,
     quoteDepsFor: () => ({
       yahoo: {
         fetchYahooQuote: async (symbol: string) => {
@@ -262,8 +250,7 @@ async function makeHarness(opts: {
     control,
     stores,
     runStore,
-    storage,
-    agent,
+    stages,
     taskStore,
     stored,
     delivered,
@@ -307,10 +294,13 @@ describe("goal definition builder (#6072)", () => {
 });
 
 describe("goal composition nodes (#6072)", () => {
-  it("a goal run executes the composition, never runGoalScreenOnEngine", async () => {
+  it("a goal run executes the composition, never the retired goal dispatch", async () => {
     const h = await makeHarness();
-    const engineSpy = vi.spyOn(h.agent, "runGoalScreenOnEngine");
-    const goalStageSpy = vi.spyOn(h.agent, "screenGoalStage");
+    // #5828: runGoalScreenOnEngine died with the DO — the port has
+    // no such method; screenGoalStage remains only as the named
+    // refusal, and the composition must never call it.
+    expect((h.stages as any).runGoalScreenOnEngine).toBeUndefined();
+    const goalStageSpy = vi.spyOn(h.stages, "screenGoalStage");
     const command = goalCommand();
     await h.control.defineJob(buildScreenerJobDefinition(command));
     const dispatch = await h.control.runJob("goal-6072");
@@ -326,7 +316,6 @@ describe("goal composition nodes (#6072)", () => {
     expect(tasks[0]?.status).toBe("completed");
     expect(tasks[0]?.evaluation?.verdict).toBe("pass");
     // The old function is nowhere on the path.
-    expect(engineSpy).not.toHaveBeenCalled();
     expect(goalStageSpy).not.toHaveBeenCalled();
     // The market quote path never ran for a goal command.
     expect(h.yahooCalls).toEqual([]);
