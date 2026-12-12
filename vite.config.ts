@@ -61,6 +61,8 @@ export default defineConfig({
       { find: "@supra/pub/doors", replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts") },
       { find: "@supra/pub/edge", replacement: configPath("./src/supra/suprapub/doors/webhookDoors.ts") },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
+      { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
+      { find: "@supra/sec", replacement: configPath("./src/supra/suprasec/index.ts") },
       { find: "@", replacement: configPath("./src") },
       // Issue #7215 (decision 12): SupraTik is addressed by its
       // stable name, never by path — the barrel is the only
@@ -92,6 +94,8 @@ export default defineConfig({
       "@supra/pub/doors": configPath("./src/supra/suprapub/doors/deliveryDoors.ts"),
       "@supra/pub/edge": configPath("./src/supra/suprapub/doors/webhookDoors.ts"),
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
+      "@supra/set": configPath("./src/supra/supraset/index.ts"),
+      "@supra/sec": configPath("./src/supra/suprasec/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are
       // still ThinkWorkflow by ADR 0004 W13.

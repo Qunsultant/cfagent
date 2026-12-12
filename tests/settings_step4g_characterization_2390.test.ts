@@ -33,10 +33,13 @@ import { DatabaseSync } from "node:sqlite";
 import {
   readSettingRaw,
   writeSetting,
-  getReportDispatchHitl,
-  setReportDispatchHitl,
   type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
+import {
+  getReportDispatchHitlD1,
+  setReportDispatchHitlD1,
+} from "../src/supra/supraset/core/settings/hitl";
+import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/settingsPort";
 import {
   settingReadFromSql,
   settingWriteFromSql,
@@ -125,14 +128,19 @@ describe("reportDispatch settings doors (as found)", () => {
     expect(readSettingRaw(undefined, undefined, ctx, "any.key")).toBeNull();
   });
 
-  it("HITL toggle: unset reads enabled (default ON); explicit 0 disables; 1 re-enables", () => {
-    const storage = new SqliteTestStorage();
-    const ctx = dispatchCtx(storage);
-    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
-    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", false);
-    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(false);
-    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", true);
-    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
+  it("HITL toggle (#7577: SupraSet D1): unset reads enabled (default ON); explicit 0 disables; 1 re-enables", async () => {
+    const rows = new Map<string, string>();
+    const port: AsyncSettingsPort = {
+      get: async (key) => rows.get(key) ?? null,
+      set: async (key, value) => { rows.set(key, value); },
+      has: async (key) => rows.has(key),
+      delete: async (key) => rows.delete(key),
+    };
+    expect(await getReportDispatchHitlD1(port)).toBe(true);
+    await setReportDispatchHitlD1(port, false);
+    expect(await getReportDispatchHitlD1(port)).toBe(false);
+    await setReportDispatchHitlD1(port, true);
+    expect(await getReportDispatchHitlD1(port)).toBe(true);
   });
 });
 

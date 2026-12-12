@@ -43,10 +43,16 @@
       "@supra/exp": [
         "./src/supra/supraexp/index.ts"
       ],
-      "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
       "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],
-      "@supra/pub": ["./src/supra/suprapub/index.ts"]
+      "@supra/pub": ["./src/supra/suprapub/index.ts"],
+      "@supra/set": [
+        "./src/supra/supraset/index.ts"
+      ],
+      "@supra/sec": [
+        "./src/supra/suprasec/index.ts"
+      ],
+      "@supra/res": ["./src/supra/suprares/index.ts"]
     }
   },
   "include": [

@@ -1533,7 +1533,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/browserAgent.ts", "etrade", 4],
   ["src/agents/chatPrompt.ts", "alpaca", 2],
   ["src/agents/chatPrompt.ts", "etrade", 8],
-  ["src/agents/copilotTradingMode.ts", "alpaca", 9],
+  ["src/agents/copilotTradingMode.ts", "alpaca", 8],
   ["src/agents/copilotTradingMode.ts", "etrade", 5],
   ["src/agents/judge.ts", "alpaca", 1],
   ["src/agents/judge.ts", "etrade", 1],
@@ -1553,7 +1553,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlq/types.ts", "etrade", 1],
   ["src/agents/nlqOptionsStrategy.ts", "alpaca", 2],
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
-  ["src/agents/orchestrator.ts", "etrade", 22],
+  ["src/agents/orchestrator.ts", "etrade", 20],
   ["src/supra/supraflo/asyncJobs.ts", "etrade", 12],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
   ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
@@ -1577,12 +1577,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/agents/orchestrator/reportDispatch.ts", "etrade", 7],
   ["src/agents/orchestrator/reportDispatch.ts", "yahoo", 1],
-  ["src/agents/orchestrator/researchPublish.ts", "etrade", 5],
+  ["src/agents/orchestrator/researchPublish.ts", "etrade", 2],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
-  ["src/agents/orchestrator/scheduledTasksCopilot.ts", "alpaca", 3],
-  ["src/agents/orchestrator/settingsWebhook.ts", "alpaca", 1],
   ["src/agents/orchestrator/skillPacks.ts", "etrade", 1],
   ["src/agents/orchestrator/skills/chat-screening-doors/SKILL.md", "etrade", 1],
   ["src/agents/prompts/stockCopilotPrompt.ts", "alpaca", 17],
@@ -1597,18 +1595,21 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/prompts/stockCopilotPrompt.ts", "yahoo", 2],
   ["src/agents/registry.ts", "etrade", 30],
   ["src/agents/registry.ts", "public.com", 5],
-  ["src/agents/research-agent.ts", "etrade", 6],
   ["src/server/routes/handlers/agenticPayments.ts", "etrade", 4],
   // Issue #6983 INTEGRATION (raise 41 -> 42): the scoped-mode batch
   // retires AlpacaRouteContext to *Deps; the Alpaca mode-switch names
   // (ALPACA_*_MODE_SWITCH) now resolve through the one walk.
   ["src/server/routes/handlers/alpaca.ts", "alpaca", 42],
-  ["src/server/routes/tradingBrokerApi.ts", "alpaca", 6], // #6856 url-route-compat forwarding to legacy /trading/alpaca/* & /market-data/alpaca/*
+  ["src/server/routes/tradingBrokerApi.ts", "alpaca", 4], // #6856 url-route-compat forwarding to legacy /trading/alpaca/* & /market-data/alpaca/*
   ["src/server/routes/handlers/autopilot.ts", "etrade", 1],
   ["src/server/routes/handlers/brokerCodedError.ts", "etrade", 20],
   ["src/server/routes/handlers/brokerConnect.ts", "alpaca", 22],
   ["src/server/routes/handlers/brokerConnect.ts", "etrade", 4],
   ["src/server/routes/handlers/brokerEnvironment.ts", "etrade", 9],
+  // #7577 INTEGRATION: the SupraSet copilot schema names the
+  // broker-environment settings key it validates — a data-bearing
+  // identifier, not brand copy.
+  ["src/supra/supraset/config/stockCopilotSchemas.ts", "etrade", 1],
   ["src/server/routes/handlers/brokerGate.ts", "etrade", 11],
   ["src/server/routes/handlers/brokerOptions.ts", "etrade", 2],
   // #3883 INTEGRATION: the cancel route selects the engine by broker id, so
@@ -1616,7 +1617,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #3937: the per-broker port selection adds one more comparison (the
   // helper dispatch); the two retired alpaca-only gates are replaced by
   // the two ledger conditionals, so the net is 6 -> 7.
-  ["src/server/routes/handlers/brokerOrders.ts", "alpaca", 7],
+  ["src/server/routes/handlers/brokerOrders.ts", "alpaca", 6],
   ["src/server/routes/handlers/brokerOrders.ts", "etrade", 33],
   ["src/server/routes/handlers/brokerReads.ts", "alpaca", 1],
   ["src/server/routes/handlers/brokerReads.ts", "etrade", 1],
@@ -1637,7 +1638,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/dataProviders.ts", "yahoo", 6],
   ["src/server/routes/handlers/enrichment.ts", "alpaca", 9],
   ["src/server/routes/handlers/enrichment.ts", "yahoo", 7],
-  ["src/server/routes/handlers/etradeBroker.ts", "etrade", 171],
+  ["src/server/routes/handlers/etradeBroker.ts", "etrade", 164],
   ["src/server/routes/handlers/etradeBrokerAutopilot.ts", "etrade", 10],
   ["src/server/routes/handlers/etradeBrokerBundle.ts", "etrade", 10],
   ["src/server/routes/handlers/etradeBrokerDiagnostics.ts", "etrade", 16],
@@ -2160,8 +2161,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/portfolioBook.ts", "yahoo", 1],
   ["src/services/portfolioRisk.ts", "alpaca", 2],
   ["src/services/portfolioRisk.ts", "etrade", 12],
-  ["src/services/providerConnections.ts", "alpaca", 3],
-  ["src/services/providerConnections.ts", "etrade", 5],
+  ["src/services/providerConnections.ts", "alpaca", 2],
+  ["src/services/providerConnections.ts", "etrade", 4],
   ["src/services/publicData.ts", "etrade", 15],
   ["src/services/publicData.ts", "public.com", 2],
   ["src/services/quoteCache.ts", "yahoo", 3],
