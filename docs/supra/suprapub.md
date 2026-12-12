@@ -154,6 +154,16 @@ display synthesis or a channel log scrape.
   with old homes deleted. The API/MCP schema mechanism is CTO-owned
   (#7600) and consumed, never rebuilt. Email, social, agent-resident
   remainder, and config/UX convergence follow.
+- #7579 slice 3 (#7642) — email channel: the Cloudflare EMAIL sender
+  and port, lifecycle email, digest pass/content, provisioning
+  welcome, options-run email, and the per-user email destination live
+  at `src/supra/suprapub/{adapters,ports}/` behind the one transport
+  port and the `@supra/pub` barrel; the `src/services/` homes are
+  deleted and zero old-path imports are pinned by test. cfpay
+  `email.send` stays the cfpay boundary, consumed never duplicated.
+  Door: `pub_email_channel` (REST `/api/v2/pub/email` + MCP, one
+  Zod schema; short capability slug standard, owner 2026-12-12).
+  Social, agent-resident remainder, and config/UX convergence follow.
 
 **Open:**
 

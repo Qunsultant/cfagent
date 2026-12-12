@@ -2,7 +2,7 @@
  * Issue #2889 (follow-up to Adapter S4 #1778, program #1717) — structural
  * pin on the EMAIL Email Sending binding.
  *
- * `src/services/cloudflareEmailSender.ts` calls `env.EMAIL.send` and its
+ * `src/supra/suprapub/adapters/cloudflareEmailSender.ts` calls `env.EMAIL.send` and its
  * factory returns null (fail-soft false) when the binding is absent, so
  * without a `send_email` declaration in `wrangler.jsonc` production sends
  * can never reach the real send path. This pin fails while the binding

@@ -12,6 +12,13 @@
 import { z } from "zod";
 import { SUPRAPUB_CHANNELS } from "../core/channels";
 
+export {
+  SupraPubEmailChannelSchema,
+  supraPubEmailChannel,
+  type SupraPubEmailChannel,
+  type SupraPubEmailChannelEnv,
+} from "./emailDoors";
+
 export const SupraPubDoorCatalogueSchema = z.object({
   ok: z.literal(true),
   capability: z.literal("SupraPub"),
@@ -47,6 +54,18 @@ export function supraPubDoorCatalogue(): SupraPubDoorCatalogue {
         surface: "mcp",
         path: "/mcp/v2",
         description: "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
+      },
+      {
+        name: "pub_email_channel",
+        surface: "api",
+        path: "/api/v2/pub/email",
+        description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+      },
+      {
+        name: "pub_email_channel",
+        surface: "mcp",
+        path: "/mcp/v2",
+        description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
       },
       {
         name: "managed_webhook_ingress",

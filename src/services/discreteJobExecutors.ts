@@ -79,12 +79,12 @@ import {
 } from "../data/createLifecyclePorts";
 import { digestDayKey } from "../data/lifecyclePorts";
 import { readReports } from "../data/createAuditReportPorts";
-import { createDigestContentProvider } from "./digestContentProvider";
+import { createDigestContentProvider } from "@supra/pub";
 import {
   createLifecycleEmailSender,
   resolveLifecycleEmailTier,
   sendDueDigests,
-} from "./lifecycleDigestPass";
+} from "@supra/pub";
 import {
   REPORTS_BACKFILL_FAILED_CODE,
   runCanonicalIndexBackfillAll,

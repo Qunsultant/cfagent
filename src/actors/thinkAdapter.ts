@@ -188,7 +188,7 @@ import { z } from "zod";
 import PostalMime from "postal-mime";
 import type { AgentEmail } from "agents/email";
 import type { ScreenerExecutionContext } from "../agents/orchestrator/scheduleMaintenance";
-import { DEFAULT_EMAIL_FROM } from "../services/cloudflareEmailSender";
+import { DEFAULT_EMAIL_FROM } from "@supra/pub";
 import {
   createCfActorSchedule,
   createCfActorSession,
@@ -854,7 +854,7 @@ export class PortThink extends Think<any> {
   /**
    * Issue #3490: send fresh mail through the SDK's sendEmail over
    * the env EMAIL binding. The repo's EmailSender port
-   * (src/services/cloudflareEmailSender.ts) stays the ONLY repo
+   * (src/supra/suprapub/adapters/cloudflareEmailSender.ts) stays the ONLY repo
    * module that calls `EMAIL.send` directly — this delegates to
    * the SDK method, which performs the binding call inside the
    * SDK; the SDK additionally injects the agent routing headers

@@ -37344,6 +37344,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/pub/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraPub email channel descriptor */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            capability: "SupraPub";
+                            /** @enum {string} */
+                            channel: "email";
+                            transports: {
+                                cloudflareEmailBinding: boolean;
+                                cfpayEmail: boolean;
+                            };
+                            doors: {
+                                name: string;
+                                /** @enum {string} */
+                                surface: "api" | "mcp";
+                                path: string;
+                                description: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/me": {
         parameters: {
             query?: never;

@@ -1,7 +1,7 @@
 /**
  * Issue Qunsultant/cfagent#488 — per-user email destination as data.
  *
- * Red-first tests for src/services/userEmailDestination.ts:
+ * Red-first tests for src/supra/suprapub/adapters/userEmailDestination.ts:
  * - normalization/validation of a stored destination,
  * - resolution precedence run > user (stored) > global env,
  * - the KvLike-backed per-user store (SessionStore DO in production).
@@ -13,7 +13,7 @@ import {
   resolveEmailDestination,
   USER_EMAIL_DESTINATION_KEY_PREFIX,
   type KvLike,
-} from "../src/services/userEmailDestination";
+} from "@supra/pub";
 
 function memoryKv(): KvLike & { entries: Map<string, string> } {
   const entries = new Map<string, string>();

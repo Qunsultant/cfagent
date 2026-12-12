@@ -30,7 +30,7 @@ import {
   buildWelcomeEmail,
   sendDailyDigest,
   sendWelcomeBestEffort,
-} from "../src/services/lifecycleEmail";
+} from "@supra/pub";
 import { LIFECYCLE_DEFAULTS } from "../src/config/lifecycleDefaults";
 import {
   resolveEffectiveTier,

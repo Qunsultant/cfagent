@@ -5,7 +5,7 @@
  * Public surface: the canonical delivery contract (`deliverOnce`),
  * the channel registry, the claim store behind it, the transport
  * port and channel adapters (slice 1: Slack; slice 2: foundation +
- * webhook), and the delivery doors. Every consumer delivers through
+ * webhook; slice 3: email), and the delivery doors. Every consumer delivers through
  * `deliverOnce` — one delivery invocation per run per channel,
  * claimed through the ONE suppressor before sending. Outside code
  * imports this capability only through the @supra/pub barrel.
@@ -117,11 +117,84 @@ export {
   type WebhookDelivery,
 } from "./adapters/webhookDelivery";
 
+
+// Email channel adapters (#7579 slice 3 — moved from src/services/).
+export type {
+  EmailAttachment,
+  EmailMessage,
+  EmailSender,
+} from "./ports/emailPorts";
+export {
+  DEFAULT_EMAIL_FROM,
+  createEmailSender,
+  type EmailSenderEnv,
+} from "./adapters/cloudflareEmailSender";
+export { createEmailTransport } from "./adapters/emailTransport";
+export {
+  applyUnsubscribe,
+  buildDigestEmail,
+  buildWelcomeEmail,
+  sendDailyDigest,
+  sendWelcomeBestEffort,
+  signUnsubscribeToken,
+  verifyUnsubscribeToken,
+  type DigestSendResult,
+  type LifecycleEmailSender,
+  type VerifiedUnsubscribeToken,
+} from "./adapters/lifecycleEmail";
+export {
+  createLifecycleEmailSender,
+  resolveLifecycleEmailTier,
+  sendDueDigests,
+  shouldFireDigestPass,
+  type DigestPassInput,
+  type DigestPassSummary,
+  type DigestPassUserReason,
+  type DigestPassUserResult,
+} from "./adapters/lifecycleDigestPass";
+export {
+  sendProvisioningWelcome,
+  type ProvisioningWelcomeResult,
+} from "./adapters/provisioningWelcome";
+export {
+  buildDigestHighlights,
+  createDigestContentProvider,
+  digestWindowStartMs,
+  formatDigestHighlight,
+  type DigestHighlightRow,
+  type DigestReportReader,
+} from "./adapters/digestContentProvider";
+export {
+  OPTIONS_PDF_CONTENT_TYPE,
+  OPTIONS_XLSX_CONTENT_TYPE,
+  resolveOptionsRunEmailRecipient,
+  sendOptionsRunEmail,
+  type OptionsRunEmailArgs,
+  type OptionsRunEmailDeps,
+  type OptionsRunEmailFile,
+} from "./adapters/optionsRunEmail";
+export {
+  USER_EMAIL_DESTINATION_KEY_PREFIX,
+  createUserEmailDestinationStore,
+  getStoredEmailDestination,
+  normalizeEmailDestination,
+  resolveEmailDestination,
+  userEmailDestinationStore,
+  type EmailDestinationRecord,
+  type NormalizeResult as EmailDestinationNormalizeResult,
+  type ResolveEmailDestinationInput,
+  type UserEmailDestinationStore,
+} from "./adapters/userEmailDestination";
+
 // Doors: catalogue (API v2 + MCP, one schema) and webhook edge doors.
 export {
   SupraPubDoorCatalogueSchema,
+  SupraPubEmailChannelSchema,
   supraPubDoorCatalogue,
+  supraPubEmailChannel,
   type SupraPubDoorCatalogue,
+  type SupraPubEmailChannel,
+  type SupraPubEmailChannelEnv,
 } from "./doors/deliveryDoors";
 // Webhook edge doors are NOT barrel-exported: they pull the schedules
 // handler graph, and barrel consumers (API/MCP/workflow ports) must
