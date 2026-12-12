@@ -9,6 +9,7 @@ import {
   listSchedules,
   pauseSchedule,
   resumeSchedule,
+  serviceCodedMessage,
   triggerSystemJob,
 } from "./jobsApi";
 import { listProfiles } from "./scannerApi";
@@ -633,7 +634,7 @@ export function ScheduledOptionsManager({
         setError(result.error || "Failed to save schedule");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to save schedule");
+      setError((serviceCodedMessage(err) ?? err.message) || "Failed to save schedule");
     } finally {
       setSubmitting(false);
     }
@@ -650,7 +651,7 @@ export function ScheduledOptionsManager({
         setError("Failed to cancel schedule");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to cancel schedule");
+      setError((serviceCodedMessage(err) ?? err.message) || "Failed to cancel schedule");
     }
   };
 
@@ -673,7 +674,7 @@ export function ScheduledOptionsManager({
       setSuccessMsg(`✓ Schedule ${item.id} ${item.paused ? "resumed" : "paused"}`);
       fetchSchedules();
     } catch (err: any) {
-      setError(err.message || "Failed to update schedule");
+      setError((serviceCodedMessage(err) ?? err.message) || "Failed to update schedule");
     }
   };
 
@@ -724,7 +725,7 @@ export function ScheduledOptionsManager({
         setError(data.error || "Execution failed");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to execute schedule");
+      setError((serviceCodedMessage(err) ?? err.message) || "Failed to execute schedule");
     } finally {
       setTriggeringKey(null);
     }
@@ -795,7 +796,7 @@ export function ScheduledOptionsManager({
         setError(data.error || "Execution failed");
       }
     } catch (err: any) {
-      setError(err.message || "Failed to execute options analysis");
+      setError((serviceCodedMessage(err) ?? err.message) || "Failed to execute options analysis");
     } finally {
       setTriggeringKey(null);
     }
