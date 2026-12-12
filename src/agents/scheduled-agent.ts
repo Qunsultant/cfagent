@@ -435,8 +435,9 @@ import {
   createDeprecatedDoBudgetCheckPort,
   createDirectScheduledCallbacksDeps,
   createDirectTickFetch,
-  createFirstSeenStore,
-  createGoalFiringMarkerStore,
+  createFirstSeenStoreD1,
+  createGoalFiringMarkerStoreD1,
+  createWatchdogMarkerDb,
   createResearchScheduleRunDeps,
   executeAsyncJobOnHost,
   executeCopilotCycleDirect as executeCopilotCycleDirectCore,
@@ -1070,14 +1071,14 @@ export class ScheduledAgent extends PortThink {
     // First-seen attribution (same rule as the durable-schedule
     // sweep): a goal first observed after its expected tick is never
     // flagged for that tick. Stamped once per id, pruned to live goals.
-    // Issue #7215 — the map lives behind the FirstSeenStore port
-    // (core/goals.ts) now: the watchdog no longer reads storage
-    // directly. The store is still DO-backed today (no D1 table
-    // exists for it — open decision, #7393's migration scope); the
-    // D1 swap lands behind the port with zero call-site changes.
-    const firstSeenStore = createFirstSeenStore(this.ctx.storage);
+    // Issue #7424 — the map lives in D1 behind the FirstSeenStore
+    // port now (createFirstSeenStoreD1); the DO key is orphaned dead
+    // data, never read again.
     let firstSeen: Record<string, string> = {};
     try {
+      const firstSeenStore = createFirstSeenStoreD1(
+        createWatchdogMarkerDb(this.env.AGENT_DB),
+      );
       firstSeen = await firstSeenStore.load();
       let changed = false;
       for (const goal of goals) {
@@ -1631,6 +1632,13 @@ export class ScheduledAgent extends PortThink {
       env: this.env,
       sql: this.ctx.storage.sql,
       storage: this.ctx.storage,
+      // Issue #7424 — the first-seen map lives in D1 now; the sweep
+      // prefers this store and only falls back to `storage` (the
+      // deprecated DO-backed path, superseded by
+      // `src/supra/supratik/core/goals.ts`) when it is absent.
+      firstSeenStore: createFirstSeenStoreD1(
+        createWatchdogMarkerDb(this.env.AGENT_DB),
+      ),
       listSchedules: () => this.listSchedules(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       ...(ownerLogin ? { userLogin: ownerLogin } : {}),
@@ -3419,12 +3427,13 @@ export class ScheduledAgent extends PortThink {
       jobsSkipped: 0,
       errors: [],
     };
-    // Issue #7215 — the goal-firing marker store for this tick
-    // (core/goals.ts): the in-flight guard's durable half reads
-    // and writes through the port, never storage directly. Still
-    // DO-backed today (no D1 table — open decision, #7393's
-    // migration scope); the D1 swap lands behind the port.
-    const goalFiringMarkers = createGoalFiringMarkerStore(this.ctx.storage);
+    // Issue #7424 — the goal-firing marker store for this tick
+    // lives in D1 now (createGoalFiringMarkerStoreD1, behind the
+    // #7215 port); the DO key goalFiring:<goalId> is orphaned dead
+    // data. Built once per tick; claim and release share it.
+    const goalFiringMarkers = createGoalFiringMarkerStoreD1(
+      createWatchdogMarkerDb(this.env.AGENT_DB),
+    );
 
     // Issue #4234 (ADR 0030) — the heartbeat alarm tick: the SDK
     // invokes a scheduled callback as `handler(payload, schedule)`,
@@ -3647,6 +3656,8 @@ export class ScheduledAgent extends PortThink {
       // the branch); only a crashed isolate leaves a marker,
       // which goes stale after GOAL_FIRING_STALE_MS.
       let firingClaim: { claimed: true; runId: string } | null = null;
+      // Issue #7424 — claim and release read/write the tick-level
+      // D1 marker store built above.
       try {
         const claim = await claimGoalFiring(this.goalFiringClaims, {
           goalId: goal.id,

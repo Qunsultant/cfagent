@@ -3484,6 +3484,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
   ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
   ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
+  // Baseline update (#7424, 2026-12-11): schema file 0010's snapshot
+  // is the same Drizzle Kit generation (renumbered to the next free
+  // number at the v3 rebase: main carries 0007/0008/0009), so the same four `DEFAULT 'etrade'`
+  // column literals appear in it. Same #7279 disposition (INTEGRATION,
+  // externalized DDL asset) — no new provider-brand usage.
+  ["src/data/migrations/meta/0010_snapshot.json", "etrade", 4],
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
