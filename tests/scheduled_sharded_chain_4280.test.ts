@@ -823,15 +823,16 @@ describe("market sharded submit through the seam (#4280)", () => {
     expect((failed[0] as { error: string }).error).toContain("submit boom");
   });
 
-  it("a held lock refuses before the seam (already-running, fail-closed)", async () => {
+  it("the deleted DO lock probe no longer gates submission (#5828)", async () => {
     const { service, submit } = shardedService();
     (service as unknown as Record<string, unknown>).getScreenerDoors = () => ({
       isScreenRunning: async () => ({ running: true, startedAt: Date.now() }),
     });
     const result = await service.autonomousMarketScreen({ sharded: true });
-    expect(submit).not.toHaveBeenCalled();
-    expect((result as unknown as Record<string, unknown>).skipped).toBe(true);
-    expect((result as unknown as Record<string, unknown>).skippedReason).toBe("already-running");
+    // Admission is the D1 slot claim + engine idempotent start +
+    // active-chain probe; the fat-DO isScreenRunning probe is gone.
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(true);
   });
 });
 
