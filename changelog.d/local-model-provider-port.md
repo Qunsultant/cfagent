@@ -1,0 +1,2 @@
+### Added
+- Local model serving for the Docker deployment: Ollama sidecar in `docker-compose.yml` (context length pinned from the one `MODEL_CONTEXT_WINDOW` value, localhost-only) and a config-driven model port with Workers AI and OpenAI-compatible adapters, so provider, base URL, API-key env reference, model name, context window, and per-task overrides are configuration only. Embeddings refuse by name (`EMBEDDINGS_UNAVAILABLE_LOCAL`) when chat is configured away from the Workers AI binding.
