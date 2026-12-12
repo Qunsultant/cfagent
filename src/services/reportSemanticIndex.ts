@@ -17,7 +17,7 @@ import type { SqlStorage } from "../orm";
 import { createCanonicalReportStorePorts } from "../data/createCanonicalReportStorePorts";
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../data/d1AuditReportAdapter";
-import { VectorMemory } from "../memory/vector-memory";
+import { VectorMemory, vectorMemoryForEnv } from "../memory/vector-memory";
 import { createBlobStore } from "./blobStoreR2Adapter";
 import { blobText } from "./blobStorePorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
@@ -69,7 +69,7 @@ export async function indexReport(
 ): Promise<boolean> {
   try {
     if (!env.AI || !env.VECTOR_MEMORY || !input.reportId) return false;
-    const vm = new VectorMemory(env.AI, env.VECTOR_MEMORY, undefined);
+    const vm = vectorMemoryForEnv(env, env.VECTOR_MEMORY);
     const values = await embedViaMemory(vm, `${input.title}\n${input.text}`);
     if (!values) return false;
     await vm.upsertVectors([
@@ -475,7 +475,7 @@ export async function semanticSearchReports(
 ): Promise<SemanticHit[]> {
   try {
     if (!env.AI || !env.VECTOR_MEMORY || !query.trim()) return [];
-    const vm = new VectorMemory(env.AI, env.VECTOR_MEMORY, undefined);
+    const vm = vectorMemoryForEnv(env, env.VECTOR_MEMORY);
     const values = await embedViaMemory(vm, query);
     if (!values) return [];
     const res = await vm.queryVectors(values, {
