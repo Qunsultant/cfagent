@@ -828,7 +828,7 @@ Source: Zero Trust per NIST SP 800-207 (§9.2); §9.3 item 6; §9.4 principle 3.
 
 ## 11. SupraWay catalogue
 
-**58 named operating patterns (SW-1…SW-58):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, added 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266), and one one-way building way (SW-50, added 2026-12-06 by #7266; its mechanism, the register, is not on main yet), and three off-DO ratification ways (SW-51…SW-53, #7378): the deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53), and one coded-failure way (SW-54, #7402), and one data-layer way (SW-55, #7320), one resolution way (SW-56, #7320), one identity way (SW-57, #7320), and one client-to-server communication way (SW-58, #3837). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
+**60 named operating patterns (SW-1…SW-60):** eleven per requirement area (SW-1…SW-11) — one per top-10 principle in §9.4, plus the event-driven way for the async/event point in §9.2 item 7 — five per substrate capability (SW-12…SW-16, drafted 2026-12-02; the names are a draft for the user to correct), one replacement way (SW-17, added 2026-12-03 by #6935 slice 4; the name is a draft for the user to correct), one service way (SW-18, added 2026-12-04 by #7167; the name is a draft for the user to correct), eighteen screen/loop ways (SW-19…SW-36, #7131), three read-back ways (SW-37…SW-39, #7146), three API ways (SW-40…SW-42, #7055/#7056/#1024), one singular responsibility way (SW-43, #7165), five composition ways (SW-44…SW-48, added 2026-12-04), and one conforming-surface way (SW-49, #3695/#3837, added 2026-12-06 by #7266), and one one-way building way (SW-50, added 2026-12-06 by #7266; its mechanism, the register, is not on main yet), and three off-DO ratification ways (SW-51…SW-53, #7378): the deterministic way (SW-51), the metered way (SW-52), and the agentic way (SW-53), and one coded-failure way (SW-54, #7402), and one data-layer way (SW-55, #7320), one resolution way (SW-56, #7320), one identity way (SW-57, #7320), one client-to-server communication way (SW-58, #3837), one delivery way (SW-59, #7579), and one channel way (SW-60, #7579). The SW-19+ numbering follow-up — open since #7131 — is resolved by this issue; numbering is the catalogue slot. The metadata way merges §9.4 principle 1's two halves (one codebase; variation is metadata) with §9.2 item 2; the zero-trust way merges §9.4 principle 3 with the Zero Trust framework. Pattern ownership follows the capabilities a pattern combines (§2.1); OrgHub stewards the catalogue list.
 
 ### SW-1 — the metadata way
 
@@ -1526,6 +1526,26 @@ Combines: SupraVia, SupraExp.
 
 Owned by: CTO lane (API programme #6439).
 
+### SW-59 — the delivery way
+
+Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: `docs/supra/supraways/suprapub-supraway.md`. Added 2026-12-11 by #7579; defined by #7579.
+
+Implements: REQ-1, REQ-8.
+
+Combines: SupraPub, SupraRec, SupraQue.
+
+Owned by: TekHub, CTO lane.
+
+### SW-60 — the channel way
+
+A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry. Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a door of its own. Full definition: `docs/supra/supraways/suprapub-supraway.md`. Added 2026-12-11 by #7579; defined by #7579.
+
+Implements: REQ-1, REQ-9.
+
+Combines: SupraPub, SupraReg, SupraSet.
+
+Owned by: TekHub, CTO lane.
+
 ### Mapping: requirement ↔ SupraWay
 
 Every requirement maps to at least one SupraWay; every SupraWay maps to at least one requirement.
@@ -1534,15 +1554,15 @@ Every requirement maps to at least one SupraWay; every SupraWay maps to at least
 |---|---|
 | Requirement | SupraWay(s) |
 |---|---|
-| REQ-1 | SW-1 (the metadata way), SW-14 (the configured way), SW-17 (the replacement way), SW-18 (the service way), SW-19 (the residency-agnostic code way), SW-22 (the one-implementation-irrespective-of-dispatch-mode way), SW-28 (the one-loop-two-modes way), SW-30 (the engine-improvement way), SW-31 (the definition-as-data way), SW-34 (the one-workflow way), SW-35 (the merge-into-the-engine way), SW-40 (the API and MCP generation way), SW-41 (the route-building way), SW-43 (the singular responsibility and implementation way), SW-44 (the isolate way), SW-46 (the compose way), SW-47 (the unify way), SW-49 (the conforming-surface way), SW-50 (the one-way building way), SW-51 (the deterministic way), SW-55 (the data-layer way), SW-58 (the client-to-server communication way) |
+| REQ-1 | SW-1 (the metadata way), SW-14 (the configured way), SW-17 (the replacement way), SW-18 (the service way), SW-19 (the residency-agnostic code way), SW-22 (the one-implementation-irrespective-of-dispatch-mode way), SW-28 (the one-loop-two-modes way), SW-30 (the engine-improvement way), SW-31 (the definition-as-data way), SW-34 (the one-workflow way), SW-35 (the merge-into-the-engine way), SW-40 (the API and MCP generation way), SW-41 (the route-building way), SW-43 (the singular responsibility and implementation way), SW-44 (the isolate way), SW-46 (the compose way), SW-47 (the unify way), SW-49 (the conforming-surface way), SW-50 (the one-way building way), SW-51 (the deterministic way), SW-55 (the data-layer way), SW-58 (the client-to-server communication way), SW-59 (the delivery way), SW-60 (the channel way) |
 | REQ-2 | SW-1 (the metadata way), SW-13 (the registered way), SW-14 (the configured way), SW-28 (the one-loop-two-modes way), SW-31 (the definition-as-data way), SW-47 (the unify way), SW-56 (the resolution way) |
 | REQ-3 | SW-2 (the isolation way), SW-15 (the recorded way), SW-16 (the attributed way), SW-23 (the run-ledger-as-the-one-record way), SW-27 (the loop way), SW-37 (the D1 read-back way), SW-39 (the one-confirmation-store way), SW-47 (the unify way), SW-56 (the resolution way) |
 | REQ-4 | SW-3 (the zero-trust way), SW-12 (the guarded way), SW-25 (the copilot way), SW-26 (the autopilot way), SW-49 (the conforming-surface way), SW-54 (the coded-failure way), SW-57 (the identity way), SW-58 (the client-to-server communication way) |
 | REQ-5 | SW-4 (the api-first way), SW-13 (the registered way), SW-18 (the service way), SW-31 (the definition-as-data way), SW-38 (the job-status way), SW-40 (the API and MCP generation way), SW-41 (the route-building way), SW-42 (the API adapter way), SW-45 (the consume way), SW-54 (the coded-failure way) |
 | REQ-6 | SW-5 (the quota way), SW-14 (the configured way), SW-52 (the metered way) |
 | REQ-7 | SW-6 (the preview way) |
-| REQ-8 | SW-7 (the one-trace way), SW-15 (the recorded way), SW-16 (the attributed way), SW-21 (the failed-load-is-never-an-empty-state way), SW-23 (the run-ledger-as-the-one-record way), SW-27 (the loop way), SW-29 (the RSI self-learning way), SW-32 (the idempotent-start way), SW-37 (the D1 read-back way), SW-38 (the job-status way), SW-52 (the metered way), SW-54 (the coded-failure way) |
-| REQ-9 | SW-8 (the clean-core way), SW-13 (the registered way), SW-17 (the replacement way), SW-18 (the service way), SW-19 (the residency-agnostic code way), SW-20 (the full-deps, no `as never` way), SW-22 (the one-implementation-irrespective-of-dispatch-mode way), SW-24 (the thin-agent way), SW-30 (the engine-improvement way), SW-34 (the one-workflow way), SW-35 (the merge-into-the-engine way), SW-36 (the two-questions-plus-singularity way), SW-39 (the one-confirmation-store way), SW-42 (the API adapter way), SW-43 (the singular responsibility and implementation way), SW-45 (the consume way), SW-46 (the compose way), SW-49 (the conforming-surface way), SW-50 (the one-way building way), SW-53 (the agentic way), SW-55 (the data-layer way) |
+| REQ-8 | SW-7 (the one-trace way), SW-15 (the recorded way), SW-16 (the attributed way), SW-21 (the failed-load-is-never-an-empty-state way), SW-23 (the run-ledger-as-the-one-record way), SW-27 (the loop way), SW-29 (the RSI self-learning way), SW-32 (the idempotent-start way), SW-37 (the D1 read-back way), SW-38 (the job-status way), SW-52 (the metered way), SW-54 (the coded-failure way), SW-59 (the delivery way) |
+| REQ-9 | SW-8 (the clean-core way), SW-13 (the registered way), SW-17 (the replacement way), SW-18 (the service way), SW-19 (the residency-agnostic code way), SW-20 (the full-deps, no `as never` way), SW-22 (the one-implementation-irrespective-of-dispatch-mode way), SW-24 (the thin-agent way), SW-30 (the engine-improvement way), SW-34 (the one-workflow way), SW-35 (the merge-into-the-engine way), SW-36 (the two-questions-plus-singularity way), SW-39 (the one-confirmation-store way), SW-42 (the API adapter way), SW-43 (the singular responsibility and implementation way), SW-45 (the consume way), SW-46 (the compose way), SW-49 (the conforming-surface way), SW-50 (the one-way building way), SW-53 (the agentic way), SW-55 (the data-layer way), SW-60 (the channel way) |
 | REQ-10 | SW-9 (the stateless way), SW-18 (the service way), SW-42 (the API adapter way), SW-44 (the isolate way), SW-48 (the reside way), SW-51 (the deterministic way), SW-53 (the agentic way) |
 | REQ-11 | SW-10 (the event-driven way), SW-16 (the attributed way), SW-32 (the idempotent-start way), SW-33 (the sync-await way), SW-48 (the reside way), SW-51 (the deterministic way) |
 | REQ-12 | SW-11 (the governed way), SW-29 (the RSI self-learning way), SW-36 (the two-questions-plus-singularity way), SW-50 (the one-way building way) |
@@ -1608,8 +1628,10 @@ Every requirement maps to at least one SupraWay; every SupraWay maps to at least
 | SW-56 (the resolution way) | REQ-2, REQ-3 |
 | SW-57 (the identity way) | REQ-4 |
 | SW-58 (the client-to-server communication way) | REQ-1, REQ-4 |
+| SW-59 (the delivery way) | REQ-1, REQ-8 |
+| SW-60 (the channel way) | REQ-1, REQ-9 |
 
-Coverage: 13 requirements, 13 rows in the requirement table, all 13 REQ ids referenced in §11 definitions; 58 SupraWays, 58 rows in the reverse table, all 58 SW ids defined above. No requirement is unmapped; no SupraWay is unmapped.
+Coverage: 13 requirements, 13 rows in the requirement table, all 13 REQ ids referenced in §11 definitions; 60 SupraWays, 60 rows in the reverse table, all 60 SW ids defined above. No requirement is unmapped; no SupraWay is unmapped.
 
 ## 12. Extensibility, customization, enhancement, and plug-ins
 

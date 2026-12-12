@@ -3,14 +3,14 @@
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
-into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-58. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot.
+into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-60. The SW-19+ numbering follow-up — open since #7131 — is resolved by #7266 (2026-12-06): the #7131 ways are SW-19…SW-36, the #7146 ways SW-37…SW-39, the API ways SW-40…SW-42, the singular responsibility way SW-43, the five ways SW-44…SW-48, and the conforming-surface way SW-49. Numbering is the catalogue slot.
 **Addition 2026-12-04:** the singular responsibility and implementation way
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered SW-43 by #7266 (2026-12-06).
-**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-58.
+**Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is SW-50 (its mechanism, the register, is not on main yet). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…SW-60.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -637,6 +637,14 @@ The client reaches the server through exactly one transport per channel, chosen 
 
 The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439), CTO lane; SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
 
+### The delivery way (SW-59)
+
+Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11); its mechanism is `deliverOnce` (#7165) + the D1 claim store `mas_delivery_claims`, with channel adapters consolidating into `src/supra/suprapub/` slice by slice (slice 1: Slack). Steward: TekHub, CTO lane.
+
+### The channel way (SW-60)
+
+A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry (SupraReg). Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a door of its own. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11). Steward: TekHub, CTO lane.
+
 ## 3. Per-capability ways
 
 | Capability | Way it contributes |
@@ -649,12 +657,12 @@ The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src
 | SupraSet | Value ways: settings/env/default resolution, named refusal on missing config. |
 | SupraReg | Selection ways: catalogue/spec/vocabulary/picker resolution by canonical id. One-schema generation: MCP `inputSchema` and the API spec derived from the same zod schemas (#7055); the explorer catalogue is a generated view of the spec (#7056). |
 | SupraRec | Evidence ways: checkpointed stage record, stamped run detail, malformed-row refusal. |
-| SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. |
+| SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. Delivery way (SW-59): one exactly-once delivery path through SupraPub only. Channel way (SW-60): channels are adapters behind the one transport port. |
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (SW-49): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (SW-54) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), the coded-failure way (SW-54), the data-layer way (SW-55), the resolution way (SW-56), the identity way (SW-57), and the client-to-server communication way (SW-58). |
+| SupraWay | The catalogue itself: One-Way Building way (SW-50) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (SW-51), the metered way (SW-52), the agentic way (SW-53), the coded-failure way (SW-54), the data-layer way (SW-55), the resolution way (SW-56), the identity way (SW-57), the client-to-server communication way (SW-58), the delivery way (SW-59), and the channel way (SW-60). |
 
 ## 4. Proposed vs landed
 
@@ -1276,6 +1284,8 @@ that reader's validation, not copied into this document as a second list.
 | Resolution way (SW-56) | One platform resolver for env, exec mode, context, and selections; missing config is a named refusal, never a silent default | `resolvePlatformContext` + the resolved context on the run record |
 | Identity way (SW-57) | Authenticate once, authorize at the door, stamp the actor on every consequential action | the one identity resolution per request + the actor on run/audit records |
 | Client-to-server communication way (SW-58) | One transport per channel — typed v2 client for request/response, WebSocket for chat, A2A server-side, MCP server-side only; the wrapper validates the payload shape | the one typed client + the generated spec + the #3837 `listSchedules` pin |
+| Delivery way (SW-59) | Every run's outputs delivered through SupraPub only — one invocation per run per channel, claimed before sending, SupraRec evidence after; nothing sends itself | the SupraRec delivery record + pin tests proving no sender outside `src/supra/suprapub/` |
+| Channel way (SW-60) | A channel is an adapter behind the one transport port, registered in SupraReg; no channel owns a contract, store, config, or door | registry pin test + the SW-59 delivery record naming the channel adapter |
 | Per-capability ways | SupraVia door ways; SupraWho context ways; SupraTik time ways; SupraQue signal ways; SupraFlo execution ways; SupraSet value ways; SupraReg selection ways; SupraRec evidence ways; SupraPub publishing ways; SupraPay money ways; SupraExp human ways; SupraLin trace ways; SupraAud audit ways | §3 above |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive

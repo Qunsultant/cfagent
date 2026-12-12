@@ -41,7 +41,7 @@ import { DatabaseORM } from "../src/orm";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
 
-vi.mock("../src/services/gatedSlackDelivery", () => ({
+vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
   deliverGatedSlack: vi.fn(async () => ({ ok: true as const })),
 }));
 
@@ -57,7 +57,7 @@ vi.mock("../src/services/optionsRunEmail", async (importOriginal) => {
   };
 });
 
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import { sendOptionsRunEmail } from "../src/services/optionsRunEmail";
 
 const mockSlack = vi.mocked(deliverGatedSlack);

@@ -36,7 +36,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
-import { deliverGatedSlack } from "../src/services/gatedSlackDelivery";
+import { deliverGatedSlack } from "@supra/pub";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import type { ETradeOptionChain } from "../src/trading/etrade/client";
@@ -98,7 +98,7 @@ function makeChain(symbol: string, spot: number) {
 afterEach(() => {
   vi.restoreAllMocks();
 });
-vi.mock("../src/services/gatedSlackDelivery", () => ({
+vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
   deliverGatedSlack: vi.fn(async () => ({ ok: true as const })),
 }));
 
