@@ -1,7 +1,7 @@
 /**
  * Nav config data validation pins (issue #2977).
  *
- * The left-nav data lives in src/client/nav-config.json; the modules in
+ * The left-nav data lives in src/supra/supraexp/config/nav-config.json; the modules in
  * src/client (routes, navConfig, deepLinks, platformAdminConfig) are
  * thin loaders over it. These pins guard the data file's shape directly,
  * so a bad edit fails here with a precise message instead of surfacing
@@ -10,7 +10,7 @@
  * renders the same nav.
  */
 import { describe, expect, it } from "vitest";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { ROUTES } from "../src/client/routes";
 import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
 import {

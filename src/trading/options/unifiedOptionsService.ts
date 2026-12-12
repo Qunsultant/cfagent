@@ -78,7 +78,7 @@ import { buildTypeRollup } from "./strategies/ledger";
 import { getEtapiConfig, type EtapiConfig } from "../../config/etapiConfig";
 import { AGENT_DIDS } from "../../agents/did";
 import { rankCandidatesWithLlm } from "./llmComparison";
-import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "./strategies/catalog";
+import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "./strategies";
 import { deriveFetchBands, filterDefinitionsByMode, resolveStrategyMode } from "./strategyChoice";
 import { isDemoCalibratedChainsEnabled } from "../../config/demoMode";
 import { SERVER_PALETTE } from "../../theme/serverPalette";

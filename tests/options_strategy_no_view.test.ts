@@ -103,7 +103,7 @@ function noViewRequest(overrides: Partial<NoViewStrategyRequest> = {}): NoViewSt
     symbol: "XYZ",
     maxPlannedLoss: 1_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "long_put", "call_debit_spread", "put_debit_spread", "long_straddle"],
+    allowedStrategies: ["protective_put", "long_put", "call_debit_spread", "put_debit_spread", "long_straddle"],
     ...overrides,
   };
 }
@@ -129,7 +129,7 @@ describe("validateNoViewRequest (#534)", () => {
       minVolume: 10,
       minOpenInterest: 100,
       maxSpreadPct: 20,
-      allowedStrategies: ["long_call", "iron_condor"],
+      allowedStrategies: ["protective_put", "iron_condor"],
       eventPolicy: "warn",
       optimizationBias: 50,
     }))).toBeNull();
@@ -256,7 +256,7 @@ describe("recommendNoViewStrategies — ranking (#534)", () => {
   it("runs every selected definition in ONE pass — bullish, bearish, range-bound and large-move types together", () => {
     const result = recommendNoViewStrategies(makeContracts(), noViewRequest({
       maxPlannedLoss: 5_000,
-      allowedStrategies: ["long_call", "long_put", "call_debit_spread", "put_debit_spread", "iron_condor", "long_straddle"],
+      allowedStrategies: ["protective_put", "long_put", "call_debit_spread", "put_debit_spread", "iron_condor", "long_straddle"],
     }));
     const types = new Set(result.candidates.map((c) => c.type));
     // A viewed run could never mix these: each belongs to a different thesis.
@@ -331,7 +331,7 @@ describe("no-view acceptance gates (#534)", () => {
 
   it("enforces the POP floor at its 0.35 default — sub-floor structures are excluded, survivors all clear it", () => {
     expect(NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT).toBe(0.35);
-    const result = recommendNoViewStrategies(makeContracts(), noViewRequest({ allowedStrategies: ["long_call"] }));
+    const result = recommendNoViewStrategies(makeContracts(), noViewRequest({ allowedStrategies: ["protective_put"] }));
     // Some long calls on this chain sit below the floor and are excluded
     // for exactly that reason...
     expect(result.excluded.some((e) => e.reason.includes("below the minimum probability of profit"))).toBe(true);
@@ -386,7 +386,7 @@ function fakeNoViewCandidate(overrides: Partial<NoViewStrategyCandidate> = {}): 
   return {
     id: "fake:XYZ100C",
     rank: 1,
-    type: "long_call",
+    type: "protective_put",
     label: "Long Call",
     symbol: "XYZ",
     underlyingPrice: 100,
@@ -518,7 +518,7 @@ describe("recommender no-view rank and pick (#534)", () => {
     const viewedRequest: StrategyRequest = {
       symbol: "XYZ", thesis: "bullish", targetPrice: 110, targetDate: expiryDate,
       expectedIvDirection: "unchanged", maxPlannedLoss: 1_000, minRewardRisk: 0.1,
-      allowedStrategies: ["long_call"],
+      allowedStrategies: ["protective_put"],
     };
     const viewedPick = agent.pickBestTrade([viewedTwin(weak), viewedTwin(strong)], viewedRequest);
     expect(viewedPick.status).toBe("recommended");
@@ -556,7 +556,7 @@ describe("shared-core shape guard (#534)", () => {
       expectedIvDirection: "unchanged",
       maxPlannedLoss: 1_000,
       minRewardRisk: 0.1,
-      allowedStrategies: ["long_call", "call_debit_spread"],
+      allowedStrategies: ["protective_put", "call_debit_spread"],
     } satisfies StrategyRequest);
     expect(viewed.candidates.length).toBeGreaterThan(0);
     for (const candidate of viewed.candidates) {

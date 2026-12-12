@@ -395,7 +395,7 @@ export function createJobPipelineWorkflowDeps(
       ? feedFirstPipelineStores(
           d1Stores,
           opts.feedJobConfig.useStoredDefinitions,
-          // Issue #7523 (SW-59) — DB-first with file fallback when
+          // Issue #7523 (supratap-SW-1) — DB-first with file fallback when
           // the switch is ON: a missing stored definition resolves
           // from the file catalogue at read time. The seeding job's
           // own definition composes here too, so the monthly

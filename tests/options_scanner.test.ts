@@ -65,7 +65,7 @@ function baseTemplate(overrides: Partial<ScanRequestTemplate> = {}): ScanRequest
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 5_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "call_debit_spread", "put_credit_spread"],
+    allowedStrategies: ["protective_put", "call_debit_spread", "put_credit_spread"],
     minDte: 14,
     maxDte: 60,
     contractLimit: 500,
@@ -81,7 +81,7 @@ function baseTemplate(overrides: Partial<ScanRequestTemplate> = {}): ScanRequest
 /** Leaner template for the many-symbol tests: one strategy type keeps the
  *  candidate build cheap while still producing a qualifying pick. */
 function leanTemplate(): ScanRequestTemplate {
-  return baseTemplate({ allowedStrategies: ["long_call"] });
+  return baseTemplate({ allowedStrategies: ["call_debit_spread"] });
 }
 
 // --- Fake chain builder (same economics as tests/options_scanner_targets.test.ts)
@@ -395,10 +395,10 @@ describe("OpportunityScanner.scan fit matrix (issue #22)", () => {
     // Fixture economics (probe-verified): the default template builds three
     // strategy types and the unfiltered screen passes every candidate.
     const byType = new Map(aaa.cells.map((c) => [c.strategyType, c]));
-    expect([...byType.keys()].sort()).toEqual(["call_debit_spread", "long_call", "put_credit_spread"]);
+    expect([...byType.keys()].sort()).toEqual(["call_debit_spread", "protective_put", "put_credit_spread"]);
     expect(byType.get("call_debit_spread")).toMatchObject({ evaluatedCount: 7, passedCount: 7, rejectedCount: 0, rejectionReasons: {} });
     expect(byType.get("put_credit_spread")).toMatchObject({ evaluatedCount: 7, passedCount: 7, rejectedCount: 0, rejectionReasons: {} });
-    expect(byType.get("long_call")).toMatchObject({ evaluatedCount: 3, passedCount: 3, rejectedCount: 0, rejectionReasons: {} });
+    expect(byType.get("protective_put")).toMatchObject({ evaluatedCount: 3, passedCount: 3, rejectedCount: 0, rejectionReasons: {} });
     for (const cell of aaa.cells) {
       expect(cell.evaluatedCount).toBe(cell.passedCount + cell.rejectedCount);
       expect(cell.best).not.toBeNull();
@@ -407,7 +407,7 @@ describe("OpportunityScanner.scan fit matrix (issue #22)", () => {
       expect(cell.best!.compositeScore).toBeGreaterThan(0);
     }
     // The BBB row has the same three types (counts differ with spot).
-    expect(result.matrix[0].cells.map((c) => c.strategyType).sort()).toEqual(["call_debit_spread", "long_call", "put_credit_spread"]);
+    expect(result.matrix[0].cells.map((c) => c.strategyType).sort()).toEqual(["call_debit_spread", "protective_put", "put_credit_spread"]);
     expect(result.matrix[0].verdict).toBe("pass");
   });
 
@@ -492,15 +492,15 @@ describe("OpportunityScanner.scan fit matrix (issue #22)", () => {
     // Only long_call is a selected type; the other built types are all
     // rejected by the screen while long_call passes — verdict stays "pass".
     const result = await scanner.scan(["AAA"], baseTemplate(), {
-      strategyFilter: { strategyTypes: ["long_call"] },
+      strategyFilter: { strategyTypes: ["call_debit_spread"] },
     });
 
     const row = result.matrix[0];
     expect(row.verdict).toBe("pass");
     const byType = new Map(row.cells.map((c) => [c.strategyType, c]));
-    expect(byType.get("long_call")).toMatchObject({ evaluatedCount: 3, passedCount: 3, rejectedCount: 0 });
-    expect(byType.get("long_call")!.best).not.toBeNull();
-    for (const type of ["call_debit_spread", "put_credit_spread"] as const) {
+    expect(byType.get("call_debit_spread")).toMatchObject({ evaluatedCount: 7, passedCount: 7, rejectedCount: 0 });
+    expect(byType.get("call_debit_spread")!.best).not.toBeNull();
+    for (const type of ["protective_put", "put_credit_spread"] as const) {
       const cell = byType.get(type)!;
       expect(cell.passedCount).toBe(0);
       expect(cell.rejectedCount).toBe(cell.evaluatedCount);
@@ -511,7 +511,7 @@ describe("OpportunityScanner.scan fit matrix (issue #22)", () => {
       }
     }
     // Cells with a best sort before best-less cells.
-    expect(row.cells[0].strategyType).toBe("long_call");
+    expect(row.cells[0].strategyType).toBe("call_debit_spread");
   });
 
   it("M6. skipped symbols appear in the matrix with their reason; every symbol appears exactly once", async () => {
@@ -634,7 +634,7 @@ describe("NLQ opportunity scan fit matrix wiring (issue #22)", () => {
     // Per-type fit counts in the summary — exact sentence for these fixture
     // economics, and consistent with counts rebuilt from the matrix object.
     expect(out.summary).toContain(
-      "Fits by strategy type: call_debit_spread 2, protective_collar 2, put_credit_spread 2, bear_call_ladder 1, call_backspread 1, long_call 1, protective_put 1, strap 1.",
+      "Fits by strategy type: call_debit_spread 2, protective_collar 2, put_credit_spread 2, bear_call_ladder 1, call_backspread 1, protective_put 1, strap 1.",
     );
     const fitCounts = new Map<string, number>();
     for (const row of out.matrix!) {
@@ -896,7 +896,7 @@ describe("OpportunityScanner per-name overrides (issue #23)", () => {
   it("O4. a thesis override changes the derived target for that symbol only", async () => {
     const scanner = new OpportunityScanner(fakeScreener({ BR: trade(200), BULL: trade(200) }));
     const result = await scanner.scan(["BR", "BULL"], baseTemplate({
-      allowedStrategies: ["long_call", "long_put", "put_debit_spread", "put_credit_spread"],
+      allowedStrategies: ["leaps_call", "long_put", "put_debit_spread", "put_credit_spread"],
       perSymbol: { BR: { thesis: "bearish" } },
     }));
 
@@ -918,7 +918,7 @@ describe("OpportunityScanner per-name overrides (issue #23)", () => {
   it("O5. the disclosure lists applied overrides by symbol ascending and ignores out-of-batch keys", async () => {
     const scanner = new OpportunityScanner(fakeScreener({ NVDA: trade(250), AMD: trade(40), MSFT: trade(100) }));
     const result = await scanner.scan(["NVDA", "AMD", "MSFT"], baseTemplate({
-      allowedStrategies: ["long_call", "long_put", "put_debit_spread", "put_credit_spread"],
+      allowedStrategies: ["leaps_call", "long_put", "put_debit_spread", "put_credit_spread"],
       perSymbol: {
         NVDA: { target: { kind: "absolute", price: 260 } },
         AMD: { thesis: "bearish", target: { kind: "percent", pct: 8 } },

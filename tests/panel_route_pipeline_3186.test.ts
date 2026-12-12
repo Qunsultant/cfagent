@@ -102,7 +102,7 @@ const panelBody = {
   expectedIvDirection: "unchanged",
   maxPlannedLoss: 5000,
   minRewardRisk: 0.1,
-  allowedStrategies: ["long_call"],
+  allowedStrategies: ["protective_put"],
   riskProfile: "balanced",
   alternatives: 3,
 };
@@ -155,7 +155,7 @@ describe("manual panel route through the pipeline (#3186 step 3e)", () => {
     expect((body.ranked as unknown[]).length).toBeGreaterThan(0);
     expect(
       ((body.ranked as { candidate: { type: string; symbol: string } }[])[0]).candidate,
-    ).toMatchObject({ type: "long_call", symbol: "AAPL" });
+    ).toMatchObject({ type: "protective_put", symbol: "AAPL" });
     expect(Array.isArray(body.riskReports)).toBe(true);
     expect((body.riskReports as unknown[]).length).toBe(
       (body.ranked as unknown[]).length,

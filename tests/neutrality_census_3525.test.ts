@@ -43,6 +43,23 @@
  * cannot move it. Files with a NUL byte in their first
  * 8,000 bytes are treated as binary and skipped, mirroring
  * git grep (the two .docx files in docs/ count no rows).
+ * Baseline update (#2363, 2026-12-11): fifteen held CEO-aimp
+ * surveys/designs/ADR promoted into docs/ verbatim as dated
+ * records, renamed for their SupraHub capability. They name the
+ * providers they surveyed; neutralizing would falsify the
+ * record, so all rows are dispositioned HISTORICAL: 16 new rows
+ * across 11 files (supraflo-pipeline-aop-fitgap etrade 20 /
+ * nasdaq 5 / yahoo 7; supratik inventories etrade 9+9;
+ * supraset-6528-recount etrade 6; pin design etrade 5 / alpaca 2 /
+ * fidelity 2 / public.com 1; suprares-7047-diagnosis etrade 5;
+ * suprapub-rca etrade 4; supraset-phase5 etrade 4;
+ * supralin-aop-trace-design etrade 3; supralin-aop-next-slices
+ * etrade 1; suprasec-2280 etrade 1).
+ * Baseline update (#2363, 2026-12-11): SupraWay catalogue refactored
+ * per capability (docs/supra/supraways/); the data-layer way's
+ * token-boundary sentence naming the provider moved verbatim from
+ * supraway.md to suprarec-supraway.md — 1 new row, dispositioned
+ * INTEGRATION (the sentence names the provider whose tokens move).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1231,6 +1248,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/broker-parity-matrix.md", "tastytrade", 5],
   // #3992 PR-5 INTEGRATION: the residency decision doc names the incident
   // job by its registered id (a data-bearing identifier), per the note above.
+  ["docs/architecture/design/supralin-aop-next-slices.md", "etrade", 1],
+  ["docs/architecture/design/supralin-aop-trace-design.md", "etrade", 3],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "alpaca", 2],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "etrade", 5],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "fidelity", 2],
+  ["docs/architecture/design/supraset-6528-pin-design.md", "public.com", 1],
   ["docs/architecture/feed-run-residency-and-scheduled-silence-3992.md", "yahoo", 1],
   ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "alpaca", 8],
   ["docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md", "etrade", 19],
@@ -1248,6 +1271,16 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/agents/think-conformance.md", "etrade", 1],
   ["docs/agents/think-roles-decision.md", "etrade", 1],
   ["docs/architecture/UX/consolidated-design-system.md", "etrade", 1],
+  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "etrade", 20],
+  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "nasdaq", 5],
+  ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "yahoo", 7],
+  ["docs/architecture/survey/suprapub-rca.md", "etrade", 4],
+  ["docs/architecture/survey/suprares-7047-diagnosis.md", "etrade", 5],
+  ["docs/architecture/survey/suprasec-2280-do-rows-read-rca.md", "etrade", 1],
+  ["docs/architecture/survey/supraset-6528-recount.md", "etrade", 6],
+  ["docs/architecture/survey/supraset-phase5-survey-synthesis.md", "etrade", 4],
+  ["docs/architecture/survey/supratik-3121-s0-inventory-p2.md", "etrade", 9],
+  ["docs/architecture/survey/supratik-3121-s0-inventory.md", "etrade", 9],
   ["docs/archive/design-system-01.md", "etrade", 1],
   ["docs/archive/exceptions-01.md", "etrade", 3],
   ["docs/architecture/agentic/agents-sdk-conformance-matrix.md", "etrade", 5],
@@ -1403,7 +1436,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/landing.ts", "interactive brokers / ibkr", 3],
   ["src/client/landing.ts", "schwab", 3],
   ["src/client/landing.ts", "tradier", 1],
-  ["src/client/nav-config.json", "etrade", 2],
+  ["src/supra/supraexp/config/nav-config.json", "etrade", 2],
   ["src/client/options/LlmOptionsIdeasPanel.tsx", "etrade", 2],
   ["src/client/options/LlmStrategyEvalModal.tsx", "etrade", 4],
   ["src/client/options/OptionsDataDownloadDropdown.tsx", "etrade", 3],
@@ -1656,7 +1689,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
   ["src/agents/sandbox-agent.ts", "etrade", 7],
   ["src/agents/sandboxA2aDispatch.ts", "etrade", 1],
-  ["src/agents/scheduled-agent.ts", "etrade", 6],
+  // #7215 INTEGRATION (6 -> 9): the direct-call re-pointing replaces
+  // the one orchestrator-delegation call string with the imported
+  // autoRenewETradeTokens function (import alias + direct call) and
+  // names it in the two deprecation comments. Code identifiers, not
+  // brand copy; the callback itself is the E*TRADE token renewal.
+  ["src/agents/scheduled-agent.ts", "etrade", 9],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the
@@ -3107,6 +3145,7 @@ const BASELINE: Array<[string, string, number]> = [
   // finnhub new. The schema lifecycle doc adds one nasdaq row: the
   // 0002 migration it documents restores the Nasdaq-100 screen
   // schedule — provenance naming of the migration content.
+  ["docs/supra/supraways/suprarec-supraway.md", "etrade", 1],
   ["docs/technology/tech-stack.md", "etrade", 5],
   ["docs/technology/tech-stack.md", "public.com", 3],
   ["docs/technology/tech-stack.md", "alpaca", 7],
@@ -3278,6 +3317,10 @@ const BASELINE: Array<[string, string, number]> = [
   // neutralized instead.
   ["docs/supra/product-master.md", "alpaca", 1],
   ["docs/supra/product-master.md", "etrade", 1],
+  // #3837 INTEGRATION: SW-57 (identity) names E*TRADE as the one broker
+  // whose OAuth tokens move to D1 — the rule is about that broker's
+  // tokens, not platform framing.
+  ["docs/supra/supraway.md", "etrade", 1],
   // #7007 INTEGRATION: the Worker schedules context implements the
   // SchedulesRouteContext token-renewal method, whose own name is the
   // provider brand — the method name is required by the interface and
@@ -3473,6 +3516,14 @@ const BASELINE: Array<[string, string, number]> = [
   // schema-default literals (`DEFAULT 'etrade'`). No new brand copy.
   ["src/data/migrations/0002_restore_stock_market_screen.sql", "alpaca", 1],
   ["src/data/migrations/meta/0002_snapshot.json", "etrade", 4],
+  // #7215 INTEGRATION: the new SupraTik tree's direct callbacks name
+  // the E*TRADE token-renewal function they invoke (callbacks.ts) and
+  // the E*TRADE broker handlers the tick riders call directly
+  // (tick.ts: EtradeBrokerRouteDeps, etradeBrokerLearning). Code
+  // identifiers and route paths moved from the orchestrator path, not
+  // new brand copy.
+  ["src/supra/supratik/core/callbacks.ts", "etrade", 1],
+  ["src/supra/supratik/core/tick.ts", "etrade", 4],
   // #7402 S3 INTEGRATION: migration 0008's broker column carries the
   // legacy-broker default (`DEFAULT 'etrade'`) — the same
   // externalized-DDL disposition as #7279; no new provider-brand usage.

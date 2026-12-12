@@ -17,7 +17,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import navData from "../src/client/nav-config.json";
+import { navConfigData as navData } from "@supra/exp";
 import { legacyAuditVaultRedirect, legacyProductRedirect } from "../src/client/router";
 import { legacySchedulesRedirect } from "../src/client/schedulesHomeView";
 import { AuditVaultPage } from "../src/client/AuditVaultPage";

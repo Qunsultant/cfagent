@@ -27,7 +27,8 @@ import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { OrderTicketPanel, type OrderTicketModel } from "../src/client/OrderTicketPanel";
-import { STRATEGY_LIBRARY } from "../src/client/options/strategyLibrary";
+import { STRATEGY_LIBRARY } from "./strategyCatalogFixture";
+import { listFileDefinitions } from "../src/data/catalogDefinitions";
 import {
   STRATEGY_AUTOBUILD_MODEL_IV,
   buildTradeLegs,
@@ -55,6 +56,18 @@ function mockFetch() {
     const url = String(input);
     const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     if (url.startsWith("/api/broker/orders")) return okJson({ orders: [] });
+    if (url.startsWith("/api/catalog/entries")) {
+      return okJson({
+        entries: listFileDefinitions("strategy", "options").map((file) => ({
+          ...file,
+          status: "active",
+          version: 1,
+          createdAt: "2026-12-11T00:00:00.000Z",
+          updatedAt: "2026-12-11T00:00:00.000Z",
+        })),
+        catalogVersion: "catalog-test-1",
+      });
+    }
     return okJson({});
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -207,7 +220,7 @@ function setInputValue(input: HTMLInputElement, value: string) {
 
 describe("strategy auto-build mapping (issue #3090)", () => {
   it("builds a long call from spot with a single OPTN leg and no model fields", () => {
-    const def = STRATEGY_LIBRARY.find((d) => d.id === "long_call")!;
+    const def = STRATEGY_LIBRARY.find((d) => d.id === "leaps_call")!;
     expect(def).toBeDefined();
     const { legs, dte } = buildTradeLegs(def, 180, "2026-12-18");
     expect(dte).toBeGreaterThan(0);
@@ -267,10 +280,10 @@ describe("strategy auto-build ticket wiring (issue #3090)", () => {
   it("choosing a strategy replaces the legs via setOptionLegs", async () => {
     const { model, setOptionLegs } = makeModel();
     await renderPanel(model);
-    // The shared leg expiry pre-fills the picker; choose long_call.
+    // The shared leg expiry pre-fills the picker; choose leaps_call.
     expect(expiryInput().value).toBe(futureDate(30));
     await act(async () => {
-      setSelectValue(strategySelect(), "long_call");
+      setSelectValue(strategySelect(), "leaps_call");
     });
     await flush();
     expect(setOptionLegs).toHaveBeenCalledTimes(1);
@@ -301,7 +314,7 @@ describe("strategy auto-build ticket wiring (issue #3090)", () => {
     });
     await renderPanel(model);
     await act(async () => {
-      setSelectValue(strategySelect(), "long_call");
+      setSelectValue(strategySelect(), "leaps_call");
     });
     await flush();
     expect(setOptionLegs).not.toHaveBeenCalled();
@@ -329,7 +342,7 @@ describe("strategy auto-build ticket wiring (issue #3090)", () => {
     // Legs disagree on expiry, so the picker starts empty.
     expect(expiryInput().value).toBe("");
     await act(async () => {
-      setSelectValue(strategySelect(), "long_call");
+      setSelectValue(strategySelect(), "leaps_call");
     });
     await flush();
     expect(setOptionLegs).not.toHaveBeenCalled();
@@ -343,7 +356,7 @@ describe("strategy auto-build ticket wiring (issue #3090)", () => {
       setInputValue(expiryInput(), pastDate(5));
     });
     await act(async () => {
-      setSelectValue(strategySelect(), "long_call");
+      setSelectValue(strategySelect(), "leaps_call");
     });
     await flush();
     expect(setOptionLegs).not.toHaveBeenCalled();

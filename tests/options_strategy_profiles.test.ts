@@ -68,7 +68,7 @@ function baseTemplate(overrides: Partial<ScanRequestTemplate> = {}): ScanRequest
     expectedIvDirection: "unchanged",
     maxPlannedLoss: 5_000,
     minRewardRisk: 0.1,
-    allowedStrategies: ["long_call", "call_debit_spread", "put_credit_spread"],
+    allowedStrategies: ["protective_put", "call_debit_spread", "put_credit_spread"],
     minDte: 14,
     maxDte: 60,
     contractLimit: 500,
@@ -246,7 +246,7 @@ describe("validateStrategyProfile (issue #28)", () => {
   it("rejects an unknown strategy type id", () => {
     const error = validateStrategyProfile("X", { allowedStrategies: ["bogus_type" as OptionStrategyType] });
     expect(error).toContain("bogus_type");
-    expect(validateStrategyProfile("X", { allowedStrategies: ["long_call"] })).toBeNull();
+    expect(validateStrategyProfile("X", { allowedStrategies: ["protective_put"] })).toBeNull();
   });
 
   it("rejects non-positive caps and negative floors", () => {
@@ -335,7 +335,7 @@ describe("applyProfileFields (issue #28)", () => {
         minDte: 20,
         minRewardRisk: 1,
         maxPlannedLoss: 100,
-        allowedStrategies: ["long_call"],
+        allowedStrategies: ["protective_put"],
         thesis: "bearish",
       }),
       new Set(),
@@ -601,7 +601,7 @@ describe("D1 strategy profile store brokers (#7402 S3)", () => {
 describe("scanner profile application (issue #28)", () => {
   it("stamps profileRef + the full profile snapshot, discloses, and restricts the matrix types", async () => {
     const scanner = new OpportunityScanner(fakeScreener());
-    const profile = profileOf({ maxPlannedLoss: 1_234, allowedStrategies: ["long_call", "call_debit_spread"] });
+    const profile = profileOf({ maxPlannedLoss: 1_234, allowedStrategies: ["protective_put", "call_debit_spread"] });
 
     const baseline = await scanner.scan(["NVDA", "AMD"], baseTemplate());
     expect(baseline.profileRef).toBeNull();
@@ -614,12 +614,12 @@ describe("scanner profile application (issue #28)", () => {
     expect(result.profileRef).toEqual({ id: "prof_1", name: "Income", version: 1 });
     expect(result.requestSnapshot.profile).toEqual(profile);
     expect(result.requestSnapshot.template.maxPlannedLoss).toBe(1_234);
-    expect(result.requestSnapshot.template.allowedStrategies).toEqual(["long_call", "call_debit_spread"]);
+    expect(result.requestSnapshot.template.allowedStrategies).toEqual(["protective_put", "call_debit_spread"]);
     const disclosure = result.assumptions.find((a) => a.startsWith('Strategy profile "Income" (v1) applied'));
     expect(disclosure).toContain("max planned loss $1234");
-    expect(disclosure).toContain("types: long_call, call_debit_spread");
+    expect(disclosure).toContain("types: protective_put, call_debit_spread");
     const profileTypes = new Set(result.matrix.flatMap((m) => m.cells.map((c) => c.strategyType)));
-    expect([...profileTypes].sort()).toEqual(["call_debit_spread", "long_call"]);
+    expect([...profileTypes].sort()).toEqual(["call_debit_spread", "protective_put"]);
   });
 
   it("an explicit thesis beats the profile's thesis while the profile's cap still applies", async () => {
@@ -679,7 +679,7 @@ describe("scanner profile application (issue #28)", () => {
     const profile = profileOf({
       thesis: "bullish",
       maxPlannedLoss: 5_000,
-      allowedStrategies: ["long_call", "call_debit_spread", "put_credit_spread"],
+      allowedStrategies: ["protective_put", "call_debit_spread", "put_credit_spread"],
       fitGate: { minCompositeScore: 60 },
     });
     const now1 = new Date();
@@ -743,7 +743,7 @@ describe("NLQ profile selection (issue #28)", () => {
 
   it("scan path: resolves + applies the profile; provenance rides on the result and the persisted run", async () => {
     const profileStore = new InMemoryStrategyProfileStore({ idFactory: () => "prof_nlq_1" });
-    const created = await profileStore.create("default_trader", "Income", { allowedStrategies: ["long_call"] });
+    const created = await profileStore.create("default_trader", "Income", { allowedStrategies: ["protective_put"] });
     const scanStore = new InMemoryScanRunStore({ idFactory: () => "run-prof-1" });
     const intent = parseOptionsStrategyIntent(
       "Find best bullish option opportunities across my Semis watchlist against my income profile",
@@ -766,9 +766,9 @@ describe("NLQ profile selection (issue #28)", () => {
     expect(result.status).toBe("ranked_opportunities");
     expect(result.profileRef).toEqual({ id: created.id, name: "Income", version: 1 });
     const cellTypes = new Set((result.matrix ?? []).flatMap((m) => m.cells.map((c) => c.strategyType)));
-    expect([...cellTypes]).toEqual(["long_call"]); // the profile's narrowing is visible in the matrix
+    expect([...cellTypes]).toEqual(["protective_put"]); // the profile's narrowing is visible in the matrix
     expect(result.summary).toContain('Strategy profile "Income" (v1) applied');
-    expect(result.summary).toContain("types: long_call");
+    expect(result.summary).toContain("types: protective_put");
 
     expect(result.persisted).toBe(true);
     // Issue #1185/#103: the run is owner-stamped with the threaded login —
@@ -776,7 +776,7 @@ describe("NLQ profile selection (issue #28)", () => {
     const stored = await scanStore.get("run-prof-1", { userLogin: "default_trader" });
     expect(stored?.result.profileRef).toEqual({ id: created.id, name: "Income", version: 1 });
     expect(stored?.result.requestSnapshot.profile?.name).toBe("Income");
-    expect(stored?.result.requestSnapshot.template.allowedStrategies).toEqual(["long_call"]);
+    expect(stored?.result.requestSnapshot.template.allowedStrategies).toEqual(["protective_put"]);
   });
 
   it("scan path: an unknown profile name fails with the named message", async () => {
@@ -857,7 +857,7 @@ describe("unified service profiles (issue #28)", () => {
       AMD: chainFor("AMD", 40, expiryObj),
     });
     const profileStore = new InMemoryStrategyProfileStore({ idFactory: () => "prof_uni_1" });
-    const created = await profileStore.create("default_trader", "Income", { allowedStrategies: ["long_call"] });
+    const created = await profileStore.create("default_trader", "Income", { allowedStrategies: ["protective_put"] });
     const service = new UnifiedOptionsService(env, "default_trader", undefined, undefined, undefined, profileStore);
     const result = await service.execute({ action: "opportunities", symbols: ["NVDA", "AMD"], targetDate: expiryDate, profileId: created.id });
 
@@ -869,9 +869,9 @@ describe("unified service profiles (issue #28)", () => {
     };
     expect(data.profileRef).toEqual({ id: created.id, name: "Income", version: 1 });
     expect(data.requestSnapshot.profile?.name).toBe("Income");
-    expect(data.requestSnapshot.template.allowedStrategies).toEqual(["long_call"]);
+    expect(data.requestSnapshot.template.allowedStrategies).toEqual(["protective_put"]);
     const cellTypes = new Set(data.matrix.flatMap((m) => m.cells.map((c) => c.strategyType)));
-    expect([...cellTypes]).toEqual(["long_call"]);
+    expect([...cellTypes]).toEqual(["protective_put"]);
   });
 
   it("profileName resolves case-insensitively; an unknown profileId errors and does not scan", async () => {
@@ -921,7 +921,7 @@ describe("unified service profiles (issue #28)", () => {
   it("cache: profile and profile-less calls never share an entry; a version bump busts the cache", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ MSFT: chainFor("MSFT", 500, expiryObj) });
     const profileStore = new InMemoryStrategyProfileStore({ idFactory: () => "prof_cache_1" });
-    const created = await profileStore.create("default_trader", "Income", { allowedStrategies: ["long_call"] });
+    const created = await profileStore.create("default_trader", "Income", { allowedStrategies: ["protective_put"] });
     const service = new UnifiedOptionsService(env, "default_trader", undefined, undefined, undefined, profileStore);
     const base = { action: "opportunities", symbols: ["MSFT"], targetDate: expiryDate } as const;
 

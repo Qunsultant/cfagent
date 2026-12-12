@@ -37,7 +37,7 @@ describe("#7523 one run place", () => {
   it("no Feeds page, view, nav entry, or deep link", () => {
     expect(DATA_HUB_VIEWS).not.toContain("feeds");
     expect(read("src/client/DataHubHome.tsx")).not.toContain("FeedsPanel");
-    expect(read("src/client/nav-config.json")).not.toContain("view=feeds");
+    expect(read("src/supra/supraexp/config/nav-config.json")).not.toContain("view=feeds");
     expect(read("src/client/deepLinks.generated.ts")).not.toContain("data-hub:feeds");
     expect(legacySchedulesRedirect("?tab=data-hub&view=feeds")).toEqual({
       tab: "workflow-runs", view: "jobs", params: { family: "feed" },

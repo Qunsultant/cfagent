@@ -47,7 +47,7 @@ describe("neutrality S2 — hub descriptions and nav", () => {
     expect(src).not.toContain("Zero-credential Yahoo Finance and Alpaca dual feed");
   });
   it("nav-config descriptions are neutral in both entries", () => {
-    const src = read("src/client/nav-config.json");
+    const src = read("src/supra/supraexp/config/nav-config.json");
     expect(src).not.toContain("Zero-credential Yahoo Finance and Alpaca dual feed");
     expect(src.split("Zero-credential dual market-data feed, fundamental peer comparison").length - 1).toBe(2);
   });

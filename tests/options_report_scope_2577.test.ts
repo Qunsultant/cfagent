@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRegistry } from "../src/trading/options/strategies/catalog";
+import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 import {
   OPTIONS_REPORT_CONFIG,
   describeReportScope,
@@ -31,7 +31,7 @@ describe("options report scope — defaults", () => {
   });
 
   it("resolves a three-strategy request to exactly three strategies and keeps the thesis filter", () => {
-    const wanted = ["long_call", "put_credit_spread", "iron_condor"];
+    const wanted = ["leaps_call", "put_credit_spread", "iron_condor"];
     const scope = resolveOptionsReportScope({ thesis: "bullish", strategies: wanted });
     expect(scope.strategyScope).toBe("explicit");
     expect(scope.strategyIds.sort()).toEqual([...wanted].sort());
@@ -69,7 +69,7 @@ describe("options report scope — precedence", () => {
   it("a preset supplies the axes the request omits", () => {
     const scope = resolveOptionsReportScope({ preset: "quick" });
     expect(scope.theses).toEqual(["bullish"]);
-    expect([...scope.strategyIds].sort()).toEqual(["iron_condor", "long_call", "put_credit_spread"]);
+    expect([...scope.strategyIds].sort()).toEqual(["iron_condor", "leaps_call", "put_credit_spread"]);
     expect(scope.formats).toEqual(["pdf"]);
     expect(scope.content.candidateLimit).toBe(25);
   });
@@ -92,8 +92,8 @@ describe("options report scope — precedence", () => {
 
 describe("options report scope — never fails a run", () => {
   it("keeps the valid part of a strategy list and reports the unknown ids", () => {
-    const scope = resolveOptionsReportScope({ strategies: ["long_call", "not_a_strategy"] });
-    expect(scope.strategyIds).toEqual(["long_call"]);
+    const scope = resolveOptionsReportScope({ strategies: ["leaps_call", "not_a_strategy"] });
+    expect(scope.strategyIds).toEqual(["leaps_call"]);
     expect(scope.unknownStrategies).toEqual(["not_a_strategy"]);
     expect(scope.warnings.map((w) => w.axis)).toContain("strategies");
   });
@@ -132,7 +132,7 @@ describe("options report scope — chains and horizon honesty", () => {
 
   it("widens the fetch band to the catalog horizon so long-dated strategies can run", () => {
     const wide = resolveOptionsReportScope({
-      strategies: ["leaps_call", "long_call"],
+      strategies: ["leaps_call"],
       dte: { minDte: 0, maxDte: 30, widenToCatalogHorizon: true },
     });
     expect(wide.catalogHorizonDte).toBeGreaterThanOrEqual(365);
@@ -142,7 +142,7 @@ describe("options report scope — chains and horizon honesty", () => {
 
   it("names every strategy the narrow band cannot reach", () => {
     const scope = resolveOptionsReportScope({
-      strategies: ["leaps_call", "long_call"],
+      strategies: ["leaps_call"],
       dte: { maxDte: 60, widenToCatalogHorizon: false },
     });
     expect(scope.horizonLimited.map((entry) => entry.id)).toEqual(["leaps_call"]);
@@ -172,7 +172,7 @@ describe("options report scope — execution plan and description", () => {
   it("describes what the run covers, including the horizon gap", () => {
     const scope = resolveOptionsReportScope({
       preset: "thesis",
-      strategies: ["leaps_call", "long_call"],
+      strategies: ["leaps_call"],
       symbols: ["AAPL"],
       dte: { maxDte: 60 },
     });
