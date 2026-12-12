@@ -129,15 +129,15 @@ const EXPECTED_CRON = etToUtcCron(
 
 describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
   it("migration 0002 exists as Drizzle version 3", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const restore = DRIZZLE_MIGRATIONS.find((m) => m.version === 3);
     expect(restore?.tag).toBe("0002_restore_stock_market_screen");
     expect(restore?.statements.join("\n")).toContain("36T9yF2WQ");
   });
 
-  it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] and the row exists with the #7353 definition", async () => {
+  it("fresh DB: migrations apply [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] and the row exists with the #7353 definition", async () => {
     const db = new TestMigrationDb();
-    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
     const row = readScheduleRow(db, "36T9yF2WQ");
     expect(row).toBeDefined();
@@ -179,7 +179,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     const mock = new MockD1Database({ empty: true });
     const db = createD1UnifiedScheduleDb(mock as never);
     expect(await migrateD1Database(db as unknown as MigrationDb)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
     ]);
     const adapter = new D1UnifiedScheduleAdapter(db);
     const record = await adapter.get("36T9yF2WQ");
@@ -194,7 +194,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
 
   it("idempotent: a second migration run applies nothing and the row is unchanged", async () => {
     const db = new TestMigrationDb();
-    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(await migrateD1Database(db)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const before = readScheduleRow(db, "36T9yF2WQ");
     expect(await migrateD1Database(db)).toEqual([]);
     const after = readScheduleRow(db, "36T9yF2WQ");
@@ -230,7 +230,7 @@ describe("restore the Stock Market Screen schedule 36T9yF2WQ (#7353)", () => {
     // after that, and #7402 S3 adds migration 0008 (profile broker)
     // after that, so the pre-cutover run applies [3, 4, 5, 6, 7, 8, 9, 10, 11];
     // the row itself still comes from 0002 alone. Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
-    expect(await migrateD1Database(db)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(await migrateD1Database(db)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const row = readScheduleRow(db, "36T9yF2WQ");
     expect(row).toBeDefined();
     expect(row!.state).toBe("paused");

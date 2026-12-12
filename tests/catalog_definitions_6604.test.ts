@@ -1,6 +1,6 @@
 /**
  * Issue #6604 (P0 amendment, #6593) — pins for the JSON-files-first
- * catalog definitions (src/data/catalogDefinitions.ts): the files are
+ * catalog definitions (src/supra/suprareg/seeding/fileDefinitions.ts): the files are
  * the one source of truth, the loader validates them, and the values
  * are pinned against the sources they came from.
  */
@@ -15,15 +15,21 @@ import {
   toEntryInput,
   validateFileDefinitions,
   type CatalogFileDefinition,
-} from "../src/data/catalogDefinitions";
-import { CATALOG_UNKNOWN_ID } from "../src/data/catalogPorts";
+} from "@supra/reg";
+import { CATALOG_UNKNOWN_ID } from "@supra/reg";
 import { defaultRegistry } from "../src/trading/options/strategies/catalogRuntime";
 
-const LAYERS = ["patterns", "strategies", "indicators", "signals"] as const;
+const LAYER_DIRS = [
+  "equity/patterns",
+  "equity/strategies",
+  "equity/indicators",
+  "equity/signals",
+  "options/strategies",
+] as const;
 
 function readFile(layer: string, id: string): Record<string, unknown> {
   return JSON.parse(
-    readFileSync(`config/catalog/${layer}/${id}.json`, "utf8"),
+    readFileSync(`src/supra/suprares/assets/equity/${layer}/${id}.json`, "utf8"),
   ) as Record<string, unknown>;
 }
 
@@ -34,16 +40,16 @@ describe("catalog file definitions (JSON first)", () => {
     expect(listFileDefinitions("strategy")).toHaveLength(75);
     expect(listFileDefinitions("indicator")).toHaveLength(9);
     expect(listFileDefinitions("signal")).toHaveLength(12);
-    expect(listFileDefinitions("pattern", "stock")).toHaveLength(3);
+    expect(listFileDefinitions("pattern", "equity")).toHaveLength(3);
     expect(listFileDefinitions("strategy", "options")).toHaveLength(73);
-    expect(listFileDefinitions("strategy", "stock")).toHaveLength(2);
+    expect(listFileDefinitions("strategy", "equity")).toHaveLength(2);
   });
 
   it("every file on disk is loaded, and filename === id (no stray files)", () => {
     const onDisk: string[] = [];
     const tombstones: string[] = [];
-    for (const layer of LAYERS) {
-      for (const file of readdirSync(`config/catalog/${layer}`)) {
+    for (const layer of LAYER_DIRS) {
+      for (const file of readdirSync(`src/supra/suprares/assets/${layer}`)) {
         expect(file.endsWith(".json")).toBe(true);
         // #7542: merge-loser tombstones are renamed in place
         // (gitops §22) and are not loaded definitions.

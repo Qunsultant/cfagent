@@ -1,0 +1,139 @@
+{
+  "id": "strip",
+  "kind": "options",
+  "name": "Strip",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy 1 ATM call and 2 ATM puts; volatility play with bearish bias.",
+      "outputs": [
+        "bearish",
+        "large_move"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "volatility",
+      "aliases": [
+        "Strip Strategy"
+      ],
+      "theses": [
+        "bearish",
+        "large_move"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Buy 1 ATM Call + Buy 2 ATM Puts",
+      "thumbnail": "M 0 0 L 45 42 L 90 15",
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 0,
+              "qty": 2
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "strip_strategy",
+          "name": "Strip",
+          "category": "Volatility",
+          "subtitle": "Buy 1 ATM Call + Buy 2 ATM Puts",
+          "description": "Volatility play with distinct bearish bias. Double leverage on downside move.",
+          "theses": [
+            "bearish",
+            "directional"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 0 L 45 42 L 90 15",
+          "strikeRules": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 2,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Strip",
+          "note": "Strip: Buy 1 ATM call and 2 ATM puts."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts strip"
+    }
+  },
+  "gates": {}
+}
