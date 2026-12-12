@@ -118,7 +118,7 @@ function singleStatement(sql: string): string {
 
 describe("4204 — D1 job_run_records recent-read index", () => {
   it("4204-M1 externalized DDL carries the recent index", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(externalIndexSql("job_run_records_recent_idx")).toContain(
       "job_run_records_recent_idx",
     );

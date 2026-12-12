@@ -286,7 +286,7 @@ describe("free-access grant port parity (#3247)", () => {
 
 describe("migration 0064 — free-access grants (#3247)", () => {
   it("externalized DDL declares agent_free_access_grants and its login index", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     const ddl = externalTableSql("agent_free_access_grants");
     expect(ddl).toContain("agent_free_access_grants");
     expect(ddl).toContain("`login` text NOT NULL");
