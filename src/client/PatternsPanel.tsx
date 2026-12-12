@@ -7,7 +7,7 @@
  * the label / description / signature / indicators / guardrails /
  * paired-strategies card it always did, and Apply hands its screen
  * filter to the hub exactly as before. What changed is the SOURCE:
- * the entries come from GET /api/catalog/entries?kind=stock, not
+ * the entries come from GET /api/catalog/entries?kind=equity, not
  * from the hardcoded setup catalog. Guardrails with no filter field
  * stay visible as pattern metadata and are NEVER silently
  * converted (trend_breakout's volumeRatioMin 1.2 has no
@@ -24,7 +24,7 @@
  * is rejected, never clamped silently.
  *
  * JSON files first (P0 amendment): the definitions live as JSON
- * files in the repo (config/catalog) and are loaded into D1 with the
+ * files in the repo (src/supra/suprares/assets) and are loaded into D1 with the
  * one-click "Load file definitions" button, which follows the
  * server-computed sync state (GET /api/catalog/definitions): missing
  * → create as draft, different → new version as draft (PUT), identical
@@ -45,8 +45,8 @@ import {
   setCatalogEntryStatus,
   updateCatalogEntry,
   type CatalogEntry,
-} from "./catalog";
-import type { CatalogFileDefinition } from "./catalog";
+} from "@supra/reg/client";
+import type { CatalogFileDefinition } from "@supra/reg/client";
 import { downloadTextFile } from "./runExport";
 import type { StockPattern } from "../workflows/stockPatternCatalog";
 import type { StockScreenerFilter } from "../types";
@@ -216,7 +216,7 @@ export function parseCatalogEntryInput(
 /**
  * The exact JSON file content for an entry — the promotion bridge:
  * a UI-tested entry becomes a repo file by downloading this and
- * adding it under config/catalog/<layer>/<id>.json through a PR.
+ * adding it under src/supra/suprares/assets/<asset-class>/<layer>/<id>.json through a PR.
  * The file status is always "draft" (activation happens in the UI
  * after the load); the layer is details.entryKind, defaulting to
  * "pattern" for entries created in this panel, which predate the
@@ -270,7 +270,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
 
   const refresh = useCallback(async () => {
     try {
-      setEntries(await listCatalogEntries("stock"));
+      setEntries(await listCatalogEntries("equity"));
       setLoadError(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Failed to load the catalog.");
@@ -312,7 +312,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
     try {
       await createCatalogEntry({
         id: entryId.trim(),
-        kind: "stock",
+        kind: "equity",
         name: entryName.trim(),
         status: "draft",
         definition: parsed.definition as CatalogEntry["definition"],
@@ -378,7 +378,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
       "application/json",
     );
     setFormNotice(
-      `Exported "${entry.id}.json" — add it under config/catalog/ through a PR to make it a file definition.`,
+      `Exported "${entry.id}.json" — add it under src/supra/suprares/assets/ through a PR to make it a file definition.`,
     );
   };
 
@@ -521,7 +521,7 @@ export function PatternsPanel({ onApplyPattern }: PatternsPanelProps) {
           <p style={{ color: "var(--color-text-muted)" }}>
             The seeding surface: entries are created as drafts, reviewed above, then activated. The definition
             carries the parameter schema, the data-requirements block and the output contract; gates are the
-            numeric guardrails. JSON files first: the definitions live as files in the repo (config/catalog).
+            numeric guardrails. JSON files first: the definitions live as files in the repo (src/supra/suprares/assets).
             Loading them creates missing entries as drafts and writes a new draft version where a file differs —
             nothing is overwritten silently, and identical entries are skipped.
           </p>

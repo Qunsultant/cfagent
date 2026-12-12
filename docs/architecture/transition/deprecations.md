@@ -1210,3 +1210,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/client/catalog` barrel (cached view), `src/trading/options/strategies` barrel (runtime registry), `src/shared/catalog` barrel (derived vocabulary), `src/server/catalog` barrel (Worker handler).
 - Consumers at deprecation: none — census pin `tests/options_catalog_census_7543.test.ts` proves zero importers and barrel-only imports.
 - Deletion condition: owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-11 — #7558 catalog Supra home: legacy handler + client barrel deprecated
+
+- Files deprecated by rename: `src/server/routes/handlers/catalog.ts` → `catalog.deprecated.ts`; `src/server/catalog.ts` → `catalog.deprecated.ts`; `src/client/catalog/index.ts` → `index.deprecated.ts`. Moved (not deprecated): definitions `config/catalog/` → `src/supra/suprares/assets/{equity,options}/`; generator → `src/supra/suprares/migration/generator/`; registry machinery → `src/supra/suprareg/{core,store,api,usage,mcp,client,seeding,integrity}/`; vocabulary → `src/supra/suprares/taxonomy/`.
+- Date: 2026-12-11
+- Reason: Issue #7558 gives the catalog its Supra home (SupraReg machinery, SupraRes definitions/assets) and build-standard conformance (ORM/no inline SQL, v2 APIs, Supra folders, barrel-only imports). Catalog routes exist only as v2 Hono/Zod/OpenAPI routes; the legacy Worker handler retires in place with no bridge or delegation route.
+- Replacement: `@supra/reg` barrel (server), `@supra/reg/client` (typed client cached view), `@supra/reg/seeding` (file definitions), `@supra/res/taxonomy` (vocabulary).
+- Consumers at deprecation: none — census pin `tests/options_catalog_census_7543.test.ts` + conformance pin `tests/catalog_supra_home_7558.test.ts` prove zero importers.
+- Deletion condition: owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
