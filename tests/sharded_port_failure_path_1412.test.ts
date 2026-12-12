@@ -76,11 +76,12 @@ describe("autonomousMarketScreen sharded missing-port failure path (#1412, #4280
     const { service, getScreenerDoors } = unblockedService();
     const result = await service.autonomousMarketScreen({ sharded: true });
     expect(result.success).toBe(false);
-    // Issue #4280: the seam's gate 2 probe runs BEFORE the port
-    // check, so the agent IS called now — the refusal is the port
-    // check, not the gate. What must not exist is a run: no data
-    // shape, no chain id.
-    expect(getScreenerDoors).toHaveBeenCalled();
+    // #5828: the DO lock probe (isScreenRunning) is deleted with
+    // ScreenerAgent, so getScreenerDoors is NOT called for a probe —
+    // admission is the D1 slot claim + engine idempotent start, and
+    // the refusal is the seam's port check. What must not exist is
+    // a run: no data shape, no chain id.
+    expect(getScreenerDoors).not.toHaveBeenCalled();
     expect((result as any).data).toBeUndefined();
     expect(String((result as any).error)).toContain("unavailable");
   });

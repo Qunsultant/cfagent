@@ -224,7 +224,7 @@
  * standalone, CANONICAL), each the single home for its bound
  * (`DISCRETE_JOB_AWAIT_TIMEOUT_MS` / `DISCRETE_JOB_POLL_MS`, the
  * #4848 manual-route bound and its 1 s poll) — and
- * `resolveLifecycleEmailTier` (`src/services/lifecycleDigestPass.ts`,
+ * `resolveLifecycleEmailTier` (`src/supra/suprapub/adapters/lifecycleDigestPass.ts`,
  * standalone, CANONICAL), the digest tier resolver moved verbatim
  * out of the commercial route's closure so the route and the
  * DiscreteJobWorkflow executor resolve the same tier from one home
@@ -865,15 +865,18 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobTimeouts.ts", "resolveFeedJobTimeouts", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/stepExecutionPolicy.ts", "resolveStepExecutionConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveCap", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfig", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "resolveFeedJobConfigFromStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobCadenceMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobCount", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveFeedJobStaleMinutes", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveRunUniverse", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedJobs.ts", "resolveUniverseListWithHydration", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/pipeline/feedDispatchShape.ts", "resolveFeedDispatchJobId", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveFeedJob", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveFeedJobWithUniverse", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndex", "standalone", 1, "CANONICAL"],
   ["src/supra/supratap/feed/catalog/feedPipelineJobs.ts", "resolveUniverseIndices", "standalone", 1, "CANONICAL"],
   ["src/services/generateJobs.ts", "resolveListKnob", "standalone", 1, "CANONICAL"],
@@ -887,6 +890,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/seedingConfig.ts", "resolveSeedingCadenceMinutes", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
   ["src/services/jobPipelineControlFactory.ts", "JobPipelineControlOtelResolver", "resolver-type", 1, "CANONICAL"],
@@ -899,7 +903,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/judgeScoreFeedback.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/judgeScoreFeedback.ts", "resolveInt", "standalone", 1, "CANONICAL"],
   ["src/services/judgeScoreFeedback.ts", "resolveJudgeScoreFeedbackPolicy", "standalone", 1, "CANONICAL"],
-  ["src/services/lifecycleDigestPass.ts", "resolveLifecycleEmailTier", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/lifecycleDigestPass.ts", "resolveLifecycleEmailTier", "standalone", 1, "CANONICAL"],
   ["src/services/marketDataService.ts", "resolveMarketDataQuotes", "standalone", 1, "CANONICAL"],
   ["src/services/memoryConsolidation.ts", "resolveBool", "standalone", 1, "DUPLICATE-NAME"],
   ["src/services/memoryConsolidation.ts", "resolveMemoryConsolidationPolicy", "standalone", 1, "CANONICAL"],
@@ -908,7 +912,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/meteredPaymentGate.ts", "resolveMeteredTier", "standalone", 1, "CANONICAL"],
   ["src/services/nativeMonetization.ts", "resolveChargePricing", "class-method", 1, "CANONICAL"],
   ["src/services/optionsProviderContext.ts", "resolveTenantProviderContext", "standalone", 1, "CANONICAL"],
-  ["src/services/optionsRunEmail.ts", "resolveOptionsRunEmailRecipient", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/optionsRunEmail.ts", "resolveOptionsRunEmailRecipient", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAccount", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAction", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
@@ -923,7 +927,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/portfolioRisk.ts", "resolvePositionsSnapshot", "standalone", 1, "CANONICAL"],
   ["src/services/providerConnections.ts", "resolveScreenExecutionContext", "standalone", 1, "CANONICAL"],
   ["src/services/providerConnections.ts", "resolveScreenSelection", "standalone", 1, "CANONICAL"],
-  ["src/services/provisioningWelcome.ts", "resolveTier", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/provisioningWelcome.ts", "resolveTier", "standalone", 1, "CANONICAL"],
   ["src/services/publicData.ts", "resolveAccountId", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveGatewayProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/receiptSurface.ts", "resolveMeterProvenance", "standalone", 1, "CANONICAL"],
@@ -1000,7 +1004,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/upgradeOffers.ts", "resolveOffer", "standalone", 1, "CANONICAL"],
   ["src/services/usageBillingSurface.ts", "resolveRefundProvenance", "standalone", 1, "CANONICAL"],
   ["src/services/usageBillingSurface.ts", "resolveSubscriptionProvenance", "standalone", 1, "CANONICAL"],
-  ["src/services/userEmailDestination.ts", "resolveEmailDestination", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapub/adapters/userEmailDestination.ts", "resolveEmailDestination", "standalone", 1, "CANONICAL"],
   ["src/services/versionMoves.ts", "resolveBulkMovePopulation", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchChain", "standalone", 1, "CANONICAL"],
   ["src/services/webSearch.ts", "resolveWebSearchProvider", "standalone", 1, "CANONICAL"],
@@ -1571,11 +1575,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  #7216 adds ONE new row (`resolveRetentionD1`, the D1 retention
     //  bundle resolver): 650 → 651.
     //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
-    //  in place, DUPLICATE-NAME): 651 → 652.
-    //  #5828 adds ONE row (`resolveLogin`, doors bound-login): 652 → 653.
-    //  Implied copies at the seeded total: 653 − 318 = 335 … 653 − 283 = 370.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(335);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(370);
+    //  in place, DUPLICATE-NAME) and #7523 adds FOUR new rows:
+    //  651 → 656; #5828 adds ONE row (`resolveLogin`, doors bound-login): 656 → 657. Implied copies: 657 − 318 = 339 … 657 − 283 = 374.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(339);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(374);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1636,12 +1639,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(653); // #5828 adds ONE doors resolveLogin row over current main.
+    expect(baselineTotal).toBe(657); // #7543 +1, #7523 +4: 651 → 656; #5828 +1 resolveLogin: 656 → 657.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(619); // #5828 +1 // #7221 + #7223 + #5781 + #7156 + #7320 + #7481 + #7216 rows
+    expect(byKind.get("standalone")).toBe(623); // prior rows + #7543 1 + #7523 4 + #5828 1 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
