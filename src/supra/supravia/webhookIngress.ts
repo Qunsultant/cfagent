@@ -10,19 +10,19 @@
  * unverified event is ever queued.
  *
  * This module is the ingress core only: it names no Worker route and
- * no store client. The route (src/server/routes/managedWebhooks.ts)
+ * no store client. The route (src/supra/suprapub/doors/managedWebhooks.ts)
  * supplies the ports; the queue consumer
  * (src/messaging/jobPipelineEventsConsumer.ts) owns delivery.
  */
+import {
+  type WebhookEndpointConfig,
+  buildWebhookEnvelope,
+  type WebhookDelivery,
+} from "@supra/pub";
 import { pickWebhookSignature } from "../../api/ingress";
-import type { WebhookEndpointConfig } from "../../config/webhookEndpoints";
 import type { MessageProducer } from "../../messaging/messagingPorts";
 import { verifyHmacSha256Signature } from "../../security/webhookSecurity";
 import type { ReplayStore } from "../../security/webhookReplay";
-import {
-  buildWebhookEnvelope,
-  type WebhookDelivery,
-} from "../supraque/webhookDelivery";
 
 /** One verified receipt, as recorded before delivery. */
 export interface WebhookReceipt extends WebhookDelivery {

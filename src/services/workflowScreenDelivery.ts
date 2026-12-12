@@ -57,7 +57,7 @@ import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
 import { getReportPdf } from "./reportBlobStore";
 import {
   type AsyncDeliverySuppressor,
-} from "../workflows/screenDeliverySuppression";
+} from "@supra/pub";
 import { maybeAlertServeFailure } from "../observability/alertingList";
 import { postSlackText } from "../agents/resourceGoals";
 import { fetchSlackPost, type SlackDeliveryEnv } from "../agents/social/delivery";

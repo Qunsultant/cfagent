@@ -90,3 +90,16 @@ export const SUPRAVIA_REGISTRY_ENTRY = {
   module: "src/supra/supravia/index.ts",
   surfaces: ["api", "mcp"],
 } as const;
+
+/**
+ * SupraPub registry entry (#7579 slice 2, CTO confirmation
+ * 2026-12-12): registered in the one door catalogue — no second
+ * catalogue/registry. Operation schema lives with the capability
+ * (src/supra/suprapub/doors/deliveryDoors.ts, supravia-SW-2).
+ */
+export const SUPRAPUB_REGISTRY_ENTRY = {
+  name: "suprapub",
+  alias: "@supra/pub",
+  module: "src/supra/suprapub/index.ts",
+  surfaces: ["api", "mcp"],
+} as const;

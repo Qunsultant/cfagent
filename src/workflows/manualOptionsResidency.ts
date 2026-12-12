@@ -50,12 +50,12 @@
  * that the client bundle the rebuild is reachable from cannot hold
  * (#4066).
  */
-import { deliverGatedSlack } from "@supra/pub";
 import {
+  deliverGatedSlack,
   createDeliverySuppressor,
   deliveryDestinationFor,
   type DeliverySuppressor,
-} from "./screenDeliverySuppression";
+} from "@supra/pub";
 import { recordUnifiedOptionsRunThroughLeg } from "./optionsCanonicalLeg";
 import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
 import {

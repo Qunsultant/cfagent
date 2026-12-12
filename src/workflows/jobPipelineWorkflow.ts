@@ -71,7 +71,7 @@ import type { GenerateStepDeps } from "../services/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "../services/deliverJobs";
 import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
 import { recordPipelineGenerateReportFromEnv } from "../agents/orchestrator/reportDispatch";
-import type { AsyncDeliverySuppressor } from "../workflows/screenDeliverySuppression";
+import type { AsyncDeliverySuppressor } from "@supra/pub";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { createR2CaptureBlobStorage } from "../data/r2CaptureBlobAdapter";

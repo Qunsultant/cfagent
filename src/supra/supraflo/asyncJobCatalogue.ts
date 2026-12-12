@@ -50,7 +50,7 @@ export const SUPRAFLO_REGISTRY_ENTRY = {
 export const SUPRAQUE_REGISTRY_ENTRY = {
   name: "supraque",
   alias: "@supra/que",
-  module: "src/supra/supraque/webhookDelivery.ts",
+  module: "src/supra/suprapub/adapters/webhookDelivery.ts",
   surfaces: ["api", "mcp"],
 } as const;
 
