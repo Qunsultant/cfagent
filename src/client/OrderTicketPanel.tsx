@@ -31,7 +31,7 @@ import type {
 import { RiskAnalysisPanel } from "./RiskAnalysisPanel";
 import { PageChromeContext } from "./components/ui/PageShell";
 import { TradingApprovalsQueue } from "./TradingApprovalsQueue";
-import { STRATEGY_LIBRARY } from "./options/strategyLibrary";
+import { useStrategyCatalog } from "./catalog";
 import { buildTradeLegs, describeTradeLeg } from "./trading/strategyAutobuild";
 import { brokerModeBadge, brokerPresentation } from "../trading";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
@@ -142,6 +142,8 @@ export interface OrderTicketModel {
 }
 
 export function OrderTicketPanel({ ticket }: { ticket: OrderTicketModel }) {
+  const { definitions: STRATEGY_LIBRARY, error: strategyCatalogError } =
+    useStrategyCatalog();
   const {
     orderSymbol,
     orderAction,
@@ -234,11 +236,16 @@ export function OrderTicketPanel({ ticket }: { ticket: OrderTicketModel }) {
 
   const { activeTab, handleTabChange } = useUrlSyncedTabs<OrderTicketTab>({
     param: "orderTab",
-    isValid: (value: unknown): value is OrderTicketTab =>
-      value === "stock" ||
-      value === "options" ||
-      value === "risk" ||
-      value === "approvals" ||
+    isValid: (value: unknown): value is OrderTicketTab =>
+
+      value === "stock" ||
+
+      value === "options" ||
+
+      value === "risk" ||
+
+      value === "approvals" ||
+
       value === "nlq-guarantee",
     defaultTab: "stock",
     onTabChange: applyTab,
@@ -390,7 +397,7 @@ export function OrderTicketPanel({ ticket }: { ticket: OrderTicketModel }) {
   const [builderNotice, setBuilderNotice] = useState("");
   const strategyCategories = useMemo(
     () => Array.from(new Set(STRATEGY_LIBRARY.map((d) => d.category))),
-    [],
+    [STRATEGY_LIBRARY],
   );
   const handleBuildStrategy = (strategyId: string) => {
     setStrategyChoice(strategyId);
@@ -944,7 +951,8 @@ export function OrderTicketPanel({ ticket }: { ticket: OrderTicketModel }) {
                       )}
                     </Button>
                     <Button variant="primary"
-                      type="button"
+                      type="button"
+
                       disabled={!orderSymbol.trim()}
                       onClick={() => {
                         const estPrice = orderType === "LIMIT" ? parseFloat(orderLimitPrice || "0") : (orderQuote?.lastPrice || 100);
@@ -1030,65 +1038,122 @@ export function OrderTicketPanel({ ticket }: { ticket: OrderTicketModel }) {
             title="Human-in-the-loop and natural language"
             description="The safety guarantee behind every order, and the conversational entry points that draft one."
           >
-<Card>
-                  <Stack gap="2">
+<Card>
+
+                  <Stack gap="2">
+
                   <SmallHeader title="🛡️ Agentic HITL Safety Guarantee" />
-                  <p>
-                    Every trade initiated by the Multi-Agent System is saved to the institutional ledger in <code>previewed</code> status.
-                    No funds are moved, and no order is routed to {brokerLabel} until you review the order details and click <strong>Approve &amp; Submit</strong>.
-                  </p>
-                  <Stack gap="2">
-                    <Flex gap="2" align="start">
-                      <span>🔒</span>
-                      <div>
-                        <strong>Cryptographic DID Attestation:</strong> All orders are stamped with Trading Agent DID (<code>did:agent:openaimp:trading</code>) and reviewer user DID.
-                      </div>
-                    </Flex>
-                    <Flex gap="2" align="start">
-                      <span>⚖️</span>
-                      <div>
-                        <strong>GoF &amp; SOLID Enforcement:</strong> Executes via the Command &amp; Strategy pattern with protected variations over live OAuth and simulated endpoints.
-                      </div>
-                    </Flex>
-                    <Flex gap="2" align="start">
-                      <span>⚡</span>
-                      <div>
-                        <strong>Instant Broker Cancellation:</strong> You can reject or cancel draft orders with one click at any time before execution.
-                      </div>
-                    </Flex>
-                  </Stack>
-                  </Stack>
-                </Card>
-
-                {/* Sample Quick Action Box */}
-                <Card>
-                  <Stack gap="2">
+                  <p>
+
+                    Every trade initiated by the Multi-Agent System is saved to the institutional ledger in <code>previewed</code> status.
+
+                    No funds are moved, and no order is routed to {brokerLabel} until you review the order details and click <strong>Approve &amp; Submit</strong>.
+
+                  </p>
+
+                  <Stack gap="2">
+
+                    <Flex gap="2" align="start">
+
+                      <span>🔒</span>
+
+                      <div>
+
+                        <strong>Cryptographic DID Attestation:</strong> All orders are stamped with Trading Agent DID (<code>did:agent:openaimp:trading</code>) and reviewer user DID.
+
+                      </div>
+
+                    </Flex>
+
+                    <Flex gap="2" align="start">
+
+                      <span>⚖️</span>
+
+                      <div>
+
+                        <strong>GoF &amp; SOLID Enforcement:</strong> Executes via the Command &amp; Strategy pattern with protected variations over live OAuth and simulated endpoints.
+
+                      </div>
+
+                    </Flex>
+
+                    <Flex gap="2" align="start">
+
+                      <span>⚡</span>
+
+                      <div>
+
+                        <strong>Instant Broker Cancellation:</strong> You can reject or cancel draft orders with one click at any time before execution.
+
+                      </div>
+
+                    </Flex>
+
+                  </Stack>
+
+                  </Stack>
+
+                </Card>
+
+
+
+                {/* Sample Quick Action Box */}
+
+                <Card>
+
+                  <Stack gap="2">
+
                   <SmallHeader title="💬 NLQ Voice &amp; Text Prompts" />
-                  <p>You can also place trades effortlessly through conversational natural language:</p>
-                  <Stack gap="1">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => sendNlqToChat("Preview buy 10 shares of NVDA limit 125.50")}
-                    >
-                      👉 "Preview buy 10 shares of NVDA limit 125.50"
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => sendNlqToChat("Screen oversold tech stocks")}
-                    >
-                      👉 "Screen oversold tech stocks"
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => sendNlqToChat("Show my portfolio positions")}
-                    >
-                      👉 "Show my portfolio positions"
-                    </Button>
-                  </Stack>
-                  </Stack>
+                  <p>You can also place trades effortlessly through conversational natural language:</p>
+
+                  <Stack gap="1">
+
+                    <Button
+
+                      variant="secondary"
+
+                      size="sm"
+
+                      onClick={() => sendNlqToChat("Preview buy 10 shares of NVDA limit 125.50")}
+
+                    >
+
+                      👉 "Preview buy 10 shares of NVDA limit 125.50"
+
+                    </Button>
+
+                    <Button
+
+                      variant="secondary"
+
+                      size="sm"
+
+                      onClick={() => sendNlqToChat("Screen oversold tech stocks")}
+
+                    >
+
+                      👉 "Screen oversold tech stocks"
+
+                    </Button>
+
+                    <Button
+
+                      variant="secondary"
+
+                      size="sm"
+
+                      onClick={() => sendNlqToChat("Show my portfolio positions")}
+
+                    >
+
+                      👉 "Show my portfolio positions"
+
+                    </Button>
+
+                  </Stack>
+
+                  </Stack>
+
                 </Card>
           </PageSection>
         </TabPanel>

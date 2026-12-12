@@ -93,6 +93,9 @@ import { SqlDiscoverySetupStore } from "./doSqliteDiscoverySetupAdapter";
 import { SqlFeedSnapshotStore } from "./doSqliteFeedSnapshotAdapter.deprecated";
 import { SqlScanRunStore } from "./doSqliteScanRunAdapter";
 import { SqlStrategyProfileStore } from "./doSqliteStrategyProfileAdapter";
+import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "./d1FeedSnapshotAdapter";
+import { createD1DiscoverySetupDb, D1DiscoverySetupStore } from "./d1DiscoverySetupAdapter";
+import { createD1DiscoveryAlertDb, D1DiscoveryAlertStore } from "./d1DiscoveryAlertAdapter";
 import type { DiscoveryAlertStore } from "./discoveryAlertPorts";
 import type { DiscoveryRunStore } from "./discoveryRunPorts";
 import type { DiscoverySetupStore } from "./discoverySetupPorts";
@@ -202,10 +205,46 @@ export function buildStrategyProfileStore(
  * Without AGENT_DB, IV history fails closed rather than using a
  * retired DO adapter.
  */
+/**
+ * #7217 fail-closed-at-use store: construction/wiring succeeds (the
+ * unavailableIvHistoryStore precedent above), every method throws the
+ * named unbound error. Throwing at build time broke every caller that
+ * composes ports for one store (e.g. strategyProfiles) or wires a
+ * service it may never run, in envs without AGENT_DB.
+ */
+function unavailableStore<T>(name: string): T {
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => {
+        if (prop === "then" || typeof prop === "symbol") return undefined;
+        return async () => {
+          throw new Error(
+            `AGENT_DB is not bound: ${name} requires D1 and has no DO fallback`,
+          );
+        };
+      },
+    },
+  ) as T;
+}
+
 export async function buildOptionsDiscoveryPorts(
   env: { AGENT_DB?: unknown },
   inputs: OptionsDiscoveryPortInputs,
 ): Promise<OptionsDiscoveryPorts> {
+  if (!env.AGENT_DB) {
+    return {
+      scanRuns: unavailableStore("scanRuns"),
+      discoveryRuns: unavailableStore("discoveryRuns"),
+      discoverySetupRuns: unavailableStore("discoverySetupRuns"),
+      discoveryAlerts: unavailableStore("discoveryAlerts"),
+      ivHistory: unavailableIvHistoryStore,
+      // Profiles compose through CLO's suprares home (#7496 S3):
+      // buildStrategyProfileStore owns the unbound behaviour there.
+      strategyProfiles: buildStrategyProfileStore(env, inputs),
+      feedSnapshots: unavailableStore("feedSnapshots"),
+    };
+  }
   const ports = createOptionsDiscoveryPorts(inputs);
   if (env.AGENT_DB) {
     const db = createD1IvHistoryDb(env.AGENT_DB as D1Database);
@@ -217,6 +256,10 @@ export async function buildOptionsDiscoveryPorts(
     const discoveryDb = createD1DiscoveryRunDb(env.AGENT_DB as D1Database);
     ports.discoveryRuns = new D1DiscoveryRunStore(discoveryDb);
     ports.strategyProfiles = buildStrategyProfileStore(env, inputs);
+    const feedDb = createD1FeedSnapshotDb(env.AGENT_DB as D1Database);
+    ports.feedSnapshots = new D1FeedSnapshotStore(feedDb) as unknown as FeedSnapshotStore;
+    ports.discoverySetupRuns = new D1DiscoverySetupStore(createD1DiscoverySetupDb(env.AGENT_DB as D1Database));
+    ports.discoveryAlerts = new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(env.AGENT_DB as D1Database));
   }
   return ports;
 }

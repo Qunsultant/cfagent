@@ -387,7 +387,7 @@ function pipelineStores(
   // chooses the definitions store.
   const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? false;
   if (useStoredDefinitions) {
-    // Issue #7523 (SW-59) — DB-first with file fallback: the D1
+    // Issue #7523 (supratap-SW-1) — DB-first with file fallback: the D1
     // definitions store reads through to the file-composed store
     // for ids D1 does not hold, so an emptied D1 never fails a run.
     // Writes still go to D1 (the seeding job owns them). The

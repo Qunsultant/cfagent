@@ -37,7 +37,7 @@ import type {
   Tier,
 } from "../trading";
 
-// Issue #7523 (SW-59) — the seed constants' canonical home is now
+// Issue #7523 (supratap-SW-1) — the seed constants' canonical home is now
 // the SupraTap seed files (`src/supra/supratap/seeds/`); this module
 // re-exports them so every existing importer keeps resolving to the
 // same symbols. The seeding job is the only writer of these rows.

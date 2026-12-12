@@ -146,3 +146,48 @@ export async function updateCatalogEntry(
   }
   return data.entry as CatalogEntry;
 }
+
+export interface CatalogLoadResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  activated: number;
+  entries: CatalogEntry[];
+  catalogVersion: string;
+}
+
+/** Sync bundled file definitions into D1; activation is explicit by kind. */
+export async function loadCatalogFileDefinitions(input: {
+  kind?: "stock" | "options";
+  activateKinds?: Array<"stock" | "options">;
+} = {}): Promise<CatalogLoadResult> {
+  const res = await apiFetch("/api/catalog/definitions/load", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  const data = (await res.json()) as Partial<CatalogLoadResult>;
+  if (!Array.isArray(data.entries) || typeof data.catalogVersion !== "string") {
+    throw new Error("catalog: malformed load response");
+  }
+  return data as CatalogLoadResult;
+}
+
+export interface CatalogEntriesResult {
+  entries: CatalogEntry[];
+  catalogVersion: string;
+}
+
+/** Entries plus the server version stamp (cached-view refresh key). */
+export async function fetchCatalogEntries(
+  kind: "stock" | "options",
+): Promise<CatalogEntriesResult> {
+  const res = await apiFetch(`/api/catalog/entries?kind=${kind}`);
+  if (!res.ok) throw new Error(await readError(res));
+  const data = (await res.json()) as Partial<CatalogEntriesResult>;
+  if (!Array.isArray(data.entries) || typeof data.catalogVersion !== "string") {
+    throw new Error("catalog: malformed entries response");
+  }
+  return data as CatalogEntriesResult;
+}

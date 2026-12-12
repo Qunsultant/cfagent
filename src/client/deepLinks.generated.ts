@@ -1,7 +1,7 @@
 /**
  * GENERATED — do not hand-edit. Regenerate with `npm run deep-links:gen`
  * (scripts/generate-deep-link-catalog.mjs, issue #7494). Source of truth:
- * src/client/nav-config.json `deepLinkSurfaces`. The drift test
+ * src/supra/supraexp/config/nav-config.json `deepLinkSurfaces`. The drift test
  * tests/deep_link_codegen_drift_7494.test.ts fails the build if this
  * file is stale.
  *
