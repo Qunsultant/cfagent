@@ -6,7 +6,7 @@
  * sessions via the D1 session listing, aliases via the D1 alias KvLike,
  * and the caller check via wiredMembershipStore.
  *
- * The env carries a poisoned SESSION_STORE binding: any touch of the
+ * The env carries a poisoned session-store binding: any touch of the
  * SessionStore DO throws, so a green run proves the defaults never
  * read the DO. The MockD1Database harness is the one from
  * tests/iaaa_memberships_d1_7036.test.ts.
@@ -199,20 +199,19 @@ async function seedD1() {
   await sessions.create(sessionData("alice", "user-alice"));
   await sessions.create(sessionData("bob", "user-bob"));
 
-  // Poisoned SESSION_STORE: any DO touch throws instead of answering.
+  // Poisoned session-store binding: any DO touch throws instead of answering.
   const poison = new Proxy(
     {},
     {
       get(_target, prop) {
         throw new Error(
-          `SESSION_STORE must not be touched by the D1 defaults (accessed ${String(prop)})`,
+          `session-store binding must not be touched by the D1 defaults (accessed ${String(prop)})`,
         );
       },
     },
   );
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: poison,
   } as unknown as Env;
   const audit = vi.fn();
   const ctx: Parameters<typeof handleAdminTenantQueueRoutes>[2] = {

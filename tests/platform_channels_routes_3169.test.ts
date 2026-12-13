@@ -27,7 +27,7 @@ function ctx(overrides: Record<string, unknown> = {}) {
     directory,
     // #5867: audit-before-write needs a working IAAA audit store;
     // without this seam the handler composes the wired store from
-    // an env with no SESSION_STORE and every mutation is blocked.
+    // an env with no session-store binding and every mutation is blocked.
     auditStore: createMemoryAuditStore(),
     operators: {
       listOperators: async () => [{ login: "op", addedBy: "seed", addedAtMs: 1 }],

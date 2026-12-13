@@ -78,7 +78,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 import {
   handleEtradeBrokerRoutes,
@@ -166,7 +165,6 @@ function makeKv() {
 /** Env WITH sandbox consumer credentials configured. */
 function makeEnv(overrides: Record<string, unknown> = {}): Env {
   const kv = makeKv();
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   return {
     APP_NAME: "cfagent-test",
     APP_BASE_URL: "https://agent.openaimp.com",
@@ -174,7 +172,6 @@ function makeEnv(overrides: Record<string, unknown> = {}): Env {
     ET_API_KEY: FAKE_KEY,
     ET_API_SECRET: FAKE_SECRET,
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: sessionStoreNs,
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — fresh MockD1Database plus the field-encryption key.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
@@ -192,13 +189,11 @@ function makeEnv(overrides: Record<string, unknown> = {}): Env {
 /** Env with NO E*TRADE consumer credentials at all. */
 function makeBareEnv(): Env {
   const kv = makeKv();
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   return {
     APP_NAME: "cfagent-test",
     APP_BASE_URL: "https://agent.openaimp.com",
     APP_ENV: "TEST",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: sessionStoreNs,
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — fresh MockD1Database plus the field-encryption key.
     AGENT_DB: new MockD1Database() as unknown as D1Database,

@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
@@ -31,7 +30,6 @@ describe("E*TRADE All Official Endpoints Suite (Full 23-Endpoint Validation)", (
       }),
     } as any;
 
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
 
     env = {
       APP_NAME: "cfagent-test",
@@ -40,7 +38,6 @@ describe("E*TRADE All Official Endpoints Suite (Full 23-Endpoint Validation)", (
       GITHUB_CLIENT_ID: "gh_id",
       GITHUB_CLIENT_SECRET: "gh_sec",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
-      SESSION_STORE: sessionStoreNs,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.

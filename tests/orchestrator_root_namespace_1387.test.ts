@@ -105,14 +105,14 @@ describe("OrchestratorAgent root namespace (issue #1387)", () => {
     ).toBe(false);
   });
 
-  it("migration v15 renames SearchAgent → OrchestratorAgent and is the last migration", () => {
+  it("migration v15 renames SearchAgent → OrchestratorAgent; v17 deletes SessionStore (#7385)", () => {
     const v15 = wrangler.migrations.find((m) => m.tag === "v15");
     expect(v15).toBeDefined();
     expect(v15!.renamed_classes ?? []).toEqual([
       { from: "SearchAgent", to: "OrchestratorAgent" },
     ]);
     expect(wrangler.migrations[wrangler.migrations.length - 1].tag).toBe(
-      "v16"
+      "v17"
     );
   });
 

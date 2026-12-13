@@ -243,7 +243,7 @@ beforeEach(async () => {
     audit: vi.fn(),
     // Issue #6503 step 9 (G2) — the bulk verbs audit-before-write
     // through this store; without it the wired fallback (no
-    // SESSION_STORE in tests) blocks every bulk op with 503.
+    // session-store binding in tests) blocks every bulk op with 503.
     auditStore: createMemoryAuditStore(),
     listSchedules: async () => [...schedules.values()],
     cancelSchedule: async (id: string) => schedules.delete(id),

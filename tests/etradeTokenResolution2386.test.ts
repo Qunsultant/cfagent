@@ -118,7 +118,6 @@ describe("E*TRADE unified token resolution (#2386)", () => {
       ET_API_KEY: "sandbox_consumer_key_123",
       ET_API_SECRET: "sandbox_consumer_secret_123",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
-      SESSION_STORE: makeSessionStore() as any,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.

@@ -83,7 +83,6 @@ function makeEnv(mockD1?: MockD1Database) {
       idFromName: () => "default",
       get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
     },
-    SESSION_STORE: null,
     ...(mockD1 ? { AGENT_DB: mockD1 } : {}),
   };
 }

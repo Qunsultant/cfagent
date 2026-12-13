@@ -129,7 +129,6 @@ function makeWorld(): World {
   // #6989: sessions live on D1 now — mintSession needs a working AGENT_DB.
   // (MockD1Database is the file-local double defined below.)
   const env = {
-    SESSION_STORE: makeMemoryDoNamespace(),
     AGENT_DB: new MockD1Database() as unknown as D1Database,
   } as unknown as Env;
   return {
@@ -366,7 +365,7 @@ describe("normalizePresetMap + name rules (#6151 S3)", () => {
 
 describe("migration 0085 registration (#6151 S3)", () => {
   it("is registered in Drizzle externalized DDL and carries both tables", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] /* #7385 migration 0011 */);
     expect(externalTableSql("agent_nav_presets")).toContain("agent_nav_presets");
     expect(externalTableSql("agent_nav_preset_state")).toContain("agent_nav_preset_state");
     expect(externalIndexSql("agent_nav_presets_user_name_idx")).toContain(

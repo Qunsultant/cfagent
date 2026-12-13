@@ -12,7 +12,6 @@
  *   via BrowserService, transaction-snap handled by BrowserService).
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -78,7 +77,6 @@ interface ForwardedCall {
 
 async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -88,7 +86,6 @@ async function makeEnv() {
   });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (id: string) => ({

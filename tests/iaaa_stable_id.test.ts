@@ -42,7 +42,6 @@ import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
 import { listSessionFamilyEntries, wiredMembershipStore } from "../src/security/session";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 
 const GITHUB_ISSUER = "https://github.com";
@@ -324,16 +323,13 @@ describe("login-time migration in resolveProviderBinding", () => {
 
 describe("completeWiredLogin carries the derived id (Google path, generic tail)", () => {
   function makeEnv() {
-    const { namespace, store } = makeFakeSessionStore();
     const env = {
-      SESSION_STORE: namespace,
-      // Sessions and memberships use D1; the DO fake remains bound
-      // for families that have not moved.
+      // Sessions and memberships use D1 (MockD1Database).
       AGENT_DB: new MockD1Database() as unknown as D1Database,
       SESSION_SECRET: "test-secret",
       APP_BASE_URL: "https://agent.test",
     } as unknown as Env;
-    return { env, store };
+    return { env };
   }
 
   // #6989: sessions live on D1 now — read them from the D1
@@ -381,7 +377,7 @@ describe("completeWiredLogin carries the derived id (Google path, generic tail)"
   });
 
   it("derivation uses only (issuer, subject): a login-key change never re-identifies", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const first = await completeWiredLogin(
       env,

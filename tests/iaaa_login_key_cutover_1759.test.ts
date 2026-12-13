@@ -26,7 +26,7 @@ import {
   recordLoginAlias,
   resolveDoNameForUser,
 } from "../src/security/iaaaMigration";
-import { sessionStore } from "../src/security/session";
+import { wiredAliasKv } from "../src/security/session";
 import {
   getRequestTokenSecret,
   getStoredTokens,
@@ -34,7 +34,6 @@ import {
   storeAccessTokens,
   storeRequestTokenSecret,
 } from "../src/security/etradeOAuth";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
 
@@ -42,9 +41,8 @@ import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapt
  * #7126 (#6803 Credentials family): the alias the token read
  * resolves now lives in the D1 alias store, not the SessionStore
  * DO — record both rows (login-kind + user-kind) the D1 alias
- * kv reconstructs the LoginAlias from. (The DO-name cutover
- * tests below still seed the DO kv: resolveDoNameForUser reads
- * the DO alias by design.)
+ * kv reconstructs the LoginAlias from. The DO-name cutover
+ * tests below read the same D1 alias kv (#7385).
  */
 async function recordD1Alias(env: Env, login: string, internalUserId: string): Promise<void> {
   const aliases = new D1LoginAliasStore(
@@ -66,13 +64,11 @@ async function recordD1Alias(env: Env, login: string, internalUserId: string): P
 }
 
 function makeEnv() {
-  const { namespace } = makeFakeSessionStore();
   return {
     APP_ENV: "TEST",
     ET_API_KEY: "test-key",
     ET_API_SECRET: "test-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: namespace,
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — fresh MockD1Database plus the field-encryption
     // key, so the façade seeds through the D1 broker adapter.
@@ -149,18 +145,16 @@ describe("provider-neutral DID (#1759)", () => {
 
 describe("DO-name cutover: alias-forever (#1759)", () => {
   it("resolves to the current login when there is no internal id", async () => {
-    const { namespace } = makeFakeSessionStore();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
-    const kv = sessionStore(env);
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
+    const kv = wiredAliasKv(env);
     expect(
       await resolveDoNameForUser(kv, { currentLogin: "octo-new" }),
     ).toEqual({ kind: "current-login", login: "octo-new" });
   });
 
   it("resolves to the current login for a wired user with no alias yet", async () => {
-    const { namespace } = makeFakeSessionStore();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
-    const kv = sessionStore(env);
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
+    const kv = wiredAliasKv(env);
     expect(
       await resolveDoNameForUser(kv, {
         currentLogin: "fresh-user",
@@ -170,9 +164,8 @@ describe("DO-name cutover: alias-forever (#1759)", () => {
   });
 
   it("rename: resolves to the alias login the DO state already lives under", async () => {
-    const { namespace } = makeFakeSessionStore();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
-    const kv = sessionStore(env);
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
+    const kv = wiredAliasKv(env);
     const recorded = await recordLoginAlias(kv, {
       githubLogin: "octo-old",
       internalUserId: "user-1",
@@ -190,9 +183,8 @@ describe("DO-name cutover: alias-forever (#1759)", () => {
   });
 
   it("rename safety: a second user cannot steal the alias login", async () => {
-    const { namespace } = makeFakeSessionStore();
-    const env = { SESSION_STORE: namespace } as unknown as Env;
-    const kv = sessionStore(env);
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
+    const kv = wiredAliasKv(env);
     await recordLoginAlias(kv, {
       githubLogin: "octo-old",
       internalUserId: "user-1",

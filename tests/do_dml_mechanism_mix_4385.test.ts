@@ -132,13 +132,6 @@ const NAMED_EXEMPTIONS: Array<{
     reason:
       "schema-migrations ledger: same substrate reason as the marker — the migration ledger runs before the catalogue exists.",
   },
-  {
-    file: "src/data/doSessionStoreAdapter.ts",
-    write: 4,
-    read: 7,
-    reason:
-      "kv_store funnel: the session store's generic key/value funnel writes through one parameterized path for all session families; cataloguing it per family would fork the funnel. The audit-table templates (STMT_AUDIT_TABLE_TAIL/COUNT/INSERT/LIST, #3251) are the same file's parameterized path for the iaaa_audit_events table.",
-  },
 ];
 
 describe("DO mechanism mix (#4385)", () => {
@@ -203,7 +196,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count is 246 (248 − 1 write − 1 read: #7279 JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL moved to do_legacy_compat.sql)", () => {
+  it("the remaining inline count is 235 (246 − 4 write − 7 read: #7385 deleted the SessionStore kv_store funnel)", () => {
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {
@@ -211,9 +204,9 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(119);
-    expect(read).toBe(127);
-    expect(write + read).toBe(246);
+    expect(write).toBe(115);
+    expect(read).toBe(120);
+    expect(write + read).toBe(235);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {
@@ -225,7 +218,7 @@ describe("DO mechanism mix (#4385)", () => {
       expect(read, `${exemption.file} read`).toBe(exemption.read);
       exemptTotal += write + read;
     }
-    expect(exemptTotal).toBe(16);
+    expect(exemptTotal).toBe(5); // #7385: kv_store funnel exemption deleted with SessionStore
   });
 
   it("the P6c boundary is closed: doSqliteOrmAdapters.ts holds zero inline statements", () => {

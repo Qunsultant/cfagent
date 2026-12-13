@@ -18,7 +18,6 @@
  *   without a session is 401.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -85,14 +84,12 @@ const SESSION_ID = "0d9a1754-1c2b-4e3f-8a5b-175400000001";
 const QA_TOKEN = "test-qa-investigate-token-1754";
 
 async function makeEnv(extra: Record<string, unknown> = {}) {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the session there and
   // bind AGENT_DB (the DO fake's session rows are never read).
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     AI: {},
     VECTOR_MEMORY: {},
     ...extra,

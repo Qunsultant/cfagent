@@ -27,9 +27,11 @@
  *   in tenant scope.
  * - Every confirmed operation audits AFTER its clears, through
  *   both the orchestrator funnel (mas_events idiom) and the
- *   AuditLog port (recordAuditEvent over the wired store); for
- *   platform scope the audit segments are cleared first, so the
+ *   canonical audit store (recordAuditEvent over the wired D1
+ *   store); for platform scope the canonical chain is cleared
+ *   first (clearAllForPlatformCleanState, #7385), so the
  *   operation's own record is the fresh chain's surviving event.
+ *   Tenant scope never touches the chain.
  *
  * Test doubles mirror production coupling where the codebase
  * relies on it: one fake KV backs aliases + the REAL KV membership
@@ -60,9 +62,12 @@ import {
 import { recordLoginAlias } from "../src/security/iaaaMigration";
 import {
   createMemoryAuditStore,
+  recordAuditEvent,
   type AuditStore,
 } from "../src/security/iaaaAudit";
-import { createInMemoryAuditPorts } from "../src/data/createAuditPorts";
+import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
@@ -177,7 +182,7 @@ function makeInstance(kv: KvLike, membershipStore: MembershipStore): FakeInstanc
   seedInstanceDb(db);
   // Issue #6503 step 9 (G2) — the instance's maintenance route
   // audits gated clears before the write through this store;
-  // without it the wired fallback (no SESSION_STORE in tests)
+  // without it the wired fallback (no AGENT_DB in this fake)
   // blocks every clear with 503.
   const instanceAuditStore = createMemoryAuditStore();
   const inst: FakeInstance = {
@@ -341,8 +346,23 @@ async function makeWorld(
   sessions.set("11111111-1111-4111-8111-111111111111", sessionValue(ALICE, "user-alice"));
   sessions.set("22222222-2222-4222-8222-222222222222", sessionValue(CAROL, "user-carol"));
   sessions.set("33333333-3333-4333-8333-333333333333", sessionValue(OP, OP_ID));
-  // One pre-existing audit segment + broker token.
-  sessions.set("iaaa-audit:seg:0001", JSON.stringify([{ id: "old-event" }]));
+  // One pre-existing canonical audit event + broker token. The
+  // old event lives in the audit store (#7385: platform clean /
+  // export read the canonical chain, not segment keys).
+  const seeded = await recordAuditEvent(auditStore, {
+    timestamp: 900,
+    type: "auth.login",
+    actorPrincipalId: "user-alice",
+    actorType: "human",
+    initiatingPrincipalId: "user-alice",
+    tenantId: "tenant-a",
+    correlationId: "corr-old-event",
+    action: "old-event",
+    decision: "allow",
+    policyVersion: "iaaa-audit-1",
+    outcome: "succeeded",
+  });
+  if (!seeded.ok) throw new Error(`seed audit event failed: ${seeded.error}`);
   etrade.set("etrade:token:PROD:alice", "{}");
   // Instances for every login.
   for (const login of [OP, ALICE, BOB, CAROL, FOUNDER]) {
@@ -565,9 +585,9 @@ describe("clean state, tenant scope (#3250)", () => {
     const carol = w.instances.get(CAROL)!;
     expect(carol.schedules).toHaveLength(2);
     expect(countRows(carol.db, "mas_events")).toBe(2);
-    // Operational KV outside tenant scope untouched: token + audit chain.
+    // Operational KV outside tenant scope untouched: token, and
+    // the platform-global audit chain (tenant clean leaves it).
     expect(w.etrade.size).toBe(1);
-    expect(w.sessions.has("iaaa-audit:seg:0001")).toBe(true);
     // Audit: funnel called after the clears + AuditLog record exists.
     expect(w.funnel).toHaveBeenCalledWith(
       "data-lifecycle.clean-state",
@@ -575,9 +595,10 @@ describe("clean state, tenant scope (#3250)", () => {
       expect.objectContaining({ scope: "tenant", tenantId: "tenant-a" }),
     );
     const events = await w.auditStore.list();
-    expect(events).toHaveLength(1);
-    expect(events[0].action).toBe("data-lifecycle.clean-state");
-    expect(events[0].tenantId).toBe("tenant-a");
+    expect(events).toHaveLength(2);
+    expect(events[0].action).toBe("old-event");
+    expect(events[1].action).toBe("data-lifecycle.clean-state");
+    expect(events[1].tenantId).toBe("tenant-a");
     expect(out.body.audit.auditLog.ok).toBe(true);
   });
 
@@ -667,7 +688,10 @@ describe("clean state, platform scope (#3250)", () => {
       previewToken: preview.body.previewToken,
     });
     expect(noAudit.status).toBe(400);
-    expect(w.sessions.has("iaaa-audit:seg:0001")).toBe(true);
+    // Refused before any delete: the seeded chain survives.
+    const surviving = await w.auditStore.list();
+    expect(surviving).toHaveLength(1);
+    expect(surviving[0].action).toBe("old-event");
   });
 
   it("confirm clears the platform and the operation's audit record survives in the fresh chain", async () => {
@@ -691,8 +715,9 @@ describe("clean state, platform scope (#3250)", () => {
     for (const login of [OP, ALICE, BOB, CAROL]) {
       expect(countRows(w.instances.get(login)!.db, "mas_events")).toBe(0);
     }
-    // The audit segments were cleared, then the operation's own
-    // record was appended — it is the fresh chain's surviving event.
+    // The canonical chain was cleared (the seeded old event is
+    // gone), then the operation's own record was appended — it
+    // is the fresh chain's surviving event.
     const events = await w.auditStore.list();
     expect(events).toHaveLength(1);
     expect(events[0].action).toBe("data-lifecycle.clean-state");
@@ -722,7 +747,7 @@ describe("platform bootstrap (#3250)", () => {
     const out = await call(w.ctx, "/api/data-lifecycle/bootstrap", "GET", OP);
     expect(out.status).toBe(200);
     const byId = Object.fromEntries(out.body.elements.map((e: any) => [e.id, e]));
-    expect(byId["session-store-schema"].state).toBe("present");
+    expect(byId["identity-store-schema"].state).toBe("present");
     expect(byId["agent-db-schema"].state).toBe("present");
     expect(byId["reference-data"].state).toBe("present");
     // #6191 — the platform-genesis element is membership-based, not
@@ -1010,13 +1035,16 @@ describe("tenant bootstrap (#3250)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// AuditLog port composition (flag-state characterization, #2435 family)
+// Canonical audit store composition (#7385)
 // ---------------------------------------------------------------------------
 
-describe("audit through the AuditLog port composition (#3250)", () => {
-  it("clean-state audit lands through the step-5d in-memory port adapter too", async () => {
-    const portStore = createInMemoryAuditPorts();
-    const w = await makeWorld({ auditStore: portStore as unknown as AuditStore });
+describe("audit through the canonical audit store (#3250)", () => {
+  it("clean-state audit lands through the wired D1 audit store too", async () => {
+    const d1 = new MockD1Database();
+    const wiredStore = createWiredAuditStore({
+      AGENT_DB: d1 as unknown as D1Database,
+    } as unknown as Env);
+    const w = await makeWorld({ auditStore: wiredStore });
     const preview = await call(w.ctx, "/api/data-lifecycle/clean-state", "POST", OP, { scope: "tenant", tenantId: "tenant-a" });
     const out = await call(w.ctx, "/api/data-lifecycle/clean-state", "POST", OP, {
       scope: "tenant",
@@ -1027,7 +1055,12 @@ describe("audit through the AuditLog port composition (#3250)", () => {
     });
     expect(out.status).toBe(200);
     expect(out.body.audit.auditLog.ok).toBe(true);
-    const events = await portStore.list();
+    const events = await wiredStore.list();
     expect(events.some((e) => e.action === "data-lifecycle.clean-state")).toBe(true);
+    // The row is in the canonical D1 table, not a segment key.
+    const rows = d1.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM iaaa_audit_events")
+      .get() as { n: number };
+    expect(rows.n).toBe(events.length);
   });
 });

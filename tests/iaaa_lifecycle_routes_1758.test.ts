@@ -11,7 +11,6 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1ApiKeyKv,
@@ -64,8 +63,6 @@ const MEMBER_ID = "v1:routemember00000000000000000000000000000000000000001";
 const TARGET_ID = "v1:routetarget00000000000000000000000000000000000000001";
 
 async function makeEnv() {
-  const fake = makeFakeSessionStore();
-  const { namespace } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string | undefined, fresh: boolean) => ({
     githubLogin: login,
@@ -81,7 +78,6 @@ async function makeEnv() {
   const d1 = new MockD1Database();
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     // #7126 (#6803 Credentials family): broker token writes are
     // encrypted at rest — the env carries the field-encryption key.
     IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
@@ -163,7 +159,6 @@ async function makeEnv() {
   }
   return {
     env,
-    fake,
     membershipIds: {
       admin: adminMembership.membership.membershipId,
       platform: platformMembership.membership.membershipId,
@@ -313,7 +308,7 @@ describe("self-service deactivation (#1758 F-17)", () => {
   });
 
   it("deactivates only the caller: sessions, keys, tokens, suppression, audit, cleared cookie", async () => {
-    const { env, fake } = await makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("POST", "/api/iaaa/deactivate", { confirm: "deactivate" }, TARGET_SESSION_1),
       env,
@@ -333,12 +328,12 @@ describe("self-service deactivation (#1758 F-17)", () => {
     expect(body.auditEmitted).toBe(true);
     expect(res.headers.get("set-cookie") ?? "").toContain("Max-Age=0");
     // Target sessions are gone from the store; the admin session survives.
-    // #6989: sessions live on D1 now — assert against D1, not the DO fake.
+    // #6989: sessions live on D1 now — assert against D1.
     expect(await getSession(env, TARGET_SESSION_1)).toBeNull();
     expect(await getSession(env, TARGET_SESSION_2)).toBeNull();
     expect(await getSession(env, ADMIN_SESSION)).not.toBeNull();
     // #7126: keys + tokens live on D1 now — assert the rows are
-    // gone from the credential tables, not the DO fake.
+    // gone from the credential tables.
     const d1After = env.AGENT_DB as unknown as MockD1Database;
     expect(
       d1After.sqlite.prepare("SELECT id FROM iaaa_api_keys WHERE id = ?").get("key-1"),
@@ -349,8 +344,8 @@ describe("self-service deactivation (#1758 F-17)", () => {
         .get("etrade:token:TEST:target-user"),
     ).toBeUndefined();
     // #7380: mail suppression lives on D1 now (migration 0116) —
-    // assert against the iaaa_mail_suppressions table, not the
-    // DO fake. The flag is what the offboard verify step checks,
+    // assert against the iaaa_mail_suppressions table. The flag
+    // is what the offboard verify step checks,
     // so its D1 home is what makes `verified` true.
     expect(
       d1After.sqlite
@@ -359,7 +354,7 @@ describe("self-service deactivation (#1758 F-17)", () => {
         )
         .get(TARGET_ID),
     ).toBeDefined();
-    // #7080: audit lives on D1 now — assert against the D1 audit store, not the DO fake.
+    // #7080: audit lives on D1 now — assert against the D1 audit store.
     const events = await createWiredAuditStore(env).list();
     expect(events.some((e) => e.action === "iaaa.deactivate")).toBe(true);
   });
@@ -377,7 +372,7 @@ describe("self-service deactivation (#1758 F-17)", () => {
 
 describe("admin offboarding via the session registry (#1758 F-16)", () => {
   it("revokes sessions the caller never listed, plus keys and tokens", async () => {
-    const { env, fake } = await makeEnv();
+    const { env } = await makeEnv();
     const res = await worker.fetch(
       req("POST", "/api/iaaa/offboard", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
@@ -391,7 +386,7 @@ describe("admin offboarding via the session registry (#1758 F-16)", () => {
     expect(body.verified).toBe(true);
     expect(body.sessionsRevoked).toHaveLength(2);
     expect(body.membershipsRevoked).toHaveLength(1);
-    // #6989: sessions live on D1 now — assert against D1, not the DO fake.
+    // #6989: sessions live on D1 now — assert against D1.
     expect(await getSession(env, TARGET_SESSION_1)).toBeNull();
     expect(await getSession(env, TARGET_SESSION_2)).toBeNull();
     expect(await getSession(env, ADMIN_SESSION)).not.toBeNull();

@@ -30,7 +30,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -708,7 +707,6 @@ describe("quote includeRawResponse hook (issue #1133)", () => {
         delete kvStorage[k];
       },
     } as any;
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const env = {
       APP_NAME: "cfagent-test",
       APP_BASE_URL: "https://agent.openaimp.com",
@@ -716,7 +714,6 @@ describe("quote includeRawResponse hook (issue #1133)", () => {
       GITHUB_CLIENT_ID: "gh_id",
       GITHUB_CLIENT_SECRET: "gh_secret",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
-      SESSION_STORE: sessionStoreNs,
       ETRADE_KV: mockKv,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption

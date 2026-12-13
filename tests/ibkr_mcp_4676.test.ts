@@ -198,11 +198,10 @@ describe("Issue #4676 / #3410 (Gap 22) — IBKR Hosted MCP v1 Read-Only Integrat
     const ns = makeMemoryDoNamespace();
     // #7126 (#6803 Credentials family): the IBKR token store
     // lives on D1 — the SessionStore DO no longer holds tokens.
-    // The fake DO namespace stays as the env's SESSION_STORE
+    // The fake DO namespace stays only as a test double (#7385)
     // binding (other paths still read it); the token calls below
     // go through the D1 broker adapter (encrypted at rest).
     const env = {
-      SESSION_STORE: ns,
       AGENT_DB: new MockD1Database() as unknown as D1Database,
       IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as unknown as Env;
