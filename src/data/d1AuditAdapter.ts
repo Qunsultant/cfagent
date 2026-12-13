@@ -51,7 +51,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { desc } from "drizzle-orm";
+import { desc, gte } from "drizzle-orm";
 import { iaaaAuditEvents } from "./drizzleSchema";
 import {
   computeEventHash,
@@ -276,6 +276,23 @@ export class D1AuditStore implements AuditStore {
       .from(iaaaAuditEvents)
       .orderBy(iaaaAuditEvents.seq);
     return rows.map((row) => rowToAuditEvent(row));
+  }
+
+  /**
+   * #7385 — platform clean-state only. Normal audit operation
+   * remains append-only; this explicit capability exists so
+   * the operator-gated platform wipe clears the canonical D1
+   * chain it claims to clear, instead of deleting retired DO
+   * segment keys while the live chain survives. The clean
+   * operation appends its own record afterward, becoming the
+   * fresh chain's first surviving event. Corrupt rows fail
+   * loud through list() before any delete is attempted.
+   */
+  async clearAllForPlatformCleanState(): Promise<number> {
+    const existing = await this.list();
+    if (existing.length === 0) return 0;
+    await this.db.delete(iaaaAuditEvents).where(gte(iaaaAuditEvents.seq, 1)); // explicit all-rows: platform clean-state only
+    return existing.length;
   }
 
   /**

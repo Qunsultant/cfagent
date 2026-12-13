@@ -71,7 +71,6 @@ import type {
   ResourceAttribution,
   ResourceUsagePort,
 } from "../telemetry/resourceUsagePorts";
-import { createSessionPorts } from "./createSessionPorts";
 import type {
   IdentityBinding,
   IdentityBindingStore,
@@ -407,6 +406,28 @@ export class D1IdentityBindingStore implements IdentityBindingStore {
       });
   }
 
+  /**
+   * Issue #7385 — raw reverse-index listing for the
+   * lifecycle sites that consumed the DO listing
+   * (`iaaa-binding:user:` prefix): one entry per binding,
+   * key `iaaa-binding:user:<internalUserId>\0<issuer>`,
+   * value the binding JSON those consumers parse.
+   */
+  async listRawEntries(): Promise<Array<{ key: string; value: string }>> {
+    await this.ensure();
+    const rows = await this.db.select().from(iaaaIdentityBindings);
+    return rows.map((row) => ({
+      key: `iaaa-binding:user:${row.internalUserId}\0${row.issuer}`,
+      value: JSON.stringify({
+        internalUserId: row.internalUserId,
+        providerIssuer: row.issuer,
+        providerSubject: row.subject,
+        linkedAt: row.createdAtMs,
+        proofOfControl: "oidc",
+      }),
+    }));
+  }
+
   async removeByUserAndIssuer(
     internalUserId: string,
     providerIssuer: string,
@@ -515,6 +536,21 @@ export class D1LoginAliasStore {
    * internal_user_id index; the key-prefix filter runs in code
    * so the lookup does not depend on the recorded kind.
    */
+  /**
+   * Issue #7385 — alias keys under a prefix, for the
+   * lifecycle listing sites that consumed the DO listing
+   * (`iaaa-alias:` prefix). Values are reconstructed by
+   * the alias KvLike (src/security/d1AliasKv.ts).
+   */
+  async listKeys(prefix: string): Promise<string[]> {
+    await this.ensure();
+    const rows = await this.db.select().from(iaaaIdentityAliases);
+    return rows
+      .map((row) => row.aliasKey)
+      .filter((key) => key.startsWith(prefix))
+      .sort();
+  }
+
   async resolveLoginByUserId(internalUserId: string): Promise<string | null> {
     await this.ensure();
     const rows = await this.db
@@ -651,27 +687,21 @@ export class D1UserLoginCountsStore {
 /**
  * The D1 Sessions-family composition: sessions + bindings +
  * aliases + login counts + memberships + genesis markers +
- * access-requests over D1; kv remains delegated to the
- * DO-backed ports (the kv is the sessions bucket handle for
- * key spaces that have not moved). This is a hybrid by
- * design, not a second store. #7143 moves access-requests
- * to D1: the adapter builds them from the D1 proposals db,
- * and the DO delegation is gone.
+ * access-requests, all over D1. Issue #7385: the DO-backed
+ * kv delegation is gone with the SessionStore DO.
  */
 export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly legacyFallback = false as const;
   readonly sessions: SessionRecordPort;
-  readonly bindings: IdentityBindingStore;
+  readonly bindings: D1IdentityBindingStore;
   readonly aliases: D1LoginAliasStore;
   readonly loginCounts: D1UserLoginCountsStore;
   readonly memberships: SessionFamilyPorts["memberships"];
   readonly genesisMarkers: D1GenesisMarkerStore;
   readonly accessRequests: SessionFamilyPorts["accessRequests"];
-  readonly kv: SessionFamilyPorts["kv"];
 
   constructor(
     db: IaaaSessionsDb,
-    doPorts: SessionFamilyPorts,
     memberships: D1MembershipStore,
     genesisMarkers: D1GenesisMarkerStore,
     proposalsDb: IaaaProposalsDb,
@@ -685,14 +715,13 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
     this.accessRequests = createAccessRequestStore(
       createD1AccessRequestKv(proposalsDb),
     );
-    this.kv = doPorts.kv;
   }
 }
 
 /**
  * Compose the Sessions family over an env's D1 binding
- * (AGENT_DB) for sessions/bindings/aliases/login-counts,
- * delegating kv to the DO-backed ports. #7036 moves
+ * (AGENT_DB) for sessions/bindings/aliases/login-counts.
+ * #7036 moves
  * memberships and genesis markers to D1; #7143 moves
  * access-requests to D1. #6989 (#6803): D1 is the only
  * session store — an unbound AGENT_DB is a configuration
@@ -708,6 +737,10 @@ export function createD1SessionFamilyPorts(
     resourceSink?: ResourceUsagePort;
   },
 ): D1SessionFamilyAdapter {
+  // #7385: the resource sink fed the DO funnel's rows
+  // measurement (#1819); D1 composition has no funnel to
+  // measure. The parameter stays for caller compatibility.
+  void resource;
   if (!env.AGENT_DB) {
     throw new Error(
       "AGENT_DB is not bound: the Sessions family lives on D1 (#6989); " +
@@ -715,11 +748,9 @@ export function createD1SessionFamilyPorts(
     );
   }
   const db = createD1SessionDb(env.AGENT_DB);
-  const doPorts = createSessionPorts(env, resource);
   const membershipDb = createD1MembershipDb(env.AGENT_DB);
   return new D1SessionFamilyAdapter(
     db,
-    doPorts,
     new D1MembershipStore(membershipDb),
     new D1GenesisMarkerStore(membershipDb),
     createD1ProposalsDb(env.AGENT_DB),

@@ -5,17 +5,10 @@
  * implementation: consumers import this helper and the port
  * types, never a funnel client for this family's buckets.
  *
- * The root is the family's funnel composition site: it builds
- * the etrade/public bucket KvLikes, the etrade lister, and
- * the per-call bucket factory (the Public credential-
- * reference seam's arbitrary namespaces) via createStoreKv /
- * listStoreEntries, all over the SAME SessionStore instance
- * the flag-off factories use, with `legacyFallback: false`
- * declared. Flag selection lives in the façades
- * (etradeOAuth's tokenFamilyPorts / getKv and publicOAuth's
- * equivalents), which call this root only when
- * TOKEN_PORTS_ENABLED is on (isTokenPortsEnabled in
- * tokenPorts.ts, #1169 semantics).
+ * Issue #7385: TOKEN_PORTS_ENABLED and the DO composition
+ * seam are removed — the façades' direct D1 composition is
+ * the serving path; this root remains for the bucket
+ * listing seam and the Public credential-reference factory.
  *
  * #7126 (#6803 Credentials family): the production
  * composition is D1, unconditionally — the etrade/public
@@ -24,10 +17,7 @@
  * #6819 seam), the etrade lister reads the same table, and
  * the alias lookup reads the D1 alias store (#7079 rides
  * with this slice). An unbound AGENT_DB is a configuration
- * error, never a DO fallback (#6989 precedent). The DO
- * composition survives ONLY as createTokenPortsFromNamespace
- * — the conformance suite's namespace seam — never on a
- * production path.
+ * error, never a DO fallback (#6989 precedent).
  *
  * The host services close over the env: environment
  * resolution is config/environment's resolveEnvironmentConfig
@@ -43,11 +33,6 @@
  */
 import { resolveEnvironmentConfig } from "../config/environment";
 import {
-  createStoreKv,
-  listStoreEntries,
-  type DoNamespaceLike,
-} from "./durableKv";
-import {
   createD1BrokerKv,
   createD1CredentialDb,
   type D1BrokerTokenKvStore,
@@ -58,38 +43,12 @@ import { createD1AliasKv } from "../security/d1AliasKv";
 import { createFieldEncryptionService } from "../security/fieldEncryption";
 import type { KvLike } from "../security/kvResilience";
 import type { Env } from "../types";
-import { DoTokenFamilyAdapter } from "./doTokenFamilyAdapter";
 import { InMemoryTokenFamilyAdapter } from "./inMemoryTokenFamilyAdapter";
 import type { TokenFamilyBackend } from "./tokenFamilyKvImpl";
 import { createKvBackedTokenFamily } from "./tokenFamilyKvImpl";
 import type { TokenFamilyHost, TokenFamilyPorts } from "./tokenPorts";
 
 export type { TokenFamilyPorts };
-export { isTokenPortsEnabled } from "./tokenPorts";
-
-function doFamily(
-  namespace: DoNamespaceLike | undefined,
-  host: TokenFamilyHost,
-): TokenFamilyPorts {
-  const backend: TokenFamilyBackend = {
-    etradeKv: createStoreKv({
-      namespace,
-      namespaceName: "etrade",
-      legacyFallback: false,
-    }),
-    publicKv: createStoreKv({
-      namespace,
-      namespaceName: "public",
-      legacyFallback: false,
-    }),
-    listEtrade: (prefix) =>
-      listStoreEntries({ namespace, namespaceName: "etrade", prefix }),
-    bucketKv: (ns) =>
-      createStoreKv({ namespace, namespaceName: ns, legacyFallback: false }),
-    host,
-  };
-  return new DoTokenFamilyAdapter(backend);
-}
 
 /** Compose the family over an env's D1 database (#7126). */
 export function createTokenPorts(env: Env): TokenFamilyPorts {
@@ -155,14 +114,6 @@ export function createTokenFamilyBucketKv(env: Env, ns: string): KvLike {
 
 /** The D1 broker store behind a family's ports (listEntries). */
 export type { D1BrokerTokenKvStore };
-
-/** Compose the family over a DO namespace directly (test seams / fakes). */
-export function createTokenPortsFromNamespace(
-  namespace: DoNamespaceLike | undefined,
-  host: TokenFamilyHost,
-): TokenFamilyPorts {
-  return doFamily(namespace, host);
-}
 
 /** Compose the in-memory family (conformance / test doubles). */
 export function createInMemoryTokenPorts(): TokenFamilyPorts {

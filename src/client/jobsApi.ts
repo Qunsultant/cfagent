@@ -367,7 +367,7 @@ export async function addBuiltinGoals(
 }
 
 /**
- * Issue #1922 — SessionStore resource goals preset. Values are exactly
+ * Issue #1922 — D1 resource goals preset. Values are exactly
  * the activation payloads in
  * docs/architecture/security/sessionstore-resource-rollup-alert-1819.md
  * (issue #1819): all three carry budgetCents 1, enabled true, and
@@ -385,7 +385,7 @@ export const RESOURCE_GOALS_PRESET: {
 }[] = [
   {
     id: "resource-daily-rollup",
-    name: "SessionStore daily resource rollup",
+    name: "D1 daily resource rollup",
     cron: "30 1 * * *",
     operation: "resource.rollup_daily",
     budgetCents: 1,
@@ -394,7 +394,7 @@ export const RESOURCE_GOALS_PRESET: {
   },
   {
     id: "resource-cap-alert",
-    name: "SessionStore 70% cap alert",
+    name: "D1 70% cap alert",
     cron: "0 * * * *",
     operation: "resource.cap_alert",
     budgetCents: 1,
@@ -403,7 +403,7 @@ export const RESOURCE_GOALS_PRESET: {
   },
   {
     id: "resource-dashboard-comparison",
-    name: "SessionStore dashboard comparison",
+    name: "D1 dashboard comparison",
     cron: "0 2 * * *",
     operation: "resource.dashboard_comparison",
     budgetCents: 1,

@@ -28,10 +28,10 @@
  *   source are in place. budgetCents is a cap, not a charge:
  *   posting spends nothing, so the 1-cent floor exists only because
  *   addGoal requires a positive budget.
- * - resource-daily-rollup (30 1 * * *, UTC): the SessionStore
+ * - resource-daily-rollup (30 1 * * *, UTC): the D1 identity store
  *   daily resource rollup (#1819). Rollup 01:30 UTC = 90-minute
  *   buffer after the D1 midnight-UTC reset for in-flight writes.
- * - resource-cap-alert (0 0 * * *, UTC): the SessionStore 70% cap
+ * - resource-cap-alert (0 0 * * *, UTC): the D1 70% cap
  *   alert (#1819). It shipped hourly (`0 * * * *`), violating the
  *   daily-defaults directive; daily at 00:00 UTC. The alert never
  *   stamps lastRun by design — dedup lives in alert state per

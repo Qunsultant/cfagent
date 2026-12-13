@@ -134,14 +134,13 @@ import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import { createSocialBriefStoreFromNamespace } from "./social/briefStore";
+import { createSocialBriefStoreFromEnv } from "../data/d1SocialAdapter";
 import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
-import type { DoNamespaceLike } from "../data/durableKv";
 import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
 import { isLoginShaped } from "../security/serviceIdentity";
-import { sessionStore, wiredMembershipStore } from "../security/session";
+import { wiredMembershipStore } from "../security/session";
 import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
 import {
   resolveAttributionEnvelope,
@@ -1162,10 +1161,7 @@ export class OrchestratorAgent extends PortThink {
       cancelSchedule: (id) => schedule.cancelSchedule(id),
       listSchedules: () => schedule.listSchedules(),
       getScreenerAgent: (userLogin?: string) => this.getScreenerAgent(userLogin),
-      getSocialBriefStore: () =>
-        createSocialBriefStoreFromNamespace(
-          this.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-        ),
+      getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.env),
       // Issue #2369: env + this instance's SQL for the chat
       // screen's workflow start and mas_reports read-back.
       env: this.env,
@@ -2432,7 +2428,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // #1077 Phase 5b slice 2: extracted to ./orchestrator/nlqPorts.ts
-  // (nlqSocialBriefPort); null when SESSION_STORE is unavailable, so
+  // (nlqSocialBriefPort); null when AGENT_DB is unavailable, so
   // NLQ brief writes fail honestly instead of writing to nowhere.
   private nlqSocialBriefPort(): NLQSocialBriefPort | null {
     return nlqSocialBriefPort(undefined, undefined, this.nlqPortsContext());
