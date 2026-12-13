@@ -1,5 +1,4 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 // Same worker-fetch harness pattern as tests/iaaa_admin_overview_route.test.ts.
 vi.mock("@cloudflare/ai-chat", () => {
@@ -39,7 +38,6 @@ const NOW = Date.now();
 const SESSION = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 
 async function makeEnv() {
-  const { namespace } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -57,7 +55,6 @@ async function makeEnv() {
   });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: () => ({ fetch: async () => Response.json({ ok: true }) }),

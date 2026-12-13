@@ -78,7 +78,6 @@ function extractLiveSpecOperations(): string[] {
 function createV2TestEnv(): never {
   return {
     SESSION_SECRET: "drift-test-secret",
-    SESSION_STORE: { get: async () => null, put: async () => {}, delete: async () => {} },
     AI: { run: async () => ({ response: "ok" }) },
   } as unknown as never;
 }

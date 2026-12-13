@@ -3,12 +3,12 @@
  *
  * Pinned here:
  * - a due "social.publish" goal runs the executor (never createJob)
- *   against the durable SessionStore-backed stores;
+ *   against the durable D1-backed social stores (#7385);
  * - noBrief / error leave lastRun untouched, so the goal stays due;
  * - approval end-to-end across two invocations with durable stores;
  * - non-social goals still go through createJob unchanged;
  * - addGoal accepts ranges/lists + timeZone, rejects bad timeZones;
- * - a missing SESSION_STORE binding fails closed, goal left due.
+ * - a missing AGENT_DB binding fails closed, goal left due.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -38,7 +38,7 @@ import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { createJob } from "../src/orchestrate";
-import { createSessionStoreSocialLedger, createSessionStorePendingApprovalStore } from "../src/agents/social/durableStores";
+import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
 import { approveDraft } from "../src/agents/social/approvals";
 import { createMemoryDryRunSink } from "../src/agents/social/publisher";
 
@@ -75,48 +75,13 @@ function makePayments() {
   return { budgetCheck: async () => ({ allowed: true }) };
 }
 
-/** Fake SessionStore DO namespace with the real reply contract + raw access. */
-function makeSessionStore() {
-  const data = new Map<string, string>();
-  const ops: string[] = [];
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      ops.push(body.op);
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "list") {
-        return Response.json({ error: "list is restricted to E*TRADE token entries" }, { status: 400 });
-      }
-      if (body.op === "get") {
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        data.set(mapKey, body.value!);
-        return Response.json({ ok: true });
-      }
-      if (body.op === "delete") {
-        data.delete(mapKey);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "unknown op" }, { status: 400 });
-    },
-  };
-  return {
-    namespace: { idFromName: () => "kv", get: () => stub },
-    ops,
-    rawGet: (key: string) => data.get(`social:${key}`),
-    rawKeys: () => [...data.keys()],
-  };
-}
-
-function makeEnv(sessionStore?: unknown, extra: Record<string, unknown> = {}) {
+function makeEnv(extra: Record<string, unknown> = {}) {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the agent never reads the "goals" KV key.
     AGENT_DB: new MockD1Database(),
     ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
     PAYMENTS_AGENT: { idFromName: () => "payments-default", get: () => makePayments() },
-    SESSION_STORE: sessionStore,
     SOCIAL_POSTING_ENABLED: "1",
     // Phase 3 (#6550): SOCIAL_AUTONOMOUS_CHANNELS lives in
     // environment.config.json ("threads" in production), so a bare env
@@ -125,6 +90,24 @@ function makeEnv(sessionStore?: unknown, extra: Record<string, unknown> = {}) {
     SOCIAL_AUTONOMOUS_CHANNELS: "threads,x",
     ...extra,
   } as any;
+}
+
+/** The D1 social stores over the same AGENT_DB the agent runs on. */
+function socialStores(env: any) {
+  return createSocialStoresFromEnv(env)!;
+}
+
+/** Rows across the D1 social tables (drafts + pending + briefs). */
+function socialRowCount(env: any): number {
+  const sqlite = (env.AGENT_DB as MockD1Database).sqlite;
+  const row = sqlite
+    .prepare(
+      "SELECT (SELECT COUNT(*) FROM social_drafts) + " +
+        "(SELECT COUNT(*) FROM social_pending_approvals) + " +
+        "(SELECT COUNT(*) FROM social_briefs) AS n",
+    )
+    .get() as { n: number };
+  return row.n;
 }
 
 beforeEach(() => {
@@ -153,8 +136,8 @@ async function plantGoals(mockD1: MockD1Database, goals: any[]) {
 }
 
 /** One agent over a fresh D1 with `goals` planted. */
-async function plantedAgent(goals: any[], sessionStore: unknown) {
-  const env = makeEnv(sessionStore);
+async function plantedAgent(goals: any[]) {
+  const env = makeEnv();
   await plantGoals(env.AGENT_DB as MockD1Database, goals);
   const agent = new (ScheduledAgent as any)(makeCtx(), env);
   return { agent, env };
@@ -162,10 +145,9 @@ async function plantedAgent(goals: any[], sessionStore: unknown) {
 
 describe("onCron social.publish goals", () => {
   it("fires a due social goal through the executor with durable stores, never createJob", async () => {
-    const session = makeSessionStore();
-    const agent = (await plantedAgent([socialGoal()], session.namespace)).agent;
+    const { agent, env } = await plantedAgent([socialGoal()]);
     const sink = createMemoryDryRunSink();
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const tick = await agent.onCron(env, {
       socialBriefProvider: () => "Morning brief.",
       socialDryRunSink: sink,
     });
@@ -174,31 +156,30 @@ describe("onCron social.publish goals", () => {
     expect(createJob).not.toHaveBeenCalled();
     const goals = await agent.listGoals();
     expect(goals[0].lastRun).toBe(new Date(MON_0900).toISOString());
-    // Drafts landed in the durable store (never a list op).
-    expect(session.ops).not.toContain("list");
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:x")!).status).toBe("dry-run-posted");
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:facebook")!).status).toBe("draft");
-    expect(session.rawGet("social-pending:2026-10-26:facebook")).toBeDefined();
+    // Drafts landed in the durable D1 social tables.
+    expect((await socialStores(env).ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
+    expect((await socialStores(env).ledger.getDraft("2026-10-26", "facebook"))?.status).toBe("draft");
+    expect(
+      (await socialStores(env).approvals.listPending("2026-10-26")).map((p) => p.channel),
+    ).toContain("facebook");
     expect(sink.records.map((r) => r.channel).sort()).toEqual(["threads", "x"]);
   });
 
   it("leaves lastRun untouched on noBrief, so the goal stays due and retries", async () => {
-    const session = makeSessionStore();
-    const agent = (await plantedAgent([socialGoal()], session.namespace)).agent;
-    const first = await agent.onCron(makeEnv(session.namespace), { socialBriefProvider: () => null });
+    const { agent, env } = await plantedAgent([socialGoal()]);
+    const first = await agent.onCron(env, { socialBriefProvider: () => null });
     expect(first.jobsCreated).toBe(0);
     expect(first.jobsSkipped).toBe(1);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
-    expect(session.rawKeys()).toEqual([]);
+    expect(socialRowCount(env)).toBe(0);
     // Still due on the next tick: retries instead of going silent.
-    const second = await agent.onCron(makeEnv(session.namespace), { socialBriefProvider: () => null });
+    const second = await agent.onCron(env, { socialBriefProvider: () => null });
     expect(second.jobsSkipped).toBe(1);
   });
 
   it("records an executor error and leaves the goal due", async () => {
-    const session = makeSessionStore();
-    const agent = (await plantedAgent([socialGoal()], session.namespace)).agent;
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const { agent, env } = await plantedAgent([socialGoal()]);
+    const tick = await agent.onCron(env, {
       socialBriefProvider: () => {
         throw new Error("brief exploded");
       },
@@ -209,15 +190,13 @@ describe("onCron social.publish goals", () => {
   });
 
   it("approval end-to-end across two invocations with durable stores", async () => {
-    const session = makeSessionStore();
-    const agent = (await plantedAgent([socialGoal()], session.namespace)).agent;
+    const { agent, env } = await plantedAgent([socialGoal()]);
     const sink = createMemoryDryRunSink();
     const opts = { socialBriefProvider: () => "Morning brief.", socialDryRunSink: sink };
-    await agent.onCron(makeEnv(session.namespace), opts);
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:facebook")!).status).toBe("draft");
+    await agent.onCron(env, opts);
+    expect((await socialStores(env).ledger.getDraft("2026-10-26", "facebook"))?.status).toBe("draft");
     // Approve through the durable stores, exactly as an operator action would.
-    const ledger = createSessionStoreSocialLedger(session.namespace.get("kv") as never);
-    const approvals = createSessionStorePendingApprovalStore(session.namespace.get("kv") as never);
+    const { ledger, approvals } = socialStores(env);
     const approved = await approveDraft(ledger, approvals, "2026-10-26", "facebook", "owner", Date.parse(MON_0900));
     expect(approved.ok).toBe(true);
     // Second invocation: the goal is still due (lastRun was set by the
@@ -229,37 +208,41 @@ describe("onCron social.publish goals", () => {
     // so the mutation above touches only the copy: persist it with
     // the no-snapshot saveGoals (re-list + diff + save the change).
     await (agent as any).saveGoals(goals);
-    const second = await agent.onCron(makeEnv(session.namespace), opts);
+    const second = await agent.onCron(env, opts);
     expect(second.jobsCreated).toBe(1);
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:facebook")!).status).toBe("dry-run-posted");
+    expect((await socialStores(env).ledger.getDraft("2026-10-26", "facebook"))?.status).toBe("dry-run-posted");
     expect(sink.records.map((r) => r.channel)).toContain("facebook");
-    expect(session.rawGet("social-pending:2026-10-26:facebook")).toBeUndefined();
+    expect(
+      (await socialStores(env).approvals.listPending("2026-10-26")).map((p) => p.channel),
+    ).not.toContain("facebook");
   });
 
   it("does not fire a weekday goal on Saturday", async () => {
     vi.setSystemTime(new Date(SAT_0900));
-    const session = makeSessionStore();
-    const agent = (await plantedAgent([socialGoal()], session.namespace)).agent;
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const { agent, env } = await plantedAgent([socialGoal()]);
+    const tick = await agent.onCron(env, {
       socialBriefProvider: () => "Morning brief.",
     });
     expect(tick.jobsCreated).toBe(0);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
-    expect(session.rawKeys()).toEqual([]);
+    expect(socialRowCount(env)).toBe(0);
   });
 
-  it("fails closed without a SESSION_STORE binding, goal left due", async () => {
-    const { agent } = await plantedAgent([socialGoal()], undefined);
-    const envWithoutStore = makeEnv(undefined);
-    delete envWithoutStore.SESSION_STORE;
-    const tick = await agent.onCron(envWithoutStore, { socialBriefProvider: () => "Morning brief." });
+  it("fails closed without an AGENT_DB binding, goal left due", async () => {
+    const { agent, env } = await plantedAgent([socialGoal()]);
+    // Goals load from the agent's own env; the tick env carries no
+    // AGENT_DB, so the D1 social stores resolve null and the goal
+    // fails closed instead of drafting into nowhere (#7385).
+    const tick = await agent.onCron(
+      { ...env, AGENT_DB: undefined },
+      { socialBriefProvider: () => "Morning brief." },
+    );
     expect(tick.jobsSkipped).toBe(1);
-    expect(tick.errors.some((e: string) => e.includes("SESSION_STORE"))).toBe(true);
+    expect(tick.errors.some((e: string) => e.includes("AGENT_DB binding unavailable"))).toBe(true);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
   });
 
   it("non-social goals still go through createJob unchanged", async () => {
-    const session = makeSessionStore();
     const searchGoal = {
       id: "midday-search",
       name: "Midday search",
@@ -268,11 +251,8 @@ describe("onCron social.publish goals", () => {
       budgetCents: 100,
       enabled: true,
     };
-    const { agent } = await plantedAgent(
-      [searchGoal, socialGoal({ enabled: false })],
-      session.namespace,
-    );
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const { agent, env } = await plantedAgent([searchGoal, socialGoal({ enabled: false })]);
+    const tick = await agent.onCron(env, {
       socialBriefProvider: () => "Morning brief.",
     });
     expect(createJob).toHaveBeenCalledTimes(1);

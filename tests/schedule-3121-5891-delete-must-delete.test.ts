@@ -364,7 +364,7 @@ beforeEach(async () => {
     agentCtx: { storage: { sql } },
     audit: vi.fn(),
     // Issue #6503 step 9 (G2) — DELETE audits-before-write through
-    // this store; without it the wired fallback (no SESSION_STORE
+    // this store; without it the wired fallback (no session-store binding
     // in tests) blocks every delete with 503.
     auditStore: createMemoryAuditStore(),
     listSchedules: async () => [...schedules.values()],

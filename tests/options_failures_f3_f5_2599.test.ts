@@ -31,7 +31,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
   };
 });
 
-import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
@@ -128,7 +127,6 @@ function makeEnv(sessionId: string): { sql: MockSqlStorage; orm: DatabaseORM; en
   const orm = new DatabaseORM(sql);
   orm.initializeSchema(sessionId);
   const mockKv = new MockKVNamespace();
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   const env = {
     APP_ENV: "TEST",
     APP_BASE_URL: "https://agent.openaimp.com",
@@ -138,7 +136,6 @@ function makeEnv(sessionId: string): { sql: MockSqlStorage; orm: DatabaseORM; en
     ET_API_SECRET: "test-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
     ETRADE_KV: mockKv as any,
-    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {} as any,
     SCREENER_AGENT: {
       idFromName: () => "mock-screener-id",

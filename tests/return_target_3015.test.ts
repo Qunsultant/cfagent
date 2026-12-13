@@ -21,7 +21,6 @@
  * helper in src/client/authOutcome.ts) do not exist yet.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import {
@@ -48,11 +47,9 @@ function b64url(text: string): string {
 }
 
 function makeEnv(overrides: Record<string, unknown> = {}): Env {
-  const { namespace } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
     // #6989: the callback mints the session on D1 — bind AGENT_DB.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
-    SESSION_STORE: namespace,
     SESSION_SECRET: "fake-test-secret-for-3015",
     APP_BASE_URL: "https://agent.test",
     IAAA_WIRING_ENABLED: "1",
@@ -413,9 +410,7 @@ import worker from "../src/server";
 
 describe("return-target routes end to end", () => {
   function routeEnv(overrides: Record<string, unknown> = {}) {
-    const { namespace } = makeFakeSessionStore();
     const env: Record<string, unknown> = {
-      SESSION_STORE: namespace,
       ORCHESTRATOR_AGENT: {
         idFromName: (name: string) => name,
         get: () => ({ fetch: async () => Response.json({ ok: true }) }),

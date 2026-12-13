@@ -214,7 +214,6 @@ function makeEnv(mockD1?: MockD1Database) {
       idFromName: () => "default",
       get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
     },
-    SESSION_STORE: null,
     // Issue #6101 step 9 — the KV "jobRunRecords" key is retired:
     // fired goals post their runs to the shared ledger through
     // ORCHESTRATOR_AGENT, so bind a fresh in-memory ledger stub —

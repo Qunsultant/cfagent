@@ -200,7 +200,6 @@ describe("NLQ scheduling executes against the real scheduling port (issue #109)"
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       // Issue #5100 (F3 of #5094): the binding store for the test login.
-      SESSION_STORE: makeMemoryDoNamespace(),
       AGENT_DB: d1Mock,
     } as Env;
     await seedTestBindings(env, sessionId);
@@ -506,7 +505,6 @@ describe("NLQ scheduling F1 allow-list (issue #3122)", () => {
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       // Issue #5100 (F3 of #5094): the binding store for the test login.
-      SESSION_STORE: makeMemoryDoNamespace(),
       AGENT_DB: d1Mock,
     } as Env;
     await seedTestBindings(env, sessionId);
@@ -628,7 +626,6 @@ describe("NLQ scheduling enforces the bound account (#5100)", () => {
       ET_API_KEY: "sandbox_consumer_key_123",
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
-      SESSION_STORE: makeMemoryDoNamespace(),
       AGENT_DB: d1Mock,
     } as Env;
     await seedTestBindings(env, sessionId);

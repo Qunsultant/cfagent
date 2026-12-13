@@ -195,7 +195,6 @@ function makeEnv(
       idFromName: () => "default",
       get: () => ({ budgetCheck }),
     },
-    SESSION_STORE: null,
     AGENT_DB: mockD1,
     ORCHESTRATOR_AGENT: ledger.namespace,
   };
@@ -439,7 +438,7 @@ describe("S3-P02 O3 — per-tick budget accounting matches onCron exactly (#3121
     const { agent, env, budgetCheck } = await plantedAgent([
       testGoal({ id: "pipe-1", operation: "pipeline:social-daily", budgetCents: 500 }),
     ]);
-    // SESSION_STORE is unbound in this env, so the pipeline branch
+    // The session-store binding is absent in this env, so the pipeline branch
     // records skipped — but the budget check above it ran exactly
     // once for the goal, never once per stage.
     const tick = await agent.onCron(env as never, { halted: false } as never);

@@ -37,6 +37,7 @@ import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { SlackPostFn } from "../src/agents/social/delivery";
+import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
 
 const MON_0900 = "2026-10-26T13:00:00Z";
 const TUE_0900 = "2026-10-27T13:00:00Z";
@@ -70,39 +71,12 @@ function makePayments() {
   return { budgetCheck: async () => ({ allowed: true }) };
 }
 
-function makeSessionStore() {
-  const data = new Map<string, string>();
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "get") {
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        data.set(mapKey, body.value!);
-        return Response.json({ ok: true });
-      }
-      if (body.op === "delete") {
-        data.delete(mapKey);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "unknown op" }, { status: 400 });
-    },
-  };
-  return {
-    namespace: { idFromName: () => "kv", get: () => stub },
-    rawGet: (key: string) => data.get(`social:${key}`),
-  };
-}
-
-function makeEnv(sessionStore?: unknown, extra: Record<string, unknown> = {}) {
+function makeEnv(d1: MockD1Database, extra: Record<string, unknown> = {}) {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the agent never reads the "goals" KV key.
-    AGENT_DB: new MockD1Database(),
+    AGENT_DB: d1,
     PAYMENTS_AGENT: { idFromName: () => "payments-default", get: () => makePayments() },
-    SESSION_STORE: sessionStore,
     SOCIAL_POSTING_ENABLED: "1",
     SLACK_BOT_TOKEN: "xoxb-test",
     SLACK_CHANNEL: "C-test",
@@ -134,8 +108,8 @@ async function plantSocialGoal(mockD1: MockD1Database) {
 }
 
 /** One agent over a fresh D1 with the enabled social goal planted. */
-async function socialAgent(sessionStore: unknown, extra: Record<string, unknown> = {}) {
-  const env = makeEnv(sessionStore, extra);
+async function socialAgent(d1: MockD1Database, extra: Record<string, unknown> = {}) {
+  const env = makeEnv(d1, extra);
   await plantSocialGoal(env.AGENT_DB as MockD1Database);
   const agent = new (ScheduledAgent as any)(makeCtx(), env);
   return { agent, env };
@@ -143,14 +117,14 @@ async function socialAgent(sessionStore: unknown, extra: Record<string, unknown>
 
 describe("onCron social delivery pass", () => {
   it("delivers pending approval cards after the goal fires", async () => {
-    const session = makeSessionStore();
-    const agent = (await socialAgent(session.namespace)).agent;
+    const d1 = new MockD1Database();
+    const agent = (await socialAgent(d1)).agent;
     const posted: { url: string; body: string }[] = [];
     const poster: SlackPostFn = async (url, headers, body) => {
       posted.push({ url, body });
       return { status: 200, body: JSON.stringify({ ok: true }) };
     };
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const tick = await agent.onCron(makeEnv(d1), {
       socialBriefProvider: () => "Morning brief.",
       socialSlackPost: poster,
     });
@@ -163,19 +137,19 @@ describe("onCron social delivery pass", () => {
       expect(body.blocks.some((b: any) => b.type === "actions")).toBe(true);
     }
     // Pending records now carry deliveredDraftId.
-    const pending = JSON.parse(session.rawGet("social-pending:2026-10-26:facebook")!);
+    const pending = (await createSocialStoresFromEnv(makeEnv(d1))!.approvals.listPending("2026-10-26")).find((x) => x.channel === "facebook")!;
     expect(pending.deliveredDraftId).toBe(pending.draftId);
   });
 
   it("does not re-deliver on the next day's firing when the brief is missing", async () => {
-    const session = makeSessionStore();
-    const { agent } = await socialAgent(session.namespace);
+    const d1 = new MockD1Database();
+    const { agent } = await socialAgent(d1);
     const posted: string[] = [];
     const poster: SlackPostFn = async (_url, _headers, body) => {
       posted.push(body);
       return { status: 200, body: JSON.stringify({ ok: true }) };
     };
-    await agent.onCron(makeEnv(session.namespace), {
+    await agent.onCron(makeEnv(d1), {
       socialBriefProvider: () => "Morning brief.",
       socialSlackPost: poster,
     });
@@ -184,7 +158,7 @@ describe("onCron social delivery pass", () => {
     // Next day, no brief: the goal stays due, but the delivery pass
     // must skip the already-delivered pending records.
     vi.setSystemTime(new Date(TUE_0900));
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const tick = await agent.onCron(makeEnv(d1), {
       socialBriefProvider: () => null,
       socialSlackPost: poster,
     });
@@ -193,10 +167,10 @@ describe("onCron social delivery pass", () => {
   });
 
   it("delivery failure is a tick error, never a goal failure", async () => {
-    const session = makeSessionStore();
-    const agent = (await socialAgent(session.namespace)).agent;
+    const d1 = new MockD1Database();
+    const agent = (await socialAgent(d1)).agent;
     const poster: SlackPostFn = async () => ({ status: 500, body: "" });
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const tick = await agent.onCron(makeEnv(d1), {
       socialBriefProvider: () => "Morning brief.",
       socialSlackPost: poster,
     });
@@ -205,14 +179,14 @@ describe("onCron social delivery pass", () => {
   });
 
   it("posting disabled skips delivery entirely", async () => {
-    const session = makeSessionStore();
-    const { agent } = await socialAgent(session.namespace, { SOCIAL_POSTING_ENABLED: "0" });
+    const d1 = new MockD1Database();
+    const { agent } = await socialAgent(d1, { SOCIAL_POSTING_ENABLED: "0" });
     const posted: string[] = [];
     const poster: SlackPostFn = async (_url, _headers, body) => {
       posted.push(body);
       return { status: 200, body: JSON.stringify({ ok: true }) };
     };
-    await agent.onCron(makeEnv(session.namespace, { SOCIAL_POSTING_ENABLED: "0" }), {
+    await agent.onCron(makeEnv(d1, { SOCIAL_POSTING_ENABLED: "0" }), {
       socialBriefProvider: () => "Morning brief.",
       socialSlackPost: poster,
     });
