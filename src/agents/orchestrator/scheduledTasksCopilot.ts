@@ -36,7 +36,7 @@
  */
 
 import type { AgentContext } from "agents";
-import type { SettingsReader } from "../data/settingsReadPorts";
+import type { SettingsReader } from "../../data/settingsReadPorts";
 import type { DatabaseORM, SqlStorage } from "../../orm";
 import type {
   ThinkScheduledTaskContext,
