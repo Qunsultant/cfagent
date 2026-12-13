@@ -9,7 +9,7 @@
  * - autopilot balance-snapshot verdict (fetchBrokerBalanceSnapshot)
  * - broker diagnostics verdict (handleEtradeDiagnostics)
  * - Worker 03:00 renewal pass (renewAllStoredETradeTokens)
- * Each test pins the fix against the real store (fake SessionStore):
+ * Each test pins the fix against the real D1 stores:
  * internal-id or alias-login token + alias record resolves, no alias
  * record keeps exactly today's behavior, and an unknown login never
  * reads another login's token. The ETradeRestClient data leg is NOT
@@ -18,7 +18,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1BrokerKv,
@@ -63,7 +62,7 @@ function expiredToken(userLogin: string) {
  * #7126 (#6803 Credentials family): alias + token seeds land in D1
  * now — alias rows through the D1 alias store, token rows through
  * the D1 broker kv (exact key + JSON value, so a seeded storedAt
- * is preserved). The SESSION_STORE fake stays as the binding only.
+ * is preserved).
  */
 async function seedAlias(env: Env, login: string, internalId: string, aliasLogin: string) {
   const aliases = new D1LoginAliasStore(
@@ -106,16 +105,14 @@ async function seedBrokerKey(env: Env, key: string, value: unknown): Promise<voi
 }
 
 function envWithStore(extra: Record<string, unknown> = {}) {
-  const fake = makeFakeSessionStore();
   const env = {
-    SESSION_STORE: fake.namespace,
     // #7126: the token store lives on D1 — fresh MockD1Database
     // plus the field-encryption key.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
     IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     ...extra,
   } as unknown as Env;
-  return { fake, env };
+  return { env };
 }
 
 beforeEach(() => {

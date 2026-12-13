@@ -135,7 +135,6 @@ async function boundCtx() {
   const { ctx, sql, d1 } = await makeCtx({
     env: {
       STOCK_COPILOT_PAPER_ENABLED: "1",
-      SESSION_STORE: makeMemoryDoNamespace(),
     } as StockCopilotRouteDeps["env"],
   });
   await upsertAccountBinding(ctx.env as never, "owner", {

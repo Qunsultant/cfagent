@@ -10,7 +10,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { randomBytes } from "node:crypto";
-import { makeFakeSessionStore } from "./fake-session-store";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
@@ -114,10 +113,8 @@ async function makeAgent(seeds: Array<{ ns: string; key: string; value: unknown 
   } as any;
   const agent: any = Object.create(ScheduledAgent.prototype);
   agent.ctx = ctx;
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   agent.env = {
     APP_ENV: "TEST",
-    SESSION_STORE: sessionStoreNs,
     // #6503 — the schedules create route persists the row in the
     // D1 unified store (fail-closed without AGENT_DB: 503).
     AGENT_DB: new MockD1Database(),

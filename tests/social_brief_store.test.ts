@@ -1,27 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
+import { MockD1Database } from "./mock-d1";
 import {
   SOCIAL_BRIEF_MAX_CHARS,
-  createSessionStoreSocialBriefStore,
-  createSocialBriefStoreFromNamespace,
   isBriefDate,
   resolveBriefDate,
 } from "../src/agents/social/briefStore";
+import {
+  createD1SocialBriefStore,
+  createD1SocialDb,
+  createSocialBriefStoreFromEnv,
+} from "../src/data/d1SocialAdapter";
+import type { Env } from "../src/types";
 
 function makeStore() {
-  const { namespace, store } = makeFakeSessionStore();
-  const stub = namespace.get(namespace.idFromName("kv"));
-  return { stub, store, brief: createSessionStoreSocialBriefStore(stub) };
+  const d1 = new MockD1Database();
+  const brief = createD1SocialBriefStore(
+    createD1SocialDb(d1 as unknown as D1Database),
+  );
+  return { d1, brief };
 }
 
 describe("social brief store", () => {
-  it("round-trips a brief under the social-brief key", async () => {
-    const { brief, store } = makeStore();
+  it("round-trips a brief under its date row", async () => {
+    const { brief, d1 } = makeStore();
     await brief.putBrief("2026-10-26", "Morning market brief.");
     expect(await brief.getBrief("2026-10-26")).toBe("Morning market brief.");
-    expect(store.get("social:social-brief:2026-10-26")).toBe(
-      JSON.stringify({ text: "Morning market brief." }),
-    );
+    // The row lands in social_briefs keyed by date, text verbatim.
+    const row = d1.sqlite
+      .prepare("SELECT date, text FROM social_briefs WHERE date = ?")
+      .get("2026-10-26") as { date: string; text: string } | undefined;
+    expect(row).toEqual({ date: "2026-10-26", text: "Morning market brief." });
   });
 
   it("overwrite wins: the most recent provision is the brief", async () => {
@@ -41,31 +49,41 @@ describe("social brief store", () => {
   });
 
   it("corrupt values read as absent and are self-healed by the next put", async () => {
-    const { brief, store } = makeStore();
-    store.set("social:social-brief:2026-10-26", "not json at all");
-    expect(await brief.getBrief("2026-10-26")).toBeNull();
-    store.set("social:social-brief:2026-10-26", JSON.stringify({ nope: 1 }));
-    expect(await brief.getBrief("2026-10-26")).toBeNull();
-    store.set("social:social-brief:2026-10-26", JSON.stringify({ text: 42 }));
+    const { brief, d1 } = makeStore();
+    // The D1 text column is typed, so the corrupt shape that can
+    // exist is a non-text value planted behind the store's back
+    // (a BLOB survives TEXT affinity); it must read as absent,
+    // never as a brief.
+    d1.sqlite
+      .prepare(
+        "INSERT INTO social_briefs (date, text, updated_at_ms) VALUES (?, ?, ?)",
+      )
+      .run("2026-10-26", Buffer.from([0xff, 0xfe]), 1);
     expect(await brief.getBrief("2026-10-26")).toBeNull();
     await brief.putBrief("2026-10-26", "Healed.");
     expect(await brief.getBrief("2026-10-26")).toBe("Healed.");
   });
 
   it("transport failure throws on both read and write (never a silent no-op)", async () => {
-    const failing = {
-      fetch: async () => new Response("boom", { status: 500 }),
-    };
-    const brief = createSessionStoreSocialBriefStore(failing);
+    // A missing table is a store failure: both directions throw.
+    const { brief, d1 } = makeStore();
+    d1.sqlite.exec("DROP TABLE social_briefs");
     await expect(brief.getBrief("2026-10-26")).rejects.toThrow();
     await expect(brief.putBrief("2026-10-26", "x")).rejects.toThrow();
+    // A D1 client that cannot even prepare is the transport
+    // failure: the underlying error surfaces, unwrapped.
     const throwing = {
-      fetch: async () => {
+      prepare: () => {
         throw new Error("network down");
       },
     };
-    const brief2 = createSessionStoreSocialBriefStore(throwing);
+    const brief2 = createD1SocialBriefStore(
+      createD1SocialDb(throwing as unknown as D1Database),
+    );
     await expect(brief2.getBrief("2026-10-26")).rejects.toThrow("network down");
+    await expect(brief2.putBrief("2026-10-26", "x")).rejects.toThrow(
+      "network down",
+    );
   });
 
   it("putBrief rejects bad dates, empty/whitespace text, and over-long text", async () => {
@@ -84,14 +102,15 @@ describe("social brief store", () => {
     expect(await brief.getBrief("garbage")).toBeNull();
   });
 
-  it("from-namespace returns null without a namespace and a working store with one", async () => {
-    expect(createSocialBriefStoreFromNamespace(null)).toBeNull();
-    expect(createSocialBriefStoreFromNamespace(undefined)).toBeNull();
-    const { namespace } = makeFakeSessionStore();
-    const brief = createSocialBriefStoreFromNamespace(namespace as never);
+  it("from-env returns null without AGENT_DB and a working store with one", async () => {
+    expect(createSocialBriefStoreFromEnv({} as Env)).toBeNull();
+    const d1 = new MockD1Database();
+    const brief = createSocialBriefStoreFromEnv({
+      AGENT_DB: d1 as unknown as D1Database,
+    } as Env);
     expect(brief).not.toBeNull();
-    await brief!.putBrief("2026-10-26", "Via namespace.");
-    expect(await brief!.getBrief("2026-10-26")).toBe("Via namespace.");
+    await brief!.putBrief("2026-10-26", "Via env.");
+    expect(await brief!.getBrief("2026-10-26")).toBe("Via env.");
   });
 });
 

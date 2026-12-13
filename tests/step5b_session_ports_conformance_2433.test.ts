@@ -1,34 +1,45 @@
 // @vitest-environment node
 /**
  * Issue #2433 (#1976 step 5b) — session/identity family port
- * conformance + dual-composition characterization.
+ * conformance. #7385: the DO adapter and the
+ * SESSION_PORTS_ENABLED flag are deleted with the DO; the
+ * family's one production composition is D1
+ * (d1SessionFamilyPorts / listSessionFamilyEntries in
+ * src/security/session.ts).
  *
- * The SAME suite runs against (a) the DO adapter over
- * tests/fake-session-store.ts's protocol fake (via the
- * composition root's namespace seam) and (b) the in-memory
- * adapter. The family's 5a characterization leg (§3.6, plus
- * the registry listing rule) runs through the REAL family
- * factories (session.ts / iaaaLogin.ts): the session
- * factories serve D1 unconditionally (#6989 — no flag, no
- * DO fallback), while the membership / access-request
- * factories still dual-run with SESSION_PORTS_ENABLED off
- * (today's funnel) and on (the port composition).
+ * The SAME suite runs against (a) the D1 adapter over a fresh
+ * MockD1Database and (b) the in-memory adapter (the remaining
+ * test double). The family's 5a characterization leg (§3.6,
+ * plus the registry listing rule) also runs through the REAL
+ * family factories (session.ts / iaaaLogin.ts), which serve D1
+ * unconditionally — an unbound AGENT_DB throws, never a
+ * fallback.
  *
- * Sabotage pins (mutation evidence in the slice's evidence
- * dir): flag ignored either way, an update extending
- * absolute expiry, and a listing leaking a non-UUID key as
- * a session each turn this suite red.
+ * One named divergence between the compositions: binding
+ * removal. The IdentityBindingStore contract
+ * (src/security/identityBinding.ts) describes
+ * removeByUserAndIssuer as removing only the reverse
+ * (user, issuer) index entry, and the in-memory double does
+ * exactly that (the provider lookup survives). The D1 store
+ * keeps one row per binding, so its removal deletes the row
+ * and the provider lookup goes with it. The suite pins each
+ * composition's actual behaviour explicitly (see
+ * providerLookupAfterReverseRemoval) rather than papering over
+ * the difference.
+ *
+ * Sabotage pins: an update extending absolute expiry, and a
+ * listing leaking a non-UUID key as a session each turn this
+ * suite red.
  */
 import { describe, it, expect } from "vitest";
-import {
-  createInMemorySessionPorts,
-  createSessionPortsFromNamespace,
-} from "../src/data/createSessionPorts";
-import { isSessionPortsEnabled, type SessionFamilyPorts } from "../src/data/sessionPorts";
+import { InMemorySessionFamilyAdapter } from "../src/data/inMemorySessionFamilyAdapter";
+import type { SessionFamilyPorts } from "../src/data/sessionPorts";
 import {
   createSession,
+  d1SessionFamilyPorts,
   deleteSession,
   getSession,
+  listSessionFamilyEntries,
   updateSession,
   wiredAccessRequestStore,
   wiredMembershipStore,
@@ -36,7 +47,6 @@ import {
 } from "../src/security/session";
 import { createWiredBindingStore } from "../src/security/iaaaLogin";
 import type { Membership } from "../src/security/authorization";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import type { Env, SessionData } from "../src/types";
 
@@ -60,28 +70,95 @@ function membership(id: string, user: string): Membership {
   };
 }
 
-const compositions: Array<[string, () => SessionFamilyPorts]> = [
-  [
-    "DO adapter over the protocol fake",
-    () => createSessionPortsFromNamespace(makeFakeSessionStore().namespace as never),
-  ],
-  ["in-memory adapter", () => createInMemorySessionPorts()],
+interface Composition {
+  ports: SessionFamilyPorts;
+  /** Seed a raw (possibly corrupt / non-UUID) session record. */
+  seedRawSession(id: string, value: string): void;
+  /** Seed a non-session family record sharing the store. */
+  seedNonSessionRecords(): Promise<void>;
+  /**
+   * What getByProvider returns after removeByUserAndIssuer —
+   * the named D1-vs-double divergence in the header.
+   */
+  providerLookupAfterReverseRemoval: "binding" | "null";
+}
+
+function d1Composition(): Composition {
+  const d1 = new MockD1Database();
+  const env = { AGENT_DB: d1 as unknown as D1Database } as unknown as Env;
+  const ports = d1SessionFamilyPorts(env);
+  return {
+    ports,
+    seedRawSession(id, value) {
+      const now = Date.now();
+      d1.sqlite
+        .prepare(
+          "INSERT INTO iaaa_sessions (id, created_at_ms, expires_at_ms, status, session_json) VALUES (?, ?, ?, 'active', ?)",
+        )
+        .run(id, now, now + SESSION_TTL * 1000, value);
+    },
+    async seedNonSessionRecords() {
+      await ports.memberships.put(membership("m-9", "user-9"));
+      await ports.bindings.put({
+        internalUserId: "x",
+        providerIssuer: "https://github.com",
+        providerSubject: "4242",
+        linkedAt: 1_000,
+        proofOfControl: "oidc",
+      });
+    },
+    providerLookupAfterReverseRemoval: "null",
+  };
+}
+
+function memoryComposition(): Composition {
+  const adapter = new InMemorySessionFamilyAdapter();
+  // The double's raw row map is its test seam for corrupt /
+  // non-UUID records (the D1 composition seeds its table).
+  const rows = (
+    adapter as unknown as {
+      rows: Map<string, { value: string; expiresAtMs: number | null }>;
+    }
+  ).rows;
+  return {
+    ports: adapter,
+    seedRawSession(id, value) {
+      rows.set(id, { value, expiresAtMs: null });
+    },
+    async seedNonSessionRecords() {
+      rows.set(
+        "iaaa-membership:m-9",
+        { value: JSON.stringify(membership("m-9", "user-9")), expiresAtMs: null },
+      );
+      rows.set(
+        "iaaa-binding:https://github.com\u00004242",
+        { value: JSON.stringify({ internalUserId: "x" }), expiresAtMs: null },
+      );
+    },
+    providerLookupAfterReverseRemoval: "binding",
+  };
+}
+
+const compositions: Array<[string, () => Composition]> = [
+  ["D1 adapter", () => d1Composition()],
+  ["in-memory adapter", () => memoryComposition()],
 ];
 
-describe.each(compositions)("session family conformance — %s", (_name, makePorts) => {
+describe.each(compositions)("session family conformance — %s", (_name, make) => {
+  const makePorts = () => make().ports;
   it("declares legacyFallback: false (KV is not part of the store)", () => {
     expect(makePorts().legacyFallback).toBe(false);
   });
 
   it("session create → get round-trips; corrupt value reads null; delete ends it", async () => {
-    const ports = makePorts();
+    const { ports, seedRawSession } = make();
     const data = sessionData(Date.now());
     const id = await ports.sessions.create(data);
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(await ports.sessions.get(id)).toEqual(data);
 
     const corruptId = "22222222-3333-4444-5555-666666666666";
-    await ports.kv.put(corruptId, "{not json");
+    seedRawSession(corruptId, "{not json");
     expect(await ports.sessions.get(corruptId)).toBeNull();
 
     await ports.sessions.delete(id);
@@ -130,8 +207,8 @@ describe.each(compositions)("session family conformance — %s", (_name, makePor
     expect((await ports.sessions.get(dueId))?.createdAt).toBe(now);
   });
 
-  it("bindings: two-key put, both lookups, reverse removal keeps provider lookup", async () => {
-    const ports = makePorts();
+  it("bindings: put, both lookups, reverse removal (provider lookup per composition)", async () => {
+    const { ports, providerLookupAfterReverseRemoval } = make();
     const binding = {
       internalUserId: "v1:abc",
       providerIssuer: "https://github.com",
@@ -144,7 +221,14 @@ describe.each(compositions)("session family conformance — %s", (_name, makePor
     expect(await ports.bindings.getByUserAndIssuer("v1:abc", "https://github.com")).toEqual(binding);
     await ports.bindings.removeByUserAndIssuer("v1:abc", "https://github.com");
     expect(await ports.bindings.getByUserAndIssuer("v1:abc", "https://github.com")).toBeNull();
-    expect(await ports.bindings.getByProvider("https://github.com", "4242")).toEqual(binding);
+    // Named divergence (see header): the double removes only
+    // the reverse index; the D1 row deletion takes the provider
+    // lookup with it.
+    if (providerLookupAfterReverseRemoval === "binding") {
+      expect(await ports.bindings.getByProvider("https://github.com", "4242")).toEqual(binding);
+    } else {
+      expect(await ports.bindings.getByProvider("https://github.com", "4242")).toBeNull();
+    }
   });
 
   it("memberships: put / by-user / by-id / revoke / listAll agree", async () => {
@@ -191,12 +275,11 @@ describe.each(compositions)("session family conformance — %s", (_name, makePor
   });
 
   it("bulk-revocation listing surfaces ONLY UUID-shaped session keys", async () => {
-    const ports = makePorts();
+    const { ports, seedRawSession, seedNonSessionRecords } = make();
     const data = sessionData(Date.now());
     const id = await ports.sessions.create(data);
-    await ports.kv.put("iaaa-membership:m-9", JSON.stringify(membership("m-9", "user-9")));
-    await ports.kv.put("iaaa-binding:https://github.com\u00004242", JSON.stringify({ internalUserId: "x" }));
-    await ports.kv.put(
+    await seedNonSessionRecords();
+    seedRawSession(
       "not-a-session",
       JSON.stringify({ githubLogin: "octocat", internalUserId: "user-1" }),
     );
@@ -207,20 +290,8 @@ describe.each(compositions)("session family conformance — %s", (_name, makePor
   });
 });
 
-describe("flag semantics (#1169 idiom)", () => {
-  it("absence = off; 1/true/on (any case, trimmed) = on; anything else = off", () => {
-    expect(isSessionPortsEnabled({})).toBe(false);
-    expect(isSessionPortsEnabled({ SESSION_PORTS_ENABLED: "true" })).toBe(true);
-    expect(isSessionPortsEnabled({ SESSION_PORTS_ENABLED: " ON " })).toBe(true);
-    expect(isSessionPortsEnabled({ SESSION_PORTS_ENABLED: "1" })).toBe(true);
-    expect(isSessionPortsEnabled({ SESSION_PORTS_ENABLED: "0" })).toBe(false);
-    expect(isSessionPortsEnabled({ SESSION_PORTS_ENABLED: "false" })).toBe(false);
-    expect(isSessionPortsEnabled(null)).toBe(false);
-  });
-});
-
-describe("Sessions family factories over D1 through the real factories (§3.6 + listing) (#6989)", () => {
-  /** A D1-backed env for the session factories (no DO session path remains). */
+describe("Sessions family factories over D1 through the real factories (§3.6 + listing) (#6989/#7385)", () => {
+  /** A D1-backed env for the session factories (the only composition). */
   function makeD1Env() {
     const d1 = new MockD1Database();
     return { d1, env: { AGENT_DB: d1 as unknown as D1Database } as unknown as Env };
@@ -255,22 +326,8 @@ describe("Sessions family factories over D1 through the real factories (§3.6 + 
     expect(res).toMatchObject({ ok: false, code: "SESSION_ABSOLUTE_EXPIRED" });
   });
 
-  // The membership / access-request factories still dual-run
-  // over SESSION_PORTS_ENABLED (their families have not
-  // moved); the binding factory serves D1 in both states.
-  const flagStates: Array<[string, string | undefined]> = [
-    ["flag OFF (today's funnel)", undefined],
-    ["flag ON (port composition)", "true"],
-  ];
-
-  it.each(flagStates)("%s: binding + membership + access factories serve the family", async (_n, flag) => {
-    const fake = makeFakeSessionStore();
-    const { d1 } = makeD1Env();
-    const env = {
-      AGENT_DB: d1 as unknown as D1Database,
-      SESSION_STORE: fake.namespace,
-      ...(flag ? { SESSION_PORTS_ENABLED: flag } : {}),
-    } as unknown as Env;
+  it("binding + membership + access factories serve the family over D1", async () => {
+    const { env } = makeD1Env();
 
     const bindings = createWiredBindingStore(env);
     const binding = {
@@ -296,5 +353,38 @@ describe("Sessions family factories over D1 through the real factories (§3.6 + 
     });
     expect(created.ok).toBe(true);
     expect(await requests.list()).toHaveLength(1);
+  });
+
+  it("listSessionFamilyEntries routes each prefix to its D1 family; unknown prefix is null", async () => {
+    const { env } = makeD1Env();
+    const data = sessionData(Date.now());
+    const id = await createSession(env, data);
+    await wiredMembershipStore(env).put(membership("m-1", "user-1"));
+    await createWiredBindingStore(env).put({
+      internalUserId: "v1:abc",
+      providerIssuer: "https://github.com",
+      providerSubject: "4242",
+      linkedAt: 1_000,
+      proofOfControl: "oidc",
+    });
+
+    const sessions = await listSessionFamilyEntries(env, "");
+    expect(sessions?.map((e) => e.key)).toEqual([id]);
+    const memberships = await listSessionFamilyEntries(env, "iaaa-membership:");
+    expect(memberships?.length).toBeGreaterThan(0);
+    expect(memberships?.every((e) => e.key.startsWith("iaaa-membership:"))).toBe(true);
+    const bindings = await listSessionFamilyEntries(env, "iaaa-binding:");
+    expect(bindings?.map((e) => e.key)).toEqual([
+      "iaaa-binding:user:v1:abc\u0000https://github.com",
+    ]);
+    await expect(listSessionFamilyEntries(env, "no-such-family:")).resolves.toBeNull();
+  });
+
+  it("an unbound AGENT_DB throws at the factories (configuration error, no fallback)", () => {
+    const env = {} as Env;
+    expect(() => d1SessionFamilyPorts(env)).toThrow(/AGENT_DB is not bound/);
+    expect(() => wiredMembershipStore(env)).toThrow(/AGENT_DB is not bound/);
+    expect(() => wiredAccessRequestStore(env)).toThrow(/AGENT_DB is not bound/);
+    expect(() => createWiredBindingStore(env)).toThrow(/AGENT_DB is not bound/);
   });
 });

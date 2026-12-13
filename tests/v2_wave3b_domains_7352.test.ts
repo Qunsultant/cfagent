@@ -13,7 +13,6 @@ import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 function createTestEnv(): never {
   return {
     SESSION_SECRET: "test-secret",
-    SESSION_STORE: { get: async () => null, put: async () => {}, delete: async () => {} },
     AI: { run: async () => ({ response: "ok" }) },
   } as unknown as never;
 }
