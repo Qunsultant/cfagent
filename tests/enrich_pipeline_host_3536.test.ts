@@ -61,11 +61,11 @@ function makeHostContext(env: Partial<Env> = {}) {
   return { ctx, sql, d1 };
 }
 
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 
 function note(overrides: Partial<PipelineCompletionNote> = {}): PipelineCompletionNote {
   return {
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     runId: "feed-run-1",
     state: "completed",
     artifactKeys: ["feed-datasets/yahoo/quotes/a"],
@@ -91,10 +91,10 @@ describe("the feed → enrich host hand-off (#3536)", () => {
   it("the host manages the nineteen enrich jobs", () => {
     // #7523 — 19 → 4 (see enrich_pipeline_jobs).
     expect(pipelineEnrichJobIds()).toEqual([
-      "yahoo-nasdaq100-quotes-enrich",
-      "alpaca-nasdaq100-quotes-enrich",
-      "etrade-nasdaq100-quotes-enrich",
-      "public-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
+      "alpaca-quotes-enrich",
+      "etrade-quotes-enrich",
+      "public-quotes-enrich",
     ]);
   });
 

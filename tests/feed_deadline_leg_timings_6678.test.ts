@@ -95,7 +95,7 @@ async function runWithProvider(provider: DataProvider) {
     feedExecutionDeadlineMs: DEADLINE_MS,
   });
   await ensureFeedPipelineJobs(control, stores, {});
-  const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+  const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
   const outcome = await dispatch.completion!;
   return { outcome, runStore, stores };
 }
@@ -122,7 +122,7 @@ describe("feed deadline names the slow leg (#6678)", () => {
     expect(outcome.error).toContain("job:root");
     expect(outcome.error).toMatch(/\d+ms/);
     expect(calls).toBeGreaterThanOrEqual(1);
-    const runs = runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = runStore.listByJob("yahoo-quotes");
     expect(runs[0]?.error).toContain("Leg timings:");
   });
 

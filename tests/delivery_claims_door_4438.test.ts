@@ -60,7 +60,7 @@ import { createWorkflowDeliveryClaimsSuppressor } from "../src/workflows/jobPipe
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
-const GENERATE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;
 const T0 = Date.parse("2026-11-07T13:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -122,9 +122,9 @@ function generatedInput(
 ): GeneratedDatasetStoreInput {
   return {
     jobId: GENERATE_JOB,
-    analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    analyzeJobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {

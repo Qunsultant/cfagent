@@ -194,7 +194,7 @@ describe("the definitions switch resolves env > D1 > file (#7422)", () => {
 });
 
 describe("the in-memory definitions store (#7422)", () => {
-  const FEED_ID = "yahoo-nasdaq100-quotes";
+  const FEED_ID = "yahoo-quotes";
   const OTHER_ID = "enrich-test-job";
 
   function realFeedDefinition(): JobDefinition {
@@ -287,9 +287,9 @@ describe("the file-first ensure (#7422)", () => {
     const control = makeControl(layered);
     const config = resolveFeedJobConfig({}, []);
     await ensureFeedPipelineJobs(control, stores, {}, config);
-    const v1 = await layered.definitions.getDefinition("yahoo-nasdaq100-quotes");
+    const v1 = await layered.definitions.getDefinition("yahoo-quotes");
     await ensureFeedPipelineJobs(control, stores, {}, config);
-    const v2 = await layered.definitions.getDefinition("yahoo-nasdaq100-quotes");
+    const v2 = await layered.definitions.getDefinition("yahoo-quotes");
     expect(v2!.version).toBe(v1!.version);
   });
 
@@ -310,12 +310,12 @@ describe("the file-first ensure (#7422)", () => {
     expect(ensured).toEqual(FEED_PIPELINE_CATALOG.map((e) => e.jobId));
     // No runtime D1 write: the seeding job owns definition rows.
     expect(
-      await stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
+      await stores.definitions.getDefinition("yahoo-quotes"),
     ).toBeNull();
     // The definition still resolves — from the file fallback.
     expect(
-      await control.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
+      await control.getDefinition("yahoo-quotes"),
+    ).toMatchObject({ jobId: "yahoo-quotes" });
   });
 
   it("ON flags a stored DISABLED universe schedule as seed drift, and the effective definition repairs it keeping the stored interval (#7358, #7523)", async () => {
@@ -510,9 +510,9 @@ describe("the dispatcher door list under the switch (#7422)", () => {
       .prepare(
         'select "job_id" from "job_pipeline_definitions" where "job_id" = ?',
       )
-      .get("yahoo-nasdaq100-quotes") as { job_id: string } | null;
+      .get("yahoo-quotes") as { job_id: string } | null;
     expect(feedRow).toBeUndefined(); // the mock returns undefined for no row
-    expect(views.map((v) => v.jobId)).toContain("yahoo-nasdaq100-quotes");
+    expect(views.map((v) => v.jobId)).toContain("yahoo-quotes");
   });
 });
 
@@ -540,7 +540,7 @@ describe("shard keys under the switch (#7422)", () => {
     expect(keys[0]).toBe("s0");
     expect(keys[99]).toBe("s99");
     expect(
-      await shardsForPipelineJob(undefined, undefined, deps, "yahoo-nasdaq100-quotes"),
+      await shardsForPipelineJob(undefined, undefined, deps, "yahoo-quotes"),
     ).toEqual([]);
   });
 
@@ -561,7 +561,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
   it("a fresh control re-defining the job keeps a running instance running", async () => {
     const d1 = new MockD1Database();
     const raw = buildAllFeedPipelineJobDefinitions({}).find(
-      (d) => (d as { jobId: string }).jobId === "yahoo-nasdaq100-quotes",
+      (d) => (d as { jobId: string }).jobId === "yahoo-quotes",
     );
     expect(raw).toBeDefined();
     const offStores = () =>
@@ -575,7 +575,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
     const d1Stores = createJobPipelineStoresFromD1(
       d1 as unknown as Env["AGENT_DB"],
     );
-    const minted = await d1Stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const minted = await d1Stores.instances.getInstance("yahoo-quotes");
     expect(minted).not.toBeNull();
     expect(minted!.state).toBe("idle");
     // The run goes live on the shared instances store.
@@ -589,7 +589,7 @@ describe("defineJob never resets a live instance (#7422)", () => {
     // the same job: the live instance must survive.
     const control2 = makeControl(offStores());
     await control2.defineJob(raw);
-    const kept = await d1Stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const kept = await d1Stores.instances.getInstance("yahoo-quotes");
     expect(kept).not.toBeNull();
     expect(kept!.state).toBe("running");
     expect(kept!.currentRunId).toBe("run-live-1");
@@ -608,8 +608,8 @@ describe("the workflow deps under the switch (#7422)", () => {
     });
     expect(deps.definitionsFromFile).toBeUndefined();
     expect(
-      await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
+      await deps.stores.definitions.getDefinition("yahoo-quotes"),
+    ).toMatchObject({ jobId: "yahoo-quotes" });
     expect(spy.count()).toBeGreaterThan(0);
   });
 
@@ -621,7 +621,7 @@ describe("the workflow deps under the switch (#7422)", () => {
     const deps = createJobPipelineWorkflowDeps(env, { feedJobConfig: config });
     expect(deps.definitionsFromFile).toBeUndefined();
     expect(
-      await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
+      await deps.stores.definitions.getDefinition("yahoo-quotes"),
     ).toBeNull();
     expect(spy.count()).toBeGreaterThan(0);
   });
@@ -642,8 +642,8 @@ describe("the workflow deps under the switch (#7422)", () => {
     // #7523: ON composes DB-first with file fallback, so a missing
     // stored definition still resolves — from the file catalogue.
     expect(
-      await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
-    ).toMatchObject({ jobId: "yahoo-nasdaq100-quotes" });
+      await deps.stores.definitions.getDefinition("yahoo-quotes"),
+    ).toMatchObject({ jobId: "yahoo-quotes" });
     expect(spy.count()).toBeGreaterThan(0);
   });
 });
@@ -672,13 +672,13 @@ describe("the workflow flow seeds the file-first definitions (#7422)", () => {
                   config: configOrFn,
                 }),
         } as never,
-        { jobId: "yahoo-nasdaq100-quotes" },
+        { jobId: "yahoo-quotes" },
         { workflowInstanceId: "wf-7422-1" },
       );
       expect(outcome.error ?? "").not.toMatch(/job_not_found/);
       expect(spy.count()).toBeGreaterThan(0);
       expect(
-        await deps.stores.definitions.getDefinition("yahoo-nasdaq100-quotes"),
+        await deps.stores.definitions.getDefinition("yahoo-quotes"),
       ).not.toBeNull();
     },
     30000,

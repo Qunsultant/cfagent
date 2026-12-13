@@ -107,7 +107,7 @@ class SqliteTestStorage {
   }
 }
 
-const JOB = "yahoo-nasdaq100-quotes-enrich";
+const JOB = "yahoo-quotes-enrich";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -118,7 +118,7 @@ function input(
 ): EnrichedDatasetStoreInput {
   return {
     jobId: JOB,
-    feedJobId: "yahoo-nasdaq100-quotes",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {
@@ -202,7 +202,7 @@ async function conformance(make: () => EnrichedDatasetStore) {
   expect((await store.latest(JOB))?.run.runId).toBe("run-3");
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-2");
   // Jobs are keyed independently.
-  expect(await store.latest("alpaca-nasdaq100-quotes-enrich")).toBeUndefined();
+  expect(await store.latest("alpaca-quotes-enrich")).toBeUndefined();
 }
 
 describe("enriched-dataset store conformance (#3536)", () => {

@@ -4,7 +4,7 @@
  *
  * 2026-12-07 live failure (CAIO verification, 0 of 7 universes):
  *   Step "feed.pull" ... failed: FEED_FETCH_FAILED: feed job
- *   "alpaca-nasdaq100-quotes" run run:mxdex2eh-1 failed (25 requested,
+ *   "alpaca-quotes" run run:mxdex2eh-1 failed (25 requested,
  *   0 received).
  * The runner had already captured the cause (errorMessage on the feed run
  * record) but the step error dropped it, and FeedRunResult carried no
@@ -31,7 +31,7 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import {
-  ALPACA_NASDAQ100_QUOTES_JOB_ID,
+  ALPACA_QUOTES_JOB_ID,
   buildFeedJobRegistry,
   FEED_JOB_CODES,
   runFeedJob,
@@ -98,7 +98,7 @@ describe("feed failure names its cause (#7316)", () => {
         universeStore: await nasdaq100UniverseStore(),
         datasetStore,
       },
-      ALPACA_NASDAQ100_QUOTES_JOB_ID,
+      ALPACA_QUOTES_JOB_ID,
       { runId: "feed-run-7316-cause", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -125,7 +125,7 @@ describe("feed failure names its cause (#7316)", () => {
         universeStore: await nasdaq100UniverseStore(),
         datasetStore,
       },
-      ALPACA_NASDAQ100_QUOTES_JOB_ID,
+      ALPACA_QUOTES_JOB_ID,
       { runId: "feed-run-7316-unconfigured", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -175,7 +175,7 @@ describe("feed failure names its cause (#7316)", () => {
       now: () => new Date(T0),
     });
     await ensureFeedPipelineJobs(control, stores, {});
-    const dispatch = await control.runJob(ALPACA_NASDAQ100_QUOTES_JOB_ID, {
+    const dispatch = await control.runJob(ALPACA_QUOTES_JOB_ID, {
       trigger: "manual",
     });
     const outcome = await dispatch.completion!;
