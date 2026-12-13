@@ -46,12 +46,7 @@ import {
 import { createFieldEncryptionService } from "./fieldEncryption";
 import { auditBrokerCredentialEvent } from "./iaaaAuditStore";
 import { type KvLike } from "./kvResilience";
-import {
-  createTokenFamilyBucketKv,
-  createTokenPorts,
-  isTokenPortsEnabled,
-} from "../data/createTokenPorts";
-import type { PublicTokenPort } from "../data/tokenPorts";
+import { createTokenFamilyBucketKv } from "../data/createTokenPorts";
 import { createState, verifyState } from "./session";
 import {
   buildAuthorizationUrl,
@@ -159,27 +154,8 @@ function getKv(env: Env): KvLike {
   );
 }
 
-/**
- * Issue #2434 (#1976 step 5c): the token family's Public port.
- * When TOKEN_PORTS_ENABLED is on, the storage functions below
- * delegate to it (over D1 now — #7126); when off, this
- * module's direct D1 composition above is the serving path.
- * Both compositions read/write the same D1 broker table, so
- * a token written by one reads identically through the other.
- * Signatures never change either way — existing callers are
- * untouched.
- */
-function publicTokenPort(env: Env): PublicTokenPort {
-  return createTokenPorts(env).public;
-}
-
 /** Stores a confirmed token set in D1 (`iaaa_broker_tokens`) — connect and refresh both land here, and both audit as issuance through the D1 canonical audit store (#7126). */
 export async function storePublicTokens(env: Env, tokenSet: PublicTokenSet): Promise<void> {
-  if (isTokenPortsEnabled(env)) {
-    await publicTokenPort(env).storeTokenSet(tokenSet);
-    await auditBrokerCredentialEvent(env, "broker_token.stored", tokenSet.userLogin);
-    return;
-  }
   await getKv(env).put(publicTokenKey(tokenSet.userLogin), JSON.stringify(tokenSet));
   await auditBrokerCredentialEvent(env, "broker_token.stored", tokenSet.userLogin);
 }
@@ -189,9 +165,6 @@ export async function getStoredPublicTokens(
   env: Env,
   userLogin: string
 ): Promise<PublicTokenSet | null> {
-  if (isTokenPortsEnabled(env)) {
-    return publicTokenPort(env).getTokenSet(userLogin);
-  }
   const raw = await getKv(env).get(publicTokenKey(userLogin));
   if (!raw) return null;
   try {
@@ -207,13 +180,6 @@ export async function getStoredPublicTokens(
 /** Deletes the stored token set locally (no upstream call) — and audits the revocation through the D1 canonical audit store (#7126), but only when a token was actually revoked: a no-op delete is not a revocation event (same rule as etradeOAuth's revokeStoredTokens). */
 export async function revokeStoredPublicTokens(env: Env, userLogin: string): Promise<void> {
   const hadTokens = (await getStoredPublicTokens(env, userLogin)) !== null;
-  if (isTokenPortsEnabled(env)) {
-    await publicTokenPort(env).deleteTokenSet(userLogin);
-    if (hadTokens) {
-      await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
-    }
-    return;
-  }
   await getKv(env).delete(publicTokenKey(userLogin));
   if (hadTokens) {
     await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
@@ -417,11 +383,8 @@ export async function resolvePublicCredentialRef(
     // "sessionstore:" reference NAME is legacy syntax for the
     // credential reference; the store behind it is D1 now.
     let raw: string | null;
-    if (isTokenPortsEnabled(env)) {
-      raw = await publicTokenPort(env).readRefRecord(ns, key);
-    } else {
-      raw = await createTokenFamilyBucketKv(env, ns).get(key);
-    }
+    raw = await createTokenFamilyBucketKv(env, ns).get(key);
+  
     if (!raw) {
       return {
         ok: false,
@@ -498,10 +461,6 @@ export function publicClientMetadataDocument(origin: string): Record<string, unk
 /* ------------------------------ pending ------------------------------ */
 
 async function storePublicOAuthPending(env: Env, pending: PublicOAuthPending): Promise<void> {
-  if (isTokenPortsEnabled(env)) {
-    await publicTokenPort(env).storePending(pending);
-    return;
-  }
   await getKv(env).put(publicPendingKey(pending.state), JSON.stringify(pending), {
     expirationTtl: Math.floor(PENDING_MAX_AGE_MS / 1000),
   });
@@ -511,9 +470,6 @@ export async function getPublicOAuthPending(
   env: Env,
   state: string
 ): Promise<PublicOAuthPending | null> {
-  if (isTokenPortsEnabled(env)) {
-    return publicTokenPort(env).getPending(state);
-  }
   const raw = await getKv(env).get(publicPendingKey(state));
   if (!raw) return null;
   try {
@@ -524,10 +480,6 @@ export async function getPublicOAuthPending(
 }
 
 async function clearPublicOAuthPending(env: Env, state: string): Promise<void> {
-  if (isTokenPortsEnabled(env)) {
-    await publicTokenPort(env).deletePending(state);
-    return;
-  }
   await getKv(env).delete(publicPendingKey(state));
 }
 

@@ -18,7 +18,7 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "../security/iaaaAudit";
 import { createWiredAuditStore } from "../security/iaaaAuditStore";
-import { sessionStore, wiredMembershipStore } from "../security/session";
+import { wiredMembershipStore } from "../security/session";
 import {
   bearerTokenFromRequest,
   serviceTokenStore,
