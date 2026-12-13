@@ -135,7 +135,7 @@ import {
   isRetryBucketName,
   resolvePipelinePolicy,
   type PipelinePolicy,
-} from "../supra/supraflo/config/pipelinePolicy";
+} from "@supra/set";
 import { computeBackoffDelayMs } from "./resilience";
 import {
   FeedJobTimeoutError,

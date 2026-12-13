@@ -17,7 +17,7 @@
  */
 
 import { DelegateBackoff, handleWhen, retry } from "cockatiel";
-import type { RetryPolicy } from "../supra/supraflo/config/pipelinePolicy";
+import type { RetryPolicy } from "@supra/set";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

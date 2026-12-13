@@ -6,7 +6,7 @@
  * the Orchestrator DO, but zero-API-in-DO routing (#6858) 404s
  * unmatched /api/* in the Worker, so the panel could not load.
  *
- * Reuse: validation/defaults from src/supra/supraflo/config/pipelinePolicy.ts
+ * Reuse: validation/defaults from src/supra/supraset/core/pipelinePolicy.ts (@supra/set)
  * (validatePipelinePolicySetting, PIPELINE_POLICY_SETTING_KEYS,
  * PIPELINE_POLICY_DEFAULTS); persistence via the D1 settings store
  * Worker routes already use (agent_mcp_settings through
@@ -20,7 +20,7 @@ import {
   PIPELINE_POLICY_DEFAULTS,
   PIPELINE_POLICY_SETTING_KEYS,
   validatePipelinePolicySetting,
-} from "../../supra/supraflo/config/pipelinePolicy";
+} from "@supra/set";
 import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,

@@ -21,7 +21,7 @@ import {
   type JobEventWaitRequest,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { DEFAULT_PIPELINE_POLICY, resolvePipelinePolicy } from "../src/supra/supraflo/config/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY, resolvePipelinePolicy } from "@supra/set";
 
 function makeControl(opts: {
   seen: JobEventWaitRequest[];

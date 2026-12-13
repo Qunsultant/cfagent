@@ -12,7 +12,7 @@ import {
   QUOTA_POLICY_SETTING_KEYS,
   readUserRequestQuotaSettings,
   validateUserRequestQuotaSetting,
-} from "../src/supra/supraflo/config/quotaPolicy";
+} from "@supra/set";
 import {
   checkAndChargeUserRequestQuota,
   quotaExceededDetails,

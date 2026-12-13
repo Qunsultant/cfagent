@@ -8,7 +8,7 @@
  * the authenticated user); the resolver (settings > env > recorded
  * default) reads them at every gate call.
  *
- * Reuse: validation/defaults from src/supra/supraflo/config/quotaPolicy.ts
+ * Reuse: validation/defaults from src/supra/supraset/core/quotaPolicy.ts (@supra/set)
  * (validateUserRequestQuotaSetting, QUOTA_POLICY_SETTING_KEYS,
  * QUOTA_POLICY_DEFAULTS); persistence via the D1 settings store
  * Worker routes already use. Writes are validated by name —
@@ -21,7 +21,7 @@ import {
   QUOTA_POLICY_DEFAULTS,
   QUOTA_POLICY_SETTING_KEYS,
   validateUserRequestQuotaSetting,
-} from "../../supra/supraflo/config/quotaPolicy";
+} from "@supra/set";
 import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
