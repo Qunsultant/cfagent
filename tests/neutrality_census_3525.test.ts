@@ -1610,6 +1610,7 @@ const BASELINE: Array<[string, string, number]> = [
   // broker-environment settings key it validates — a data-bearing
   // identifier, not brand copy.
   ["src/supra/supraset/config/stockCopilotSchemas.ts", "etrade", 1],
+  ["src/agents/orchestrator/settingsWebhook.deprecated.ts", "alpaca", 1],
   ["src/server/routes/handlers/brokerGate.ts", "etrade", 11],
   ["src/server/routes/handlers/brokerOptions.ts", "etrade", 2],
   // #3883 INTEGRATION: the cancel route selects the engine by broker id, so
