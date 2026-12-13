@@ -4,12 +4,12 @@
  * the same mapping the client applies to D1 entries. No
  * hard-coded strategy list in tests either.
  */
-import { listFileDefinitions } from "../src/data/catalogDefinitions";
+import { listFileDefinitions } from "@supra/reg";
 import {
   catalogEntryToStrategyDefinition,
   type StrategyDefinition,
-} from "../src/client/catalog";
-import type { CatalogEntry } from "../src/data/catalogPorts";
+} from "@supra/reg/client";
+import type { CatalogEntry } from "@supra/reg";
 
 export const STRATEGY_LIBRARY: StrategyDefinition[] = listFileDefinitions(
   "strategy",

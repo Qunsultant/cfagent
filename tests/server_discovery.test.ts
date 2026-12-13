@@ -135,7 +135,7 @@ describe("server discovery mapping (issue #29)", () => {
     // demoCalibratedChainsEnabled line) into
     // src/server/routes/handlers/etradeOptions.ts; the pin follows the ownership.)
     const brokerCode = fs.readFileSync(path.resolve("src/server/routes/handlers/etradeBroker.ts"), "utf8");
-    const optionsCode = fs.readFileSync(path.resolve("src/server/routes/handlers/catalog.ts"), "utf8");
+    const optionsCode = fs.readFileSync(path.resolve("src/supra/suprareg/api/catalogRoutes.ts"), "utf8");
     expect(brokerCode).toContain("assetClass,");
     expect(brokerCode).toContain("optionLegs,");
     expect(brokerCode).toContain("strategyNetDebit: body.strategyNetDebit !== undefined ? Number(body.strategyNetDebit) : undefined");
