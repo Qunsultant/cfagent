@@ -431,6 +431,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/social-rewards.json",
   "config/system-schedules.json",
   "config/vocabulary.json",
+  "config/watchdogs.json",
   "config/webhook-endpoints.json",
 ];
 
@@ -737,9 +738,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(23);
+    expect(CONFIG_JSON_FILES.length).toBe(24);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(23);
+    expect(jsonOnDisk.length).toBe(24);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

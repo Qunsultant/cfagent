@@ -2,52 +2,51 @@
  * CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity Guard (#2629).
  *
  * Verifies:
- * 1. auto-update-prs-app.yml runs proactively on:
- *    - workflow_run (upon completion of Continuous Integration & Test Verification)
- *    - push to main
- *    - recurring schedule (cron: '* / 5 * * * *')
- *    - workflow_dispatch
- *    so green PRs are enqueued immediately without manual intervention or push storms.
- * 2. auto-update-prs-app.yml inspects autoMergeRequest.mergeMethod and resets non-REBASE
- *    methods (e.g. SQUASH) to REBASE before calling enqueuePullRequest.
- * 3. auto-update-prs-app.yml actively enqueues CLEAN and MERGEABLE unqueued PRs into the Merge Queue.
- * 4. auto-merge-trusted.yml reads REST .auto_merge.merge_method, uppercase-normalizes it,
- *    and removes strategy flags from gh pr merge --auto per gitops §11 merge-queue rules.
+ * 1. auto-update-prs-app.yml is retired (#7712): renamed to .deprecated so
+ *    GitHub Actions never runs it, and the merge queue is the sole PR
+ *    rebuilder. Its enrollment half lives in auto-merge-trusted.yml.
+ * 2. The merge method comes from config/auto-merge.json mergeMethod — no
+ *    hard-coded REBASE reset remains anywhere in the enrollment path.
+ * 3. auto-merge-trusted.yml enrolls by queue entry, reads the enrollment
+ *    back, and fails loudly when it did not land (gitops §11).
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-const autoUpdateYml = readFileSync(
-  new URL("../.github/workflows/auto-update-prs-app.yml", import.meta.url),
+const autoUpdateDeprecated = readFileSync(
+  new URL("../.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url),
   "utf-8"
 );
 const autoMergeTrustedYml = readFileSync(
   new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
   "utf-8"
 );
+const autoMergeConfig = JSON.parse(
+  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8")
+);
 
 describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
-  it("leaves the merge queue as the sole PR rebuilder — auto-update is manual-only (#4264)", () => {
-    // #4264 retired the push / workflow_run / schedule triggers: the queue
-    // builds each entry on the latest base and runs merge_group checks there,
-    // and the bot updated branches by merge commit, which §6/#1853 forbids.
-    expect(autoUpdateYml).toContain("workflow_dispatch:");
-    expect(autoUpdateYml).not.toMatch(/^\s*schedule:\s*$/m);
-    expect(autoUpdateYml).not.toMatch(/^\s*workflow_run:\s*$/m);
-    expect(autoUpdateYml).not.toMatch(/^\s*push:\s*$/m);
+  it("retires auto-update-prs-app.yml — the merge queue is the sole PR rebuilder (#4264, #7712)", () => {
+    // #4264 removed its automatic triggers; #7712 retires the file outright.
+    // A .deprecated rename is what GitHub Actions ignores, so the bot that
+    // updated branches by merge commit (§6/#1853 forbids) can never run.
+    expect(
+      existsSync(new URL("../.github/workflows/auto-update-prs-app.yml", import.meta.url))
+    ).toBe(false);
+    expect(autoUpdateDeprecated).toContain("RETIRED (#7712)");
+    expect(autoUpdateDeprecated).toContain("auto-merge-trusted.yml");
   });
 
-  it("queries id and autoMergeRequest { mergeMethod } in auto-update-prs-app queueQuery (#2629)", () => {
-    expect(autoUpdateYml).toContain("autoMergeRequest {");
-    expect(autoUpdateYml).toContain("mergeMethod");
-    expect(autoUpdateYml).toMatch(/pullRequest\([^)]+\)\s*\{[\s\S]*?\bid\b/);
-  });
-
-  it("actively resets non-REBASE auto-merge and calls enqueuePullRequest on CLEAN & MERGEABLE PRs (#2629)", () => {
-    expect(autoUpdateYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
-    expect(autoUpdateYml).toContain("disablePullRequestAutoMerge");
-    expect(autoUpdateYml).toContain("enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: REBASE })");
-    expect(autoUpdateYml).toContain("!prDetails.isInMergeQueue");
+  it("reads the merge method from config — no hard-coded REBASE reset remains (#7712)", () => {
+    // The retired bot reset any non-REBASE auto-merge request to REBASE and
+    // re-enabled auto-merge with a hard-coded method. The method now lives
+    // in config/auto-merge.json, and a request whose method differs from it
+    // is dead: disabled, then enrolled via the queue (disable-and-enroll).
+    expect(["REBASE", "SQUASH", "MERGE"]).toContain(autoMergeConfig.mergeMethod);
+    expect(autoMergeTrustedYml).toMatch(/jq[^\n]*\.mergeMethod/);
+    expect(autoMergeTrustedYml).toContain("disablePullRequestAutoMerge");
+    expect(autoMergeTrustedYml).toContain("disable-and-enroll");
+    expect(autoMergeTrustedYml).not.toContain("mergeMethod: REBASE");
   });
 
   it("reads the enrollment back in auto-merge-trusted.yml (#2629, #4305)", () => {

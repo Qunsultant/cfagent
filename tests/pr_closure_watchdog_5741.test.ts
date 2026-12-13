@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WATCHDOG_YML = fs.readFileSync(
-  path.resolve(process.cwd(), ".github/workflows/pr-closure-watchdog.yml"),
+  path.resolve(process.cwd(), ".github/workflows/pr-closed.yml"),
   "utf8",
 );
 const VERIFY_PY = fs.readFileSync(

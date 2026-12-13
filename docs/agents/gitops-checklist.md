@@ -22,7 +22,7 @@ flowchart TD
     end
 
     subgraph Layer3["3. PR Closure Watchdog"]
-        E["PR Closed Without Merge"] --> F["Watchdog Action\n(pr-closure-watchdog.yml)"]
+        E["PR Closed Without Merge"] --> F["Watchdog Action\n(pr-closed.yml (closure-watchdog job))"]
         F --> G{"Unmerged Code vs main?"}
         G -- "Yes" --> H["Auto-Reopen PR\n& Notify Author"]
         G -- "No" --> CleanClose["Safe Close Recorded"]
@@ -71,7 +71,7 @@ flowchart TD
   ```
 - If the semantic diff against `main` contains unmerged functional code, closing without rebasing or carving out the delta into an issue is prohibited.
 
-### Control 4: Automated GitHub Actions Closure Watchdog (`.github/workflows/pr-closure-watchdog.yml`)
+### Control 4: Automated GitHub Actions Closure Watchdog (`.github/workflows/pr-closed.yml (closure-watchdog job)`)
 - Triggered automatically on all `pull_request_target: [closed]` events across the repository.
 - If a PR is closed without merge while its branch contains unmerged functional code, the watchdog posts an unmerged code report and **immediately auto-reopens the PR**.
 

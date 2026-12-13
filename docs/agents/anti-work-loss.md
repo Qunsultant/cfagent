@@ -34,7 +34,7 @@ flowchart TD
     end
 
     subgraph Layer2["Layer 2: Zero-Bypass Server-Side Enforcement (GitHub Actions)"]
-        H["PR Closed Unmerged on GitHub<br>(merged == false)"] --> I[".github/workflows/pr-closure-watchdog.yml triggers"]
+        H["PR Closed Unmerged on GitHub<br>(merged == false)"] --> I[".github/workflows/pr-closed.yml (closure-watchdog job) triggers"]
         I --> J["Fetch PR commit and execute verify_pr_closure.py"]
         J --> K{"Unmerged functional diff detected?"}
         K -- "No (Absorbed)" --> L["Log: PR closure verified clean<br>(Zero unmerged diff)"]
@@ -85,7 +85,7 @@ The tool is covered by 5/5 automated Vitest tests executing in an isolated tempo
 
 Because GitHub's UI and API do not support native pre-close webhooks, a user or external automation could theoretically bypass the local script by calling `gh pr close` or clicking "Close pull request" directly.
 
-The **PR Closure Watchdog** ([`.github/workflows/pr-closure-watchdog.yml`](../../.github/workflows/pr-closure-watchdog.yml)) provides server-side enforcement:
+The **PR Closure Watchdog** ([`.github/workflows/pr-closed.yml (closure-watchdog job)`](../../.github/workflows/pr-closed.yml (closure-watchdog job))) provides server-side enforcement:
 
 ### 4.1 Trigger & Conditions
 - Trigger: `pull_request_target: [closed]`

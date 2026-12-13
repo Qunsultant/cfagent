@@ -130,7 +130,7 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
 });
 
 describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
-  const workflow = readFileSync(".github/workflows/close-merged-issues.yml", "utf8");
+  const workflow = readFileSync(".github/workflows/pr-closed.yml", "utf8");
   const gitops = readFileSync("docs/agents/gitops.md", "utf8");
 
   it("runs on a merged PR and on a replay, and never on an unmerged close", () => {
@@ -149,7 +149,7 @@ describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
     expect(gitops).toContain("**Accepted closing forms.**");
     expect(gitops).toContain("`Qunsultant/cfagent#N`");
     expect(gitops).toContain("`OpenAIMP/cfagent#N`");
-    expect(gitops).toContain("close-merged-issues.yml");
+    expect(gitops).toContain("pr-closed.yml");
   });
 });
 

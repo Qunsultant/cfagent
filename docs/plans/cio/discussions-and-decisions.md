@@ -375,6 +375,34 @@ The fullest single discussion to date. Decisions:
   awaiting the owner's explicit tap; until it runs prod answers 503
   `catalog_not_loaded`.
 
+### 2026-12-13 — Squash as the one merge method; #7712 one PR; Docker-only reaffirmed
+
+- **Squash is the one merge method, held as a parameter** (owner direction
+  2026-12-13): the merge method becomes a config value (`mergeMethod` in
+  `config/auto-merge.json`), not hard-coded workflow behavior. GitHub's
+  rebase computation ejected provably clean PR #7704 three times; squash
+  merged the identical tree. The flip to `SQUASH` (with
+  `branchUpdateMode: queue`) happens in a drained-queue coordinated window
+  after #7712 merges; rollback is the same flip in reverse, no workflow
+  edits. Machinery reference: `docs/agents/cicd.md`.
+- **#7712 lands as ONE PR** (owner direction 2026-12-13): merge-method
+  parameterization, one parameterized watchdog (`watchdog.yml` +
+  `config/watchdogs.json`), trigger consolidation (`pr-closed.yml`,
+  `ops-dispatch.yml`), retirements, CI/CD documentation + census pin —
+  21 workflow files → 13, zero required-check renames. No slice-by-slice
+  PR train.
+- **Docker-only deployment reaffirmed** (owner, 2026-12-13): "we are
+  deploying only on Docker and nowhere else" — the single-container
+  Miniflare Docker Compose instance on the owner's machine is the runtime;
+  there is no cloud production deployment. The #7712 machinery changes
+  touch no Docker surface (evidence in `docs/agents/cicd.md`).
+- **Directional classification** (owner, 2026-12-13, DECIDED): the scale
+  very_bearish / bearish / bullish / very_bullish / directional / neutral
+  IS the thesis (directional outlook) classification; every options
+  strategy carries it as a first-class single classification used at
+  selection time. Recorded under catalog issue #7711 (the consolidated
+  catalog issue under #6606); this entry is the pointer.
+
 ---
 
 ## Working basis (authorized, correctable)
