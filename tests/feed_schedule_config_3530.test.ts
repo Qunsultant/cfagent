@@ -47,8 +47,8 @@ import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");
-const JOB = "yahoo-nasdaq100-quotes";
-const ENV15 = { FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "15" };
+const JOB = "yahoo-quotes";
+const ENV15 = { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "15" };
 
 function makeControl(stores = createInMemoryJobPipelineStores()) {
   return new JobPipelineControl({

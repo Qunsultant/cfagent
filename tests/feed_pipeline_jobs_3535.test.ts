@@ -218,18 +218,18 @@ async function makeHarness(
 describe("feed pipeline catalog + resolution (#3535)", () => {
   it("names every source in the epic's list", () => {
     expect(FEED_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes",
-      "yahoo-nasdaq100-fundamentals",
-      "yahoo-nasdaq100-technicals",
+      "yahoo-quotes",
+      "yahoo-fundamentals",
+      "yahoo-technicals",
       // #3932: one parameterized sentiment job (one definition,
       // parameterized by universe — no per-universe copies).
-      "yahoo-nasdaq100-sentiment",
+      "yahoo-sentiment",
       // #7523: the 15 fixed-universe Yahoo quotes jobs are retired;
       // one parameterized Yahoo quotes job serves every universe
       // through a `universe` run input (see RETIRED_FEED_JOB_ALIASES).
-      "alpaca-nasdaq100-quotes",
-      "etrade-nasdaq100-quotes",
-      "public-nasdaq100-quotes",
+      "alpaca-quotes",
+      "etrade-quotes",
+      "public-quotes",
       // #4065: one options-chains job per optionsChains-serving source.
       "etrade-options-chains",
       "alpaca-options-chains",
@@ -244,10 +244,10 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
   });
 
   it("resolves surface names to exactly one job; ambiguity refuses", () => {
-    expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-nasdaq100-quotes");
-    expect(resolveFeedJob("Alpaca")?.jobId).toBe("alpaca-nasdaq100-quotes");
-    expect(resolveFeedJob("etrade")?.jobId).toBe("etrade-nasdaq100-quotes");
-    expect(resolveFeedJob("public")?.jobId).toBe("public-nasdaq100-quotes");
+    expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-quotes");
+    expect(resolveFeedJob("Alpaca")?.jobId).toBe("alpaca-quotes");
+    expect(resolveFeedJob("etrade")?.jobId).toBe("etrade-quotes");
+    expect(resolveFeedJob("public")?.jobId).toBe("public-quotes");
     // #6799 — the standalone nasdaq100 universe job is retired:
     // "nasdaq100" names no job anymore; the group jobs answer
     // for their source family.
@@ -260,12 +260,12 @@ describe("feed pipeline catalog + resolution (#3535)", () => {
     // the one parameterized Yahoo quotes job with its universe.
     expect(resolveFeedJob("SP100")).toBeNull();
     expect(resolveFeedJobWithUniverse("SP100")).toMatchObject({
-      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      entry: { jobId: "yahoo-quotes" },
       universe: "sp100",
     });
-    expect(resolveFeedJob("fundamentals")?.jobId).toBe("yahoo-nasdaq100-fundamentals");
-    expect(resolveFeedJob("alpaca-nasdaq100-quotes")?.jobId).toBe("alpaca-nasdaq100-quotes");
-    expect(resolveFeedJob("run the yahoo feed job")?.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(resolveFeedJob("fundamentals")?.jobId).toBe("yahoo-fundamentals");
+    expect(resolveFeedJob("alpaca-quotes")?.jobId).toBe("alpaca-quotes");
+    expect(resolveFeedJob("run the yahoo feed job")?.jobId).toBe("yahoo-quotes");
     expect(resolveFeedJob("quotes")).toBeNull();
     expect(resolveFeedJob("bloomberg")).toBeNull();
     expect(resolveFeedJob("")).toBeNull();
@@ -325,7 +325,7 @@ describe("feed jobs through the control plane (#3535)", () => {
     const h = await makeHarness((def) =>
       fakeProvider(def.sourceId, { batchCalls }),
     );
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
 
@@ -336,7 +336,7 @@ describe("feed jobs through the control plane (#3535)", () => {
     expect(batchCalls[0]?.runId).toBe(dispatch.runId);
 
     // Run records through the platform machinery, system "job-pipeline".
-    const runs = h.runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.system).toBe("job-pipeline");
     expect(runs[0]?.outcome).toBe("success");
@@ -345,14 +345,14 @@ describe("feed jobs through the control plane (#3535)", () => {
 
   it("the merged status view carries rows, freshness, history, and the next scheduled run", async () => {
     const h = await makeHarness((def) => fakeProvider(def.sourceId));
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes");
+    const dispatch = await h.control.runJob("yahoo-quotes");
     await dispatch.completion!;
     const entry = resolveFeedJob("yahoo")!;
     const view = await buildFeedJobSurfaceView({
       entry,
       datasetStore: h.datasetStore,
       registry: buildFeedJobRegistry({}),
-      pipeline: await h.control.getJob("yahoo-nasdaq100-quotes"),
+      pipeline: await h.control.getJob("yahoo-quotes"),
       nowMs: T0 + 30 * 60_000,
     });
     expect(view.feed?.state).toBe("ready");
@@ -370,7 +370,7 @@ describe("feed jobs through the control plane (#3535)", () => {
       entry: resolveFeedJob("alpaca")!,
       datasetStore: h.datasetStore,
       registry: buildFeedJobRegistry({}),
-      pipeline: await h.control.getJob("alpaca-nasdaq100-quotes"),
+      pipeline: await h.control.getJob("alpaca-quotes"),
       nowMs: T0,
     });
     expect(view.feed?.state).toBe("never-run");
@@ -382,7 +382,7 @@ describe("feed jobs through the control plane (#3535)", () => {
     const h = await makeHarness((def) =>
       fakeProvider(def.sourceId, { withFundamentals: true }),
     );
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-fundamentals");
+    const dispatch = await h.control.runJob("yahoo-fundamentals");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
     const usable = await h.datasetStore.latestUsable("yahoo", "fundamentals");
@@ -392,7 +392,7 @@ describe("feed jobs through the control plane (#3535)", () => {
       entry: resolveFeedJob("fundamentals")!,
       datasetStore: h.datasetStore,
       registry: buildFeedJobRegistry({}),
-      pipeline: await h.control.getJob("yahoo-nasdaq100-fundamentals"),
+      pipeline: await h.control.getJob("yahoo-fundamentals"),
       nowMs: T0,
     });
     expect(view.feed?.snapshot?.rowsPersisted).toBe(SYMBOLS.length);
@@ -408,18 +408,18 @@ describe("feed jobs through the control plane (#3535)", () => {
 
   it("an unwired provider fails the run with FEED_JOB_NOT_CONFIGURED", async () => {
     const h = await makeHarness(() => undefined);
-    const dispatch = await h.control.runJob("alpaca-nasdaq100-quotes");
+    const dispatch = await h.control.runJob("alpaca-quotes");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
     expect(outcome.error).toContain("FEED_JOB_NOT_CONFIGURED");
-    expect(h.runStore.listByJob("alpaca-nasdaq100-quotes")[0]?.outcome).toBe("failure");
+    expect(h.runStore.listByJob("alpaca-quotes")[0]?.outcome).toBe("failure");
   });
 
   it("a failed pull fails the pipeline run with the feed run's coded error", async () => {
     const h = await makeHarness((def) =>
       fakeProvider(def.sourceId, { quotes: new Error("provider down") }),
     );
-    const dispatch = await h.control.runJob("etrade-nasdaq100-quotes");
+    const dispatch = await h.control.runJob("etrade-quotes");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
     expect(outcome.error).toContain("FEED_FETCH_FAILED");
@@ -433,10 +433,10 @@ describe("feed jobs through the control plane (#3535)", () => {
 describe("feed job execution modes (#3535)", () => {
   it("sync delivery returns the terminal state at dispatch", async () => {
     const h = await makeHarness((def) => fakeProvider(def.sourceId));
-    await h.control.configureJob("alpaca-nasdaq100-quotes", {
+    await h.control.configureJob("alpaca-quotes", {
       root: { executionMode: { delivery: "sync" } },
     });
-    const dispatch = await h.control.runJob("alpaca-nasdaq100-quotes");
+    const dispatch = await h.control.runJob("alpaca-quotes");
     expect(dispatch.state).toBe("completed");
     expect(dispatch.completion).toBeUndefined();
   });
@@ -446,13 +446,13 @@ describe("feed job execution modes (#3535)", () => {
     const h = await makeHarness((def) =>
       fakeProvider(def.sourceId, { batchCalls }),
     );
-    await h.control.configureJob("yahoo-nasdaq100-quotes", {
+    await h.control.configureJob("yahoo-quotes", {
       root: {
         executionMode: { shape: "sharded", concurrency: "parallel" },
         processing: { shards: ["s0", "s1"] },
       },
     });
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes");
+    const dispatch = await h.control.runJob("yahoo-quotes");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
     // Two shard units pulled disjoint partitions covering the universe.
@@ -465,7 +465,7 @@ describe("feed job execution modes (#3535)", () => {
   it("online x sync is refused by name, never silently downgraded", async () => {
     const h = await makeHarness((def) => fakeProvider(def.sourceId));
     await expect(
-      h.control.configureJob("yahoo-nasdaq100-quotes", {
+      h.control.configureJob("yahoo-quotes", {
         root: { executionMode: { pacing: "online", delivery: "sync" } },
       }),
     ).rejects.toThrow(/job_execution_mode_unsupported|unsupported/i);
@@ -478,20 +478,20 @@ describe("feed job management through the control plane (#3535)", () => {
     // Cancel a fresh dispatch's job before it settles is racy; the
     // deterministic management proof is over terminal + fresh
     // states: retry re-runs a completed job as a new run.
-    const first = await h.control.runJob("public-nasdaq100-quotes");
+    const first = await h.control.runJob("public-quotes");
     await first.completion!;
-    const retried = await h.control.retryJob("public-nasdaq100-quotes");
+    const retried = await h.control.retryJob("public-quotes");
     const retryOutcome = await retried.completion!;
     expect(retryOutcome.state).toBe("completed");
     expect(retried.runId).not.toBe(first.runId);
-    expect(h.runStore.listByJob("public-nasdaq100-quotes")).toHaveLength(2);
+    expect(h.runStore.listByJob("public-quotes")).toHaveLength(2);
 
     // Pause and cancel refuse honestly on a non-running job.
-    await expect(h.control.pauseJob("public-nasdaq100-quotes")).rejects.toThrow(
+    await expect(h.control.pauseJob("public-quotes")).rejects.toThrow(
       /pausable|can pause/i,
     );
-    const view = await h.control.getJob("public-nasdaq100-quotes");
-    expect(view.definition.jobId).toBe("public-nasdaq100-quotes");
+    const view = await h.control.getJob("public-quotes");
+    expect(view.definition.jobId).toBe("public-quotes");
     expect(view.history).toHaveLength(2);
   });
 

@@ -200,7 +200,7 @@ const STEP4B_DATA_LAYER_FILES: Array<[string, number]> = [
 
 /** The step-4a family: zero above-layer sites remain. */
 const STEP4A_SERVICE_FILES = [
-  "src/supra/supraflo/asyncJobs.ts",
+  "src/supra/supraflo/core/asyncJobs.ts",
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
@@ -1208,7 +1208,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #7380: the async-job / scheduled-callback owner resolver
   // looks the owner login up through the D1 alias kv — same
   // factory as the admin routes, no new funnel, no bypass.
-  ["src/supra/supraflo/asyncJobs.ts", "wiredAliasKv", 1],
+  ["src/supra/supraflo/core/asyncJobs.ts", "wiredAliasKv", 1],
   // #7215: the SupraTik direct-callbacks module builds its deps
   // through the same membership factory — same factory, no new
   // funnel, no bypass.
