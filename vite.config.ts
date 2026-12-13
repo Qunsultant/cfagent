@@ -81,7 +81,7 @@ export default defineConfig({
     // them with TEST_TIMEOUT_DEFAULT_MS / TEST_TIMEOUT_HOOK_MS, no code edit.
     testTimeout: TEST_TIMEOUTS.defaultMs,
     hookTimeout: TEST_TIMEOUTS.hookMs,
-    exclude: ["**/node_modules/**", "**/.git/**", "**/.worktrees/**", "dist/**", "e2e/**"],
+    exclude: ["**/node_modules/**", "**/.git/**", "**/.worktrees/**", "dist/**", "e2e/**", "archive/**"],
     // #411: hermetic suite — block outbound fetch in tests by default;
     // suites stub the exact responses they need.
     setupFiles: ["./tests/netblock.setup.ts"],
