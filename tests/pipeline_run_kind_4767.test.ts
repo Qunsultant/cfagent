@@ -417,7 +417,7 @@ describe("feed leg run kind (#4767)", () => {
     const rerun = await runFeedJob(
       registry,
       { datasetStore, universeStore, provider },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { trigger: "triggered", kind: "re-run", runId: "run-feed-rerun" },
     );
     expect(rerun.status).not.toBe("failed");
@@ -426,7 +426,7 @@ describe("feed leg run kind (#4767)", () => {
     const bogus = await runFeedJob(
       registry,
       { datasetStore, universeStore, provider },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { trigger: "manual", kind: "bogus" as never, runId: "run-feed-bogus" },
     );
     expect(bogus.status).not.toBe("failed");
@@ -470,7 +470,7 @@ describe("feed leg run kind (#4767)", () => {
     const handler = steps.resolve(FEED_PULL_STEP);
     if (!handler) throw new Error("feed.pull step missing");
     const ctx = {
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       runId: "run-feed-rerun",
       nodePath: "",
       kind: "feed",
@@ -479,7 +479,7 @@ describe("feed leg run kind (#4767)", () => {
       itemIndex: null,
       items: [],
       shardKey: null,
-      params: { feedJobId: "yahoo-nasdaq100-quotes" },
+      params: { feedJobId: "yahoo-quotes" },
       input: null,
       now: iso(T0),
       trigger: "triggered",

@@ -353,7 +353,7 @@ describe("feed pull step trigger (#4767)", () => {
     const handler = steps.resolve(FEED_PULL_STEP);
     if (!handler) throw new Error("feed.pull step missing");
     const ctx = {
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       runId: "run-feed-triggered",
       nodePath: "",
       kind: "feed",
@@ -362,7 +362,7 @@ describe("feed pull step trigger (#4767)", () => {
       itemIndex: null,
       items: [],
       shardKey: null,
-      params: { feedJobId: "yahoo-nasdaq100-quotes" },
+      params: { feedJobId: "yahoo-quotes" },
       input: null,
       now: iso(T0),
       trigger: "triggered",
@@ -407,7 +407,7 @@ describe("feed pull step trigger (#4767)", () => {
     const result = await runFeedJob(
       registry,
       { datasetStore, universeStore, provider },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { trigger: "bogus" as never, runId: "run-feed-bogus" },
     );
     expect(result.status).not.toBe("failed");
