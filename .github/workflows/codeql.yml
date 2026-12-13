@@ -4,7 +4,7 @@
 # Runs CodeQL's javascript-typescript analysis as a REQUIRED gate on
 # pull requests (pre-admission gate for ruleset 25543527), on merge_group
 # commits (in-queue gate), and weekly on main, publishing results to the
-# repo's code-scanning tab (picked up by secops-findings-watch.yml).
+# repo's code-scanning tab (picked up by watchdog.yml (security-alerts target)).
 #
 # Why pull_request AND merge_group: GitHub ruleset 25543527 requires
 # 'Analyze (javascript-typescript)'. Rulesets evaluate required status checks
