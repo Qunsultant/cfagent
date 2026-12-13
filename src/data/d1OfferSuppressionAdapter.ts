@@ -33,6 +33,7 @@ export function createD1OfferSuppressionDb(d1: D1Database): OfferSuppressionDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0062 (the
  * suppressions table + the product rank column) with 0058's
  * prerequisite chain, so a store ensured through this path

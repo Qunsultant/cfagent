@@ -66,7 +66,9 @@ export function createD1CatalogDb(d1: D1Database): CatalogDb {
   });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureCatalogSchema(db: CatalogDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)

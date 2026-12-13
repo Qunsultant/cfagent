@@ -18,8 +18,8 @@ import type {
   ReportConfirmationPort,
   ReportConfirmationRow,
 } from "./orchestratorTablePorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
-import { remainderStatementSql } from "./schemaComponent/remainderCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
+import { remainderStatementSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 /** Add a column to the table when it is missing (additive migration). */
 function ensureColumn(

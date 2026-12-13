@@ -50,7 +50,9 @@ export function createD1JobPipelineDb(d1: D1Database): JobPipelineDb {
   });
 }
 
-/** Idempotent schema-ensure: applies migrations 0046 + 0061 + 0065 + 0067 + 0071 if unapplied. */
+/** Idempotent schema-ensure: applies migrations 0046 + 0061 + 0065 + 0067 + 0071 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureJobPipelineSchema(db: JobPipelineDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)

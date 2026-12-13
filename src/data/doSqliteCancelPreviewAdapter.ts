@@ -3,7 +3,7 @@
  */
 import type { SqlStorage } from "../orm";
 import type { CancelPreviewRecord, CancelPreviewStore } from "./cancelPreviewPorts";
-import { remainderTableSql } from "./schemaComponent/remainderCatalogue";
+import { remainderTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 export function createSqlCancelPreviewStore(sql: SqlStorage): CancelPreviewStore {
   let ensured = false;

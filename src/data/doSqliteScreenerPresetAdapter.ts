@@ -16,7 +16,7 @@ import type {
   ScreenerPresetPort,
   ScreenerPresetRow,
 } from "./orchestratorTablePorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteScreenerPresetStore implements ScreenerPresetPort {
   constructor(private readonly sql: OrchestratorTableSqlExecutor) {}

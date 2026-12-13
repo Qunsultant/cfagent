@@ -33,7 +33,7 @@ import {
   type PausedScheduleRecord,
   type PausedScheduleStore,
 } from "./pausedSchedulePorts.deprecated";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 function ensureTable(sql: SqlStorage): void {
   sql.exec(doTableSql("paused_schedules"));

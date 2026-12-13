@@ -33,6 +33,7 @@ export function createD1ScheduleTickHistoryDb(d1: unknown) {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: the table is migration 0002; D1 DDL
  * runs pre-deployment (#7331).
  */

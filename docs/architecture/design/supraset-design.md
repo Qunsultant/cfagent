@@ -1,0 +1,64 @@
+# SupraSet — design
+
+**Capability:** SupraSet (one-configuration). **Contract:**
+[`../../supra/supraset.md`](../../supra/supraset.md). **Ways:**
+[`../../supra/supraways/supraset-supraway.md`](../../supra/supraways/supraset-supraway.md).
+**Programme:** #6899 (consolidation), #7313 (CAIO reference matrix).
+
+## Problem
+
+SupraSet had a contract and a reference resolver but no home: the
+pipeline-policy and quota-policy resolvers lived inside SupraFlo
+(`src/supra/supraflo/config/`), addressed by path, with no barrel,
+no boundary, and no V2 door. SupraPub delivery configuration
+resolved inside a SupraFlo file.
+
+## Solution (slice status)
+
+| Slice | Issue | State |
+|---|---|---|
+| Foundation home + resolver move + doors | #7627 (sub-issue of #7313) | This PR |
+| Reference-implementation matrix | #7313 (CAIO) | Open, CAIO-owned |
+| Settings-key registration into SupraReg | #7628 follow-on | After CIO #7625 merges |
+| SupraPub webhook config through SupraSet | #7579 slice 2 | After PR #7623 merges |
+| Remaining config families converge | #6899 | Open programme |
+
+## Shape
+
+`src/supra/supraset/{core,ports,adapters,doors,index.ts}`, addressed
+only through the `@supra/set` barrel (tsconfig + vite alias, ESLint
+boundary mirroring `@supra/pub`, pin
+`tests/supraset_foundation_7627.test.ts`).
+
+- `core/pipelinePolicy.ts` — types, recorded defaults, bounds,
+  value parsers, `resolvePipelinePolicy`, `resolveFetchTimeoutMs`,
+  `shouldNotify` (743 → ~530 lines; settings surface and manual
+  delivery split out below).
+- `core/pipelinePolicySettings.ts` — one key list, derived defaults
+  record, settings reader, write validation by name.
+- `core/manualDelivery.ts` — SupraPub delivery configuration
+  resolution (envelope > settings > env > default, coded skips).
+- `core/quotaPolicy.ts` — quota values, key list, validator, reader.
+- `core/settingsContract.ts` — the settings-family registry: every
+  family declares id/owner/keys/defaults/validator once; unknown
+  family/key refuses by name; strict Zod door schemas
+  (supravia-SW-2).
+- `ports/settingsStore.ts` + `adapters/d1SettingsStore.ts` — the
+  one persistence seam, bound to the existing D1 settings store
+  (`agent_mcp_settings`); no second store, no data migration.
+- `doors/settingsDoor.ts` — the one read/write implementation
+  behind `GET/POST /api/v2/set/settings/{family}` and the MCP
+  `set_settings_read`/`set_settings_write` tools, registered in
+  `src/supra/supravia/doorCatalogue.ts` (`SUPRASET_DOOR_ENTRY`).
+
+Resolution precedence is unchanged for every value:
+settings > env > recorded default. The Pipeline/Quota panels and
+their Worker routes are reused untouched in behaviour, rewired to
+the barrel — one UX, one store, same stored values.
+
+## Boundaries
+
+- SupraSet resolves values; SupraFlo/SupraSec/SupraPub consume them.
+- SupraReg says what may be selected; SupraSet resolves its values.
+  Key registration into SupraReg waits for CIO's home (#7625).
+- No DO in the config path; residency R2 default.

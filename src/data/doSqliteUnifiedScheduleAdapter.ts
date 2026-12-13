@@ -30,7 +30,7 @@ import {
   type UnifiedScheduleState,
 } from "./unifiedSchedulePorts";
 import { ensureUnifiedScheduleIndexes } from "./unifiedScheduleIndexSchema";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 function ensureTable(sql: SqlStorage): void {
   sql.exec(doTableSql(UNIFIED_SCHEDULES_TABLE));
