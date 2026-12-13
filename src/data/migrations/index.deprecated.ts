@@ -20,6 +20,7 @@ import m0008 from "./0008_async_jobs_d1_ledger_7505.sql";
 import m0009 from "./0009_strategy_profiles_broker.sql";
 import m0010 from "./0010_same_exodus.sql";
 import m0011 from "./0011_join_tables_6118.sql";
+import m0012 from "./0012_catalog_kind_equity_7558.sql";
 import doFrameworkIndexesSql from "../ddl/do/do_framework_indexes.sql";
 import doLegacyCompatSql from "../ddl/do/do_legacy_compat.sql";
 import runnerBookkeepingSql from "../ddl/d1/bookkeeping.sql";
@@ -61,6 +62,7 @@ const SQL_BY_TAG: Record<string, string> = {
   "0009_strategy_profiles_broker": m0009,
   "0010_same_exodus": m0010,
   "0011_join_tables_6118": m0011,
+  "0012_catalog_kind_equity_7558": m0012,
 };
 
 export const DRIZZLE_JOURNAL: {
