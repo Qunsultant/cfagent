@@ -81,20 +81,26 @@ async function getMemberProductIds(db: ProductBundleDb, bundleId: string): Promi
   return rows.map((r) => r.productId);
 }
 
-/** S4 (#6118) — members for many bundles in one indexed query
- * (no N+1 per bundle when listing). Returns bundle id → member ids. */
-async function getMemberProductIdsForBundles(
+/** S4 (#6118) — members for all listed bundles in one indexed
+ * query (no N+1 per bundle when listing, no bound id list — the
+ * #7523 census forbids unbounded inArray; a subquery binds at most
+ * one parameter). Returns bundle id → member ids. */
+async function getMemberProductIdsForListedBundles(
   db: ProductBundleDb,
-  bundleIds: string[],
+  activeOnly: boolean,
 ): Promise<Map<string, string[]>> {
   const byBundle = new Map<string, string[]>();
-  for (const id of bundleIds) byBundle.set(id, []);
-  if (bundleIds.length === 0) return byBundle;
+  const keep = activeOnly
+    ? db.select({ id: agentProductBundles.id }).from(agentProductBundles).where(eq(agentProductBundles.active, 1))
+    : db.select({ id: agentProductBundles.id }).from(agentProductBundles);
   const rows = await db
     .select({ bundleId: agentBundleMembers.bundleId, productId: agentBundleMembers.productId })
     .from(agentBundleMembers)
-    .where(inArray(agentBundleMembers.bundleId, bundleIds));
-  for (const row of rows) byBundle.get(row.bundleId)?.push(row.productId);
+    .where(inArray(agentBundleMembers.bundleId, keep));
+  for (const row of rows) {
+    if (!byBundle.has(row.bundleId)) byBundle.set(row.bundleId, []);
+    byBundle.get(row.bundleId)!.push(row.productId);
+  }
   return byBundle;
 }
 
@@ -243,10 +249,7 @@ export class D1ProductBundleAdapter implements ProductBundleStore {
           .select()
           .from(agentProductBundles)
           .orderBy(asc(agentProductBundles.createdAtMs), asc(agentProductBundles.id));
-    const membersByBundle = await getMemberProductIdsForBundles(
-      this.db,
-      rows.map((r) => r.id),
-    );
+    const membersByBundle = await getMemberProductIdsForListedBundles(this.db, activeOnly);
     return rows.map((row) => toBundle(row, membersByBundle.get(row.id) ?? []));
   }
 

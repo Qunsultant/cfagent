@@ -121,20 +121,27 @@ async function getTargets(db: ProductDb, bulkMoveId: string): Promise<Record<str
   return targets;
 }
 
-/** S4 (#6118) — targets for many bulk moves in one indexed query
- * (no N+1 per move when listing). Returns move id → targets map. */
-async function getTargetsForBulkMoves(
+/** S4 (#6118) — targets for a product's bulk moves in one indexed
+ * query (no N+1 per move when listing, no bound id list — the
+ * #7523 census forbids unbounded inArray; a subquery binds one
+ * parameter). Returns move id → targets map. */
+async function getTargetsForProduct(
   db: ProductDb,
-  bulkMoveIds: string[],
+  productId: string,
 ): Promise<Map<string, Record<string, string>>> {
   const byMove = new Map<string, Record<string, string>>();
-  for (const id of bulkMoveIds) byMove.set(id, {});
-  if (bulkMoveIds.length === 0) return byMove;
+  const keep = db
+    .select({ id: agentBulkMoves.id })
+    .from(agentBulkMoves)
+    .where(eq(agentBulkMoves.productId, productId));
   const rows = await db
     .select({ bulkMoveId: agentBulkMoveTargets.bulkMoveId, segment: agentBulkMoveTargets.segment, targetVersionId: agentBulkMoveTargets.targetVersionId })
     .from(agentBulkMoveTargets)
-    .where(inArray(agentBulkMoveTargets.bulkMoveId, bulkMoveIds));
-  for (const row of rows) byMove.get(row.bulkMoveId)![row.segment] = row.targetVersionId;
+    .where(inArray(agentBulkMoveTargets.bulkMoveId, keep));
+  for (const row of rows) {
+    if (!byMove.has(row.bulkMoveId)) byMove.set(row.bulkMoveId, {});
+    byMove.get(row.bulkMoveId)![row.segment] = row.targetVersionId;
+  }
   return byMove;
 }
 
@@ -448,10 +455,7 @@ export class D1ProductAdapter implements ProductStore {
       .from(agentBulkMoves)
       .where(eq(agentBulkMoves.productId, productId))
       .orderBy(desc(agentBulkMoves.startedAtMs), desc(agentBulkMoves.id));
-    const targetsByMove = await getTargetsForBulkMoves(
-      this.db,
-      rows.map((r) => r.id),
-    );
+    const targetsByMove = await getTargetsForProduct(this.db, productId);
     return rows.map((row) => toBulkMove(row, targetsByMove.get(row.id) ?? {}));
   }
 
