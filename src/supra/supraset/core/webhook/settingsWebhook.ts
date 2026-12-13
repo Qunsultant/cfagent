@@ -42,7 +42,6 @@ import {
   appendStockCopilotActivityD1,
   type StockCopilotActivityD1Db,
 } from "../../../../data/d1StockCopilotActivityAdapter";
-import { resolveCopilotTradingSelection } from "../../../../agents/copilotTradingMode";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 import {
@@ -166,6 +165,12 @@ export async function handleSettingsChangeNotification(
     loginSettingsPort(deps.settings, deps.login)
       .get(key)
       .catch(() => null);
+  // Dynamic import: the copilot trading-mode graph reaches the job
+  // pipeline config, which imports this capability through the
+  // @supra/set barrel — a static import would cycle at load time.
+  const { resolveCopilotTradingSelection } = await import(
+    "../../../../agents/copilotTradingMode"
+  );
   const resolution = await resolveCopilotTradingSelection({
     env: deps.env,
     readSettingRaw,
