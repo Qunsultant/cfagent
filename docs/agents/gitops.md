@@ -2058,22 +2058,39 @@ implement.
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
-- **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299).**
+- **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
   bypass (the `allow-test-deletion` label no longer permits deletions).
-  Retire by deprecating, never by deleting: rename the file so the name
-  itself says it can be deleted (`foo.ts` → `foo.deprecated.ts`, same
-  directory, imports updated in the same slice), add a header note naming
-  what superseded it, and record an entry in the single deprecation
-  ledger at `docs/architecture/transition/deprecations.md` (file, date,
-  reason, replacement, consumers at deprecation, deletion condition).
-  Deprecated files are frozen — no new features, refactoring only to
-  migrate consumers off them — and gain no new consumers (no new imports
-  of `*.deprecated.*` files). Deprecated tests keep running until
-  deletion, so coverage is preserved. The earlier in-place form (keep the
-  file, mark it `@deprecated`, remove it from exports/indexes) remains
-  valid for marks already in the codebase until those files are renamed
-  under this rule. Deprecation completeness (check j, #1894; refined #3504)
+  Retire by deprecating, never by deleting, through the deprecation
+  lifecycle:
+  1. Extract all deterministic ownership (code, data, configuration,
+     schemas) to its successor home; prove zero callers both ways —
+     nothing calls it, it calls nothing.
+  2. Deprecate in place: rename the file so the name itself says it can
+     be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
+     add a header marker naming what superseded it, remove it from
+     exports/indexes, and record an entry in the single deprecation
+     ledger at `docs/architecture/transition/deprecations.md` (file,
+     date, reason, replacement, consumers at deprecation, deletion
+     condition). Deprecated code must not be used.
+  3. Move out of the source tree into repo-root `archive/`, original
+     path mirrored (`src/foo.ts` → `archive/src/foo.deprecated.ts`),
+     in the same PR when the zero-caller proof is complete, otherwise
+     the following PR. Deprecated files never sit in `src/` (or
+     `tests/`, `config/`); `archive/` is excluded from build,
+     typecheck, test collection, and census. Deprecated tests archive
+     in non-collected form (`x.test.ts` → `archive/tests/x.deprecated.ts`)
+     once successor suites carry the coverage.
+  4. `archive/` is the end state; deletion from `archive/` only via a
+     Policy Gate amendment.
+  Policy Gate checks (i) and (j) enforce this mechanically: pure
+  renames pass (i), and a deprecation marker without a superseding
+  reference fails (j). Deprecated files are frozen — no new features,
+  refactoring only to migrate consumers off them — and gain no new
+  consumers (no new imports of `*.deprecated.*` files). The earlier
+  in-place form (keep the file, mark it `@deprecated`, remove it from
+  exports/indexes) remains valid for marks already in the codebase
+  until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
   verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
   specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
   directives, or comment-leading `Deprecated:` tags. Conversational prose and

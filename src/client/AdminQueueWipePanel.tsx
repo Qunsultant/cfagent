@@ -10,7 +10,7 @@
  *
  * Scope honesty, stated on the tab itself: SQL rows wipe the OWN
  * instance only. KV rows (#2489 selective wipe) are PLATFORM-WIDE —
- * SessionStore is one shared DO — so wiping memberships, tokens,
+ * the identity store is one shared D1 database — so wiping memberships, tokens,
  * bindings, sessions, or the genesis marker affects all users, not
  * just this instance. The selective section states the scope per row.
  * This tab loads under the panel's platform-admin gate; a
@@ -580,7 +580,7 @@ export function AdminQueueWipePanel() {
     <div>
       <p className="ui-meta">
         SQL rows below wipe this instance only. KV rows in the selective wipe are
-        platform-wide: SessionStore is one shared store, so wiping memberships, tokens,
+        platform-wide: the identity store is one shared D1 database, so wiping memberships, tokens,
         bindings, sessions, or the genesis marker affects all users, not just this instance.
         Tenant-scoped wipe is not offered here: this tab loads under the panel&apos;s
         platform-admin gate, and no tenant-admin-gated wipe surface exists yet.

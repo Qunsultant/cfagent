@@ -37,8 +37,8 @@
  *   delivered cards skipped).
  *
  * Store is the durable seam each stage reads/writes, plus the
- * pipeline-run ledger (stage → completed/skipped/failed) in the
- * same SessionStore "social" namespace (get/put only, JSON values;
+ * pipeline-run ledger (stage → completed/skipped/failed) on D1
+ * (`social_pipeline_runs`, src/data/d1SocialAdapter.ts, #7385;
  * a corrupt ledger value reads as absent, never as a minted run —
  * re-running stages is idempotent, so the next firing self-heals).
  * Serve is NOT a stage: the routes/dashboard stay the always-on
@@ -61,14 +61,6 @@ import type { SocialBriefStore } from "./briefStore";
 import type { SocialEnv } from "./config";
 import type { DryRunSink, SocialTransport } from "./publisher";
 import {
-  createSessionStorePendingApprovalStore,
-  createSessionStoreSocialLedger,
-  socialStoreOp,
-  type SessionStoreStub,
-} from "./durableStores";
-import { createSessionStoreSocialBriefStore } from "./briefStore";
-import type { DoNamespaceLike } from "../../data/durableKv";
-import {
   executePipeline,
   type PipelineLedger,
   type PipelineRunRecord,
@@ -81,78 +73,6 @@ export const SOCIAL_DAILY_PIPELINE_STAGES = ["social.feed", "social.generate", "
 
 export function pipelineRunKey(pipelineId: string, date: string): string {
   return `${pipelineId}:${date}`;
-}
-
-function pipelineLedgerKey(runKey: string): string {
-  return `social-pipeline-run:${runKey}`;
-}
-
-function isPipelineRunRecord(value: unknown): value is PipelineRunRecord {
-  if (typeof value !== "object" || value === null) return false;
-  const r = value as PipelineRunRecord;
-  if (
-    typeof r.pipelineId !== "string" ||
-    typeof r.runKey !== "string" ||
-    typeof r.date !== "string" ||
-    (r.status !== "completed" && r.status !== "skipped" && r.status !== "failed") ||
-    typeof r.stages !== "object" ||
-    r.stages === null
-  ) {
-    return false;
-  }
-  if (r.brief !== undefined && typeof r.brief !== "string") return false;
-  return Object.values(r.stages).every(
-    (s) => s === "completed" || s === "skipped" || s === "failed",
-  );
-}
-
-/**
- * SessionStore-backed pipeline ledger, following the durableStores
- * pattern exactly: get/put only over the "social" namespace. A
- * corrupt value reads as absent (never a minted run); a transport
- * failure throws, so the caller records the error and leaves the
- * goal due instead of running blind.
- */
-export function createSessionStorePipelineLedger(stub: SessionStoreStub): PipelineLedger {
-  return {
-    async getRun(runKey: string) {
-      const reply = await socialStoreOp(stub, "get", pipelineLedgerKey(runKey));
-      if (typeof reply.value !== "string") return null;
-      try {
-        const parsed: unknown = JSON.parse(reply.value);
-        return isPipelineRunRecord(parsed) ? parsed : null;
-      } catch {
-        return null;
-      }
-    },
-    async putRun(record: PipelineRunRecord) {
-      await socialStoreOp(stub, "put", pipelineLedgerKey(record.runKey), JSON.stringify(record));
-    },
-  };
-}
-
-/**
- * Resolve all durable social pipeline stores from a Worker Env
- * namespace. Returns null when the namespace is absent, so callers
- * fail closed instead of silently writing to nowhere. Same "kv"
- * instance and "social" namespace as the draft/approval/brief stores.
- */
-export function createSocialPipelineStoresFromNamespace(
-  namespace: DoNamespaceLike | null | undefined,
-): {
-  store: SocialLedger;
-  approvals: PendingApprovalStore;
-  briefStore: SocialBriefStore;
-  ledger: PipelineLedger;
-} | null {
-  if (!namespace) return null;
-  const stub = namespace.get(namespace.idFromName("kv")) as SessionStoreStub;
-  return {
-    store: createSessionStoreSocialLedger(stub),
-    approvals: createSessionStorePendingApprovalStore(stub),
-    briefStore: createSessionStoreSocialBriefStore(stub),
-    ledger: createSessionStorePipelineLedger(stub),
-  };
 }
 
 export interface SocialPipelineDeps {

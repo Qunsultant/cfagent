@@ -300,17 +300,6 @@ export const MESH_AGENTS: MeshAgentEntry[] = [
       "Landed after the mesh survey base (migration v13). No container backend is configured, so runs honestly return executed:false. The A2A surface recorded as a follow-up landed in S15 (#2421): card + resolution + src/agents/sandboxA2aDispatch.ts (sandbox.status, sandbox.run_command) on the A2A edge gate; S16 (#2426) gave the surface its own mesh credential (A2A_TOKEN_SANDBOX — see the identity records), with the shared token as its transitional fallback. The #2253 wiring follow-up landed in #2732 (tracker #2708 A4): run_sandbox_command now resolves this class on the SANDBOX_AGENT binding and calls runCommand, so chat/MCP reach the capability through the class like the A2A and HTTP doors (see the census). The remaining owner step is the containers configuration alone.",
   },
   {
-    className: "SessionStore",
-    kind: "durable-object",
-    base: "DurableObject",
-    bindings: ["SESSION_STORE"],
-    sourceFile: "src/security/sessionStore.ts",
-    role: "Session, identity, and broker-token store: app sessions, OAuth tokens, channel identity mappings. A plain Durable Object, not an agent.",
-    status: "live",
-    statusReason:
-      "Bound on SESSION_STORE; the session/identity store every door authenticates against; no recorded degradation.",
-  },
-  {
     className: "OptionsScannerMCP",
     kind: "mcp-agent",
     base: "McpAgent",
@@ -522,17 +511,6 @@ export const MESH_IDENTITIES: MeshIdentityRecord[] = [
     credentialPosture: PER_AGENT_CREDENTIAL_POSTURE,
     attribution:
       "Run results carry the sandbox's honest posture (executed:false while no container backend is bound); no identity is asserted.",
-  },
-  {
-    className: "SessionStore",
-    did: null,
-    identitySource:
-      "Not an agent: this class is the fleet's identity substrate — the store holding app sessions, broker tokens, and channel identity mappings that every other class's identity story ultimately rests on.",
-    a2aSurfaces: [],
-    meshCredentials: [],
-    credentialPosture: NO_A2A_CREDENTIAL_POSTURE,
-    attribution:
-      "Records are keyed by the identities it stores (sessions and tokens per login); it asserts no identity of its own.",
   },
   {
     className: "OptionsScannerMCP",
@@ -1974,47 +1952,6 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     reason:
       "The class defines no chat behavior and no facet (deliberately unset port hooks, #2253); its doors are its methods, onRequest, and A2A.",
-  },
-  // -- SessionStore -------------------------------------------------------
-  {
-    className: "SessionStore",
-    door: "chat-turn",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "Credential/session store: no invocation surface on any door, by design — exposing session or broker-token storage to a turn would break the fleet's credential boundary.",
-  },
-  {
-    className: "SessionStore",
-    door: "http-routes",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "Reached by internal stub fetch from server/agent code only; no route terminates on it and none may.",
-  },
-  {
-    className: "SessionStore",
-    door: "mcp",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "The credential boundary again: no command surface over session/broker-token storage exists or may be added.",
-  },
-  {
-    className: "SessionStore",
-    door: "a2a",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "The credential boundary again: it publishes no card and no resolution, deliberately — A2A callers authenticate with credentials this store's contents must never become reachable through.",
-  },
-  {
-    className: "SessionStore",
-    door: "agent-as-a-tool",
-    status: "not-exposed",
-    operations: [],
-    reason:
-      "Not an agent and not a capability: it is the identity substrate the other classes stand on.",
   },
   // -- OptionsScannerMCP --------------------------------------------------
   {
