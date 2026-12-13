@@ -1,3 +1,9 @@
+# RETIRED (#7712) — renamed to .deprecated; GitHub Actions ignores this
+# file, so it never runs. Enrollment is covered by auto-merge-trusted.yml
+# (label + merge-queue entry, method per config/auto-merge.json
+# mergeMethod), and the merge queue is the sole PR rebuilder. Kept frozen
+# as history; do not re-enable — a manual branch updater that merges main
+# in is the #1748/#1853 hazard this retirement removes.
 name: Auto Update Open PRs (GitHub App)
 
 # Issue #4264 — triggers reduced to manual dispatch only.
