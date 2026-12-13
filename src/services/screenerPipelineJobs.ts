@@ -1828,7 +1828,7 @@ export function screenerFamilyJobIds(command: WorkflowJobCommand): {
     command.provider ??
     command.goalScreen?.provider ??
     DEFAULT_TENANT_PROVIDERS.dataProviderId;
-  const feedJobId = `${provider}-nasdaq100-quotes`;
+  const feedJobId = `${provider}-quotes`;
   const entry = FEED_PIPELINE_CATALOG.find(
     (e) => e.jobId === feedJobId && e.dataset === "quotes",
   );

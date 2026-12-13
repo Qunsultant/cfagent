@@ -447,7 +447,7 @@ async function feedYahoo(
       }
       const technicalsDef = feedJobs
         .buildFeedJobRegistry(envStrings)
-        .get(feedJobs.YAHOO_NASDAQ100_TECHNICALS_JOB_ID);
+        .get(feedJobs.YAHOO_TECHNICALS_JOB_ID);
       const persisted = await feedJobs.readPersistedTechnicalsBars(datasetStore, {
         ...(technicalsDef
           ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 }

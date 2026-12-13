@@ -74,8 +74,8 @@ import {
   buildFeedJobRegistry,
   readPersistedSentiment,
   readPersistedTechnicalsBars,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
   type PersistedSentimentRead,
 } from "@supra/tap";
 import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedger";
@@ -371,7 +371,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       try {
         const datasetStore = createFeedDatasetAdapter(env);
         if (datasetStore) {
-          const technicalsDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_NASDAQ100_TECHNICALS_JOB_ID);
+          const technicalsDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_TECHNICALS_JOB_ID);
           const persisted = await readPersistedTechnicalsBars(datasetStore, {
             ...(technicalsDef ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 } : {}),
             nowMs: Date.now(),
@@ -387,7 +387,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
       try {
         const datasetStore = createFeedDatasetAdapter(env);
         if (datasetStore) {
-          const sentimentDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_NASDAQ100_SENTIMENT_JOB_ID);
+          const sentimentDef = buildFeedJobRegistry(envStrings(env)).get(YAHOO_SENTIMENT_JOB_ID);
           const read = await readPersistedSentiment(datasetStore, {
             ...(sentimentDef ? { maxAgeSeconds: sentimentDef.staleAfterMinutes * 60 } : {}),
             nowMs: Date.now(),
