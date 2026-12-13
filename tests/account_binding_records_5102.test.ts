@@ -494,7 +494,7 @@ describe("scheduled-agent funnel (#5102)", () => {
 });
 
 describe("delivery runs (#5102)", () => {
-  const GENERATE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+  const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
   const JOB = `${GENERATE_JOB}-deliver`;
   const T0 = Date.parse("2026-11-07T13:00:00.000Z");
   const iso = (ms: number) => new Date(ms).toISOString();
@@ -503,9 +503,9 @@ describe("delivery runs (#5102)", () => {
   function generatedInput(runId: string, atMs: number): GeneratedDatasetStoreInput {
     return {
       jobId: GENERATE_JOB,
-      analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-      enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-      feedJobId: "yahoo-nasdaq100-quotes",
+      analyzeJobId: "yahoo-quotes-enrich-analyze",
+      enrichJobId: "yahoo-quotes-enrich",
+      feedJobId: "yahoo-quotes",
       sourceId: "yahoo",
       dataset: "quotes",
       universe: {
