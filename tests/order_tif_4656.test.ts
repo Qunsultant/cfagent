@@ -70,7 +70,7 @@ const baseCtx = (store: ReturnType<typeof makeStore>): BrokerOrderRouteDeps =>
     getOrm: () => ({ trades: store.trades }) as never,
     readSettingRaw: () => null,
     audit: vi.fn(),
-    getScreenerAgent: () => ({}) as never,
+    getScreenerDoors: () => ({}) as never,
     persistScreenerReportCanonical: vi.fn(),
     evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as never,
     getAutopilotState: async () => ({ running: false }),

@@ -54,7 +54,7 @@ describe("scheduled options scan sharding (#1785, #4780)", () => {
       return { instanceId: "wf-1", jobId: `options-chain:${input.chain.chainId}` };
     };
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({ claimScheduledExecution: async () => true });
+    (service as any).getScreenerDoors = () => ({ claimScheduledExecution: async () => true });
     (service as any).publishScreenerEvent = vi.fn(async () => {});
     return { service };
   }
@@ -116,7 +116,7 @@ describe("scheduled options scan sharding (#1785, #4780)", () => {
   it("a large scheduled scan without the workflow residency fails honestly instead of running partial", async () => {
     const service = new ScheduledTasksService(mockEnv, mockOrm, "test_trader");
     (service as any).guardScheduledAuth = async () => ({ blocked: false });
-    (service as any).getScreenerAgent = () => ({ claimScheduledExecution: async () => true });
+    (service as any).getScreenerDoors = () => ({ claimScheduledExecution: async () => true });
     (service as any).publishScreenerEvent = vi.fn(async () => {});
     // The function's catch converts the start seam's refusal (no
     // AGENT_DB / JOB_PIPELINE_WORKFLOW in this env) into a failure

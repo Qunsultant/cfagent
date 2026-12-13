@@ -176,7 +176,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
     const orm = new DatabaseORM(sql as any);
     const settings = new Map<string, string>();
     const ctx = {
-      getScreenerAgent: vi.fn(() => agent),
+      getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish: vi.fn(async () => ({ success: true })),
@@ -266,7 +266,7 @@ describe("autonomousGoalScreen flag gate (#1997, retired by #4279)", () => {
     }));
     (service as unknown as Record<string, unknown>).audit = audit;
     (service as unknown as Record<string, unknown>).guardScheduledAuth = guard;
-    (service as unknown as Record<string, unknown>).getScreenerAgent = () => ({ runGoalScreen });
+    (service as unknown as Record<string, unknown>).getScreenerDoors = () => ({ runGoalScreen });
     return { service, audit, runGoalScreen };
   }
 

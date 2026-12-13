@@ -30,7 +30,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { initTestD1Sqlite } from "./mock-d1";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 
@@ -670,7 +670,12 @@ describe("R-7 composition pin", () => {
   it("the unbound-but-exported classes carry no initializeSchema; the one bound initializer is unchanged", () => {
     const slack = readFileSync("src/agents/slackAgent.ts", "utf8");
     const research = readFileSync("src/agents/research-agent.ts", "utf8");
-    const screener = readFileSync("src/agents/screener-agent.ts", "utf8");
+    // #5828: ScreenerAgent DO deleted; its live homes (stage
+    // services + doors) carry no initializeSchema either.
+    expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
+    const screener =
+      readFileSync("src/services/screenerStageServices.ts", "utf8") +
+      readFileSync("src/supra/suprares/doors/screenerDoors.ts", "utf8");
     const trading = readFileSync("src/agents/trading-agent.ts", "utf8");
     expect(slack).not.toContain("initializeSchema");
     expect(research).not.toContain("initializeSchema");

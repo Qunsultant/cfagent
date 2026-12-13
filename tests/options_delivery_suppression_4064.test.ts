@@ -123,7 +123,7 @@ function makeDeliverCtx(overrides: {
     env: (overrides.env ?? {}) as never,
     getOrm: () => orm,
     ensureTables: () => sql,
-    getScreenerAgent: () => ({
+    getScreenerDoors: () => ({
       getPdfByKey: async () => null,
       getOptionsXlsxByKey: async () => null,
       getOptionsCsvByKey: async () => null,
@@ -629,7 +629,7 @@ describe("manual route wiring (#4064)", () => {
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
-      getScreenerAgent: () => fakeAgent,
+      getScreenerDoors: () => fakeAgent,
       requestedEnv: undefined,
     } as never;
 
@@ -688,7 +688,7 @@ describe("manual route wiring (#4064)", () => {
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
-      getScreenerAgent: () => fakeAgent,
+      getScreenerDoors: () => fakeAgent,
       requestedEnv: undefined,
     } as never;
 

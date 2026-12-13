@@ -672,7 +672,10 @@ describe("conformance matrix data integrity (#2339)", () => {
 
   it("every A2A surface in the registry is owned by a matrix row", () => {
     for (const surface of MESH_SURFACES) {
-      expect(byClass.has(surface.ownerClass), surface.name).toBe(true);
+      // #5828: the screener surface is capability-owned (SupraRes thin
+      // shell, no class); every other surface is matrix-row owned.
+      const capabilityOwned = surface.name === "screener" && surface.ownerClass === "SupraRes";
+      expect(byClass.has(surface.ownerClass) || capabilityOwned, surface.name).toBe(true);
     }
   });
 });
@@ -778,7 +781,7 @@ describe("identity pins — round 1 (#2339)", () => {
     // owner's login. The count is enumerated, not weakened: the two gather
     // sites stay, and the new one is named here.
     expect(src.split("tenantId: userLogin").length - 1).toBe(3);
-    expect(read("src/agents/screenerAgentName.ts")).toContain(
+    expect(read("archive/src/agents/screenerAgentName.deprecated.ts")).toContain(
       "resolveScreenerAgentName",
     );
   });

@@ -194,7 +194,7 @@ function etradeCtx(env: Record<string, unknown>, agent: unknown) {
       audit: (type: string, agentName: string, payload: Record<string, unknown>) => {
         audits.push({ type, agent: agentName, payload });
       },
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
       persistScreenerReportCanonical: async () => {},
       scheduleScreenerFollowups: async () => {},
       evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as never,
@@ -215,7 +215,7 @@ function marketCtx(env: Record<string, unknown>, agent: unknown) {
       audit: (type: string, agentName: string, payload: Record<string, unknown>) => {
         audits.push({ type, agent: agentName, payload });
       },
-      getScreenerAgent: () => agent as never,
+      getScreenerDoors: () => agent as never,
       persistScreenerReportCanonical: async () => {},
     } as never,
   };

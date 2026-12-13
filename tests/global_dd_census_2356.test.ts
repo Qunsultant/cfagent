@@ -287,7 +287,6 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
 /** The step-4e families: zero above-layer sites remain. */
 const STEP4E_SERVICE_FILES = [
   "src/agents/research-agent.ts",
-  "src/agents/screener-agent.ts",
 ] as const;
 
 /** The step-4e statements live in the data layer, exactly. */

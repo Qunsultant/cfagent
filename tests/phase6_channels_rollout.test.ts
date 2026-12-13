@@ -774,7 +774,7 @@ function routeCtx(overrides: Partial<ScreenerResearchRouteDeps> = {}, settings =
   const sql = makeSql();
   const orm = new DatabaseORM(sql as any);
   const ctx = {
-    getScreenerAgent: vi.fn(),
+    getScreenerDoors: vi.fn(),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
     getResearchAgent: vi.fn(() => null),
     runResearchAndPublish: vi.fn(async () => ({ success: true })),
