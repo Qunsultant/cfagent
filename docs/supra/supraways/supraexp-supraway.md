@@ -85,3 +85,15 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+### The registered-surface way (supraexp-SW-5)
+
+Every SupraExp surface exists once and is registered once. Routes
+derive from the navigation registry and primitives from
+`src/client/components/ui/`; the One-Way Register
+(`tests/one_way_register.json`, #7610) records both by construction
+and `tests/one_way_census_7048.test.ts` fails when a route or
+primitive exists unregistered. Canonical surface slots (tabs, Toast,
+Notice, Modal, table sort, scroll frame) name one implementation;
+live duplicates carry shrink-only baselines. A new surface or
+primitive registers in the same PR that introduces it.

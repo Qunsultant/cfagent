@@ -753,3 +753,13 @@ their own issue/PR, not a docs PR.**
 - **Primitive count:** #3082 Phase 2 cites "the 26 components in `src/client/components/ui/`";
   the directory now holds 43 files. Not an error — the set grew — but a doc citing "26"
   would be stale. §12 cites 43.
+
+## One-Way Register conformance (#7610)
+
+SupraExp is registered in the whole-platform One-Way Register
+(`tests/one_way_register.json`; doc `docs/architecture/one-way-register.md`):
+routes and primitives derive from their registries by construction,
+canonical surface slots name one implementation each with shrink-only
+duplicate baselines, and missing doors (service, MCP) are explicit.
+Design record: `docs/architecture/design/supraexp-design.md`;
+way: supraexp-SW-5.
