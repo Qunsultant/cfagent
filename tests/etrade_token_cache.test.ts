@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "../src/security/etradeOAuth";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 
 /**
@@ -51,7 +50,6 @@ function makeEnv() {
   // `kv` above stays only for the dead ETRADE_KV binding shape,
   // and the SessionStore namespace stays as the binding the
   // renewal claim still uses.
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   const d1 = new MockD1Database();
   let brokerSelects = 0;
   let brokerInserts = 0;
@@ -69,7 +67,6 @@ function makeEnv() {
   const env = {
     APP_ENV: "TEST",
     ETRADE_KV: kv,
-    SESSION_STORE: sessionStoreNs,
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — the fresh MockD1Database above, plus the
     // field-encryption key, so the façade seeds through the D1

@@ -421,7 +421,6 @@ function makeFakeSessionStore() {
 
 function makeEnv(store: ReturnType<typeof makeFakeSessionStore>, extra: Record<string, unknown> = {}): Env {
   return {
-    SESSION_STORE: store.namespace as any,
     // #7126 (#6803 Credentials family): the Public token store
     // lives on D1 — fresh MockD1Database plus the
     // field-encryption key, so the façade seeds through the D1

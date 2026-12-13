@@ -8,7 +8,6 @@
  * generic tail itself is covered in tests/iaaa_wired_login_generic.test.ts.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { createState, getSession, listSessionFamilyEntries } from "../src/security/session";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
@@ -34,12 +33,10 @@ const OPTIONS: OidcProviderOptions = {
 };
 
 function makeEnv(withCreds = true): Env {
-  const { namespace } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
     // #6989: sessions/bindings/aliases live on D1 now — the login
     // flow mints the session through createSession into AGENT_DB.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
-    SESSION_STORE: namespace,
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: "https://agent.test",
     IAAA_WIRING_ENABLED: "1",
@@ -221,9 +218,7 @@ describe("createOidcProvider handleCallback", () => {
   });
 
   it("fails closed on a missing subject — no session, no binding", async () => {
-    const { namespace } = makeFakeSessionStore();
     const env = makeEnv();
-    (env as unknown as Record<string, unknown>).SESSION_STORE = namespace;
     installFetch({ userinfo: { email: "user@acme.example", email_verified: true } });
     const provider = createOidcProvider(OPTIONS);
     const state = await createState(env);
@@ -256,9 +251,7 @@ describe("createOidcProvider handleCallback", () => {
   });
 
   it("normalizes display name from the login key when name is absent", async () => {
-    const { namespace } = makeFakeSessionStore();
     const env = makeEnv();
-    (env as unknown as Record<string, unknown>).SESSION_STORE = namespace;
     installFetch({
       userinfo: { sub: "s9", email: "noname@acme.example", email_verified: true },
     });

@@ -284,19 +284,17 @@ describe("genesis one-time mode (#6191, configurable)", () => {
     // The resolver is the unit under test for the invalid value;
     // the login path proves the fail-closed default: an invalid
     // config value must never restore the global-once refusal.
-    const { resolveSessionStoreConfig } = await import(
-      "../src/config/sessionStoreConfig"
+    const { resolveGenesisConfig } = await import(
+      "../src/config/genesisConfig"
     );
-    const resolved = resolveSessionStoreConfig({
-      genesis: { oneTime: "yes" },
-    });
-    expect(resolved.config.genesis.oneTime).toBe(false);
+    const resolved = resolveGenesisConfig({ oneTime: "yes" });
+    expect(resolved.config.oneTime).toBe(false);
     expect(resolved.errors).toHaveLength(1);
-    expect(resolved.errors[0]).toMatch(/genesis\.oneTime/);
+    expect(resolved.errors[0]).toMatch(/oneTime/);
     // And the login path, given the resolved (default) mode, lets the
     // second identity claim — the fail-closed default in action.
     const kv = memoryKv();
-    const d = deps(kv, undefined, resolved.config.genesis.oneTime);
+    const d = deps(kv, undefined, resolved.config.oneTime);
     await runWiredPostLogin(d, loginInput("alice", UUID_A, `platform,tenant:${UUID_A}`));
     const second = await runWiredPostLogin(
       d,

@@ -1,7 +1,7 @@
 /**
  * Issue #606 (phase 4 of #415): KV bindings are gone.
  *
- * Sessions and E*TRADE credentials live in the SessionStore DO (#329);
+ * Sessions and broker credentials live on D1 (#7385);
  * the fallback code was removed in #604 and PDFs moved to R2 in #605.
  * What remains is config hygiene: wrangler.jsonc must declare no KV
  * namespaces, and no src code may reference the old bindings.
@@ -49,8 +49,9 @@ describe("#606 KV bindings removed", () => {
     const cfg = JSON.parse(stripJsonc(readFileSync("wrangler.jsonc", "utf8"))) as Record<string, any>;
     expect(cfg.kv_namespaces).toBeUndefined();
     expect(cfg.vars?.SESSIONS_KV_FALLBACK).toBeUndefined();
-    // The DO + R2 replacements stay declared.
-    expect(JSON.stringify(cfg.durable_objects)).toContain("SESSION_STORE");
+    // The R2 replacement stays declared; the SessionStore DO is
+    // deleted (#7385) and must not be bound.
+    expect(JSON.stringify(cfg.durable_objects)).not.toContain("SessionStore");
     expect(JSON.stringify(cfg.r2_buckets)).toContain("REPORTS_BUCKET");
   });
 

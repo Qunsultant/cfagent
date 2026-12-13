@@ -108,32 +108,6 @@ async function makeEnv() {
   });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => ({
-        fetch: async (req: Request) => {
-          const body = (await req.json()) as {
-            op: string;
-            ns: string;
-            key: string;
-            value?: string;
-          };
-          const k = `${body.ns}:${body.key}`;
-          if (body.op === "get") {
-            return Response.json({ value: kv.get(k) ?? null });
-          }
-          if (body.op === "put") {
-            kv.set(k, body.value ?? "");
-            return Response.json({ ok: true });
-          }
-          if (body.op === "delete") {
-            kv.delete(k);
-            return Response.json({ ok: true });
-          }
-          return Response.json({ error: "unknown op" }, { status: 400 });
-        },
-      }),
-    },
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (id: string) => ({

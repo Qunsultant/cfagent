@@ -220,7 +220,7 @@ describe("sessions family on D1 (#6837)", () => {
       "totalLogins",
       "totalSessions",
     ]);
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(externalTableSql("iaaa_sessions")).toContain("iaaa_sessions");
     // applyMigrations records the migration hashes exactly once.
     const applied = await applyMigrations(db as unknown as MigrationDb);
@@ -388,7 +388,7 @@ describe("sessions family on D1 (#6837)", () => {
 
   it("factories route session reads/writes to D1 (#6989: no flag, no DO fallback)", async () => {
     const { d1 } = await freshDb();
-    // The D1 env: AGENT_DB bound, SESSION_STORE absent
+    // The D1 env: AGENT_DB bound, session-store binding absent (#7385)
     // (undefined) — the D1 path must not need the DO for
     // sessions; the DO ports are only composed for the
     // not-yet-moved families (access-requests/kv), which
@@ -427,7 +427,7 @@ describe("sessions family on D1 (#6837)", () => {
     expect(await getSession(env, id)).toBeNull();
   });
 
-  it("listSessionFamilyEntries is prefix-aware: memberships read D1, other iaaa-* prefixes stay on the DO", async () => {
+  it("listSessionFamilyEntries is prefix-aware: every family reads D1 (#7385)", async () => {
     const { d1 } = await freshDb();
     const env = {
       AGENT_DB: d1 as unknown as D1Database,
@@ -440,9 +440,9 @@ describe("sessions family on D1 (#6837)", () => {
     const memberships = await listSessionFamilyEntries(env, "iaaa-membership:");
     expect(memberships).toEqual([]);
     const bindings = await listSessionFamilyEntries(env, "iaaa-binding:user:");
-    expect(bindings).toBeNull();
+    expect(bindings).toEqual([]);
     const aliases = await listSessionFamilyEntries(env, "iaaa-alias:user:");
-    expect(aliases).toBeNull();
+    expect(aliases).toEqual([]);
     // And the bare listing still sees the D1 session.
     const sessions = await listSessionFamilyEntries(env, "");
     expect((sessions ?? []).map((e) => e.key)).toContain(id);

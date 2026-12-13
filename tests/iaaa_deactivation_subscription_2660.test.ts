@@ -18,7 +18,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { makeFakeSessionStore } from "./fake-session-store";
+import { randomBytes } from "node:crypto";
 import { seedD1Session } from "./d1-session-seed";
 
 vi.mock("@cloudflare/ai-chat", () => {
@@ -45,8 +45,13 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { sessionStore } from "../src/security/session";
+import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
+import {
+  createD1ApiKeyKv,
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../src/data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../src/security/fieldEncryption";
 import type { Env } from "../src/types";
 import { createD1LifecycleDb, D1LifecycleAdapter, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
 import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
@@ -115,8 +120,6 @@ const TARGET_ID = "v1:routetarget00000000000000000000000000000000000000001";
 const NOW = Date.now();
 
 async function makeEnv(withAgentDb: boolean, ensureSubs = true) {
-  const fake = makeFakeSessionStore();
-  const { namespace, seed, store } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string | undefined, fresh: boolean) => ({
     githubLogin: login,
@@ -126,39 +129,54 @@ async function makeEnv(withAgentDb: boolean, ensureSubs = true) {
     createdAt: now - 1000,
     ...(fresh ? { authTimeMs: now } : {}),
   });
-  store.set(
-    "api_keys:key:key-1",
-    JSON.stringify({
-      id: "key-1",
-      login: "target-user",
-      hash: "deadbeef",
-      label: "target key",
-      prefix: "cfk_deadbee",
-      createdAt: new Date(now).toISOString(),
-      lastUsedAt: null,
-    }),
-  );
-  store.set("api_keys:user:target-user", JSON.stringify(["key-1"]));
-  store.set("api_keys:hash:deadbeef", "key-1");
-  seed("etrade", "etrade:token:TEST:target-user", {
-    userLogin: "target-user",
-    storedAt: new Date(now).toISOString(),
-  });
-  const membershipStore = createKvMembershipStore(sessionStore({ SESSION_STORE: namespace } as unknown as Env));
-  const targetMembership = await createMembership(membershipStore, {
-    internalUserId: TARGET_ID,
-    tenantId: "primary",
-    roleBindings: [{ role: "member", scope: "tenant", grantedBy: "test-seed" }],
-    createdBy: "test-seed",
-    nowMs: now,
-  });
-  if (!targetMembership.ok) throw new Error("test seed failed");
 
   let lifecycle: D1LifecycleAdapter | null = null;
   let subs: D1SubscriptionAdapter | null = null;
   let env: Env;
   if (withAgentDb) {
     const mock = new MockD1Database();
+    // Broker token writes are encrypted at rest — the env carries
+    // the field-encryption key (#7126).
+    env = {
+      AGENT_DB: mock,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    } as unknown as Env;
+    // API keys and E*TRADE tokens live on D1 (#7126): seed one of
+    // each for the target login through the D1 credential adapters
+    // (the key record's hash + login derive the row projections;
+    // the broker token is encrypted at rest).
+    const credentialDb = createD1CredentialDb(mock as unknown as D1Database);
+    await createD1ApiKeyKv(credentialDb).put(
+      "key:key-1",
+      JSON.stringify({
+        id: "key-1",
+        login: "target-user",
+        hash: "deadbeef",
+        label: "target key",
+        prefix: "cfk_deadbee",
+        createdAt: new Date(now).toISOString(),
+        lastUsedAt: null,
+      }),
+    );
+    await createD1BrokerKv(credentialDb, createFieldEncryptionService(env)).put(
+      "etrade:token:TEST:target-user",
+      JSON.stringify({
+        userLogin: "target-user",
+        storedAt: new Date(now).toISOString(),
+      }),
+    );
+    // Memberships live on D1 (#7036).
+    const membershipStore = new D1MembershipStore(
+      createD1MembershipDb(mock as unknown as D1Database),
+    );
+    const targetMembership = await createMembership(membershipStore, {
+      internalUserId: TARGET_ID,
+      tenantId: "primary",
+      roleBindings: [{ role: "member", scope: "tenant", grantedBy: "test-seed" }],
+      createdBy: "test-seed",
+      nowMs: now,
+    });
+    if (!targetMembership.ok) throw new Error("test seed failed");
     const lifecycleDb = createD1LifecycleDb(mock as unknown as D1Database);
     await ensureLifecycleSchema(lifecycleDb);
     lifecycle = new D1LifecycleAdapter(lifecycleDb);
@@ -176,13 +194,11 @@ async function makeEnv(withAgentDb: boolean, ensureSubs = true) {
     }
     subs = new D1SubscriptionAdapter(subsDb);
     // #6989: sessions live on D1 now — seed both session ids into
-    // the same MockD1 the env binds (the DO fake's session rows
-    // are never read).
+    // the same MockD1 the env binds.
     await seedD1Session(mock as unknown as D1Database, TARGET_SESSION_1, session("target-user", TARGET_ID, true));
     await seedD1Session(mock as unknown as D1Database, TARGET_SESSION_2, session("target-user", TARGET_ID, true));
-    env = { SESSION_STORE: namespace, AGENT_DB: mock } as unknown as Env;
   } else {
-    env = { SESSION_STORE: namespace } as unknown as Env;
+    env = {} as unknown as Env;
   }
   return { env, lifecycle, subs };
 }

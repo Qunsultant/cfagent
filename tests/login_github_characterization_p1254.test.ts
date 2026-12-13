@@ -34,7 +34,6 @@
  * by tests/login_profile_headers_hotfix_p1265.test.ts.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -78,14 +77,10 @@ const PROFILE = {
 };
 
 function makeEnv(overrides: Record<string, unknown> = {}) {
-  const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
-    SESSION_STORE: namespace,
     // #6989: sessions, bindings, and aliases live on D1 now —
     // the env binds a working AGENT_DB (node:sqlite double);
-    // #7080: audit lives on D1 now too — the DO fake stays for
-    // the not-yet-moved families (access requests, credentials,
-    // proposals, quotas).
+    // #7080: audit lives on D1 now too.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production), so a bare env no
@@ -110,7 +105,7 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
     },
     ...overrides,
   };
-  return { env: env as unknown as Env, store };
+  return { env: env as unknown as Env };
 }
 
 const req = (path: string, headers?: Record<string, string>) =>
@@ -242,7 +237,7 @@ describe("deleted exact legacy paths (PR-B fall-through)", () => {
       expect(res.status).toBe(200);
       expect(await res.text()).toBe("ASSET:/auth/callback");
       expect(calls).toHaveLength(0);
-      // #6989: sessions live on D1 now — the DO store holds no sessions.
+      // #6989: sessions live on D1 now — none were created.
       expect(await listSessionFamilyEntries(env, "")).toHaveLength(0);
     }
   });

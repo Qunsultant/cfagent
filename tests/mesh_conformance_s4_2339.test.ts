@@ -528,33 +528,6 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "SessionStore",
-    cells: {
-      identity: IMPL(
-        "This class is the fleet's identity substrate: the store holding app sessions and E*TRADE tokens (etrade:token:<env>:<login>) that every agent's identity story ultimately rests on (survey §2.11).",
-      ),
-      state: IMPL(
-        "A kv_store SQLite table (ns/key/value/expires_at) created in its constructor over ctx.storage.sql (sessionStore.ts:134+).",
-      ),
-      connections: NA("A fetch op protocol only; no connection surface."),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
-      recovery: NA(
-        "Not an agent: per-call fetch operations over durable SQLite storage; no in-flight work to resume.",
-      ),
-      "sdk-state": NA(
-        "Not an Agents SDK Agent subclass (extends plain DurableObject); the Agent-class State aspect does not apply.",
-      ),
-      sessions: NA("It stores the fleet's sessions; it holds none of its own."),
-      routing: IMPL(
-        "Binding SESSION_STORE (migration v6); reached by internal stub fetch only.",
-      ),
-      websockets: NA("No WebSocket surface: its only door is the fetch op protocol."),
-      "sdk-scheduling": NA("Not an Agents SDK Agent, so the SDK scheduler aspect does not apply."),
-      fibers: NA("Not an Agent class; the Fibers aspect does not apply."),
-      skills: NA("Not an Agents SDK Agent subclass (extends plain DurableObject): the Skills aspect is defined for Think/Agent harnesses — there is no getSkills hook to override and no model turn for skills tools to serve."),
-    },
-  },
-  {
     className: "OptionsScannerMCP",
     cells: {
       identity: IMPL(

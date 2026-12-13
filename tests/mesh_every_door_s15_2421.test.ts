@@ -746,10 +746,11 @@ describe("deliberate non-exposures carry their real reasons (#2421)", () => {
   });
 
   it("SessionStore is not exposed on any door — the credential boundary", () => {
+    // #7385: the agent is deleted outright — no registry entry, no door
+    // rows, nothing to expose. Zero inbound callers, zero outbound calls.
     for (const door of DOOR_IDS) {
-      expect(capabilityDoor("SessionStore", door)!.status, door).toBe("not-exposed");
+      expect(capabilityDoor("SessionStore", door), door).toBeUndefined();
     }
-    expect(capabilityDoor("SessionStore", "a2a")!.reason).toContain("credential");
   });
 
   it("SandboxAgent's chat/MCP entries record the landed class wiring (#2732: the #2253 follow-up)", () => {

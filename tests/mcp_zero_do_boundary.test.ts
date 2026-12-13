@@ -40,7 +40,7 @@ function stripJsonComments(raw: string): string {
 }
 
 describe("#6775 Permanent zero-MCP-in-DO CI boundary gate", () => {
-  it("wrangler.jsonc binds zero MCP Durable Objects and retires OptionsScannerMCP in v16 while keeping SESSION_STORE", () => {
+  it("wrangler.jsonc binds zero MCP Durable Objects and retires OptionsScannerMCP in v16 and SessionStore in v17", () => {
     const raw = readFileSync(join(ROOT, "wrangler.jsonc"), "utf8");
     const parsed = JSON.parse(stripJsonComments(raw)) as {
       durable_objects: { bindings: Array<{ name: string; class_name: string }> };
@@ -52,10 +52,12 @@ describe("#6775 Permanent zero-MCP-in-DO CI boundary gate", () => {
 
     expect(bindingNames).not.toContain("OPTIONS_SCANNER_MCP");
     expect(classNames).not.toContain("OptionsScannerMCP");
-    expect(bindingNames).toContain("SESSION_STORE");
+    expect(classNames).not.toContain("SessionStore");
 
     const v16 = parsed.migrations.find((m) => m.tag === "v16");
     expect(v16?.deleted_classes).toContain("OptionsScannerMCP");
+    const v17 = parsed.migrations.find((m) => m.tag === "v17");
+    expect(v17?.deleted_classes).toContain("SessionStore");
   });
 
   it("src/server.ts and src/server/exports.ts do not export OptionsScannerMCP", () => {

@@ -14,7 +14,6 @@
  *   subject resolve to the same internal user).
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { createState, listSessionFamilyEntries } from "../src/security/session";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
@@ -73,13 +72,11 @@ beforeAll(async () => {
   applePrivateKeyPem = `-----BEGIN PRIVATE KEY-----\n${lines.join("\n")}\n-----END PRIVATE KEY-----\n`;
 });
 
-function makeEnv(): { env: Env; store: Map<string, string> } {
-  const { namespace, store } = makeFakeSessionStore();
+function makeEnv(): { env: Env } {
   const env: Record<string, unknown> = {
     // #6989: sessions/bindings/aliases live on D1 now — the login
     // flow mints the session through createSession into AGENT_DB.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
-    SESSION_STORE: namespace,
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: "https://agent.test",
     IAAA_WIRING_ENABLED: "1",
@@ -88,7 +85,7 @@ function makeEnv(): { env: Env; store: Map<string, string> } {
     APPLE_KEY_ID: "KEY1234567",
     APPLE_PRIVATE_KEY: applePrivateKeyPem,
   };
-  return { env: env as unknown as Env, store };
+  return { env: env as unknown as Env };
 }
 
 interface CapturedRequest {

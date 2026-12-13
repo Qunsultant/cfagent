@@ -152,7 +152,6 @@ function makeEnv(mockD1?: MockD1Database) {
       idFromName: () => "default",
       get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
     },
-    SESSION_STORE: null,
     // Issue #6101 step 9 — the KV "jobRunRecords" key is retired:
     // fired goals post their runs to the shared ledger through
     // ORCHESTRATOR_AGENT, so bind a fresh in-memory ledger stub —
@@ -433,7 +432,9 @@ describe("ScheduledAgent per-run records (#2964)", () => {
   it("a skipped goal leaves one skipped record with its reason, never silent", async () => {
     // Issue #6799 — the old fixture (index-refresh-holdings) is
     // retired with its goal; the surviving skip path is the
-    // social.publish branch with SESSION_STORE unbound.
+    // social.publish branch with AGENT_DB unbound on the tick env
+    // (#7385: the D1 social stores resolve null, goal left due).
+    // Goals/records still load and land via the agent's own env.
     vi.setSystemTime(new Date("2026-11-03T09:00:00Z"));
     const mockD1 = new MockD1Database();
     await plantGoals(mockD1, [
@@ -442,12 +443,15 @@ describe("ScheduledAgent per-run records (#2964)", () => {
     const ctx = makeCtx();
     const env = makeEnv(mockD1);
     const agent = new ScheduledAgent(ctx as never, env as never);
-    const tick = await agent.onCron(env as never, { halted: false } as never);
+    const tick = await agent.onCron(
+      { ...env, AGENT_DB: undefined } as never,
+      { halted: false } as never,
+    );
     expect(tick.jobsSkipped).toBe(1);
     const runs = await agent.listJobRuns("daily-social-post");
     expect(runs).toHaveLength(1);
     expect(runs[0].outcome).toBe("skipped");
-    expect(runs[0].detail).toMatch(/SESSION_STORE binding unavailable/);
+    expect(runs[0].detail).toMatch(/AGENT_DB binding unavailable/);
   });
 
   it("a failed goal leaves one failure record with the error text", async () => {
@@ -583,8 +587,8 @@ describe("orchestrator runs routes (#2964)", () => {
       audit: vi.fn(),
       // Issue #6503 step 9 (G2) — the trigger route audits
       // before it writes through this store; without it the
-      // wired fallback (no SESSION_STORE in tests) blocks the
-      // trigger with 503.
+      // wired fallback (unwired in tests) blocks the trigger
+      // with 503.
       auditStore: createMemoryAuditStore(),
       listSchedules: vi.fn(async () => []),
       cancelSchedule: vi.fn(async () => true),
