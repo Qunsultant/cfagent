@@ -208,18 +208,21 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
         id: "bulk-1",
         productId: product.id,
         segmentScope: null,
-        targetVersionIdsJson: JSON.stringify({ default: "v2" }),
+        targets: { default: "v2" },
         movedBy: "op1",
         reason: "price rise",
         startedAtMs: NOW,
       });
       expect(first.status).toBe("running");
       expect(first.movedCount).toBe(0);
+      // S4 (#6118) — the targets are a segment → version map, read
+      // back from the `agent_bulk_move_targets` rows, never JSON.
+      expect(first.targets).toEqual({ default: "v2" });
       await expect(
         stores.products.createBulkMove({
           id: "bulk-1",
           productId: product.id,
-          targetVersionIdsJson: "{}",
+          targets: {},
           movedBy: "op1",
         }),
       ).rejects.toMatchObject({ code: "FAILURE_COMMERCIAL_CONFLICT" }); // #5606 (G-3)
@@ -227,7 +230,7 @@ describe("bulk-move store methods (#3289 slice 2)", () => {
         id: "bulk-2",
         productId: product.id,
         segmentScope: "enterprise",
-        targetVersionIdsJson: "{}",
+        targets: {},
         movedBy: "op1",
         startedAtMs: NOW + 1000,
       });

@@ -55,7 +55,7 @@ import { externalTableSql } from "../src/data/externalDdl";
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { agentRefundPolicy, agentRefunds } from "../src/data/drizzleSchema";
 import {
   CRYPTO_NON_REFUNDABLE_MESSAGE,

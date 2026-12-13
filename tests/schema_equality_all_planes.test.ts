@@ -82,7 +82,7 @@ const EXTRA_D1_TABLES_7385 = [
 ];
 
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (229 tables / 192 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (238 tables / 195 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -173,9 +173,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // unchanged at 192. #7424 adds migration 0010 (watchdog
     // markers: schedule_watchdog_first_seen + goal_firing_markers,
     // 2 tables, D1-only — no new overlap): tables 227 → 229,
-    // indexes unchanged at 192.
-    expect(Object.keys(model.tables).length).toBe(229);
-    expect(Object.keys(model.indexes).length).toBe(192);
+    // indexes unchanged at 192. S4 (#6118) then adds the three join
+    // tables + three reverse indexes: 232 tables / 195 indexes.
+    expect(Object.keys(model.tables).length).toBe(238); // #7385: +6 SessionStore-exit tables
+    expect(Object.keys(model.indexes).length).toBe(195);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
     );
@@ -268,7 +269,10 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // run index is dropped from the DO plane too, so the union drops
       // it — the actual D1 execution no longer has it).
       // #7402 S3 adds migration 0008 (broker column on mas_strategy_profiles only, no new table): d1 tables unchanged at 226, d1 indexes unchanged at 156. #7424 adds migration 0010 (watchdog markers: 2 tables, no indexes): d1 tables 226 → 228, d1 indexes unchanged at 156.
-      d1: [228, 156],
+      // #6118 (S4 join tables) re-seeds it: d1 tables 228 → 231 and
+      // d1 indexes 156 → 159 (three join tables + three reverse
+      // indexes; the three JSON FK columns leave the parent tables).
+      d1: [237, 159], // #7385: +6 SessionStore-exit tables, no new indexes
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],
@@ -523,7 +527,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     expect(isEmptyDiff(diff)).toBe(false);
     expect(diff.missingIndexes).toEqual(["idx_mas_reports_generation"]);
     expect(diff.missingTables).toEqual([]);
-    expect(diff.extraTables).toEqual([...EXTRA_D1_TABLES_7385, "mas_index_members"].sort());
+    expect(diff.extraTables).toEqual(["mas_index_members"]); // #7385 tables re-seeded into the frozen model
     expect(diff.extraColumns.every((c) => c.column === "tenant_id")).toBe(true);
     expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);

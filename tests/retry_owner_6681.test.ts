@@ -24,7 +24,7 @@ import {
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import { DEFAULT_PIPELINE_POLICY } from "../src/supra/supraflo/config/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 
 const BUCKET = "acquisition" as const;
 const PLATFORM_LIMIT = DEFAULT_PIPELINE_POLICY.retry[BUCKET].maxAttempts;

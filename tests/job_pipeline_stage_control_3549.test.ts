@@ -25,7 +25,7 @@ import {
   type JobScheduleHost,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import { resolvePipelinePolicy } from "../src/supra/supraflo/config/pipelinePolicy";
+import { resolvePipelinePolicy } from "@supra/set";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
 import {

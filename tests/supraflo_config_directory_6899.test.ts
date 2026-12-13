@@ -5,8 +5,9 @@ import { join } from "node:path";
 // #7412 moved the feed config files out of SupraFlo's config directory
 // into the feed capability home (src/supra/supratap/feed/config/); they are
 // no longer SupraFlo config and are pinned by tests/feed_registry_move_7412.test.ts.
+// #7627 moved pipelinePolicy.ts + quotaPolicy.ts into the SupraSet home
+// (src/supra/supraset/core/); pinned by tests/supraset_foundation_7627.test.ts.
 const SUPRAFLO_CONFIG_FILES = [
-  "pipelinePolicy.ts",
   "jobPipelineConfig.ts",
   "screenerExecutionMode.ts",
 ];

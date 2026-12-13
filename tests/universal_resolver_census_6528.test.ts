@@ -708,7 +708,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/runRegistryPorts.ts", "resolveId", "interface-method", 1, "DUPLICATE-NAME"],
   ["src/data/scanRunPorts.ts", "resolveScanBackfillLinkage", "standalone", 1, "CANONICAL"],
   ["src/data/schemaComponent/executor.ts", "resolveStatementText", "standalone", 1, "CANONICAL"],
-  ["src/data/schemaComponent/recreateRunner.ts", "resolveRecreatePlan", "standalone", 1, "CANONICAL"],
+  ["src/data/schemaComponent/recreateRunner.deprecated.ts", "resolveRecreatePlan", "standalone", 1, "CANONICAL"], // S4 (#6118) renamed recreateRunner.ts → recreateRunner.deprecated.ts (gitops §22); same function, same count, same disposition — path only.
   ["src/data/socialRewardModel.ts", "resolveFreeMonthEligibility", "standalone", 1, "CANONICAL"],
   ["src/data/socialRewardModel.ts", "resolveRunCoverage", "standalone", 1, "CANONICAL"],
   ["src/data/socialRewardModel.ts", "resolveSocialRewardAvailability", "standalone", 1, "CANONICAL"],
@@ -920,9 +920,10 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/paidScreenSubmission.ts", "resolvePaidScreenAction", "standalone", 1, "CANONICAL"],
   ["src/services/paidScreenSubmission.ts", "resolveTickTenant", "standalone", 1, "CANONICAL"],
   ["src/services/pipelineChains.ts", "resolveMinutesKnob", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/supra/supraflo/config/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/pipelinePolicy.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/config/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/pipelinePolicy.ts", "resolveFetchTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/manualDelivery.ts", "resolveManualDelivery", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/pipelinePolicy.ts", "resolvePipelinePolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/settingsContract.ts", "resolveSettingFamily", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveCurrentTenant", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolveEffectiveTenantId", "standalone", 1, "CANONICAL"],
   ["src/services/platformIdentity.ts", "resolvePlatformIdentity", "standalone", 1, "CANONICAL"],
@@ -1579,9 +1580,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  bundle resolver): 650 → 651.
     //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
     //  in place, DUPLICATE-NAME) and #7523 adds FOUR new rows:
-    //  651 → 656. Implied copies: 656 − 318 = 338 … 656 − 283 = 373.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(340); // #7385: +2 net (3 extracted, 2 deleted, 1 renamed)
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(375);
+    //  651 → 656. #7627 adds ONE row (`resolveSettingFamily`):
+    //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
+    //  657 → 659. Implied copies: 659 − 318 = 341 … 659 − 283 = 376.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(341);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(376);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1642,12 +1645,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(658); // #7385 net +2 // #7543 adds ONE deprecated-resolver row and #7523 adds FOUR new rows: 651 → 656.
+    expect(baselineTotal).toBe(659); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(624); // #7385 net +2 // prior rows + #7543 1 + #7523 4 standalone rows
+    expect(byKind.get("standalone")).toBe(625); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

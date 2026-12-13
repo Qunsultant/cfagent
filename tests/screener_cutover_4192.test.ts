@@ -64,7 +64,7 @@ import {
 } from "../src/workflows/screenDispatch";
 import type { ParentScreenReportInput } from "../src/workflows/workflowPorts";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
-import { DEFAULT_PIPELINE_POLICY } from "../src/supra/supraflo/config/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import type {
   BrokerOptionChain,
   OptionChainSource,

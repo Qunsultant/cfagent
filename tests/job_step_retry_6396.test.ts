@@ -23,7 +23,7 @@ import {
 } from "../src/services/jobPipelineEngine";
 import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { RETRY_BUCKET_NAMES } from "../src/supra/supraflo/config/pipelinePolicy";
+import { RETRY_BUCKET_NAMES } from "@supra/set";
 
 const JOB_ID = "retry-job";
 

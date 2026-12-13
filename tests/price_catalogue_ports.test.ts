@@ -46,7 +46,7 @@ import { externalTableSql } from "../src/data/externalDdl";
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { agentPriceCatalogue } from "../src/data/drizzleSchema";
 import {
   PROPOSED_SEED_PRICES,
