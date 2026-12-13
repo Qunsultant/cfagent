@@ -1249,3 +1249,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/client/WorkflowJobsPanel.tsx` (Jobs view: every seeded definition, Run + controls + uniform status) and `src/client/WorkflowRunsPanel.tsx` (the one ledger, feeds filter), over `GET /api/workflow-runs/catalogue`, `POST /api/workflow-runs/run|control`, and the canonical `GET /api/workflow-runs` read.
 - Consumers at deprecation: no UX consumers (routes/nav/views removed, old addresses redirect to Workflows). Existing tests pin the frozen ledger module per gitops §22; no new consumers.
 - Deletion condition: zero consumers plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-12 — #7654 one seeding place
+
+- Deprecated in place: `scripts/ci/generate-job-definition-seeds.mjs`
+  (refuses by name; generated seed SQL retired, migration DDL-only).
+- Date: 2026-12-12
+- Reason: seeding job inserts catalogue definitions empty->insert
+  with verified counts; no generated migration inserts.
+- Replacement: `src/supra/supraflo/core/catalogueDefinitions.ts` +
+  SupraReg seed mechanism.
+- Consumers at deprecation: none.
+- Deletion condition: owner deletion decision + Policy Gate (i) amendment.
