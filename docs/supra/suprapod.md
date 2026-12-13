@@ -18,7 +18,7 @@ platform needs, defined and built once:
 
 | Capability | What the consumer gets |
 |---|---|
-| SupraSec | Identity, access, membership, policy enforcement, threat detection — who may do what, enforced at every door. |
+| SupraSec | Identity, access, membership, policy enforcement, threat detection, and secrets — who may do what, enforced at every door; secrets stored, rotated, and issued only through SupraSec. |
 | SupraReg | One registered identity, one validating reader, one resolution path for every platform-selectable thing. |
 | SupraSet | One canonical definition per configurable value, one resolution path, operator-manageable settings instead of code edits. |
 | SupraRec | The single run-ledger contract: what a run record is, what each stage records, where records live. |

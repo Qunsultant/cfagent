@@ -6,7 +6,10 @@
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
 SupraSec owns security and trust: identity, access, membership, policy
-enforcement, and threat detection. It guards the platform. A security finding
+enforcement, threat detection, and secrets — secret storage, rotation,
+and scoped issuance of credentials to capabilities through its port.
+No capability holds its own secret store; a secret a capability needs is
+issued by SupraSec, never copied into config, code, or another store. It guards the platform. A security finding
 cannot be overruled by an agent seeking release — that is the CISO boundary
 (platforms.md §2), and it holds for every lane.
 

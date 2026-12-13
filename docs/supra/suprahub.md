@@ -61,7 +61,7 @@ The five capabilities below are the shared substrate: common capabilities every 
 
 | Capability | Stated role (from its doc) | Steward hub |
 |---|---|---|
-| SupraSec | "Security and trust: identity, access, membership, policy enforcement, and threat detection. It guards the platform." | **SecHub** — suprasec.md names the CISO boundary (platforms.md §2) |
+| SupraSec | "Security and trust: identity, access, membership, policy enforcement, threat detection, and secrets (storage, rotation, scoped issuance). It guards the platform." | **SecHub** — suprasec.md names the CISO boundary (platforms.md §2) |
 | SupraReg | "Registry discipline: every platform-selectable thing has one registered identity, one validating reader, and one resolution path." | **TekHub** — platform infrastructure; the capability registry is the platform's identity system for things |
 | SupraSet | "One canonical definition per configurable value, one resolution path per value, and operator-manageable settings instead of code edits." | **TekHub** — configuration resolution is shared runtime |
 | SupraRec | "The platform's single run-ledger contract: what a run record is, what each stage must record about its own work, where those records live." | **WisHub** — decided 2026-12-02: the ledger contract follows the data store, not the engine |
