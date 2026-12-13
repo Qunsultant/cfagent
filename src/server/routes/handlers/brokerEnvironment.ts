@@ -32,7 +32,7 @@ import type { SettingsReader } from "../../../data/settingsReadPorts";
 import {
   readLoginSetting,
   resolveSupraSetSettings,
-} from "../../../supra/supraset/core/settings/settingsPort";
+} from "@supra/set";
 import type { SettingsChangeNotifier } from "@supra/pub";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";

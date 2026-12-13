@@ -50,21 +50,21 @@ import {
 } from "../src/actors/thinkPortMapping";
 import {
   createDirectSettingsChangeNotifier,
-} from "../src/supra/supraset/service/settingsService";
+} from "@supra/set";
 import {
   handleSettingsChangeNotification,
   readHeldCopilotSelectionD1,
   writeHeldCopilotSelectionD1,
   type SettingsChangeSubscriberDeps,
-} from "../src/supra/supraset/core/webhook/settingsWebhook";
+} from "@supra/set";
 import {
   loginSettingsPort,
   readLoginSetting,
   resolveSupraSetSettings,
   writeLoginSetting,
   type AsyncSettingsPort,
-} from "../src/supra/supraset/core/settings/settingsPort";
-import type { SettingsChangeNotification } from "../src/supra/supraset/config/notificationSchemas";
+} from "@supra/set";
+import type { SettingsChangeNotification } from "@supra/set";
 import { createStockCopilotActivityD1Db } from "../src/data/d1StockCopilotActivityAdapter";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import {

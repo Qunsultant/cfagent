@@ -20,28 +20,28 @@ import {
   ManagedSettingWriteSchema,
   SettingReadSchema,
   SettingWriteResponseSchema,
-} from "../../../supra/supraset/config/settingsSchemas";
+} from "@supra/set";
 import {
   REPORT_CONFIRMATION_TTL_MS_DEFAULT,
   ReportConfirmationTtlSchema,
   ReportConfirmationTtlWriteSchema,
   ReportDispatchHitlSchema,
-} from "../../../supra/supraset/config/reportSchemas";
+} from "@supra/set";
 import {
   CopilotSettingParamsSchema,
   CopilotSettingWriteBodySchema,
   StockCopilotSettingReadSchema,
-} from "../../../supra/supraset/config/stockCopilotSchemas";
+} from "@supra/set";
 import {
   ResearchConfigPatchSchema,
   ResearchConfigSchema,
-} from "../../../supra/supraset/config/researchSchemas";
+} from "@supra/set";
 import {
   SettingsChangeNotificationSchema,
   SettingsChangedAcceptedSchema,
-} from "../../../supra/supraset/config/notificationSchemas";
-import { supraSetDoorCatalogue, SupraSetDoorCatalogueSchema } from "../../../supra/supraset/doorCatalogue";
-import { resolveSupraSet } from "../../../supra/supraset/service/settingsService";
+} from "@supra/set";
+import { supraSetDoorCatalogue, SupraSetDoorCatalogueSchema } from "@supra/set";
+import { resolveSupraSet } from "@supra/set";
 import type { Context } from "hono";
 
 const STORE_UNAVAILABLE_BODY = {

@@ -12,7 +12,7 @@ import {
   SUPRASET_REGISTRY_ENTRY,
   SupraSetDoorCatalogueSchema,
   supraSetDoorCatalogue,
-} from "../src/supra/supraset/doorCatalogue";
+} from "@supra/set";
 import {
   SUPRASEC_API_ENDPOINTS,
   SUPRASEC_MCP_TOOLS,
@@ -25,14 +25,14 @@ import {
   readLoginSetting,
   writeLoginSetting,
   type AsyncSettingsPort,
-} from "../src/supra/supraset/core/settings/settingsPort";
+} from "@supra/set";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,
-} from "../src/supra/supraset/core/settings/hitl";
+} from "@supra/set";
 import { IdpProfileConfigWriteSchema } from "../src/supra/suprasec/config/idpSchemas";
 import { GovernedHaltWriteSchema } from "../src/supra/suprasec/config/governanceSchemas";
-import { ManagedSettingWriteSchema } from "../src/supra/supraset/config/settingsSchemas";
+import { ManagedSettingWriteSchema } from "@supra/set";
 
 function memoryPort(): AsyncSettingsPort & { rows: Map<string, string> } {
   const rows = new Map<string, string>();

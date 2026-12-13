@@ -26,13 +26,13 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import type { Env } from "../src/types";
-import { createDirectSettingsChangeNotifier } from "../src/supra/supraset/service/settingsService";
+import { createDirectSettingsChangeNotifier } from "@supra/set";
 import {
   loginSettingsPort,
   resolveSupraSetSettings,
-} from "../src/supra/supraset/core/settings/settingsPort";
-import { readHeldCopilotSelectionD1 } from "../src/supra/supraset/core/webhook/settingsWebhook";
-import type { SettingsChangeNotification } from "../src/supra/supraset/config/notificationSchemas";
+} from "@supra/set";
+import { readHeldCopilotSelectionD1 } from "@supra/set";
+import type { SettingsChangeNotification } from "@supra/set";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";

@@ -29,7 +29,7 @@ import {
   readSupraSetSettings,
   writeSupraSetSettings,
 } from "@supra/set";
-import { registerSupraSetMcpTools } from "../../supra/supraset/mcp/settingsTools";
+import { registerSupraSetMcpTools } from "@supra/set";
 import { registerSupraSecMcpTools } from "../../supra/suprasec/mcp/securitySettingsTools";
 
 export interface V2McpToolMeta {

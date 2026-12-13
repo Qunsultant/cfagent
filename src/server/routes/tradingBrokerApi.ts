@@ -9,7 +9,7 @@ import { createD1McpStore, MCP_GLOBAL_SCOPE_ID } from "../../data/d1McpStore";
 import {
   readLoginSetting,
   resolveSupraSetSettings,
-} from "../../supra/supraset/core/settings/settingsPort";
+} from "@supra/set";
 import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,

@@ -29,7 +29,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { isAdaptationHalted, ADAPTATION_KILL_SWITCH_KEY, listAdaptationAudit } from "../src/services/adaptationAudit";
 import { runWeightsV2Adjustment, getStrategyWeightsV2 } from "../src/services/strategyWeightsV2";
-import { assertWritableSettingKey, writeManagedSetting, writeLoginSetting } from "../src/supra/supraset/core/settings/settingsPort";
+import { assertWritableSettingKey, writeManagedSetting, writeLoginSetting } from "@supra/set";
 import type { WeightsV2Slice } from "../src/services/strategyWeightsV2";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "../src");
