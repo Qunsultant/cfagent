@@ -16,7 +16,6 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -44,31 +43,27 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
+import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
+import type { SocialDraft } from "../src/agents/social/draft";
 
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 const DATE = "2026-10-26";
 
 async function makeEnv(extra: Record<string, unknown> = {}) {
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  // #6989: sessions live on D1 now — seed the fixed session id there
-  // (the DO fake's session rows are never read) and bind AGENT_DB.
-  // seedSession stays: seedDraft uses it for non-session ("social")
-  // records, which still live in the DO fake.
+  // Sessions and the social draft/approval records live on D1 —
+  // seed the fixed session id there and bind AGENT_DB; seedDraft
+  // writes through the same D1 social stores the routes read.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "octocat-approval" });
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     SOCIAL_POSTING_ENABLED: "1",
     SOCIAL_AUTONOMOUS_CHANNELS: "threads,x",
     SOCIAL_APPROVAL_CHANNELS: "facebook,instagram,linkedin",
     SLACK_SIGNING_SECRET: "test-signing-secret",
     ...extra,
   } as unknown as Env;
-  // Test-only handle: seed social records through the same fake
-  // store the server-side durable stores read. Never read by server
-  // code (unknown env keys are ignored).
-  (env as unknown as Record<string, unknown>).__seedSocial = seedSession;
   return env;
 }
 
@@ -84,14 +79,15 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
   });
 }
 
-function seedDraft(env: Env, draft: Record<string, unknown>, pending = true) {
-  const seed = (env as unknown as Record<string, (ns: string, key: string, v: unknown) => void>).__seedSocial;
-  seed("social", `social-draft:${DATE}:${draft.channel}`, draft);
+async function seedDraft(env: Env, draft: Record<string, unknown>, pending = true) {
+  const stores = createSocialStoresFromEnv(env);
+  if (!stores) throw new Error("AGENT_DB unbound in test env");
+  await stores.ledger.putDraft(draft as unknown as SocialDraft);
   if (pending) {
-    seed("social", `social-pending:${DATE}:${draft.channel}`, {
+    await stores.approvals.recordPending({
       date: DATE,
-      channel: draft.channel,
-      draftId: draft.id,
+      channel: draft.channel as SocialDraft["channel"],
+      draftId: draft.id as string,
       requestedAtMs: 1_000,
     });
   }
@@ -135,7 +131,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
 
   it("route approve publishes (dry-run) and reports the outcome", async () => {
     const env = await makeEnv();
-    seedDraft(env, DRAFT);
+    await seedDraft(env, DRAFT);
     const res = await worker.fetch(
       req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
       env,
@@ -151,7 +147,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
 
   it("route reject publishes nothing and the draft reads failed", async () => {
     const env = await makeEnv();
-    seedDraft(env, DRAFT);
+    await seedDraft(env, DRAFT);
     const res = await worker.fetch(
       req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "reject" }, SESSION_ID),
       env,
@@ -169,7 +165,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
       env,
     );
     expect(missing.status).toBe(404);
-    seedDraft(env, { ...DRAFT, status: "posted" }, false);
+    await seedDraft(env, { ...DRAFT, status: "posted" }, false);
     const posted = await worker.fetch(
       req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
       env,
@@ -188,7 +184,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
 
   it("GET approvals lists pending with draft text", async () => {
     const env = await makeEnv();
-    seedDraft(env, DRAFT);
+    await seedDraft(env, DRAFT);
     const res = await worker.fetch(req("GET", `/api/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -211,12 +207,11 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
 describe("Slack interaction routing for social approvals", () => {
   it("valid signature + social approve → replacement blocks, draft posted, pending cleared", async () => {
     const env = await makeEnv();
-    seedDraft(env, DRAFT);
+    await seedDraft(env, DRAFT);
     // Issue #1262 Phase 2: a social APPROVE requires a resolved
-    // principal — seed the clicker's link (team T1, user U1) through
-    // the same fake store the server-side link store reads.
-    const seed = (env as unknown as Record<string, (ns: string, key: string, v: unknown) => void>).__seedSocial;
-    seed("slack_principal_links", "link:T1:U1", {
+    // principal — seed the clicker's link (team T1, user U1)
+    // through the D1 link store the server-side resolver reads.
+    await slackPrincipalLinkStoreFromEnv(env).putLink("T1", "U1", {
       login: "approver-login",
       tier: "trade",
       linkedAt: new Date().toISOString(),
@@ -290,7 +285,7 @@ describe("Slack interaction routing for social approvals", () => {
 
     it("returns posts for date with submissionEndpoint and postUrl", async () => {
       const env = await makeEnv();
-      seedDraft(
+      await seedDraft(
         env,
         {
           id: "draft-th-live",
@@ -305,7 +300,7 @@ describe("Slack interaction routing for social approvals", () => {
         },
         false,
       );
-      seedDraft(
+      await seedDraft(
         env,
         {
           id: "draft-x-dry",

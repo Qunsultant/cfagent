@@ -426,7 +426,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/public-data.json",
   "config/quality-gates.json",
   "config/session-limits.json",
-  "config/sessionstore.json",
+  "config/genesis.json", // #7385: sessionstore.json deleted with the agent
   "config/shard-pacing.json",
   "config/social-rewards.json",
   "config/system-schedules.json",
@@ -436,7 +436,7 @@ const CONFIG_JSON_FILES: string[] = [
 
 /** [file, name] — the 24 misc `*Config` objects named in survey §1.5 (superset check). */
 const MISC_CONFIG: Array<[string, string]> = [
-  ["src/config/sessionStoreConfig.ts", "SessionStoreConfig"],
+  ["src/config/genesisConfig.ts", "GenesisConfig"], // #7385: SessionStoreConfig deleted with the agent; genesis config is its deterministic remainder
   ["src/config/platformContext.ts", "PlatformContextCacheLimits"],
   ["src/config/commercialDefaults.ts", "CommercialDefaults"],
   ["src/config/jobCatalogue.ts", "JobCatalogueFile"],
@@ -482,7 +482,6 @@ const PLATFORM_PROVIDED: Array<[string, string, string]> = [
   ["src/server.ts", "Workers ExecutionContext", "async scheduled("],
   ["src/server.ts", "Workers ExecutionContext", "async queue("],
   ["src/server.ts", "Workers ExecutionContext", "async email("],
-  ["src/security/sessionStore.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/aiSearchAgent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/research-agent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/orchestrator.ts", "Agents-SDK AgentContext", 'from "agents"'],

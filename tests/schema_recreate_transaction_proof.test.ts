@@ -365,7 +365,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
     expect(report.failed[0].error).toContain("chunk 2 of 14");
-    expect(report.failed[0].error).toContain("steps 51-100 of 658");
+    expect(report.failed[0].error).toContain("steps 51-100 of 664");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks

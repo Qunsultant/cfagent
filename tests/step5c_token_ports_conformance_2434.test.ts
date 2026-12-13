@@ -1,29 +1,26 @@
 // @vitest-environment node
 /**
  * Issue #2434 (#1976 step 5c) — OAuth token family port
- * conformance + dual-composition characterization.
+ * conformance + façade characterization.
  *
- * The SAME port suite runs against (a) the DO adapter over
- * tests/fake-session-store.ts's protocol fake (via the
- * composition root's namespace seam) and (b) the in-memory
- * adapter. The family's §9 characterization rows (step-5
- * audit §9, 5c row) are then dual-run through the REAL
- * family façades (security/etradeOAuth.ts,
- * security/publicOAuth.ts) with TOKEN_PORTS_ENABLED off
- * (today's funnel composition) and on (the port composition)
- * — the audit §3.2/§3.3 behaviours (candidate resolution
- * order, expired-read revocation, the midnight-ET renewal
- * window, cache rules, PAT verify-before-store) must be
- * identical in both compositions, and a token stored by one
- * composition must read identically through the other (no
- * key or value shape changes).
+ * The SAME port suite runs against (a) the production D1
+ * composition (createTokenPorts over iaaa_broker_tokens,
+ * encrypted at rest; raw seeds/reads go through the D1
+ * broker kv, aliases through the D1 alias store) and (b)
+ * the in-memory adapter. The family's §9 characterization
+ * rows are then run through the REAL family façades
+ * (security/etradeOAuth.ts, security/publicOAuth.ts) with
+ * TOKEN_PORTS_ENABLED absent and set — the flag was removed
+ * in #7385, so both runs must behave identically on the one
+ * D1 composition, and a token stored in one run must read
+ * identically in the other (no key or value shape changes).
+ * The §3.2/§3.3 behaviours (candidate resolution order,
+ * expired-read revocation, the midnight-ET renewal window,
+ * cache rules, PAT verify-before-store) are pinned in both.
  *
- * Sabotage pins (mutation evidence in the slice's evidence
- * dir): an expired read that does not revoke, a
- * candidate-order swap, a cache write that ignores the
- * invalidation epoch, and a façade that ignores the flag
- * (the census STEP5C pin) each turn this suite or the census
- * red.
+ * Sabotage pins: an expired read that does not revoke, a
+ * candidate-order swap, and a cache write that ignores the
+ * invalidation epoch each turn this suite red.
  *
  * Fixture token values are synthetic labels, never
  * credential-shaped literals.
@@ -32,13 +29,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import {
   createInMemoryTokenPorts,
-  createTokenPortsFromNamespace,
+  createTokenPorts,
 } from "../src/data/createTokenPorts";
+import { createKvBackedTokenFamily } from "../src/data/tokenFamilyKvImpl";
+import { claimPortFromEnv } from "../src/data/d1ClaimAdapter";
+import type { KvLike } from "../src/security/kvResilience";
 import { InMemoryTokenFamilyAdapter } from "../src/data/inMemoryTokenFamilyAdapter";
-import {
-  isTokenPortsEnabled,
-  type TokenFamilyHost,
-  type TokenFamilyPorts,
+import type {
+  TokenFamilyHost,
+  TokenFamilyPorts,
 } from "../src/data/tokenPorts";
 import {
   getETradeAuthStatus,
@@ -75,7 +74,6 @@ import {
   D1LoginAliasStore,
   createD1SessionDb,
 } from "../src/data/d1SessionAdapter";
-import { makeFakeSessionStore, type FakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
@@ -101,30 +99,59 @@ function tokenSet(overrides: Partial<ETradeTokenSet> = {}): ETradeTokenSet {
 
 interface Composition {
   ports: TokenFamilyPorts;
-  seedRaw: (bucket: string, key: string, value: string) => void;
-  rawGet: (bucket: string, key: string) => string | null;
-  rawDelete: (bucket: string, key: string) => void;
-  setAlias: (internalUserId: string, aliasLogin: string) => void;
+  seedRaw: (bucket: string, key: string, value: string) => Promise<void>;
+  rawGet: (bucket: string, key: string) => Promise<string | null>;
+  rawDelete: (bucket: string, key: string) => Promise<void>;
+  setAlias: (internalUserId: string, aliasLogin: string) => Promise<void>;
 }
 
-function doComposition(): Composition {
-  const fake = makeFakeSessionStore();
-  const aliases = new Map<string, string>();
-  const host: TokenFamilyHost = {
-    envName: (overrideEnv) => (overrideEnv ? overrideEnv.toUpperCase() : "TEST"),
-    aliasLogin: async (internalUserId) => aliases.get(internalUserId) ?? null,
-  };
+/**
+ * The production composition: createTokenPorts over a fresh
+ * MockD1Database. Raw access goes through the D1 broker kv
+ * (the same encrypted store the ports read), so a seeded
+ * storedAt / corrupt value is exactly what resolution sees;
+ * the bucket argument is vestigial — broker keys are
+ * self-prefixed in the one iaaa_broker_tokens table.
+ * Aliases land in the D1 alias store the composition's host
+ * lookup reads (login row first, then the user row).
+ */
+function d1Composition(): Composition {
+  const env = {
+    APP_ENV: "TEST",
+    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+  } as unknown as Env;
+  const broker = createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+    createFieldEncryptionService(env),
+  );
+  const aliases = new D1LoginAliasStore(
+    createD1SessionDb(env.AGENT_DB as unknown as D1Database),
+  );
   return {
-    ports: createTokenPortsFromNamespace(
-      fake.namespace as never,
-      host,
-    ),
-    seedRaw: (bucket, key, value) => fake.seed(bucket, key, value),
-    rawGet: (bucket, key) => fake.store.get(`${bucket}:${key}`) ?? null,
-    rawDelete: (bucket, key) => {
-      fake.store.delete(`${bucket}:${key}`);
+    ports: createTokenPorts(env),
+    seedRaw: async (_bucket, key, value) => {
+      await broker.put(key, value);
     },
-    setAlias: (id, alias) => aliases.set(id, alias),
+    rawGet: async (_bucket, key) => broker.get(key),
+    rawDelete: async (_bucket, key) => {
+      await broker.delete(key);
+    },
+    setAlias: async (internalUserId, aliasLogin) => {
+      const nowMs = Date.now();
+      await aliases.record({
+        aliasKey: `iaaa-alias:login:${aliasLogin}`,
+        internalUserId,
+        kind: "login",
+        createdAtMs: nowMs,
+      });
+      await aliases.record({
+        aliasKey: `iaaa-alias:user:${internalUserId}`,
+        internalUserId,
+        kind: "user",
+        createdAtMs: nowMs,
+      });
+    },
   };
 }
 
@@ -132,15 +159,15 @@ function memoryComposition(): Composition {
   const adapter = new InMemoryTokenFamilyAdapter();
   return {
     ports: adapter,
-    seedRaw: (bucket, key, value) => adapter.seedRaw(bucket, key, value),
-    rawGet: (bucket, key) => adapter.rawValue(bucket, key),
-    rawDelete: (bucket, key) => adapter.deleteRaw(bucket, key),
-    setAlias: (id, alias) => adapter.setAlias(id, alias),
+    seedRaw: async (bucket, key, value) => adapter.seedRaw(bucket, key, value),
+    rawGet: async (bucket, key) => adapter.rawValue(bucket, key),
+    rawDelete: async (bucket, key) => adapter.deleteRaw(bucket, key),
+    setAlias: async (id, alias) => adapter.setAlias(id, alias),
   };
 }
 
 const compositions: Array<[string, () => Composition]> = [
-  ["DO adapter over the protocol fake", doComposition],
+  ["D1 adapter over iaaa_broker_tokens", d1Composition],
   ["in-memory adapter", memoryComposition],
 ];
 
@@ -163,14 +190,14 @@ describe.each(compositions)(
       await c.ports.etrade.storeAccessTokens(LOGIN, fx("a"), fx("s"), {
         overrideEnv: "TEST",
       });
-      const raw = c.rawGet("etrade", `etrade:token:TEST:${LOGIN}`);
+      const raw = await c.rawGet("etrade", `etrade:token:TEST:${LOGIN}`);
       expect(raw).not.toBeNull();
       const parsed = JSON.parse(raw!) as ETradeTokenSet;
       expect(parsed.userLogin).toBe(LOGIN);
       expect(parsed.environment).toBe("TEST");
       expect(typeof parsed.storedAt).toBe("string");
       // No unscoped write (the #329 P3 rule).
-      expect(c.rawGet("etrade", `etrade:token:${LOGIN}`)).toBeNull();
+      expect(await c.rawGet("etrade", `etrade:token:${LOGIN}`)).toBeNull();
     });
 
     it("identity store dual-writes the internal-id scoped key", async () => {
@@ -179,32 +206,32 @@ describe.each(compositions)(
         overrideEnv: "TEST",
         identity: { internalUserId: INTERNAL_ID },
       });
-      expect(c.rawGet("etrade", `etrade:token:TEST:${LOGIN}`)).not.toBeNull();
-      expect(c.rawGet("etrade", `etrade:token:TEST:${INTERNAL_ID}`)).not.toBeNull();
+      expect(await c.rawGet("etrade", `etrade:token:TEST:${LOGIN}`)).not.toBeNull();
+      expect(await c.rawGet("etrade", `etrade:token:TEST:${INTERNAL_ID}`)).not.toBeNull();
     });
 
     it("resolution order: internal-id → alias → login (scoped), corrupt candidates skipped", async () => {
       const c = makeComposition();
-      c.setAlias(INTERNAL_ID, ALIAS);
+      await c.setAlias(INTERNAL_ID, ALIAS);
       const loginTok = tokenSet({ accessToken: fx("login") });
       const aliasTok = tokenSet({ accessToken: fx("alias"), userLogin: ALIAS });
       const internalTok = tokenSet({ accessToken: fx("internal") });
-      c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(loginTok));
-      c.seedRaw("etrade", `etrade:token:TEST:${ALIAS}`, JSON.stringify(aliasTok));
-      c.seedRaw("etrade", `etrade:token:TEST:${INTERNAL_ID}`, JSON.stringify(internalTok));
+      await c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(loginTok));
+      await c.seedRaw("etrade", `etrade:token:TEST:${ALIAS}`, JSON.stringify(aliasTok));
+      await c.seedRaw("etrade", `etrade:token:TEST:${INTERNAL_ID}`, JSON.stringify(internalTok));
 
       const opts = { overrideEnv: "TEST", identity: { internalUserId: INTERNAL_ID } };
       const first = await c.ports.etrade.resolveTokenSet(LOGIN, opts);
       expect(first?.tokens.accessToken).toBe(internalTok.accessToken);
       expect(first?.key).toBe(`etrade:token:TEST:${INTERNAL_ID}`);
 
-      c.rawDelete("etrade", `etrade:token:TEST:${INTERNAL_ID}`);
+      await c.rawDelete("etrade", `etrade:token:TEST:${INTERNAL_ID}`);
       const second = await c.ports.etrade.resolveTokenSet(LOGIN, opts);
       expect(second?.tokens.accessToken).toBe(aliasTok.accessToken);
       expect(second?.key).toBe(`etrade:token:TEST:${ALIAS}`);
 
       // A corrupt candidate never blocks the healthy fallback.
-      c.seedRaw("etrade", `etrade:token:TEST:${ALIAS}`, "{corrupt");
+      await c.seedRaw("etrade", `etrade:token:TEST:${ALIAS}`, "{corrupt");
       const third = await c.ports.etrade.resolveTokenSet(LOGIN, opts);
       expect(third?.tokens.accessToken).toBe(loginTok.accessToken);
       expect(third?.key).toBe(`etrade:token:TEST:${LOGIN}`);
@@ -215,15 +242,15 @@ describe.each(compositions)(
       await c.ports.etrade.storeRequestTokenSecret(LOGIN, fx("rt"), fx("rs"), {
         overrideEnv: "TEST",
       });
-      expect(c.rawGet("etrade", `etrade:req_token:TEST:${LOGIN}`)).not.toBeNull();
-      expect(c.rawGet("etrade", `etrade:req_token:${LOGIN}`)).not.toBeNull();
+      expect(await c.rawGet("etrade", `etrade:req_token:TEST:${LOGIN}`)).not.toBeNull();
+      expect(await c.rawGet("etrade", `etrade:req_token:${LOGIN}`)).not.toBeNull();
       const read = await c.ports.etrade.getRequestTokenSecret(LOGIN, {
         overrideEnv: "TEST",
       });
       expect(read?.requestToken).toBeTruthy();
 
       // Secret stored only under the alias login resolves via identity.
-      c.setAlias(INTERNAL_ID, ALIAS);
+      await c.setAlias(INTERNAL_ID, ALIAS);
       await c.ports.etrade.storeRequestTokenSecret(ALIAS, fx("rt2"), fx("rs2"), {
         overrideEnv: "TEST",
       });
@@ -236,7 +263,7 @@ describe.each(compositions)(
 
     it("revokeStoredTokens deletes the full enumerated set and nothing else", async () => {
       const c = makeComposition();
-      c.setAlias(INTERNAL_ID, ALIAS);
+      await c.setAlias(INTERNAL_ID, ALIAS);
       const logins = [LOGIN, LOGIN.toLowerCase(), LOGIN.toUpperCase(), INTERNAL_ID, ALIAS];
       const keys: string[] = [];
       for (const l of logins) {
@@ -249,27 +276,27 @@ describe.each(compositions)(
           `etrade:req_token:${l}`,
         );
       }
-      for (const k of keys) c.seedRaw("etrade", k, JSON.stringify(tokenSet()));
+      for (const k of keys) await c.seedRaw("etrade", k, JSON.stringify(tokenSet()));
       const otherKey = `etrade:token:TEST:${OTHER}`;
-      c.seedRaw("etrade", otherKey, JSON.stringify(tokenSet({ userLogin: OTHER })));
+      await c.seedRaw("etrade", otherKey, JSON.stringify(tokenSet({ userLogin: OTHER })));
 
       await c.ports.etrade.revokeStoredTokens(LOGIN, {
         identity: { internalUserId: INTERNAL_ID },
       });
-      for (const k of keys) expect(c.rawGet("etrade", k)).toBeNull();
-      expect(c.rawGet("etrade", otherKey)).not.toBeNull();
+      for (const k of keys) expect(await c.rawGet("etrade", k)).toBeNull();
+      expect(await c.rawGet("etrade", otherKey)).not.toBeNull();
     });
 
     it("getValidTokens: identity-aware reads bypass the isolate cache", async () => {
       const c = makeComposition();
       const set = tokenSet();
-      c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(set));
+      await c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(set));
       const first = await c.ports.etrade.getValidTokens(LOGIN, { overrideEnv: "TEST" });
       expect(first?.accessToken).toBe(set.accessToken);
       // Delete behind the cache's back: the identity-less read is
       // still served the cached verdict, the identity-aware read
       // sees the store truth (#2386).
-      c.rawDelete("etrade", `etrade:token:TEST:${LOGIN}`);
+      await c.rawDelete("etrade", `etrade:token:TEST:${LOGIN}`);
       const cached = await c.ports.etrade.getValidTokens(LOGIN, { overrideEnv: "TEST" });
       expect(cached?.accessToken).toBe(set.accessToken);
       const fresh = await c.ports.etrade.getValidTokens(LOGIN, {
@@ -282,7 +309,7 @@ describe.each(compositions)(
     it("getValidTokens: the unscoped-environment guard applies only to unscoped hits", async () => {
       const c = makeComposition();
       const prodSet = tokenSet({ environment: "PROD" });
-      c.seedRaw("etrade", `etrade:token:${LOGIN}`, JSON.stringify(prodSet));
+      await c.seedRaw("etrade", `etrade:token:${LOGIN}`, JSON.stringify(prodSet));
       // Resolved environment is TEST; the only copy is an unscoped
       // PROD token — it must not count.
       expect(
@@ -290,7 +317,7 @@ describe.each(compositions)(
       ).toBeNull();
 
       const testSet = tokenSet({ environment: "TEST", accessToken: fx("t") });
-      c.seedRaw("etrade", `etrade:token:${OTHER}`, JSON.stringify(testSet));
+      await c.seedRaw("etrade", `etrade:token:${OTHER}`, JSON.stringify(testSet));
       expect(
         (await c.ports.etrade.getValidTokens(OTHER, { overrideEnv: "TEST" }))
           ?.accessToken,
@@ -299,7 +326,7 @@ describe.each(compositions)(
 
     it("getValidTokens: an expired read revokes the full set, invalidates cache, returns null (§3.2)", async () => {
       const c = makeComposition();
-      c.setAlias(INTERNAL_ID, ALIAS);
+      await c.setAlias(INTERNAL_ID, ALIAS);
       const expired = tokenSet({
         storedAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
       });
@@ -311,17 +338,17 @@ describe.each(compositions)(
         `etrade:token:TEST:${INTERNAL_ID}`,
         `etrade:token:TEST:${ALIAS}`,
       ];
-      for (const k of keys) c.seedRaw("etrade", k, JSON.stringify(expired));
+      for (const k of keys) await c.seedRaw("etrade", k, JSON.stringify(expired));
       const otherKey = `etrade:token:TEST:${OTHER}`;
-      c.seedRaw("etrade", otherKey, JSON.stringify(tokenSet({ userLogin: OTHER })));
+      await c.seedRaw("etrade", otherKey, JSON.stringify(tokenSet({ userLogin: OTHER })));
 
       const res = await c.ports.etrade.getValidTokens(LOGIN, {
         overrideEnv: "TEST",
         identity: { internalUserId: INTERNAL_ID },
       });
       expect(res).toBeNull();
-      for (const k of keys) expect(c.rawGet("etrade", k)).toBeNull();
-      expect(c.rawGet("etrade", otherKey)).not.toBeNull();
+      for (const k of keys) expect(await c.rawGet("etrade", k)).toBeNull();
+      expect(await c.rawGet("etrade", otherKey)).not.toBeNull();
       // Cache was invalidated by the revocation: an identity-less
       // read still resolves to null, never a resurrected verdict.
       expect(
@@ -336,7 +363,7 @@ describe.each(compositions)(
       const stored = tokenSet({
         storedAt: new Date(midnightToday + 12 * 3600 * 1000).toISOString(),
       });
-      c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(stored));
+      await c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(stored));
       vi.useFakeTimers();
       try {
         vi.setSystemTime(midnightTomorrow - 1000);
@@ -352,7 +379,7 @@ describe.each(compositions)(
             identity: { internalUserId: INTERNAL_ID },
           }),
         ).toBeNull();
-        expect(c.rawGet("etrade", `etrade:token:TEST:${LOGIN}`)).toBeNull();
+        expect(await c.rawGet("etrade", `etrade:token:TEST:${LOGIN}`)).toBeNull();
       } finally {
         vi.useRealTimers();
       }
@@ -364,7 +391,7 @@ describe.each(compositions)(
         overrideEnv: "TEST",
         identity: { internalUserId: INTERNAL_ID },
       });
-      c.seedRaw("etrade", `etrade:token:${LOGIN}`, "{corrupt-but-present");
+      await c.seedRaw("etrade", `etrade:token:${LOGIN}`, "{corrupt-but-present");
       const presence = await c.ports.etrade.getTokenScopePresence(LOGIN, {
         overrideEnv: "TEST",
         identity: { internalUserId: INTERNAL_ID },
@@ -379,13 +406,13 @@ describe.each(compositions)(
 
     it("listTokenEntries lists only the requested prefix", async () => {
       const c = makeComposition();
-      c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(tokenSet()));
-      c.seedRaw(
+      await c.seedRaw("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(tokenSet()));
+      await c.seedRaw(
         "etrade",
         `etrade:token:PROD:${OTHER}`,
         JSON.stringify(tokenSet({ userLogin: OTHER, environment: "PROD" })),
       );
-      c.seedRaw("etrade", `etrade:req_token:TEST:${LOGIN}`, JSON.stringify({}));
+      await c.seedRaw("etrade", `etrade:req_token:TEST:${LOGIN}`, JSON.stringify({}));
       const entries = await c.ports.etrade.listTokenEntries("etrade:token:");
       expect(entries?.map((e) => e.key).sort()).toEqual([
         `etrade:token:PROD:${OTHER}`,
@@ -403,11 +430,11 @@ describe.each(compositions)(
       };
       await c.ports.public.storeTokenSet(set);
       expect(await c.ports.public.getTokenSet(LOGIN)).toEqual(set);
-      expect(c.rawGet("public", publicTokenKey(LOGIN))).not.toBeNull();
+      expect(await c.rawGet("public", publicTokenKey(LOGIN))).not.toBeNull();
 
-      c.seedRaw("public", publicTokenKey(OTHER), "{corrupt");
+      await c.seedRaw("public", publicTokenKey(OTHER), "{corrupt");
       expect(await c.ports.public.getTokenSet(OTHER)).toBeNull();
-      c.seedRaw("public", publicTokenKey(OTHER), JSON.stringify({ nope: 1 }));
+      await c.seedRaw("public", publicTokenKey(OTHER), JSON.stringify({ nope: 1 }));
       expect(await c.ports.public.getTokenSet(OTHER)).toBeNull();
 
       await c.ports.public.deleteTokenSet(LOGIN);
@@ -434,84 +461,108 @@ describe.each(compositions)(
 
     it("public: readRefRecord reads the referenced bucket/key, null on miss", async () => {
       const c = makeComposition();
-      c.seedRaw("public", publicTokenKey(LOGIN), "{\"accessToken\":\"x\"}");
+      await c.seedRaw("public", publicTokenKey(LOGIN), "{\"accessToken\":\"x\"}");
       expect(await c.ports.public.readRefRecord("public", publicTokenKey(LOGIN))).toBe(
         "{\"accessToken\":\"x\"}",
       );
       expect(await c.ports.public.readRefRecord("public", "public:token:ghost")).toBeNull();
-      c.seedRaw("some_other_ns", "k1", "v1");
-      expect(await c.ports.public.readRefRecord("some_other_ns", "k1")).toBe("v1");
+      // A namespace outside the credential buckets is refused
+      // fail-closed by the D1 composition (it names a store
+      // this family does not own); the in-memory adapter has
+      // no such restriction, so only the D1 run pins the throw.
+      if (_name.startsWith("D1")) {
+        await expect(
+          c.ports.public.readRefRecord("some_other_ns", "k1"),
+        ).rejects.toThrow(/cannot serve namespace/);
+      }
     });
   },
 );
 
-/* --------------------- flag semantics (#1169 idiom) ------------------ */
+/* ------------- composition root: flag removed (#7385) -------------- */
 
-describe("TOKEN_PORTS_ENABLED flag semantics (#1169 idiom)", () => {
-  it("absence = off; 1/true/on (any case, trimmed) = on; anything else = off", () => {
-    expect(isTokenPortsEnabled({})).toBe(false);
-    expect(isTokenPortsEnabled({ TOKEN_PORTS_ENABLED: "true" })).toBe(true);
-    expect(isTokenPortsEnabled({ TOKEN_PORTS_ENABLED: " ON " })).toBe(true);
-    expect(isTokenPortsEnabled({ TOKEN_PORTS_ENABLED: "1" })).toBe(true);
-    expect(isTokenPortsEnabled({ TOKEN_PORTS_ENABLED: "0" })).toBe(false);
-    expect(isTokenPortsEnabled({ TOKEN_PORTS_ENABLED: "false" })).toBe(false);
-    expect(isTokenPortsEnabled(null)).toBe(false);
-    expect(isTokenPortsEnabled(undefined)).toBe(false);
+describe("TOKEN_PORTS_ENABLED removed — D1 composition is unconditional (#7385)", () => {
+  it("composes from D1 whether the flag is absent, off, or on; unbound AGENT_DB throws", () => {
+    for (const flag of [undefined, "0", "false", "true", " ON "]) {
+      const env = {
+        APP_ENV: "TEST",
+        AGENT_DB: new MockD1Database() as unknown as D1Database,
+        IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+        ...(flag ? { TOKEN_PORTS_ENABLED: flag } : {}),
+      } as unknown as Env;
+      expect(createTokenPorts(env).legacyFallback).toBe(false);
+    }
+    expect(createInMemoryTokenPorts().legacyFallback).toBe(false);
+    // No fallback composition remains: an unbound AGENT_DB is a
+    // configuration error, named as such.
+    expect(() => createTokenPorts({} as Env)).toThrow(/AGENT_DB is not bound/);
+  });
+
+  it("claims compose from D1 via claimPortFromEnv: consume once, duplicate, release, re-consume", async () => {
+    const env = {
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+    } as unknown as Env;
+    const claims = claimPortFromEnv(env);
+    expect(await claims.consume("etrade", "lock:5c", "1", 120)).toBe("consumed");
+    expect(await claims.consume("etrade", "lock:5c", "1", 120)).toBe("duplicate");
+    await claims.release("etrade", "lock:5c");
+    expect(await claims.consume("etrade", "lock:5c", "1", 120)).toBe("consumed");
+    // Unbound AGENT_DB fails closed as unavailable, never a win.
+    expect(
+      await claimPortFromEnv({} as Env).consume("etrade", "lock:5c", "1", 120),
+    ).toBe("unavailable");
   });
 });
 
 /* --------------- epoch guard under a delayed store read -------------- */
 
-describe("getValidTokens epoch guard (DO composition, delayed read)", () => {
+describe("getValidTokens epoch guard (D1 composition, delayed read)", () => {
   beforeEach(() => __resetTokenCache());
   afterEach(() => __resetTokenCache());
 
   it("a read in flight across a revocation does not resurrect the token in cache (#1218)", async () => {
-    const fake = makeFakeSessionStore();
+    const env = {
+      APP_ENV: "TEST",
+      AGENT_DB: new MockD1Database() as unknown as D1Database,
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    } as unknown as Env;
+    const broker = createD1BrokerKv(
+      createD1CredentialDb(env.AGENT_DB as unknown as D1Database),
+      createFieldEncryptionService(env),
+    );
+    // Delay the first broker get: snapshot its value now,
+    // deliver it only after release — a read in flight across
+    // the revocation below.
     let release: (() => void) | null = null;
     let armed = true;
-    const namespace = {
-      idFromName: fake.namespace.idFromName,
-      get: (id: unknown) => {
-        const stub = fake.namespace.get(id);
-        return {
-          fetch: async (req: Request) => {
-            const body = (await req
-              .clone()
-              .json()
-              .catch(() => ({}))) as { op?: string; ns?: string };
-            if (armed && body.op === "get" && body.ns === "etrade") {
-              armed = false;
-              // Snapshot the reply now, deliver it after release.
-              const snapshot = await stub.fetch(
-                new Request("http://fake.local", {
-                  method: "POST",
-                  body: JSON.stringify(body),
-                }),
-              );
-              const text = await snapshot.text();
-              return new Promise<Response>((resolve) => {
-                release = () =>
-                  resolve(
-                    new Response(text, {
-                      status: 200,
-                      headers: { "Content-Type": "application/json" },
-                    }),
-                  );
-              });
-            }
-            return stub.fetch(req);
-          },
-        };
+    const delayedKv: KvLike = {
+      get: async (key: string) => {
+        const snapshot = await broker.get(key);
+        if (armed) {
+          armed = false;
+          return new Promise<string | null>((resolve) => {
+            release = () => resolve(snapshot);
+          });
+        }
+        return snapshot;
       },
-    };
+      put: (key: string, value: string, opts?: unknown) =>
+        broker.put(key, value, opts as never),
+      delete: (key: string) => broker.delete(key),
+    } as unknown as KvLike;
     const host: TokenFamilyHost = {
       envName: (o) => (o ? o.toUpperCase() : "TEST"),
       aliasLogin: async () => null,
     };
-    const ports = createTokenPortsFromNamespace(namespace as never, host);
+    const ports = createKvBackedTokenFamily({
+      etradeKv: delayedKv,
+      publicKv: broker,
+      listEtrade: (prefix) => broker.listEntries(prefix),
+      bucketKv: () => broker,
+      host,
+    });
     const set = tokenSet();
-    fake.seed("etrade", `etrade:token:TEST:${LOGIN}`, JSON.stringify(set));
+    await broker.put(`etrade:token:TEST:${LOGIN}`, JSON.stringify(set));
 
     const inFlight = ports.etrade.getValidTokens(LOGIN, { overrideEnv: "TEST" });
     // Let the read reach the delayed get, then revoke underneath it.
@@ -522,7 +573,7 @@ describe("getValidTokens epoch guard (DO composition, delayed read)", () => {
     expect(landed?.accessToken).toBe(set.accessToken);
     // The stale landing must NOT have been cached: the next read
     // goes back to the store and finds the revocation's truth.
-    expect(fake.store.get(`etrade:etrade:token:TEST:${LOGIN}`)).toBeUndefined();
+    expect(await broker.get(`etrade:token:TEST:${LOGIN}`)).toBeNull();
     expect(
       await ports.etrade.getValidTokens(LOGIN, { overrideEnv: "TEST" }),
     ).toBeNull();
@@ -531,13 +582,14 @@ describe("getValidTokens epoch guard (DO composition, delayed read)", () => {
 
 /* ------------- dual-run façade characterization (§9, 5c) ------------- */
 
+// The flag was removed in #7385: both states run the one D1
+// composition, and the characterization must be identical.
 const flagStates: Array<[string, string | undefined]> = [
-  ["flag OFF (today's funnel)", undefined],
-  ["flag ON (port composition)", "true"],
+  ["flag absent (ignored)", undefined],
+  ["flag set (ignored)", "true"],
 ];
 
 function facadeEnv(
-  fake: FakeSessionStore,
   flag?: string,
   // #7126 (#6803 Credentials family): both compositions read the
   // SAME D1 table now, so the cross-composition test shares one
@@ -555,7 +607,6 @@ function facadeEnv(
     ET_API_KEY: "test-consumer-key",
     ET_API_SECRET: "test-consumer-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: fake.namespace,
     AGENT_DB: kit.d1 as unknown as D1Database,
     IAAA_FIELD_ENCRYPTION_KEY: kit.key,
     ...(flag ? { TOKEN_PORTS_ENABLED: flag } : {}),
@@ -605,7 +656,7 @@ async function recordD1Alias(env: Env, login: string, internalUserId: string): P
   });
 }
 
-describe("5c façade characterization dual-run (§9)", () => {
+describe("5c façade characterization dual-run (§9, flag removed)", () => {
   beforeEach(() => {
     __resetTokenCache();
     vi.restoreAllMocks();
@@ -618,8 +669,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   it.each(flagStates)(
     "%s: store → status/getValid round-trip; scoped key shape unchanged",
     async (_n, flag) => {
-      const fake = makeFakeSessionStore();
-      const env = facadeEnv(fake, flag);
+      const env = facadeEnv(flag);
       await storeAccessTokens(env, LOGIN, fx("a"), fx("s"));
       expect(brokerRowExists(env, `etrade:token:TEST:${LOGIN}`)).toBe(true);
       expect(brokerRowExists(env, `etrade:token:${LOGIN}`)).toBe(false);
@@ -632,8 +682,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   it.each(flagStates)(
     "%s: identity + alias resolution and full revoke through the façade",
     async (_n, flag) => {
-      const fake = makeFakeSessionStore();
-      const env = facadeEnv(fake, flag);
+      const env = facadeEnv(flag);
       // #7126: the alias lives in the D1 alias store now.
       await recordD1Alias(env, ALIAS, INTERNAL_ID);
       await storeAccessTokens(env, ALIAS, fx("alias-tok"), fx("alias-secret"));
@@ -649,8 +698,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   it.each(flagStates)(
     "%s: expired read revokes through the façade (§3.2)",
     async (_n, flag) => {
-      const fake = makeFakeSessionStore();
-      const env = facadeEnv(fake, flag);
+      const env = facadeEnv(flag);
       const expired = tokenSet({
         storedAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
       });
@@ -662,13 +710,12 @@ describe("5c façade characterization dual-run (§9)", () => {
     },
   );
 
-  it("a token stored flag-OFF reads identically flag-ON, and vice versa", async () => {
-    const fake = makeFakeSessionStore();
+  it("a token stored with the flag absent reads identically with it set, and vice versa", async () => {
     // #7126: one shared D1 + key across the two compositions —
     // both read the same D1 table now.
     const kit = { d1: new MockD1Database(), key: randomBytes(32).toString("base64") };
-    const offEnv = facadeEnv(fake, undefined, kit);
-    const onEnv = facadeEnv(fake, "true", kit);
+    const offEnv = facadeEnv(undefined, kit);
+    const onEnv = facadeEnv("true", kit);
     await storeAccessTokens(offEnv, LOGIN, fx("cross"), fx("cross-secret"));
     const viaOn = await getValidTokens(onEnv, LOGIN);
     expect(viaOn?.userLogin).toBe(LOGIN);
@@ -691,8 +738,7 @@ describe("5c façade characterization dual-run (§9)", () => {
 
       // 23:59:59 ET: still the stored day — renewal proceeds.
       {
-        const fake = makeFakeSessionStore();
-        const env = facadeEnv(fake, flag);
+          const env = facadeEnv(flag);
         await seedBrokerKey(
           env,
           `etrade:token:TEST:${LOGIN}`,
@@ -718,8 +764,7 @@ describe("5c façade characterization dual-run (§9)", () => {
       // 00:00:00 ET next day: expired — no upstream call, no renewal,
       // and the expired set is revoked by the attempt.
       {
-        const fake = makeFakeSessionStore();
-        const env = facadeEnv(fake, flag);
+          const env = facadeEnv(flag);
         await seedBrokerKey(
           env,
           `etrade:token:TEST:${LOGIN}`,
@@ -741,8 +786,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   it.each(flagStates)(
     "%s: bulk renewal lists via the token prefix and skips expired entries",
     async (_n, flag) => {
-      const fake = makeFakeSessionStore();
-      const env = facadeEnv(fake, flag);
+      const env = facadeEnv(flag);
       await seedBrokerKey(env, `etrade:token:TEST:${LOGIN}`, tokenSet());
       await seedBrokerKey(
         env,
@@ -771,8 +815,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   it.each(flagStates)(
     "%s: Public PAT verify-before-store — an unverifiable token is never stored",
     async (_n, flag) => {
-      const fake = makeFakeSessionStore();
-      const env = facadeEnv(fake, flag);
+      const env = facadeEnv(flag);
       const badFetch = vi
         .fn()
         .mockResolvedValue(new Response("nope", { status: 500 })) as never;
@@ -806,8 +849,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   it.each(flagStates)(
     "%s: Public façade round-trip + credential-ref resolution with named errors",
     async (_n, flag) => {
-      const fake = makeFakeSessionStore();
-      const env = facadeEnv(fake, flag);
+      const env = facadeEnv(flag);
       await storePublicPersonalToken(env, LOGIN, fx("pat"));
       expect((await getStoredPublicTokens(env, LOGIN))?.kind).toBe("personal");
 
@@ -849,8 +891,7 @@ describe("5c façade characterization dual-run (§9)", () => {
   );
 
   it.each(flagStates)("%s: Public pending record reads through the façade", async (_n, flag) => {
-    const fake = makeFakeSessionStore();
-    const env = facadeEnv(fake, flag);
+    const env = facadeEnv(flag);
     const pending: PublicOAuthPending = {
       state: "state-5c-facade",
       codeVerifier: fx("verifier"),
