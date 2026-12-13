@@ -338,7 +338,7 @@ export interface paths {
                             setups: {
                                 symbol: string;
                                 /** @enum {string} */
-                                strategy: "sma_crossover" | "rsi_reversal" | "mean_reversion" | "breakout";
+                                strategy: "mean_reversion" | "sma_crossover" | "rsi_reversal" | "breakout";
                                 /** @enum {string} */
                                 direction: "entry" | "exit";
                                 lastClose: number;
@@ -459,7 +459,7 @@ export interface paths {
                             setups: {
                                 symbol: string;
                                 /** @enum {string} */
-                                strategy: "sma_crossover" | "rsi_reversal" | "mean_reversion" | "breakout";
+                                strategy: "mean_reversion" | "sma_crossover" | "rsi_reversal" | "breakout";
                                 /** @enum {string} */
                                 direction: "entry" | "exit";
                                 lastClose: number;
@@ -5330,7 +5330,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -5431,7 +5431,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -5532,7 +5532,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
+                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
                     };
                 };
             };
@@ -41662,10 +41662,19 @@ export interface components {
                 platformGenesisOccurred: boolean;
             };
             recentAuditEvents: components["schemas"]["AdminAuditEventView"][];
+            adminCounts?: {
+                platformAdmins: number;
+                tenantAdminsTotal: number;
+                tenantAdminsByTenant: {
+                    tenantId: string;
+                    count: number;
+                }[];
+            };
         };
         Membership: {
             membershipId: string;
             internalUserId: string;
+            login?: string | null;
             tenantId: string;
             workspaceId?: string;
             roleBindings: components["schemas"]["RoleBinding"][];
@@ -41689,7 +41698,9 @@ export interface components {
             timestamp: number;
             type: string;
             actorPrincipalId: string;
+            actorLogin?: string | null;
             initiatingPrincipalId: string;
+            initiatingLogin?: string | null;
             action: string;
             decision: string;
             outcome: string;
