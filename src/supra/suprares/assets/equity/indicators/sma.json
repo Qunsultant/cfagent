@@ -1,0 +1,39 @@
+{
+  "definition": {
+    "dataRequirements": {
+      "barsMinimum": 20,
+      "failClosed": true,
+      "fields": [
+        "close"
+      ],
+      "freshness": "daily",
+      "provider": "yahoo",
+      "timeframe": "1D"
+    },
+    "details": {
+      "computation": "computeSma (src/trading/technicals.ts:92) — period is a required argument, no code default; 20 is the catalog default",
+      "entryKind": "indicator",
+      "source": "src/trading/technicals.ts computeSma"
+    },
+    "outputContract": {
+      "outputs": [
+        "sma"
+      ],
+      "thesis": "Mean close over the period — the trend line every other rule builds on; price above a rising SMA is uptrend."
+    },
+    "parameters": [
+      {
+        "default": 20,
+        "name": "period",
+        "type": "bars",
+        "version": 1
+      }
+    ]
+  },
+  "gates": {},
+  "id": "sma",
+  "kind": "equity",
+  "name": "Simple Moving Average (SMA)",
+  "owner": "cio",
+  "status": "draft"
+}
