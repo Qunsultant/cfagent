@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @deprecated Issue #7654 — retired. Migration is DDL-only; the
+ * @deprecated Issue #7654 — retired, superseded by src/supra/supraflo/core/catalogueDefinitions.ts. Migration is DDL-only; the
  * seeding job inserts catalogue definitions empty->insert with
  * verified counts (src/supra/supraflo/core/catalogueDefinitions.ts).
  * No generated seed SQL exists. Kept in place per the no-deletion
