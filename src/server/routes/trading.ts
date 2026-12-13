@@ -34,7 +34,6 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
-import { handleCatalogRoutes } from "../catalog";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
 import {
   BROKER_ENVIRONMENT_SETTING_KEY,
@@ -529,14 +528,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     }
 
     // --- Omnichannel Options Intelligence: Worker-side deterministic endpoints ---
-    // Issue #6935 slice 5 — catalog + config GET run in the Worker,
-    // directly through handleEtradeOptionsRoutes with Worker-side deps.
-    // Both are zero-DO-dep reads: the catalog is a pure registry read,
-    // config is a pure config read (`getEtapiConfig`). The Worker
-    // resolves the requested environment from D1 mas_settings through
-    // SupraSet (#7577 (f) — login-scoped, the same home the switch
-    // writes; the D1 MCP settings map holds only the MCP flags, never
-    // the broker-environment key, so it is only the fallback reader);
+    // Issue #7543 — catalog GET is Worker-native over D1 through
+    // CatalogService; config GET remains the pure config read. The Worker
+    // resolves the requested environment from the D1 MCP settings map
+    // (`loadWorkerSettingsMap` — which holds only the MCP flags, never
+    // the broker-environment key, so the resolution is "paper" today);
     // passing the resolved value matters: `getEtapiConfig` with
     // `undefined` would resolve env-derived PROD and merge the PROD
     // block, while "paper"/"live" both select the baseline values.
@@ -549,9 +545,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // pipeline branches whose DO state has no D1 home yet — §6.1/§6.2
     // fallback: only catalog + config move in this slice).
     if (
-      (path === "/api/trading/options/catalog" ||
-        path === "/trading/options/catalog" ||
-        path === "/api/trading/options/config" ||
+      (path === "/api/trading/options/config" ||
         path === "/trading/options/config") &&
       request.method === "GET"
     ) {
@@ -566,11 +560,6 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         env,
       );
       const subPath = path.replace(/^\/api/, "");
-      if (subPath === "/trading/options/catalog") {
-        const catalogRes = await handleCatalogRoutes({ env, userLogin }, request, url, subPath);
-        if (catalogRes) return catalogRes;
-        return Response.json({ error: "catalog_unavailable", message: "Options catalog unavailable." }, { status: 503 });
-      }
       const optionsRes = await handleEtradeOptionsRoutes(undefined, undefined, {
         env,
         requestedEnv,
