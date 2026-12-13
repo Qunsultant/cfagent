@@ -2,7 +2,7 @@
   "version": "6",
   "dialect": "sqlite",
   "id": "0ea6ef8d-c83e-4109-9714-d50c0256b56b",
-  "prevId": "e2c0fdd9-e6a0-433e-8b1a-212ac37798a0",
+  "prevId": "48c542bd-429b-4aeb-b166-07c6427a39b5",
   "tables": {
     "account_binding_registries": {
       "name": "account_binding_registries",

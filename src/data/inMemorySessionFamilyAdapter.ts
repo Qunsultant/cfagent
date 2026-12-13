@@ -28,7 +28,6 @@ export class InMemorySessionFamilyAdapter implements SessionFamilyPorts {
   readonly bindings: SessionFamilyPorts["bindings"];
   readonly memberships: SessionFamilyPorts["memberships"];
   readonly accessRequests: SessionFamilyPorts["accessRequests"];
-  readonly kv: KvLike;
   private readonly rows = new Map<string, Row>();
 
   constructor() {
@@ -81,6 +80,5 @@ export class InMemorySessionFamilyAdapter implements SessionFamilyPorts {
     this.bindings = family.bindings;
     this.memberships = family.memberships;
     this.accessRequests = family.accessRequests;
-    this.kv = family.kv;
   }
 }
