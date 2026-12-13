@@ -18,7 +18,6 @@ import {
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 
 const executeGoalScreenRun = vi.hoisted(() => vi.fn());
@@ -205,10 +204,8 @@ describe("goal bridge deliver suppression (#1236)", () => {
     const sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema("goal_test_trader");
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     env = {
       APP_ENV: "TEST",
-      SESSION_STORE: sessionStoreNs,
       SCREENER_AGENT: { idFromName: (n: string) => n, get: () => ({}) },
       // Phase 3 (#6550): monetization is ON via
       // environment.config.json; the workflow submission would fail

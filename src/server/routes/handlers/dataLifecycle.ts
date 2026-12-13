@@ -54,11 +54,15 @@
  * free-form input. What a clean state deliberately EXCLUDES,
  * with reasons:
  * - The IAAA audit chain in tenant scope: the chain is one
- *   platform-global hash chain (#1760); its segments mix
- *   tenants and cannot be tenant-scoped. Platform scope DOES
- *   clear the segments — and the operation's own AuditLog
- *   record is appended after, as the fresh chain's surviving
- *   event (the mas_events clear idiom, one level up).
+ *   platform-global hash chain (#1760) in the canonical D1
+ *   `iaaa_audit_events` table; it mixes tenants and cannot be
+ *   tenant-scoped. Platform scope DOES clear the canonical
+ *   chain — and the operation's own AuditLog record is
+ *   appended after, as the fresh chain's surviving event
+ *   (the mas_events clear idiom, one level up). Issue #7385:
+ *   the wipe now reaches the D1 system of record; it no
+ *   longer deletes retired Durable Object copies while the
+ *   live rows survive.
  * - D1 directory / commercial / channel records: the tenant
  *   system of record. No existing wipe tool deletes them
  *   either (maintenance, kvWipe, queue wipe all leave them);
@@ -80,7 +84,7 @@
  * through both the orchestrator funnel (deps.audit — the
  * mas_events idiom of the neighbouring routes) and the AuditLog
  * port via recordAuditEvent over the wired store
- * (createWiredAuditStore — the step-5d family, flag-respecting).
+ * (createWiredAuditStore — the canonical D1 audit store).
  * An AuditLog failure is reported in the response as
  * audit.auditLog.ok = false; the operation is never reported as
  * audited when it was not (recordAuditEvent semantics).
@@ -97,8 +101,14 @@
  * #CDO-mha7
  */
 
-import { IAAA_AUDIT_KEY_PREFIX } from "../../../data/auditLogPorts";
-import { createKvWipeStores } from "./kvWipe";
+import {
+  createDataLifecycleKvStores,
+  resolveDataLifecycleBindingStore,
+  resolveDataLifecycleKv,
+  resolveDataLifecycleMembershipStore,
+  type DataLifecycleKvStores,
+} from "./dataLifecycleStores";
+import { createRecreateReportStoreFromEnv } from "../../../data/d1DataLifecycleAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import type { CommercialStore } from "../../../data/commercialPorts";
@@ -118,7 +128,6 @@ import {
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import {
   IAAA_MEMBERSHIP_KEY_PREFIX,
-  createKvMembershipStore,
   listMembershipsFromEntries,
 } from "../../../security/iaaaMembershipStore";
 import {
@@ -135,8 +144,7 @@ import {
   holdsPlatformAdmin,
   resolveIaaaTenant,
 } from "../../../security/iaaaGithubEndToEnd";
-import { SESSION_STORE_CONFIG } from "../../../config/sessionStoreConfig";
-import { createKvBindingStore } from "../../../security/iaaaLogin";
+import { GENESIS_CONFIG } from "../../../config/genesisConfig";
 import {
   applyDefaultGrantExpiry,
   resolveGrantDefaultExpiryDays,
@@ -153,7 +161,6 @@ import {
 } from "../../../security/iaaaMigration";
 import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
 import { isLoginShaped } from "../../../security/serviceIdentity";
-import { sessionStore } from "../../../security/session";
 import {
   isTenantIdShaped,
   listTenantIds,
@@ -166,7 +173,6 @@ import {
   type AuditStore,
 } from "../../../security/iaaaAudit";
 import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
-import { SESSION_STORE_SCHEMA_VERSION } from "../../../security/sessionStore";
 import type { KvLike } from "../../../security/kvResilience";
 import type { Env } from "../../../types";
 import {
@@ -190,53 +196,11 @@ import type { ExecutionContext } from "../../../security/executionContext";
 // Context + seams
 // ---------------------------------------------------------------------------
 
-/** List/get/put/delete seams over the SessionStore namespaces (kvWipe idiom). */
-export interface DataLifecycleKvStores {
-  listSessions(prefix: string): Promise<Array<{ key: string; value: string }> | null>;
-  getSessionKey(key: string): Promise<string | null>;
-  putSessionKey(key: string, value: string): Promise<void>;
-  deleteSessionKey(key: string): Promise<void>;
-  listEtrade(prefix: string): Promise<Array<{ key: string }> | null>;
-  deleteEtradeKey(key: string): Promise<void>;
-}
-
-/**
- * Production stores composition. The durableKv funnel's
- * route-level composition is pinned by the D-D census
- * (tests/global_dd_census_2356.test.ts) to exactly one admin
- * surface — kvWipe's builder — so this module composes THAT
- * builder instead of calling the funnel itself: listings come
- * from createKvWipeStores, values are read back per key through
- * its getSessionKey, and puts go through the session store (the
- * step-5b façade). No new funnel call sites, no new allow-list
- * entries.
- */
-export function createDataLifecycleKvStores(env: Env): DataLifecycleKvStores {
-  const base = createKvWipeStores(env);
-  const sessionsKv = sessionStore(env);
-  return {
-    listSessions: async (prefix) => {
-      const keys = await base.listSessions(prefix);
-      if (keys === null) return null;
-      const entries: Array<{ key: string; value: string }> = [];
-      for (const { key } of keys) {
-        const value = await base.getSessionKey(key);
-        // A key that vanished between list and get is skipped;
-        // the verify-after-delete re-list is the authority.
-        if (value !== null) entries.push({ key, value });
-      }
-      return entries;
-    },
-    getSessionKey: (key) => base.getSessionKey(key),
-    putSessionKey: (key, value) => sessionsKv.put(key, value),
-    deleteSessionKey: (key) => base.deleteSessionKey(key),
-    listEtrade: (prefix) => base.listEtrade(prefix),
-    deleteEtradeKey: (key) => base.deleteEtradeKey(key),
-  };
-}
+export type { DataLifecycleKvStores };
+export { createDataLifecycleKvStores };
 
 export interface DataLifecycleRouteDeps {
-  /** Worker env (SESSION_STORE, AGENT_DB, COMMERCIAL_STORE_OPERATORS, IAAA_*). */
+  /** Worker env (AGENT_DB, COMMERCIAL_STORE_OPERATORS, IAAA_*). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit(
@@ -254,11 +218,11 @@ export interface DataLifecycleRouteDeps {
   operators?: Pick<StoreOperators, "listOperators"> | null;
   /** Test seam: sessions-namespace KV for aliases + the membership store. */
   kv?: KvLike;
-  /** Test seam: membership store (default: KV store over kv). */
+  /** Test seam: membership store (default: D1 memberships; KV store over an injected kv in tests). */
   membershipStore?: MembershipStore;
   /** Test seam: user profile store (default: D1 profile adapter). */
   profile?: UserProfileStore | null;
-  /** Test seam: namespace list/delete stores (default: SessionStore builder). */
+  /** Test seam: namespace list/delete stores (default: D1 builder). */
   stores?: DataLifecycleKvStores;
   /** Test seam: AuditLog store (default: createWiredAuditStore(env)). */
   auditStore?: AuditStore;
@@ -276,6 +240,8 @@ interface ResolvedStores {
   commercial: CommercialStore | null;
   directory: TenantDirectory | null;
   channels: TenantChannelStore | null;
+  env: Env;
+  injectedKv?: KvLike;
   kv: KvLike;
   membershipStore: MembershipStore;
   profile: UserProfileStore | null;
@@ -286,7 +252,7 @@ interface ResolvedStores {
 }
 
 function resolveStores(deps: DataLifecycleRouteDeps): ResolvedStores {
-  const kv = deps.kv ?? sessionStore(deps.env);
+  const kv = resolveDataLifecycleKv(deps.env, deps.kv);
   return {
     commercial:
       deps.commercial !== undefined
@@ -300,8 +266,14 @@ function resolveStores(deps: DataLifecycleRouteDeps): ResolvedStores {
       deps.channels !== undefined
         ? deps.channels
         : createTenantChannelAdapter(deps.env),
+    env: deps.env,
+    injectedKv: deps.kv,
     kv,
-    membershipStore: deps.membershipStore ?? createKvMembershipStore(kv),
+    membershipStore: resolveDataLifecycleMembershipStore(
+      deps.env,
+      deps.membershipStore,
+      deps.kv,
+    ),
     profile: deps.profile !== undefined ? deps.profile : createProfileAdapter(deps.env),
     stores: deps.stores ?? createDataLifecycleKvStores(deps.env),
     auditStore: deps.auditStore ?? createWiredAuditStore(deps.env),
@@ -432,7 +404,7 @@ export const PLATFORM_CLEAN_TARGETS: readonly CleanTargetDef[] = [
   { id: "platform-bindings", label: "All identity bindings and login aliases", kind: "kv" },
   { id: "platform-genesis-markers", label: "All tenants' platform-genesis markers", kind: "kv" },
   { id: "platform-tokens", label: "All broker token records", kind: "kv" },
-  { id: "platform-audit-log", label: "The IAAA audit log segments", kind: "kv" },
+  { id: "platform-audit-log", label: "The IAAA audit log events", kind: "kv" },
   { id: "platform-sessions", label: "All session records", kind: "kv" },
 ] as const;
 
@@ -592,7 +564,37 @@ function countRemainingRecords(
   return n;
 }
 
-/** Prefix clear plan (bindings / markers / tokens / audit segments). */
+
+/**
+ * Platform audit clear plan (#7385): counts and clears the
+ * canonical D1 audit chain through the audit store's explicit
+ * platform-clean capability. A store without that capability
+ * is unavailable (null) — clean-state fails closed rather
+ * than claiming a wipe it cannot perform. Corrupt canonical
+ * rows make list() throw, which also fails closed here:
+ * corrupt evidence is never silently dropped.
+ */
+async function auditPlan(stores: ResolvedStores): Promise<KvPlan | null> {
+  const clear = stores.auditStore.clearAllForPlatformCleanState;
+  if (typeof clear !== "function") return null;
+  let count: number;
+  try {
+    count = (await stores.auditStore.list()).length;
+  } catch {
+    return null;
+  }
+  return {
+    targetId: "platform-audit-log",
+    count,
+    async execute() {
+      const removed = await clear.call(stores.auditStore);
+      const remaining = (await stores.auditStore.list()).length;
+      return Math.max(0, removed - remaining);
+    },
+  };
+}
+
+/** Prefix clear plan (bindings / markers / tokens). */
 async function prefixPlan(
   stores: ResolvedStores,
   targetId: string,
@@ -1051,7 +1053,7 @@ async function enumerateClean(
       case "platform-tokens":
         return prefixPlan(stores, id, "etrade", ["etrade:token:"]);
       case "platform-audit-log":
-        return prefixPlan(stores, id, "sessions", [IAAA_AUDIT_KEY_PREFIX]);
+        return auditPlan(stores);
       case "tenant-sessions":
         return sessionsPlan(stores, tenantId, memberIds, loginSet);
       case "platform-sessions":
@@ -1336,32 +1338,15 @@ async function handleExport(
   if (enumeration instanceof Response) return enumeration;
 
   if (scope === "platform") {
-    // The bundle carries the audit log in its STORED form: the
-    // hash-chained segments under the audit prefix. Both audit
-    // compositions (legacy atomic store and the step-5d port)
-    // persist to these same segments in the SessionStore
-    // (createWiredAuditStore), so the segments are exactly what
-    // a platform clean state is about to delete — the honest
-    // pre-wipe capture. Unparseable segments are counted, never
-    // silently dropped.
-    const segmentEntries =
-      (await stores.stores.listSessions(IAAA_AUDIT_KEY_PREFIX)) ?? [];
-    const events: unknown[] = [];
-    let corruptSegments = 0;
-    for (const entry of [...segmentEntries].sort((a, b) =>
-      a.key.localeCompare(b.key),
-    )) {
-      try {
-        const parsed = JSON.parse(entry.value) as unknown;
-        if (Array.isArray(parsed)) {
-          events.push(...parsed);
-        } else {
-          corruptSegments += 1;
-        }
-      } catch {
-        corruptSegments += 1;
-      }
-    }
+    // The bundle carries the canonical audit chain (#7385):
+    // events read from the D1 `iaaa_audit_events` store in
+    // chain order — exactly what a platform clean state is
+    // about to clear, so this is the honest pre-wipe capture.
+    // Corrupt canonical rows fail the export loud through
+    // list(); they are never silently dropped, so
+    // corruptSegments is 0 by construction (the field stays
+    // for bundle-shape compatibility).
+    const events = await stores.auditStore.list();
     return Response.json({
       scope,
       exportedAtMs: stores.nowMs(),
@@ -1369,7 +1354,7 @@ async function handleExport(
       auditLog: {
         count: events.length,
         truncated: events.length > AUDIT_EXPORT_CAP,
-        corruptSegments,
+        corruptSegments: 0,
         events: events.slice(0, AUDIT_EXPORT_CAP),
       },
     });
@@ -1396,7 +1381,7 @@ async function handleExport(
  * create-then-put order is preserved.
  *
  * #6191 — the marker key depends on the mode (config
- * `genesis.oneTime`, default false = per-identity): per-identity
+ * `config/genesis.json` `oneTime`, default false = per-identity): per-identity
  * keys let every listed identity claim, and a marker whose grant
  * is gone is a restore (delete + re-claim) when it names this
  * identity and a non-live membership proves a grant landed once.
@@ -1407,7 +1392,7 @@ async function performGenesis(
   stores: ResolvedStores,
   tenantId: string,
   internalUserId: string,
-  genesisOneTime: boolean = SESSION_STORE_CONFIG.genesis.oneTime,
+  genesisOneTime: boolean = GENESIS_CONFIG.oneTime,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (
     await holdsPlatformAdmin(
@@ -1503,7 +1488,7 @@ async function callerIsGenesisEntry(
   const parsed = parseBootstrapListWithGenesis(
     resolveEnvironmentConfig(env).workerSettings.iaaa.bootstrapAdmins,
   );
-  const bindingStore = createKvBindingStore(stores.kv);
+  const bindingStore = resolveDataLifecycleBindingStore(stores.env, stores.injectedKv);
   for (const item of parsed.entries) {
     if (!item.roles.includes("platform")) continue;
     const entry = item.entry;
@@ -1544,18 +1529,23 @@ async function checkPlatformBootstrap(
 ): Promise<BootstrapElementReport[]> {
   const elements: BootstrapElementReport[] = [];
 
-  // 1. SessionStore schema — ensured by the DO constructor; the
-  // in-route probe is the listing call itself.
-  const probe = await stores.stores.listSessions("");
+  // 1. Identity store (D1) — sessions, bindings, aliases,
+  // memberships, genesis markers, and the canonical audit
+  // chain live in AGENT_DB (#7385: the SessionStore agent is
+  // deleted; nothing deterministic runs in an agent or a
+  // Durable Object). The probe is a D1 identity listing; the
+  // schema itself is created/applied at deploy time only —
+  // the running app never runs DDL.
+  const probe = await stores.stores.listSessions("").catch(() => null);
   elements.push({
-    id: "session-store-schema",
+    id: "identity-store-schema",
     state: probe !== null ? "present" : "missing",
     detail:
       probe !== null
-        ? `SessionStore answers listings; schema generation ${SESSION_STORE_SCHEMA_VERSION} is ensured by the SessionStore DO constructor.`
-        : "SessionStore does not answer listings; the schema is ensured by the DO constructor when the store is reachable, so there is no in-route repair.",
+        ? "The D1 identity store answers listings; its schema is applied at deploy time from Drizzle migrations, never by the running app."
+        : "The D1 identity store does not answer listings (AGENT_DB unbound or unreachable); there is no in-route repair — bind AGENT_DB and apply migrations at deploy time.",
     source:
-      "src/security/sessionStore.ts (SESSION_STORE_SCHEMA_VERSION); src/data/doSessionStoreAdapter.ts (ensureSchema)",
+      "src/data/drizzleSchema.ts; src/data/migrations/; src/server/routes/handlers/dataLifecycleStores.ts",
   });
 
   // 2. AgentDB (D1) schema — migrations are deployment-time.
@@ -1600,7 +1590,7 @@ async function checkPlatformBootstrap(
   // 4. Platform genesis for the IAAA tenant (#6191 — per-identity).
   // There is no single global window anymore: each platform-listed
   // identity claims its own marker on first login (config
-  // `genesis.oneTime` restores the legacy global-once window). The
+  // `config/genesis.json` `oneTime` restores the legacy global-once window). The
   // element is present only when every platform-listed identity
   // holds live platform-admin; otherwise it names who still needs
   // to log in. A legacy global marker, if one exists, is inert —
@@ -1608,7 +1598,7 @@ async function checkPlatformBootstrap(
   const genesisAdmins = parseBootstrapListWithGenesis(
     resolveEnvironmentConfig(deps.env).workerSettings.iaaa.bootstrapAdmins,
   );
-  const genesisBindingStore = createKvBindingStore(stores.kv);
+  const genesisBindingStore = resolveDataLifecycleBindingStore(stores.env, stores.injectedKv);
   const platformIds: string[] = [];
   for (const item of genesisAdmins.entries) {
     if (!item.roles.includes("platform")) continue;
@@ -2374,7 +2364,12 @@ async function handleTenantBootstrap(
 // DO legs, following the clean-state preview → confirm → audit contract.
 // ---------------------------------------------------------------------------
 
-/** The KV key holding the last recreate report for a scope. */
+/**
+ * Historical key shape for the last recreate report. Since
+ * #7385 the report itself lives in the D1
+ * `data_lifecycle_recreate_reports` table; this helper only
+ * names the scope/tenant grain for callers and tests.
+ */
 export function lastRecreateKey(
   scope: "tenant" | "platform",
   tenantId: string | null,
@@ -2751,10 +2746,22 @@ async function handleRecreate(
     instances: instanceResults,
     uncreatableLayers: UNCREATABLE_LAYERS,
   };
-  await stores.kv.put(
-    lastRecreateKey(scope, tenantId),
-    JSON.stringify(result),
-  );
+  if (stores.injectedKv) {
+    // Test seam only: an injected kv keeps the report where
+    // the test world can read it. Production writes D1 below;
+    // there is no production KV/DO fallback.
+    await stores.injectedKv.put(
+      lastRecreateKey(scope, tenantId),
+      JSON.stringify(result),
+    );
+  } else {
+    await createRecreateReportStoreFromEnv(deps.env).put(
+      scope,
+      tenantId,
+      JSON.stringify(result),
+      stores.nowMs(),
+    );
+  }
 
   const audit = await auditOperation(deps, stores, {
     action: "data-lifecycle.recreate",

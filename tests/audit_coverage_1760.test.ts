@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { handleLogout } from "../src/security/githubOAuth";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import {
@@ -49,9 +48,8 @@ function mapKv(): KvLike {
 async function logoutEvents(
   sessionRecord: Record<string, unknown> | null,
 ): Promise<IaaaAuditEvent[]> {
-  const fake = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the session row there and
-  // bind AGENT_DB (the DO fake's session rows are never read). The
+  // bind AGENT_DB. The
   // records carry no githubLogin; seed with "" so handleLogout's
   // revokeStoredTokens guard stays skipped, exactly as before.
   const d1 = new MockD1Database();
@@ -68,7 +66,6 @@ async function logoutEvents(
   const auditStore = createMemoryAuditStore();
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: fake.namespace,
   } as unknown as Env;
   const response = await handleLogout(
     env,

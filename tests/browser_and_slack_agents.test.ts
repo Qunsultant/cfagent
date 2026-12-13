@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { MockD1Database } from "./mock-d1";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -40,7 +41,6 @@ import {
   confirmSlackLink,
   slackPrincipalLinkStoreFromEnv,
 } from "../src/trading/channels/intake";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
 import { resetRateLimits } from "../src/security/rateLimiter";
@@ -107,9 +107,9 @@ describe("Cloudflare Browser Agent & Independent Slack Agent", () => {
   // principal from the Phase 1 link store, so onRequest tests that
   // expect processing (not a link refusal) must link the test user
   // first. The link is driven through the real issue + confirm flow
-  // over the repo's fake SessionStore (#604 helper).
+  // over D1 (#7385).
   const linkedEnvFor = async (userId: string, team = teamId): Promise<Env> => {
-    const env = { ...mockEnv, SESSION_STORE: makeFakeSessionStore().namespace } as unknown as Env;
+    const env = { ...mockEnv, AGENT_DB: new MockD1Database() as unknown as D1Database } as unknown as Env;
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(team, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);

@@ -324,7 +324,7 @@ export function describeChannelEnforcement(
 }
 
 interface BizCopilotChannelExecutorDeps {
-  /** Worker env (carries the AGENT_DB + SESSION_STORE bindings) — the same env the HTTP dispatch passes. */
+  /** Worker env (carries the AGENT_DB binding) — the same env the HTTP dispatch passes. */
   env: Env;
   /** The turn's verified login (from the session, never client-supplied) — the operator identity the route gates on. */
   userLogin: string;

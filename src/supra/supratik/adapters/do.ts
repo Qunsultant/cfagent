@@ -26,7 +26,7 @@ import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "../../../security/serviceIdentity";
 import type { BudgetCheckPort } from "../ports/budget";
 import type { TickDispatchPort } from "../ports/tick";
-import type { DoStubLike } from "../../../data/durableKv";
+import type { DoStubLike } from "../../../services/actorGatewayPorts";
 
 export {
   DoSqliteUnifiedScheduleStore,

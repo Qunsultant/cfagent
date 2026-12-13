@@ -134,11 +134,6 @@ export interface Env {
   // absence is the named state job_pipeline_queue_not_configured
   // (see src/messaging/createJobPipelineMessaging.ts).
   JOB_PIPELINE_EVENTS?: Queue<unknown>;
-  // Issue #329/#604: session + credential store — the SessionStore Durable
-  // Object. Sessions, tokens and API keys live here, not in Workers KV
-  // (legacy KV fallback removed in #604; the leftover KV bindings in
-  // wrangler.jsonc are #606).
-  SESSION_STORE?: DurableObjectNamespace;
   /** Owner override for the idle window in ms (default 30 min; production 8h). */
   SESSION_IDLE_TIMEOUT_MS?: string;
   // Issue #1806: Cloudflare Flagship native feature flags binding.
@@ -392,49 +387,11 @@ export interface Env {
   // fallback (S3 removed it; the degraded contract is flag-independent)
   // and never touches the G1 1.0 scores.
   KNOWLEDGE_SERVING_ENABLED?: string;
-  // #2433 (#1976 step 5b) — flag-gated session/identity family
-  // ports. Same idiom as KNOWLEDGE_SERVING_ENABLED above:
-  // "1"/"true"/"on" (case-insensitive) = on; absence = OFF (the
-  // var is deliberately NOT in wrangler.jsonc — the slice ships
-  // default-off). Flag-ON composes session records, identity
-  // bindings, membership and access requests through
-  // src/data/createSessionPorts.ts over the SAME SessionStore
-  // DO and kv_store table; flag-OFF is today's funnel,
-  // byte-identical. Rollback is unsetting the var — no code
-  // change, no data migration.
-  SESSION_PORTS_ENABLED?: string;
-  // #2434 (#1976 step 5c) — flag-gated OAuth token family
-  // ports. Same idiom as SESSION_PORTS_ENABLED above:
-  // "1"/"true"/"on" (case-insensitive) = on; absence = OFF (the
-  // var is deliberately NOT in wrangler.jsonc — the slice ships
-  // default-off). Flag-ON composes E*TRADE and Public token
-  // storage through src/data/createTokenPorts.ts over the SAME
-  // SessionStore DO and kv_store table; flag-OFF is today's
-  // funnel composition in security/etradeOAuth.ts /
-  // security/publicOAuth.ts, byte-identical. Rollback is
-  // unsetting the var — no code change, no data migration.
-  TOKEN_PORTS_ENABLED?: string;
-  // #7080 (#6803 Audit family) — AUDIT_PORTS_ENABLED was
-  // removed here: the audit store is the D1 store,
-  // unconditionally, with no flag and no DO fallback.
-  // #2436 (#1976 step 5e) — flag-gated residual bucket family
-  // ports + the named ClaimPort. Same idiom as
-  // TOKEN_PORTS_ENABLED above: "1"/"true"/"on"
-  // (case-insensitive) = on; absence = OFF (the var is
-  // deliberately NOT in wrangler.jsonc — the slice ships
-  // default-off). Flag-ON composes the api_keys,
-  // service_tokens, payments and slack_principal_links
-  // buckets — and every `consume` claim, including the #1245
-  // E*TRADE renewal lock — through
-  // src/data/createBucketPorts.ts over the SAME SessionStore
-  // DO and kv_store table; flag-OFF is today's funnel
-  // composition in the façade modules, byte-identical.
-  // Rollback is unsetting the var — no code change, no data
-  // migration. End-state (decided in #2436): this flag and
-  // its step-5 siblings are RETAINED as permanent rollback
-  // levers — none has ever been on in production, so no soak
-  // exists; removal is a separate future proposal.
-  BUCKET_PORTS_ENABLED?: string;
+  // #7385 (#6803) — The session-store binding and the SESSION/TOKEN/BUCKET
+  // port flags were removed here with the SessionStore agent:
+  // deterministic state lives on D1 unconditionally, with no
+  // Durable Object fallback and no rollback flag to a deleted
+  // store.
   // #2246 — flag-gated report indexing into the AI Search instance.
   // Same idiom as KNOWLEDGE_SERVING_ENABLED above: "1"/"true"/"on"
   // (case-insensitive) = on; absence = OFF. The slice shipped

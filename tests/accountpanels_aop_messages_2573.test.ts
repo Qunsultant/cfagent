@@ -33,7 +33,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { handleEtradeBrokerActivityRoutes, type EtradeBrokerRouteDeps } from "../src/server/routes/handlers/etradeBroker";
 import { handleWatchlistsRoutes, type WatchlistsRouteDeps } from "../src/server/routes/handlers/watchlists";
 import { DatabaseORM } from "../src/orm";
@@ -136,7 +135,6 @@ function makeKv() {
 /** Env WITH sandbox consumer credentials, but NO stored user token. */
 function makeEnv(overrides: Record<string, unknown> = {}): Env {
   const kv = makeKv();
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   return {
     APP_NAME: "cfagent-test",
     APP_BASE_URL: "https://agent.openaimp.com",
@@ -144,7 +142,6 @@ function makeEnv(overrides: Record<string, unknown> = {}): Env {
     ET_API_KEY: FAKE_KEY,
     ET_API_SECRET: FAKE_SECRET,
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: sessionStoreNs,
     ETRADE_KV: kv,
     // #7126 (#6803 Credentials family): the broker token store
     // lives on D1 — the env carries a dummy AGENT_DB presence

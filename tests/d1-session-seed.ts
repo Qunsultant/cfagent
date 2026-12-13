@@ -1,9 +1,8 @@
 /**
  * Test-only: seed a D1 session row under a CHOSEN id (#6989).
  *
- * Sessions live on D1 now, so tests that used to seed("sessions", id, data)
- * into the DO fake (tests/fake-session-store.ts) must seed here instead:
- * getSession reads D1, and the DO fake's session rows are never read.
+ * Sessions live on D1 (#7385: the session-store agent is deleted), so
+ * tests seed chosen-id session rows here: getSession reads D1.
  * The row is built with the production sessionToRow mapping, so the
  * column shape cannot drift from the store's.
  *
@@ -15,7 +14,6 @@
  * preserved inside the stored session JSON.
  */
 import {
-  createD1SessionDb,
   createD1SessionDb,
   D1LoginAliasStore,
   ensureIaaaSessionsSchema,

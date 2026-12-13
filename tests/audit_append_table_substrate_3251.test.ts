@@ -13,14 +13,13 @@ import {
   type IaaaAuditEvent,
 } from "../src/security/iaaaAudit";
 import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
-import { createInMemoryAuditPorts } from "../src/data/createAuditPorts";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
 /**
  * Issue #3251 (O1) — audit append-substrate pin: the append-only
- * table. #7080 moves the table from the SessionStore DO SQLite
- * to D1 (migration 0104).
+ * table. #7080 moves the table to D1 (migration 0104);
+ * #7385 deletes the DO substrate it came from.
  *
  * What this pins now (the DO rows — segment cost shape,
  * migration, the 22,000 cap — pinned the removed DO substrate
@@ -33,8 +32,8 @@ import { MockD1Database } from "./mock-d1";
  *    actor_id, action);
  *  - NO cap on D1: an append at the old 22,000 fill succeeds
  *    (the old cap refused it);
- *  - F-18 concurrency holds on the in-memory table mirror (the
- *    test double keeps mirroring the old op shape);
+ *  - F-18 concurrency holds on the D1 table (parallel appends,
+ *    one unforked chain, one row per event);
  *  - the wired factory writes the D1 table.
  *
  * The table substrate is NOT a second store: one D1 table, one
@@ -168,26 +167,24 @@ describe("audit append table substrate (#3251 O1, D1 — #7080)", () => {
     ).toBe("seed-hash-21999");
   });
 
-  it("F-18 holds on the in-memory table mirror: parallel appends, one unforked chain", async () => {
-    const mirror = createInMemoryAuditPorts({ substrate: "table" });
+  it("F-18 holds on the D1 table: parallel appends, one unforked chain", async () => {
+    const { d1, store } = await freshStore();
     const count = 40;
     const results = await Promise.all(
       Array.from({ length: count }, (_, i) =>
-        recordAuditEvent(mirror, auditInput(`auth.login:${i}`, 8_400_000 + i)),
+        recordAuditEvent(store, auditInput(`auth.login:${i}`, 8_400_000 + i)),
       ),
     );
     expect(results.every((r) => r.ok)).toBe(true);
-    const events = await mirror.list();
+    const events = await store.list();
     expect(events).toHaveLength(count);
     expect(new Set(events.map((e) => e.id)).size).toBe(count);
     expect(await verifyChain(events)).toBe(true);
-    // The mirror's table holds the rows; no segment bytes exist.
-    const adapter = mirror as unknown as {
-      tableEvents: () => IaaaAuditEvent[];
-      rawValue: (key: string) => string | null;
-    };
-    expect(adapter.tableEvents()).toHaveLength(count);
-    expect(adapter.rawValue("iaaa-audit:events")).toBeNull();
+    // One table row per event; no segment substrate exists.
+    const rows = d1.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM iaaa_audit_events")
+      .get() as { n: number };
+    expect(rows.n).toBe(count);
   });
 
   it("the wired factory writes the D1 table", async () => {

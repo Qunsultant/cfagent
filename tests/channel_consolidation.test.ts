@@ -21,6 +21,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
+import { MockD1Database } from "./mock-d1";
 
 const mockNlq = vi.hoisted(() => ({
   plan: {
@@ -92,7 +93,6 @@ import {
 } from "../src/trading/channels/intake";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 
 const SECRET = "test-consolidation-signing-secret";
@@ -138,7 +138,7 @@ describe("Phase 2 — Slack dedup: one handler path", () => {
   });
 
   const linkedEnv = async (userId: string): Promise<Env> => {
-    const env = baseEnv({ SESSION_STORE: makeFakeSessionStore().namespace } as any);
+    const env = baseEnv({ AGENT_DB: new MockD1Database() as unknown as D1Database } as any);
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(TEAM, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);
