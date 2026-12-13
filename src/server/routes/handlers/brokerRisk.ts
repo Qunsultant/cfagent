@@ -37,7 +37,12 @@ import {
 import { assessPortfolioConcentration } from "../../../services/portfolioConcentration";
 import { sharedCorrelationService } from "../../../services/correlationService";
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../../../services/positionSizing";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
@@ -46,6 +51,8 @@ export interface BrokerRiskRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
 }
 
 const UNSUPPORTED_CODE = "provider_unsupported";
@@ -132,8 +139,13 @@ export async function handleBrokerRiskRoutes(
     return unsupportedResponse(broker);
   }
 
-  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
   const platform = TradingPlatformRegistry.getPlatform(broker, deps.env, deps.getOrm(), userLogin, environment);
   const source = platformPortfolioRiskSource(platform);
   if (!source) {
