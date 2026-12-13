@@ -601,7 +601,7 @@ export class OrchestratorAgent extends PortThink {
       agentCtx: this.ctx,
       env: this.env,
       listSchedules: () => this.listSchedules(),
-      cancelSchedule: (id: string) => this.cancelSchedule(id),
+      cancelSchedule: (id) => this.cancelSchedule(id),
       schedule: (when, callback, payload, options) => this.schedule(when, callback as keyof this, payload, options),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
@@ -671,11 +671,11 @@ export class OrchestratorAgent extends PortThink {
               env: this.env,
               getResearchAgent: (login: string) => this.getResearchAgent(login),
               getOrm: () => this.getOrm(),
-              readSettingRaw: (key: string) => this.readSettingRaw(key),
-              writeSetting: (key: string, value: string) => this.writeSetting(key, value),
-              runResearchAndPublish: (trigger: string, login: string, selection: unknown) =>
+              readSettingRaw: (key) => this.readSettingRaw(key),
+              writeSetting: (key, value) => this.writeSetting(key, value),
+              runResearchAndPublish: (trigger, login, selection) =>
                 this.runResearchAndPublish(
-                  trigger as "manual" | "scheduled",
+                  trigger,
                   login,
                   selection as Parameters<typeof this.runResearchAndPublish>[2],
                 ),
@@ -986,7 +986,7 @@ export class OrchestratorAgent extends PortThink {
           orm: this.getOrm(),
           // #7577 named exception: screening-flags pair stays DO (own slice).
           readSetting: (key) => this.readSettingRaw(key),
-          writeSetting: (key: string, value: string) => this.writeSetting(key, value),
+          writeSetting: (key, value) => this.writeSetting(key, value),
           env: this.env as unknown as Record<string, string | undefined>,
         });
       } catch {
@@ -1216,7 +1216,7 @@ export class OrchestratorAgent extends PortThink {
       // Issue #3922: the instance's settings reader, forwarded
       // into mcp.tool executions (the ND gate's stored layer).
       // #7577 named exception: ND gate stays DO (own slice).
-      readSettingRaw: (key: string) => this.readSettingRaw(key),
+      readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
       schedule: (when, callback, payload, options) => this.scheduledAgentSchedule().schedule(when, callback, payload, options),
@@ -1307,7 +1307,7 @@ export class OrchestratorAgent extends PortThink {
       // Issue #3922: the instance's settings reader, forwarded
       // into the turn's tool context (the ND gate's stored layer).
       // #7577 named exception: ND gate stays DO (own slice).
-      readSettingRaw: (key: string) => this.readSettingRaw(key),
+      readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       // Issue #1686: the DO blob handle, so chat-turn tool screens
@@ -1721,7 +1721,7 @@ export class OrchestratorAgent extends PortThink {
       await retireAsyncJobAlarmsOnStart({
         recoverQueued: () => this.recoverQueuedAsyncJobs(),
         listSchedules: () => this.listSchedules(),
-        cancelSchedule: (id: string) => this.cancelSchedule(id),
+        cancelSchedule: (id) => this.cancelSchedule(id),
       });
     } catch (error) {
       structuredLog.error("orchestrator.on_start_queued_async_jobs_reschedule_failed", {
@@ -1806,7 +1806,7 @@ export class OrchestratorAgent extends PortThink {
           {
             listSchedules: () => this.listSchedules(),
             getScheduleById: (id) => this.getScheduleById(id),
-            cancelSchedule: (id: string) => this.cancelSchedule(id),
+            cancelSchedule: (id) => this.cancelSchedule(id),
             schedule: (when, callback, payload, options) =>
               this.schedule(when, callback as keyof this, payload, options),
             scheduleEvery: (intervalSeconds, callback, payload) =>
@@ -3311,7 +3311,7 @@ export class OrchestratorAgent extends PortThink {
             // #7577 named exception: NLQ gate stays DO (own slice).
             className: "OrchestratorAgent",
             registrationId: copilotRegistrationForSourceTab(sourceTab),
-            readSettingRaw: (key: string) => this.readSettingRaw(key),
+            readSettingRaw: (key) => this.readSettingRaw(key),
           },
           audit: (type, payload) => this.audit(type, "orchestrator", payload),
         });
