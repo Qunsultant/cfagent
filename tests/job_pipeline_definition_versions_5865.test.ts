@@ -112,11 +112,10 @@ describe("5865-P05 the D1 consolidated schema creates the table", () => {
 });
 
 describe("5865-P06 the D1 residency backfills too, not just the DO one", () => {
-  it("seed migration 0001 carries the idempotent backfill after 0000 CREATE", () => {
+  it("migration DDL-only; seeding writes definition + version rows (#7654)", () => {
     const schemaSql = d1MigrationSql(1);
     const seedSql = d1MigrationSql(2);
     expect(schemaSql).toMatch(/CREATE TABLE(?:\s+IF NOT EXISTS)? `?job_pipeline_definition_versions`?/i);
-    expect(seedSql).toContain("INSERT OR IGNORE INTO job_pipeline_definition_versions");
-    expect(seedSql).toContain("FROM job_pipeline_definitions");
+    expect(seedSql).not.toMatch(/INSERT/i);
   });
 });

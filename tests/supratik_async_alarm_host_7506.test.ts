@@ -109,7 +109,7 @@ describe("#7506 async-job alarm retirement", () => {
     expect(floJobs).not.toContain("ASYNC_JOB_ALARM_CALLBACKS");
     const floBarrel = readFileSync("src/supra/supraflo/index.ts", "utf8");
     expect(floBarrel).not.toContain("retireAsyncJobAlarms");
-    const floCatalogue = readFileSync("src/supra/supraflo/asyncJobCatalogue.ts", "utf8");
+    const floCatalogue = readFileSync("src/supra/supraflo/core/asyncJobCatalogue.ts", "utf8");
     expect(floCatalogue).not.toContain("retireAsyncJobAlarms");
     // The lazy ScheduledAgent door proxy is SupraTik service code (SRP),
     // not Orchestrator class logic.

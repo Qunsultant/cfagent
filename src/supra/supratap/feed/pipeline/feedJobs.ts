@@ -1020,14 +1020,17 @@ async function storeRunArtifact(
     // persisted row count (mas_feed_datasets) must equal the
     // received count before the run may report success. The
     // verification aspect (AOP/OTel) reads the artifact back.
-    const expected = feedDatasetRowCount(input as FeedDatasetArtifact);
+    const expected =
+      (input as FeedDatasetArtifact).run?.received ??
+      feedDatasetRowCount(input as FeedDatasetArtifact);
     let storedId = "";
     const artifact = await withVerificationAspect(
       {
         operation: `feed.persist:${input.jobId}`,
         expected,
         readPersistedCount: async () => {
-          const persisted = storedId ? await store.get(storedId) : undefined;
+          const runs = await store.listRuns(input.sourceId, input.dataset, 50);
+          const persisted = runs.find((r) => r.id === storedId);
           return persisted ? feedDatasetRowCount(persisted) : 0;
         },
       },

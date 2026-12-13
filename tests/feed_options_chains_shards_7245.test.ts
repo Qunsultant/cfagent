@@ -235,6 +235,11 @@ async function makeHarness(args: {
   });
   const env = args.env ?? {};
   const config = resolveFeedJobConfig(env, []);
+  // #7654 stored definitions mandatory: seeding owns D1 rows;
+  // the harness seeds the catalogue definitions directly.
+  for (const raw of buildAllFeedPipelineJobDefinitions(env, config)) {
+    await control.defineJob(raw);
+  }
   await ensureFeedPipelineJobs(control, stores, env, config);
   return { control, stores, runStore, datasetStore };
 }

@@ -1190,8 +1190,10 @@ export async function runEnrichJob(
         operation: `enrich.persist:${def.id}`,
         expected: partial.rows.length,
         readPersistedCount: async () => {
-          const persisted = await deps.enrichedStore.latest(def.id);
-          return persisted && persisted.id === storedId ? persisted.rows.length : 0;
+          // By id, not latest: parallel shards store concurrently.
+          const runs = await deps.enrichedStore.listRuns(def.id, 50);
+          const persisted = runs.find((r) => r.id === storedId);
+          return persisted ? persisted.rows.length : 0;
         },
       },
       async () => {
