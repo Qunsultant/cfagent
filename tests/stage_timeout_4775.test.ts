@@ -470,7 +470,7 @@ describe("engine: feed clamp (#4775 S1, Decision 1)", () => {
       root: {
         kind: "feed",
         timeoutMs: 600_000,
-        steps: [{ step: "feed.pull", params: { feedJobId: "yahoo-nasdaq100-quotes" } }],
+        steps: [{ step: "feed.pull", params: { feedJobId: "yahoo-quotes" } }],
         executionMode: { delivery: "sync" },
       },
     });

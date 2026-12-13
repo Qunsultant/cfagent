@@ -192,7 +192,7 @@ function marketCommand(over: Partial<WorkflowJobCommand> = {}): WorkflowJobComma
   };
 }
 
-const GENERATE_JOB_ID = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+const GENERATE_JOB_ID = "yahoo-quotes-enrich-analyze-generate";
 
 interface Harness {
   control: JobPipelineControl;

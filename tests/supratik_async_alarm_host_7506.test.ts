@@ -104,7 +104,7 @@ describe("#7506 async-job alarm retirement", () => {
     expect(orch).toContain("async sweepStaleAsyncJobs(payload?: unknown)");
     expect(orch).toContain("this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule)");
     // The retirement code lives in the SupraTik service home only.
-    const floJobs = readFileSync("src/supra/supraflo/asyncJobs.ts", "utf8");
+    const floJobs = readFileSync("src/supra/supraflo/core/asyncJobs.ts", "utf8");
     expect(floJobs).not.toContain("retireAsyncJobAlarms");
     expect(floJobs).not.toContain("ASYNC_JOB_ALARM_CALLBACKS");
     const floBarrel = readFileSync("src/supra/supraflo/index.ts", "utf8");
