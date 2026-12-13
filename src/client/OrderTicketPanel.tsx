@@ -31,7 +31,7 @@ import type {
 import { RiskAnalysisPanel } from "./RiskAnalysisPanel";
 import { PageChromeContext } from "./components/ui/PageShell";
 import { TradingApprovalsQueue } from "./TradingApprovalsQueue";
-import { useStrategyCatalog } from "./catalog";
+import { useStrategyCatalog } from "@supra/reg/client";
 import { buildTradeLegs, describeTradeLeg } from "./trading/strategyAutobuild";
 import { brokerModeBadge, brokerPresentation } from "../trading";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";

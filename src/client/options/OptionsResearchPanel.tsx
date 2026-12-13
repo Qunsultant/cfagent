@@ -15,7 +15,7 @@ import type {
   StrategyEvaluation,
 } from "../../trading";
 import { contractKey, reviseCandidate, toLeg } from "../../trading";
-import { useStrategyCatalog } from "../catalog";
+import { useStrategyCatalog } from "@supra/reg/client";
 import type { ScreenedOptionContractItem } from "../../types";
 import { ResearchReportActions } from "../ResearchReportActions";
 import { stageBundleCandidate } from "../portfolioRiskApi";

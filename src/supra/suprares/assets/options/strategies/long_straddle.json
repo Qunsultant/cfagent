@@ -1,0 +1,135 @@
+{
+  "id": "long_straddle",
+  "kind": "options",
+  "name": "Long Straddle",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Buy call and put at the same strike.",
+      "outputs": [
+        "large_move"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "volatility",
+      "aliases": [
+        "Straddle"
+      ],
+      "theses": [
+        "large_move"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Buy ATM Call + Buy ATM Put",
+      "thumbnail": "M 0 5 L 45 42 L 90 5",
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "long_straddle",
+          "name": "Straddle",
+          "category": "Volatility",
+          "subtitle": "Buy ATM Call + Buy ATM Put",
+          "description": "Pure volatility expansion play. Unlimited profit if stock breaks out aggressively in either direction.",
+          "theses": [
+            "directional"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 5 L 45 42 L 90 5",
+          "strikeRules": [
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "researchNames": [
+        "long_straddle"
+      ],
+      "researchOutlooks": ["volatile"],
+      "researchOrder": 1,
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts long_straddle"
+    }
+  },
+  "gates": {}
+}

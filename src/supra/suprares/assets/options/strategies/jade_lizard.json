@@ -1,0 +1,148 @@
+{
+  "id": "jade_lizard",
+  "kind": "options",
+  "name": "Jade Lizard",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Short put plus short call spread above.",
+      "outputs": [
+        "bullish",
+        "range_bound"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "multi",
+      "aliases": [],
+      "theses": [
+        "bullish",
+        "range_bound"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": false,
+      "legsCount": 3,
+      "riskType": "Undefined",
+      "subtitle": "Sell OTM Put + Bear Call Spread",
+      "thumbnail": "M 0 45 L 35 12 L 70 12 L 90 20",
+      "legs": [
+        {
+          "strikes": 3,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "k": 1,
+              "qty": 1
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "k": 2,
+              "qty": 1
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "jade_lizard",
+          "name": "Jade Lizard",
+          "category": "Neutral",
+          "subtitle": "Sell OTM Put + Bear Call Spread",
+          "description": "Credit structure configured so that credit collected exceeds width of call spread, eliminating upside risk completely.",
+          "theses": [
+            "neutral"
+          ],
+          "riskType": "Undefined",
+          "legsCount": 3,
+          "thumbnail": "M 0 45 L 35 12 L 70 12 L 90 20",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.92
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.05
+              },
+              "expiry": "single"
+            },
+            {
+              "type": "CALL",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 1.09
+              },
+              "expiry": "single"
+            }
+          ]
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts jade_lizard"
+    }
+  },
+  "gates": {}
+}
