@@ -125,9 +125,9 @@ describe("S5 single-sourcing (structural pin, D1 — #7080)", () => {
     expect(iaaaStoreSrc).toContain("createD1AuditDb");
   });
 
-  it("no audit code references SESSION_STORE", () => {
-    expect(iaaaStoreSrc).not.toContain("SESSION_STORE");
-    expect(d1AdapterSrc).not.toContain("SESSION_STORE");
+  it("no audit code references the deleted session-store binding", () => {
+    expect(iaaaStoreSrc).not.toMatch(/SESSION[_]STORE/);
+    expect(d1AdapterSrc).not.toMatch(/SESSION[_]STORE/);
   });
 
   it("exactly one production implementation owns the canonical table", () => {

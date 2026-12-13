@@ -115,7 +115,6 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
       idFromName: () => "default",
       get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
     },
-    SESSION_STORE: null,
     ...overrides,
   };
 }

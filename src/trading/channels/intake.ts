@@ -23,9 +23,8 @@
  * after routing.
  *
  * Slack: principals come from the connect-code link store
- * (team_id + user_id → { login, tier, linkedAt }) held in Durable
- * Object storage via the #329 store-KV client over the SESSION_STORE
- * namespace (DO, not KV — owner rule). Binding: the user DMs the bot
+ * (team_id + user_id → { login, tier, linkedAt }) held in D1
+ * (`iaaa_slack_principal_links`, #7385). Binding: the user DMs the bot
  * `link`, receives a short-lived single-use code (10 minutes), and
  * confirms it in an authenticated web session; the confirm binds the
  * code's Slack user to the SESSION's login at tier "trade"
@@ -39,10 +38,10 @@
 
 import type { Env } from "../../types";
 import {
-  createBucketPorts,
-  isBucketPortsEnabled,
-} from "../../data/createBucketPorts";
-import { createStoreKv, consumeStoreKey, type DoNamespaceLike } from "../../data/durableKv";
+  createD1SlackPrincipalLinkStore,
+  SLACK_LINK_CODE_TTL_MS,
+  SLACK_LINK_STORE_NAMESPACE,
+} from "../../data/d1SlackLinkAdapter";
 import type { KvLike } from "../../security/kvResilience";
 import type { executeNaturalLanguageQuery } from "../../agents/nlq";
 
@@ -121,28 +120,20 @@ export function parseAuthenticationResults(header: string | undefined | null): {
 // Slack principal link store
 // ---------------------------------------------------------------------------
 
-export interface SlackPrincipalLink {
-  login: string;
-  tier: ChannelTier;
-  linkedAt: string;
-}
+// Port types live in the data layer (#7385, trading boundary #290);
+// re-exported here so trading callers are unchanged.
+export type {
+  SlackLinkCodeRecord,
+  SlackPrincipalLink,
+  SlackPrincipalLinkStore,
+} from "../../data/slackLinkPorts";
+import type {
+  SlackLinkCodeRecord,
+  SlackPrincipalLink,
+  SlackPrincipalLinkStore,
+} from "../../data/slackLinkPorts";
 
-export interface SlackLinkCodeRecord {
-  teamId: string;
-  userId: string;
-}
-
-export interface SlackPrincipalLinkStore {
-  getLink(teamId: string, userId: string): Promise<SlackPrincipalLink | null>;
-  putLink(teamId: string, userId: string, link: SlackPrincipalLink): Promise<void>;
-  /** Issue a connect code for (teamId, userId). `now` is injectable for tests. */
-  issueLinkCode(teamId: string, userId: string, now?: number): Promise<{ code: string; expiresAt: number }>;
-  /** Atomically consume a code: returns its Slack user exactly once. */
-  consumeLinkCode(code: string, now?: number): Promise<SlackLinkCodeRecord | null>;
-}
-
-export const SLACK_LINK_CODE_TTL_MS = 10 * 60 * 1000;
-export const SLACK_LINK_STORE_NAMESPACE = "slack_principal_links";
+export { SLACK_LINK_CODE_TTL_MS, SLACK_LINK_STORE_NAMESPACE };
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O/1/I/L ambiguity
 
@@ -163,9 +154,10 @@ interface LinkCodePayload extends SlackLinkCodeRecord {
 
 /**
  * Build a link store over any string KV. `claim` (when provided) is the
- * atomic single-use guard used before the code record is deleted — the
- * DO-backed store passes the SessionStore consume op (#329), so two
- * racing confirms cannot both spend one code.
+ * atomic single-use guard used before the code record is deleted, so two
+ * racing confirms cannot both spend one code. Production composes the
+ * D1 store (src/data/d1SlackLinkAdapter.ts); this builder serves the
+ * in-memory store and tests.
  */
 export function createSlackPrincipalLinkStore(
   kv: KvLike,
@@ -227,7 +219,7 @@ export function createSlackPrincipalLinkStore(
   };
 }
 
-/** In-memory link store (tests, local dev). Same semantics as the DO-backed store. */
+/** In-memory link store (tests, local dev). Same semantics as the D1-backed store. */
 export function createMemorySlackPrincipalLinkStore(): SlackPrincipalLinkStore {
   const map = new Map<string, string>();
   const kv: KvLike = {
@@ -245,46 +237,13 @@ export function createMemorySlackPrincipalLinkStore(): SlackPrincipalLinkStore {
 }
 
 /**
- * The production link store: the #329 DO-backed store client over the
- * SESSION_STORE namespace, bucket "slack_principal_links", with legacy
- * KV fallback disabled (the store is DO-only by design). When
- * SESSION_STORE is unbound the store reads as empty — resolution fails
- * closed (nobody is linked) rather than throwing.
+ * The production link store: D1 (`iaaa_slack_principal_links`
+ * + `iaaa_claims` codes, #7385). When AGENT_DB is unbound the
+ * store reads as empty — resolution fails closed (nobody is
+ * linked) rather than throwing.
  */
 export function slackPrincipalLinkStoreFromEnv(env: Env): SlackPrincipalLinkStore {
-  const namespace = (env as { SESSION_STORE?: unknown }).SESSION_STORE as DoNamespaceLike | undefined;
-  // Issue #2436 (#1976 step 5e): when BUCKET_PORTS_ENABLED is
-  // on, the link store composes through the residual bucket
-  // family (bucket kv + the ClaimPort for the single-use code
-  // claim) in src/data/createBucketPorts.ts; off, the direct
-  // funnel composition below serves, unchanged. The claim's
-  // outcomes stay distinct inside createSlackPrincipalLinkStore:
-  // anything but "consumed" fails the spend closed.
-  if (isBucketPortsEnabled(env)) {
-    const ports = createBucketPorts(env);
-    const claim = async (key: string, value: string) =>
-      ports.claims.consume(
-        SLACK_LINK_STORE_NAMESPACE,
-        key,
-        value,
-        Math.ceil(SLACK_LINK_CODE_TTL_MS / 1000) + 60
-      );
-    return createSlackPrincipalLinkStore(ports.bucketKv("slackLinks"), claim);
-  }
-  const kv = createStoreKv({
-    namespace: namespace ?? null,
-    namespaceName: SLACK_LINK_STORE_NAMESPACE,
-    legacyFallback: false,
-  });
-  const claim = async (key: string, value: string) =>
-    consumeStoreKey({
-      namespace: namespace ?? null,
-      namespaceName: SLACK_LINK_STORE_NAMESPACE,
-      key,
-      value,
-      ttlSeconds: Math.ceil(SLACK_LINK_CODE_TTL_MS / 1000) + 60,
-    });
-  return createSlackPrincipalLinkStore(kv, claim);
+  return createD1SlackPrincipalLinkStore(env);
 }
 
 // ---------------------------------------------------------------------------

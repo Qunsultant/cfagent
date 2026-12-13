@@ -5,7 +5,6 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
@@ -69,7 +68,6 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
     batch: async () => [],
   };
 
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now. The presets hand-stub above only
   // understands mas_screener_presets SQL, so AGENT_DB composites it
   // with a real MockD1Database: preset SQL goes to the stub, session
@@ -82,7 +80,6 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
     batch: async (statements: any[]) => sessionD1.batch(statements),
   };
   const env = {
-    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: doNamespace,
     AGENT_DB: agentDb,
     SERVICE_API_TOKEN: "test-token-6883",

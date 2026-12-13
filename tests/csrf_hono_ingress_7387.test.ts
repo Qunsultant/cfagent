@@ -21,7 +21,6 @@
  * passes.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -57,16 +56,14 @@ const APP_ORIGIN = "https://agent.openaimp.com";
 const EVIL_ORIGIN = "https://evil.example";
 
 async function makeEnv() {
-  const { namespace, seed } = makeFakeSessionStore();
   const d1 = new MockD1Database();
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     IAAA_WIRING_ENABLED: "1",
     SERVICE_API_TOKEN: "test-service-token",
     SERVICE_API_TOKEN_USER: "alice",
   };
-  return { env: env as Env, seed, d1 };
+  return { env: env as Env, d1 };
 }
 
 async function seedWired(

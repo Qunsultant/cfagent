@@ -47,7 +47,7 @@ import { AGENT_DIDS } from "../agents/did";
 import type { MembershipStore } from "../security/authorization";
 import { resolveLedgerWriteContextHeader } from "../security/commercialExecutionContext";
 import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
-import { sessionStore, wiredMembershipStore } from "../security/session";
+import { wiredMembershipStore } from "../security/session";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

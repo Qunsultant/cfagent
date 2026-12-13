@@ -18,7 +18,7 @@
  * The canonical /api spelling is the control in every case.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
+import { seedD1Session } from "./d1-session-seed";
 import { MockD1Database } from "./mock-d1";
 
 vi.mock("@cloudflare/ai-chat", () => {
@@ -56,15 +56,17 @@ interface ForwardedCall {
   userLogin: string | null;
 }
 
-function makeEnv() {
+async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
-  const { namespace: sessionStoreNs, seed: seedSession } = makeFakeSessionStore();
-  seedSession("sessions", SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  const d1 = new MockD1Database();
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userLogin: LOGIN,
+  });
   const env: any = {
-    SESSION_STORE: sessionStoreNs,
     // #7036: the auth path constructs the D1 membership store via
     // resolveApiCaller, which throws on an unbound AGENT_DB (#6989).
-    AGENT_DB: new MockD1Database() as unknown as D1Database,
+    AGENT_DB: d1 as unknown as D1Database,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (id: string) => ({
@@ -113,19 +115,19 @@ describe("commercial route spellings reach the same handler (#2787)", () => {
   for (const [bare, api] of COMMERCIAL_PATHS) {
     const stripped = bare.split("?")[0];
     it(`GET ${bare} unauthenticated → 401, not 404, nothing forwarded`, async () => {
-      const { env, forwarded } = makeEnv();
+      const { env, forwarded } = await makeEnv();
       const res = await worker.fetch(req(bare), env);
       expect(res.status).toBe(401);
       expect(forwarded).toHaveLength(0);
     });
 
     it(`GET ${bare} with a valid session → handled in Worker identically to ${api}`, async () => {
-      const { env, forwarded } = makeEnv();
+      const { env, forwarded } = await makeEnv();
       const res = await worker.fetch(req(bare, { cookie: SESSION_ID }), env);
       expect(res.status).not.toBe(404);
       expect(forwarded).toHaveLength(0);
 
-      const { env: apiEnv, forwarded: apiForwarded } = makeEnv();
+      const { env: apiEnv, forwarded: apiForwarded } = await makeEnv();
       const apiRes = await worker.fetch(req(api, { cookie: SESSION_ID }), apiEnv);
       expect(apiRes.status).toBe(res.status);
       expect(apiForwarded).toHaveLength(0);
@@ -134,14 +136,14 @@ describe("commercial route spellings reach the same handler (#2787)", () => {
   }
 
   it("OPTIONS bare commercial preflight answers like the /api preflight", async () => {
-    const { env } = makeEnv();
+    const { env } = await makeEnv();
     const bare = await worker.fetch(
       req("/payments/agentic/commercial/plans", { method: "OPTIONS" }),
       env,
     );
     expect(bare.status).toBe(200);
     expect(bare.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    const { env: apiEnv } = makeEnv();
+    const { env: apiEnv } = await makeEnv();
     const api = await worker.fetch(
       req("/api/payments/agentic/commercial/plans", { method: "OPTIONS" }),
       apiEnv,

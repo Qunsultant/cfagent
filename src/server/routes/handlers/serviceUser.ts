@@ -118,7 +118,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface ServiceUserRouteDeps {
-  /** Worker env (carries the SESSION_STORE binding). */
+  /** Worker env (carries the AGENT_DB binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit(

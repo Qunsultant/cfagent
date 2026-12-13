@@ -91,7 +91,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
 export interface PlatformUsersRouteDeps {
-  /** Worker env (carries the SESSION_STORE + AGENT_DB bindings). */
+  /** Worker env (carries the AGENT_DB binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). Operator lookups emit; self-view (`me`) emits nothing. */
   audit(

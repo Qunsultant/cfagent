@@ -164,7 +164,6 @@ import {
   type ScreenerTaskStore,
 } from "../src/services/screenerTaskLedger";
 import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { seedD1Session } from "./d1-session-seed";
 import worker from "../src/server";
 
@@ -823,14 +822,12 @@ interface WForwarded {
 
 async function makeWorkerEnv() {
   const forwarded: WForwarded[] = [];
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, W_SESSION_ID, { githubLogin: W_LOGIN, userLogin: W_LOGIN });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (id: string) => ({

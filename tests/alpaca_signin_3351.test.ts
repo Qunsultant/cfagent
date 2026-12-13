@@ -27,6 +27,8 @@ import {
 import { resolveAlpacaPair } from "../src/trading/alpaca/credentialResolution";
 import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 
 /**
  * The handler carries the router's delegation signature (request, url, path,
@@ -42,46 +44,26 @@ function handleBrokerConnectRoutes(
   return handleConnectRoute(undefined, undefined, ctx, request, new URL(`https://app.test/api${path}`), path, "session-test");
 }
 
-/**
- * The SessionStore Durable Object as the store client sees it: one POST per
- * operation carrying `{op, ns, key, value}`, one JSON reply per call. Keys are
- * namespaced exactly as the production DO namespaces them (`ns` + key), so a
- * cross-namespace leak would fail here.
- */
-function fakeSessionStore() {
-  const rows = new Map<string, string>();
-  const namespace = {
-    idFromName: (name: string) => ({ name }),
-    get: () => ({
-      fetch: async (request: Request): Promise<Response> => {
-        const payload = (await request.json()) as {
-          op: string;
-          ns: string;
-          key: string;
-          value?: string;
-        };
-        const key = `${payload.ns}\u0000${payload.key}`;
-        if (payload.op === "get") {
-          return Response.json({ value: rows.get(key) ?? null });
-        }
-        if (payload.op === "put") {
-          rows.set(key, payload.value ?? "");
-          return Response.json({ ok: true, rowsWritten: 1 });
-        }
-        if (payload.op === "delete") {
-          rows.delete(key);
-          return Response.json({ ok: true, rowsWritten: 1 });
-        }
-        return Response.json({ ok: false });
-      },
-    }),
-  };
-  return { namespace, rows };
+/** Count rows in the D1 broker-credential table (iaaa_broker_tokens). */
+function brokerRowCount(db: MockD1Database): number {
+  const row = db.sqlite
+    .prepare("SELECT COUNT(*) AS n FROM iaaa_broker_tokens")
+    .get() as { n: number };
+  return row.n;
 }
 
-function envWithStore(): { env: Env; rows: Map<string, string> } {
-  const { namespace, rows } = fakeSessionStore();
-  return { env: { SESSION_STORE: namespace } as unknown as Env, rows };
+/**
+ * #7385 — per-user pairs live in D1 `iaaa_broker_tokens`, encrypted at
+ * rest via the field-encryption seam, so the fixture binds a real
+ * (in-memory) AGENT_DB plus a throwaway encryption key.
+ */
+function envWithStore(): { env: Env; db: MockD1Database; rowCount: () => number } {
+  const db = new MockD1Database();
+  const env = {
+    AGENT_DB: db,
+    IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+  } as unknown as Env;
+  return { env, db, rowCount: () => brokerRowCount(db) };
 }
 
 const plainEnv = (): Env => ({}) as unknown as Env;
@@ -108,7 +90,7 @@ function jsonResponse(status: number, body: unknown): Response {
 
 describe("the per-user credential record (#3351)", () => {
   it("round-trips the pair for the side it was stored under", async () => {
-    const { env } = envWithStore();
+    const { env, db } = envWithStore();
     await storeAlpacaCredentials(env, {
       userLogin: "trader@example.com",
       side: "paper",
@@ -120,6 +102,12 @@ describe("the per-user credential record (#3351)", () => {
     const read = await getAlpacaCredentials(env, "trader@example.com", "paper");
     expect(read?.keyId).toBe("PK1234567890");
     expect(read?.secretKey).toBe("paper-secret");
+    // Encrypted at rest (#7385): the raw D1 row never carries the secret.
+    const raw = db.sqlite
+      .prepare("SELECT token_set_json FROM iaaa_broker_tokens")
+      .all() as Array<{ token_set_json: string }>;
+    expect(raw).toHaveLength(1);
+    expect(raw[0].token_set_json).not.toContain("paper-secret");
   });
 
   it("a paper record never answers a live read", async () => {
@@ -155,7 +143,7 @@ describe("the per-user credential record (#3351)", () => {
   });
 
   it("signing out clears both trading types", async () => {
-    const { env, rows } = envWithStore();
+    const { env, rowCount } = envWithStore();
     for (const side of ALPACA_CREDENTIAL_SIDES) {
       await storeAlpacaCredentials(env, {
         userLogin: "trader@example.com",
@@ -164,18 +152,18 @@ describe("the per-user credential record (#3351)", () => {
         secretKey: `secret-${side}`,
       });
     }
-    expect(rows.size).toBe(2);
+    expect(rowCount()).toBe(2);
 
     await revokeAlpacaCredentials(env, "trader@example.com");
 
-    expect(rows.size).toBe(0);
+    expect(rowCount()).toBe(0);
     expect(await getAlpacaCredentials(env, "trader@example.com", "paper")).toBeNull();
     expect(await getAlpacaCredentials(env, "trader@example.com", "live")).toBeNull();
   });
 
-  it("storing without a session store fails instead of pretending", async () => {
-    // A put through an unbound namespace is a silent no-op in the store client;
-    // reporting a sign-in that did not happen would be the worse failure.
+  it("storing without an AGENT_DB binding fails instead of pretending", async () => {
+    // Reporting a sign-in that did not land in D1 would be the worse
+    // failure (#7385: get/revoke are null/no-op unbound, store throws).
     await expect(
       storeAlpacaCredentials(plainEnv(), {
         userLogin: "trader@example.com",
@@ -183,7 +171,7 @@ describe("the per-user credential record (#3351)", () => {
         keyId: "K",
         secretKey: "S",
       }),
-    ).rejects.toThrow(/SESSION_STORE/);
+    ).rejects.toThrow(/AGENT_DB is not bound/);
   });
 
   it("keys are namespaced per login and per side", () => {
@@ -202,7 +190,11 @@ describe("which pair the adapter uses (#3351)", () => {
 
   it("a user's verified pair wins over the deployment's", async () => {
     const { env } = envWithStore();
-    const scoped = { ...deployed, SESSION_STORE: (env as any).SESSION_STORE } as unknown as Env;
+    const scoped = {
+      ...deployed,
+      AGENT_DB: (env as any).AGENT_DB,
+      IAAA_FIELD_ENCRYPTION_KEY: (env as any).IAAA_FIELD_ENCRYPTION_KEY,
+    } as unknown as Env;
     await storeAlpacaCredentials(scoped, {
       userLogin: "trader@example.com",
       side: "paper",
@@ -218,7 +210,11 @@ describe("which pair the adapter uses (#3351)", () => {
 
   it("falls back to the deployment pair and says so", async () => {
     const { env } = envWithStore();
-    const scoped = { ...deployed, SESSION_STORE: (env as any).SESSION_STORE } as unknown as Env;
+    const scoped = {
+      ...deployed,
+      AGENT_DB: (env as any).AGENT_DB,
+      IAAA_FIELD_ENCRYPTION_KEY: (env as any).IAAA_FIELD_ENCRYPTION_KEY,
+    } as unknown as Env;
 
     const pair = await resolveAlpacaPair(scoped, "trader@example.com", "live");
     expect(pair.source).toBe("deployment");
@@ -301,7 +297,7 @@ describe("the sign-in route (#3351)", () => {
   });
 
   it("verifies before storing: a refused pair writes nothing", async () => {
-    const { env, rows } = envWithStore();
+    const { env, rowCount } = envWithStore();
     fetchMock.mockResolvedValueOnce(jsonResponse(401, { message: "unauthorized" }));
 
     const res = await handleBrokerConnectRoutes(
@@ -314,14 +310,14 @@ describe("the sign-in route (#3351)", () => {
     const body = await res!.json();
     expect(body.code).toBe("FAILURE_ALPACA_SIGNIN_REJECTED");
     expect(body.message).not.toContain("<");
-    expect(rows.size).toBe(0);
+    expect(rowCount()).toBe(0);
 
     const verifyCall = fetchMock.mock.calls[0];
     expect(String(verifyCall[0])).toContain("paper-api.alpaca.markets");
   });
 
   it("stores a verified pair and returns only the last four", async () => {
-    const { env, rows } = envWithStore();
+    const { env, rowCount } = envWithStore();
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { id: "acct-123", status: "ACTIVE" }));
 
     const res = await handleBrokerConnectRoutes(
@@ -343,7 +339,7 @@ describe("the sign-in route (#3351)", () => {
     });
     expect(JSON.stringify(body)).not.toContain("shhh-secret");
 
-    expect(rows.size).toBe(1);
+    expect(rowCount()).toBe(1);
     const stored = await getAlpacaCredentials(env, "trader@example.com", "paper");
     expect(stored?.keyId).toBe("PK7777777777");
   });
@@ -374,7 +370,7 @@ describe("the sign-in route (#3351)", () => {
   });
 
   it("signing out clears both types and states what remains", async () => {
-    const { env, rows } = envWithStore();
+    const { env, rowCount } = envWithStore();
     for (const side of ALPACA_CREDENTIAL_SIDES) {
       await storeAlpacaCredentials(env, {
         userLogin: "trader@example.com",
@@ -392,6 +388,6 @@ describe("the sign-in route (#3351)", () => {
     const body = await res!.json();
 
     expect(body).toMatchObject({ disconnected: true, signedIn: false, source: "none" });
-    expect(rows.size).toBe(0);
+    expect(rowCount()).toBe(0);
   });
 });

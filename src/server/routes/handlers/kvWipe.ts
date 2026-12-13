@@ -1,9 +1,11 @@
 /**
- * KV wipe routes: selective deletion of platform-wide SessionStore rows.
+ * KV wipe routes: selective deletion of platform-wide identity rows.
  *
  * Issue #2489 — the selective wipe's KV half. SQL rows are own-instance
- * (the caller's OrchestratorAgent instance); KV rows live in the ONE
- * shared SessionStore DO (idFromName("kv")), so wiping one affects all
+ * (the caller's OrchestratorAgent instance); identity rows live in the
+ * shared D1 store (issue #7385: formerly the SessionStore DO, whose
+ * copies these routes wiped while the live D1 rows survived — the
+ * wipe now reaches the system of record), so wiping one affects all
  * users. That blast radius is why this route is platform-admin-gated
  * server-side (the #2331 slice-1 resolveCaller + PDP platform-scope
  * check, GAP-1 seam A), not merely UI-gated: a raw call must not
@@ -27,44 +29,50 @@
  *   count; other rows still execute (per-table results pattern).
  *
  * Rows (all platform-wide):
- * - memberships: "sessions" namespace, prefix `iaaa-membership:`
- *   (records + user indexes). Wiping memberships ALWAYS clears the
+ * - memberships: D1 `iaaa_memberships`, listed under the
+ *   `iaaa-membership:` key shape. Wiping memberships ALWAYS clears the
  *   genesis marker too (coupled): the marker survives membership
  *   wipes otherwise, and a surviving marker takes the genesis-closed
  *   path on the next owner login — tenant-admin only, platform-admin
  *   lost (the lockout #2489 forbids). The response reports the
  *   marker row with `coupled: true` when it was added this way.
- * - tokens: "etrade" namespace, prefix `etrade:token:` (same listing
- *   the nightly renewal uses). Every user reconnects after.
- * - bindings: "sessions" namespace, prefixes `iaaa-binding:` and
- *   `iaaa-alias:` (identity bindings + login alias records).
+ * - tokens: D1 `iaaa_broker_tokens`, prefix `etrade:token:` (same
+ *   listing the nightly renewal uses). Every user reconnects after.
+ * - bindings: D1 identity bindings + login alias records, listed
+ *   under the `iaaa-binding:` / `iaaa-alias:` key shapes.
  * - marker: single key `iaaa-bootstrap:platform-genesis:<tenant>`.
  *   Standalone selection re-opens the genesis window (only the owner
  *   is listed, so only the owner can claim it) — allowed, with UI
  *   warning copy. The UI disables the marker checkbox while
  *   memberships is checked, since the coupling makes it moot.
- * - sessions: "sessions" namespace, every key NOT starting with
- *   `iaaa-` (session records are bare UUID keys; the iaaa-* rows
+ * - sessions: D1 `iaaa_sessions` (bare UUID keys; the iaaa-* rows
  *   belong to the rows above). Wiping sessions logs everyone out.
  *
- * Route-level gate review (required by the SessionStore list op's own
- * comment): this is a NEW list caller, gated to platform-admin above.
  * The listed values are never returned to the client — only counts.
  */
 
-import { createStoreKv, listStoreEntries } from "../../../data/durableKv";
 import {
   platformGenesisMarkerKey,
   resolveIaaaTenant,
 } from "../../../security/iaaaGithubEndToEnd";
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
 import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
 import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
 import { isLoginShaped } from "../../../security/serviceIdentity";
-import { sessionStore } from "../../../security/session";
+import {
+  d1SessionFamilyPorts,
+  deleteSession,
+  listSessionFamilyEntries,
+  wiredAliasKv,
+  wiredMembershipStore,
+} from "../../../security/session";
+import { createD1FamilyKvForEnv } from "../../../security/d1GenesisMarkerKv";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../../../data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../../../security/fieldEncryption";
 import type { MembershipStore } from "../../../security/authorization";
 import type { KvLike } from "../../../security/kvResilience";
-import type { DoNamespaceLike } from "../../../data/durableKv";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
@@ -97,26 +105,98 @@ export interface KvWipeStores {
 }
 
 export function createKvWipeStores(env: Env): KvWipeStores {
-  const namespace = env.SESSION_STORE as unknown as DoNamespaceLike | undefined;
-  const sessionsKv = sessionStore(env);
-  const etradeKv = createStoreKv({
-    namespace,
-    namespaceName: "etrade",
-    legacyFallback: false,
-  });
+  // Issue #7385: every row reads/deletes the D1 system of
+  // record. Listing routes by key prefix through
+  // listSessionFamilyEntries; deletes route by key shape to
+  // the owning family. An unbound AGENT_DB makes listings
+  // unavailable (null) so rows fail with an error and claim
+  // no count — never a silent success.
+  const familyKv = (): KvLike => createD1FamilyKvForEnv(env);
   return {
-    listSessions: (prefix) =>
-      listStoreEntries({ namespace, namespaceName: "sessions", prefix }),
-    getSessionKey: (key) => sessionsKv.get(key),
-    deleteSessionKey: (key) => sessionsKv.delete(key),
-    listEtrade: (prefix) =>
-      listStoreEntries({ namespace, namespaceName: "etrade", prefix }),
-    deleteEtradeKey: (key) => etradeKv.delete(key),
+    listSessions: async (prefix) => {
+      if (!env.AGENT_DB) return null;
+      if (prefix === "") {
+        const entries = await listSessionFamilyEntries(env, "");
+        return entries?.map((e) => ({ key: e.key })) ?? null;
+      }
+      if (
+        prefix.startsWith("iaaa-membership:") ||
+        prefix.startsWith("iaaa-binding:") ||
+        prefix.startsWith("iaaa-alias:")
+      ) {
+        const entries = await listSessionFamilyEntries(env, prefix);
+        return entries?.map((e) => ({ key: e.key })) ?? null;
+      }
+      if (prefix.startsWith("iaaa-bootstrap:platform-genesis:")) {
+        const rest = prefix.slice("iaaa-bootstrap:platform-genesis:".length);
+        const markers = d1SessionFamilyPorts(env).genesisMarkers;
+        if (rest === "") {
+          // Platform-wide listing: every marker row, global and
+          // per-identity, shaped back to its key form.
+          const all = await markers.listAll();
+          return all.map((m) => ({
+            key:
+              m.internalUserId === "__global__"
+                ? `iaaa-bootstrap:platform-genesis:${m.tenantId}`
+                : `iaaa-bootstrap:platform-genesis:${m.tenantId}:${m.internalUserId}`,
+          }));
+        }
+        // Per-identity markers under `<markerKey>:` — list the
+        // tenant's marker rows and shape them as keys.
+        const tenantId = rest.replace(/:$/, "");
+        const rows = await markers.listByTenant(tenantId);
+        return rows
+          .filter((m) => m.internalUserId !== "__global__")
+          .map((m) => ({
+            key: `iaaa-bootstrap:platform-genesis:${m.tenantId}:${m.internalUserId}`,
+          }));
+      }
+      return [];
+    },
+    getSessionKey: async (key) => {
+      if (!env.AGENT_DB) return null;
+      return familyKv().get(key);
+    },
+    deleteSessionKey: async (key) => {
+      if (key.startsWith("iaaa-binding:user:")) {
+        const rest = key.slice("iaaa-binding:user:".length);
+        const splitAt = rest.indexOf("\0");
+        if (splitAt > 0) {
+          await d1SessionFamilyPorts(env).bindings.removeByUserAndIssuer(
+            rest.slice(0, splitAt),
+            rest.slice(splitAt + 1),
+          );
+          return;
+        }
+      }
+      if (key.startsWith("iaaa-")) {
+        await familyKv().delete(key);
+        return;
+      }
+      await deleteSession(env, key);
+    },
+    listEtrade: async (prefix) => {
+      if (!env.AGENT_DB) return null;
+      const broker = createD1BrokerKv(
+        createD1CredentialDb(env.AGENT_DB),
+        createFieldEncryptionService(env),
+      );
+      const entries = await broker.listEntries(prefix);
+      return entries.map((e) => ({ key: e.key }));
+    },
+    deleteEtradeKey: async (key) => {
+      if (!env.AGENT_DB) return;
+      const broker = createD1BrokerKv(
+        createD1CredentialDb(env.AGENT_DB),
+        createFieldEncryptionService(env),
+      );
+      await broker.delete(key);
+    },
   };
 }
 
 export interface KvWipeRouteDeps {
-  /** Worker env (carries the SESSION_STORE binding). */
+  /** Worker env (carries the AGENT_DB binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit(
@@ -124,11 +204,11 @@ export interface KvWipeRouteDeps {
     agent: "orchestrator",
     payload: Record<string, unknown>,
   ): void;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the D1 wipe stores. */
   stores?: KvWipeStores;
-  /** Test seam: use this store instead of the SessionStore KV for aliases. */
+  /** Test seam: use this store instead of the D1 alias kv. */
   aliasKv?: KvLike;
-  /** Test seam: use this store instead of the SessionStore KV for memberships. */
+  /** Test seam: use this store instead of the D1 membership store. */
   membershipStore?: MembershipStore;
   /** Test seam: use this tenant instead of resolveIaaaTenant(env). */
   tenantId?: string;
@@ -146,7 +226,7 @@ async function resolveCaller(
   if (!isLoginShaped(login)) {
     return jsonError("Unauthorized: a signed-in session is required.", 401);
   }
-  const kv = deps.aliasKv ?? sessionStore(deps.env);
+  const kv = deps.aliasKv ?? wiredAliasKv(deps.env);
   const internalUserId = await lookupInternalUserIdByLogin(kv, login);
   if (!internalUserId) {
     return jsonError(
@@ -154,8 +234,7 @@ async function resolveCaller(
       403,
     );
   }
-  const store =
-    deps.membershipStore ?? createKvMembershipStore(sessionStore(deps.env));
+  const store = deps.membershipStore ?? wiredMembershipStore(deps.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical
   // (live platform-admin binding at platform scope, unrevoked,
