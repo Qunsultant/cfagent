@@ -36,8 +36,8 @@ import {
   readPersistedSentiment,
   readPersistedTechnicalsBars,
   type PersistedSentimentRead,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
 } from "@supra/tap";
 import type { FeedSentimentRow } from "@supra/tap";
 import { createScreenRunLockPort } from "../data/createScreenRunLockPorts";
@@ -1672,7 +1672,7 @@ export class ScreenerAgent extends PortThink {
             if (typeof value === "string") envStrings[key] = value;
           }
           const technicalsDef = buildFeedJobRegistry(envStrings).get(
-            YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+            YAHOO_TECHNICALS_JOB_ID,
           );
           const persisted = await readPersistedTechnicalsBars(datasetStore, {
             ...(technicalsDef
@@ -1708,7 +1708,7 @@ export class ScreenerAgent extends PortThink {
             if (typeof value === "string") envStrings[key] = value;
           }
           const sentimentDef = buildFeedJobRegistry(envStrings).get(
-            YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+            YAHOO_SENTIMENT_JOB_ID,
           );
           const read = await readPersistedSentiment(datasetStore, {
             ...(sentimentDef
@@ -2630,7 +2630,7 @@ export class ScreenerAgent extends PortThink {
         for (const [key, value] of Object.entries(this.env as unknown as Record<string, unknown>)) {
           if (typeof value === "string") envStrings[key] = value;
         }
-        const technicalsDef = buildFeedJobRegistry(envStrings).get(YAHOO_NASDAQ100_TECHNICALS_JOB_ID);
+        const technicalsDef = buildFeedJobRegistry(envStrings).get(YAHOO_TECHNICALS_JOB_ID);
         const persisted = await readPersistedTechnicalsBars(datasetStore, {
           ...(technicalsDef ? { maxAgeSeconds: technicalsDef.staleAfterMinutes * 60 } : {}),
           nowMs: Date.now(),
@@ -2650,7 +2650,7 @@ export class ScreenerAgent extends PortThink {
         for (const [key, value] of Object.entries(this.env as unknown as Record<string, unknown>)) {
           if (typeof value === "string") envStrings[key] = value;
         }
-        const sentimentDef = buildFeedJobRegistry(envStrings).get(YAHOO_NASDAQ100_SENTIMENT_JOB_ID);
+        const sentimentDef = buildFeedJobRegistry(envStrings).get(YAHOO_SENTIMENT_JOB_ID);
         const read = await readPersistedSentiment(datasetStore, {
           ...(sentimentDef ? { maxAgeSeconds: sentimentDef.staleAfterMinutes * 60 } : {}),
           nowMs: Date.now(),

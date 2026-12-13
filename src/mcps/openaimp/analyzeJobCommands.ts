@@ -32,7 +32,7 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The analyze job's source or name: a qualified source + universe (\"yahoo nasdaq100 analyze\", \"sp100 analyze\"), \"analyze\" plus a single-job source (\"analyze alpaca\", \"analyze etrade\", \"analyze public\"), or an exact analyze job id (e.g. yahoo-nasdaq100-quotes-enrich-analyze).",
+    "The analyze job's source or name: a qualified source + universe (\"yahoo nasdaq100 analyze\", \"sp100 analyze\"), \"analyze\" plus a single-job source (\"analyze alpaca\", \"analyze etrade\", \"analyze public\"), or an exact analyze job id (e.g. yahoo-quotes-enrich-analyze).",
 } as const;
 
 export class RunAnalyzeJobCommand
