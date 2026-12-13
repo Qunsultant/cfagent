@@ -70,7 +70,9 @@ export function createD1DiscoveryRunDb(d1: D1Database): DiscoveryRunDb {
   return createDrizzleD1Db(d1, { schema: { discoveryRuns } });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureDiscoveryRunSchema(db: DiscoveryRunDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)

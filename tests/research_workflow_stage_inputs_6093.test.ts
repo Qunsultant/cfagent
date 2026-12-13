@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner.deprecated";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";

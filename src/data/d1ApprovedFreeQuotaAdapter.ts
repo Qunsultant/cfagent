@@ -63,6 +63,7 @@ export function createD1ApprovedFreeQuotaDb(d1: D1Database): ApprovedFreeQuotaDb
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migrations 0054 (tables) and 0055
  * (seed rows, INSERT OR IGNORE — re-ensure is a no-op, so an
  * operator-edited cap or setting is never overwritten by a later

@@ -42,22 +42,22 @@ import {
   remainderIndexSql,
   remainderStatementSql,
   remainderTableSql,
-} from "../src/data/schemaComponent/remainderCatalogue";
+} from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import {
   DO_CATALOGUE_ENTRIES,
   doIndexSql,
   doStatementSql,
   doTableSql,
-} from "../src/data/schemaComponent/doCatalogue";
+} from "../src/data/schemaComponent/doCatalogue.deprecated";
 import {
   D1_CATALOGUE_ENTRIES,
   d1TableSql,
-} from "../src/data/schemaComponent/d1Catalogue";
+} from "../src/data/schemaComponent/d1Catalogue.deprecated";
 import {
   ORM_CATALOGUE_ENTRIES,
   ormIndexSql,
   ormTableSql,
-} from "../src/data/schemaComponent/ormCatalogue";
+} from "../src/data/schemaComponent/ormCatalogue.deprecated";
 import { validateCatalogueEntry } from "../src/data/schemaComponent/catalogue";
 import { resolveStatementText } from "../src/data/schemaComponent/executor";
 import {

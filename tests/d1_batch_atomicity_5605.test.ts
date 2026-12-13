@@ -603,7 +603,12 @@ describe("bulk move batches per customer (#5605)", () => {
     });
     expect(result.movedCount).toBe(2);
     expect(result.failedCount).toBe(0);
-    expect(s.mock.batchCalls).toBe(2);
+    // S4 (#6118): THREE batch() calls — one for createBulkMove's atomic
+    // insert (the move row + its agent_bulk_move_targets rows land in one
+    // batch, so a move with no target rows is never written), plus one
+    // per customer. Before S4, createBulkMove was a single insert, not
+    // a batch, so the count was 2.
+    expect(s.mock.batchCalls).toBe(3);
     expect(result.bulkMove?.status).toBe("complete");
     expect(rows(s.mock, "agent_version_moves")).toHaveLength(2);
   });
@@ -615,7 +620,11 @@ describe("bulk move batches per customer (#5605)", () => {
     await seedHolder(s, "user-2", v1.id, "sub-2");
     const batch = createD1BatchRunner(s.mock as any);
     resetCounters(s);
-    s.mock.throwOnBatchAt = 2;
+    // S4 (#6118): batch 1 is createBulkMove's atomic insert, batch 2 is
+    // user-1's move, batch 3 is user-2's move — so the failure targets
+    // batch 3 to fail user-2 (before S4, createBulkMove was a single
+    // insert, so batch 2 was user-2's).
+    s.mock.throwOnBatchAt = 3;
     const result = await runBulkMove({
       subs: s.subs,
       store: s.commercial,

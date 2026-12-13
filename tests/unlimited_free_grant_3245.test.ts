@@ -22,7 +22,7 @@ import {
   applyMigrations,
   DRIZZLE_MIGRATIONS,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import { agentCommercialAccounts } from "../src/data/drizzleSchema";
 import {
   assertUnlimitedFreeGrant,
@@ -124,7 +124,7 @@ describe("unlimited-free grant: port helpers (#3245)", () => {
 
 describe("unlimited-free grant: migration 0040 (#3245)", () => {
   it("is consolidated into DRIZZLE_MIGRATIONS", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it("carries the three grant columns on agent_commercial_accounts", () => {

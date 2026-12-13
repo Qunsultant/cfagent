@@ -4,7 +4,7 @@
  * Retained as a lightweight facade over `migrateD1Database` and `src/data/externalDdl.ts`.
  */
 import { listExternalIndexNames, listExternalTableNames } from "./externalDdl";
-import { migrateD1Database, type MigrationDb } from "./migrationRunner";
+import { migrateD1Database, type MigrationDb } from "./migrationRunner.deprecated";
 
 /** @deprecated Version marker retained for diagnostic callers. */
 export const REFERENTIAL_SPINE_MIGRATION_VERSION = 109;

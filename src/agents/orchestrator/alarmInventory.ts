@@ -98,13 +98,13 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
   {
     file: "src/data/frameworkQueueIndexSchema.ts",
     kind: "framework-queue-index",
-    what: "The framework-queue index array for #2280's seek indexes; the index statements now live in the ORM catalogue (ormCatalogue.ts) and this module only assembles them via ormIndexSql.",
+    what: "The framework-queue index array for #2280's seek indexes; the index statements now live in the ORM catalogue (ormCatalogue.deprecated.ts) and this module only assembles them via ormIndexSql.",
     documentedGap:
       "Schema only; no scheduling. The module documents the queue scans the indexes serve and assembles the index array from the ORM catalogue, where the DDL text has its one home.",
     singleShot: true,
   },
   {
-    file: "src/data/schemaComponent/ormCatalogue.ts",
+    file: "src/data/schemaComponent/ormCatalogue.deprecated.ts", // S4 (#6118) renamed ormCatalogue.ts → ormCatalogue.deprecated.ts (gitops §22).
     kind: "framework-queue-index",
     what: "The ORM catalogue's framework-queue index entries: the index statements for cf_agents_jobs (the #2280 seek indexes), moved here from frameworkQueueIndexSchema.ts by #4282 P2a.",
     documentedGap:

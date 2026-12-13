@@ -38,8 +38,8 @@ import {
   type InsertTerminalJobInput,
 } from "./asyncJobPorts";
 import type { SqlStorage } from "../orm";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 function rowsWritten(result: unknown): number {
   const cursor = result as { rowsWritten?: number };

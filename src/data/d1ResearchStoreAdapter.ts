@@ -47,6 +47,7 @@ export function createD1ResearchStoreDb(d1: unknown) {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Legacy no-op schema hook; superseded by scripts/ci/predeploy-d1-migrate.mjs.
  * @deprecated (#7331) Superseded by `scripts/ci/predeploy-d1-migrate.mjs` (pre-deployment D1 DDL only).
  */

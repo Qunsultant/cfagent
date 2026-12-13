@@ -20,7 +20,7 @@ import {
   type WeightVersionRecord,
   type WeightVersionWrite,
 } from "./strategyWeightsPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteStrategyWeightsStore implements StrategyWeightsStore {
   constructor(private readonly sql: StrategyWeightsSqlExecutor) {}

@@ -27,7 +27,7 @@ import type {
 } from "../trading";
 import type { BrokerId } from "../trading";
 import type { ScanSqlExecutor } from "./scanRunPorts";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 import {

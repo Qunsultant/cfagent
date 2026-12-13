@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { getTableName } from "drizzle-orm";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { listExternalTableNames } from "../src/data/externalDdl";
-import * as migrationRunner from "../src/data/migrationRunner";
+import * as migrationRunner from "../src/data/migrationRunner.deprecated";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 

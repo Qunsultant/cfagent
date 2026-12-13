@@ -32,7 +32,7 @@
  */
 import type { SqlStorage } from "./repositoryPorts";
 import type { DeliverySuppressionStore } from "@supra/pub";
-import { remainderTableSql } from "./schemaComponent/remainderCatalogue";
+import { remainderTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 /** One row per claimed (runId, destination) pair. */
 export const DELIVERY_CLAIMS_TABLE = "mas_delivery_claims";

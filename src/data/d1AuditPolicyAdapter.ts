@@ -60,6 +60,7 @@ export function createD1AuditPolicyDb(d1: D1Database): AuditPolicyDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0016 if unapplied,
  * then seeds the PROPOSED operator data (INSERT OR IGNORE —
  * re-seeding is a no-op, so an operator edit is never

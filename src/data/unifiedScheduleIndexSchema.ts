@@ -21,7 +21,7 @@
  */
 import type { SqlStorage } from "../orm";
 import { UNIFIED_SCHEDULES_TABLE } from "./unifiedSchedulePorts";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue";
+import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
 
 /** Exact unfiltered-list query for the unified store (doSqliteUnifiedScheduleAdapter.ts). */
 export const UNIFIED_SCHEDULES_LIST_SQL = `SELECT * FROM ${UNIFIED_SCHEDULES_TABLE} ORDER BY created_at ASC, id ASC`;

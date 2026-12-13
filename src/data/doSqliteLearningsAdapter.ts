@@ -2,7 +2,7 @@
  * Issue #5034 — DO SQLite adapter for `mas_learnings`.
  */
 import type { Learning, LearningsStorePort, RecordLearningInput } from "./learningsStorePorts";
-import { remainderIndexSql, remainderTableSql } from "./schemaComponent/remainderCatalogue";
+import { remainderIndexSql, remainderTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 export function createDoSqliteLearningsStore(sql: any): LearningsStorePort {
   const ensureSchema = () => {

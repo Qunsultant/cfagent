@@ -35,6 +35,9 @@ export function createD1UserRequestQuotaDb(d1: D1Database): UserRequestQuotaDb {
   });
 }
 
+/**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureUserRequestQuotaSchema(db: UserRequestQuotaDb): Promise<void> {
   void db;
   // D1 DDL runs pre-deployment (#7331)

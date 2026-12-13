@@ -59,6 +59,7 @@ export function createD1RunsPackDb(d1: D1Database, env?: ForeignKeysEnv): RunsPa
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0063 (the pack
  * versions, balances, and drafts tables) with the prerequisite
  * chain, so a store ensured through this path alone still has

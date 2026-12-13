@@ -18,7 +18,7 @@ import type {
   ResearchStoreSqlExecutor,
   ResearchTaskStorePort,
 } from "./researchStorePorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteResearchSettingsStore implements ResearchSettingsPort {
   constructor(private readonly sql: ResearchStoreSqlExecutor) {}

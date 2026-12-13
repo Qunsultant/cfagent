@@ -35,7 +35,9 @@ export function createD1ProofRedemptionDb(d1: D1Database): ProofRedemptionDb {
   });
 }
 
-/** Idempotent schema-ensure: applies migration 0029 if unapplied. Money paths ensure before confirming. */
+/** Idempotent schema-ensure: applies migration 0029 if unapplied. Money paths ensure before confirming.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureProofRedemptionSchema(db: ProofRedemptionDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)

@@ -34,6 +34,7 @@ export function createD1TopUpDb(d1: D1Database): TopUpDraftDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0048 if unapplied. No
  * seeding: a draft exists only after a real mint — an empty draft
  * store is the correct initial state.
