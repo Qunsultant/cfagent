@@ -1,0 +1,71 @@
+{
+  "id": "baseBreakout",
+  "kind": "equity",
+  "name": "Base Breakout",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "baseBars",
+        "type": "bars",
+        "bounds": {
+          "min": 5,
+          "max": 60
+        },
+        "default": 20,
+        "version": 1
+      },
+      {
+        "name": "maxRangePercent",
+        "type": "percent",
+        "bounds": {
+          "min": 0.5,
+          "max": 10
+        },
+        "default": 4,
+        "version": 1
+      },
+      {
+        "name": "minVolumeRatio",
+        "type": "number",
+        "bounds": {
+          "min": 0.5,
+          "max": 3
+        },
+        "default": 1,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "close",
+        "volume"
+      ],
+      "barsMinimum": 20,
+      "timeframe": "1D",
+      "provider": "yahoo",
+      "freshness": "daily",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "20-bar coiling base (range ≤ 4% of close); confirmation closes above the window high on volume ≥ 1× the window average.",
+      "outputs": [
+        "base_breakout"
+      ]
+    },
+    "details": {
+      "entryKind": "pattern",
+      "indicators": [
+        "close",
+        "volume"
+      ],
+      "source": "src/trading/baseBreakout.ts DEFAULT_BASE_DEFINITION",
+      "ladderNote": "Ladder order-plan caps (maxRungsPerLadder, maxNotionalPerTicker) are config, never literals.",
+      "unrelatedNote": "Unrelated to the sandbox breakout id and to trend_breakout."
+    }
+  },
+  "gates": {
+    "minVolumeRatio": 1
+  }
+}
