@@ -34,7 +34,7 @@
 import { isKvLimitError } from "./kvResilience";
 
 /** Block window after a tripped breaker (matches the KV breaker). */
-export const SESSION_STORE_BREAKER_BLOCK_MS = 5 * 60_000;
+export const SESSION_QUOTA_BREAKER_BLOCK_MS = 5 * 60_000;
 
 /**
  * Durable Objects free-tier rows-read/written messages, as reported
@@ -85,7 +85,7 @@ export function isSessionStoreBreakerOpen(): boolean {
 /** Trip the breaker, but only on a real limit error. */
 export function tripSessionStoreBreaker(error: unknown): void {
   if (!isSessionStoreLimitError(error)) return;
-  breaker.blockedUntil = Date.now() + SESSION_STORE_BREAKER_BLOCK_MS;
+  breaker.blockedUntil = Date.now() + SESSION_QUOTA_BREAKER_BLOCK_MS;
   breaker.lastError =
     error instanceof Error
       ? error.message

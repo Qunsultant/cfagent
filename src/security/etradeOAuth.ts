@@ -21,16 +21,13 @@ import {
   createD1CredentialDb,
 } from "../data/d1CredentialAdapter";
 import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
-import { createBucketPorts } from "../data/createBucketPorts";
-import { type ConsumeOutcome } from "../data/durableKv";
+import { claimPortFromEnv } from "../data/d1ClaimAdapter";
+import type { ClaimOutcome as ConsumeOutcome } from "../data/bucketPorts";
 import { createD1AliasKv } from "./d1AliasKv";
 import { createFieldEncryptionService } from "./fieldEncryption";
 import { auditBrokerCredentialEvent } from "./iaaaAuditStore";
 import { type KvLike } from "./kvResilience";
-import {
-  createTokenPorts,
-  isTokenPortsEnabled,
-} from "../data/createTokenPorts";
+import { createTokenPorts } from "../data/createTokenPorts";
 import type { TokenFamilyPorts } from "../data/tokenPorts";
 import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "./iaaaMigration";
 import { generateOAuth1Header, rfc3986 } from "../services/cryptoUtils";
@@ -323,14 +320,9 @@ function getKv(env: Env): KvLike {
 
 /**
  * Issue #2434 (#1976 step 5c): the token family's composition
- * root handle. When TOKEN_PORTS_ENABLED is on, the exported
- * storage functions below delegate to these ports (over D1
- * now — #7126); when it is off, this module's direct D1
- * composition above is the serving path. Both compositions
- * read/write the same D1 broker table, so a token written by
- * one reads identically through the other. Signatures never
- * change either way — existing callers are untouched (the
- * #2386 discipline).
+ * root handle, retained for the bucket listing seam below.
+ * Issue #7385: TOKEN_PORTS_ENABLED is removed — this module's
+ * direct D1 composition is the serving path, unconditional.
  */
 export function tokenFamilyPorts(env: Env): TokenFamilyPorts {
   return createTokenPorts(env);
@@ -370,12 +362,12 @@ async function claimRenewalLock(
   env: Env,
   lockKey: string
 ): Promise<ConsumeOutcome> {
-  return createBucketPorts(env).claims.consume("etrade", lockKey, "1", 120);
+  return claimPortFromEnv(env).consume("etrade", lockKey, "1", 120);
 }
 
 /** The renewal claim's release — the ClaimPort's named inverse. */
 async function releaseRenewalLock(env: Env, lockKey: string): Promise<void> {
-  await createBucketPorts(env).claims.release("etrade", lockKey);
+  await claimPortFromEnv(env).release("etrade", lockKey);
 }
 
 /**
@@ -444,16 +436,6 @@ export async function storeAccessTokens(
   overrideEnv?: string,
   identity?: ETradeTokenIdentity
 ): Promise<void> {
-  if (isTokenPortsEnabled(env)) {
-    await tokenFamilyPorts(env).etrade.storeAccessTokens(
-      userLogin,
-      accessToken,
-      accessTokenSecret,
-      { overrideEnv, identity }
-    );
-    await auditBrokerCredentialEvent(env, "broker_token.stored", userLogin);
-    return;
-  }
   const kv = getKv(env);
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
   const payload: ETradeTokenSet = {
@@ -500,14 +482,6 @@ export async function storeRequestTokenSecret(
   requestTokenSecret: string,
   overrideEnv?: string
 ): Promise<void> {
-  if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.storeRequestTokenSecret(
-      userLogin,
-      requestToken,
-      requestTokenSecret,
-      { overrideEnv }
-    );
-  }
   const kv = getKv(env);
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
   const payload = { requestToken, requestTokenSecret, createdAt: new Date().toISOString() };
@@ -526,12 +500,6 @@ export async function getRequestTokenSecret(
   overrideEnv?: string,
   identity?: ETradeTokenIdentity
 ): Promise<{ requestToken: string; requestTokenSecret: string } | null> {
-  if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.getRequestTokenSecret(userLogin, {
-      overrideEnv,
-      identity,
-    });
-  }
   const kv = getKv(env);
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
   // Issue #1759: dual-read. Request secrets are 15-minute handshake
@@ -577,12 +545,6 @@ export async function getStoredTokens(
   // Issue #2434: with TOKEN_PORTS_ENABLED on, the seam is the
   // port's resolveTokenSet — the same candidate order over
   // the same store.
-  if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.getStoredTokens(userLogin, {
-      overrideEnv,
-      identity,
-    });
-  }
   const resolved = await readResolvedTokenSet(env, userLogin, overrideEnv, identity);
   return resolved?.tokens ?? null;
 }
@@ -599,16 +561,6 @@ export async function revokeStoredTokens(env: Env, userLogin: string, overrideEn
   // the logout audit with a phantom broker_token.revoked).
   const hadTokens =
     (await getStoredTokens(env, userLogin, overrideEnv, identity)) !== null;
-  if (isTokenPortsEnabled(env)) {
-    await tokenFamilyPorts(env).etrade.revokeStoredTokens(userLogin, {
-      overrideEnv,
-      identity,
-    });
-    if (hadTokens) {
-      await auditBrokerCredentialEvent(env, "broker_token.revoked", userLogin);
-    }
-    return;
-  }
   const kv = getKv(env);
   const logins = Array.from(new Set([userLogin, userLogin.toLowerCase(), userLogin.toUpperCase()]));
   // Issue #1759: with an identity, the internal-id key and the
@@ -1091,12 +1043,6 @@ export async function getValidTokens(
   // tree below is the port's getValidTokens contract — same
   // cache rules, epoch guard, seam order, unscoped guard,
   // and expired-read revocation over the same store.
-  if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.getValidTokens(userLogin, {
-      overrideEnv,
-      identity,
-    });
-  }
   const envConfig = resolveEnvironmentConfig(env, overrideEnv);
   // Issue #329 follow-up: this function runs once per E*TRADE request, so the
   // token-store read is the hottest remaining read path. Serve repeats from
@@ -1171,12 +1117,6 @@ export async function getETradeTokenScopePresence(
   overrideEnv?: string,
   identity?: ETradeTokenIdentity
 ): Promise<ETradeTokenScopePresence> {
-  if (isTokenPortsEnabled(env)) {
-    return tokenFamilyPorts(env).etrade.getTokenScopePresence(userLogin, {
-      overrideEnv,
-      identity,
-    });
-  }
   const none: ETradeTokenScopePresence = {
     loginScoped: false,
     unscoped: false,

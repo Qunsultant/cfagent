@@ -129,6 +129,11 @@ export function createMemoryAuditStore(): AuditStore {
     async list(): Promise<IaaaAuditEvent[]> {
       return events.map((event) => ({ ...event }));
     },
+    async clearAllForPlatformCleanState(): Promise<number> {
+      const removed = events.length;
+      events.length = 0;
+      return removed;
+    },
   };
 }
 

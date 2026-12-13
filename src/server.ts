@@ -101,7 +101,6 @@ export { CrossDomainSagaWorkflow } from "./server/exports";
 export { JobPipelineWorkflow } from "./server/exports";
 export { DiscreteJobWorkflow } from "./server/exports";
 export { ReportAssetAgent } from "./server/exports";
-export { SessionStore } from "./server/exports";
 // Slice 8 (#2902): ensureBreakerDurability moved to src/server/routes/core.ts
 // (contract §2.5 Core prelude); imported below and called by handleFetch.
 

@@ -192,7 +192,6 @@ export function createKvBackedSessionFamily(
     bindings,
     memberships,
     accessRequests: createAccessRequestStore(kv),
-    kv,
     legacyFallback: false,
   };
 }

@@ -5,8 +5,8 @@
  * records (bucket "public").
  *
  * WHY ONE FAMILY, TWO NAMED PORTS: the two providers' token
- * lifecycles share ONE backend (the SessionStore DO), ONE
- * flag, and ONE composition root, but their contracts are
+ * lifecycles share ONE backend (D1 `iaaa_broker_tokens`)
+ * and ONE composition root, but their contracts are
  * NOT interchangeable — E*TRADE's read path is the hottest,
  * most side-effectful read in the system (audit §3.2–3.3),
  * while Public's is a verify-before-store PAT/OAuth record
@@ -14,20 +14,12 @@
  * two named ports on one family aggregate — no generic
  * KvPort with an `ns` string (step-5 audit §6).
  *
- * FLAG (Q-2(b), #1169 semantics): `TOKEN_PORTS_ENABLED` —
- * "1"/"true"/"on" (trimmed, case-insensitive) = ON; absence
- * or any other value = OFF. The var is deliberately NOT in
- * wrangler.jsonc; rollback is unsetting it. Flag-off
- * composition is today's funnel composition inside
- * security/etradeOAuth.ts / security/publicOAuth.ts,
- * byte-identical; flag-on composition is the adapters in
- * this family over the SAME SessionStore DO and the SAME
- * kv_store table — the flag switches the serving code path
- * only. No data migration, no dual-write, and NO change to
- * any stored key or value shape: a token stored before this
- * slice reads identically after it, in both flag states
- * (pinned by the conformance suite's cross-composition
- * test).
+ * FLAG REMOVED (#7385): `TOKEN_PORTS_ENABLED` is gone. Its
+ * rollback target was the SessionStore DO composition; with
+ * that agent deleted, broker tokens compose from D1
+ * `iaaa_broker_tokens` unconditionally (encrypted at rest).
+ * Stored-key formulas below are unchanged, so a token stored
+ * before the move is reachable under exactly the same key.
  *
  * ADAPTER CONFIGURATION (declared, not incidental): both
  * production adapters declare `legacyFallback: false` —
@@ -128,33 +120,16 @@ export type {
   PublicTokenSet,
 };
 
-/** The family's buckets inside the SessionStore DO. */
+/** The family's credential buckets in D1 `iaaa_broker_tokens`. */
 export const ETRADE_TOKEN_BUCKET = "etrade";
 export const PUBLIC_TOKEN_BUCKET = "public";
-
-/** Q-2(b) flag name for this family. */
-export const TOKEN_PORTS_FLAG = "TOKEN_PORTS_ENABLED";
-
-/**
- * #1169 flag semantics: "1"/"true"/"on" (trimmed,
- * case-insensitive) = ON; absence = OFF; NOT in wrangler.
- */
-export function isTokenPortsEnabled(
-  env?: { TOKEN_PORTS_ENABLED?: string } | null,
-): boolean {
-  const v = env?.TOKEN_PORTS_ENABLED;
-  if (typeof v !== "string") return false;
-  const norm = v.trim().toLowerCase();
-  return norm === "1" || norm === "true" || norm === "on";
-}
 
 /*
  * Stored-key formulas — CONTRACT, identical to the façade
  * modules' (security/etradeOAuth.ts, security/publicOAuth.ts).
- * These strings are the on-disk key shapes in the
- * SessionStore DO; they must never change (a pre-slice token
- * is reachable only under exactly these keys). The dual-run
- * characterization pins the two compositions to them.
+ * These strings are the stored key shapes in D1
+ * `iaaa_broker_tokens`; they must never change (a pre-slice
+ * token is reachable only under exactly these keys).
  */
 export const ETRADE_ACCESS_TOKEN_KEY_PREFIX = "etrade:token:";
 export const ETRADE_REQUEST_TOKEN_KEY_PREFIX = "etrade:req_token:";
