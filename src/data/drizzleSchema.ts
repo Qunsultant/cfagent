@@ -978,6 +978,115 @@ export const iaaaPrivacyPreferences = sqliteTable(
 );
 
 /**
+ * Issue #7385 (#7383 absorbed, #6803) — the social brief store
+ * on D1. Grain: one row per brief date (YYYY-MM-DD). Replaces
+ * the SessionStore DO `social` namespace key
+ * `social-brief:<date>`; zero data migration, briefs are
+ * re-provisioned through the brief route / NLQ port.
+ */
+export const socialBriefs = sqliteTable("social_briefs", {
+  date: text("date").notNull().primaryKey(),
+  text: text("text").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+/**
+ * Issue #7385 (#7383 absorbed, #6803) — the social draft ledger
+ * on D1. Grain: one row per (date, channel). `draft_json`
+ * carries the full SocialDraft record (the iaaa_sessions
+ * session_json precedent); `status` is lifted out so the
+ * posted-guard state is queryable without parsing JSON.
+ * Replaces DO key `social-draft:<date>:<channel>`.
+ */
+export const socialDrafts = sqliteTable(
+  "social_drafts",
+  {
+    date: text("date").notNull(),
+    channel: text("channel").notNull(),
+    status: text("status").notNull(),
+    draftJson: text("draft_json").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.channel] })],
+);
+
+/**
+ * Issue #7385 (#7383 absorbed, #6803) — pending social
+ * approvals on D1. Grain: one row per (date, channel).
+ * Replaces DO key `social-pending:<date>:<channel>`.
+ */
+export const socialPendingApprovals = sqliteTable(
+  "social_pending_approvals",
+  {
+    date: text("date").notNull(),
+    channel: text("channel").notNull(),
+    draftId: text("draft_id").notNull(),
+    requestedAtMs: integer("requested_at_ms").notNull(),
+    deliveredDraftId: text("delivered_draft_id"),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.channel] })],
+);
+
+/**
+ * Issue #7385 (#7383 absorbed, #6803) — the social pipeline-run
+ * ledger on D1. Grain: one row per run key
+ * (`<pipelineId>:<date>`). `record_json` carries the full
+ * PipelineRunRecord; pipeline_id/date/status are lifted out
+ * for queryability. Replaces DO key
+ * `social-pipeline-run:<runKey>`.
+ */
+export const socialPipelineRuns = sqliteTable("social_pipeline_runs", {
+  runKey: text("run_key").notNull().primaryKey(),
+  pipelineId: text("pipeline_id").notNull(),
+  date: text("date").notNull(),
+  status: text("status").notNull(),
+  recordJson: text("record_json").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+/**
+ * Issue #7385 (#7383 absorbed, #6803) — Slack principal links
+ * on D1. Grain: one row per (team_id, user_id). Replaces the
+ * SessionStore DO `slack_principal_links` bucket key
+ * `link:<teamId>:<userId>`; zero data migration, users re-link
+ * through the DM link-code flow. Link codes and the single-use
+ * code claim ride `iaaa_claims` (bucket slack_principal_links).
+ */
+export const iaaaSlackPrincipalLinks = sqliteTable(
+  "iaaa_slack_principal_links",
+  {
+    teamId: text("team_id").notNull(),
+    userId: text("user_id").notNull(),
+    login: text("login").notNull(),
+    tier: text("tier").notNull(),
+    linkedAt: text("linked_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.teamId, t.userId] })],
+);
+
+/**
+ * Issue #7385 (#7384 absorbed, #6803) — the last data-lifecycle
+ * recreate report per scope. Grain: one row per
+ * (scope, tenant_id); platform scope uses tenant_id
+ * "platform". Replaces the SessionStore DO key
+ * `data-lifecycle:recreate:last:<scope>:<tenantId>`; zero data
+ * migration, the report is rewritten by the next recreate.
+ * This is an operator report, not replay-guard state, so it
+ * deliberately does not ride iaaa_claims (clean-state excludes
+ * claim buckets to preserve replay protection).
+ */
+export const dataLifecycleRecreateReports = sqliteTable(
+  "data_lifecycle_recreate_reports",
+  {
+    scope: text("scope").notNull(),
+    tenantId: text("tenant_id").notNull(),
+    reportJson: text("report_json").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.tenantId] })],
+);
+
+/**
  * Issue #1688: agent_reports projection table. Grain: one row
  * per (tenant, report, version). Canonical rows are written
  * only by the projection path; deletion happens only via

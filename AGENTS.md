@@ -33,6 +33,7 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **Governance program:** [`docs/agents/governance-v2.md`](docs/agents/governance-v2.md) — templates, labels, traceability, framework mapping: why each phase exists, the value it creates, and how agents use it.
 - **UX:** UX changes follow the UX architecture in [`docs/architecture/UX/ux-architecture.md`](docs/architecture/UX/ux-architecture.md) (§20 definition of done): build only from `src/client/components/ui/` primitives with token-only styling.
 - **Deprecation ledger:** [`docs/architecture/transition/deprecations.md`](docs/architecture/transition/deprecations.md) — the single ledger gitops §22's retirement rule records into.
+- **Deprecation lifecycle:** extract deterministic ownership, prove zero callers both ways, rename to `.deprecated.ts` with a superseded-by marker, then move out of the source tree into repo-root `archive/` (path mirrored) — full rule in gitops §22.
 
 ## Finding your role
 

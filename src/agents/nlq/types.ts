@@ -138,7 +138,7 @@ export interface NLQStockScreenPort {
 
 /** Issue #1077 Phase 5b slice 2: narrow port over the durable social
  *  brief store — the NLQ executor's only write path for briefs. The
- *  orchestrator binds it from SESSION_STORE for the trusted agent
+ *  orchestrator binds it from the D1 social brief store for the trusted agent
  *  /nlq route; contexts without a port (MCP facade, Slack, async
  *  jobs, the webhook-forwarded route) get honest failures from the
  *  executor instead of fabricated success. */

@@ -302,3 +302,40 @@ export class D1ClaimPort implements ClaimPort {
 export function createD1ClaimPort(db: IaaaClaimsDb): D1ClaimPort {
   return new D1ClaimPort(db);
 }
+
+/**
+ * Issue #7385 — the claim composition root, moved here from
+ * createBucketPorts.ts (deleted with the SessionStore DO):
+ * claims compose from D1 unconditionally; an unbound
+ * AGENT_DB fails closed through the port's own
+ * "unavailable" outcome, never a DO fallback.
+ */
+const UNAVAILABLE_CLAIM_PORT: ClaimPort = {
+  async consume() {
+    return "unavailable";
+  },
+  async release() {
+    // No-op: no claim store exists to release from.
+  },
+};
+
+/**
+ * The concrete D1 ClaimPort for an env (null when AGENT_DB
+ * is unbound). For callers that read a claim's value
+ * (draft-owner resolution, slack link codes) — the
+ * ClaimPort interface is the atomic-consume contract and
+ * carries no read.
+ */
+export function d1ClaimPortFromEnv(env: {
+  AGENT_DB?: D1Database;
+}): D1ClaimPort | null {
+  if (!env.AGENT_DB) return null;
+  return createD1ClaimPort(createD1ClaimDb(env.AGENT_DB));
+}
+
+/** Compose the ClaimPort from an env, or the unreachable port when AGENT_DB is unbound. */
+export function claimPortFromEnv(env: {
+  AGENT_DB?: D1Database;
+}): ClaimPort {
+  return d1ClaimPortFromEnv(env) ?? UNAVAILABLE_CLAIM_PORT;
+}

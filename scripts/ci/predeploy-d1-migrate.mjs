@@ -42,7 +42,12 @@ const WRANGLER_BIN = path.join(path.dirname(require.resolve("wrangler/package.js
 
 const DEFAULT_CONFIG_PATH = "scripts/ci/predeploy-d1.config.json";
 const DEFAULT_WRANGLER_PATH = "wrangler.jsonc";
-const MIGRATION_FILE_RE = /^[0-9]{4}_[a-z0-9_.-]+\.sql$/i;
+// Migration filenames: legacy sequential prefix (0000_…–0011_…) or the
+// Drizzle timestamp prefix (YYYYMMDDHHMMSS_…) — drizzle.config.ts sets
+// migrations.prefix="timestamp" (owner directive 2026-12-13, #7385), so
+// every migration generated from that merge onward is timestamp-named.
+// Filename sort keeps timestamp migrations after all legacy ones.
+const MIGRATION_FILE_RE = /^(?:[0-9]{4}|[0-9]{14})_[a-z0-9_.-]+\.sql$/i;
 const KEY_ATOMIZATION_MIGRATION = "0006_key_atomization_6117.sql";
 const D1_MIGRATIONS_CREATE_SQL =
   "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)";

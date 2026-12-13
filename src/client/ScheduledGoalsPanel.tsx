@@ -3,7 +3,7 @@
  *
  * Issue #4329 S4 (#4333) — parity with the schedules tab, organised as
  * sub-tabs. The page used to be six stacked sections (goal cards, Add goal,
- * SessionStore resource goals, Seed all built-in goals, Recent ticks, Recent
+ * D1 resource goals, Seed all built-in goals, Recent ticks, Recent
  * goal runs). It is now one sub-tabbed page:
  *
  *   Goals · Add goal · Resource goals · Seed built-in goals · Ticks · Goal runs
@@ -689,12 +689,12 @@ export function ScheduledGoalsPanel(_props: ScheduledGoalsPanelProps = {}) {
         </Stack>
       </TabPanel>
 
-      {/* ---------------------------------------- SessionStore resource goals */}
+      {/* ---------------------------------------- D1 resource goals */}
       <TabPanel idBase="schedules-goals" tabId="resources" active={section === "resources"} retain>
         <Stack gap="3">
-          <CardHeader title="SessionStore resource goals" />
+          <CardHeader title="D1 resource goals" />
           <div className="ui-meta">
-            Adds the three SessionStore resource goals (daily rollup, 70% cap alert, dashboard
+            Adds the three D1 resource goals (daily rollup, 70% cap alert, dashboard
             comparison) with timeZone UTC. Goals that already exist are skipped, not duplicated.
           </div>
           {/* Issue #1773 (HAX #1): the same Delegation Contract preview
@@ -720,7 +720,7 @@ export function ScheduledGoalsPanel(_props: ScheduledGoalsPanelProps = {}) {
           <ResultRows results={presetResults} />
           <div>
             <Button disabled={!!busy} onClick={() => void submitPreset()} loading={busy === "preset"}>
-              {"Add SessionStore resource goals"}
+              {"Add D1 resource goals"}
             </Button>
           </div>
         </Stack>
@@ -739,7 +739,7 @@ export function ScheduledGoalsPanel(_props: ScheduledGoalsPanelProps = {}) {
               the server, so Seed-all never re-adds them. */}
           <div className="ui-meta">
             Adds every missing built-in goal (daily QA sweep, opportunity hunt, daily social post,
-            the three SessionStore resource goals, the two index-list refresh goals, and the
+            the three D1 resource goals, the two index-list refresh goals, and the
             monthly Autopilot evaluation). Goals that already exist are skipped, not duplicated.
             Goals the owner removed are not re-added. The daily social post and the
             ETF-holdings refresh seed as disabled.

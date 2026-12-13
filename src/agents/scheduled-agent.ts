@@ -14,7 +14,7 @@ import {
   type ScheduledA2AOutcome,
 } from "./scheduledA2aDispatch";
 import type { AsyncJobPayload, AsyncJobSubmission, Env } from "../types";
-import type { DoStubLike } from "../data/durableKv";
+import type { DoStubLike } from "../services/actorGatewayPorts";
 import type { CompiledChain, CompiledChainStep } from "../orchestrate";
 import type { ChainRunResult } from "../services/goalChainRunner";
 import {
@@ -164,7 +164,7 @@ import {
   type ScreenerExecutionContext,
 } from "./orchestrator/scheduleMaintenance";
 import { isPlatformServiceProvisioned } from "../security/serviceDispatch";
-import { sessionStore, wiredMembershipStore } from "../security/session";
+import { wiredMembershipStore } from "../security/session";
 import { armHeartbeatAlarm, isHeartbeatAlarmTick } from "../services/heartbeatClock";
 import { dispatchTickRiders } from "../services/tickRiders";
 // Issue #7215 — the monthly Autopilot evaluation runs directly now
@@ -224,7 +224,11 @@ import {
   DEPLOYMENT_DEFAULT_TENANT_ID,
 } from "../config/tenantDefaults";
 import { resolveEnvironmentConfig } from "../config/environment";
-import { createSocialStoresFromNamespace } from "./social/durableStores";
+import {
+  createSocialBriefStoreFromEnv,
+  createSocialPipelineStoresFromEnv,
+  createSocialStoresFromEnv,
+} from "../data/d1SocialAdapter";
 // Issue #3543 (Pipeline J1 host wiring, consumed by J2 #3535): the
 // job pipeline's host wiring — declarations, control-plane
 // construction, dispatch, and the workflow start path live in
@@ -357,9 +361,7 @@ import {
   type DeliverJobSurfaceView,
 } from "../services/deliverPipelineJobs";
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
-import { createSocialBriefStoreFromNamespace } from "./social/briefStore";
 import {
-  createSocialPipelineStoresFromNamespace,
   runSocialDailyPipeline,
   SOCIAL_DAILY_PIPELINE_ID,
 } from "./social/pipeline";
@@ -384,7 +386,6 @@ import {
   type SocialTransport,
 } from "./social/publisher";
 import { createFetchSocialTransport } from "./social/liveTransport";
-import type { DoNamespaceLike } from "../data/durableKv";
 import { readAgentDbHalt } from "../data/createGovernancePorts";
 import type { HaltReader } from "../data/governancePorts";
 import {
@@ -3414,7 +3415,7 @@ export class ScheduledAgent extends PortThink {
     if (envOrOpts) {
       if (
         typeof envOrOpts === "object" &&
-        ("PAYMENTS_AGENT" in envOrOpts || "SESSION_STORE" in envOrOpts)
+        ("PAYMENTS_AGENT" in envOrOpts || "AGENT_DB" in envOrOpts)
       ) {
         env = envOrOpts as Env;
       } else if (!opts) {
@@ -3622,13 +3623,11 @@ export class ScheduledAgent extends PortThink {
             // calls onCron), so cron and manual firings behave
             // identically. Unknown pipeline ids fail closed: the
             // goal stays due, no orchestrator job is created.
-            const stores = createSocialPipelineStoresFromNamespace(
-              (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-            );
+            const stores = createSocialPipelineStoresFromEnv(env);
             if (!stores) {
-              tick.errors.push(`${goal.id}: SESSION_STORE binding unavailable, goal left due`);
+              tick.errors.push(`${goal.id}: AGENT_DB binding unavailable, goal left due`);
               tick.jobsSkipped++;
-              await recordGoalRun("skipped", { detail: "SESSION_STORE binding unavailable, goal left due" });
+              await recordGoalRun("skipped", { detail: "AGENT_DB binding unavailable, goal left due" });
               return;
             }
             if (goal.operation !== SOCIAL_DAILY_PIPELINE_ID) {
@@ -3687,18 +3686,16 @@ export class ScheduledAgent extends PortThink {
           if (goal.operation === "social.publish") {
             // #1077 Phase 5b slice 1: executed directly, never through
             // createJob (there is no orchestrator job for posting).
-            const stores = createSocialStoresFromNamespace(
-              (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-            );
+            const stores = createSocialStoresFromEnv(env);
             if (!stores) {
-              tick.errors.push(`${goal.id}: SESSION_STORE binding unavailable, goal left due`);
+              tick.errors.push(`${goal.id}: AGENT_DB binding unavailable, goal left due`);
               tick.jobsSkipped++;
-              await recordGoalRun("skipped", { detail: "SESSION_STORE binding unavailable, goal left due" });
+              await recordGoalRun("skipped", { detail: "AGENT_DB binding unavailable, goal left due" });
               return;
             }
             // #1077 Phase 5b slice 2: production reads the firing
             // date's brief from the durable brief store (same
-            // SESSION_STORE namespace as the draft/approval stores).
+            // D1 social tables as the draft/approval stores).
             // A test override still wins when one is passed. A read
             // failure throws into the loop's catch below: the error is
             // recorded and the goal stays due for retry — never a
@@ -3707,9 +3704,7 @@ export class ScheduledAgent extends PortThink {
             // America/New_York), exactly as buildDailyDrafts derives
             // the draft date, so the brief and the drafts cannot
             // disagree about which day they belong to.
-            const briefStore = createSocialBriefStoreFromNamespace(
-              (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-            );
+            const briefStore = createSocialBriefStoreFromEnv(env);
             const firingDate = zonedDateParts(now.getTime(), goal.timeZone ?? "America/New_York").date;
             const storedBrief = briefStore ? await briefStore.getBrief(firingDate) : null;
             const result = await executeSocialGoal({
@@ -4958,7 +4953,7 @@ export class ScheduledAgent extends PortThink {
     }
     const origLastRun = goal.lastRun;
     const targetEnv =
-      env && typeof env === "object" && ("PAYMENTS_AGENT" in env || "SESSION_STORE" in env)
+      env && typeof env === "object" && ("PAYMENTS_AGENT" in env || "AGENT_DB" in env)
         ? env
         : this.env;
 
@@ -5301,10 +5296,7 @@ export class ScheduledAgent extends PortThink {
       cancelSchedule: (id) => this.cancelSchedule(id),
       listSchedules: () => this.listSchedules(),
       getScreenerAgent: (userLogin?: string) => this.getScreenerAgent(userLogin),
-      getSocialBriefStore: () =>
-        createSocialBriefStoreFromNamespace(
-          this.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-        ),
+      getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.env),
       // Issue #2369: env + this instance's SQL for the chat
       // screen's workflow start and mas_reports read-back. The
       // reports table comes from the ORM schema ensure (step 8c);
