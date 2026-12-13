@@ -1064,7 +1064,7 @@ export class PayPalPaymentStrategy implements IPaymentGatewayStrategy {
   async verifyWebhookSignature(env: Env, headers: Headers, rawBody: string, webhookId?: string): Promise<boolean> {
     // Issue #157: the webhook id must come from explicit configuration —
     // the `webhookId` argument or the dedicated PAYPAL_WEBHOOK_ID env var
-    // (declared in .dev.vars.example). The client id is NOT a webhook id:
+    // (declared in .env.master.example). The client id is NOT a webhook id:
     // substituting it made PayPal's verification API reject legitimate
     // webhooks. With no webhook id configured, fail closed BEFORE any
     // remote call rather than sending a substituted identifier.

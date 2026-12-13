@@ -121,7 +121,7 @@ export interface NLQStockScreenRunResult {
 /**
  * Issue #982: narrow port over the stock screening service — the
  * ScreenerAgent pipeline the REST /etrade/screen route delegates to
- * (issue #261). The orchestrator binds its getScreenerAgent stub into
+ * (issue #261). The orchestrator binds its getScreenerDoors stub into
  * this shape and injects it through the NLQ execution deps, so NLQ
  * stock screens run through the same service (and persist like REST
  * runs) instead of the executor's local listings screener. Contexts

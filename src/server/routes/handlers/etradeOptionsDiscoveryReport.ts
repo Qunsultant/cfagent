@@ -27,7 +27,7 @@ export async function serveDiscoveryReport(
     return Response.json({ error: `No discovery report ${label} key supplied` }, { status: 400 });
   }
   try {
-    const file = await ctx.getScreenerAgent(userLogin).getDiscoveryReportByKey(key);
+    const file = await ctx.getScreenerDoors(userLogin).getDiscoveryReportByKey(key);
     if (!file) {
       return Response.json({ error: `No discovery report ${label} available yet` }, { status: 404 });
     }
