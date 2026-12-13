@@ -97,7 +97,6 @@ function makeEnv() {
       idFromName: () => "default",
       get: () => ({ budgetCheck: async () => ({ allowed: true }) }),
     },
-    SESSION_STORE: null,
   };
 }
 

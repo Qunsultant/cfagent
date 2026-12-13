@@ -8,10 +8,9 @@
  * callback was deleted in #1254), so GitHub behaviour runs through
  * this same tail; this file covers the generic tail directly and
  * through a factory-built (fake) adapter, using in-memory stores
- * and a fake session namespace — no network, no live provider.
+ * and D1-backed sessions (MockD1Database) — no network, no live provider.
  */
 import { describe, expect, it } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import {
   d1SessionFamilyPorts,
@@ -26,17 +25,15 @@ import {
 import type { Env } from "../src/types";
 
 function makeEnv() {
-  const { namespace, store } = makeFakeSessionStore();
   // #6989: completeWiredLogin builds the D1 binding store before
   // validation, so the env MUST carry a working AGENT_DB.
   const d1 = new MockD1Database();
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     SESSION_SECRET: "test-session-secret",
     APP_BASE_URL: "https://agent.test",
   } as unknown as Env;
-  return { env, store };
+  return { env };
 }
 
 function profile(overrides: Partial<NormalizedLoginProfile> = {}): NormalizedLoginProfile {
@@ -49,8 +46,8 @@ function profile(overrides: Partial<NormalizedLoginProfile> = {}): NormalizedLog
   };
 }
 
-// #6989: sessions live on D1 now — list them there (the DO fake's
-// session rows are never read). Shape mirrors the old Map entries:
+// #6989: sessions live on D1 now — list them there.
+// Shape mirrors the old Map entries:
 // [sessionId, sessionJson].
 async function sessionEntries(env: Env): Promise<Array<[string, string]>> {
   const entries = await listSessionFamilyEntries(env, "");
@@ -59,7 +56,7 @@ async function sessionEntries(env: Env): Promise<Array<[string, string]>> {
 
 describe("completeWiredLogin", () => {
   it("creates a wired session keyed by the normalized profile, with binding + audit", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const auditStore = createMemoryAuditStore();
     const res = await completeWiredLogin(env, "https://accounts.google.com", profile(), {
@@ -101,7 +98,7 @@ describe("completeWiredLogin", () => {
   });
 
   it("the same subject re-binds to the same internal id; a different subject gets a new one", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const first = await completeWiredLogin(env, "https://accounts.google.com", profile(), {
       bindingStore,
@@ -127,7 +124,7 @@ describe("completeWiredLogin", () => {
   });
 
   it("a missing subject fails closed: login redirect, failure audit, no session, no binding", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const auditStore = createMemoryAuditStore();
     const res = await completeWiredLogin(
@@ -151,7 +148,7 @@ describe("completeWiredLogin", () => {
   });
 
   it("a missing login key fails closed with no session and no binding", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const res = await completeWiredLogin(
       env,
@@ -169,7 +166,7 @@ describe("completeWiredLogin", () => {
   });
 
   it("post-login work runs when enabled: the login-key alias is recorded", async () => {
-    const { env, store } = makeEnv();
+    const { env } = makeEnv();
     const bindingStore = createMemoryIdentityBindingStore();
     const res = await completeWiredLogin(env, "https://accounts.google.com", profile(), {
       bindingStore,
@@ -178,7 +175,7 @@ describe("completeWiredLogin", () => {
     });
     expect(res.status).toBe(302);
     // runWiredPostLogin records iaaa-alias:login:<loginKey> in the D1
-    // alias store (#6989), not the DO fake — resolve it back to the
+    // alias store (#6989) — resolve it back to the
     // session's internal user id.
     const sessions = await sessionEntries(env);
     expect(sessions).toHaveLength(1);

@@ -55,7 +55,6 @@ function envWithStaticPair(): Env {
     ET_API_SECRET: "sandbox_consumer_secret_456",
     ETRADE_OAUTH_TOKEN: "static_tok",
     ETRADE_OAUTH_TOKEN_SECRET: "static_secret",
-    SESSION_STORE: makeSessionStore() as any,
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — fresh MockD1Database plus the field-encryption
     // key, so the façade seeds through the D1 broker adapter.

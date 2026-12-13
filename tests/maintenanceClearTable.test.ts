@@ -151,7 +151,7 @@ function makeCtx(db: DatabaseSync, mockD1?: MockD1Database) {
     audit: vi.fn(),
     // Issue #6503 step 9 (G2) — gated clears audit-before-write
     // through this store; without it the wired fallback (no
-    // SESSION_STORE in tests) blocks every confirmed clear with 503.
+    // session-store binding in tests) blocks every confirmed clear with 503.
     auditStore: createMemoryAuditStore(),
     // Issue #6503 step 8b — the gate's identity inputs: the alias
     // KV + membership store name only the platform-admin; every

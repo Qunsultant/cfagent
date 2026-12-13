@@ -108,7 +108,6 @@ describe("E*TRADE token scope presence (#2438)", () => {
       ET_API_KEY: "k",
       ET_API_SECRET: "s",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
-      SESSION_STORE: makeSessionStore() as any,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.

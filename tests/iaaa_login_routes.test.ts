@@ -8,11 +8,10 @@
  * fall-through), and the /login page behaviour is asserted
  * unchanged. Uses the worker-fetch harness pattern from
  * tests/api_chat_auth.test.ts (mocked agent SDK entry points,
- * fake session namespace, mocked fetch for provider HTTP calls —
+ * D1-backed sessions (MockD1Database), mocked fetch for provider HTTP calls —
  * never a live provider).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -43,12 +42,10 @@ import { createState, getSession, listSessionFamilyEntries } from "../src/securi
 import type { Env } from "../src/types";
 
 function makeEnv(overrides: Record<string, unknown> = {}) {
-  const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
     // #6989: sessions/bindings/aliases live on D1 now — the login
     // flow mints the session through createSession into AGENT_DB.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
-    SESSION_STORE: namespace,
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production), so a bare env no
     // longer means wiring is off. These wiring-OFF characterization
@@ -64,7 +61,7 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
     SESSION_SECRET: "test-session-secret",
     ...overrides,
   };
-  return { env: env as unknown as Env, store };
+  return { env: env as unknown as Env };
 }
 
 const req = (path: string) => new Request(`https://agent.test${path}`);
@@ -276,13 +273,13 @@ describe("sign-in outcome channel (#2402)", () => {
     '<!DOCTYPE html><html><head><title>App</title></head><body><div id="root"></div></body></html>';
 
   function makeOutcomeEnv() {
-    const { env, store } = makeEnv({
+    const { env } = makeEnv({
       ASSETS: {
         fetch: async () =>
           new Response(INDEX_HTML, { headers: { "Content-Type": "text/html" } }),
       },
     });
-    return { env, store };
+    return { env };
   }
 
   it("a just-created but unreadable session redirects to the session_unreadable notice, never the silent loop", async () => {
@@ -290,7 +287,7 @@ describe("sign-in outcome channel (#2402)", () => {
     // cannot read the session back (the #2280 loop, including quota
     // exhaustion, where reads collapse to null), the user gets the
     // message on the login page instead of another silent redirect.
-    // This decision is pure URL logic — no SessionStore read — so it
+    // This decision is pure URL logic — no session-store read — so it
     // renders even when the store is unavailable.
     const { env } = makeOutcomeEnv();
     const res = await worker.fetch(req("/?auth_outcome=signed_in"), env);

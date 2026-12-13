@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -53,7 +52,6 @@ interface ForwardedCall {
 
 async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -68,7 +66,6 @@ async function makeEnv() {
   if (profile) await ensureUserProfileSchema(profile.db);
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     FEATURE_SCREENER: "1",
     FEATURE_OPTIONS_RESEARCH: "1",
     ORCHESTRATOR_AGENT: {

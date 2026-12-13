@@ -56,7 +56,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 });
 
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
@@ -225,7 +224,6 @@ describe("fetchQuotes onWireResponse hook (issue #1157)", () => {
         delete kvStorage[k];
       },
     } as any;
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const env = {
       APP_NAME: "cfagent-test",
       APP_BASE_URL: "https://agent.openaimp.com",
@@ -233,7 +231,6 @@ describe("fetchQuotes onWireResponse hook (issue #1157)", () => {
       GITHUB_CLIENT_ID: "gh_id",
       GITHUB_CLIENT_SECRET: "gh_secret",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
-      SESSION_STORE: sessionStoreNs,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.
@@ -517,7 +514,6 @@ describe("UnifiedOptionsService platform cutover (issue #1157)", () => {
         delete kvStorage[k];
       },
     } as any;
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     return {
       APP_NAME: "cfagent-test",
       APP_BASE_URL: "https://agent.openaimp.com",
@@ -525,7 +521,6 @@ describe("UnifiedOptionsService platform cutover (issue #1157)", () => {
       GITHUB_CLIENT_ID: "gh_id",
       GITHUB_CLIENT_SECRET: "gh_secret",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
-      SESSION_STORE: sessionStoreNs,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.

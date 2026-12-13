@@ -73,7 +73,6 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
       approvedPremiumCatalogue.getApprovedPrice(family),
   };
 });
-import { makeFakeSessionStore } from "./fake-session-store";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import {
   handlePremiumRoutes,
@@ -111,7 +110,6 @@ function optionsEnv() {
       delete kvStorage[k];
     },
   } as any;
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   return {
     APP_NAME: "cfagent-test",
     APP_BASE_URL: "https://agent.openaimp.com",
@@ -125,7 +123,6 @@ function optionsEnv() {
     GITHUB_CLIENT_ID: "gh_id",
     GITHUB_CLIENT_SECRET: "e5b-github-secret",
     AI_SEARCH_ENDPOINT: "https://ai.example.com",
-    SESSION_STORE: sessionStoreNs,
     ETRADE_KV: mockKv,
     ORCHESTRATOR_AGENT: {} as any,
     ASSETS: {} as any,

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { MockD1Database } from "./mock-d1";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -37,7 +38,6 @@ import {
   confirmSlackLink,
   slackPrincipalLinkStoreFromEnv,
 } from "../src/trading/channels/intake";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
 import { resetRateLimits } from "../src/security/rateLimiter";
@@ -195,7 +195,7 @@ describe("Agent Mesh S13 (#2412) — converged Slack ingress through SlackAgent"
   });
 
   const linkedEnvFor = async (userId: string, team = teamId): Promise<Env> => {
-    const env = { ...baseEnv, SESSION_STORE: makeFakeSessionStore().namespace } as unknown as Env;
+    const env = { ...baseEnv, AGENT_DB: new MockD1Database() as unknown as D1Database } as unknown as Env;
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(team, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);
