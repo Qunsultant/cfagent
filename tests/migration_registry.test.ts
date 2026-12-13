@@ -127,7 +127,7 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
     // its DDL adds the broker column only (no new table; no data migration).
     // Issue #7424 — version 11 (0010 watchdog markers) runs too;
     // its DDL creates schedule_watchdog_first_seen + goal_firing_markers.
-    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(preFirst).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] /* #7385 migration 0011 */);
     const preSecond = await migrateD1Database(preDb);
     expect(preSecond).toEqual([]);
   });

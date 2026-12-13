@@ -11,7 +11,6 @@
  * refresh looks like a sign-out even while the session cookie is still valid.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { getSession, MAX_SESSION_COOKIE_CANDIDATES } from "../src/security/session";
@@ -36,19 +35,16 @@ import type { Env } from "../src/types";
 const INDEX_HTML = "<!DOCTYPE html><html><head><title>App</title></head><body><div id=\"root\"></div></body></html>";
 
 async function makeEnv() {
-  const { namespace, seed, store } = makeFakeSessionStore();
-  // #6989: sessions live on D1 now — bind AGENT_DB (the DO fake's
-  // session rows are never read).
+  // Sessions live on D1 — bind AGENT_DB and seed rows there.
   const d1 = new MockD1Database();
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     APP_NAME: "Test Agent",
     APP_BASE_URL: "https://agent.test",
     ASSETS: { fetch: async () => new Response(INDEX_HTML, { headers: { "Content-Type": "text/html" } }) },
     ORCHESTRATOR_AGENT: { idFromName: (name: string) => name, get: () => ({ fetch: async () => Response.json({}) }) },
   } as unknown as Env;
-  return { env, seed, store, d1 };
+  return { env, d1 };
 }
 
 const liveSession = () => ({

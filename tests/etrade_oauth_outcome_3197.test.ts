@@ -17,7 +17,6 @@ import {
 } from "../src/services/etradeOAuth";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 const UPSTREAM_HTML =
   "<!doctype html><html><head><title>HTTP Status 401 – Unauthorized</title></head>" +
@@ -30,13 +29,11 @@ describe("E*TRADE OAuth upstream failures are outcome-encoded (#3197)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     __resetTokenCache();
-    const { namespace } = makeFakeSessionStore();
     env = {
       APP_ENV: "TEST",
       ET_API_KEY: "sandbox_consumer_key_123",
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
-      SESSION_STORE: namespace as any,
     } as Env;
   });
 

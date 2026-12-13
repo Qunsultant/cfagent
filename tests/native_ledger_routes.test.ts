@@ -255,7 +255,6 @@ describe("POST /payments/webhook native branch (#2192)", () => {
     const env = {
       AI: {} as any,
       ORCHESTRATOR_AGENT: ns as any,
-      SESSION_STORE: store as any,
       AGENT_SESSIONS: {} as any,
       AGENT_DB: mockD1 as any,
       STRIPE_SECRET_KEY: "sk_test_mock",

@@ -37,6 +37,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { ETradeRestClient } from "../src/trading/etrade/client";
+import { MockD1Database } from "./mock-d1";
 
 /**
  * §7 adaptation (#2389): approvals now settle through the broker
@@ -104,7 +105,6 @@ import {
   confirmSlackLink,
   slackPrincipalLinkStoreFromEnv,
 } from "../src/trading/channels/intake";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { gateSlackRequest } from "../src/security/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
@@ -430,9 +430,9 @@ describe("SlackAgent.onRequest — mandatory gate (#147)", () => {
   // tests must link the test user first (the gate is what these
   // tests prove; the link state is just the principal precondition).
   // The link is driven through the real issue + confirm flow over
-  // the repo's fake SessionStore (#604 helper).
+  // D1 (#7385).
   const linkedConfiguredEnv = async (userId: string): Promise<Env> => {
-    const env = { ...configuredEnv, SESSION_STORE: makeFakeSessionStore().namespace } as unknown as Env;
+    const env = { ...configuredEnv, AGENT_DB: new MockD1Database() as unknown as D1Database } as unknown as Env;
     const store = slackPrincipalLinkStoreFromEnv(env);
     const { code } = await store.issueLinkCode(agentTeam, userId);
     const confirmed = await confirmSlackLink(env, code, `trader-${userId.toLowerCase()}`);

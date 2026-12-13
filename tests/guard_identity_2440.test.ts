@@ -36,7 +36,6 @@ import {
 } from "../src/data/d1SessionAdapter";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 const LOGIN = "venus";
 const INTERNAL_ID = "user-venus-1";
@@ -51,18 +50,16 @@ function expiredToken() {
 }
 
 function envWithStore() {
-  const fake = makeFakeSessionStore();
   // #7126 (#6803 Credentials family): tokens and aliases live
   // on D1 — the env binds a fresh MockD1Database plus the
   // field-encryption key. (The guard is fail-open by design:
   // any store error returns "not blocked", so these tests only
   // mean anything when the seeds actually land in D1.)
   const env = {
-    SESSION_STORE: fake.namespace,
     AGENT_DB: new MockD1Database() as unknown as D1Database,
     IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   } as unknown as Env;
-  return { fake, env };
+  return { env };
 }
 
 /**

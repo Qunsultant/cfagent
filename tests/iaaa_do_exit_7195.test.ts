@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Issue #7195 (#6803 DO-exit slice) — the last sessionStore-served
+ * Issue #7195 (#6803 DO-exit slice) — the last DO-served
  * security state moves to D1: the identity alias lookup by login,
  * the user email destination store, the delegations-handler
  * membership store, and the atomic claim store (the renewal
@@ -37,7 +37,7 @@
  *  - Email destination round-trip over D1: set → get → clear.
  *  - Alias lookup over D1: a recorded login alias resolves to
  *    the internal user id; an unknown login resolves to null.
- *  - Fail-closed unbound AGENT_DB: createBucketPorts with no
+ *  - Fail-closed unbound AGENT_DB: claimPortFromEnv with no
  *    AGENT_DB yields a ClaimPort whose consume is "unavailable"
  *    (never a win, never a duplicate), and the email
  *    destination store throws (a configuration error, never a
@@ -50,8 +50,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getTableColumns } from "drizzle-orm";
 import {
+  claimPortFromEnv,
   createD1ClaimDb,
   createD1ClaimPort,
+  d1ClaimPortFromEnv,
   ensureIaaaClaimsSchema,
 } from "../src/data/d1ClaimAdapter";
 import {
@@ -71,10 +73,6 @@ import {
 import { createD1SessionDb, createD1SessionFamilyPorts } from "../src/data/d1SessionAdapter";
 import { createD1AliasKv } from "../src/security/d1AliasKv";
 import { lookupInternalUserIdByLogin } from "../src/security/iaaaMigration";
-import {
-  createBucketPorts,
-  d1ClaimPortFromEnv,
-} from "../src/data/createBucketPorts";
 import {
   userEmailDestinationStore,
 } from "@supra/pub";
@@ -344,11 +342,11 @@ describe("DO-exit slice on D1 (#7195)", () => {
   it("fail-closed unbound AGENT_DB: the ClaimPort is unavailable (never a win, never a duplicate)", async () => {
     const env = {} as Env;
     expect(d1ClaimPortFromEnv(env)).toBeNull();
-    const ports = createBucketPorts(env);
+    const claims = claimPortFromEnv(env);
     await expect(
-      ports.claims.consume("payments", "tx-unbound", "v"),
+      claims.consume("payments", "tx-unbound", "v"),
     ).resolves.toBe("unavailable");
-    await expect(ports.claims.release("payments", "tx-unbound")).resolves.toBeUndefined();
+    await expect(claims.release("payments", "tx-unbound")).resolves.toBeUndefined();
     expect(() => userEmailDestinationStore(env)).toThrow(/AGENT_DB is not bound/);
   });
 });

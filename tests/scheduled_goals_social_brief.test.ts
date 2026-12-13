@@ -1,7 +1,8 @@
 /**
  * #1077 Phase 5b slice 2: the production brief comes from the durable
- * brief store. onCron reads the firing date's brief from SESSION_STORE
- * (no overrides in production); a test override still wins for tests.
+ * brief store. onCron reads the firing date's brief from the D1
+ * social_briefs table (#7385; no overrides in production); a test
+ * override still wins for tests.
  * Absent/corrupt briefs keep the existing noBrief behavior: the goal
  * stays due and retries on the next tick, never drafting, never
  * inventing content.
@@ -33,6 +34,10 @@ import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
+import {
+  createSocialBriefStoreFromEnv,
+  createSocialStoresFromEnv,
+} from "../src/data/d1SocialAdapter";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z.
 const MON_0900 = "2026-10-26T13:00:00Z";
@@ -77,8 +82,8 @@ async function plantSocialGoal(mockD1: MockD1Database) {
 }
 
 /** One agent over a fresh D1 with the enabled social goal planted. */
-async function socialAgent(sessionStore: unknown) {
-  const env = makeEnv(sessionStore);
+async function socialAgent(db?: MockD1Database) {
+  const env = makeEnv(db ? { AGENT_DB: db } : {});
   await plantSocialGoal(env.AGENT_DB as MockD1Database);
   const agent = new (ScheduledAgent as any)(makeCtx(), env);
   return { agent, env };
@@ -88,58 +93,23 @@ function makePayments() {
   return { budgetCheck: async () => ({ allowed: true }) };
 }
 
-/** Fake SessionStore DO namespace with the real reply contract + raw access. */
-function makeSessionStore() {
-  const data = new Map<string, string>();
-  const ops: string[] = [];
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      ops.push(body.op);
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "list") {
-        return Response.json({ error: "list is restricted to E*TRADE token entries" }, { status: 400 });
-      }
-      if (body.op === "get") {
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        data.set(mapKey, body.value!);
-        return Response.json({ ok: true });
-      }
-      if (body.op === "delete") {
-        data.delete(mapKey);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "unknown op" }, { status: 400 });
-    },
-  };
-  return {
-    namespace: { idFromName: () => "kv", get: () => stub },
-    ops,
-    rawGet: (key: string) => data.get(`social:${key}`),
-    rawSet: (key: string, value: string) => void data.set(`social:${key}`, value),
-    rawKeys: () => [...data.keys()],
-  };
+/** A D1 double whose social_briefs reads throw — the brief-store transport failure. */
+class FailingBriefD1 extends MockD1Database {
+  override prepare(sql: string) {
+    if (/from\s+"?social_briefs"?/i.test(sql)) {
+      throw new Error("brief store down");
+    }
+    return super.prepare(sql);
+  }
 }
 
-function makeFailingSessionStore() {
-  return {
-    namespace: {
-      idFromName: () => "kv",
-      get: () => ({ fetch: async () => new Response("boom", { status: 500 }) }),
-    },
-  };
-}
-
-function makeEnv(sessionStore?: unknown, extra: Record<string, unknown> = {}) {
+function makeEnv(extra: Record<string, unknown> = {}) {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the agent never reads the "goals" KV key.
     AGENT_DB: new MockD1Database(),
     ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
     PAYMENTS_AGENT: { idFromName: () => "payments-default", get: () => makePayments() },
-    SESSION_STORE: sessionStore,
     SOCIAL_POSTING_ENABLED: "1",
     // Phase 3 (#6550): SOCIAL_AUTONOMOUS_CHANNELS lives in
     // environment.config.json ("threads" in production), so a bare env
@@ -149,6 +119,25 @@ function makeEnv(sessionStore?: unknown, extra: Record<string, unknown> = {}) {
     SOCIAL_AUTONOMOUS_CHANNELS: "threads,x",
     ...extra,
   } as any;
+}
+
+/** Seed a brief through the production D1 brief store. */
+async function seedBrief(env: any, date: string, text: string) {
+  await createSocialBriefStoreFromEnv(env)!.putBrief(date, text);
+}
+
+/** Plant a raw social_briefs row, bypassing the store's validation. */
+function rawBriefRow(env: any, date: string, text: string) {
+  (env.AGENT_DB as MockD1Database).sqlite
+    .prepare("INSERT INTO social_briefs (date, text, updated_at_ms) VALUES (?, ?, 0)")
+    .run(date, text);
+}
+
+function tableCount(env: any, table: string): number {
+  const row = (env.AGENT_DB as MockD1Database).sqlite
+    .prepare(`SELECT COUNT(*) AS n FROM ${table}`)
+    .get() as { n: number };
+  return row.n;
 }
 
 beforeEach(() => {
@@ -162,66 +151,66 @@ afterEach(() => {
 });
 
 describe("onCron social brief from the durable store", () => {
-  it("fires from the stored firing-date brief with no overrides, never a list op", async () => {
-    const session = makeSessionStore();
-    session.rawSet("social-brief:2026-10-26", JSON.stringify({ text: "Stored morning brief." }));
-    const { agent } = await socialAgent(session.namespace);
-    const tick = await agent.onCron(makeEnv(session.namespace));
+  it("fires from the stored firing-date brief with no overrides", async () => {
+    const { agent, env } = await socialAgent();
+    await seedBrief(env, "2026-10-26", "Stored morning brief.");
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(1);
     expect(tick.errors).toEqual([]);
     expect(createJob).not.toHaveBeenCalled();
     expect((await agent.listGoals())[0].lastRun).toBe(new Date(MON_0900).toISOString());
-    expect(session.ops).not.toContain("list");
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:x")!).status).toBe("dry-run-posted");
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:x")!).text).toBe("Stored morning brief.");
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:facebook")!).status).toBe("draft");
+    const ledger = createSocialStoresFromEnv(env)!.ledger;
+    expect((await ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
+    expect((await ledger.getDraft("2026-10-26", "x"))?.text).toBe("Stored morning brief.");
+    expect((await ledger.getDraft("2026-10-26", "facebook"))?.status).toBe("draft");
   });
 
   it("absent brief stays due with no overrides: no drafts, no lastRun", async () => {
-    const session = makeSessionStore();
-    const { agent } = await socialAgent(session.namespace);
-    const tick = await agent.onCron(makeEnv(session.namespace));
+    const { agent, env } = await socialAgent();
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(0);
     expect(tick.jobsSkipped).toBe(1);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
-    expect(session.rawKeys()).toEqual([]);
+    expect(tableCount(env, "social_drafts")).toBe(0);
   });
 
   it("a brief stored for another date is not used for this firing", async () => {
-    const session = makeSessionStore();
-    session.rawSet("social-brief:2026-10-27", JSON.stringify({ text: "Tomorrow's brief." }));
-    const { agent } = await socialAgent(session.namespace);
-    const tick = await agent.onCron(makeEnv(session.namespace));
+    const { agent, env } = await socialAgent();
+    await seedBrief(env, "2026-10-27", "Tomorrow's brief.");
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(0);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
-    expect(session.rawKeys()).toEqual(["social:social-brief:2026-10-27"]);
+    expect(tableCount(env, "social_briefs")).toBe(1);
+    expect(tableCount(env, "social_drafts")).toBe(0);
   });
 
-  it("a corrupt stored brief reads as absent: stays due, never drafts", async () => {
-    const session = makeSessionStore();
-    session.rawSet("social-brief:2026-10-26", "not json at all");
-    const { agent } = await socialAgent(session.namespace);
-    const tick = await agent.onCron(makeEnv(session.namespace));
+  it("an empty stored brief reads as absent: stays due, never drafts", async () => {
+    // The D1 brief is a plain text column — there is no JSON envelope
+    // left to corrupt (#7385). The malformed-row case that remains is
+    // an empty text planted past the store's validation: it must read
+    // as noBrief, never as content to draft from.
+    const { agent, env } = await socialAgent();
+    rawBriefRow(env, "2026-10-26", "");
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(0);
     expect(tick.jobsSkipped).toBe(1);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
   });
 
   it("a test override brief still wins over the store", async () => {
-    const session = makeSessionStore();
-    session.rawSet("social-brief:2026-10-26", JSON.stringify({ text: "Stored brief." }));
-    const { agent } = await socialAgent(session.namespace);
-    const tick = await agent.onCron(makeEnv(session.namespace), {
+    const { agent, env } = await socialAgent();
+    await seedBrief(env, "2026-10-26", "Stored brief.");
+    const tick = await agent.onCron(env, {
       socialBriefProvider: () => "Override brief.",
     });
     expect(tick.jobsCreated).toBe(1);
-    expect(JSON.parse(session.rawGet("social-draft:2026-10-26:x")!).text).toBe("Override brief.");
+    const ledger = createSocialStoresFromEnv(env)!.ledger;
+    expect((await ledger.getDraft("2026-10-26", "x"))?.text).toBe("Override brief.");
   });
 
   it("a brief-store transport failure records an error and leaves the goal due", async () => {
-    const failing = makeFailingSessionStore();
-    const { agent } = await socialAgent(failing.namespace);
-    const tick = await agent.onCron(makeEnv(failing.namespace));
+    const { agent, env } = await socialAgent(new FailingBriefD1());
+    const tick = await agent.onCron(env);
     expect(tick.errors.some((e: string) => e.includes("daily-social-post"))).toBe(true);
     expect(tick.jobsSkipped).toBe(1);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();

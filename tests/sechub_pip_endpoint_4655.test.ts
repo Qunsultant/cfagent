@@ -8,12 +8,11 @@
  *
  * Worker-fetch harness (same pattern as
  * tests/sechub_pep_endpoint_4653.test.ts): real handleFetch against a
- * fake SessionStore, seeded memberships + denials + sessions.
+ * D1, seeded memberships + denials + sessions.
  * TDD Red first: the route does not exist yet — every test below
  * fails until the slice lands.
  */
 import { describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -56,8 +55,6 @@ const MEMBER_ID = "v1:pipmember000000000000000000000000000000000000001";
 const OTHER_ID = "v1:pipother0000000000000000000000000000000000000001";
 
 async function makeEnv(extra: Record<string, string> = {}) {
-  const fake = makeFakeSessionStore();
-  const { namespace } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string) => ({
     githubLogin: login,
@@ -67,8 +64,7 @@ async function makeEnv(extra: Record<string, string> = {}) {
     createdAt: now - 1000,
     authTimeMs: now,
   });
-  // Sessions and memberships live on D1; the DO fake stays bound
-  // only for families that have not moved.
+  // Sessions, memberships and denials live on D1.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID));
   await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID));
@@ -83,7 +79,6 @@ async function makeEnv(extra: Record<string, string> = {}) {
   });
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     ...extra,
   } as unknown as Env;
   const membershipStore = wiredMembershipStore(env);
@@ -105,8 +100,7 @@ async function makeEnv(extra: Record<string, string> = {}) {
   // none for the member — so the member's empty-denials rendering
   // and the no-other-user rule are both exercised.
   // #7143: denials live on D1 — seed via the wired D1 helper
-  // (the route reads denials from D1, so a DO-fake seed would
-  // render as no denials at all).
+  // (the route reads denials from D1).
   const denialStore = wiredPermissionDenialStore(env);
   const platformDenial = await denialStore.putDenial({
     denialId: "0d9a3120-1c2b-4e3f-8a5b-3120000000d1",

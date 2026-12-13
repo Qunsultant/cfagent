@@ -9,7 +9,6 @@
  * through the routes under test.
  */
 import { describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
@@ -57,7 +56,6 @@ const GRANTER_ID = "v1:routegranter00000000000000000000000000000000000000001";
 const VICTIM_ID = "v1:routevictim000000000000000000000000000000000000000001";
 
 async function makeEnv() {
-  const { namespace, seed } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the five session rows
   // there and bind AGENT_DB. Memberships are D1-backed (#7036).
   const d1 = new MockD1Database();
@@ -88,7 +86,6 @@ async function makeEnv() {
   // of wiring explicitly, as the old bare env did implicitly.
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     IAAA_WIRING_ENABLED: "0",
     IAAA_PDP_ENABLED: "0",
   } as unknown as Env;
@@ -106,7 +103,7 @@ async function makeEnv() {
   await seedMembership(PLAT_A_ID, "platform-admin", "platform");
   await seedMembership(PLAT_B_ID, "platform-admin", "platform");
   await seedMembership(MEMBER_ID, "member", "tenant");
-  return { env, membershipStore, seed };
+  return { env, membershipStore };
 }
 
 function req(method: string, path: string, body?: unknown, cookie?: string) {
@@ -223,13 +220,7 @@ describe("membership grant second-approver (#3155)", () => {
 
 describe("#6164 (A2) — a login grant target resolves server-side", () => {
   it("mints the membership keyed by the internal id, never by the login string", async () => {
-    const { env, seed } = await makeEnv();
-    seed("sessions", "iaaa-alias:login:octocat-target", {
-      githubLogin: "octocat-target",
-      internalUserId: TARGET_ID,
-      recordedAtMs: NOW,
-      source: "wired-login",
-    });
+    const { env } = await makeEnv();
     await new D1LoginAliasStore(createD1SessionDb(env.AGENT_DB!)).record({
       aliasKey: "iaaa-alias:login:octocat-target",
       internalUserId: TARGET_ID,

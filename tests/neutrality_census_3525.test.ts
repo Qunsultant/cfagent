@@ -3124,6 +3124,19 @@ const BASELINE: Array<[string, string, number]> = [
   // entry, which names the replacement schema (ETradeAuthStatusResponseSchema)
   // — the provenance a reader needs to trace the deprecation.
   ["docs/architecture/transition/deprecations.md", "etrade", 5],
+  // #7385 HISTORICAL/INTEGRATION: deletion ledger entry names the broker
+  // credential stores extracted (alpaca/tastytrade); lane §15 documents
+  // promoted verbatim into docs/plans/ name the providers in dated records;
+  // migration 20261213172223 snapshot carries the same DEFAULT literals; the extracted
+  // dataLifecycleStores module names the etrade token family it wipes.
+  ["docs/architecture/transition/deprecations.md", "alpaca", 1],
+  ["docs/architecture/transition/deprecations.md", "tastytrade", 1],
+  ["docs/plans/completion_report_6167.md", "yahoo", 5],
+  ["docs/plans/completion_report_6238.md", "etrade", 3],
+  ["docs/plans/completion_report_7296.md", "alpaca", 1],
+  ["docs/plans/completion_report_7316.md", "alpaca", 4],
+  ["src/data/migrations/meta/20261213172223_snapshot.json", "etrade", 5],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "etrade", 4],
   // #5404 INTEGRATION (tech-stack inventory, 5 rows / 5 matching lines):
   // docs/technology/tech-stack.md names the providers its data-provider
   // adapters integrate (E*TRADE live, Alpaca live, Yahoo delayed, Nasdaq
@@ -3496,7 +3509,7 @@ const BASELINE: Array<[string, string, number]> = [
   // number at the v3 rebase: main carries 0007/0008/0009), so the same four `DEFAULT 'etrade'`
   // column literals appear in it. Same #7279 disposition (INTEGRATION,
   // externalized DDL asset) — no new provider-brand usage.
-  ["src/data/migrations/meta/0010_snapshot.json", "etrade", 4],
+  ["src/data/migrations/meta/0010_snapshot.json", "etrade", 5], // #7385 snapshot-chain repair regenerated 0010 (same DEFAULT literals)
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.

@@ -866,7 +866,6 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
         ETRADE_OAUTH_TOKEN_SECRET: "mock_tsecret",
         ETRADE_ACCOUNT_ID_KEY: "acct_83921048",
         ETRADE_ENVIRONMENT: "sandbox",
-        SESSION_STORE: sessionStore as any,
         // #7126 (#6803 Credentials family): the token store lives
         // on D1 — fresh MockD1Database plus the field-encryption
         // key, so the façade seeds through the D1 broker adapter.

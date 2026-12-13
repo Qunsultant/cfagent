@@ -30,7 +30,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
@@ -94,9 +93,8 @@ function makeKv() {
   } as any;
 }
 
-function makeEnvWithStore(): { env: Env; store: Map<string, string> } {
+function makeEnvWithStore(): { env: Env } {
   const kv = makeKv();
-  const { namespace, store } = makeFakeSessionStore();
   const env = {
     APP_NAME: "cfagent-test",
     APP_BASE_URL: "https://agent.openaimp.com",
@@ -104,7 +102,6 @@ function makeEnvWithStore(): { env: Env; store: Map<string, string> } {
     ET_API_KEY: FAKE_KEY,
     ET_API_SECRET: FAKE_SECRET,
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: namespace,
     ETRADE_KV: kv,
     // #7126 (#6803 Credentials family): the token store lives
     // on D1 — fresh MockD1Database plus the field-encryption
@@ -117,7 +114,7 @@ function makeEnvWithStore(): { env: Env; store: Map<string, string> } {
     AI: {} as any,
     AI_SEARCH_ENDPOINT: "https://mock.search",
   } as Env;
-  return { env, store };
+  return { env };
 }
 
 async function makeAuthedClient(env: Env): Promise<ETradeRestClient> {
@@ -227,8 +224,7 @@ describe("client identity pass-through (#2441)", () => {
     // through the public API (identity-less revoke deletes exactly
     // the login-scoped key set — the internal-id key is only in
     // the set when the identity is passed). #7126: the twin lives
-    // in the D1 broker table now, so deleting the DO store's copy
-    // would be a no-op.
+    // in the D1 broker table now.
     await revokeStoredTokens(env, USER);
 
     const fetchSpy = stubFetch(401, TOKEN_REJECTED_BODY);

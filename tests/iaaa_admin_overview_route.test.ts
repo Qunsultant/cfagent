@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1MembershipDb, D1GenesisMarkerStore, D1MembershipStore } from "../src/data/d1MembershipAdapter";
@@ -47,7 +46,6 @@ const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 
 async function makeEnv() {
-  const { namespace, seed } = makeFakeSessionStore();
   const wired = (internalUserId: string) => ({
     githubLogin: `user-${internalUserId.slice(0, 8)}`,
     githubName: "Test User",
@@ -61,11 +59,10 @@ async function makeEnv() {
     sessionVersion: 1,
   });
   // #6989: sessions live on D1 now — seed the three session rows
-  // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). #7036: memberships and the genesis marker live on D1
-  // now too — seed them there (the DO fake's membership and marker
-  // rows are never read). #7080: audit lives on D1 now too — seed
-  // the events into the D1 audit table below.
+  // there and bind AGENT_DB. #7036: memberships and the genesis
+  // marker live on D1 now too — seed them there. #7080: audit
+  // lives on D1 now too — seed the events into the D1 audit
+  // table below.
   const d1 = new MockD1Database();
   const membershipDb = createD1MembershipDb(d1 as unknown as D1Database);
   const memberships = new D1MembershipStore(membershipDb);
@@ -77,27 +74,7 @@ async function makeEnv() {
     githubAvatar: "",
     createdAt: NOW,
   });
-  // Membership records + per-user index (Kv membership store layout).
-  seed("sessions", "iaaa-membership:m-admin-1", {
-    membershipId: "m-admin-1",
-    internalUserId: ADMIN_ID,
-    tenantId: "primary",
-    roleBindings: [
-      { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
-    ],
-    createdBy: "system:bootstrap-genesis",
-    createdAtMs: NOW - 1000,
-  });
-  seed("sessions", `iaaa-membership:user:${ADMIN_ID}`, ["m-admin-1"]);
-  seed("sessions", "iaaa-membership:m-user-1", {
-    membershipId: "m-user-1",
-    internalUserId: USER_ID,
-    tenantId: "primary",
-    roleBindings: [{ role: "tenant-admin", scope: "tenant", grantedBy: "system:bootstrap" }],
-    createdBy: "system:bootstrap",
-    createdAtMs: NOW - 1000,
-  });
-  seed("sessions", `iaaa-membership:user:${USER_ID}`, ["m-user-1"]);
+  // Membership records (D1 membership store).
   await memberships.put({
     membershipId: "m-admin-1", internalUserId: ADMIN_ID, tenantId: "primary",
     roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
@@ -113,8 +90,7 @@ async function makeEnv() {
     roles: ["platform-admin"], claimedAtMs: NOW - 1000,
   });
   // #7080: audit lives on D1 now — seed the two events into the
-  // D1 audit table (the same event JSON as the old DO-fake seed,
-  // so the id/correlationId pins below still hold).
+  // D1 audit table (so the id/correlationId pins below hold).
   const auditDb = createD1AuditDb(d1 as unknown as D1Database);
   await ensureIaaaAuditSchema(auditDb);
   const auditEvents = [
@@ -160,10 +136,8 @@ async function makeEnv() {
       .bind(i + 1, JSON.stringify(e), e.previousEventHash, e.eventHash, e.timestamp, e.tenantId, e.actorPrincipalId, e.action)
       .run();
   }
-  seed("sessions", "iaaa-bootstrap:platform-genesis:primary", JSON.stringify({ grantedTo: ADMIN_ID }));
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: () => ({ fetch: async () => Response.json({ ok: true }) }),
