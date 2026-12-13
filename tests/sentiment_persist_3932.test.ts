@@ -778,7 +778,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
 
   it("the sentiment join knob opts one job out of the sentiment element", () => {
     const off = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_SENTIMENT_JOIN: "off",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_SENTIMENT_JOIN: "off",
     });
     const alpaca = off.get("alpaca-quotes-enrich")!;
     expect(alpaca.enrichFrom.map((s) => s.dataset)).toEqual([
@@ -791,7 +791,7 @@ describe("the enrich join carries sourced sentiment (#3932)", () => {
     // The knob is per job: the other broker jobs keep the join.
     expect(off.get("etrade-quotes-enrich")!.enrichFrom).toHaveLength(3);
     const bogus = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_SENTIMENT_JOIN: "bogus",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_SENTIMENT_JOIN: "bogus",
     });
     expect(bogus.get("alpaca-quotes-enrich")!.enrichFrom).toHaveLength(3);
     expect(resolveSentimentJoinMode({}, "x-enrich")).toBe("auto");

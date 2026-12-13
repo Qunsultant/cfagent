@@ -281,14 +281,14 @@ describe("feed job registry (#3530 S2)", () => {
     // the S2 jobs below are asserted unchanged within the composed list.
     // #7523: the 15 fixed-universe Yahoo quotes jobs are retired.
     expect(registry.list().map((j) => j.id).sort()).toEqual([
-      "alpaca-quotes",
       // #4065: one options-chains job per optionsChains-serving
       // source (one definition each, parameterized by universe).
       "alpaca-options-chains",
-      "etrade-quotes",
+      "alpaca-quotes",
       "etrade-options-chains",
-      "public-quotes",
+      "etrade-quotes",
       "public-options-chains",
+      "public-quotes",
       "yahoo-fundamentals",
       "yahoo-quotes",
       // #3932: one parameterized sentiment job (one definition,
@@ -320,8 +320,8 @@ describe("feed job registry (#3530 S2)", () => {
 
   it("the new jobs' cadence/staleness knobs resolve through the same env scheme", () => {
     const registry = buildFeedJobRegistry({
-      FEED_JOB_ETRADE_NASDAQ100_QUOTES_CADENCE_MINUTES: "240",
-      FEED_JOB_ALPACA_NASDAQ100_QUOTES_STALE_MINUTES: "720",
+      FEED_JOB_ETRADE_QUOTES_CADENCE_MINUTES: "240",
+      FEED_JOB_ALPACA_QUOTES_STALE_MINUTES: "720",
     });
     expect(registry.get("etrade-quotes")?.cadenceMinutes).toBe(240);
     expect(registry.get("etrade-quotes")?.staleAfterMinutes).toBe(44640);

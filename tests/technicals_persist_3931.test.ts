@@ -588,7 +588,7 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
 
   it("the technicals join knob opts one job out of the history elements", () => {
     const off = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_TECHNICALS_JOIN: "off",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_TECHNICALS_JOIN: "off",
     });
     const alpaca = off.get("alpaca-quotes-enrich")!;
     // The knob is per join: opting the technicals join out
@@ -600,7 +600,7 @@ describe("the enrich join computes rsi / macd / atr from persisted bars (#3931)"
     // The knob is per job: the other broker jobs keep the join.
     expect(off.get("etrade-quotes-enrich")!.enrichFrom).toHaveLength(3);
     const bogus = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_TECHNICALS_JOIN: "bogus",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_TECHNICALS_JOIN: "bogus",
     });
     expect(bogus.get("alpaca-quotes-enrich")!.enrichFrom).toHaveLength(3);
   });

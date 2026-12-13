@@ -614,9 +614,9 @@ describe("delivery runs (#5102)", () => {
     await generatedStore.store(generatedInput("gen-1", T0));
     const deliveryStore = new InMemoryDeliveryDatasetStore();
     const registry = buildDeliverJobRegistry({
-      DELIVER_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
+      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_EMAIL_TO:
         "ops@example.com",
-      DELIVER_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
+      DELIVER_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_DELIVER_SLACK_CHANNEL:
         "#reports",
     });
     return { generatedStore, deliveryStore, registry };

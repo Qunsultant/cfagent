@@ -255,7 +255,7 @@ describe("the tenant-aware canonical leg (#3940)", () => {
 
   it("the registry resolves the owner from the per-job knob", () => {
     const registry = buildGenerateJobRegistry({
-      GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_REPORT_OWNER_LOGIN:
+      GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_REPORT_OWNER_LOGIN:
         "octocat",
     });
     expect(registry.get(JOB)?.reportOwnerLogin).toBe("octocat");

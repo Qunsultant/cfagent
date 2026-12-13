@@ -554,7 +554,7 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
 
   it("the join knob opts one job out (quotes-only preserved) and falls back to auto on bad values", () => {
     const off = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_FUNDAMENTALS_JOIN: "off",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_FUNDAMENTALS_JOIN: "off",
     });
     // The knob is per job and per join: opting the fundamentals join
     // out leaves the technicals and sentiment joins in place
@@ -580,12 +580,12 @@ describe("the enrich join attaches the parameterized job (#3930)", () => {
     expect(off.get("yahoo-quotes-enrich")!.enrichFrom).toHaveLength(3);
 
     const on = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_FUNDAMENTALS_JOIN: "on",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_FUNDAMENTALS_JOIN: "on",
     });
     expect(on.get("alpaca-quotes-enrich")!.enrichFrom).toHaveLength(3);
 
     const bogus = buildEnrichJobRegistry({
-      ENRICH_JOB_ALPACA_NASDAQ100_QUOTES_ENRICH_FUNDAMENTALS_JOIN: "bogus",
+      ENRICH_JOB_ALPACA_QUOTES_ENRICH_FUNDAMENTALS_JOIN: "bogus",
     });
     expect(bogus.get("alpaca-quotes-enrich")!.enrichFrom).toHaveLength(3);
   });

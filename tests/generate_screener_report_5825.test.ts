@@ -226,7 +226,7 @@ describe("the screener-report kind (#5825)", () => {
     expect(buildGenerateJobRegistry({}).get(JOB)).toMatchObject({ reports: ["analysis"] });
     expect(
       buildGenerateJobRegistry({
-        GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_REPORTS:
+        GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_REPORTS:
           "screener-report",
       }).get(JOB),
     ).toMatchObject({ reports: ["screener-report"] });

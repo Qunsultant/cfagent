@@ -162,8 +162,8 @@ describe("the rule-set vocabulary (#3537)", () => {
 
   it("env knobs externalize cadence, staleness and rule sets", () => {
     const registry = buildAnalyzeJobRegistry({
-      ANALYZE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_CADENCE_MINUTES: "15",
-      ANALYZE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_RULE_SETS: "momentum,value",
+      ANALYZE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_CADENCE_MINUTES: "15",
+      ANALYZE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_RULE_SETS: "momentum,value",
     });
     const job = registry.get("yahoo-quotes-enrich-analyze");
     expect(job?.cadenceMinutes).toBe(15);

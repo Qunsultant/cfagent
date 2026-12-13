@@ -352,7 +352,7 @@ describe("pipeline chain registry + catalog (#3540)", () => {
 
   it("the chain cadence knob overrides the head feed job's cadence", () => {
     const registry = buildPipelineChainRegistry({
-      PIPELINE_CHAIN_PIPE_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "15",
+      PIPELINE_CHAIN_PIPE_YAHOO_QUOTES_CADENCE_MINUTES: "15",
     });
     expect(registry.forId(CHAIN_ID)?.cadenceMinutes).toBe(15);
     expect(registry.forId("pipe:alpaca-quotes")?.cadenceMinutes).toBe(43200);

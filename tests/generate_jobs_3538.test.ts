@@ -189,8 +189,8 @@ describe("the report / format vocabulary (#3538)", () => {
 
   it("env knobs externalize cadence, reports and formats", () => {
     const registry = buildGenerateJobRegistry({
-      GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_CADENCE_MINUTES: "15",
-      GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_FORMATS: "json, markdown",
+      GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_CADENCE_MINUTES: "15",
+      GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_FORMATS: "json, markdown",
     });
     expect(registry.get(JOB)).toMatchObject({
       cadenceMinutes: 15,

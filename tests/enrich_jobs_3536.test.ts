@@ -165,8 +165,8 @@ describe("the element vocabulary (#3536)", () => {
 
   it("env knobs externalize cadence and elements", () => {
     const registry = buildEnrichJobRegistry({
-      ENRICH_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_CADENCE_MINUTES: "15",
-      ENRICH_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ELEMENTS: "momentum,rsi",
+      ENRICH_JOB_YAHOO_QUOTES_ENRICH_CADENCE_MINUTES: "15",
+      ENRICH_JOB_YAHOO_QUOTES_ENRICH_ELEMENTS: "momentum,rsi",
     });
     const yahoo = registry.get("yahoo-quotes-enrich")!;
     expect(yahoo.cadenceMinutes).toBe(15);
