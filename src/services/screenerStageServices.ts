@@ -89,7 +89,7 @@ import {
   checkAndChargeUserRequestQuotaAsync,
   resolveUserRequestQuota,
 } from "../security/userRequestQuota";
-import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
+import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { GoalDrivenScreenResult } from "./goalDrivenScreen";

@@ -245,7 +245,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
     } else {
       try {
         const { withRetry } = await import("../services/resilience");
-        const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
+        const { resolvePipelinePolicy } = await import("@supra/set");
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
@@ -279,7 +279,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
     } else {
       try {
         const { withRetry } = await import("../services/resilience");
-        const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
+        const { resolvePipelinePolicy } = await import("@supra/set");
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {

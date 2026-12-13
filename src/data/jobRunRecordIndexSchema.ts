@@ -25,7 +25,7 @@
  */
 import type { SqlStorage } from "../orm";
 import { JOB_RUN_RECORDS_TABLE } from "./jobRunRecordPorts";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue";
+import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
 
 /** Exact recent-read query for the ledger (doSqliteJobRunRecordAdapter.ts). */
 export const JOB_RUN_RECORDS_RECENT_SQL = `SELECT * FROM ${JOB_RUN_RECORDS_TABLE} ORDER BY started DESC, id DESC LIMIT ?`;

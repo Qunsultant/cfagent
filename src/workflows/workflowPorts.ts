@@ -105,7 +105,7 @@ import type { BrokerId } from "../trading";
 import type { StockScreenDelivery } from "./stockScreenRunSpec";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { isYahooDataMode } from "./stockScreenPlanner";
-import { DEFAULT_PIPELINE_POLICY } from "../supra/supraflo/config/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 
 /** Re-exported for workflow callers (single import surface). */
 export type { StageName };

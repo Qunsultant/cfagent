@@ -22,7 +22,7 @@ import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import {
   createD1CatalogDb,
   D1CatalogStore,

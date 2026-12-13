@@ -22,8 +22,8 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations";
+} from "../src/data/migrationRunner.deprecated";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations/index.deprecated";
 import {
   agentApprovedFreeQuotaCounts,
   agentApprovedFreeQuotaSettings,
@@ -195,7 +195,7 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] /* #7385 migration 0011 */);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] /* #7385 migration 0011 */);
   });
 
   it("seeds every family at the decided default (10) with INSERT OR IGNORE, plus the default settings row", () => {
@@ -409,7 +409,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(12); // #7385 migration 0011
+    expect(rows).toHaveLength(13); // #6118 version 12 (0011 join tables) + #7385 version 13 (timestamp sessionstore exit); was #7385 migration 0011
   });
 });
 

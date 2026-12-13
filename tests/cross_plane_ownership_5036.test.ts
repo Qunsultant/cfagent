@@ -39,7 +39,7 @@ describe("#5036 cross-plane table ownership", () => {
 
   it("D-5: pins DO-authoritative + D1-projection/workflow-residency symmetry for all 8 job tables", () => {
     const externalTables = listExternalTableNames();
-    const doCat = read("src/data/schemaComponent/doCatalogue.ts");
+    const doCat = read("src/data/schemaComponent/doCatalogue.deprecated.ts"); // S4 (#6118) renamed doCatalogue.ts → doCatalogue.deprecated.ts (gitops §22).
     expect(DUAL_HOMED_JOB_TABLES).toHaveLength(8);
     for (const table of DUAL_HOMED_JOB_TABLES) {
       expect(externalTables).toContain(table);

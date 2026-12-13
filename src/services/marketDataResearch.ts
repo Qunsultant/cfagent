@@ -41,7 +41,7 @@ import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { BreakerRegistry } from "../breakers/breakerPorts";
 import { AGENT_DIDS, createDidAttestationSync } from "../agents/did";
 import { createOutboundRateLimiter, type OutboundRateLimiter } from "../security/outboundRateLimiter";
-import { resolveFetchTimeoutMs } from "../supra/supraflo/config/pipelinePolicy";
+import { resolveFetchTimeoutMs } from "@supra/set";
 import { getCachedQuoteWithAge, setCachedQuote } from "./quoteCache";
 import { ALPACA_CONNECT_HINT } from "./providerUxLinks";
 import { normalizeAlpacaBaseUrl, type NormalizedTimeInForce } from "../trading";
