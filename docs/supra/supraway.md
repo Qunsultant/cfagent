@@ -90,6 +90,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) | 0 |
 | suprares | [suprares-supraway.md](supraways/suprares-supraway.md) | 21 |
 | suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) | 0 |
+| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) | 3 |
 | suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) | 1 |
 | supraset | [supraset-supraway.md](supraways/supraset-supraway.md) | 1 |
 | suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) | 0 |
