@@ -1031,6 +1031,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // provisioned through the same membership factory — same factory,
   // no new funnel, no bypass. 1 -> 2 with this site.
   ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
+  // #7577: the v2 platform-admin check composes the same wired
+  // membership factory — same factory, no new funnel, no bypass.
+  ["src/api/v2/authMiddleware.ts", "wiredMembershipStore", 1],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
