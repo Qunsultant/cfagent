@@ -1581,9 +1581,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  bundle resolver): 650 → 651.
     //  #7543 adds ONE row (deprecated strategyLibrary resolver kept
     //  in place, DUPLICATE-NAME) and #7523 adds FOUR new rows:
-    //  651 → 656. Implied copies: 656 − 318 = 338 … 656 − 283 = 373.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(338);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(373);
+    //  651 → 656. #7577 adds SIX new rows (SupraSet/SupraSec service
+    //  resolvers + resolveSettingsD1 + async broker-environment twin):
+    //  656 → 662. Implied copies: 662 − 318 = 344 … 662 − 283 = 379.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(344);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(379);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1644,12 +1646,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(656); // #7543 adds ONE deprecated-resolver row and #7523 adds FOUR new rows: 651 → 656.
+    expect(baselineTotal).toBe(662); // #7577 adds SIX SupraSet/SupraSec rows: 656 → 662.
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(622); // prior rows + #7543 1 + #7523 4 standalone rows
+    expect(byKind.get("standalone")).toBe(628); // prior rows + #7577 6 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
