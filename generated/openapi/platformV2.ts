@@ -39742,6 +39742,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Unsupported scope or missing scopeId */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
