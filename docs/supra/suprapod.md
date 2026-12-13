@@ -33,6 +33,7 @@ platform needs, defined and built once:
 | SupraPay | The one payment leg — coverage checked before work is served, charged through one path. |
 | SupraVia | The one routing/ingress discipline — named doors for API, MCP, chat, schedule, and event entry. |
 | SupraSku | The product catalogue — what can be bought, listed once, resolved by canonical id. |
+| SupraTap | Data ingestion — providers, feeds, universes, stored copies. Shared, not substrate (owner ruling 2026-12-13). |
 
 **Shared runtime** (TekHub):
 

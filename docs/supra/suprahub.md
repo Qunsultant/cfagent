@@ -77,7 +77,7 @@ SupraWay is the catalogue of named operating patterns — not a capability, not 
 
 ### 2.2 Platform-wide shared capabilities — consumed through ports
 
-Beyond the five substrate capabilities (§2), four more are consumed by
+Beyond the five substrate capabilities (§2), five more are consumed by
 every platform through ports — no platform builds its own ledger, registry,
 config, identity, delivery, payment leg, routing, or product catalog:
 
@@ -87,6 +87,7 @@ config, identity, delivery, payment leg, routing, or product catalog:
 | SupraPay | The one payment leg. |
 | SupraVia | The one routing/ingress discipline: named doors. |
 | SupraSku | The one product catalog. |
+| SupraTap | The one data-ingestion path — providers, feeds, universes, stored copies. Shared, not substrate (owner ruling 2026-12-13): not every platform needs market data, but no platform builds its own ingestion. |
 
 Rule: a platform consumes these through their port contracts only. A local
 copy, parallel implementation, or second ledger/registry/config/door/context
