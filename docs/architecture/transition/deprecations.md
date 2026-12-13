@@ -1240,12 +1240,6 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `createFirstSeenStoreD1` / `createGoalFiringMarkerStoreD1` over `createWatchdogMarkerDb(this.env.AGENT_DB)`; pin test `tests/supratik_watchdog_markers_d1_7424.test.ts`.
 - Consumers at deprecation: no production caller uses the `storage`-only path — the OrchestratorAgent stub (`src/agents/orchestrator.ts:2572`) forwards to `ScheduledAgent.watchdogMissedSchedules`, whose context now passes `firstSeenStore`. The `storage` fallback stays only for the legacy watchdog tests that pass a Map-backed `storage` double (`tests/schedule_watchdog_orchestrator_3788.test.ts`, `tests/scheduled_goals_watchdog_3788.test.ts`). `goalFiringKey` and `SCHEDULE_WATCHDOG_FIRST_SEEN_KEY` stay defined (deprecated in place), never deleted.
 - Deletion condition: Zero `storage`-only callers plus an owner deletion decision plus a gate amendment. (The DO keys themselves are never deleted while the DO exists; the ScheduledAgent DO is only the thin tick host.)
-## 2026-12-11 — #7558 catalog Supra home: legacy handler + client barrel deprecated
-- Files deprecated by rename: `src/server/routes/handlers/catalog.ts` → `catalog.deprecated.ts`; `src/server/catalog.ts` → `catalog.deprecated.ts`; `src/client/catalog/index.ts` → `index.deprecated.ts`. Moved (not deprecated): definitions `config/catalog/` → `src/supra/suprares/assets/{equity,options}/`; generator → `src/supra/suprares/migration/generator/`; registry machinery → `src/supra/suprareg/{core,store,api,usage,mcp,client,seeding,integrity}/`; vocabulary → `src/supra/suprares/taxonomy/`.
-- Reason: Issue #7558 gives the catalog its Supra home (SupraReg machinery, SupraRes definitions/assets) and build-standard conformance (ORM/no inline SQL, v2 APIs, Supra folders, barrel-only imports). Catalog routes exist only as v2 Hono/Zod/OpenAPI routes; the legacy Worker handler retires in place with no bridge or delegation route.
-- Replacement: `@supra/reg` barrel (server), `@supra/reg/client` (typed client cached view), `@supra/reg/seeding` (file definitions), `@supra/res/taxonomy` (vocabulary).
-- Consumers at deprecation: none — census pin `tests/options_catalog_census_7543.test.ts` + conformance pin `tests/catalog_supra_home_7558.test.ts` prove zero importers.
-- Deletion condition: owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
 
 ## 2026-12-11 — #7523 one run place, one ledger
 
@@ -1271,3 +1265,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `scripts/ci/predeploy-d1-migrate.mjs` (reads the migration SQL files directly; it never imported `migrations/index.ts`) for schema creation; `src/data/drizzleSchema.ts` + `src/data/migrations/*.sql` for the one schema definition; the D1/Drizzle adapters for data access.
 - Consumers at deprecation: the deprecated modules remain imported (all imports updated to the `.deprecated` paths in this slice) — `migrationRunner` by 79 files, `d1Catalogue` by 23, `doCatalogue` by 55, `ormCatalogue` by 16, `remainderCatalogue` by 29, `recreatePlanner` by 4, `recreateRunner` by 10, `migrations/index` by 16 (counts overlap; 173 files touched, 233 import updates). No new consumers may be added.
 - Deletion condition: zero consumers plus an owner deletion decision and a Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-12 — #7577 moves the config/settings estate out of the Orchestrator
+
+- Files deprecated by rename: `src/agents/orchestrator/settingsWebhook.ts` → `src/agents/orchestrator/settingsWebhook.deprecated.ts`; `src/agents/orchestrator/researchConfigDoor.ts` → `src/agents/orchestrator/researchConfigDoor.deprecated.ts`; `src/agents/orchestrator/idpProfileConfig.ts` → `src/agents/orchestrator/idpProfileConfig.deprecated.ts`; `src/agents/orchestrator/governanceSeed.ts` → `src/agents/orchestrator/governanceSeed.deprecated.ts`
+- Date: 2026-12-12
+- Reason: Issue #7577 (slice 3 of #7456) moves deterministic settings ownership out of the Orchestrator agent into SupraSet/SupraSec services with API+MCP doors; the agent keeps only delegation.
+- Replacement: `src/supra/supraset/core/webhook/settingsWebhook.ts`, `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`, `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`, `src/supra/suprasec/core/governance/governedHalt.ts`.
+- Consumers at deprecation: none — all consumers serve through the SupraSet/SupraSec doors.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
