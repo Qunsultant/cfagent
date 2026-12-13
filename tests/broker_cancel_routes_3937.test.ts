@@ -83,7 +83,7 @@ function baseCtx(sql: MockSqlStorage): BrokerOrderRouteDeps {
     getOrm: () => ({ trades: { findMany: () => [] }, getSql: () => sql }) as any,
     readSettingRaw: (key: string) => (key === "trading:limits" ? JSON.stringify({ cancelMaxCount: 10 }) : null),
     audit: vi.fn(),
-    getScreenerAgent: () => ({}) as any,
+    getScreenerDoors: () => ({}) as any,
     persistScreenerReportCanonical: vi.fn(),
     evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as any,
     getAutopilotState: async () => ({ running: false }),

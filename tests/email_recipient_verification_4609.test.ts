@@ -191,7 +191,7 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const port = createFollowupDeliveryPort({
       env,
       getOrm: () => undefined as any,
-      getScreenerAgent: () => null,
+      getScreenerDoors: () => null,
       audit: (type, payload) => audits.push({ type, payload }),
     });
 

@@ -29,7 +29,7 @@ export interface ManualOptionsScreenCtx {
     ) => { reportId: string; created: boolean } | null;
   };
   ensureTables(): unknown;
-  getScreenerAgent(userLogin?: string): {
+  getScreenerDoors(userLogin?: string): {
     getPdfByKey(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
     getOptionsXlsxByKey(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
     getOptionsCsvByKey(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;

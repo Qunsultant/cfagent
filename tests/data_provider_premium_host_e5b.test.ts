@@ -26,7 +26,7 @@
  *      with storage handles present — fulfillment never runs.
  *  (d) makePremiumRouteContext binds exactly the host's handles
  *      (sql = host storage's sql, blobStorage = the storage itself,
- *      env identity) and delegates getOrm / getScreenerAgent /
+ *      env identity) and delegates getOrm / getScreenerDoors /
  *      persistScreenerReportCanonical to the host.
  *
  * Harness: the premium suites' idiom — the payment gate is driven
@@ -241,7 +241,7 @@ function makeCtx(
   return {
     env,
     getOrm: () => orm,
-    getScreenerAgent: (() => {
+    getScreenerDoors: (() => {
       throw new Error("options-scan does not use the screener agent");
     }) as never,
     persistScreenerReportCanonical: async () => {},
@@ -426,13 +426,13 @@ describe("makePremiumRouteContext (issue #1206)", () => {
     const storage = Object.assign(fakeBlobStorage(), { sql: hostSql as any });
     const ormSentinel = { marker: "orm-sentinel" };
     const agentSentinel = { marker: "agent-sentinel" };
-    const getScreenerAgent = vi.fn((_userLogin?: string) => agentSentinel);
+    const getScreenerDoors = vi.fn((_userLogin?: string) => agentSentinel);
     const persist = vi.fn(async (_result: unknown) => {});
     const host = {
       env,
       ctx: { storage },
       getOrm: () => ormSentinel,
-      getScreenerAgent,
+      getScreenerDoors,
       persistScreenerReportCanonical: persist,
     };
 
@@ -443,8 +443,8 @@ describe("makePremiumRouteContext (issue #1206)", () => {
     expect(ctx.sql).toBe(hostSql);
     expect(ctx.blobStorage).toBe(storage);
     expect(ctx.getOrm()).toBe(ormSentinel);
-    expect(ctx.getScreenerAgent("login-1")).toBe(agentSentinel);
-    expect(getScreenerAgent).toHaveBeenCalledWith("login-1");
+    expect(ctx.getScreenerDoors("login-1")).toBe(agentSentinel);
+    expect(getScreenerDoors).toHaveBeenCalledWith("login-1");
     const payload = {
       timestamp: "2026-10-23T00:00:00.000Z",
       success: true,

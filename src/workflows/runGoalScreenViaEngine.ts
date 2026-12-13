@@ -70,8 +70,8 @@ export interface RunGoalScreenViaEngineInput {
   env: Env;
   /** The goal submission (jobId IS the idempotencyKey). */
   submission: GoalScreenSubmissionInput;
-  /** The DO SQL store the canonical row is read back from. No default — a caller without one cannot read back. */
-  getSql: () => SqlStorage;
+  /** @deprecated #5828 — superseded by D1 canonical read-back in this module; DO SQL read-back retired. Kept optional for legacy callers, unused. */
+  getSql?: () => SqlStorage;
   /** The goal run's ledger task, by idempotencyKey. */
   readTask: (idempotencyKey: string) => Promise<ScreenerTask | null>;
   /** Injectable for tests; defaults to startGoalScreenWorkflow. */
