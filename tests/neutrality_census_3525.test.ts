@@ -3618,7 +3618,8 @@ const BASELINE: Array<[string, string, number]> = [
   // coupling (the #4791/#3121 dated-record precedent). 4 rows.
   ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "etrade", 2],
   ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "alpaca", 3],
-  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "yahoo", 2],
+  // #7654 decisions entry names yahoo-quotes (disposition INTEGRATION).
+  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "yahoo", 3],
   ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "nasdaq", 2],
   // #7523 INTEGRATION: the SupraTap standard-layout folder READMEs
   // (suprahub.md section 4, owner 2026-12-11). A provider folder's
