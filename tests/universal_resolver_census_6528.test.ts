@@ -704,7 +704,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/runRegistryPorts.ts", "resolveId", "interface-method", 1, "DUPLICATE-NAME"],
   ["src/data/scanRunPorts.ts", "resolveScanBackfillLinkage", "standalone", 1, "CANONICAL"],
   ["src/data/schemaComponent/executor.ts", "resolveStatementText", "standalone", 1, "CANONICAL"],
-  ["src/data/schemaComponent/recreateRunner.ts", "resolveRecreatePlan", "standalone", 1, "CANONICAL"],
+  ["src/data/schemaComponent/recreateRunner.deprecated.ts", "resolveRecreatePlan", "standalone", 1, "CANONICAL"], // S4 (#6118) renamed recreateRunner.ts → recreateRunner.deprecated.ts (gitops §22); same function, same count, same disposition — path only.
   ["src/data/socialRewardModel.ts", "resolveFreeMonthEligibility", "standalone", 1, "CANONICAL"],
   ["src/data/socialRewardModel.ts", "resolveRunCoverage", "standalone", 1, "CANONICAL"],
   ["src/data/socialRewardModel.ts", "resolveSocialRewardAvailability", "standalone", 1, "CANONICAL"],

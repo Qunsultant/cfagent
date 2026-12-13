@@ -24,6 +24,7 @@ export function createD1RunLedgerDb(d1: unknown, env?: ForeignKeysEnv) {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0059 if unapplied.
  * Migration 0004 rides along because 0059 ALTERs agent_reports —
  * applyMigrations sorts by version, so ordering is by version,

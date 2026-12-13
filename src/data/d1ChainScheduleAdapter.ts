@@ -44,7 +44,9 @@ export function createD1ChainScheduleDb(d1: D1Database, env?: ForeignKeysEnv): C
   }, { env });
 }
 
-/** Idempotent schema-ensure: applies pending migrations, if any. */
+/** Idempotent schema-ensure: applies pending migrations, if any.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureChainScheduleSchema(
   db: ChainScheduleDb,
 ): Promise<number[]> {

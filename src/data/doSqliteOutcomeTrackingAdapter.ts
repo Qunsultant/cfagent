@@ -21,7 +21,7 @@ import {
   type StartOutcomeTrackingInput,
   type TrackingEvent,
 } from "./outcomeTrackingPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type { TrackRecord } from "../services/researchTrackRecord";
 
 export class DoSqliteOutcomeTrackingStore implements OutcomeTrackingStore {

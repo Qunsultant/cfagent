@@ -21,8 +21,8 @@ import {
   DRIZZLE_MIGRATIONS,
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations";
+} from "../src/data/migrationRunner.deprecated";
+import { INITIAL_SCHEMA_SQL, SEEDS_SQL } from "../src/data/migrations/index.deprecated";
 import {
   agentFreeRunAllowances,
   agentFreeRunCounts,
@@ -109,7 +109,7 @@ describe("free-run counter: month key (#3305)", () => {
 
 describe("free-run counter: externalized seed rows (#3315)", () => {
   it("registers generated Drizzle migrations", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it("seeds every family with INSERT OR IGNORE (operator edits survive)", () => {

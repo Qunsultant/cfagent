@@ -59,7 +59,9 @@ export function createD1AuditEventDb(d1: D1Database): AuditEventDb {
   return createDrizzleD1Db(d1, { schema: { masEvents } });
 }
 
-/** Idempotent schema-ensure: applies migration 0089 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0089 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureAuditEventSchema(db: AuditEventDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)

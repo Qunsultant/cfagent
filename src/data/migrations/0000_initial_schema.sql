@@ -155,7 +155,6 @@ CREATE TABLE `agent_bulk_moves` (
 	`id` text PRIMARY KEY NOT NULL,
 	`product_id` text NOT NULL,
 	`segment_scope` text,
-	`target_version_ids_json` text NOT NULL,
 	`moved_by` text NOT NULL,
 	`reason` text,
 	`status` text NOT NULL,
@@ -168,6 +167,16 @@ CREATE TABLE `agent_bulk_moves` (
 );
 --> statement-breakpoint
 CREATE INDEX `agent_bulk_moves_product_id_fk_idx` ON `agent_bulk_moves` (`product_id`);--> statement-breakpoint
+CREATE TABLE `agent_bulk_move_targets` (
+	`bulk_move_id` text NOT NULL,
+	`segment` text NOT NULL,
+	`target_version_id` text NOT NULL,
+	PRIMARY KEY(`bulk_move_id`, `segment`),
+	FOREIGN KEY (`bulk_move_id`) REFERENCES `agent_bulk_moves`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`target_version_id`) REFERENCES `product_versions`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE INDEX `idx_agent_bulk_move_targets_version_id` ON `agent_bulk_move_targets` (`target_version_id`);--> statement-breakpoint
 CREATE TABLE `agent_bundle_entitlements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`bundle_purchase_id` text NOT NULL,
@@ -221,7 +230,6 @@ CREATE TABLE `agent_calibration_decisions` (
 	`dimension` text NOT NULL,
 	`slice_key` text NOT NULL,
 	`snapshot_json` text NOT NULL,
-	`falsifying_outcome_ids_json` text NOT NULL,
 	`calibration_note` text NOT NULL,
 	`proposed_by` text NOT NULL,
 	`proposed_at_ms` integer NOT NULL,
@@ -239,6 +247,16 @@ CREATE TABLE `agent_calibration_decisions` (
 );
 --> statement-breakpoint
 CREATE INDEX `agent_calibration_decisions_tenant_actor_prompt_idx` ON `agent_calibration_decisions` (`tenant_id`,`actor_key`,`prompt_key`,`status`);--> statement-breakpoint
+CREATE TABLE `agent_calibration_falsifying_outcomes` (
+	`decision_id` text NOT NULL,
+	`tenant_id` text NOT NULL,
+	`outcome_id` text NOT NULL,
+	PRIMARY KEY(`decision_id`, `outcome_id`),
+	FOREIGN KEY (`decision_id`) REFERENCES `agent_calibration_decisions`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`tenant_id`,`outcome_id`) REFERENCES `agent_thesis_realizations`(`tenant_id`,`outcome_id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE INDEX `idx_agent_calibration_falsifying_outcomes_outcome` ON `agent_calibration_falsifying_outcomes` (`tenant_id`,`outcome_id`);--> statement-breakpoint
 CREATE TABLE `agent_categories` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -882,7 +900,6 @@ CREATE TABLE `agent_price_catalogue` (
 CREATE TABLE `agent_product_bundles` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
-	`member_product_ids` text NOT NULL,
 	`price_usd` real NOT NULL,
 	`period_days` integer NOT NULL,
 	`included_runs_per_member` integer NOT NULL,
@@ -894,6 +911,15 @@ CREATE TABLE `agent_product_bundles` (
 	`updated_at_ms` integer NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE `agent_bundle_members` (
+	`bundle_id` text NOT NULL,
+	`product_id` text NOT NULL,
+	PRIMARY KEY(`bundle_id`, `product_id`),
+	FOREIGN KEY (`bundle_id`) REFERENCES `agent_product_bundles`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`product_id`) REFERENCES `agent_products`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE INDEX `idx_agent_bundle_members_product_id` ON `agent_bundle_members` (`product_id`);--> statement-breakpoint
 CREATE TABLE `agent_products` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,

@@ -54,6 +54,7 @@ export function createD1FreeRunCounterDb(d1: D1Database): FreeRunCounterDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migrations 0043 (tables)
  * and 0044 (allowance seed rows, INSERT OR IGNORE — re-ensure
  * is a no-op, so an operator-edited allowance is never

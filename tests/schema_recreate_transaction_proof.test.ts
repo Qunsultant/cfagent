@@ -52,7 +52,7 @@ import {
   selectSteps,
   verifyRecreate,
   type RecreateStep,
-} from "../src/data/schemaComponent/recreateRunner";
+} from "../src/data/schemaComponent/recreateRunner.deprecated";
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
 
 const REBUILD_CREATE_CODE = "schema.d1.agent_price_catalogue.create_table";
@@ -218,7 +218,9 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(report.selected);
     expect(report.failed).toEqual([]);
     expect(report.rolledBack).toEqual([]);
-    // 649 steps in chunks of at most 50: 13 batches, one per chunk.
+    // 655 steps in chunks of at most 50: 14 batches, one per chunk.
+    // #7424 adds the watchdog markers (2 tables): 647 → 649;
+    // #6118 S4 adds the three join tables + three reverse indexes: 649 → 655.
     // (#7353 adds the 0002 seed restore, one step: 522 → 523;
     // #7380 adds migration 0116: iaaa_mail_suppressions, one step: 523 → 524;
     // #7375 adds 2 seed rows to 0001_seeds.sql (platforms supralab, tenants iros) and #7320 slice 2 adds migration 0003: schedule_tick_history, 1 table + 1 index: 524 → 528;
@@ -228,8 +230,9 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // #6117 (S3 key atomization) removes 4 D1 index statements (the 2 subsumed UNIQUE indexes + the 2 redundant indexes): 532 → 528.
     // #7146 (seed fix) adds migration 0007 (52 job-definition rows + 52 version rows): 528 → 632.
     // #7402 S3 adds migration 0008 (broker ALTER entry, one step): 632 → 633;
-    // #7424 adds migration 0010: watchdog markers, 2 tables: 647 → 649.)
-    expect(chunks.length).toBe(14); // #7523: 0007 +2 steps -> 651
+    // #7424 adds migration 0010: watchdog markers, 2 tables: 647 → 649;
+    // #6118 S4 adds migration 0011: join tables + reverse indexes: 651 → 657 (#7523 base 651).)
+    expect(chunks.length).toBe(14);
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
     expect(rec.outcomes.map((o) => o.code)).toEqual(
@@ -361,7 +364,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
     expect(report.failed[0].error).toContain("chunk 2 of 14");
-    expect(report.failed[0].error).toContain("steps 51-100 of 651");
+    expect(report.failed[0].error).toContain("steps 51-100 of 657");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks

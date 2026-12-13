@@ -8,7 +8,7 @@
  */
 import type { SchemaMigrationMode } from "../config/schemaMigrationModes";
 import { applyDoSchemaMigrations } from "./doSchemaMigrations";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { externalDropTableSql } from "./externalDdl";
 import type { DoSchemaMigration } from "../ports/schemaMigration";
 import {

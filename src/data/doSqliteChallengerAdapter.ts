@@ -22,7 +22,7 @@ import type {
   PromotionRecord,
   PromotionRecordWrite,
 } from "./challengerPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 function rowToChallenger(r: any): Challenger {
   return {

@@ -49,7 +49,7 @@
  * behind the burning per-user instances.
  */
 import type { SqlStorage } from "../orm";
-import { ormIndexSql } from "./schemaComponent/ormCatalogue";
+import { ormIndexSql } from "./schemaComponent/ormCatalogue.deprecated";
 
 /**
  * #4282 P2a: the index SQL lives in the schema catalogue

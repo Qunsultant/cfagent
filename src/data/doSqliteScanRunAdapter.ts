@@ -23,7 +23,7 @@
  */
 import type { DoTransactionStorage } from "../aspects/transactionAspect";
 import { getTransactionRunner } from "./transactionRunnerProvider";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 import type { OpportunityScanResult } from "../trading";
@@ -43,7 +43,7 @@ import {
   type ScanSqlExecutor,
   type StoredScanRun,
 } from "./scanRunPorts";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 const TABLE = "mas_opportunity_scans";
 

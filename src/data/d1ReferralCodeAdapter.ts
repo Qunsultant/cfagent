@@ -73,6 +73,7 @@ export function createD1ReferralCodeDb(d1: D1Database, env?: ForeignKeysEnv): Re
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0066 (the five
  * referral-code tables + inactive seed rules) with the
  * prerequisite chain, so a store ensured through this path

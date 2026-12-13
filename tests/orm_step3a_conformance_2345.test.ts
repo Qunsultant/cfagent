@@ -68,7 +68,7 @@ import { externalTableSql } from "../src/data/externalDdl";
 import {
   applyMigrations,
   DRIZZLE_MIGRATIONS,
-} from "../src/data/migrationRunner";
+} from "../src/data/migrationRunner.deprecated";
 import type { RepositoryPort } from "../src/data/repositoryPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics). */
@@ -614,7 +614,7 @@ describe("migration 0021 (marketplace to D1)", () => {
   it("is registered exactly once and all versions are unique", () => {
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
     expect(new Set(versions).size).toBe(versions.length);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
+    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too.
   });
 
   const parityCases = [

@@ -20,9 +20,9 @@
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ForeignKeysEnv } from "./d1ForeignKeys";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
-import { agentBulkMoves, agentProducts, agentVersionMoves } from "./drizzleSchema";
+import { agentBulkMoveTargets, agentBulkMoves, agentProducts, agentVersionMoves } from "./drizzleSchema";
 import {
   assertBulkMoveStatus,
   assertProduct,
@@ -41,6 +41,7 @@ export type ProductDb = DrizzleD1Database<{
   agentProducts: typeof agentProducts;
   agentVersionMoves: typeof agentVersionMoves;
   agentBulkMoves: typeof agentBulkMoves;
+  agentBulkMoveTargets: typeof agentBulkMoveTargets;
 }>;
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
@@ -50,11 +51,13 @@ export function createD1ProductDb(d1: D1Database, env?: ForeignKeysEnv): Product
       agentProducts,
       agentVersionMoves,
       agentBulkMoves,
+      agentBulkMoveTargets,
     },
   }, { env });
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0058 if
  * unapplied. 0058's backfill reads the plans table and rebuilds
  * the catalogue, and adds columns to the journal and
@@ -104,12 +107,43 @@ function toMove(raw: typeof agentVersionMoves.$inferSelect): VersionMoveRecord {
   };
 }
 
-function toBulkMove(raw: typeof agentBulkMoves.$inferSelect): BulkMoveRecord {
+/** S4 (#6118) — a bulk move's targets now live in the
+ * `agent_bulk_move_targets` table (one row per segment). One
+ * indexed query by `bulk_move_id` returns them as the same
+ * segment → version map; no JSON is parsed. */
+async function getTargets(db: ProductDb, bulkMoveId: string): Promise<Record<string, string>> {
+  const rows = await db
+    .select({ segment: agentBulkMoveTargets.segment, targetVersionId: agentBulkMoveTargets.targetVersionId })
+    .from(agentBulkMoveTargets)
+    .where(eq(agentBulkMoveTargets.bulkMoveId, bulkMoveId));
+  const targets: Record<string, string> = {};
+  for (const row of rows) targets[row.segment] = row.targetVersionId;
+  return targets;
+}
+
+/** S4 (#6118) — targets for many bulk moves in one indexed query
+ * (no N+1 per move when listing). Returns move id → targets map. */
+async function getTargetsForBulkMoves(
+  db: ProductDb,
+  bulkMoveIds: string[],
+): Promise<Map<string, Record<string, string>>> {
+  const byMove = new Map<string, Record<string, string>>();
+  for (const id of bulkMoveIds) byMove.set(id, {});
+  if (bulkMoveIds.length === 0) return byMove;
+  const rows = await db
+    .select({ bulkMoveId: agentBulkMoveTargets.bulkMoveId, segment: agentBulkMoveTargets.segment, targetVersionId: agentBulkMoveTargets.targetVersionId })
+    .from(agentBulkMoveTargets)
+    .where(inArray(agentBulkMoveTargets.bulkMoveId, bulkMoveIds));
+  for (const row of rows) byMove.get(row.bulkMoveId)![row.segment] = row.targetVersionId;
+  return byMove;
+}
+
+function toBulkMove(raw: typeof agentBulkMoves.$inferSelect, targets: Record<string, string>): BulkMoveRecord {
   return {
     id: raw.id,
     productId: raw.productId,
     segmentScope: raw.segmentScope ?? null,
-    targetVersionIdsJson: raw.targetVersionIdsJson,
+    targets,
     movedBy: raw.movedBy,
     reason: raw.reason ?? null,
     status: assertBulkMoveStatus(raw.status),
@@ -301,7 +335,7 @@ export class D1ProductAdapter implements ProductStore {
     id?: string;
     productId: unknown;
     segmentScope?: string | null;
-    targetVersionIdsJson: unknown;
+    targets: unknown;
     movedBy: unknown;
     reason?: string | null;
     startedAtMs?: number;
@@ -310,8 +344,17 @@ export class D1ProductAdapter implements ProductStore {
     if (!productId) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     const movedBy = typeof input.movedBy === "string" && input.movedBy.trim() ? input.movedBy.trim() : "";
     if (!movedBy) throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
-    if (typeof input.targetVersionIdsJson !== "string") {
+    // S4 (#6118) — targets arrive as a segment → version map, not a
+    // JSON string; every key and value must be a non-empty string.
+    if (typeof input.targets !== "object" || input.targets === null || Array.isArray(input.targets)) {
       throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+    }
+    const targets: Record<string, string> = {};
+    for (const [segment, versionId] of Object.entries(input.targets as Record<string, unknown>)) {
+      if (typeof segment !== "string" || !segment.trim() || typeof versionId !== "string" || !versionId.trim()) {
+        throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
+      }
+      targets[segment] = versionId;
     }
     const segmentScope =
       input.segmentScope === undefined || input.segmentScope === null ? null : assertSegment(input.segmentScope);
@@ -322,7 +365,7 @@ export class D1ProductAdapter implements ProductStore {
           : `bulk-${crypto.randomUUID().slice(0, 8)}`,
       productId,
       segmentScope,
-      targetVersionIdsJson: input.targetVersionIdsJson,
+      targets,
       movedBy,
       reason: input.reason ?? null,
       status: "running",
@@ -333,20 +376,27 @@ export class D1ProductAdapter implements ProductStore {
       finishedAtMs: null,
     };
     try {
-      await this.db.insert(agentBulkMoves).values({
-        id: record.id,
-        productId: record.productId,
-        segmentScope: record.segmentScope,
-        targetVersionIdsJson: record.targetVersionIdsJson,
-        movedBy: record.movedBy,
-        reason: record.reason,
-        status: record.status,
-        movedCount: record.movedCount,
-        skippedCount: record.skippedCount,
-        failedCount: record.failedCount,
-        startedAtMs: record.startedAtMs,
-        finishedAtMs: record.finishedAtMs,
-      });
+      // S4 (#6118) — the move row and its target rows land in ONE
+      // batch (atomic): a move with no target rows is not written.
+      // The targets are rows in `agent_bulk_move_targets`, never JSON.
+      await this.db.batch([
+        this.db.insert(agentBulkMoves).values({
+          id: record.id,
+          productId: record.productId,
+          segmentScope: record.segmentScope,
+          movedBy: record.movedBy,
+          reason: record.reason,
+          status: record.status,
+          movedCount: record.movedCount,
+          skippedCount: record.skippedCount,
+          failedCount: record.failedCount,
+          startedAtMs: record.startedAtMs,
+          finishedAtMs: record.finishedAtMs,
+        }),
+        ...Object.entries(record.targets).map(([segment, targetVersionId]) =>
+          this.db.insert(agentBulkMoveTargets).values({ bulkMoveId: record.id, segment, targetVersionId }),
+        ),
+      ]);
     } catch {
       // Same mapping as createProduct: a failed insert on an
       // existing id is a duplicate, not a raw query error.
@@ -363,7 +413,9 @@ export class D1ProductAdapter implements ProductStore {
       .from(agentBulkMoves)
       .where(eq(agentBulkMoves.id, bulkMoveId))
       .limit(1);
-    return rows.length === 0 ? null : toBulkMove(rows[0]);
+    if (rows.length === 0) return null;
+    const targets = await getTargets(this.db, bulkMoveId);
+    return toBulkMove(rows[0], targets);
   }
 
   async updateBulkMove(
@@ -396,7 +448,11 @@ export class D1ProductAdapter implements ProductStore {
       .from(agentBulkMoves)
       .where(eq(agentBulkMoves.productId, productId))
       .orderBy(desc(agentBulkMoves.startedAtMs), desc(agentBulkMoves.id));
-    return rows.map(toBulkMove);
+    const targetsByMove = await getTargetsForBulkMoves(
+      this.db,
+      rows.map((r) => r.id),
+    );
+    return rows.map((row) => toBulkMove(row, targetsByMove.get(row.id) ?? {}));
   }
 
   async listMovesForBulkMove(bulkMoveId: string): Promise<VersionMoveRecord[]> {

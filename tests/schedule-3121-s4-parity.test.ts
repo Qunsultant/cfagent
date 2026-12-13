@@ -67,7 +67,7 @@ import {
   type ScreenerFollowupConfig,
   type ScreenerRunOutcome,
 } from "../src/services/screenerFollowups";
-import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue";
+import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { MockD1Database } from "./mock-d1";
 
 /**

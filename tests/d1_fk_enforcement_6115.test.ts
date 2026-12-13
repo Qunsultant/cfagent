@@ -39,8 +39,8 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { MockD1Database } from "./mock-d1";
 import { createDrizzleD1Db } from "../src/data/d1QueryLogger";
-import { applyMigrations } from "../src/data/migrationRunner";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations";
+import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
 import {
   agentChainAudit,
   agentDataCaptures,

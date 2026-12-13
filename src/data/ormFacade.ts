@@ -46,7 +46,7 @@ import {
 } from "../services/scheduledReports";
 import type { IndexEnv } from "../services/reportSemanticIndex";
 import { ensureSharedTable, ensureAttributionEnvelopeColumns, ensureAuditChainColumns, ensurePromotionsIndex, ensureTransactionTenantColumn } from "./ormSchema";
-import { ormTableSql } from "./schemaComponent/ormCatalogue";
+import { ormTableSql } from "./schemaComponent/ormCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
 import { executeDoDml } from "./schemaComponent/doDmlExecutor";
 import {
@@ -95,7 +95,7 @@ import {
 export type { SqlStorage } from "./repositoryPorts";
 export type { RepositoryQueryOptions as QueryOptions } from "./repositoryPorts";
 import type { SqlStorage } from "./repositoryPorts";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 import {
   createStructuredLogger,

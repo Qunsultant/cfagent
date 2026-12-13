@@ -54,6 +54,7 @@ export function createD1PriceCatalogueDb(d1: D1Database): PriceCatalogueDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migrations 0011 + 0027 +
  * 0058 if unapplied (0058's prerequisites 0007 + 0008 + 0009
  * + 0012 ride along), then seeds the proposed prices as v1 rows (INSERT OR

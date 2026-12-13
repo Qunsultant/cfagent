@@ -11,7 +11,7 @@ import {
   isReferentialSpineComplete,
   reconcileReferentialSpine,
 } from "../src/data/migrationReconciler";
-import { migrateD1Database, type MigrationDb } from "../src/data/migrationRunner";
+import { migrateD1Database, type MigrationDb } from "../src/data/migrationRunner.deprecated";
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as {

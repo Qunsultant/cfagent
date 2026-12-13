@@ -14,8 +14,8 @@ import {
   type StockCopilotPositionPort,
   type StockCopilotStoreSqlExecutor,
 } from "./stockCopilotStorePorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0));
 const str = (v: unknown): string => (typeof v === "string" ? v : String(v ?? ""));

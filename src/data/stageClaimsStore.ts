@@ -30,7 +30,7 @@
  */
 import type { SqlStorage } from "./repositoryPorts";
 import type { StageClaimStore } from "../workflows/stageReportConsumer";
-import { remainderTableSql } from "./schemaComponent/remainderCatalogue";
+import { remainderTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 /** One row per claimed (runId, stageId) pair. */
 export const STAGE_CLAIMS_TABLE = "mas_stage_claims";

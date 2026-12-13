@@ -785,11 +785,6 @@
           "pk": 0
         },
         {
-          "name": "falsifying_outcome_ids_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
           "name": "calibration_note",
           "type": "TEXT",
           "pk": 0
@@ -861,6 +856,47 @@
         }
       ],
       "constraints": {}
+    },
+    "agent_calibration_falsifying_outcomes": {
+      "columns": [
+        {
+          "name": "decision_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "outcome_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "decision_id",
+            "outcome_id"
+          ]
+        },
+        "fk_agent_calibration_falsifying_outcomes_decision_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "decision_id"
+          ]
+        },
+        "fk_agent_calibration_falsifying_outcomes_outcome": {
+          "kind": "foreignKey",
+          "columns": [
+            "tenant_id",
+            "outcome_id"
+          ]
+        }
+      }
     },
     "agent_commercial_accounts": {
       "columns": [
@@ -4592,11 +4628,6 @@
           "pk": 0
         },
         {
-          "name": "member_product_ids",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
           "name": "price_usd",
           "type": "REAL",
           "pk": 0
@@ -4643,6 +4674,41 @@
         }
       ],
       "constraints": {}
+    },
+    "agent_bundle_members": {
+      "columns": [
+        {
+          "name": "bundle_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "product_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "bundle_id",
+            "product_id"
+          ]
+        },
+        "fk_agent_bundle_members_bundle_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "bundle_id"
+          ]
+        },
+        "fk_agent_bundle_members_product_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ]
+        }
+      }
     },
     "agent_bundle_purchases": {
       "columns": [
@@ -5204,11 +5270,6 @@
           "pk": 0
         },
         {
-          "name": "target_version_ids_json",
-          "type": "TEXT",
-          "pk": 0
-        },
-        {
           "name": "moved_by",
           "type": "TEXT",
           "pk": 0
@@ -5254,6 +5315,46 @@
           "kind": "foreignKey",
           "columns": [
             "product_id"
+          ]
+        }
+      }
+    },
+    "agent_bulk_move_targets": {
+      "columns": [
+        {
+          "name": "bulk_move_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "segment",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "target_version_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "bulk_move_id",
+            "segment"
+          ]
+        },
+        "fk_agent_bulk_move_targets_bulk_move_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "bulk_move_id"
+          ]
+        },
+        "fk_agent_bulk_move_targets_target_version_id": {
+          "kind": "foreignKey",
+          "columns": [
+            "target_version_id"
           ]
         }
       }
@@ -12988,6 +13089,28 @@
       "table": "schedule_tick_history",
       "columns": [
         "recorded_at DESC"
+      ],
+      "unique": false
+    },
+    "idx_agent_bundle_members_product_id": {
+      "table": "agent_bundle_members",
+      "columns": [
+        "product_id"
+      ],
+      "unique": false
+    },
+    "idx_agent_calibration_falsifying_outcomes_outcome": {
+      "table": "agent_calibration_falsifying_outcomes",
+      "columns": [
+        "tenant_id",
+        "outcome_id"
+      ],
+      "unique": false
+    },
+    "idx_agent_bulk_move_targets_version_id": {
+      "table": "agent_bulk_move_targets",
+      "columns": [
+        "target_version_id"
       ],
       "unique": false
     }

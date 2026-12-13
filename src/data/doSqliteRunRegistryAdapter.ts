@@ -26,7 +26,7 @@
  * legacy one.
  */
 import { parseId } from "../services/executionTreeIds";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type {
   RecordRunInput,
   RecordRunResult,

@@ -13,7 +13,7 @@ import {
 } from "../data/d1MarketplaceAdapter";
 import type { MarketplacePorts } from "../data/marketplacePorts";
 import { MissingOrmError, type DatabaseORM, type TableMetadata } from "../data/ormFacade";
-import { D1_CATALOGUE_ENTRIES } from "../data/schemaComponent/d1Catalogue";
+import { D1_CATALOGUE_ENTRIES } from "../data/schemaComponent/d1Catalogue.deprecated";
 
 export async function getMarketplacePortsForMcp(
   env: { AGENT_DB?: unknown } | undefined,

@@ -92,6 +92,9 @@ export function createD1CommercialDb(d1: D1Database, env?: ForeignKeysEnv): Comm
  * settings row, same pattern — a commercial call site is also
  * an ensure site for the timeout.
  */
+/**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureCommercialSchema(db: CommercialDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)

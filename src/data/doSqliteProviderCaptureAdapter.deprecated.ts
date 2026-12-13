@@ -29,7 +29,7 @@
  * Enforcement scheduling is a later slice's concern.
  */
 import type { SqlStorage } from "../orm";
-import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue";
+import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import type {
   DataProviderCapability,
   DataProviderId,
@@ -53,7 +53,7 @@ import {
   type RecordCaptureInput,
   type RecordFetchFailureInput,
 } from "./providerCapturePorts";
-import { remainderAlterSql } from "./schemaComponent/remainderCatalogue";
+import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
 export function ensureCaptureTable(sql: SqlStorage): void {
   sql.exec(doTableSql("mas_data_captures"));

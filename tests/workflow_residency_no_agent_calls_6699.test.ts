@@ -35,7 +35,7 @@ import { screenerStepDepsForWorkflow } from "../src/services/screenerPipelineJob
 import { createWorkflowResearchStepDeps } from "../src/workflows/researchWorkflowStageDeps";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner";
+import { applyMigrations } from "../src/data/migrationRunner.deprecated";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";

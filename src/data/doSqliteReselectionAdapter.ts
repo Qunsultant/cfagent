@@ -11,7 +11,7 @@ import type {
   ReselectionSqlExecutor,
   ReselectionStore,
 } from "./reselectionPorts";
-import { doTableSql } from "./schemaComponent/doCatalogue";
+import { doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 
 export class DoSqliteReselectionStore implements ReselectionStore {
   constructor(private readonly sql: ReselectionSqlExecutor) {}

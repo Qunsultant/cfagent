@@ -41,7 +41,9 @@ export function createD1AnalyzedDatasetDb(d1: D1Database): AnalyzedDatasetDb {
   return createDrizzleD1Db(d1, { schema: { jobAnalyzedDatasets } });
 }
 
-/** Idempotent schema-ensure: applies migration 0052 if unapplied. */
+/** Idempotent schema-ensure: applies migration 0052 if unapplied.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ */
 export async function ensureAnalyzedDatasetSchema(
   db: AnalyzedDatasetDb,
 ): Promise<number[]> {

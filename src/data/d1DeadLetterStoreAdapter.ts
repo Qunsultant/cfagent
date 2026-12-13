@@ -46,6 +46,7 @@ export function createD1DeadLetterStoreDb(d1: D1Database): DeadLetterStoreDb {
 }
 
 /**
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0033 if
  * unapplied. No seeding: an empty store means no dead letters
  * yet, which is the normal state.
