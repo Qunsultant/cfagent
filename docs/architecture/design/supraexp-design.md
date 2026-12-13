@@ -82,3 +82,19 @@ independently deployable and scalable, communicating with
 SupraHub only through the contract above. Until the split lands,
 merged work is merged-and-held under the deploy freeze (#7431) and
 reported as such — merged is never reported as deployed.
+
+## Screener surfaces and build/consume/optimize
+
+Screener panels, report views, schedule and run-status UI, and chat
+surfaces that invoke screens live in `src/supra/supraexp/` and read
+D1 run records through doors; report links resolve through the
+SupraDoc serve seam, no broken links from the #5828 ScreenerAgent
+deprecation. Build shape: flex structure
+`src/supra/supraexp/{ports,adapters,doors,config,index.ts}`, one
+responsibility per small module, split-on-touch and move-on-touch,
+Drizzle schema single source of truth with drizzle-kit migrations
+and drizzle-zod door schemas generating the v2 API and MCP tool.
+Consumption resolves in SupraReg with identity/context enforced at
+the door. Optimization measures record in SupraRec, SupraAud
+verdicts over the evidence, candidates promote only on verified
+net benefit. Binding rules: supraexp-SW-3, supraexp-SW-4.
