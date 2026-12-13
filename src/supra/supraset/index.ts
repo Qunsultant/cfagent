@@ -87,6 +87,10 @@ export {
   ManagedSettingSchema,
   ManagedSettingScopeSchema,
   ManagedSettingWriteSchema,
+  ManagedSettingKeyParamsSchema,
+  LoginParamsSchema,
+  SettingReadSchema,
+  SettingWriteResponseSchema,
   LoginIdSchema,
   scopedSettingsKey,
   isLoginScopedKey,
@@ -100,6 +104,7 @@ export {
   REPORT_CONFIRMATION_TTL_MS_DEFAULT,
   ReportDispatchHitlSchema,
   ReportConfirmationTtlSchema,
+  ReportConfirmationTtlWriteSchema,
   type ReportDispatchHitl,
   type ReportConfirmationTtl,
 } from "./config/reportSchemas";
@@ -108,6 +113,8 @@ export {
   StockCopilotSettingKeySchema,
   StockCopilotSettingWriteSchema,
   StockCopilotSettingReadSchema,
+  CopilotSettingParamsSchema,
+  CopilotSettingWriteBodySchema,
   CopilotChatExecutionModeSchema,
   CopilotExecutionModeSchema,
   CopilotRsiModeSchema,
@@ -120,6 +127,7 @@ export {
 } from "./config/stockCopilotSchemas";
 export {
   SettingsChangeNotificationSchema,
+  SettingsChangedAcceptedSchema,
   HeldCopilotSelectionSchema,
   HELD_COPILOT_SELECTION_KEY,
   type SettingsChangeNotification,
