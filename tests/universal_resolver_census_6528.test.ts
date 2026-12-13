@@ -368,6 +368,14 @@
  * in the same file is `parseJobOutcomeDays`, not a resolver row: it
  * twins the DO adapter's `resolveDays` parse, same default.
  * Disposition: CANONICAL — one question, one home.
+ * Issue #7631 (2026-12-12) moves the baseline 652 → 653 with ONE new
+ * row: `resolvePlatformWorker` (`src/platforms/suprahub/contractClient.ts`,
+ * standalone, CANONICAL) — the single home for a NEW question no
+ * existing resolver answers (which registered platform worker a
+ * platform name names, and its base URL: env override over the
+ * `config/platform-workers.json` registry default, fail-hard when
+ * unregistered; resolution moves to SupraReg in #7628).
+ * Disposition: CANONICAL — one registry, one reader.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -751,6 +759,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/outcomes/outcomeAspects.ts", "resolveRunDetailMessage", "standalone", 1, "DUPLICATE-NAME"],
   ["src/patterns/paymentStrategies.ts", "resolveApiKey", "class-method", 1, "CANONICAL"],
   ["src/payments/draftOwners.ts", "resolveDraftOwner", "standalone", 1, "CANONICAL"],
+  ["src/platforms/suprahub/contractClient.ts", "resolvePlatformWorker", "standalone", 1, "CANONICAL"],
   ["src/privacy/privacyDsar.ts", "resolvePrivacyDsarMode", "standalone", 1, "CANONICAL"],
   ["src/retrieval/d1MarketGraphAdapter.ts", "resolveSymbols", "class-method", 1, "DUPLICATE-NAME"],
   ["src/retrieval/inMemoryMarketGraphAdapter.ts", "resolveSymbols", "class-method", 1, "DUPLICATE-NAME"],
@@ -1579,9 +1588,10 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  651 → 656. #7627 adds ONE row (`resolveSettingFamily`, the
     //  SupraSet settings-family resolver; pipeline/manual-delivery
     //  rows move supraflo/config → supraset/core, net zero):
-    //  656 → 657. Implied copies: 657 − 318 = 339 … 657 − 283 = 374.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(339);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(374);
+    //  656 → 657. #7631 adds ONE new row (`resolvePlatformWorker`):
+    //  657 → 658. Implied copies: 658 − 318 = 340 … 658 − 283 = 375.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(340);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(375);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1642,12 +1652,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(657); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 resolveSettingFamily (656 → 657).
+    expect(baselineTotal).toBe(658); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 resolveSettingFamily, #7631 +1 resolvePlatformWorker (656 → 658).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(623); // prior rows + #7543 1 + #7523 4 + #7627 1 standalone rows
+    expect(byKind.get("standalone")).toBe(624); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7631 1 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
